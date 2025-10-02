@@ -59,10 +59,16 @@ CREATE TABLE IF NOT EXISTS public.organisators (
 -- Create users table (for role management)
 CREATE TABLE IF NOT EXISTS public.users (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    auth_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    auth_user_id UUID NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
     email TEXT NOT NULL UNIQUE,
-    role TEXT NOT NULL CHECK (role IN ('admin', 'organisator', 'guide', 'pelgrim')),
+    voornaam TEXT,
+    achternaam TEXT,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'organisator', 'guide', 'pilgrim')),
     organisatie_id UUID REFERENCES public.organisaties(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'actief' CHECK (status IN ('actief', 'inactief', 'pending')),
+    created_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
+    last_activity TIMESTAMP WITH TIME ZONE,
+    last_login TIMESTAMP WITH TIME ZONE,
     
     -- Timestamps
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -76,6 +82,11 @@ CREATE INDEX IF NOT EXISTS idx_organisators_organisatie_id ON public.organisator
 CREATE INDEX IF NOT EXISTS idx_organisators_email ON public.organisators(email);
 CREATE INDEX IF NOT EXISTS idx_users_auth_user_id ON public.users(auth_user_id);
 CREATE INDEX IF NOT EXISTS idx_users_organisatie_id ON public.users(organisatie_id);
+CREATE INDEX IF NOT EXISTS idx_users_email ON public.users(email);
+CREATE INDEX IF NOT EXISTS idx_users_role ON public.users(role);
+CREATE INDEX IF NOT EXISTS idx_users_status ON public.users(status);
+CREATE INDEX IF NOT EXISTS idx_users_created_by ON public.users(created_by);
+CREATE INDEX IF NOT EXISTS idx_users_last_login ON public.users(last_login);
 
 -- Create updated_at trigger function
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -118,6 +129,7 @@ DROP POLICY IF EXISTS "Admins can view all users" ON public.users;
 DROP POLICY IF EXISTS "Users can view their own record" ON public.users;
 DROP POLICY IF EXISTS "Admins can insert users" ON public.users;
 DROP POLICY IF EXISTS "Admins can update users" ON public.users;
+DROP POLICY IF EXISTS "Admins can delete users" ON public.users;
 
 -- Organisaties policies
 CREATE POLICY "Admins can view all organisaties" ON public.organisaties
@@ -217,6 +229,15 @@ CREATE POLICY "Admins can insert users" ON public.users
 
 CREATE POLICY "Admins can update users" ON public.users
     FOR UPDATE USING (
+        EXISTS (
+            SELECT 1 FROM public.users 
+            WHERE auth_user_id = auth.uid() 
+            AND role = 'admin'
+        )
+    );
+
+CREATE POLICY "Admins can delete users" ON public.users
+    FOR DELETE USING (
         EXISTS (
             SELECT 1 FROM public.users 
             WHERE auth_user_id = auth.uid() 

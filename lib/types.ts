@@ -50,11 +50,30 @@ export interface Organisator {
 
 export interface User {
   id: string
+  auth_user_id: string
   email: string
-  role: 'admin' | 'organisator' | 'guide' | 'pelgrim'
-  organisatie_id?: string // Only for organisator, guide, pelgrim
+  voornaam?: string
+  achternaam?: string
+  role: 'admin' | 'organisator' | 'guide' | 'pilgrim'
+  organisatie_id?: string // Only for organisator, guide, pilgrim
+  status: 'actief' | 'inactief' | 'pending'
+  created_by?: string
+  last_activity?: string
+  last_login?: string
   created_at: string
   updated_at: string
+}
+
+export interface UserWithOrganisatie extends User {
+  organisatie?: {
+    id: string
+    bedrijfsnaam: string
+  }
+  created_by_user?: {
+    id: string
+    voornaam?: string
+    achternaam?: string
+  }
 }
 
 // Form data types

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
+import { checkUserRole } from "@/lib/authUtils"
 import type { User } from "@supabase/supabase-js"
 import Logo from "@/components/ui/Logo"
 
@@ -13,11 +14,54 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      setUser(user)
-      setLoading(false)
+      console.log('Organisator Dashboard: Getting user...')
       
-      if (!user) {
+      try {
+        const { data: { user }, error } = await supabase.auth.getUser()
+        console.log('Organisator Dashboard: User data:', { user, error })
+        
+        setUser(user)
+        setLoading(false)
+        
+        if (!user) {
+          console.log('Organisator Dashboard: No user found, redirecting to login')
+          router.push("/login")
+          return
+        }
+
+        // Check if user has organisator role
+        console.log('Organisator Dashboard: Checking if user is organisator...')
+        const organisatorUser = await checkUserRole('organisator')
+        
+        if (!organisatorUser) {
+          console.log('Organisator Dashboard: User is not organisator, redirecting to appropriate dashboard')
+          // Redirect to appropriate dashboard based on role
+          const { userService } = await import('@/lib/database')
+          const dbUser = await userService.getById(user.id)
+          if (dbUser) {
+            switch (dbUser.role) {
+              case 'admin':
+                router.push("/dashboard/admin")
+                break
+              case 'guide':
+                router.push("/dashboard/guide")
+                break
+              case 'pilgrim':
+                router.push("/dashboard/pilgrim")
+                break
+              default:
+                router.push("/login")
+            }
+          } else {
+            router.push("/login")
+          }
+          return
+        }
+
+        console.log('Organisator Dashboard: User is organisator, access granted')
+      } catch (err) {
+        console.error('Organisator Dashboard: Error getting user:', err)
+        setLoading(false)
         router.push("/login")
       }
     }
@@ -26,9 +70,13 @@ export default function DashboardPage() {
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('Organisator Dashboard: Auth state change:', { event, session })
+      
       if (event === 'SIGNED_OUT' || !session) {
+        console.log('Organisator Dashboard: User signed out, redirecting to login')
         router.push("/login")
       } else {
+        console.log('Organisator Dashboard: User session updated:', session.user)
         setUser(session.user)
       }
     })

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter, useParams } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
 import { organisatieService, organisatorService } from "@/lib/database"
+import { createAuthUser } from "@/lib/authAdmin"
 import type { User } from "@supabase/supabase-js"
 import type { Organisatie, Organisator, OrganisatieFormData, OrganisatorFormData } from "@/lib/types"
 import Logo from "@/components/ui/Logo"
@@ -167,7 +168,13 @@ export default function OrganisatieProfilePage() {
       setSaving(true)
       setError("")
 
-      await organisatorService.create(organisatie.id, newOrganisator)
+      // Create auth user first
+      const authUserId = await createAuthUser(newOrganisator.email)
+      
+      // Create organisator with user account
+      const result = await organisatorService.createWithUser(organisatie.id, newOrganisator, authUserId)
+      
+      console.log('Organisator with user created:', result)
       
       // Reload organisators
       const organisatorsData = await organisatorService.getByOrganisatieId(organisatie.id)
@@ -226,7 +233,9 @@ export default function OrganisatieProfilePage() {
           <div className="flex justify-between items-center py-4">
             {/* Logo */}
             <div className="flex items-center">
-              <Logo size="xl" showTagline={false} />
+              <button onClick={() => router.push('/dashboard/admin')} className="hover:opacity-80 transition-opacity">
+                <Logo size="xl" showTagline={false} />
+              </button>
             </div>
 
             {/* Navigation Links */}

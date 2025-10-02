@@ -150,8 +150,8 @@ export default function NewOrganisatiePage() {
 
       console.log('Validation passed, saving to database...')
 
-      // Save organisatie with organisators
-      const result = await organisatieWithOrganisatorsService.createOrganisatieWithOrganisators(
+      // Save organisatie with organisators and create user accounts
+      const result = await organisatieWithOrganisatorsService.createOrganisatieWithOrganisatorsAndUsers(
         formData,
         organisators
       )
@@ -197,7 +197,9 @@ export default function NewOrganisatiePage() {
           <div className="flex justify-between items-center py-4">
             {/* Logo */}
             <div className="flex items-center">
-              <Logo size="lg" showTagline={false} />
+              <button onClick={() => router.push('/dashboard/admin')} className="hover:opacity-80 transition-opacity">
+                <Logo size="lg" showTagline={false} />
+              </button>
             </div>
 
             {/* Navigation Links */}

@@ -4,6 +4,8 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabaseClient"
+import { updateLastLogin } from "@/lib/authUtils"
+import { userService } from "@/lib/database"
 import Logo from "@/components/ui/Logo"
 
 export default function LoginPage() {
@@ -19,17 +21,59 @@ export default function LoginPage() {
     setError("")
 
     try {
+      console.log('Attempting login for:', email)
+      
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       })
 
+      console.log('Login response:', { data, error })
+
       if (error) {
+        console.error('Login error:', error)
         setError(error.message)
       } else if (data.user) {
-        router.push("/dashboard")
+        console.log('Login successful, user:', data.user)
+        
+        // Check if user is active in database
+        try {
+          const dbUser = await userService.getById(data.user.id)
+          console.log('Database user status:', dbUser?.status)
+          
+          if (!dbUser) {
+            console.error('User not found in database')
+            setError("Gebruiker niet gevonden in het systeem.")
+            // Sign out the user since they shouldn't be authenticated
+            await supabase.auth.signOut()
+            return
+          }
+          
+          if (dbUser.status !== 'actief') {
+            console.error('User is not active:', dbUser.status)
+            setError("Uw account is niet actief. Neem contact op met de beheerder.")
+            // Sign out the user since they shouldn't be authenticated
+            await supabase.auth.signOut()
+            return
+          }
+          
+          console.log('User is active, proceeding with login')
+          
+          // Update last_login timestamp
+          await updateLastLogin()
+          
+          console.log('Redirecting to dashboard...')
+          router.push("/dashboard")
+          
+        } catch (dbError) {
+          console.error('Error checking user status:', dbError)
+          setError("Er is een fout opgetreden bij het controleren van uw account status.")
+          // Sign out the user since we can't verify their status
+          await supabase.auth.signOut()
+        }
       }
     } catch (err) {
+      console.error('Login exception:', err)
       setError("Er is een fout opgetreden. Probeer het opnieuw.")
     } finally {
       setLoading(false)
