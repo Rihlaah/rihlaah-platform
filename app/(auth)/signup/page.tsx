@@ -61,7 +61,7 @@ export default function SignupPage() {
       <div className="min-h-screen bg-white flex items-center justify-center px-4">
         <div className="w-full max-w-md text-center">
           <div className="text-center mb-12">
-            <Logo size="xl" showTagline={true} />
+            <Logo size="2xl" showTagline={true} />
           </div>
           
           <div className="bg-green-50 border border-green-200 text-green-600 px-6 py-4 rounded-md">
@@ -78,7 +78,7 @@ export default function SignupPage() {
       <div className="w-full max-w-md">
         {/* Logo and Branding */}
         <div className="text-center mb-12">
-          <Logo size="xl" showTagline={true} />
+          <Logo size="2xl" showTagline={true} />
         </div>
 
         {/* Signup Form */}

@@ -2,7 +2,7 @@ import React from 'react'
 import Image from 'next/image'
 
 interface LogoProps {
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
   showTagline?: boolean
   className?: string
 }
@@ -12,7 +12,8 @@ export default function Logo({ size = 'md', showTagline = true, className = '' }
     sm: 'w-24 h-12',
     md: 'w-32 h-16',
     lg: 'w-40 h-20',
-    xl: 'w-48 h-24'
+    xl: 'w-48 h-24',
+    '2xl': 'w-64 h-32'
   }
 
   return (

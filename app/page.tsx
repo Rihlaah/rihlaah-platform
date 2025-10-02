@@ -25,7 +25,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white flex items-center justify-center">
       <div className="text-center">
-        <Logo size="xl" showTagline={true} className="mb-4" />
+        <Logo size="2xl" showTagline={true} className="mb-4" />
         <p className="text-gray-500">Laden...</p>
       </div>
     </div>

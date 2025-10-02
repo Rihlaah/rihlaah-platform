@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
         <div className="w-full max-w-md">
           {/* Logo and Branding */}
           <div className="text-center mb-12">
-            <Logo size="xl" showTagline={true} />
+            <Logo size="2xl" showTagline={true} />
           </div>
 
           <div className="bg-green-50 border border-green-200 text-green-600 px-6 py-4 rounded-md text-center">
@@ -70,7 +70,7 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-md">
         {/* Logo and Branding */}
         <div className="text-center mb-12">
-          <Logo size="xl" showTagline={true} />
+          <Logo size="2xl" showTagline={true} />
         </div>
 
         {/* Forgot Password Form */}
