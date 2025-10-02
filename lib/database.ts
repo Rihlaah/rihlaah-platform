@@ -21,6 +21,24 @@ export const organisatieService = {
     return data as Organisatie[]
   },
 
+  // Get count of active organisaties
+  async getActiveCount() {
+    console.log('Fetching active organisaties count...')
+    const { count, error } = await supabase
+      .from('organisaties')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'actief')
+    
+    console.log('Active organisaties count:', { count, error })
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return count || 0
+  },
+
   // Get organisatie by ID
   async getById(id: string) {
     const { data, error } = await supabase

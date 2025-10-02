@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
+import { organisatieService } from "@/lib/database"
 import type { User } from "@supabase/supabase-js"
 import Logo from "@/components/ui/Logo"
 
@@ -10,6 +11,8 @@ export default function AdminDashboardPage() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [showBeheerDropdown, setShowBeheerDropdown] = useState(false)
+  const [activeOrganisatiesCount, setActiveOrganisatiesCount] = useState(0)
+  const [metricsLoading, setMetricsLoading] = useState(true)
   const router = useRouter()
 
   useEffect(() => {
@@ -37,6 +40,25 @@ export default function AdminDashboardPage() {
 
     return () => subscription.unsubscribe()
   }, [router])
+
+  // Load metrics
+  useEffect(() => {
+    const loadMetrics = async () => {
+      if (!user) return
+      
+      try {
+        setMetricsLoading(true)
+        const count = await organisatieService.getActiveCount()
+        setActiveOrganisatiesCount(count)
+      } catch (error) {
+        console.error('Error loading metrics:', error)
+      } finally {
+        setMetricsLoading(false)
+      }
+    }
+
+    loadMetrics()
+  }, [user])
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -141,7 +163,13 @@ export default function AdminDashboardPage() {
           {/* Active Travel Organizations */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
             <h3 className="text-lg font-semibold text-gray-800 mb-2">Actieve reisorganisaties</h3>
-            <p className="text-4xl font-bold text-yellow-400">7</p>
+            {metricsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-12 w-16 bg-gray-200 rounded mx-auto"></div>
+              </div>
+            ) : (
+              <p className="text-4xl font-bold text-yellow-400">{activeOrganisatiesCount}</p>
+            )}
           </div>
 
           {/* Active Pilgrims */}
