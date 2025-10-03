@@ -336,6 +336,117 @@ export const organisatorService = {
     }
   },
 
+  // Enforce organisator limits by deactivating excess organisators
+  async enforceOrganisatorLimits(organisatieId: string) {
+    console.log('Enforcing organisator limits for organisatie:', organisatieId)
+    
+    try {
+      // Get current count of active organisators
+      const currentCount = await this.getActiveCountByOrganisatieId(organisatieId)
+      console.log('Current active organisator count:', currentCount)
+      
+      // Get subscription plan limits
+      const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId)
+      console.log('Subscription plan limits:', limits)
+      
+      if (!limits) {
+        console.log('No active subscription found, skipping limit enforcement')
+        return { deactivated: 0, message: 'Geen actief abonnementsplan gevonden' }
+      }
+      
+      // Check if unlimited (-1) or within limit
+      if (limits.maxOrganisatoren === -1) {
+        console.log('Unlimited organisators allowed, no enforcement needed')
+        return { deactivated: 0, message: 'Onbeperkt aantal organisatoren toegestaan' }
+      }
+      
+      if (currentCount <= limits.maxOrganisatoren) {
+        console.log('Within limit, no enforcement needed')
+        return { deactivated: 0, message: 'Binnen de limiet' }
+      }
+      
+      // Calculate how many need to be deactivated
+      const excessCount = currentCount - limits.maxOrganisatoren
+      console.log(`Excess organisators: ${excessCount}, need to deactivate ${excessCount}`)
+      
+      // Get all active organisators for this organisation, ordered by created_at (newest first)
+      const { data: activeOrganisators, error: fetchError } = await supabase
+        .from('organisators')
+        .select('id, voornaam, achternaam, email, created_at')
+        .eq('organisatie_id', organisatieId)
+        .eq('status', 'actief')
+        .order('created_at', { ascending: false }) // Newest first
+      
+      if (fetchError) {
+        console.error('Error fetching active organisators:', fetchError)
+        throw new Error(`Database error: ${fetchError.message}`)
+      }
+      
+      if (!activeOrganisators || activeOrganisators.length === 0) {
+        console.log('No active organisators found')
+        return { deactivated: 0, message: 'Geen actieve organisatoren gevonden' }
+      }
+      
+      // Deactivate the newest organisators (excess count)
+      const organisatorsToDeactivate = activeOrganisators.slice(0, excessCount)
+      console.log('Organisators to deactivate:', organisatorsToDeactivate)
+      
+      let deactivatedCount = 0
+      const deactivatedEmails = []
+      
+      for (const organisator of organisatorsToDeactivate) {
+        try {
+          // Deactivate organisator
+          const { error: organisatorError } = await supabase
+            .from('organisators')
+            .update({
+              status: 'inactief',
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', organisator.id)
+          
+          if (organisatorError) {
+            console.error(`Error deactivating organisator ${organisator.id}:`, organisatorError)
+            continue
+          }
+          
+          // Also deactivate corresponding user
+          const { error: userError } = await supabase
+            .from('users')
+            .update({
+              status: 'inactief',
+              updated_at: new Date().toISOString()
+            })
+            .eq('email', organisator.email)
+          
+          if (userError) {
+            console.error(`Error deactivating user for ${organisator.email}:`, userError)
+            // Don't fail the entire operation, just log the error
+          }
+          
+          deactivatedCount++
+          deactivatedEmails.push(organisator.email)
+          console.log(`Deactivated organisator: ${organisator.voornaam} ${organisator.achternaam} (${organisator.email})`)
+          
+        } catch (error) {
+          console.error(`Error processing organisator ${organisator.id}:`, error)
+          // Continue with next organisator
+        }
+      }
+      
+      const message = deactivatedCount > 0 
+        ? `${deactivatedCount} organisator(en) automatisch op inactief gezet vanwege abonnementsplan limiet: ${deactivatedEmails.join(', ')}`
+        : 'Geen organisatoren gedeactiveerd'
+      
+      console.log('Limit enforcement completed:', { deactivatedCount, message })
+      return { deactivated: deactivatedCount, message, deactivatedEmails }
+      
+    } catch (error) {
+      console.error('Error enforcing organisator limits:', error)
+      throw new Error(`Database error: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    }
+  },
+
   // Create new organisator
   async create(organisatieId: string, formData: OrganisatorFormData) {
     const organisatorData = {
@@ -1156,6 +1267,20 @@ export const organizationSubscriptionService = {
   // Update organization subscription
   async update(id: string, formData: Partial<OrganizationSubscriptionFormData>) {
     console.log('Updating organization subscription:', id, formData)
+    
+    // First get the current subscription to find the organisatie_id
+    const { data: currentSubscription, error: fetchError } = await supabase
+      .from('organization_subscriptions')
+      .select('organisatie_id')
+      .eq('id', id)
+      .single()
+    
+    if (fetchError) {
+      console.error('Error fetching current subscription:', fetchError)
+      throw new Error(`Database error: ${fetchError.message}`)
+    }
+    
+    // Update the subscription
     const { data, error } = await supabase
       .from('organization_subscriptions')
       .update({
@@ -1169,6 +1294,26 @@ export const organizationSubscriptionService = {
     if (error) {
       console.error('Supabase error:', error)
       throw new Error(`Database error: ${error.message}`)
+    }
+    
+    // If the plan_id is being changed, enforce organisator limits
+    if (formData.plan_id && currentSubscription) {
+      console.log('Plan changed, enforcing organisator limits for organisatie:', currentSubscription.organisatie_id)
+      
+      try {
+        const enforcementResult = await organisatorService.enforceOrganisatorLimits(currentSubscription.organisatie_id)
+        console.log('Organisator limit enforcement result:', enforcementResult)
+        
+        // Add enforcement info to the returned data
+        return {
+          ...data,
+          enforcementResult
+        } as OrganizationSubscription & { enforcementResult: any }
+      } catch (enforcementError) {
+        console.error('Error enforcing organisator limits:', enforcementError)
+        // Don't fail the subscription update if enforcement fails
+        console.warn('Warning: Subscription updated but organisator limit enforcement failed')
+      }
     }
     
     return data as OrganizationSubscription

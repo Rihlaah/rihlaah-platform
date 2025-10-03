@@ -103,9 +103,12 @@ export default function AbonnementenPage() {
              setModalError("")
              setModalSuccess("")
 
+             let enforcementResult = null
+
              if (selectedOrganization.subscription) {
                // Update existing subscription
-               await organizationSubscriptionService.update(selectedOrganization.subscription.id, modalFormData)
+               const result = await organizationSubscriptionService.update(selectedOrganization.subscription.id, modalFormData)
+               enforcementResult = result.enforcementResult
              } else {
                // Check if subscription already exists for this organization and plan
                const existingSubscriptions = await organizationSubscriptionService.getByOrganisatieId(selectedOrganization.organisatie.id)
@@ -116,7 +119,8 @@ export default function AbonnementenPage() {
 
                if (existingSubscription) {
                  // Update existing subscription instead of creating new one
-                 await organizationSubscriptionService.update(existingSubscription.id, modalFormData)
+                 const result = await organizationSubscriptionService.update(existingSubscription.id, modalFormData)
+                 enforcementResult = result.enforcementResult
                } else {
                  // Create new subscription
                  await organizationSubscriptionService.create(modalFormData, selectedOrganization.organisatie.id)
@@ -127,10 +131,16 @@ export default function AbonnementenPage() {
              const organizationsData = await organizationSubscriptionService.getAllOrganizationsWithSubscriptions()
              setOrganizations(organizationsData)
              
-             setModalSuccess("Abonnement succesvol bijgewerkt.")
+             // Show success message with enforcement info if applicable
+             let successMessage = "Abonnement succesvol bijgewerkt."
+             if (enforcementResult && enforcementResult.deactivated > 0) {
+               successMessage += ` ${enforcementResult.message}`
+             }
+             
+             setModalSuccess(successMessage)
              setTimeout(() => {
                closeModal()
-             }, 1500)
+             }, 3000) // Give more time to read the enforcement message
            } catch (err) {
              console.error('Error saving subscription:', err)
              setModalError('Er is een fout opgetreden bij het opslaan van het abonnement.')

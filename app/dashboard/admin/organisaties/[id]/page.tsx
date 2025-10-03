@@ -303,9 +303,12 @@ export default function OrganisatieProfilePage() {
       setSubscriptionError("")
       setSubscriptionSuccess("")
 
+      let enforcementResult = null
+      
       if (subscription) {
         // Update existing subscription
-        await organizationSubscriptionService.update(subscription.id, subscriptionFormData)
+        const result = await organizationSubscriptionService.update(subscription.id, subscriptionFormData)
+        enforcementResult = result.enforcementResult
       } else {
         // Create new subscription
         await organizationSubscriptionService.create(subscriptionFormData, organisatie.id)
@@ -315,7 +318,16 @@ export default function OrganisatieProfilePage() {
       const activeSubscription = await organizationSubscriptionService.getByOrganisatieId(organisatie.id)
       setSubscription(activeSubscription)
       
-      setSubscriptionSuccess("Abonnement succesvol bijgewerkt.")
+      // Reload organisator limit data
+      await loadData()
+      
+      // Show success message with enforcement info if applicable
+      let successMessage = "Abonnement succesvol bijgewerkt."
+      if (enforcementResult && enforcementResult.deactivated > 0) {
+        successMessage += ` ${enforcementResult.message}`
+      }
+      
+      setSubscriptionSuccess(successMessage)
       setEditingSubscription(false)
     } catch (error) {
       console.error('Error saving subscription:', error)
