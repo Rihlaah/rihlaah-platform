@@ -343,7 +343,7 @@ export default function MijnOrganisatiePage() {
   }
 
   const handleEditOrganisator = (organisatorId: string) => {
-    router.push(`/dashboard/admin/organisaties/${user?.organisatie_id}/organisator/${organisatorId}`)
+    router.push(`/dashboard/organisator/organisatoren/${organisatorId}`)
   }
 
   const handleNewOrganisatorInputChange = (field: string, value: string) => {
