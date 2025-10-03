@@ -852,7 +852,7 @@ export default function MijnOrganisatiePage() {
               )}
               
               <div className="mt-6">
-                <div className="text-orange-500 text-sm">
+                <div className="text-yellow-400 text-sm">
                   Wil je het huidige plan wijzigen? Neem contact op met jouw accountmanager.
                 </div>
               </div>
