@@ -17,6 +17,8 @@ export default function AdminDashboardPage() {
   const [activePelgrimsCount, setActivePelgrimsCount] = useState(0)
   const [activeReizenCount, setActiveReizenCount] = useState(0)
   const [metricsLoading, setMetricsLoading] = useState(true)
+  const [weeklyData, setWeeklyData] = useState<Array<{week: string, count: number, weekStart: string, weekEnd: string}>>([])
+  const [weeklyDataLoading, setWeeklyDataLoading] = useState(true)
   const router = useRouter()
 
   useEffect(() => {
@@ -129,6 +131,36 @@ export default function AdminDashboardPage() {
     }
 
     loadMetrics()
+  }, [user])
+
+  // Load weekly data
+  useEffect(() => {
+    const loadWeeklyData = async () => {
+      if (!user) {
+        console.log('Admin Dashboard: No user, skipping weekly data load')
+        return
+      }
+      
+      console.log('Admin Dashboard: Loading weekly data for user:', user.id)
+      
+      try {
+        setWeeklyDataLoading(true)
+        
+        console.log('Admin Dashboard: Fetching weekly organization activity data...')
+        const data = await organisatieService.getWeeklyActivityData(7)
+        console.log('Admin Dashboard: Weekly data:', data)
+        
+        setWeeklyData(data)
+        
+        console.log('Admin Dashboard: Weekly data loaded successfully')
+      } catch (error) {
+        console.error('Admin Dashboard: Error loading weekly data:', error)
+      } finally {
+        setWeeklyDataLoading(false)
+      }
+    }
+
+    loadWeeklyData()
   }, [user])
 
 
@@ -263,16 +295,41 @@ export default function AdminDashboardPage() {
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
               <h3 className="text-lg font-semibold text-gray-800 mb-4">Reisorganisaties</h3>
               <div className="h-64 flex items-end justify-between space-x-2">
-                {/* Mock bar chart */}
-                {[65, 45, 80, 55, 70, 40, 85].map((height, index) => (
-                  <div key={index} className="flex flex-col items-center space-y-1">
-                    <div className="w-8 bg-gray-200 rounded-t" style={{ height: `${height}%` }}>
-                      <div className="w-full bg-yellow-400 rounded-t" style={{ height: '60%' }}></div>
-                    </div>
-                    <span className="text-xs text-gray-500">D{index + 1}</span>
+                {weeklyDataLoading ? (
+                  <div className="w-full flex items-center justify-center">
+                    <div className="animate-pulse text-gray-500">Laden...</div>
                   </div>
-                ))}
+                ) : weeklyData.length === 0 ? (
+                  <div className="w-full flex items-center justify-center">
+                    <div className="text-gray-500">Geen data beschikbaar</div>
+                  </div>
+                ) : (
+                  weeklyData.map((week, index) => {
+                    const maxCount = Math.max(...weeklyData.map(w => w.count), 1)
+                    const heightPercentage = (week.count / maxCount) * 100
+                    
+                    return (
+                      <div key={index} className="flex flex-col items-center space-y-1 flex-1">
+                        <div className="w-full bg-gray-200 rounded-t relative" style={{ height: '200px' }}>
+                          <div 
+                            className="w-full bg-yellow-400 rounded-t absolute bottom-0 transition-all duration-500 ease-in-out" 
+                            style={{ height: `${heightPercentage}%` }}
+                          ></div>
+                        </div>
+                        <span className="text-xs text-gray-500 font-medium">{week.week}</span>
+                        <span className="text-xs text-gray-700 font-bold">{week.count}</span>
+                      </div>
+                    )
+                  })
+                )}
               </div>
+              {weeklyData.length > 0 && (
+                <div className="mt-4 text-center">
+                  <p className="text-sm text-gray-600">
+                    Totaal actieve organisaties: <span className="font-semibold text-yellow-600">{weeklyData[weeklyData.length - 1]?.count || 0}</span>
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Pilgrims Chart */}

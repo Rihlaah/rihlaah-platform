@@ -1,5 +1,18 @@
 import { supabase } from './supabaseClient'
-import type { Organisatie, Organisator, OrganisatieFormData, OrganisatorFormData, User, UserWithOrganisatie } from './types'
+import type { 
+  Organisatie, 
+  Organisator, 
+  OrganisatieFormData, 
+  OrganisatorFormData, 
+  User, 
+  UserWithOrganisatie,
+  SubscriptionPlan,
+  OrganizationSubscription,
+  OrganizationSubscriptionWithDetails,
+  SubscriptionPlanFormData,
+  OrganizationSubscriptionFormData,
+  OrganizationWithSubscription
+} from './types'
 
 // Organisatie functions
 export const organisatieService = {
@@ -39,6 +52,52 @@ export const organisatieService = {
     return count || 0
   },
 
+  // Get weekly organization activity data
+  async getWeeklyActivityData(weeks: number = 7) {
+    console.log('Getting weekly organization activity data for', weeks, 'weeks...')
+    
+    const { data, error } = await supabase
+      .from('organisaties')
+      .select('created_at, status')
+      .eq('status', 'actief')
+      .order('created_at', { ascending: true })
+    
+    if (error) {
+      console.error('Supabase error getting weekly activity data:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    // Calculate weekly data
+    const weeklyData = []
+    const now = new Date()
+    
+    for (let i = weeks - 1; i >= 0; i--) {
+      const weekStart = new Date(now)
+      weekStart.setDate(now.getDate() - (i * 7 + 6)) // Start of week
+      weekStart.setHours(0, 0, 0, 0)
+      
+      const weekEnd = new Date(weekStart)
+      weekEnd.setDate(weekStart.getDate() + 6) // End of week
+      weekEnd.setHours(23, 59, 59, 999)
+      
+      // Count organizations created up to this week
+      const countUpToThisWeek = data.filter(org => {
+        const createdAt = new Date(org.created_at)
+        return createdAt <= weekEnd
+      }).length
+      
+      weeklyData.push({
+        week: `W${weeks - i}`,
+        count: countUpToThisWeek,
+        weekStart: weekStart.toISOString().split('T')[0],
+        weekEnd: weekEnd.toISOString().split('T')[0]
+      })
+    }
+    
+    console.log('Weekly organization activity data:', weeklyData)
+    return weeklyData
+  },
+
   // Get organisatie by ID
   async getById(id: string) {
     const { data, error } = await supabase
@@ -70,16 +129,28 @@ export const organisatieService = {
       btw_nummer: formData.btwNummer,
       facturatie_email: formData.facturatieEmail,
       kvk_nummer: formData.kvkNummer,
-      abonnementsplan: formData.abonnementsplan as 'basic' | 'premium' | 'enterprise'
+      abonnementsplan: formData.abonnementsplan || null
     }
 
+    console.log('Inserting organisatie data:', organisatieData)
+    
     const { data, error } = await supabase
       .from('organisaties')
       .insert(organisatieData)
       .select()
       .single()
     
-    if (error) throw error
+    if (error) {
+      console.error('Supabase error creating organisatie:', {
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        code: error.code
+      })
+      throw new Error(`Database error: ${error.message} (Code: ${error.code})`)
+    }
+    
+    console.log('Organisatie created successfully:', data)
     return data as Organisatie
   },
 
@@ -129,12 +200,24 @@ export const organisatieService = {
 
   // Delete organisatie
   async delete(id: string) {
+    console.log('Deleting organisatie with ID:', id)
+    
     const { error } = await supabase
       .from('organisaties')
       .delete()
       .eq('id', id)
     
-    if (error) throw error
+    if (error) {
+      console.error('Supabase error deleting organisatie:', {
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        code: error.code
+      })
+      throw new Error(`Database error: ${error.message} (Code: ${error.code})`)
+    }
+    
+    console.log('Organisatie deleted successfully:', id)
   }
 }
 
@@ -327,9 +410,43 @@ export const organisatieWithOrganisatorsService = {
     console.log('Creating organisatie with organisators and users:', { organisatieData, organisatorsData })
     
     // Create organisatie first
+    console.log('Step 1: Creating organisatie...')
     const organisatie = await organisatieService.create(organisatieData)
+    console.log('Organisatie created with ID:', organisatie.id)
+    
+    // Create subscription if abonnementsplan is selected
+    let subscription = null
+    if (organisatieData.abonnementsplan) {
+      try {
+        console.log('Step 2: Creating subscription for organisatie:', organisatie.id, 'with plan:', organisatieData.abonnementsplan)
+        
+        // Calculate dates (start today, end in 1 year)
+        const startDate = new Date()
+        const endDate = new Date()
+        endDate.setFullYear(endDate.getFullYear() + 1)
+        
+        subscription = await organizationSubscriptionService.create({
+          plan_id: organisatieData.abonnementsplan,
+          start_datum: startDate.toISOString().split('T')[0],
+          eind_datum: endDate.toISOString().split('T')[0],
+          status: 'actief'
+        }, organisatie.id)
+        
+        console.log('Subscription created successfully:', subscription)
+      } catch (error) {
+        console.error('Error creating subscription:', error)
+        console.error('Subscription error details:', {
+          message: error instanceof Error ? error.message : 'Unknown error',
+          stack: error instanceof Error ? error.stack : undefined,
+          error: error
+        })
+        // Don't fail the entire operation if subscription creation fails
+        console.log('Continuing without subscription...')
+      }
+    }
     
     // Create auth users and organisators with user accounts
+    console.log('Step 3: Creating organisators and auth users...')
     const results = []
     
     for (const organisatorData of organisatorsData) {
@@ -383,7 +500,8 @@ export const organisatieWithOrganisatorsService = {
     return { 
       organisatie, 
       organisators: results.map(r => r.organisator),
-      users: results.map(r => r.user)
+      users: results.map(r => r.user),
+      subscription
     }
   }
 }
@@ -532,5 +650,316 @@ export const userService = {
     }
     
     return count || 0
+  }
+}
+
+// Subscription Plan Service
+export const subscriptionPlanService = {
+  // Get all subscription plans
+  async getAll() {
+    console.log('Fetching all subscription plans...')
+    const { data, error } = await supabase
+      .from('subscription_plans')
+      .select('*')
+      .order('prijs', { ascending: true })
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as SubscriptionPlan[]
+  },
+
+  // Get subscription plan by ID
+  async getById(id: string) {
+    console.log('Getting subscription plan by ID:', id)
+    const { data, error } = await supabase
+      .from('subscription_plans')
+      .select('*')
+      .eq('id', id)
+      .single()
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as SubscriptionPlan
+  },
+
+  // Create new subscription plan
+  async create(formData: SubscriptionPlanFormData) {
+    console.log('Creating subscription plan:', formData)
+    const { data, error } = await supabase
+      .from('subscription_plans')
+      .insert({
+        naam: formData.naam,
+        prijs: formData.prijs,
+        organisatoren: formData.organisatoren,
+        actieve_reizen: formData.actieve_reizen,
+        email_support: formData.email_support,
+        support_24_7: formData.support_24_7
+      })
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as SubscriptionPlan
+  },
+
+  // Update subscription plan
+  async update(id: string, formData: Partial<SubscriptionPlanFormData>) {
+    console.log('Updating subscription plan:', id, formData)
+    const { data, error } = await supabase
+      .from('subscription_plans')
+      .update({
+        ...formData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as SubscriptionPlan
+  },
+
+  // Delete subscription plan
+  async delete(id: string) {
+    console.log('Deleting subscription plan:', id)
+    const { error } = await supabase
+      .from('subscription_plans')
+      .delete()
+      .eq('id', id)
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+  }
+}
+
+// Organization Subscription Service
+export const organizationSubscriptionService = {
+  // Get all organization subscriptions with details
+  async getAll() {
+    console.log('Fetching all organization subscriptions...')
+    const { data, error } = await supabase
+      .from('organization_subscriptions')
+      .select(`
+        *,
+        organisatie:organisaties(id, bedrijfsnaam),
+        plan:subscription_plans(id, naam, prijs)
+      `)
+      .order('created_at', { ascending: false })
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as OrganizationSubscriptionWithDetails[]
+  },
+
+  // Get all organizations with their current subscriptions
+  async getAllOrganizationsWithSubscriptions() {
+    console.log('Fetching all organizations with subscriptions...')
+    
+    // First get all organizations
+    const { data: organizations, error: orgError } = await supabase
+      .from('organisaties')
+      .select('id, bedrijfsnaam, status')
+      .order('bedrijfsnaam', { ascending: true })
+    
+    if (orgError) {
+      console.error('Supabase error fetching organizations:', orgError)
+      throw new Error(`Database error: ${orgError.message}`)
+    }
+    
+    // Then get all active subscriptions
+    const { data: subscriptions, error: subError } = await supabase
+      .from('organization_subscriptions')
+      .select(`
+        *,
+        plan:subscription_plans(id, naam, prijs)
+      `)
+      .eq('status', 'actief')
+      .order('start_datum', { ascending: false })
+    
+    if (subError) {
+      console.error('Supabase error fetching subscriptions:', subError)
+      throw new Error(`Database error: ${subError.message}`)
+    }
+    
+    // Combine organizations with their subscriptions
+    const result = organizations.map(org => {
+      const subscription = subscriptions.find(sub => sub.organisatie_id === org.id)
+      return {
+        organisatie: org,
+        subscription: subscription ? {
+          ...subscription,
+          organisatie: org
+        } : null
+      }
+    })
+    
+    return result
+  },
+
+  // Get organization subscription by ID
+  async getById(id: string) {
+    console.log('Getting organization subscription by ID:', id)
+    const { data, error } = await supabase
+      .from('organization_subscriptions')
+      .select(`
+        *,
+        organisatie:organisaties(id, bedrijfsnaam),
+        plan:subscription_plans(id, naam, prijs)
+      `)
+      .eq('id', id)
+      .single()
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as OrganizationSubscriptionWithDetails
+  },
+
+  // Get organization subscription by organization ID
+  async getByOrganisatieId(organisatieId: string) {
+    console.log('Getting organization subscription by organization ID:', organisatieId)
+    const { data, error } = await supabase
+      .from('organization_subscriptions')
+      .select(`
+        *,
+        organisatie:organisaties(id, bedrijfsnaam),
+        plan:subscription_plans(id, naam, prijs)
+      `)
+      .eq('organisatie_id', organisatieId)
+      .order('start_datum', { ascending: false })
+      .limit(1)
+    
+    if (error) {
+      console.error('Supabase error getting subscription by organisation ID:', {
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        code: error.code
+      })
+      throw new Error(`Database error: ${error.message} (Code: ${error.code})`)
+    }
+    
+    console.log('Subscription data found:', data)
+    console.log('Subscription data type:', typeof data)
+    console.log('Is array:', Array.isArray(data))
+    console.log('Array length:', Array.isArray(data) ? data.length : 'not array')
+    
+    // Return the first item from the array or null if no data
+    const result = Array.isArray(data) && data.length > 0 ? data[0] : null
+    console.log('Returning subscription result:', result)
+    return result as OrganizationSubscriptionWithDetails | null
+  },
+
+  // Create new organization subscription
+  async create(formData: OrganizationSubscriptionFormData, organisatieId: string) {
+    console.log('Creating organization subscription:', formData, organisatieId)
+    console.log('Insert data:', {
+      organisatie_id: organisatieId,
+      plan_id: formData.plan_id,
+      start_datum: formData.start_datum,
+      eind_datum: formData.eind_datum,
+      status: formData.status
+    })
+    
+    const { data, error } = await supabase
+      .from('organization_subscriptions')
+      .insert({
+        organisatie_id: organisatieId,
+        plan_id: formData.plan_id,
+        start_datum: formData.start_datum,
+        eind_datum: formData.eind_datum,
+        status: formData.status
+      })
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Supabase error details:', {
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        code: error.code
+      })
+      throw new Error(`Database error: ${error.message} (Code: ${error.code})`)
+    }
+    
+    console.log('Subscription created successfully:', data)
+    return data as OrganizationSubscription
+  },
+
+  // Update organization subscription
+  async update(id: string, formData: Partial<OrganizationSubscriptionFormData>) {
+    console.log('Updating organization subscription:', id, formData)
+    const { data, error } = await supabase
+      .from('organization_subscriptions')
+      .update({
+        ...formData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as OrganizationSubscription
+  },
+
+  // Get organization subscriptions by organisation ID
+  async getByOrganisatieId(organisatieId: string) {
+    console.log('Fetching organization subscriptions for:', organisatieId)
+    const { data, error } = await supabase
+      .from('organization_subscriptions')
+      .select(`
+        *,
+        plan:subscription_plans(id, naam, prijs)
+      `)
+      .eq('organisatie_id', organisatieId)
+      .order('start_datum', { ascending: false })
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as OrganizationSubscriptionWithDetails[]
+  },
+
+  // Delete organization subscription
+  async delete(id: string) {
+    console.log('Deleting organization subscription:', id)
+    const { error } = await supabase
+      .from('organization_subscriptions')
+      .delete()
+      .eq('id', id)
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
   }
 }
