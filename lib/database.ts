@@ -262,16 +262,67 @@ export const organisatieService = {
 
 // Organisator functions
 export const organisatorService = {
-  // Get organisators by organisatie ID
+  // Get organisators by organisatie ID (includes both organisators table and users with organisator role)
   async getByOrganisatieId(organisatieId: string) {
-    const { data, error } = await supabase
+    console.log('Getting organisators for organisatie:', organisatieId)
+    
+    // Get organisators from organisators table
+    const { data: organisatorsData, error: organisatorsError } = await supabase
       .from('organisators')
       .select('*')
       .eq('organisatie_id', organisatieId)
       .order('created_at', { ascending: false })
     
-    if (error) throw error
-    return data as Organisator[]
+    if (organisatorsError) {
+      console.error('Error fetching organisators:', organisatorsError)
+      throw organisatorsError
+    }
+    
+    // Get users with organisator role for this organisation
+    const { data: usersData, error: usersError } = await supabase
+      .from('users')
+      .select('*')
+      .eq('organisatie_id', organisatieId)
+      .eq('role', 'organisator')
+      .eq('status', 'actief')
+      .order('created_at', { ascending: false })
+    
+    if (usersError) {
+      console.error('Error fetching users with organisator role:', usersError)
+      throw usersError
+    }
+    
+    console.log('Organisators from organisators table:', organisatorsData)
+    console.log('Users with organisator role:', usersData)
+    
+    // Combine both lists, avoiding duplicates
+    const allOrganisators = [...(organisatorsData || [])]
+    
+    // Add users that are not already in the organisators table
+    if (usersData) {
+      for (const user of usersData) {
+        // Check if this user is already in the organisators table
+        const existsInOrganisators = organisatorsData?.some(org => org.email === user.email)
+        if (!existsInOrganisators) {
+          // Convert user to organisator format
+          allOrganisators.push({
+            id: user.id,
+            voornaam: user.voornaam || '',
+            achternaam: user.achternaam || '',
+            email: user.email || '',
+            telefoon: user.telefoon || '',
+            mobiel: user.mobiel || '',
+            organisatie_id: user.organisatie_id || '',
+            status: user.status || 'actief',
+            created_at: user.created_at || new Date().toISOString(),
+            updated_at: user.updated_at || new Date().toISOString()
+          } as Organisator)
+        }
+      }
+    }
+    
+    console.log('Combined organisators list:', allOrganisators)
+    return allOrganisators as Organisator[]
   },
 
   // Get count of active organisators for a specific organisatie
