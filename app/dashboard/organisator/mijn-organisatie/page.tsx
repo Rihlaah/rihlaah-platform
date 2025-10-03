@@ -185,10 +185,8 @@ export default function MijnOrganisatiePage() {
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
               <div className="flex items-center mb-6">
                 <h2 className="text-xl font-bold text-gray-800 mr-2">Organisatiegegevens</h2>
-                <button className="text-yellow-400 hover:text-yellow-600 transition-colors">
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zm-1.414 1.414L10 7.586V10h2.414l2.828-2.828-2.414-2.414zM15 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" />
-                  </svg>
+                <button className="hover:opacity-80 transition-opacity">
+                  <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
                 </button>
               </div>
               
@@ -247,10 +245,8 @@ export default function MijnOrganisatiePage() {
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
               <div className="flex items-center mb-6">
                 <h2 className="text-xl font-bold text-gray-800 mr-2">Contactpersoon</h2>
-                <button className="text-yellow-400 hover:text-yellow-600 transition-colors">
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zm-1.414 1.414L10 7.586V10h2.414l2.828-2.828-2.414-2.414zM15 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" />
-                  </svg>
+                <button className="hover:opacity-80 transition-opacity">
+                  <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
                 </button>
               </div>
               
@@ -285,10 +281,8 @@ export default function MijnOrganisatiePage() {
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
               <div className="flex items-center mb-6">
                 <h2 className="text-xl font-bold text-gray-800 mr-2">Facturatiegegevens</h2>
-                <button className="text-yellow-400 hover:text-yellow-600 transition-colors">
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zm-1.414 1.414L10 7.586V10h2.414l2.828-2.828-2.414-2.414zM15 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" />
-                  </svg>
+                <button className="hover:opacity-80 transition-opacity">
+                  <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
                 </button>
               </div>
               
