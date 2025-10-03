@@ -511,10 +511,7 @@ export const organisatorService = {
       throw new Error(limitCheck.reason || 'Organisator limiet bereikt')
     }
     
-    // First create the organisator
-    const organisator = await this.create(organisatieId, formData)
-    
-    // Then create the user account
+    // Create the user account directly (no need for organisators table)
     const userData = {
       auth_user_id: authUserId,
       email: formData.email,
@@ -537,13 +534,11 @@ export const organisatorService = {
     
     if (userError) {
       console.error('Error creating user account:', userError)
-      // If user creation fails, we should clean up the organisator
-      await this.delete(organisator.id)
       throw new Error(`Failed to create user account: ${userError.message}`)
     }
     
-    console.log('Successfully created organisator with user account:', { organisator, user })
-    return { organisator, user }
+    console.log('Successfully created organisator with user account:', { user })
+    return { organisator: user, user }
   },
 
   // Create multiple organisators
