@@ -26,6 +26,28 @@ export async function POST(request: NextRequest) {
 
     console.log('Creating auth user for:', email)
 
+    // First check if user already exists in auth.users
+    const { data: existingUsers, error: listError } = await supabaseAdmin.auth.admin.listUsers()
+    
+    if (listError) {
+      console.error('Error listing users:', listError)
+      return NextResponse.json(
+        { error: `Failed to check existing users: ${listError.message}` },
+        { status: 500 }
+      )
+    }
+
+    // Check if email already exists
+    const existingUser = existingUsers.users.find(user => user.email === email)
+    if (existingUser) {
+      console.log('User already exists in auth.users:', existingUser.id)
+      return NextResponse.json({
+        success: true,
+        userId: existingUser.id,
+        message: 'User already exists, returning existing ID'
+      })
+    }
+
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email,
       password,
