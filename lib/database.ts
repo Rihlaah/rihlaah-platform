@@ -278,13 +278,12 @@ export const organisatorService = {
       throw organisatorsError
     }
     
-    // Get users with organisator role for this organisation
+    // Get users with organisator role for this organisation (all statuses)
     const { data: usersData, error: usersError } = await supabase
       .from('users')
       .select('*')
       .eq('organisatie_id', organisatieId)
       .eq('role', 'organisator')
-      .eq('status', 'actief')
       .order('created_at', { ascending: false })
     
     if (usersError) {
