@@ -3,15 +3,16 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
-import { userService, organisatieService, subscriptionPlanService } from '@/lib/database'
+import { userService, organisatieService, subscriptionPlanService, organizationSubscriptionService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
-import type { Organisatie, UserWithOrganisatie, SubscriptionPlan } from '@/lib/types'
+import type { Organisatie, UserWithOrganisatie, SubscriptionPlan, OrganizationSubscriptionWithDetails } from '@/lib/types'
 
 export default function MijnOrganisatiePage() {
   const router = useRouter()
   const [user, setUser] = useState<UserWithOrganisatie | null>(null)
   const [organisatie, setOrganisatie] = useState<Organisatie | null>(null)
   const [subscriptionPlan, setSubscriptionPlan] = useState<SubscriptionPlan | null>(null)
+  const [organizationSubscription, setOrganizationSubscription] = useState<OrganizationSubscriptionWithDetails | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   
@@ -80,16 +81,36 @@ export default function MijnOrganisatiePage() {
             console.log('MijnOrganisatiePage: Organisation data:', organisatieData)
             setOrganisatie(organisatieData)
             
-            // Load subscription plan data if abonnementsplan exists
-            if (organisatieData.abonnementsplan) {
-              console.log('MijnOrganisatiePage: Loading subscription plan for ID:', organisatieData.abonnementsplan)
-              try {
-                const planData = await subscriptionPlanService.getById(organisatieData.abonnementsplan)
-                console.log('MijnOrganisatiePage: Subscription plan loaded:', planData)
-                setSubscriptionPlan(planData)
-              } catch (planError) {
-                console.error('MijnOrganisatiePage: Error loading subscription plan:', planError)
-                // Don't set error for plan loading failure, just log it
+            // Load organization subscription data (includes start/end dates)
+            console.log('MijnOrganisatiePage: Loading organization subscription for:', userData.organisatie_id)
+            try {
+              const subscriptionData = await organizationSubscriptionService.getByOrganisatieId(userData.organisatie_id)
+              console.log('MijnOrganisatiePage: Organization subscription loaded:', subscriptionData)
+              setOrganizationSubscription(subscriptionData)
+              
+              // If we have subscription data, also load the plan details
+              if (subscriptionData) {
+                console.log('MijnOrganisatiePage: Loading subscription plan for ID:', subscriptionData.plan_id)
+                try {
+                  const planData = await subscriptionPlanService.getById(subscriptionData.plan_id)
+                  console.log('MijnOrganisatiePage: Subscription plan loaded:', planData)
+                  setSubscriptionPlan(planData)
+                } catch (planError) {
+                  console.error('MijnOrganisatiePage: Error loading subscription plan:', planError)
+                }
+              }
+            } catch (subscriptionError) {
+              console.error('MijnOrganisatiePage: Error loading organization subscription:', subscriptionError)
+              // Fallback to legacy abonnementsplan if no subscription found
+              if (organisatieData.abonnementsplan) {
+                console.log('MijnOrganisatiePage: Fallback - loading legacy subscription plan for ID:', organisatieData.abonnementsplan)
+                try {
+                  const planData = await subscriptionPlanService.getById(organisatieData.abonnementsplan)
+                  console.log('MijnOrganisatiePage: Legacy subscription plan loaded:', planData)
+                  setSubscriptionPlan(planData)
+                } catch (planError) {
+                  console.error('MijnOrganisatiePage: Error loading legacy subscription plan:', planError)
+                }
               }
             }
           } catch (orgError) {
@@ -123,6 +144,14 @@ export default function MijnOrganisatiePage() {
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit'
+    })
+  }
+
+  const formatDateOnly = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('nl-NL', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
     })
   }
 
@@ -614,13 +643,28 @@ export default function MijnOrganisatiePage() {
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
               <h2 className="text-xl font-bold text-gray-800 mb-6">Abonnementsplan</h2>
               
-              <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
                   <p className="font-bold text-gray-800 mb-1">Huidig plan</p>
-                  <p className="text-gray-600">
+                  <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
                     {subscriptionPlan ? subscriptionPlan.naam : (organisatie?.abonnementsplan ? 'Plan wordt geladen...' : 'Geen plan')}
                   </p>
                 </div>
+                <div>
+                  <p className="font-bold text-gray-800 mb-1">Startdatum</p>
+                  <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                    {organizationSubscription?.start_datum ? formatDateOnly(organizationSubscription.start_datum) : '-'}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-bold text-gray-800 mb-1">Einddatum</p>
+                  <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                    {organizationSubscription?.eind_datum ? formatDateOnly(organizationSubscription.eind_datum) : '-'}
+                  </p>
+                </div>
+              </div>
+              
+              <div className="mt-6">
                 <div className="text-orange-500 text-sm">
                   Wil je het huidige plan wijzigen? Neem contact op met jouw accountmanager.
                 </div>
