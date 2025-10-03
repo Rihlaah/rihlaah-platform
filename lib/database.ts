@@ -943,14 +943,48 @@ export const userService = {
 
   // Delete user
   async delete(id: string) {
-    const { error } = await supabase
+    console.log('Deleting user with ID:', id)
+    
+    // First get the user to find the email and auth_user_id
+    const { data: user, error: fetchError } = await supabase
+      .from('users')
+      .select('email, auth_user_id')
+      .eq('id', id)
+      .single()
+    
+    if (fetchError) {
+      console.error('Error fetching user for deletion:', fetchError)
+      throw new Error(`Database error: ${fetchError.message}`)
+    }
+    
+    if (!user) {
+      throw new Error('User not found')
+    }
+    
+    console.log('Found user to delete:', user.email)
+    
+    // Delete the user from users table
+    const { error: deleteError } = await supabase
       .from('users')
       .delete()
       .eq('id', id)
     
-    if (error) {
-      console.error('Supabase delete error:', error)
-      throw new Error(`Database error: ${error.message}`)
+    if (deleteError) {
+      console.error('Error deleting user:', deleteError)
+      throw new Error(`Database error: ${deleteError.message}`)
+    }
+    
+    console.log('User deleted successfully from users table')
+    
+    // Delete the auth user from Supabase Auth
+    try {
+      await deleteAuthUser(user.email)
+      console.log('Auth user deleted successfully')
+    } catch (authDeleteError) {
+      console.error('Error deleting auth user:', authDeleteError)
+      // Don't throw error here as the user is already deleted from users table
+      // Just log the error for debugging
+      console.warn('Warning: User deleted from users table but auth user could not be deleted')
     }
   },
 
