@@ -175,6 +175,30 @@ export default function MijnOrganisatiePage() {
     loadData()
   }, [router])
 
+  // Reload data when page becomes visible (e.g., when returning from edit page)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden && user?.organisatie_id) {
+        // Reload organisatoren when page becomes visible
+        const reloadOrganisatoren = async () => {
+          try {
+            const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
+            setOrganisatoren(organisatorenData)
+          } catch (error) {
+            console.error('Error reloading organisatoren:', error)
+          }
+        }
+        reloadOrganisatoren()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [user?.organisatie_id])
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('nl-NL', {
       day: '2-digit',
