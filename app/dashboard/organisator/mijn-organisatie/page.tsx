@@ -101,6 +101,7 @@ export default function MijnOrganisatiePage() {
                 }
               } else {
                 console.log('MijnOrganisatiePage: No subscription data or plan_id found:', subscriptionData)
+                console.log('MijnOrganisatiePage: Full subscription data structure:', JSON.stringify(subscriptionData, null, 2))
               }
             } catch (subscriptionError) {
               console.error('MijnOrganisatiePage: Error loading organization subscription:', subscriptionError)
@@ -689,6 +690,9 @@ export default function MijnOrganisatiePage() {
                   <p>Organisatie ID: {organisatie?.id || 'N/A'}</p>
                   <p>Legacy abonnementsplan: {organisatie?.abonnementsplan || 'N/A'}</p>
                   <p>Organization subscription: {organizationSubscription ? 'Found' : 'Not found'}</p>
+                  <p>Organization subscription plan_id: {organizationSubscription?.plan_id || 'N/A'}</p>
+                  <p>Organization subscription start_datum: {organizationSubscription?.start_datum || 'N/A'}</p>
+                  <p>Organization subscription eind_datum: {organizationSubscription?.eind_datum || 'N/A'}</p>
                   <p>Subscription plan: {subscriptionPlan ? subscriptionPlan.naam : 'Not loaded'}</p>
                 </div>
               )}
