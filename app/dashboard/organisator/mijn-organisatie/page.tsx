@@ -13,6 +13,11 @@ export default function MijnOrganisatiePage() {
   const [organisatie, setOrganisatie] = useState<Organisatie | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  
+  // Edit states
+  const [editingSection, setEditingSection] = useState<string | null>(null)
+  const [editFormData, setEditFormData] = useState<any>({})
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     const loadData = async () => {
@@ -107,6 +112,52 @@ export default function MijnOrganisatiePage() {
     })
   }
 
+  // Edit functions
+  const handleEditSection = (section: string) => {
+    setEditingSection(section)
+    // Initialize form data with current values
+    if (organisatie) {
+      setEditFormData({ ...organisatie })
+    }
+  }
+
+  const handleCancelEdit = () => {
+    setEditingSection(null)
+    setEditFormData({})
+  }
+
+  const handleInputChange = (field: string, value: string) => {
+    setEditFormData((prev: any) => ({
+      ...prev,
+      [field]: value
+    }))
+  }
+
+  const handleSaveSection = async () => {
+    if (!organisatie) return
+    
+    setSaving(true)
+    try {
+      // Update the organisation data
+      await organisatieService.update(organisatie.id, editFormData)
+      
+      // Reload the data
+      const updatedOrganisatie = await organisatieService.getById(organisatie.id)
+      setOrganisatie(updatedOrganisatie)
+      
+      // Exit edit mode
+      setEditingSection(null)
+      setEditFormData({})
+      
+      console.log('Organisatie updated successfully')
+    } catch (error) {
+      console.error('Error updating organisatie:', error)
+      setError('Er is een fout opgetreden bij het opslaan van de wijzigingen')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -183,59 +234,143 @@ export default function MijnOrganisatiePage() {
           <div className="space-y-8">
             {/* Organisatiegegevens */}
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
-              <div className="flex items-center mb-6">
-                <h2 className="text-xl font-bold text-gray-800 mr-2">Organisatiegegevens</h2>
-                <button className="hover:opacity-80 transition-opacity">
-                  <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
-                </button>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-800">Organisatiegegevens</h2>
+                {editingSection === 'organisatiegegevens' ? (
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={handleSaveSection}
+                      disabled={saving}
+                      className="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600 disabled:opacity-50"
+                    >
+                      {saving ? 'Opslaan...' : 'Opslaan'}
+                    </button>
+                    <button
+                      onClick={handleCancelEdit}
+                      className="bg-gray-500 text-white px-3 py-1 rounded text-sm hover:bg-gray-600"
+                    >
+                      Annuleren
+                    </button>
+                  </div>
+                ) : (
+                  <button 
+                    onClick={() => handleEditSection('organisatiegegevens')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-6">
                   <div>
                     <p className="font-bold text-gray-800 mb-1">Bedrijfsnaam</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.bedrijfsnaam}
-                    </p>
+                    {editingSection === 'organisatiegegevens' ? (
+                      <input
+                        type="text"
+                        value={editFormData.bedrijfsnaam || ''}
+                        onChange={(e) => handleInputChange('bedrijfsnaam', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.bedrijfsnaam}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <p className="font-bold text-gray-800 mb-1">E-mail adres</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.email}
-                    </p>
+                    {editingSection === 'organisatiegegevens' ? (
+                      <input
+                        type="email"
+                        value={editFormData.email || ''}
+                        onChange={(e) => handleInputChange('email', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.email}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <p className="font-bold text-gray-800 mb-1">Telefoon</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.telefoon || '-'}
-                    </p>
+                    {editingSection === 'organisatiegegevens' ? (
+                      <input
+                        type="tel"
+                        value={editFormData.telefoon || ''}
+                        onChange={(e) => handleInputChange('telefoon', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.telefoon || '-'}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <p className="font-bold text-gray-800 mb-1">Mobiel</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.mobiel || '-'}
-                    </p>
+                    {editingSection === 'organisatiegegevens' ? (
+                      <input
+                        type="tel"
+                        value={editFormData.mobiel || ''}
+                        onChange={(e) => handleInputChange('mobiel', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.mobiel || '-'}
+                      </p>
+                    )}
                   </div>
                 </div>
                 
                 <div className="space-y-6">
                   <div>
                     <p className="font-bold text-gray-800 mb-1">Adres</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.adres}
-                    </p>
+                    {editingSection === 'organisatiegegevens' ? (
+                      <input
+                        type="text"
+                        value={editFormData.adres || ''}
+                        onChange={(e) => handleInputChange('adres', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.adres}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <p className="font-bold text-gray-800 mb-1">Postcode</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.postcode}
-                    </p>
+                    {editingSection === 'organisatiegegevens' ? (
+                      <input
+                        type="text"
+                        value={editFormData.postcode || ''}
+                        onChange={(e) => handleInputChange('postcode', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.postcode}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <p className="font-bold text-gray-800 mb-1">Plaats</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.plaats}
-                    </p>
+                    {editingSection === 'organisatiegegevens' ? (
+                      <input
+                        type="text"
+                        value={editFormData.plaats || ''}
+                        onChange={(e) => handleInputChange('plaats', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.plaats}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -243,35 +378,98 @@ export default function MijnOrganisatiePage() {
 
             {/* Contactpersoon */}
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
-              <div className="flex items-center mb-6">
-                <h2 className="text-xl font-bold text-gray-800 mr-2">Contactpersoon</h2>
-                <button className="hover:opacity-80 transition-opacity">
-                  <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
-                </button>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-800">Contactpersoon</h2>
+                {editingSection === 'contactpersoon' ? (
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={handleSaveSection}
+                      disabled={saving}
+                      className="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600 disabled:opacity-50"
+                    >
+                      {saving ? 'Opslaan...' : 'Opslaan'}
+                    </button>
+                    <button
+                      onClick={handleCancelEdit}
+                      className="bg-gray-500 text-white px-3 py-1 rounded text-sm hover:bg-gray-600"
+                    >
+                      Annuleren
+                    </button>
+                  </div>
+                ) : (
+                  <button 
+                    onClick={() => handleEditSection('contactpersoon')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-6">
                   <div>
-                    <p className="font-bold text-gray-800 mb-1">Naam</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.contact_voornaam} {organisatie.contact_achternaam}
-                    </p>
+                    <p className="font-bold text-gray-800 mb-1">Voornaam</p>
+                    {editingSection === 'contactpersoon' ? (
+                      <input
+                        type="text"
+                        value={editFormData.contact_voornaam || ''}
+                        onChange={(e) => handleInputChange('contact_voornaam', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.contact_voornaam}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-bold text-gray-800 mb-1">Achternaam</p>
+                    {editingSection === 'contactpersoon' ? (
+                      <input
+                        type="text"
+                        value={editFormData.contact_achternaam || ''}
+                        onChange={(e) => handleInputChange('contact_achternaam', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.contact_achternaam}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <p className="font-bold text-gray-800 mb-1">Mobiel</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.contact_mobiel || '-'}
-                    </p>
+                    {editingSection === 'contactpersoon' ? (
+                      <input
+                        type="tel"
+                        value={editFormData.contact_mobiel || ''}
+                        onChange={(e) => handleInputChange('contact_mobiel', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.contact_mobiel || '-'}
+                      </p>
+                    )}
                   </div>
                 </div>
                 
                 <div className="space-y-6">
                   <div>
                     <p className="font-bold text-gray-800 mb-1">E-mailadres</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.contact_email || '-'}
-                    </p>
+                    {editingSection === 'contactpersoon' ? (
+                      <input
+                        type="email"
+                        value={editFormData.contact_email || ''}
+                        onChange={(e) => handleInputChange('contact_email', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.contact_email || '-'}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -279,41 +477,98 @@ export default function MijnOrganisatiePage() {
 
             {/* Facturatiegegevens */}
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
-              <div className="flex items-center mb-6">
-                <h2 className="text-xl font-bold text-gray-800 mr-2">Facturatiegegevens</h2>
-                <button className="hover:opacity-80 transition-opacity">
-                  <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
-                </button>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-800">Facturatiegegevens</h2>
+                {editingSection === 'facturatiegegevens' ? (
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={handleSaveSection}
+                      disabled={saving}
+                      className="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600 disabled:opacity-50"
+                    >
+                      {saving ? 'Opslaan...' : 'Opslaan'}
+                    </button>
+                    <button
+                      onClick={handleCancelEdit}
+                      className="bg-gray-500 text-white px-3 py-1 rounded text-sm hover:bg-gray-600"
+                    >
+                      Annuleren
+                    </button>
+                  </div>
+                ) : (
+                  <button 
+                    onClick={() => handleEditSection('facturatiegegevens')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-6">
                   <div>
                     <p className="font-bold text-gray-800 mb-1">IBAN</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.iban || '-'}
-                    </p>
+                    {editingSection === 'facturatiegegevens' ? (
+                      <input
+                        type="text"
+                        value={editFormData.iban || ''}
+                        onChange={(e) => handleInputChange('iban', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.iban || '-'}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <p className="font-bold text-gray-800 mb-1">E-mail adres</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.facturatie_email || '-'}
-                    </p>
+                    {editingSection === 'facturatiegegevens' ? (
+                      <input
+                        type="email"
+                        value={editFormData.facturatie_email || ''}
+                        onChange={(e) => handleInputChange('facturatie_email', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.facturatie_email || '-'}
+                      </p>
+                    )}
                   </div>
                 </div>
                 
                 <div className="space-y-6">
                   <div>
                     <p className="font-bold text-gray-800 mb-1">BTW-nummer</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.btw_nummer || '-'}
-                    </p>
+                    {editingSection === 'facturatiegegevens' ? (
+                      <input
+                        type="text"
+                        value={editFormData.btw_nummer || ''}
+                        onChange={(e) => handleInputChange('btw_nummer', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.btw_nummer || '-'}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <p className="font-bold text-gray-800 mb-1">KVK-nummer</p>
-                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                      {organisatie.kvk_nummer || '-'}
-                    </p>
+                    {editingSection === 'facturatiegegevens' ? (
+                      <input
+                        type="text"
+                        value={editFormData.kvk_nummer || ''}
+                        onChange={(e) => handleInputChange('kvk_nummer', e.target.value)}
+                        className="w-full border-b border-dashed border-yellow-400 pb-1 bg-transparent focus:outline-none focus:border-yellow-500"
+                      />
+                    ) : (
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {organisatie.kvk_nummer || '-'}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
