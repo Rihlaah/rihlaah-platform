@@ -87,34 +87,40 @@ export default function MijnOrganisatiePage() {
             try {
               subscriptionData = await organizationSubscriptionService.getByOrganisatieId(userData.organisatie_id)
               console.log('MijnOrganisatiePage: Organization subscription loaded:', subscriptionData)
-              setOrganizationSubscription(subscriptionData)
+              
+              // Handle array response - take first element if it's an array
+              const actualSubscriptionData = Array.isArray(subscriptionData) ? subscriptionData[0] : subscriptionData
+              console.log('MijnOrganisatiePage: Actual subscription data (after array handling):', actualSubscriptionData)
+              
+              setOrganizationSubscription(actualSubscriptionData)
               
               // If we have subscription data, also load the plan details
-              if (subscriptionData && subscriptionData.plan_id) {
-                console.log('MijnOrganisatiePage: Loading subscription plan for ID:', subscriptionData.plan_id)
+              if (actualSubscriptionData && actualSubscriptionData.plan_id) {
+                console.log('MijnOrganisatiePage: Loading subscription plan for ID:', actualSubscriptionData.plan_id)
                 try {
-                  const planData = await subscriptionPlanService.getById(subscriptionData.plan_id)
+                  const planData = await subscriptionPlanService.getById(actualSubscriptionData.plan_id)
                   console.log('MijnOrganisatiePage: Subscription plan loaded:', planData)
                   setSubscriptionPlan(planData)
                 } catch (planError) {
                   console.error('MijnOrganisatiePage: Error loading subscription plan:', planError)
                 }
               } else {
-                console.log('MijnOrganisatiePage: No subscription data or plan_id found:', subscriptionData)
-                console.log('MijnOrganisatiePage: Full subscription data structure:', JSON.stringify(subscriptionData, null, 2))
+                console.log('MijnOrganisatiePage: No subscription data or plan_id found:', actualSubscriptionData)
+                console.log('MijnOrganisatiePage: Full subscription data structure:', JSON.stringify(actualSubscriptionData, null, 2))
               }
             } catch (subscriptionError) {
               console.error('MijnOrganisatiePage: Error loading organization subscription:', subscriptionError)
             }
             
             // Fallback to legacy abonnementsplan if no subscription found
+            const actualSubscriptionData = Array.isArray(subscriptionData) ? subscriptionData[0] : subscriptionData
             console.log('MijnOrganisatiePage: Checking fallback conditions:', {
-              hasSubscriptionData: !!subscriptionData,
+              hasSubscriptionData: !!actualSubscriptionData,
               hasLegacyPlan: !!organisatieData.abonnementsplan,
               legacyPlanId: organisatieData.abonnementsplan
             })
             
-            if (!subscriptionData && organisatieData.abonnementsplan) {
+            if (!actualSubscriptionData && organisatieData.abonnementsplan) {
               console.log('MijnOrganisatiePage: Fallback - loading legacy subscription plan for ID:', organisatieData.abonnementsplan)
               try {
                 const planData = await subscriptionPlanService.getById(organisatieData.abonnementsplan)
@@ -123,7 +129,7 @@ export default function MijnOrganisatiePage() {
               } catch (planError) {
                 console.error('MijnOrganisatiePage: Error loading legacy subscription plan:', planError)
               }
-            } else if (!subscriptionData && !organisatieData.abonnementsplan) {
+            } else if (!actualSubscriptionData && !organisatieData.abonnementsplan) {
               console.log('MijnOrganisatiePage: No subscription data and no legacy plan found')
             }
           } catch (orgError) {
