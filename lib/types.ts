@@ -23,8 +23,8 @@ export interface Organisatie {
   facturatie_email: string
   kvk_nummer: string
   
-  // Abonnementsplan
-  abonnementsplan: 'basic' | 'premium' | 'enterprise'
+  // Abonnementsplan (legacy - use organization_subscriptions table instead)
+  abonnementsplan?: string | null
   
   // Timestamps
   created_at: string
@@ -100,7 +100,7 @@ export interface OrganisatieFormData {
   facturatieEmail: string
   kvkNummer: string
   
-  // Abonnementsplan
+  // Abonnementsplan (UUID of subscription plan)
   abonnementsplan: string
 }
 
@@ -110,4 +110,66 @@ export interface OrganisatorFormData {
   email: string
   mobiel: string
   status: string
+}
+
+// Subscription types
+export interface SubscriptionPlan {
+  id: string
+  naam: string
+  prijs: number
+  organisatoren: number // -1 for unlimited
+  actieve_reizen: number // -1 for unlimited
+  email_support: string
+  support_24_7: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface OrganizationSubscription {
+  id: string
+  organisatie_id: string
+  plan_id: string
+  start_datum: string
+  eind_datum: string
+  status: 'actief' | 'inactief' | 'verlopen' | 'geannuleerd'
+  created_at: string
+  updated_at: string
+}
+
+export interface OrganizationSubscriptionWithDetails extends OrganizationSubscription {
+  organisatie: {
+    id: string
+    bedrijfsnaam: string
+  }
+  plan: {
+    id: string
+    naam: string
+    prijs: number
+  }
+}
+
+// Form data types for subscriptions
+export interface SubscriptionPlanFormData {
+  naam: string
+  prijs: number
+  organisatoren: number
+  actieve_reizen: number
+  email_support: string
+  support_24_7: boolean
+}
+
+export interface OrganizationSubscriptionFormData {
+  plan_id: string
+  start_datum: string
+  eind_datum: string
+  status: 'actief' | 'inactief' | 'verlopen' | 'geannuleerd'
+}
+
+export interface OrganizationWithSubscription {
+  organisatie: {
+    id: string
+    bedrijfsnaam: string
+    status: 'actief' | 'inactief' | 'pending'
+  }
+  subscription: OrganizationSubscriptionWithDetails | null
 }

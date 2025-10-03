@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
-import { organisatieWithOrganisatorsService } from "@/lib/database"
+import { organisatieWithOrganisatorsService, subscriptionPlanService } from "@/lib/database"
 import type { User } from "@supabase/supabase-js"
-import type { OrganisatieFormData, OrganisatorFormData } from "@/lib/types"
+import type { OrganisatieFormData, OrganisatorFormData, SubscriptionPlan } from "@/lib/types"
 import Logo from "@/components/ui/Logo"
 
 // Remove the local interface since we're importing from types
@@ -45,6 +45,7 @@ export default function NewOrganisatiePage() {
   })
 
   const [organisators, setOrganisators] = useState<OrganisatorFormData[]>([])
+  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
@@ -90,6 +91,22 @@ export default function NewOrganisatiePage() {
       document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [showBeheerDropdown])
+
+  // Load subscription plans
+  useEffect(() => {
+    const loadSubscriptionPlans = async () => {
+      try {
+        const plans = await subscriptionPlanService.getAll()
+        setSubscriptionPlans(plans)
+      } catch (error) {
+        console.error('Error loading subscription plans:', error)
+      }
+    }
+
+    if (user) {
+      loadSubscriptionPlans()
+    }
+  }, [user])
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
@@ -162,12 +179,19 @@ export default function NewOrganisatiePage() {
       router.push("/dashboard/admin/organisaties")
     } catch (error) {
       console.error('Error saving organisatie:', error)
-      console.error('Error details:', {
-        message: error instanceof Error ? error.message : 'Unknown error',
-        stack: error instanceof Error ? error.stack : undefined,
-        error: error
-      })
-      setError(`Er is een fout opgetreden bij het opslaan: ${error instanceof Error ? error.message : 'Onbekende fout'}`)
+      
+      // More detailed error logging
+      if (error instanceof Error) {
+        console.error('Error message:', error.message)
+        console.error('Error stack:', error.stack)
+        setError(`Er is een fout opgetreden bij het opslaan: ${error.message}`)
+      } else if (typeof error === 'string') {
+        console.error('String error:', error)
+        setError(`Er is een fout opgetreden bij het opslaan: ${error}`)
+      } else {
+        console.error('Unknown error type:', typeof error, error)
+        setError('Er is een onbekende fout opgetreden bij het opslaan van de organisatie.')
+      }
     } finally {
       setSaving(false)
     }
@@ -475,9 +499,11 @@ export default function NewOrganisatiePage() {
                 className="w-full px-3 py-2 border-b border-gray-300 focus:outline-none focus:border-yellow-400"
               >
                 <option value="">Selecteer abonnementsplan</option>
-                <option value="basic">Basic</option>
-                <option value="premium">Premium</option>
-                <option value="enterprise">Enterprise</option>
+                {subscriptionPlans.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.naam} - €{plan.prijs.toFixed(2)}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

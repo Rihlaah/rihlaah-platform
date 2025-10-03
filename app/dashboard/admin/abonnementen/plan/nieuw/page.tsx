@@ -1,0 +1,178 @@
+"use client"
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import AdminHeader from '@/components/ui/AdminHeader'
+import { subscriptionPlanService } from '@/lib/database'
+import type { SubscriptionPlanFormData } from '@/lib/types'
+
+export default function NieuwPlanPage() {
+  const router = useRouter()
+  const [formData, setFormData] = useState<SubscriptionPlanFormData>({
+    naam: '',
+    prijs: 0,
+    organisatoren: 1,
+    actieve_reizen: 1,
+    email_support: '',
+    support_24_7: false
+  })
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    setError("")
+
+    try {
+      console.log('Creating new plan:', formData)
+      await subscriptionPlanService.create(formData)
+      
+      // Redirect to plans list
+      router.push('/dashboard/admin/abonnementen')
+    } catch (err) {
+      console.error('Error creating plan:', err)
+      setError('Er is een fout opgetreden bij het aanmaken van het plan.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleCancel = () => {
+    router.push('/dashboard/admin/abonnementen')
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <AdminHeader currentPage="plan-profiel" />
+      
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <button
+            onClick={() => router.push('/dashboard/admin/abonnementen')}
+            className="text-gray-600 hover:text-gray-800 transition-colors mb-4"
+          >
+            ← Terug naar abonnementen
+          </button>
+          <h1 className="text-3xl font-bold text-gray-900">Nieuw abonnementsplan</h1>
+        </div>
+
+        {error && (
+          <div className="mb-6 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md">
+            {error}
+          </div>
+        )}
+
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Naam *</label>
+                <input
+                  type="text"
+                  value={formData.naam}
+                  onChange={(e) => setFormData({ ...formData, naam: e.target.value })}
+                  required
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  placeholder="Bijv. Lite, Boost, Max"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Prijs (€) *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.prijs}
+                  onChange={(e) => setFormData({ ...formData, prijs: parseFloat(e.target.value) || 0 })}
+                  required
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  placeholder="99.00"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Organisatoren *</label>
+                <input
+                  type="number"
+                  min="-1"
+                  value={formData.organisatoren}
+                  onChange={(e) => setFormData({ ...formData, organisatoren: parseInt(e.target.value) || 1 })}
+                  required
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  placeholder="1 (of -1 voor onbeperkt)"
+                />
+                <p className="text-xs text-gray-500 mt-1">Gebruik -1 voor onbeperkt</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Actieve reizen *</label>
+                <input
+                  type="number"
+                  min="-1"
+                  value={formData.actieve_reizen}
+                  onChange={(e) => setFormData({ ...formData, actieve_reizen: parseInt(e.target.value) || 1 })}
+                  required
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  placeholder="3 (of -1 voor onbeperkt)"
+                />
+                <p className="text-xs text-gray-500 mt-1">Gebruik -1 voor onbeperkt</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">E-mail support *</label>
+                <input
+                  type="text"
+                  value={formData.email_support}
+                  onChange={(e) => setFormData({ ...formData, email_support: e.target.value })}
+                  required
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  placeholder="Bijv. 2 werkdagen, 1 werkdag, Priority"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">24/7 Support</label>
+                <div className="flex items-center space-x-4">
+                  <label className="flex items-center">
+                    <input
+                      type="radio"
+                      name="support_24_7"
+                      checked={formData.support_24_7 === true}
+                      onChange={() => setFormData({ ...formData, support_24_7: true })}
+                      className="mr-2"
+                    />
+                    Ja
+                  </label>
+                  <label className="flex items-center">
+                    <input
+                      type="radio"
+                      name="support_24_7"
+                      checked={formData.support_24_7 === false}
+                      onChange={() => setFormData({ ...formData, support_24_7: false })}
+                      className="mr-2"
+                    />
+                    Nee
+                  </label>
+                </div>
+              </div>
+            </div>
+            
+            <div className="flex space-x-3">
+              <button
+                type="submit"
+                disabled={saving}
+                className="bg-yellow-400 text-white px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50"
+              >
+                {saving ? 'Aanmaken...' : 'Plan aanmaken'}
+              </button>
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors"
+              >
+                Annuleren
+              </button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  )
+}

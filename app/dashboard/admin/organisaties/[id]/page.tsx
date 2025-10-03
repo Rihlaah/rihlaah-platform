@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react"
 import { useRouter, useParams } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
-import { organisatieService, organisatorService } from "@/lib/database"
+import { organisatieService, organisatorService, subscriptionPlanService, organizationSubscriptionService } from "@/lib/database"
 import { createAuthUser } from "@/lib/authAdmin"
 import type { User } from "@supabase/supabase-js"
-import type { Organisatie, Organisator, OrganisatieFormData, OrganisatorFormData } from "@/lib/types"
+import type { Organisatie, Organisator, OrganisatieFormData, OrganisatorFormData, SubscriptionPlan, OrganizationSubscriptionWithDetails, OrganizationSubscriptionFormData } from "@/lib/types"
 import Logo from "@/components/ui/Logo"
 
 export default function OrganisatieProfilePage() {
@@ -26,6 +26,25 @@ export default function OrganisatieProfilePage() {
     mobiel: "",
     status: "actief"
   })
+  
+  // Subscription state
+  const [subscription, setSubscription] = useState<OrganizationSubscriptionWithDetails | null>(null)
+  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([])
+  const [editingSubscription, setEditingSubscription] = useState(false)
+  const [subscriptionFormData, setSubscriptionFormData] = useState<OrganizationSubscriptionFormData>({
+    plan_id: '',
+    start_datum: '',
+    eind_datum: '',
+    status: 'actief'
+  })
+  const [subscriptionSaving, setSubscriptionSaving] = useState(false)
+  const [subscriptionError, setSubscriptionError] = useState("")
+  const [subscriptionSuccess, setSubscriptionSuccess] = useState("")
+  
+  // Delete state
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deleteConfirmation, setDeleteConfirmation] = useState("")
+  const [deleting, setDeleting] = useState(false)
   
   const router = useRouter()
   const params = useParams()
@@ -56,20 +75,47 @@ export default function OrganisatieProfilePage() {
     return () => subscription.unsubscribe()
   }, [router])
 
-  // Load organisatie and organisators
+  // Load organisatie, organisators, and subscription data
   useEffect(() => {
     const loadData = async () => {
       if (!organisatieId) return
       
       try {
         setLoading(true)
-        const [organisatieData, organisatorsData] = await Promise.all([
+        const [organisatieData, organisatorsData, plansData] = await Promise.all([
           organisatieService.getById(organisatieId),
-          organisatorService.getByOrganisatieId(organisatieId)
+          organisatorService.getByOrganisatieId(organisatieId),
+          subscriptionPlanService.getAll()
         ])
         
         setOrganisatie(organisatieData)
         setOrganisators(organisatorsData)
+        setSubscriptionPlans(plansData)
+        
+        // Load subscription data for this organization
+        try {
+          console.log('Loading subscription for organisation ID:', organisatieId)
+          const activeSubscription = await organizationSubscriptionService.getByOrganisatieId(organisatieId)
+          console.log('Active subscription loaded:', activeSubscription)
+          console.log('Active subscription type:', typeof activeSubscription)
+          console.log('Is array:', Array.isArray(activeSubscription))
+          
+          // Fix: Ensure we have a single object, not an array
+          const subscriptionData = Array.isArray(activeSubscription) && activeSubscription.length > 0 
+            ? activeSubscription[0] 
+            : activeSubscription
+          
+          console.log('Setting subscription state to:', subscriptionData)
+          setSubscription(subscriptionData)
+        } catch (subError) {
+          console.error('Error loading subscription:', subError)
+          console.error('Subscription error details:', {
+            message: subError instanceof Error ? subError.message : 'Unknown error',
+            stack: subError instanceof Error ? subError.stack : undefined,
+            error: subError
+          })
+          // Don't set error for subscription loading failure, just log it
+        }
       } catch (error) {
         console.error('Error loading data:', error)
         setError("Er is een fout opgetreden bij het laden van de gegevens.")
@@ -197,6 +243,112 @@ export default function OrganisatieProfilePage() {
     }
   }
 
+  // Subscription functions
+  const handleEditSubscription = () => {
+    if (subscription) {
+      setSubscriptionFormData({
+        plan_id: subscription.plan_id,
+        start_datum: subscription.start_datum,
+        eind_datum: subscription.eind_datum,
+        status: subscription.status
+      })
+    } else {
+      setSubscriptionFormData({
+        plan_id: '',
+        start_datum: '',
+        eind_datum: '',
+        status: 'actief'
+      })
+    }
+    setEditingSubscription(true)
+    setSubscriptionError("")
+    setSubscriptionSuccess("")
+  }
+
+  const handleSubscriptionInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target
+    setSubscriptionFormData(prev => ({
+      ...prev,
+      [name]: value
+    }))
+  }
+
+  const handleSubscriptionSave = async () => {
+    if (!organisatie) return
+
+    try {
+      setSubscriptionSaving(true)
+      setSubscriptionError("")
+      setSubscriptionSuccess("")
+
+      if (subscription) {
+        // Update existing subscription
+        await organizationSubscriptionService.update(subscription.id, subscriptionFormData)
+      } else {
+        // Create new subscription
+        await organizationSubscriptionService.create(subscriptionFormData, organisatie.id)
+      }
+
+      // Reload subscription data
+      const activeSubscription = await organizationSubscriptionService.getByOrganisatieId(organisatie.id)
+      setSubscription(activeSubscription)
+      
+      setSubscriptionSuccess("Abonnement succesvol bijgewerkt.")
+      setEditingSubscription(false)
+    } catch (error) {
+      console.error('Error saving subscription:', error)
+      setSubscriptionError('Er is een fout opgetreden bij het opslaan van het abonnement.')
+    } finally {
+      setSubscriptionSaving(false)
+    }
+  }
+
+  const formatDate = (dateString: string | null | undefined) => {
+    if (!dateString) return '-'
+    try {
+      const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: '2-digit', day: '2-digit' }
+      return new Date(dateString).toLocaleDateString('nl-NL', options)
+    } catch (error) {
+      console.error('Error formatting date:', dateString, error)
+      return '-'
+    }
+  }
+
+  const formatDateForInput = (dateString: string | null | undefined) => {
+    if (!dateString) return ''
+    try {
+      return new Date(dateString).toISOString().split('T')[0]
+    } catch (error) {
+      console.error('Error formatting date for input:', dateString, error)
+      return ''
+    }
+  }
+
+  // Delete organization handler
+  const handleDeleteOrganization = async () => {
+    if (deleteConfirmation !== 'verwijder') {
+      setError('Je moet "verwijder" typen om de organisatie te verwijderen.')
+      return
+    }
+
+    if (!organisatie) return
+
+    try {
+      setDeleting(true)
+      setError("")
+      
+      console.log('Deleting organization:', organisatie.id)
+      await organisatieService.delete(organisatie.id)
+      
+      console.log('Organization deleted successfully, redirecting...')
+      router.push('/dashboard/admin/organisaties')
+    } catch (error) {
+      console.error('Error deleting organization:', error)
+      setError('Er is een fout opgetreden bij het verwijderen van de organisatie.')
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   if (loading) {
     return (
@@ -322,12 +474,20 @@ export default function OrganisatieProfilePage() {
                 </button>
               </div>
             ) : (
-              <button
-                onClick={() => setEditing(true)}
-                className="px-4 py-2 bg-yellow-400 text-white rounded-md hover:bg-yellow-500 transition-colors"
-              >
-                Bewerken
-              </button>
+              <div className="flex space-x-3">
+                <button
+                  onClick={() => setEditing(true)}
+                  className="px-4 py-2 bg-yellow-400 text-white rounded-md hover:bg-yellow-500 transition-colors"
+                >
+                  Bewerken
+                </button>
+                <button
+                  onClick={() => setShowDeleteModal(true)}
+                  className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
+                >
+                  Verwijderen
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -618,45 +778,158 @@ export default function OrganisatieProfilePage() {
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-gray-800">Abonnementsplan</h2>
-              {editing && (
-                <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-                </svg>
-              )}
+              <div className="flex items-center space-x-2">
+                {editingSubscription && (
+                  <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                  </svg>
+                )}
+                {!editingSubscription && (
+                  <button
+                    onClick={handleEditSubscription}
+                    className="text-yellow-400 hover:text-yellow-600 transition-colors"
+                  >
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                    </svg>
+                  </button>
+                )}
+              </div>
             </div>
+
+            {subscriptionError && (
+              <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">
+                {subscriptionError}
+              </div>
+            )}
+
+            {subscriptionSuccess && (
+              <div className="mb-4 bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded-md text-sm">
+                {subscriptionSuccess}
+              </div>
+            )}
+
+            {/* Debug subscription state */}
+            {console.log('Rendering subscription section, subscription state:', subscription)}
+            
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Huidig plan</label>
-                {editing ? (
+                {editingSubscription ? (
                   <select
-                    name="abonnementsplan"
-                    value={organisatie.abonnementsplan}
-                    onChange={handleInputChange}
+                    name="plan_id"
+                    value={subscriptionFormData.plan_id}
+                    onChange={handleSubscriptionInputChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="basic">Basic</option>
-                    <option value="premium">Premium</option>
-                    <option value="enterprise">Enterprise</option>
+                    <option value="">Selecteer een plan</option>
+                    {subscriptionPlans.map((plan) => (
+                      <option key={plan.id} value={plan.id}>
+                        {plan.naam}
+                      </option>
+                    ))}
                   </select>
                 ) : (
-                  <p className="text-gray-800 capitalize">{organisatie.abonnementsplan}</p>
+                  <p className="text-gray-800 font-medium">
+                    {subscription?.plan?.naam || 'Geen abonnement'}
+                  </p>
                 )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Startdatum</label>
-                <p className="text-gray-800">12-03-2025</p>
+                {editingSubscription ? (
+                  <input
+                    type="date"
+                    name="start_datum"
+                    value={subscriptionFormData.start_datum ? formatDateForInput(subscriptionFormData.start_datum) : ''}
+                    onChange={(e) => {
+                      const startDate = e.target.value
+                      if (startDate) {
+                        // Calculate end date (1 year later)
+                        const start = new Date(startDate)
+                        const end = new Date(start)
+                        end.setFullYear(end.getFullYear() + 1)
+                        
+                        setSubscriptionFormData(prev => ({ 
+                          ...prev, 
+                          start_datum: startDate,
+                          eind_datum: end.toISOString().split('T')[0]
+                        }))
+                      } else {
+                        setSubscriptionFormData(prev => ({ ...prev, start_datum: startDate }))
+                      }
+                    }}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                  />
+                ) : (
+                  <p className="text-gray-800">
+                    {subscription ? formatDate(subscription.start_datum) : '-'}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Einddatum</label>
-                <p className="text-gray-800">12-03-2026</p>
+                {editingSubscription ? (
+                  <input
+                    type="date"
+                    name="eind_datum"
+                    value={subscriptionFormData.eind_datum ? formatDateForInput(subscriptionFormData.eind_datum) : ''}
+                    onChange={handleSubscriptionInputChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                  />
+                ) : (
+                  <p className="text-gray-800">
+                    {subscription ? formatDate(subscription.eind_datum) : '-'}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                  Actief
-                </span>
+                {editingSubscription ? (
+                  <select
+                    name="status"
+                    value={subscriptionFormData.status}
+                    onChange={handleSubscriptionInputChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                  >
+                    <option value="actief">Actief</option>
+                    <option value="inactief">Inactief</option>
+                    <option value="verlopen">Verlopen</option>
+                    <option value="geannuleerd">Geannuleerd</option>
+                  </select>
+                ) : (
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                    subscription?.status === 'actief' 
+                      ? 'bg-green-100 text-green-800' 
+                      : subscription?.status === 'verlopen'
+                      ? 'bg-red-100 text-red-800'
+                      : subscription?.status === 'geannuleerd'
+                      ? 'bg-gray-100 text-gray-800'
+                      : 'bg-yellow-100 text-yellow-800'
+                  }`}>
+                    {subscription?.status ? subscription.status.charAt(0).toUpperCase() + subscription.status.slice(1) : 'Geen abonnement'}
+                  </span>
+                )}
               </div>
             </div>
+
+            {editingSubscription && (
+              <div className="flex justify-end space-x-3 mt-6">
+                <button
+                  onClick={() => setEditingSubscription(false)}
+                  className="bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400 transition-colors"
+                >
+                  Annuleren
+                </button>
+                <button
+                  onClick={handleSubscriptionSave}
+                  disabled={subscriptionSaving}
+                  className="bg-yellow-400 text-white px-4 py-2 rounded-md hover:bg-yellow-500 transition-colors disabled:opacity-50"
+                >
+                  {subscriptionSaving ? 'Opslaan...' : 'Opslaan'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -794,6 +1067,66 @@ export default function OrganisatieProfilePage() {
           )}
         </div>
       </main>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <div className="flex items-center mb-4">
+              <div className="flex-shrink-0 w-10 h-10 mx-auto bg-red-100 rounded-full flex items-center justify-center">
+                <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 19.5c-.77.833.192 2.5 1.732 2.5z" />
+                </svg>
+              </div>
+            </div>
+            
+            <div className="text-center mb-6">
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                Organisatie verwijderen
+              </h3>
+              <p className="text-sm text-gray-500 mb-4">
+                Weet je zeker dat je de organisatie <strong>"{organisatie?.bedrijfsnaam}"</strong> wilt verwijderen?
+              </p>
+              <p className="text-sm text-red-600 mb-4">
+                <strong>Waarschuwing:</strong> Dit zal ook alle organisators, gebruikers en abonnementen van deze organisatie verwijderen. Deze actie kan niet ongedaan worden gemaakt.
+              </p>
+              <p className="text-sm text-gray-700 mb-4">
+                Typ <strong>"verwijder"</strong> om te bevestigen:
+              </p>
+              
+              <input
+                type="text"
+                value={deleteConfirmation}
+                onChange={(e) => setDeleteConfirmation(e.target.value)}
+                placeholder="verwijder"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                autoFocus
+              />
+            </div>
+            
+            <div className="flex space-x-3">
+              <button
+                onClick={() => {
+                  setShowDeleteModal(false)
+                  setDeleteConfirmation("")
+                }}
+                className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition-colors"
+                disabled={deleting}
+              >
+                Annuleren
+              </button>
+              <button
+                onClick={handleDeleteOrganization}
+                disabled={deleting || deleteConfirmation !== 'verwijder'}
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {deleting ? 'Verwijderen...' : 'Verwijderen'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
+

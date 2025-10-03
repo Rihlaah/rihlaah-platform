@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Logo from './Logo'
 
 interface AdminHeaderProps {
-  currentPage?: string
+  currentPage?: 'dashboard' | 'organisaties' | 'gebruikers' | 'abonnementen' | 'berichten' | 'organisatie-profiel' | 'nieuwe-organisatie' | 'gebruiker-profiel' | 'organisator-profiel' | 'plan-profiel' | 'abonnement-profiel'
 }
 
 export default function AdminHeader({ currentPage = 'dashboard' }: AdminHeaderProps) {
@@ -40,7 +40,7 @@ export default function AdminHeader({ currentPage = 'dashboard' }: AdminHeaderPr
     
     // Check if current page matches or if it's a beheer page
     const isActive = page === currentPage || 
-      (page === 'beheer' && ['organisaties', 'gebruikers', 'abonnementen', 'organisatie-profiel', 'nieuwe-organisatie', 'gebruiker-profiel', 'organisator-profiel'].includes(currentPage))
+      (page === 'beheer' && ['organisaties', 'gebruikers', 'abonnementen', 'organisatie-profiel', 'nieuwe-organisatie', 'gebruiker-profiel', 'organisator-profiel', 'plan-profiel', 'abonnement-profiel'].includes(currentPage))
     
     if (isActive) {
       return `${baseClass} text-gray-800 font-medium border-b-2 border-yellow-400 pb-1`
@@ -97,9 +97,15 @@ export default function AdminHeader({ currentPage = 'dashboard' }: AdminHeaderPr
                     >
                       Gebruikers
                     </button>
-                    <a href="#" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors">
+                    <button
+                      onClick={() => {
+                        setShowBeheerDropdown(false)
+                        router.push('/dashboard/admin/abonnementen')
+                      }}
+                      className={`block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors ${['abonnementen', 'plan-profiel', 'abonnement-profiel'].includes(currentPage) ? 'bg-yellow-50 text-yellow-700' : ''}`}
+                    >
                       Abonnementen
-                    </a>
+                    </button>
                   </div>
                 </div>
               )}
