@@ -3,14 +3,15 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
-import { userService, organisatieService } from '@/lib/database'
+import { userService, organisatieService, subscriptionPlanService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
-import type { Organisatie, UserWithOrganisatie } from '@/lib/types'
+import type { Organisatie, UserWithOrganisatie, SubscriptionPlan } from '@/lib/types'
 
 export default function MijnOrganisatiePage() {
   const router = useRouter()
   const [user, setUser] = useState<UserWithOrganisatie | null>(null)
   const [organisatie, setOrganisatie] = useState<Organisatie | null>(null)
+  const [subscriptionPlan, setSubscriptionPlan] = useState<SubscriptionPlan | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   
@@ -78,6 +79,19 @@ export default function MijnOrganisatiePage() {
             const organisatieData = await organisatieService.getById(userData.organisatie_id)
             console.log('MijnOrganisatiePage: Organisation data:', organisatieData)
             setOrganisatie(organisatieData)
+            
+            // Load subscription plan data if abonnementsplan exists
+            if (organisatieData.abonnementsplan) {
+              console.log('MijnOrganisatiePage: Loading subscription plan for ID:', organisatieData.abonnementsplan)
+              try {
+                const planData = await subscriptionPlanService.getById(organisatieData.abonnementsplan)
+                console.log('MijnOrganisatiePage: Subscription plan loaded:', planData)
+                setSubscriptionPlan(planData)
+              } catch (planError) {
+                console.error('MijnOrganisatiePage: Error loading subscription plan:', planError)
+                // Don't set error for plan loading failure, just log it
+              }
+            }
           } catch (orgError) {
             console.error('MijnOrganisatiePage: Error getting organisation data:', orgError)
             // Don't throw here, just log the error and continue without organisation data
@@ -604,7 +618,7 @@ export default function MijnOrganisatiePage() {
                 <div>
                   <p className="font-bold text-gray-800 mb-1">Huidig plan</p>
                   <p className="text-gray-600">
-                    {organisatie.abonnementsplan || 'Geen plan'}
+                    {subscriptionPlan ? subscriptionPlan.naam : (organisatie?.abonnementsplan ? 'Plan wordt geladen...' : 'Geen plan')}
                   </p>
                 </div>
                 <div className="text-orange-500 text-sm">
