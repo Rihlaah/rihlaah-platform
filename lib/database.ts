@@ -71,11 +71,17 @@ export const organisatieService = {
     const weeklyData = []
     const now = new Date()
     
-    // Helper function to get week number
+    // Helper function to get ISO week number
     const getWeekNumber = (date: Date) => {
-      const start = new Date(date.getFullYear(), 0, 1)
-      const days = Math.floor((date.getTime() - start.getTime()) / (24 * 60 * 60 * 1000))
-      return Math.ceil((days + start.getDay() + 1) / 7)
+      const target = new Date(date.valueOf())
+      const dayNr = (date.getDay() + 6) % 7
+      target.setDate(target.getDate() - dayNr + 3)
+      const firstThursday = target.valueOf()
+      target.setMonth(0, 1)
+      if (target.getDay() !== 4) {
+        target.setMonth(0, 1 + ((4 - target.getDay()) + 7) % 7)
+      }
+      return 1 + Math.ceil((firstThursday - target.valueOf()) / 604800000)
     }
     
     for (let i = weeks - 1; i >= 0; i--) {
