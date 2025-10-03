@@ -89,7 +89,7 @@ export default function MijnOrganisatiePage() {
               setOrganizationSubscription(subscriptionData)
               
               // If we have subscription data, also load the plan details
-              if (subscriptionData) {
+              if (subscriptionData && subscriptionData.plan_id) {
                 console.log('MijnOrganisatiePage: Loading subscription plan for ID:', subscriptionData.plan_id)
                 try {
                   const planData = await subscriptionPlanService.getById(subscriptionData.plan_id)
@@ -98,19 +98,22 @@ export default function MijnOrganisatiePage() {
                 } catch (planError) {
                   console.error('MijnOrganisatiePage: Error loading subscription plan:', planError)
                 }
+              } else {
+                console.log('MijnOrganisatiePage: No subscription data or plan_id found:', subscriptionData)
               }
             } catch (subscriptionError) {
               console.error('MijnOrganisatiePage: Error loading organization subscription:', subscriptionError)
-              // Fallback to legacy abonnementsplan if no subscription found
-              if (organisatieData.abonnementsplan) {
-                console.log('MijnOrganisatiePage: Fallback - loading legacy subscription plan for ID:', organisatieData.abonnementsplan)
-                try {
-                  const planData = await subscriptionPlanService.getById(organisatieData.abonnementsplan)
-                  console.log('MijnOrganisatiePage: Legacy subscription plan loaded:', planData)
-                  setSubscriptionPlan(planData)
-                } catch (planError) {
-                  console.error('MijnOrganisatiePage: Error loading legacy subscription plan:', planError)
-                }
+            }
+            
+            // Fallback to legacy abonnementsplan if no subscription found
+            if (!subscriptionData && organisatieData.abonnementsplan) {
+              console.log('MijnOrganisatiePage: Fallback - loading legacy subscription plan for ID:', organisatieData.abonnementsplan)
+              try {
+                const planData = await subscriptionPlanService.getById(organisatieData.abonnementsplan)
+                console.log('MijnOrganisatiePage: Legacy subscription plan loaded:', planData)
+                setSubscriptionPlan(planData)
+              } catch (planError) {
+                console.error('MijnOrganisatiePage: Error loading legacy subscription plan:', planError)
               }
             }
           } catch (orgError) {
@@ -653,13 +656,13 @@ export default function MijnOrganisatiePage() {
                 <div>
                   <p className="font-bold text-gray-800 mb-1">Startdatum</p>
                   <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                    {organizationSubscription?.start_datum ? formatDateOnly(organizationSubscription.start_datum) : '-'}
+                    {organizationSubscription?.start_datum ? formatDateOnly(organizationSubscription.start_datum) : (subscriptionPlan ? 'Niet beschikbaar' : '-')}
                   </p>
                 </div>
                 <div>
                   <p className="font-bold text-gray-800 mb-1">Einddatum</p>
                   <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                    {organizationSubscription?.eind_datum ? formatDateOnly(organizationSubscription.eind_datum) : '-'}
+                    {organizationSubscription?.eind_datum ? formatDateOnly(organizationSubscription.eind_datum) : (subscriptionPlan ? 'Niet beschikbaar' : '-')}
                   </p>
                 </div>
               </div>
