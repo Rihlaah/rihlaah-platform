@@ -302,32 +302,34 @@ export default function MijnOrganisatiePage() {
           <div className="space-y-8">
             {/* Organisatiegegevens */}
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-gray-800">Organisatiegegevens</h2>
-                {editingSection === 'organisatiegegevens' ? (
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={handleSaveSection}
-                      disabled={saving}
-                      className="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600 disabled:opacity-50"
+              <div className="mb-6">
+                <div className="flex items-center space-x-3 mb-4">
+                  <h2 className="text-xl font-bold text-gray-800">Organisatiegegevens</h2>
+                  {editingSection === 'organisatiegegevens' ? (
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={handleSaveSection}
+                        disabled={saving}
+                        className="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600 disabled:opacity-50"
+                      >
+                        {saving ? 'Opslaan...' : 'Opslaan'}
+                      </button>
+                      <button
+                        onClick={handleCancelEdit}
+                        className="bg-gray-500 text-white px-3 py-1 rounded text-sm hover:bg-gray-600"
+                      >
+                        Annuleren
+                      </button>
+                    </div>
+                  ) : (
+                    <button 
+                      onClick={() => handleEditSection('organisatiegegevens')}
+                      className="hover:opacity-80 transition-opacity"
                     >
-                      {saving ? 'Opslaan...' : 'Opslaan'}
+                      <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
                     </button>
-                    <button
-                      onClick={handleCancelEdit}
-                      className="bg-gray-500 text-white px-3 py-1 rounded text-sm hover:bg-gray-600"
-                    >
-                      Annuleren
-                    </button>
-                  </div>
-                ) : (
-                  <button 
-                    onClick={() => handleEditSection('organisatiegegevens')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
-                  </button>
-                )}
+                  )}
+                </div>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -446,32 +448,34 @@ export default function MijnOrganisatiePage() {
 
             {/* Contactpersoon */}
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-gray-800">Contactpersoon</h2>
-                {editingSection === 'contactpersoon' ? (
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={handleSaveSection}
-                      disabled={saving}
-                      className="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600 disabled:opacity-50"
+              <div className="mb-6">
+                <div className="flex items-center space-x-3 mb-4">
+                  <h2 className="text-xl font-bold text-gray-800">Contactpersoon</h2>
+                  {editingSection === 'contactpersoon' ? (
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={handleSaveSection}
+                        disabled={saving}
+                        className="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600 disabled:opacity-50"
+                      >
+                        {saving ? 'Opslaan...' : 'Opslaan'}
+                      </button>
+                      <button
+                        onClick={handleCancelEdit}
+                        className="bg-gray-500 text-white px-3 py-1 rounded text-sm hover:bg-gray-600"
+                      >
+                        Annuleren
+                      </button>
+                    </div>
+                  ) : (
+                    <button 
+                      onClick={() => handleEditSection('contactpersoon')}
+                      className="hover:opacity-80 transition-opacity"
                     >
-                      {saving ? 'Opslaan...' : 'Opslaan'}
+                      <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
                     </button>
-                    <button
-                      onClick={handleCancelEdit}
-                      className="bg-gray-500 text-white px-3 py-1 rounded text-sm hover:bg-gray-600"
-                    >
-                      Annuleren
-                    </button>
-                  </div>
-                ) : (
-                  <button 
-                    onClick={() => handleEditSection('contactpersoon')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
-                  </button>
-                )}
+                  )}
+                </div>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -545,32 +549,34 @@ export default function MijnOrganisatiePage() {
 
             {/* Facturatiegegevens */}
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-gray-800">Facturatiegegevens</h2>
-                {editingSection === 'facturatiegegevens' ? (
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={handleSaveSection}
-                      disabled={saving}
-                      className="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600 disabled:opacity-50"
+              <div className="mb-6">
+                <div className="flex items-center space-x-3 mb-4">
+                  <h2 className="text-xl font-bold text-gray-800">Facturatiegegevens</h2>
+                  {editingSection === 'facturatiegegevens' ? (
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={handleSaveSection}
+                        disabled={saving}
+                        className="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600 disabled:opacity-50"
+                      >
+                        {saving ? 'Opslaan...' : 'Opslaan'}
+                      </button>
+                      <button
+                        onClick={handleCancelEdit}
+                        className="bg-gray-500 text-white px-3 py-1 rounded text-sm hover:bg-gray-600"
+                      >
+                        Annuleren
+                      </button>
+                    </div>
+                  ) : (
+                    <button 
+                      onClick={() => handleEditSection('facturatiegegevens')}
+                      className="hover:opacity-80 transition-opacity"
                     >
-                      {saving ? 'Opslaan...' : 'Opslaan'}
+                      <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
                     </button>
-                    <button
-                      onClick={handleCancelEdit}
-                      className="bg-gray-500 text-white px-3 py-1 rounded text-sm hover:bg-gray-600"
-                    >
-                      Annuleren
-                    </button>
-                  </div>
-                ) : (
-                  <button 
-                    onClick={() => handleEditSection('facturatiegegevens')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
-                  </button>
-                )}
+                  )}
+                </div>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
