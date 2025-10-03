@@ -102,8 +102,8 @@ export default function EditOrganisatorPage() {
 
       setSuccess('Organisator succesvol bijgewerkt')
       
-      // Redirect back to mijn organisatie page immediately with reload flag
-      router.push('/dashboard/organisator/mijn-organisatie?reload=true')
+      // Redirect back to mijn organisatie page immediately
+      router.push('/dashboard/organisator/mijn-organisatie')
 
     } catch (error) {
       console.error('Error saving organisator:', error)
@@ -130,8 +130,8 @@ export default function EditOrganisatorPage() {
       
       setSuccess('Organisator succesvol verwijderd')
       
-      // Redirect back to mijn organisatie page immediately with reload flag
-      router.push('/dashboard/organisator/mijn-organisatie?reload=true')
+      // Redirect back to mijn organisatie page immediately
+      router.push('/dashboard/organisator/mijn-organisatie')
 
     } catch (error) {
       console.error('Error deleting organisator:', error)

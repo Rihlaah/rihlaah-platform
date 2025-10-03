@@ -176,13 +176,12 @@ export default function MijnOrganisatiePage() {
     loadData()
   }, [router])
 
-  // Reload organisatoren when reload parameter is present or when user data changes
+  // ALWAYS reload organisatoren when user data is available - simple and reliable
   useEffect(() => {
-    const reloadParam = searchParams.get('reload')
     if (user?.organisatie_id) {
       const reloadOrganisatoren = async () => {
         try {
-          console.log('Reloading organisatoren due to reload parameter or user change')
+          console.log('Reloading organisatoren - always fresh data')
           const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
           setOrganisatoren(organisatorenData)
           
@@ -194,41 +193,12 @@ export default function MijnOrganisatiePage() {
             max: limits.maxOrganisatoren
           })
           
-          // Remove the reload parameter from URL if it exists
-          if (reloadParam === 'true') {
-            const newUrl = new URL(window.location.href)
-            newUrl.searchParams.delete('reload')
-            window.history.replaceState({}, '', newUrl.toString())
-          }
+          console.log('Organisatoren reloaded:', organisatorenData.length, 'items')
         } catch (error) {
           console.error('Error reloading organisatoren:', error)
         }
       }
       reloadOrganisatoren()
-    }
-  }, [searchParams, user?.organisatie_id])
-
-  // Force reload organisatoren when page becomes visible (e.g., when returning from edit page)
-  useEffect(() => {
-    const handleFocus = () => {
-      if (user?.organisatie_id) {
-        const reloadOrganisatoren = async () => {
-          try {
-            console.log('Force reloading organisatoren due to window focus')
-            const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
-            setOrganisatoren(organisatorenData)
-          } catch (error) {
-            console.error('Error force reloading organisatoren:', error)
-          }
-        }
-        reloadOrganisatoren()
-      }
-    }
-
-    window.addEventListener('focus', handleFocus)
-    
-    return () => {
-      window.removeEventListener('focus', handleFocus)
     }
   }, [user?.organisatie_id])
 
