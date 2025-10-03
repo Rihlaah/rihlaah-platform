@@ -107,7 +107,19 @@ export default function EditOrganisatorPage() {
 
     } catch (error) {
       console.error('Error saving organisator:', error)
-      setError('Er is een fout opgetreden bij het opslaan van de organisator')
+      
+      // Extract specific error message if available
+      let errorMessage = 'Er is een fout opgetreden bij het opslaan van de organisator'
+      
+      if (error instanceof Error) {
+        errorMessage = error.message
+      } else if (typeof error === 'string') {
+        errorMessage = error
+      } else if (error && typeof error === 'object' && 'message' in error) {
+        errorMessage = (error as any).message
+      }
+      
+      setError(errorMessage)
     } finally {
       setSaving(false)
     }
