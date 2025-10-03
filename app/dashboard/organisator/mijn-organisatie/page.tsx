@@ -176,50 +176,6 @@ export default function MijnOrganisatiePage() {
     loadData()
   }, [router])
 
-  // Reload data when page becomes visible (e.g., when returning from edit page)
-  useEffect(() => {
-    const handleFocus = () => {
-      if (user?.organisatie_id) {
-        // Reload organisatoren when window gets focus
-        const reloadOrganisatoren = async () => {
-          try {
-            console.log('Reloading organisatoren due to window focus')
-            const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
-            setOrganisatoren(organisatorenData)
-          } catch (error) {
-            console.error('Error reloading organisatoren:', error)
-          }
-        }
-        reloadOrganisatoren()
-      }
-    }
-
-    const handleVisibilityChange = () => {
-      if (!document.hidden && user?.organisatie_id) {
-        // Reload organisatoren when page becomes visible
-        const reloadOrganisatoren = async () => {
-          try {
-            console.log('Reloading organisatoren due to visibility change')
-            const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
-            setOrganisatoren(organisatorenData)
-          } catch (error) {
-            console.error('Error reloading organisatoren:', error)
-          }
-        }
-        reloadOrganisatoren()
-      }
-    }
-
-    // Listen to both window focus and visibility change
-    window.addEventListener('focus', handleFocus)
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    
-    return () => {
-      window.removeEventListener('focus', handleFocus)
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [user?.organisatie_id])
-
   // Reload organisatoren when reload parameter is present
   useEffect(() => {
     const reloadParam = searchParams.get('reload')
@@ -229,6 +185,14 @@ export default function MijnOrganisatiePage() {
           console.log('Reloading organisatoren due to reload parameter')
           const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
           setOrganisatoren(organisatorenData)
+          
+          // Also reload the limit
+          const currentCount = await organisatorService.getActiveCountByOrganisatieId(user.organisatie_id)
+          const limits = await subscriptionPlanService.getLimitsForOrganisatie(user.organisatie_id)
+          setOrganisatorLimit({
+            current: currentCount,
+            max: limits.maxOrganisatoren
+          })
           
           // Remove the reload parameter from URL
           const newUrl = new URL(window.location.href)

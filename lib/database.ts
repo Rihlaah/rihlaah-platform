@@ -262,11 +262,11 @@ export const organisatieService = {
 
 // Organisator functions
 export const organisatorService = {
-  // Get organisators by organisatie ID (includes both organisators table and users with organisator role)
+  // Get organisators by organisatie ID (only from organisators table for consistency)
   async getByOrganisatieId(organisatieId: string) {
     console.log('Getting organisators for organisatie:', organisatieId)
     
-    // Get organisators from organisators table
+    // Get organisators from organisators table only
     const { data: organisatorsData, error: organisatorsError } = await supabase
       .from('organisators')
       .select('*')
@@ -278,50 +278,8 @@ export const organisatorService = {
       throw organisatorsError
     }
     
-    // Get users with organisator role for this organisation (all statuses)
-    const { data: usersData, error: usersError } = await supabase
-      .from('users')
-      .select('*')
-      .eq('organisatie_id', organisatieId)
-      .eq('role', 'organisator')
-      .order('created_at', { ascending: false })
-    
-    if (usersError) {
-      console.error('Error fetching users with organisator role:', usersError)
-      throw usersError
-    }
-    
     console.log('Organisators from organisators table:', organisatorsData)
-    console.log('Users with organisator role:', usersData)
-    
-    // Combine both lists, avoiding duplicates
-    const allOrganisators = [...(organisatorsData || [])]
-    
-    // Add users that are not already in the organisators table
-    if (usersData) {
-      for (const user of usersData) {
-        // Check if this user is already in the organisators table
-        const existsInOrganisators = organisatorsData?.some(org => org.email === user.email)
-        if (!existsInOrganisators) {
-          // Convert user to organisator format
-          allOrganisators.push({
-            id: user.id,
-            voornaam: user.voornaam || '',
-            achternaam: user.achternaam || '',
-            email: user.email || '',
-            telefoon: user.telefoon || '',
-            mobiel: user.mobiel || '',
-            organisatie_id: user.organisatie_id || '',
-            status: user.status || 'actief',
-            created_at: user.created_at || new Date().toISOString(),
-            updated_at: user.updated_at || new Date().toISOString()
-          } as Organisator)
-        }
-      }
-    }
-    
-    console.log('Combined organisators list:', allOrganisators)
-    return allOrganisators as Organisator[]
+    return (organisatorsData || []) as Organisator[]
   },
 
   // Get a single organisator by ID
@@ -342,11 +300,11 @@ export const organisatorService = {
     return data as Organisator
   },
 
-  // Get count of active organisators for a specific organisatie (includes both organisators table and users with organisator role)
+  // Get count of active organisators for a specific organisatie (only from organisators table for consistency)
   async getActiveCountByOrganisatieId(organisatieId: string) {
     console.log('Fetching active organisators count for organisatie:', organisatieId)
     
-    // Get count from organisators table
+    // Get count from organisators table only
     const { count: organisatorsCount, error: organisatorsError } = await supabase
       .from('organisators')
       .select('*', { count: 'exact', head: true })
@@ -358,65 +316,8 @@ export const organisatorService = {
       throw new Error(`Database error: ${organisatorsError.message}`)
     }
     
-    // Get count from users table with organisator role
-    const { count: usersCount, error: usersError } = await supabase
-      .from('users')
-      .select('*', { count: 'exact', head: true })
-      .eq('organisatie_id', organisatieId)
-      .eq('role', 'organisator')
-      .eq('status', 'actief')
-    
-    if (usersError) {
-      console.error('Supabase error getting users count:', usersError)
-      throw new Error(`Database error: ${usersError.message}`)
-    }
-    
-    // Get actual data to check for duplicates
-    const { data: organisatorsData, error: organisatorsDataError } = await supabase
-      .from('organisators')
-      .select('email')
-      .eq('organisatie_id', organisatieId)
-      .eq('status', 'actief')
-    
-    if (organisatorsDataError) {
-      console.error('Supabase error getting organisators data:', organisatorsDataError)
-      throw new Error(`Database error: ${organisatorsDataError.message}`)
-    }
-    
-    const { data: usersData, error: usersDataError } = await supabase
-      .from('users')
-      .select('email')
-      .eq('organisatie_id', organisatieId)
-      .eq('role', 'organisator')
-      .eq('status', 'actief')
-    
-    if (usersDataError) {
-      console.error('Supabase error getting users data:', usersDataError)
-      throw new Error(`Database error: ${usersDataError.message}`)
-    }
-    
-    // Count unique emails to avoid duplicates
-    const organisatorEmails = new Set(organisatorsData?.map(org => org.email) || [])
-    const userEmails = new Set(usersData?.map(user => user.email) || [])
-    
-    // Count users that are not already in organisators table
-    let uniqueUserCount = 0
-    for (const email of userEmails) {
-      if (!organisatorEmails.has(email)) {
-        uniqueUserCount++
-      }
-    }
-    
-    const totalCount = (organisatorsCount || 0) + uniqueUserCount
-    
-    console.log('Active organisators count breakdown:', {
-      organisatorsCount: organisatorsCount || 0,
-      usersCount: usersCount || 0,
-      uniqueUserCount,
-      totalCount
-    })
-    
-    return totalCount
+    console.log('Active organisators count:', organisatorsCount)
+    return organisatorsCount || 0
   },
 
   // Check if organization can add more organisators
