@@ -133,25 +133,8 @@ export default function MijnOrganisatiePage() {
             }
             
             // Load organisatoren for this organisation
-            try {
-              const organisatorenData = await organisatorService.getByOrganisatieId(userData.organisatie_id)
-              setOrganisatoren(organisatorenData)
-            } catch (organisatorenError) {
-              console.error('MijnOrganisatiePage: Error loading organisatoren:', organisatorenError)
-            }
-
-            // Load organisator limit
-            try {
-              const currentCount = await organisatorService.getActiveCountByOrganisatieId(userData.organisatie_id)
-              const limits = await subscriptionPlanService.getLimitsForOrganisatie(userData.organisatie_id)
-              
-              setOrganisatorLimit({
-                current: currentCount,
-                max: limits?.maxOrganisatoren || null
-              })
-            } catch (limitError) {
-              console.error('MijnOrganisatiePage: Error loading organisator limit:', limitError)
-            }
+            // Load organisatoren using the simple reload function
+            await reloadOrganisatoren()
           } catch (orgError) {
             console.error('MijnOrganisatiePage: Error getting organisation data:', orgError)
             // Don't throw here, just log the error and continue without organisation data
@@ -199,6 +182,22 @@ export default function MijnOrganisatiePage() {
       console.error('Error reloading organisatoren:', error)
     }
   }
+
+  // Reload organisatoren when user data is available
+  useEffect(() => {
+    if (user?.organisatie_id) {
+      reloadOrganisatoren()
+    }
+  }, [user?.organisatie_id])
+
+  // Reload organisatoren when reload parameter is present
+  useEffect(() => {
+    const reloadParam = searchParams.get('reload')
+    if (reloadParam && user?.organisatie_id) {
+      console.log('Reload parameter detected, refreshing organisatoren...')
+      reloadOrganisatoren()
+    }
+  }, [searchParams, user?.organisatie_id])
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('nl-NL', {
