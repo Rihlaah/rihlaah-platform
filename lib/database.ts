@@ -71,27 +71,37 @@ export const organisatieService = {
     const weeklyData = []
     const now = new Date()
     
-    // Helper function to get week number (simple calculation)
+    // Helper function to get ISO week number
     const getWeekNumber = (date: Date) => {
-      // Get the first day of the year
-      const start = new Date(date.getFullYear(), 0, 1)
+      // Create a copy of the date
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
       
-      // Calculate days since start of year
-      const days = Math.floor((date.getTime() - start.getTime()) / (24 * 60 * 60 * 1000))
+      // Set to nearest Thursday: current date + 4 - current day number
+      // Make Sunday's day number 7
+      d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7))
       
-      // Calculate week number (week 1 starts on January 1st)
-      const weekNumber = Math.ceil((days + start.getDay() + 1) / 7)
+      // Get first day of year
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
       
-      return weekNumber
+      // Calculate full weeks to nearest Thursday
+      const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7)
+      
+      return weekNo
     }
     
     for (let i = weeks - 1; i >= 0; i--) {
-      const weekStart = new Date(now)
-      weekStart.setDate(now.getDate() - (i * 7 + 6)) // Start of week
+      // Calculate the date for this week (i weeks ago)
+      const targetDate = new Date(now)
+      targetDate.setDate(now.getDate() - (i * 7))
+      
+      // Get ISO week boundaries for this date
+      const dayOfWeek = targetDate.getDay() || 7 // Make Sunday = 7
+      const weekStart = new Date(targetDate)
+      weekStart.setDate(targetDate.getDate() - dayOfWeek + 1) // Monday
       weekStart.setHours(0, 0, 0, 0)
       
       const weekEnd = new Date(weekStart)
-      weekEnd.setDate(weekStart.getDate() + 6) // End of week
+      weekEnd.setDate(weekStart.getDate() + 6) // Sunday
       weekEnd.setHours(23, 59, 59, 999)
       
       // Get the actual week number for this week
