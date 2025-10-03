@@ -667,6 +667,39 @@ export default function MijnOrganisatiePage() {
                 </div>
               </div>
               
+              {/* Plan Details */}
+              {subscriptionPlan && (
+                <div className="mt-8">
+                  <h3 className="text-lg font-bold text-gray-800 mb-4">Plan details</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <p className="font-bold text-gray-800 mb-1">Maximum organisatoren</p>
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {subscriptionPlan.organisatoren === -1 ? 'Onbeperkt' : subscriptionPlan.organisatoren}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-800 mb-1">Maximum actieve reizen</p>
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {subscriptionPlan.actieve_reizen === -1 ? 'Onbeperkt' : subscriptionPlan.actieve_reizen}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-800 mb-1">E-mail support</p>
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {subscriptionPlan.email_support}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-800 mb-1">24/7 support</p>
+                      <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                        {subscriptionPlan.support_24_7 ? 'Ja' : 'Nee'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
               <div className="mt-6">
                 <div className="text-orange-500 text-sm">
                   Wil je het huidige plan wijzigen? Neem contact op met jouw accountmanager.
