@@ -138,18 +138,40 @@ export default function MijnOrganisatiePage() {
     
     setSaving(true)
     try {
-      // Update the organisation data
-      await organisatieService.update(organisatie.id, editFormData)
+      // Map database field names to form field names expected by organisatieService.update
+      const mappedFormData = {
+        bedrijfsnaam: editFormData.bedrijfsnaam,
+        adres: editFormData.adres,
+        email: editFormData.email,
+        postcode: editFormData.postcode,
+        telefoon: editFormData.telefoon,
+        plaats: editFormData.plaats,
+        mobiel: editFormData.mobiel,
+        status: editFormData.status,
+        contactVoornaam: editFormData.contact_voornaam,
+        contactAchternaam: editFormData.contact_achternaam,
+        contactMobiel: editFormData.contact_mobiel,
+        contactEmail: editFormData.contact_email,
+        iban: editFormData.iban,
+        btw_nummer: editFormData.btw_nummer,
+        facturatie_email: editFormData.facturatie_email,
+        kvk_nummer: editFormData.kvk_nummer,
+        abonnementsplan: editFormData.abonnementsplan
+      }
       
-      // Reload the data
-      const updatedOrganisatie = await organisatieService.getById(organisatie.id)
+      console.log('Sending mapped form data:', mappedFormData)
+      
+      // Update the organisation data
+      const updatedOrganisatie = await organisatieService.update(organisatie.id, mappedFormData)
+      
+      // Update the local state with the returned data
       setOrganisatie(updatedOrganisatie)
       
       // Exit edit mode
       setEditingSection(null)
       setEditFormData({})
       
-      console.log('Organisatie updated successfully')
+      console.log('Organisatie updated successfully:', updatedOrganisatie)
     } catch (error) {
       console.error('Error updating organisatie:', error)
       setError('Er is een fout opgetreden bij het opslaan van de wijzigingen')
