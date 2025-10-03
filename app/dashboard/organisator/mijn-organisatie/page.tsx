@@ -314,13 +314,28 @@ export default function MijnOrganisatiePage() {
       console.error('Error message:', error instanceof Error ? error.message : 'No message')
       console.error('Error stack:', error instanceof Error ? error.stack : 'No stack')
       
+      // Handle different types of errors
+      let errorMessage = 'Er is een onbekende fout opgetreden bij het toevoegen van de organisator'
+      
+      if (error instanceof Error) {
+        errorMessage = error.message
+      } else if (error && typeof error === 'object') {
+        // Handle Supabase errors or other object errors
+        if ('message' in error) {
+          errorMessage = String(error.message)
+        } else if ('error' in error) {
+          errorMessage = String(error.error)
+        } else {
+          // Try to stringify the error object for debugging
+          errorMessage = `Database error: ${JSON.stringify(error)}`
+        }
+      }
+      
       // Check if it's a limit error
-      if (error instanceof Error && error.message.includes('abonnementsplan')) {
-        setError(error.message)
-      } else if (error instanceof Error) {
-        setError(`Er is een fout opgetreden: ${error.message}`)
+      if (errorMessage.includes('abonnementsplan') || errorMessage.includes('limiet')) {
+        setError(errorMessage)
       } else {
-        setError('Er is een onbekende fout opgetreden bij het toevoegen van de organisator')
+        setError(errorMessage)
       }
     } finally {
       setAddingOrganisator(false)

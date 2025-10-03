@@ -572,7 +572,10 @@ export const organisatorService = {
       .select()
       .single()
     
-    if (error) throw error
+    if (error) {
+      console.error('Supabase error creating organisator:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
     return data as Organisator
   },
 
