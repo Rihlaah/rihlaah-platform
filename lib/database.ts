@@ -266,34 +266,36 @@ export const organisatorService = {
   async getByOrganisatieId(organisatieId: string) {
     console.log('Getting organisators for organisatie:', organisatieId)
     
-    // Get organisators from organisators table only
-    const { data: organisatorsData, error: organisatorsError } = await supabase
-      .from('organisators')
+    // Get organisators from users table where role = 'organisator'
+    const { data: usersData, error: usersError } = await supabase
+      .from('users')
       .select('*')
       .eq('organisatie_id', organisatieId)
+      .eq('role', 'organisator')
       .order('created_at', { ascending: false })
     
-    if (organisatorsError) {
-      console.error('Error fetching organisators:', organisatorsError)
-      throw organisatorsError
+    if (usersError) {
+      console.error('Error fetching organisators from users table:', usersError)
+      throw usersError
     }
     
-    console.log('Organisators from organisators table:', organisatorsData)
-    return (organisatorsData || []) as Organisator[]
+    console.log('Organisators from users table:', usersData)
+    return (usersData || []) as Organisator[]
   },
 
-  // Get a single organisator by ID
+  // Get a single organisator by ID from users table
   async getById(id: string) {
-    console.log('Getting organisator by ID:', id)
+    console.log('Getting organisator by ID from users table:', id)
     
     const { data, error } = await supabase
-      .from('organisators')
+      .from('users')
       .select('*')
       .eq('id', id)
+      .eq('role', 'organisator')
       .single()
     
     if (error) {
-      console.error('Supabase error getting organisator:', error)
+      console.error('Supabase error getting organisator from users table:', error)
       throw new Error(`Database error: ${error.message}`)
     }
     
@@ -304,20 +306,21 @@ export const organisatorService = {
   async getActiveCountByOrganisatieId(organisatieId: string) {
     console.log('Fetching active organisators count for organisatie:', organisatieId)
     
-    // Get count from organisators table only
-    const { count: organisatorsCount, error: organisatorsError } = await supabase
-      .from('organisators')
+    // Get count from users table where role = 'organisator' and status = 'actief'
+    const { count: usersCount, error: usersError } = await supabase
+      .from('users')
       .select('*', { count: 'exact', head: true })
       .eq('organisatie_id', organisatieId)
+      .eq('role', 'organisator')
       .eq('status', 'actief')
     
-    if (organisatorsError) {
-      console.error('Supabase error getting organisators count:', organisatorsError)
-      throw new Error(`Database error: ${organisatorsError.message}`)
+    if (usersError) {
+      console.error('Supabase error getting organisators count from users table:', usersError)
+      throw new Error(`Database error: ${usersError.message}`)
     }
     
-    console.log('Active organisators count:', organisatorsCount)
-    return organisatorsCount || 0
+    console.log('Active organisators count from users table:', usersCount)
+    return usersCount || 0
   },
 
   // Check if organization can add more organisators
@@ -602,13 +605,14 @@ export const organisatorService = {
     if (formData.status === 'actief') {
       // First get the current organisator to find the organisatie_id
       const { data: currentOrganisator, error: fetchError } = await supabase
-        .from('organisators')
+        .from('users')
         .select('organisatie_id, status')
         .eq('id', id)
+        .eq('role', 'organisator')
         .single()
       
       if (fetchError) {
-        console.error('Error fetching current organisator:', fetchError)
+        console.error('Error fetching current organisator from users table:', fetchError)
         throw new Error(`Database error: ${fetchError.message}`)
       }
       
@@ -624,9 +628,9 @@ export const organisatorService = {
       }
     }
     
-    // Update organisator
+    // Update organisator in users table
     const { data, error } = await supabase
-      .from('organisators')
+      .from('users')
       .update({
         voornaam: formData.voornaam,
         achternaam: formData.achternaam,
@@ -636,6 +640,7 @@ export const organisatorService = {
         updated_at: new Date().toISOString()
       })
       .eq('id', id)
+      .eq('role', 'organisator')
       .select()
       .single()
     
@@ -679,13 +684,14 @@ export const organisatorService = {
     
     // First get the organisator to find the associated user
     const { data: organisator, error: fetchError } = await supabase
-      .from('organisators')
-      .select('email')
+      .from('users')
+      .select('email, auth_user_id')
       .eq('id', id)
+      .eq('role', 'organisator')
       .single()
     
     if (fetchError) {
-      console.error('Error fetching organisator for deletion:', fetchError)
+      console.error('Error fetching organisator for deletion from users table:', fetchError)
       throw new Error(`Database error: ${fetchError.message}`)
     }
     
@@ -695,14 +701,15 @@ export const organisatorService = {
     
     console.log('Found organisator to delete:', organisator.email)
     
-    // Delete the organisator
+    // Delete the organisator from users table
     const { error: deleteError } = await supabase
-      .from('organisators')
+      .from('users')
       .delete()
       .eq('id', id)
+      .eq('role', 'organisator')
     
     if (deleteError) {
-      console.error('Error deleting organisator:', deleteError)
+      console.error('Error deleting organisator from users table:', deleteError)
       throw new Error(`Database error: ${deleteError.message}`)
     }
     
