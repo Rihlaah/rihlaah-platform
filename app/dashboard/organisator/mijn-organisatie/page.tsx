@@ -34,8 +34,29 @@ export default function MijnOrganisatiePage() {
 
         // Get user data with organisation info
         console.log('MijnOrganisatiePage: Getting user data for auth user:', authUser.id)
-        const userData = await userService.getById(authUser.id)
-        console.log('MijnOrganisatiePage: User data:', userData)
+        
+        // Try to get user data with a simpler query first
+        let userData
+        try {
+          userData = await userService.getById(authUser.id)
+          console.log('MijnOrganisatiePage: User data with joins:', userData)
+        } catch (joinError) {
+          console.warn('MijnOrganisatiePage: Join query failed, trying simple query:', joinError)
+          // Fallback to simple query without joins
+          const { data: simpleUserData, error: simpleError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('auth_user_id', authUser.id)
+            .single()
+          
+          if (simpleError) {
+            console.error('MijnOrganisatiePage: Simple query also failed:', simpleError)
+            throw simpleError
+          }
+          
+          userData = simpleUserData
+          console.log('MijnOrganisatiePage: User data simple query:', userData)
+        }
         
         if (!userData) {
           console.log('MijnOrganisatiePage: No user data found')
@@ -48,9 +69,15 @@ export default function MijnOrganisatiePage() {
         // Get organisation data if user has an organisation
         if (userData.organisatie_id) {
           console.log('MijnOrganisatiePage: Getting organisation data for:', userData.organisatie_id)
-          const organisatieData = await organisatieService.getById(userData.organisatie_id)
-          console.log('MijnOrganisatiePage: Organisation data:', organisatieData)
-          setOrganisatie(organisatieData)
+          try {
+            const organisatieData = await organisatieService.getById(userData.organisatie_id)
+            console.log('MijnOrganisatiePage: Organisation data:', organisatieData)
+            setOrganisatie(organisatieData)
+          } catch (orgError) {
+            console.error('MijnOrganisatiePage: Error getting organisation data:', orgError)
+            // Don't throw here, just log the error and continue without organisation data
+            console.warn('MijnOrganisatiePage: Continuing without organisation data')
+          }
         } else {
           console.log('MijnOrganisatiePage: User has no organisation_id')
         }
