@@ -318,14 +318,14 @@ export default function MijnOrganisatiePage() {
                   <div className="flex space-x-2">
                     <button
                       onClick={handleCancelEdit}
-                      className="bg-white text-orange-500 border border-orange-500 px-4 py-2 rounded text-sm hover:bg-orange-50 transition-colors"
+                      className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
                     >
                       Annuleer
                     </button>
                     <button
                       onClick={handleSaveSection}
                       disabled={saving}
-                      className="bg-orange-500 text-gray-800 px-4 py-2 rounded text-sm hover:bg-orange-600 disabled:opacity-50 transition-colors"
+                      className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
                     >
                       {saving ? 'Opslaan...' : 'Opslaan'}
                     </button>
@@ -465,14 +465,14 @@ export default function MijnOrganisatiePage() {
                   <div className="flex space-x-2">
                     <button
                       onClick={handleCancelEdit}
-                      className="bg-white text-orange-500 border border-orange-500 px-4 py-2 rounded text-sm hover:bg-orange-50 transition-colors"
+                      className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
                     >
                       Annuleer
                     </button>
                     <button
                       onClick={handleSaveSection}
                       disabled={saving}
-                      className="bg-orange-500 text-gray-800 px-4 py-2 rounded text-sm hover:bg-orange-600 disabled:opacity-50 transition-colors"
+                      className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
                     >
                       {saving ? 'Opslaan...' : 'Opslaan'}
                     </button>
@@ -567,14 +567,14 @@ export default function MijnOrganisatiePage() {
                   <div className="flex space-x-2">
                     <button
                       onClick={handleCancelEdit}
-                      className="bg-white text-orange-500 border border-orange-500 px-4 py-2 rounded text-sm hover:bg-orange-50 transition-colors"
+                      className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
                     >
                       Annuleer
                     </button>
                     <button
                       onClick={handleSaveSection}
                       disabled={saving}
-                      className="bg-orange-500 text-gray-800 px-4 py-2 rounded text-sm hover:bg-orange-600 disabled:opacity-50 transition-colors"
+                      className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
                     >
                       {saving ? 'Opslaan...' : 'Opslaan'}
                     </button>
