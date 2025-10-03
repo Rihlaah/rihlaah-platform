@@ -86,27 +86,20 @@ export default function MijnOrganisatiePage() {
             let subscriptionData = null
             try {
               subscriptionData = await organizationSubscriptionService.getByOrganisatieId(userData.organisatie_id)
-              console.log('MijnOrganisatiePage: Organization subscription loaded:', subscriptionData)
               
               // Handle array response - take first element if it's an array
               const actualSubscriptionData = Array.isArray(subscriptionData) ? subscriptionData[0] : subscriptionData
-              console.log('MijnOrganisatiePage: Actual subscription data (after array handling):', actualSubscriptionData)
               
               setOrganizationSubscription(actualSubscriptionData)
               
               // If we have subscription data, also load the plan details
               if (actualSubscriptionData && actualSubscriptionData.plan_id) {
-                console.log('MijnOrganisatiePage: Loading subscription plan for ID:', actualSubscriptionData.plan_id)
                 try {
                   const planData = await subscriptionPlanService.getById(actualSubscriptionData.plan_id)
-                  console.log('MijnOrganisatiePage: Subscription plan loaded:', planData)
                   setSubscriptionPlan(planData)
                 } catch (planError) {
                   console.error('MijnOrganisatiePage: Error loading subscription plan:', planError)
                 }
-              } else {
-                console.log('MijnOrganisatiePage: No subscription data or plan_id found:', actualSubscriptionData)
-                console.log('MijnOrganisatiePage: Full subscription data structure:', JSON.stringify(actualSubscriptionData, null, 2))
               }
             } catch (subscriptionError) {
               console.error('MijnOrganisatiePage: Error loading organization subscription:', subscriptionError)
@@ -114,23 +107,14 @@ export default function MijnOrganisatiePage() {
             
             // Fallback to legacy abonnementsplan if no subscription found
             const actualSubscriptionData = Array.isArray(subscriptionData) ? subscriptionData[0] : subscriptionData
-            console.log('MijnOrganisatiePage: Checking fallback conditions:', {
-              hasSubscriptionData: !!actualSubscriptionData,
-              hasLegacyPlan: !!organisatieData.abonnementsplan,
-              legacyPlanId: organisatieData.abonnementsplan
-            })
             
             if (!actualSubscriptionData && organisatieData.abonnementsplan) {
-              console.log('MijnOrganisatiePage: Fallback - loading legacy subscription plan for ID:', organisatieData.abonnementsplan)
               try {
                 const planData = await subscriptionPlanService.getById(organisatieData.abonnementsplan)
-                console.log('MijnOrganisatiePage: Legacy subscription plan loaded:', planData)
                 setSubscriptionPlan(planData)
               } catch (planError) {
                 console.error('MijnOrganisatiePage: Error loading legacy subscription plan:', planError)
               }
-            } else if (!actualSubscriptionData && !organisatieData.abonnementsplan) {
-              console.log('MijnOrganisatiePage: No subscription data and no legacy plan found')
             }
           } catch (orgError) {
             console.error('MijnOrganisatiePage: Error getting organisation data:', orgError)
@@ -688,20 +672,6 @@ export default function MijnOrganisatiePage() {
                   Wil je het huidige plan wijzigen? Neem contact op met jouw accountmanager.
                 </div>
               </div>
-              
-              {/* Debug info - remove in production */}
-              {process.env.NODE_ENV === 'development' && (
-                <div className="mt-4 p-4 bg-gray-100 rounded text-xs">
-                  <p><strong>Debug info:</strong></p>
-                  <p>Organisatie ID: {organisatie?.id || 'N/A'}</p>
-                  <p>Legacy abonnementsplan: {organisatie?.abonnementsplan || 'N/A'}</p>
-                  <p>Organization subscription: {organizationSubscription ? 'Found' : 'Not found'}</p>
-                  <p>Organization subscription plan_id: {organizationSubscription?.plan_id || 'N/A'}</p>
-                  <p>Organization subscription start_datum: {organizationSubscription?.start_datum || 'N/A'}</p>
-                  <p>Organization subscription eind_datum: {organizationSubscription?.eind_datum || 'N/A'}</p>
-                  <p>Subscription plan: {subscriptionPlan ? subscriptionPlan.naam : 'Not loaded'}</p>
-                </div>
-              )}
             </div>
 
             {/* Organisator */}
