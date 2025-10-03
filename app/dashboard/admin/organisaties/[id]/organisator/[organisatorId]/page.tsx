@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabaseClient"
 import { organisatorService } from "@/lib/database"
 import type { User } from "@supabase/supabase-js"
 import type { Organisator, OrganisatorFormData } from "@/lib/types"
-import Logo from "@/components/ui/Logo"
+import AdminHeader from "@/components/ui/AdminHeader"
 
 export default function EditOrganisatorPage() {
   const [user, setUser] = useState<User | null>(null)
@@ -196,43 +196,7 @@ export default function EditOrganisatorPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header/Navigation */}
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
-            {/* Logo */}
-            <div className="flex items-center">
-              <Logo size="xl" showTagline={false} />
-            </div>
-
-            {/* Navigation Links */}
-            <nav className="hidden md:flex space-x-8">
-              <a href="/dashboard/admin" className="text-gray-600 hover:text-gray-800 transition-colors">Dashboard</a>
-              <a href="/dashboard/admin/organisaties" className="text-gray-800 font-medium border-b-2 border-yellow-400 pb-1">Beheer</a>
-              <a href="#" className="text-gray-600 hover:text-gray-800 transition-colors">Berichten</a>
-            </nav>
-
-            {/* User Profile */}
-            <div className="flex items-center space-x-4">
-              <div className="text-right">
-                <p className="text-sm font-medium text-gray-800">Anass</p>
-                <p className="text-xs text-gray-500">Admin</p>
-              </div>
-              <button
-                onClick={() => {
-                  supabase.auth.signOut()
-                  router.push("/login")
-                }}
-                className="bg-yellow-400 w-10 h-10 rounded-full flex items-center justify-center hover:bg-yellow-500 transition-colors"
-              >
-                <svg className="w-5 h-5 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+      <AdminHeader currentPage="organisator-profiel" />
 
       <main className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
