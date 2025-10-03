@@ -13,6 +13,8 @@ export default function GebruikersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'role' | 'status'>('voornaam')
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
 
   useEffect(() => {
     const loadUsers = async () => {
@@ -69,13 +71,6 @@ export default function GebruikersPage() {
   }, [])
 
 
-  const filteredUsers = users.filter(user => {
-    const fullName = `${user.voornaam || ''} ${user.achternaam || ''}`.toLowerCase()
-    const email = user.email.toLowerCase()
-    const search = searchTerm.toLowerCase()
-    
-    return fullName.includes(search) || email.includes(search)
-  })
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('nl-NL', {
@@ -104,6 +99,50 @@ export default function GebruikersPage() {
       case 'pending': return 'bg-yellow-100 text-yellow-800'
       default: return 'bg-gray-100 text-gray-800'
     }
+  }
+
+  const handleSort = (field: 'voornaam' | 'achternaam' | 'role' | 'status') => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortField(field)
+      setSortDirection('asc')
+    }
+  }
+
+  const getSortedUsers = () => {
+    return [...users].sort((a, b) => {
+      let aValue: string
+      let bValue: string
+      
+      switch (sortField) {
+        case 'voornaam':
+          aValue = (a.voornaam || '').toLowerCase()
+          bValue = (b.voornaam || '').toLowerCase()
+          break
+        case 'achternaam':
+          aValue = (a.achternaam || '').toLowerCase()
+          bValue = (b.achternaam || '').toLowerCase()
+          break
+        case 'role':
+          aValue = getRoleDisplayName(a.role).toLowerCase()
+          bValue = getRoleDisplayName(b.role).toLowerCase()
+          break
+        case 'status':
+          aValue = a.status.toLowerCase()
+          bValue = b.status.toLowerCase()
+          break
+        default:
+          aValue = ''
+          bValue = ''
+      }
+      
+      if (sortDirection === 'asc') {
+        return aValue.localeCompare(bValue)
+      } else {
+        return bValue.localeCompare(aValue)
+      }
+    })
   }
 
   if (loading) {
@@ -184,44 +223,75 @@ export default function GebruikersPage() {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    <div className="flex items-center space-x-1">
+                    <button 
+                      onClick={() => handleSort('voornaam')}
+                      className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
+                    >
                       <span>Voornaam</span>
-                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                      <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                        {sortField === 'voornaam' && sortDirection === 'asc' ? (
+                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
+                        ) : sortField === 'voornaam' && sortDirection === 'desc' ? (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        ) : (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        )}
                       </svg>
-                    </div>
+                    </button>
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    <div className="flex items-center space-x-1">
+                    <button 
+                      onClick={() => handleSort('achternaam')}
+                      className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
+                    >
                       <span>Achternaam</span>
-                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                      <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                        {sortField === 'achternaam' && sortDirection === 'asc' ? (
+                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
+                        ) : sortField === 'achternaam' && sortDirection === 'desc' ? (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        ) : (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        )}
                       </svg>
-                    </div>
+                    </button>
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    <div className="flex items-center space-x-1">
+                    <button 
+                      onClick={() => handleSort('role')}
+                      className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
+                    >
                       <span>Rol</span>
-                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                      <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                        {sortField === 'role' && sortDirection === 'asc' ? (
+                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
+                        ) : sortField === 'role' && sortDirection === 'desc' ? (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        ) : (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        )}
                       </svg>
-                    </div>
+                    </button>
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    <div className="flex items-center space-x-1">
+                    <button 
+                      onClick={() => handleSort('status')}
+                      className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
+                    >
                       <span>Status</span>
-                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                      <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                        {sortField === 'status' && sortDirection === 'asc' ? (
+                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
+                        ) : sortField === 'status' && sortDirection === 'desc' ? (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        ) : (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        )}
                       </svg>
-                    </div>
+                    </button>
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    <div className="flex items-center space-x-1">
-                      <span>Laatste activiteit</span>
-                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-                      </svg>
-                    </div>
+                    <span>Laatste activiteit</span>
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     {/* Empty header - no column name */}
@@ -229,7 +299,15 @@ export default function GebruikersPage() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {filteredUsers.map((user) => (
+                {getSortedUsers()
+                  .filter(user => {
+                    const fullName = `${user.voornaam || ''} ${user.achternaam || ''}`.toLowerCase()
+                    const email = user.email.toLowerCase()
+                    const search = searchTerm.toLowerCase()
+                    
+                    return fullName.includes(search) || email.includes(search)
+                  })
+                  .map((user) => (
                   <tr key={user.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                       {user.voornaam || '-'}
@@ -265,7 +343,13 @@ export default function GebruikersPage() {
           </div>
         </div>
 
-        {filteredUsers.length === 0 && !loading && (
+        {getSortedUsers().filter(user => {
+          const fullName = `${user.voornaam || ''} ${user.achternaam || ''}`.toLowerCase()
+          const email = user.email.toLowerCase()
+          const search = searchTerm.toLowerCase()
+          
+          return fullName.includes(search) || email.includes(search)
+        }).length === 0 && !loading && (
           <div className="text-center py-12">
             <p className="text-gray-500">Geen gebruikers gevonden.</p>
           </div>
