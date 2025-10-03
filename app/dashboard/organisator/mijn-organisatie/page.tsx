@@ -25,7 +25,7 @@ export default function MijnOrganisatiePage() {
   const [editFormData, setEditFormData] = useState<any>({})
   const [saving, setSaving] = useState(false)
   
-  // Organisator management states
+  // Simple organisator management states
   const [showAddOrganisator, setShowAddOrganisator] = useState(false)
   const [newOrganisatorData, setNewOrganisatorData] = useState({
     voornaam: '',
@@ -176,31 +176,29 @@ export default function MijnOrganisatiePage() {
     loadData()
   }, [router])
 
-  // Reload organisatoren when user data changes (same as admin page)
-  useEffect(() => {
-    if (user?.organisatie_id) {
-      const reloadOrganisatoren = async () => {
-        try {
-          console.log('Reloading organisatoren for organisatie:', user.organisatie_id)
-          const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
-          setOrganisatoren(organisatorenData)
-          
-          // Also reload the limit
-          const currentCount = await organisatorService.getActiveCountByOrganisatieId(user.organisatie_id)
-          const limits = await subscriptionPlanService.getLimitsForOrganisatie(user.organisatie_id)
-          setOrganisatorLimit({
-            current: currentCount,
-            max: limits.maxOrganisatoren
-          })
-          
-          console.log('Organisatoren reloaded:', organisatorenData.length, 'items')
-        } catch (error) {
-          console.error('Error reloading organisatoren:', error)
-        }
-      }
-      reloadOrganisatoren()
+  // Simple function to reload organisatoren data
+  const reloadOrganisatoren = async () => {
+    if (!user?.organisatie_id) return
+    
+    try {
+      console.log('Reloading organisatoren for organisatie:', user.organisatie_id)
+      const [organisatorenData, currentCount, limits] = await Promise.all([
+        organisatorService.getByOrganisatieId(user.organisatie_id),
+        organisatorService.getActiveCountByOrganisatieId(user.organisatie_id),
+        subscriptionPlanService.getLimitsForOrganisatie(user.organisatie_id)
+      ])
+      
+      setOrganisatoren(organisatorenData)
+      setOrganisatorLimit({
+        current: currentCount,
+        max: limits.maxOrganisatoren
+      })
+      
+      console.log('Organisatoren reloaded:', organisatorenData.length, 'items')
+    } catch (error) {
+      console.error('Error reloading organisatoren:', error)
     }
-  }, [user?.organisatie_id])
+  }
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('nl-NL', {
@@ -314,17 +312,8 @@ export default function MijnOrganisatiePage() {
         organisatie_id: user.organisatie_id
       }, authUserId)
 
-      // Reload organisatoren list and limit
-      const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
-      setOrganisatoren(organisatorenData)
-      
-      const currentCount = await organisatorService.getActiveCountByOrganisatieId(user.organisatie_id)
-      const limits = await subscriptionPlanService.getLimitsForOrganisatie(user.organisatie_id)
-      
-      setOrganisatorLimit({
-        current: currentCount,
-        max: limits?.maxOrganisatoren || null
-      })
+      // Reload organisatoren data using simple function
+      await reloadOrganisatoren()
       
       // Reset form and close modal
       setNewOrganisatorData({
@@ -870,11 +859,11 @@ export default function MijnOrganisatiePage() {
               </div>
             </div>
 
-            {/* Organisatoren */}
+            {/* Organisatoren - Simple Implementation */}
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 mt-8">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-800">Organisator</h2>
+                  <h2 className="text-lg font-semibold text-gray-800">Organisatoren</h2>
                   {organisatorLimit && (
                     <p className="text-sm text-gray-600 mt-1">
                       {organisatorLimit.max === -1 
@@ -957,6 +946,13 @@ export default function MijnOrganisatiePage() {
                 </div>
               )}
 
+              {/* Error Message */}
+              {error && (
+                <div className="bg-red-50 border border-red-200 rounded-md p-4 mb-4">
+                  <div className="text-red-700">{error}</div>
+                </div>
+              )}
+
               {/* Organisatoren Table */}
               {organisatoren.length > 0 ? (
                 <div className="overflow-x-auto">
@@ -968,7 +964,7 @@ export default function MijnOrganisatiePage() {
                         <th className="text-left py-3 px-4 text-gray-800 font-medium">E-mail adres</th>
                         <th className="text-left py-3 px-4 text-gray-800 font-medium">Mobiel</th>
                         <th className="text-left py-3 px-4 text-gray-800 font-medium">Status</th>
-                        <th className="text-left py-3 px-4 text-gray-800 font-medium"></th>
+                        <th className="text-left py-3 px-4 text-gray-800 font-medium">Actie</th>
                       </tr>
                     </thead>
                     <tbody>
