@@ -1,0 +1,90 @@
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
+import { cookies } from 'next/headers'
+import { NextResponse } from 'next/server'
+
+export async function POST(request: Request) {
+  const { email, password, voornaam, achternaam } = await request.json()
+  
+  // Validate required fields
+  if (!email || !password) {
+    return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
+  }
+
+  const supabase = createRouteHandlerClient({ cookies })
+
+  // Create admin client with service role key
+  const supabaseAdmin = createRouteHandlerClient({
+    cookies,
+    supabaseKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+  })
+
+  if (!supabaseAdmin.supabaseKey) {
+    console.error('SUPABASE_SERVICE_ROLE_KEY is not set. Cannot create admin user.')
+    return NextResponse.json({ error: 'Service role key not configured' }, { status: 500 })
+  }
+
+  try {
+    console.log('Creating admin user with email:', email)
+
+    // Create auth user
+    const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        voornaam: voornaam || 'Admin',
+        achternaam: achternaam || 'User'
+      }
+    })
+
+    if (authError) {
+      console.error('Error creating auth user:', authError)
+      return NextResponse.json({ error: authError.message }, { status: 400 })
+    }
+
+    if (!authData.user) {
+      return NextResponse.json({ error: 'Failed to create auth user' }, { status: 500 })
+    }
+
+    console.log('Auth user created successfully:', authData.user.id)
+
+    // Create user record in public.users table
+    const { data: userData, error: userError } = await supabaseAdmin
+      .from('users')
+      .insert({
+        auth_user_id: authData.user.id,
+        email: email,
+        voornaam: voornaam || 'Admin',
+        achternaam: achternaam || 'User',
+        role: 'admin',
+        status: 'actief',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .select()
+      .single()
+
+    if (userError) {
+      console.error('Error creating user record:', userError)
+      // Try to clean up the auth user if user creation fails
+      await supabaseAdmin.auth.admin.deleteUser(authData.user.id)
+      return NextResponse.json({ error: userError.message }, { status: 400 })
+    }
+
+    console.log('Admin user created successfully:', userData.id)
+
+    return NextResponse.json({ 
+      message: 'Admin user created successfully',
+      user: {
+        id: userData.id,
+        email: userData.email,
+        role: userData.role,
+        status: userData.status
+      }
+    })
+
+  } catch (error) {
+    console.error('Unexpected error creating admin user:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
