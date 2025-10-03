@@ -71,6 +71,13 @@ export const organisatieService = {
     const weeklyData = []
     const now = new Date()
     
+    // Helper function to get week number
+    const getWeekNumber = (date: Date) => {
+      const start = new Date(date.getFullYear(), 0, 1)
+      const days = Math.floor((date.getTime() - start.getTime()) / (24 * 60 * 60 * 1000))
+      return Math.ceil((days + start.getDay() + 1) / 7)
+    }
+    
     for (let i = weeks - 1; i >= 0; i--) {
       const weekStart = new Date(now)
       weekStart.setDate(now.getDate() - (i * 7 + 6)) // Start of week
@@ -80,6 +87,9 @@ export const organisatieService = {
       weekEnd.setDate(weekStart.getDate() + 6) // End of week
       weekEnd.setHours(23, 59, 59, 999)
       
+      // Get the actual week number for this week
+      const weekNumber = getWeekNumber(weekStart)
+      
       // Count organizations created up to this week
       const countUpToThisWeek = data.filter(org => {
         const createdAt = new Date(org.created_at)
@@ -87,7 +97,7 @@ export const organisatieService = {
       }).length
       
       weeklyData.push({
-        week: `W${weeks - i}`,
+        week: `Week ${weekNumber}`,
         count: countUpToThisWeek,
         weekStart: weekStart.toISOString().split('T')[0],
         weekEnd: weekEnd.toISOString().split('T')[0]
