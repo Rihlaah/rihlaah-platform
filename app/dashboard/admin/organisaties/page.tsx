@@ -17,6 +17,8 @@ export default function OrganisatiesPage() {
   const [organisaties, setOrganisaties] = useState<Organisatie[]>([])
   const [organisatiesLoading, setOrganisatiesLoading] = useState(true)
   const [organisatiesError, setOrganisatiesError] = useState("")
+  const [sortField, setSortField] = useState<'bedrijfsnaam' | 'plaats'>('bedrijfsnaam')
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const router = useRouter()
 
   useEffect(() => {
@@ -119,6 +121,28 @@ export default function OrganisatiesPage() {
     router.push("/dashboard/admin/organisaties/nieuw")
   }
 
+  const handleSort = (field: 'bedrijfsnaam' | 'plaats') => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortField(field)
+      setSortDirection('asc')
+    }
+  }
+
+  const getSortedOrganisaties = () => {
+    return [...organisaties].sort((a, b) => {
+      const aValue = a[sortField].toLowerCase()
+      const bValue = b[sortField].toLowerCase()
+      
+      if (sortDirection === 'asc') {
+        return aValue.localeCompare(bValue)
+      } else {
+        return bValue.localeCompare(aValue)
+      }
+    })
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
@@ -183,20 +207,38 @@ export default function OrganisatiesPage() {
               <thead>
                 <tr className="border-b border-gray-200">
                   <th className="text-left py-4 px-6 text-gray-800 font-medium">
-                    <div className="flex items-center space-x-1">
+                    <button 
+                      onClick={() => handleSort('bedrijfsnaam')}
+                      className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
+                    >
                       <span>Bedrijfsnaam</span>
                       <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        {sortField === 'bedrijfsnaam' && sortDirection === 'asc' ? (
+                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
+                        ) : sortField === 'bedrijfsnaam' && sortDirection === 'desc' ? (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        ) : (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        )}
                       </svg>
-                    </div>
+                    </button>
                   </th>
                   <th className="text-left py-4 px-6 text-gray-800 font-medium">
-                    <div className="flex items-center space-x-1">
+                    <button 
+                      onClick={() => handleSort('plaats')}
+                      className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
+                    >
                       <span>Plaats</span>
                       <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        {sortField === 'plaats' && sortDirection === 'asc' ? (
+                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
+                        ) : sortField === 'plaats' && sortDirection === 'desc' ? (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        ) : (
+                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        )}
                       </svg>
-                    </div>
+                    </button>
                   </th>
                   <th className="text-left py-4 px-6 text-gray-800 font-medium">Mail</th>
                   <th className="text-left py-4 px-6 text-gray-800 font-medium">Telefoon</th>
@@ -227,7 +269,7 @@ export default function OrganisatiesPage() {
                     </td>
                   </tr>
                 ) : (
-                  organisaties
+                  getSortedOrganisaties()
                     .filter(org => 
                       org.bedrijfsnaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
                       org.plaats.toLowerCase().includes(searchTerm.toLowerCase()) ||
