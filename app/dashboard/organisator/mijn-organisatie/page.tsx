@@ -29,8 +29,8 @@ export default function MijnOrganisatiePage() {
     voornaam: '',
     achternaam: '',
     email: '',
-    telefoon: '',
-    mobiel: ''
+    mobiel: '',
+    status: 'actief'
   })
   const [addingOrganisator, setAddingOrganisator] = useState(false)
 
@@ -281,9 +281,8 @@ export default function MijnOrganisatiePage() {
         voornaam: newOrganisatorData.voornaam,
         achternaam: newOrganisatorData.achternaam,
         email: newOrganisatorData.email,
-        telefoon: newOrganisatorData.telefoon,
         mobiel: newOrganisatorData.mobiel,
-        status: 'actief',
+        status: newOrganisatorData.status,
         organisatie_id: user.organisatie_id
       }, authUserId)
 
@@ -304,8 +303,8 @@ export default function MijnOrganisatiePage() {
         voornaam: '',
         achternaam: '',
         email: '',
-        telefoon: '',
-        mobiel: ''
+        mobiel: '',
+        status: 'actief'
       })
       setShowAddOrganisator(false)
     } catch (error) {
@@ -877,18 +876,20 @@ export default function MijnOrganisatiePage() {
                     />
                     <input
                       type="tel"
-                      placeholder="Telefoon"
-                      value={newOrganisatorData.telefoon}
-                      onChange={(e) => handleNewOrganisatorInputChange('telefoon', e.target.value)}
-                      className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                    />
-                    <input
-                      type="tel"
                       placeholder="Mobiel"
                       value={newOrganisatorData.mobiel}
                       onChange={(e) => handleNewOrganisatorInputChange('mobiel', e.target.value)}
                       className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
                     />
+                    <select
+                      value={newOrganisatorData.status}
+                      onChange={(e) => handleNewOrganisatorInputChange('status', e.target.value)}
+                      className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                    >
+                      <option value="actief">Actief</option>
+                      <option value="inactief">Inactief</option>
+                      <option value="pending">Pending</option>
+                    </select>
                   </div>
                   <div className="flex justify-end space-x-2 mt-4">
                     <button
