@@ -216,7 +216,10 @@ export default function PlanProfielPage() {
                     type="number"
                     min="-1"
                     value={formData.organisatoren}
-                    onChange={(e) => setFormData({ ...formData, organisatoren: parseInt(e.target.value) || -1 })}
+                    onChange={(e) => {
+                      const value = parseInt(e.target.value)
+                      setFormData({ ...formData, organisatoren: isNaN(value) ? -1 : value })
+                    }}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   />
                 </div>
@@ -226,7 +229,10 @@ export default function PlanProfielPage() {
                     type="number"
                     min="-1"
                     value={formData.actieve_reizen}
-                    onChange={(e) => setFormData({ ...formData, actieve_reizen: parseInt(e.target.value) || -1 })}
+                    onChange={(e) => {
+                      const value = parseInt(e.target.value)
+                      setFormData({ ...formData, actieve_reizen: isNaN(value) ? -1 : value })
+                    }}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   />
                 </div>
