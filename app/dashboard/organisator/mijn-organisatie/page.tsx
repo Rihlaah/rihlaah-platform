@@ -1,0 +1,373 @@
+"use client"
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import { userService, organisatieService } from '@/lib/database'
+import { supabase } from '@/lib/supabaseClient'
+import type { Organisatie, UserWithOrganisatie } from '@/lib/types'
+
+export default function MijnOrganisatiePage() {
+  const router = useRouter()
+  const [user, setUser] = useState<UserWithOrganisatie | null>(null)
+  const [organisatie, setOrganisatie] = useState<Organisatie | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+
+        // Get current user
+        const { data: { user: authUser } } = await supabase.auth.getUser()
+        if (!authUser) {
+          router.push('/login')
+          return
+        }
+
+        // Get user data with organisation info
+        const userData = await userService.getById(authUser.id)
+        if (!userData) {
+          setError('Gebruiker niet gevonden')
+          return
+        }
+
+        setUser(userData)
+
+        // Get organisation data if user has an organisation
+        if (userData.organisatie_id) {
+          const organisatieData = await organisatieService.getById(userData.organisatie_id)
+          setOrganisatie(organisatieData)
+        }
+      } catch (error) {
+        console.error('Error loading data:', error)
+        setError('Er is een fout opgetreden bij het laden van de gegevens')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadData()
+  }, [router])
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('nl-NL', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <OrganisatorHeader currentPage="mijn-organisatie" />
+        <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+          <div className="px-4 py-6 sm:px-0">
+            <div className="animate-pulse">
+              <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
+              <div className="space-y-6">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="bg-white rounded-lg shadow p-6">
+                    <div className="h-6 bg-gray-200 rounded w-1/3 mb-4"></div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+                        <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+                        <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <OrganisatorHeader currentPage="mijn-organisatie" />
+        <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+          <div className="px-4 py-6 sm:px-0">
+            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+              <div className="text-red-700">{error}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!organisatie) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <OrganisatorHeader currentPage="mijn-organisatie" />
+        <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+          <div className="px-4 py-6 sm:px-0">
+            <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
+              <div className="text-yellow-700">Geen organisatie gekoppeld aan uw account.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <OrganisatorHeader currentPage="mijn-organisatie" />
+      
+      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div className="px-4 py-6 sm:px-0">
+          {/* Page Title */}
+          <h1 className="text-3xl font-bold text-yellow-400 mb-8">
+            {organisatie.bedrijfsnaam}
+          </h1>
+
+          <div className="space-y-8">
+            {/* Organisatiegegevens */}
+            <div className="bg-white rounded-lg shadow p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-semibold text-gray-900">Organisatiegegevens</h2>
+                <button className="text-yellow-400 hover:text-yellow-500">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </button>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Bedrijfsnaam</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.bedrijfsnaam}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.email}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Telefoon</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.telefoon || '-'}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.mobiel || '-'}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.adres}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.postcode}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Plaats</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.plaats}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Contactpersoon */}
+            <div className="bg-white rounded-lg shadow p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-semibold text-gray-900">Contactpersoon</h2>
+                <button className="text-yellow-400 hover:text-yellow-500">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </button>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Naam</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.contact_voornaam} {organisatie.contact_achternaam}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.contact_mobiel || '-'}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">E-mailadres</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.contact_email || '-'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Facturatiegegevens */}
+            <div className="bg-white rounded-lg shadow p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-semibold text-gray-900">Facturatiegegevens</h2>
+                <button className="text-yellow-400 hover:text-yellow-500">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </button>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">IBAN</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.iban || '-'}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.facturatie_email || '-'}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">BTW-nummer</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.btw_nummer || '-'}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">KVK-nummer</label>
+                    <div className="text-gray-900 border-b border-dashed border-gray-300 pb-1">
+                      {organisatie.kvk_nummer || '-'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Abonnementsplan */}
+            <div className="bg-white rounded-lg shadow p-6">
+              <h2 className="text-xl font-semibold text-gray-900 mb-6">Abonnementsplan</h2>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Huidig plan</label>
+                  <div className="text-gray-900">
+                    {organisatie.abonnementsplan || 'Geen plan'}
+                  </div>
+                </div>
+                <div className="text-orange-500 text-sm">
+                  Wil je het huidige plan wijzigen? Neem contact op met jouw accountmanager.
+                </div>
+              </div>
+            </div>
+
+            {/* Organisator */}
+            <div className="bg-white rounded-lg shadow p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-semibold text-gray-900">Organisator</h2>
+                <button className="bg-yellow-400 text-gray-900 px-4 py-2 rounded-md hover:bg-yellow-500 transition-colors">
+                  Toevoegen
+                </button>
+              </div>
+              
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Voornaam
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Achternaam
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        E-mail adres
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Mobiel
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Actie
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    <tr className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {user?.voornaam || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {user?.achternaam || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {user?.email || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        -
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                          user?.status === 'actief' 
+                            ? 'bg-green-100 text-green-800' 
+                            : 'bg-red-100 text-red-800'
+                        }`}>
+                          {user?.status === 'actief' ? 'Actief' : 'Inactief'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <button className="text-yellow-400 hover:text-yellow-600 transition-colors">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          </svg>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

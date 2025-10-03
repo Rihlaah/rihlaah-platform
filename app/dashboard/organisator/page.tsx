@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient"
 import { checkUserRole } from "@/lib/authUtils"
 import type { User } from "@supabase/supabase-js"
 import Logo from "@/components/ui/Logo"
+import OrganisatorHeader from "@/components/ui/OrganisatorHeader"
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null)
@@ -117,39 +118,7 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header/Navigation */}
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
-            {/* Logo */}
-            <div className="flex items-center">
-              <Logo size="xl" showTagline={false} />
-            </div>
-
-            {/* Navigation Links */}
-            <nav className="hidden md:flex space-x-8">
-              <a href="#" className="text-gray-800 font-medium border-b-2 border-yellow-400 pb-1">Dashboard</a>
-              <a href="#" className="text-gray-600 hover:text-gray-800 transition-colors">Reizen</a>
-              <a href="#" className="text-gray-600 hover:text-gray-800 transition-colors">Boekingen</a>
-              <a href="#" className="text-gray-600 hover:text-gray-800 transition-colors">Beheer</a>
-              <a href="#" className="text-gray-600 hover:text-gray-800 transition-colors">Mijn organisatie</a>
-              <a href="#" className="text-gray-600 hover:text-gray-800 transition-colors">Feedback</a>
-            </nav>
-
-            {/* User Profile */}
-            <div className="flex items-center space-x-4">
-              <button
-                onClick={handleSignOut}
-                className="bg-yellow-400 w-10 h-10 rounded-full flex items-center justify-center hover:bg-yellow-500 transition-colors"
-              >
-                <svg className="w-5 h-5 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+      <OrganisatorHeader currentPage="dashboard" />
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
