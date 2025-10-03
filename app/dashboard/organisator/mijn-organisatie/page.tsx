@@ -310,12 +310,17 @@ export default function MijnOrganisatiePage() {
       setShowAddOrganisator(false)
     } catch (error) {
       console.error('Error adding organisator:', error)
+      console.error('Error type:', typeof error)
+      console.error('Error message:', error instanceof Error ? error.message : 'No message')
+      console.error('Error stack:', error instanceof Error ? error.stack : 'No stack')
       
       // Check if it's a limit error
       if (error instanceof Error && error.message.includes('abonnementsplan')) {
         setError(error.message)
+      } else if (error instanceof Error) {
+        setError(`Er is een fout opgetreden: ${error.message}`)
       } else {
-        setError('Er is een fout opgetreden bij het toevoegen van de organisator')
+        setError('Er is een onbekende fout opgetreden bij het toevoegen van de organisator')
       }
     } finally {
       setAddingOrganisator(false)
