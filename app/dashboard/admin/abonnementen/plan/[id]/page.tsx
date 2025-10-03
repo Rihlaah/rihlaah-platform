@@ -214,8 +214,9 @@ export default function PlanProfielPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-2">Organisatoren (-1 voor onbeperkt)</label>
                   <input
                     type="number"
+                    min="-1"
                     value={formData.organisatoren}
-                    onChange={(e) => setFormData({ ...formData, organisatoren: parseInt(e.target.value) || 1 })}
+                    onChange={(e) => setFormData({ ...formData, organisatoren: parseInt(e.target.value) || -1 })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   />
                 </div>
@@ -223,8 +224,9 @@ export default function PlanProfielPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-2">Actieve reizen (-1 voor onbeperkt)</label>
                   <input
                     type="number"
+                    min="-1"
                     value={formData.actieve_reizen}
-                    onChange={(e) => setFormData({ ...formData, actieve_reizen: parseInt(e.target.value) || 1 })}
+                    onChange={(e) => setFormData({ ...formData, actieve_reizen: parseInt(e.target.value) || -1 })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   />
                 </div>

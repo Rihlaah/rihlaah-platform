@@ -96,7 +96,7 @@ export default function NieuwPlanPage() {
                   type="number"
                   min="-1"
                   value={formData.organisatoren}
-                  onChange={(e) => setFormData({ ...formData, organisatoren: parseInt(e.target.value) || 1 })}
+                  onChange={(e) => setFormData({ ...formData, organisatoren: parseInt(e.target.value) || -1 })}
                   required
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   placeholder="1 (of -1 voor onbeperkt)"
@@ -109,7 +109,7 @@ export default function NieuwPlanPage() {
                   type="number"
                   min="-1"
                   value={formData.actieve_reizen}
-                  onChange={(e) => setFormData({ ...formData, actieve_reizen: parseInt(e.target.value) || 1 })}
+                  onChange={(e) => setFormData({ ...formData, actieve_reizen: parseInt(e.target.value) || -1 })}
                   required
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   placeholder="3 (of -1 voor onbeperkt)"
