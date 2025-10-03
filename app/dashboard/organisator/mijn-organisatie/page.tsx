@@ -107,6 +107,12 @@ export default function MijnOrganisatiePage() {
             }
             
             // Fallback to legacy abonnementsplan if no subscription found
+            console.log('MijnOrganisatiePage: Checking fallback conditions:', {
+              hasSubscriptionData: !!subscriptionData,
+              hasLegacyPlan: !!organisatieData.abonnementsplan,
+              legacyPlanId: organisatieData.abonnementsplan
+            })
+            
             if (!subscriptionData && organisatieData.abonnementsplan) {
               console.log('MijnOrganisatiePage: Fallback - loading legacy subscription plan for ID:', organisatieData.abonnementsplan)
               try {
@@ -116,6 +122,8 @@ export default function MijnOrganisatiePage() {
               } catch (planError) {
                 console.error('MijnOrganisatiePage: Error loading legacy subscription plan:', planError)
               }
+            } else if (!subscriptionData && !organisatieData.abonnementsplan) {
+              console.log('MijnOrganisatiePage: No subscription data and no legacy plan found')
             }
           } catch (orgError) {
             console.error('MijnOrganisatiePage: Error getting organisation data:', orgError)
@@ -651,7 +659,7 @@ export default function MijnOrganisatiePage() {
                 <div>
                   <p className="font-bold text-gray-800 mb-1">Huidig plan</p>
                   <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
-                    {subscriptionPlan ? subscriptionPlan.naam : (organisatie?.abonnementsplan ? 'Plan wordt geladen...' : 'Geen plan')}
+                    {subscriptionPlan ? subscriptionPlan.naam : (organisatie?.abonnementsplan ? 'Plan wordt geladen...' : 'Geen plan gevonden')}
                   </p>
                 </div>
                 <div>
@@ -673,6 +681,17 @@ export default function MijnOrganisatiePage() {
                   Wil je het huidige plan wijzigen? Neem contact op met jouw accountmanager.
                 </div>
               </div>
+              
+              {/* Debug info - remove in production */}
+              {process.env.NODE_ENV === 'development' && (
+                <div className="mt-4 p-4 bg-gray-100 rounded text-xs">
+                  <p><strong>Debug info:</strong></p>
+                  <p>Organisatie ID: {organisatie?.id || 'N/A'}</p>
+                  <p>Legacy abonnementsplan: {organisatie?.abonnementsplan || 'N/A'}</p>
+                  <p>Organization subscription: {organizationSubscription ? 'Found' : 'Not found'}</p>
+                  <p>Subscription plan: {subscriptionPlan ? subscriptionPlan.naam : 'Not loaded'}</p>
+                </div>
+              )}
             </div>
 
             {/* Organisator */}
