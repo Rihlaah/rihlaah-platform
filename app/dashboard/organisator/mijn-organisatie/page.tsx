@@ -20,16 +20,25 @@ export default function MijnOrganisatiePage() {
         setLoading(true)
         setError(null)
 
+        console.log('MijnOrganisatiePage: Starting to load data...')
+
         // Get current user
         const { data: { user: authUser } } = await supabase.auth.getUser()
+        console.log('MijnOrganisatiePage: Auth user:', authUser?.id)
+        
         if (!authUser) {
+          console.log('MijnOrganisatiePage: No auth user, redirecting to login')
           router.push('/login')
           return
         }
 
         // Get user data with organisation info
+        console.log('MijnOrganisatiePage: Getting user data for auth user:', authUser.id)
         const userData = await userService.getById(authUser.id)
+        console.log('MijnOrganisatiePage: User data:', userData)
+        
         if (!userData) {
+          console.log('MijnOrganisatiePage: No user data found')
           setError('Gebruiker niet gevonden')
           return
         }
@@ -38,12 +47,21 @@ export default function MijnOrganisatiePage() {
 
         // Get organisation data if user has an organisation
         if (userData.organisatie_id) {
+          console.log('MijnOrganisatiePage: Getting organisation data for:', userData.organisatie_id)
           const organisatieData = await organisatieService.getById(userData.organisatie_id)
+          console.log('MijnOrganisatiePage: Organisation data:', organisatieData)
           setOrganisatie(organisatieData)
+        } else {
+          console.log('MijnOrganisatiePage: User has no organisation_id')
         }
       } catch (error) {
         console.error('Error loading data:', error)
-        setError('Er is een fout opgetreden bij het laden van de gegevens')
+        console.error('Error details:', {
+          message: error instanceof Error ? error.message : 'Unknown error',
+          stack: error instanceof Error ? error.stack : undefined,
+          error: error
+        })
+        setError(`Er is een fout opgetreden bij het laden van de gegevens: ${error instanceof Error ? error.message : 'Onbekende fout'}`)
       } finally {
         setLoading(false)
       }
