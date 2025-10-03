@@ -401,9 +401,10 @@ export const organisatorService = {
       
       // Get all active organisators for this organisation, ordered by created_at (newest first)
       const { data: activeOrganisators, error: fetchError } = await supabase
-        .from('organisators')
+        .from('users')
         .select('id, voornaam, achternaam, email, created_at')
         .eq('organisatie_id', organisatieId)
+        .eq('role', 'organisator')
         .eq('status', 'actief')
         .order('created_at', { ascending: false }) // Newest first
       
@@ -426,28 +427,15 @@ export const organisatorService = {
       
       for (const organisator of organisatorsToDeactivate) {
         try {
-          // Deactivate organisator
-          const { error: organisatorError } = await supabase
-            .from('organisators')
-            .update({
-              status: 'inactief',
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', organisator.id)
-          
-          if (organisatorError) {
-            console.error(`Error deactivating organisator ${organisator.id}:`, organisatorError)
-            continue
-          }
-          
-          // Also deactivate corresponding user
+          // Deactivate organisator in users table
           const { error: userError } = await supabase
             .from('users')
             .update({
               status: 'inactief',
               updated_at: new Date().toISOString()
             })
-            .eq('email', organisator.email)
+            .eq('id', organisator.id)
+            .eq('role', 'organisator')
           
           if (userError) {
             console.error(`Error deactivating user for ${organisator.email}:`, userError)
