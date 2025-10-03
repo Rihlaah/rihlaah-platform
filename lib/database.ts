@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient'
+import { deleteAuthUser } from './authAdmin'
 import type { 
   Organisatie, 
   Organisator, 
@@ -506,14 +507,66 @@ export const organisatorService = {
     return data as Organisator
   },
 
-  // Delete organisator
+  // Delete organisator and associated user
   async delete(id: string) {
-    const { error } = await supabase
+    console.log('Deleting organisator with ID:', id)
+    
+    // First get the organisator to find the associated user
+    const { data: organisator, error: fetchError } = await supabase
+      .from('organisators')
+      .select('email')
+      .eq('id', id)
+      .single()
+    
+    if (fetchError) {
+      console.error('Error fetching organisator for deletion:', fetchError)
+      throw new Error(`Database error: ${fetchError.message}`)
+    }
+    
+    if (!organisator) {
+      throw new Error('Organisator not found')
+    }
+    
+    console.log('Found organisator to delete:', organisator.email)
+    
+    // Delete the organisator
+    const { error: deleteError } = await supabase
       .from('organisators')
       .delete()
       .eq('id', id)
     
-    if (error) throw error
+    if (deleteError) {
+      console.error('Error deleting organisator:', deleteError)
+      throw new Error(`Database error: ${deleteError.message}`)
+    }
+    
+    console.log('Organisator deleted successfully')
+    
+    // Delete the associated user from users table
+    const { error: userDeleteError } = await supabase
+      .from('users')
+      .delete()
+      .eq('email', organisator.email)
+    
+    if (userDeleteError) {
+      console.error('Error deleting associated user:', userDeleteError)
+      // Don't throw error here as the organisator is already deleted
+      // Just log the error for debugging
+      console.warn('Warning: Organisator deleted but associated user could not be deleted')
+    } else {
+      console.log('Associated user deleted successfully')
+    }
+    
+    // Delete the auth user from Supabase Auth
+    try {
+      await deleteAuthUser(organisator.email)
+      console.log('Auth user deleted successfully')
+    } catch (authDeleteError) {
+      console.error('Error deleting auth user:', authDeleteError)
+      // Don't throw error here as the organisator and user are already deleted
+      // Just log the error for debugging
+      console.warn('Warning: Organisator and user deleted but auth user could not be deleted')
+    }
   }
 }
 
