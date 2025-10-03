@@ -71,17 +71,18 @@ export const organisatieService = {
     const weeklyData = []
     const now = new Date()
     
-    // Helper function to get ISO week number
+    // Helper function to get week number (simple calculation)
     const getWeekNumber = (date: Date) => {
-      const target = new Date(date.valueOf())
-      const dayNr = (date.getDay() + 6) % 7
-      target.setDate(target.getDate() - dayNr + 3)
-      const firstThursday = target.valueOf()
-      target.setMonth(0, 1)
-      if (target.getDay() !== 4) {
-        target.setMonth(0, 1 + ((4 - target.getDay()) + 7) % 7)
-      }
-      return 1 + Math.ceil((firstThursday - target.valueOf()) / 604800000)
+      // Get the first day of the year
+      const start = new Date(date.getFullYear(), 0, 1)
+      
+      // Calculate days since start of year
+      const days = Math.floor((date.getTime() - start.getTime()) / (24 * 60 * 60 * 1000))
+      
+      // Calculate week number (week 1 starts on January 1st)
+      const weekNumber = Math.ceil((days + start.getDay() + 1) / 7)
+      
+      return weekNumber
     }
     
     for (let i = weeks - 1; i >= 0; i--) {
@@ -95,6 +96,17 @@ export const organisatieService = {
       
       // Get the actual week number for this week
       const weekNumber = getWeekNumber(weekStart)
+      
+      // Debug logging
+      if (i === 0) { // Current week
+        console.log('Current week debug:', {
+          now: now.toISOString(),
+          weekStart: weekStart.toISOString(),
+          weekEnd: weekEnd.toISOString(),
+          weekNumber: weekNumber,
+          dayOfYear: Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / (24 * 60 * 60 * 1000)) + 1
+        })
+      }
       
       // Count organizations created up to this week
       const countUpToThisWeek = data.filter(org => {
