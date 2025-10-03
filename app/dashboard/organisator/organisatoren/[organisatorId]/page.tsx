@@ -102,7 +102,7 @@ export default function EditOrganisatorPage() {
 
       setSuccess('Organisator succesvol bijgewerkt')
       
-      // Redirect back to mijn organisatie page immediately
+      // Redirect back to mijn organisatie page (same as admin page)
       router.push('/dashboard/organisator/mijn-organisatie')
 
     } catch (error) {
@@ -130,7 +130,7 @@ export default function EditOrganisatorPage() {
       
       setSuccess('Organisator succesvol verwijderd')
       
-      // Redirect back to mijn organisatie page immediately
+      // Redirect back to mijn organisatie page (same as admin page)
       router.push('/dashboard/organisator/mijn-organisatie')
 
     } catch (error) {

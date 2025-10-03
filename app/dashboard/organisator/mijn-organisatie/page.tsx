@@ -176,12 +176,12 @@ export default function MijnOrganisatiePage() {
     loadData()
   }, [router])
 
-  // ALWAYS reload organisatoren when user data is available - simple and reliable
+  // Reload organisatoren when user data changes (same as admin page)
   useEffect(() => {
     if (user?.organisatie_id) {
       const reloadOrganisatoren = async () => {
         try {
-          console.log('Reloading organisatoren - always fresh data')
+          console.log('Reloading organisatoren for organisatie:', user.organisatie_id)
           const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
           setOrganisatoren(organisatorenData)
           
