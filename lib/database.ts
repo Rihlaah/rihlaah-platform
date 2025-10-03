@@ -324,6 +324,24 @@ export const organisatorService = {
     return allOrganisators as Organisator[]
   },
 
+  // Get a single organisator by ID
+  async getById(id: string) {
+    console.log('Getting organisator by ID:', id)
+    
+    const { data, error } = await supabase
+      .from('organisators')
+      .select('*')
+      .eq('id', id)
+      .single()
+    
+    if (error) {
+      console.error('Supabase error getting organisator:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as Organisator
+  },
+
   // Get count of active organisators for a specific organisatie (includes both organisators table and users with organisator role)
   async getActiveCountByOrganisatieId(organisatieId: string) {
     console.log('Fetching active organisators count for organisatie:', organisatieId)
