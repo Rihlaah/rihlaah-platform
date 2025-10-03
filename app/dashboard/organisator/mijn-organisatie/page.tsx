@@ -3,9 +3,9 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
-import { userService, organisatieService, subscriptionPlanService, organizationSubscriptionService } from '@/lib/database'
+import { userService, organisatieService, subscriptionPlanService, organizationSubscriptionService, organisatorService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
-import type { Organisatie, UserWithOrganisatie, SubscriptionPlan, OrganizationSubscriptionWithDetails } from '@/lib/types'
+import type { Organisatie, UserWithOrganisatie, SubscriptionPlan, OrganizationSubscriptionWithDetails, Organisator } from '@/lib/types'
 
 export default function MijnOrganisatiePage() {
   const router = useRouter()
@@ -13,6 +13,7 @@ export default function MijnOrganisatiePage() {
   const [organisatie, setOrganisatie] = useState<Organisatie | null>(null)
   const [subscriptionPlan, setSubscriptionPlan] = useState<SubscriptionPlan | null>(null)
   const [organizationSubscription, setOrganizationSubscription] = useState<OrganizationSubscriptionWithDetails | null>(null)
+  const [organisatoren, setOrganisatoren] = useState<Organisator[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   
@@ -20,6 +21,17 @@ export default function MijnOrganisatiePage() {
   const [editingSection, setEditingSection] = useState<string | null>(null)
   const [editFormData, setEditFormData] = useState<any>({})
   const [saving, setSaving] = useState(false)
+  
+  // Organisator management states
+  const [showAddOrganisator, setShowAddOrganisator] = useState(false)
+  const [newOrganisatorData, setNewOrganisatorData] = useState({
+    voornaam: '',
+    achternaam: '',
+    email: '',
+    telefoon: '',
+    mobiel: ''
+  })
+  const [addingOrganisator, setAddingOrganisator] = useState(false)
 
   useEffect(() => {
     const loadData = async () => {
@@ -115,6 +127,14 @@ export default function MijnOrganisatiePage() {
               } catch (planError) {
                 console.error('MijnOrganisatiePage: Error loading legacy subscription plan:', planError)
               }
+            }
+            
+            // Load organisatoren for this organisation
+            try {
+              const organisatorenData = await organisatorService.getByOrganisatieId(userData.organisatie_id)
+              setOrganisatoren(organisatorenData)
+            } catch (organisatorenError) {
+              console.error('MijnOrganisatiePage: Error loading organisatoren:', organisatorenError)
             }
           } catch (orgError) {
             console.error('MijnOrganisatiePage: Error getting organisation data:', orgError)
@@ -224,6 +244,61 @@ export default function MijnOrganisatiePage() {
     } finally {
       setSaving(false)
     }
+  }
+
+  // Organisator management functions
+  const handleAddOrganisator = async () => {
+    if (!organisatie || !user?.organisatie_id) return
+    
+    setAddingOrganisator(true)
+    try {
+      // Check if we can add more organisatoren
+      const canAdd = await organisatorService.canAddOrganisator(user.organisatie_id)
+      if (!canAdd) {
+        setError('Het maximum aantal organisatoren voor dit abonnement is bereikt.')
+        return
+      }
+
+      // Create the new organisator
+      const newOrganisator = await organisatorService.createWithUser({
+        voornaam: newOrganisatorData.voornaam,
+        achternaam: newOrganisatorData.achternaam,
+        email: newOrganisatorData.email,
+        telefoon: newOrganisatorData.telefoon,
+        mobiel: newOrganisatorData.mobiel,
+        organisatie_id: user.organisatie_id
+      })
+
+      // Reload organisatoren list
+      const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
+      setOrganisatoren(organisatorenData)
+      
+      // Reset form and close modal
+      setNewOrganisatorData({
+        voornaam: '',
+        achternaam: '',
+        email: '',
+        telefoon: '',
+        mobiel: ''
+      })
+      setShowAddOrganisator(false)
+    } catch (error) {
+      console.error('Error adding organisator:', error)
+      setError('Er is een fout opgetreden bij het toevoegen van de organisator')
+    } finally {
+      setAddingOrganisator(false)
+    }
+  }
+
+  const handleEditOrganisator = (organisatorId: string) => {
+    router.push(`/dashboard/organisator/organisatoren/${organisatorId}`)
+  }
+
+  const handleNewOrganisatorInputChange = (field: string, value: string) => {
+    setNewOrganisatorData(prev => ({
+      ...prev,
+      [field]: value
+    }))
   }
 
   if (loading) {
@@ -719,8 +794,11 @@ export default function MijnOrganisatiePage() {
             {/* Organisator */}
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-gray-800">Organisator</h2>
-                <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-md font-semibold hover:bg-yellow-500 transition-colors">
+                <h2 className="text-xl font-bold text-gray-800">Organisatoren</h2>
+                <button 
+                  onClick={() => setShowAddOrganisator(true)}
+                  className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-md font-semibold hover:bg-yellow-500 transition-colors"
+                >
                   Toevoegen
                 </button>
               </div>
@@ -750,36 +828,49 @@ export default function MijnOrganisatiePage() {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    <tr className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {user?.voornaam || '-'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {user?.achternaam || '-'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {user?.email || '-'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        -
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                          user?.status === 'actief' 
-                            ? 'bg-green-100 text-green-800' 
-                            : 'bg-red-100 text-red-800'
-                        }`}>
-                          {user?.status === 'actief' ? 'Actief' : 'Inactief'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        <button className="text-yellow-400 hover:text-yellow-600 transition-colors">
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                          </svg>
-                        </button>
-                      </td>
-                    </tr>
+                    {organisatoren.length > 0 ? (
+                      organisatoren.map((organisator) => (
+                        <tr key={organisator.id} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {organisator.voornaam || '-'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {organisator.achternaam || '-'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {organisator.email || '-'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {organisator.mobiel || '-'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                              organisator.status === 'actief' 
+                                ? 'bg-green-100 text-green-800' 
+                                : 'bg-red-100 text-red-800'
+                            }`}>
+                              {organisator.status === 'actief' ? 'Actief' : 'Inactief'}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <button 
+                              onClick={() => handleEditOrganisator(organisator.id)}
+                              className="text-yellow-400 hover:text-yellow-600 transition-colors"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                              </svg>
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={6} className="px-6 py-4 text-center text-sm text-gray-500">
+                          Geen organisatoren gevonden
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -787,6 +878,88 @@ export default function MijnOrganisatiePage() {
           </div>
         </div>
       </div>
+
+      {/* Add Organisator Modal */}
+      {showAddOrganisator && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div className="mt-3">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">Nieuwe organisator toevoegen</h3>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
+                  <input
+                    type="text"
+                    value={newOrganisatorData.voornaam}
+                    onChange={(e) => handleNewOrganisatorInputChange('voornaam', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
+                  <input
+                    type="text"
+                    value={newOrganisatorData.achternaam}
+                    onChange={(e) => handleNewOrganisatorInputChange('achternaam', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
+                  <input
+                    type="email"
+                    value={newOrganisatorData.email}
+                    onChange={(e) => handleNewOrganisatorInputChange('email', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Telefoon</label>
+                  <input
+                    type="tel"
+                    value={newOrganisatorData.telefoon}
+                    onChange={(e) => handleNewOrganisatorInputChange('telefoon', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                  <input
+                    type="tel"
+                    value={newOrganisatorData.mobiel}
+                    onChange={(e) => handleNewOrganisatorInputChange('mobiel', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                  />
+                </div>
+              </div>
+              
+              <div className="flex justify-end space-x-3 mt-6">
+                <button
+                  onClick={() => setShowAddOrganisator(false)}
+                  className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                >
+                  Annuleer
+                </button>
+                <button
+                  onClick={handleAddOrganisator}
+                  disabled={addingOrganisator}
+                  className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                >
+                  {addingOrganisator ? 'Toevoegen...' : 'Toevoegen'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
