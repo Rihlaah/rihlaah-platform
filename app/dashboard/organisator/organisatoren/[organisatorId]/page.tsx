@@ -102,9 +102,9 @@ export default function EditOrganisatorPage() {
 
       setSuccess('Organisator succesvol bijgewerkt')
       
-      // Redirect back to mijn organisatie page after a short delay
+      // Redirect back to mijn organisatie page after a short delay with reload flag
       setTimeout(() => {
-        router.push('/dashboard/organisator/mijn-organisatie')
+        router.push('/dashboard/organisator/mijn-organisatie?reload=true')
       }, 1500)
 
     } catch (error) {
@@ -132,9 +132,9 @@ export default function EditOrganisatorPage() {
       
       setSuccess('Organisator succesvol verwijderd')
       
-      // Redirect back to mijn organisatie page after a short delay
+      // Redirect back to mijn organisatie page after a short delay with reload flag
       setTimeout(() => {
-        router.push('/dashboard/organisator/mijn-organisatie')
+        router.push('/dashboard/organisator/mijn-organisatie?reload=true')
       }, 1500)
 
     } catch (error) {

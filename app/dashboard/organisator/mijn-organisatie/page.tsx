@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import { userService, organisatieService, subscriptionPlanService, organizationSubscriptionService, organisatorService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
@@ -10,6 +10,7 @@ import type { Organisatie, UserWithOrganisatie, SubscriptionPlan, OrganizationSu
 
 export default function MijnOrganisatiePage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [user, setUser] = useState<UserWithOrganisatie | null>(null)
   const [organisatie, setOrganisatie] = useState<Organisatie | null>(null)
   const [subscriptionPlan, setSubscriptionPlan] = useState<SubscriptionPlan | null>(null)
@@ -177,11 +178,12 @@ export default function MijnOrganisatiePage() {
 
   // Reload data when page becomes visible (e.g., when returning from edit page)
   useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (!document.hidden && user?.organisatie_id) {
-        // Reload organisatoren when page becomes visible
+    const handleFocus = () => {
+      if (user?.organisatie_id) {
+        // Reload organisatoren when window gets focus
         const reloadOrganisatoren = async () => {
           try {
+            console.log('Reloading organisatoren due to window focus')
             const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
             setOrganisatoren(organisatorenData)
           } catch (error) {
@@ -192,12 +194,53 @@ export default function MijnOrganisatiePage() {
       }
     }
 
+    const handleVisibilityChange = () => {
+      if (!document.hidden && user?.organisatie_id) {
+        // Reload organisatoren when page becomes visible
+        const reloadOrganisatoren = async () => {
+          try {
+            console.log('Reloading organisatoren due to visibility change')
+            const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
+            setOrganisatoren(organisatorenData)
+          } catch (error) {
+            console.error('Error reloading organisatoren:', error)
+          }
+        }
+        reloadOrganisatoren()
+      }
+    }
+
+    // Listen to both window focus and visibility change
+    window.addEventListener('focus', handleFocus)
     document.addEventListener('visibilitychange', handleVisibilityChange)
     
     return () => {
+      window.removeEventListener('focus', handleFocus)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [user?.organisatie_id])
+
+  // Reload organisatoren when reload parameter is present
+  useEffect(() => {
+    const reloadParam = searchParams.get('reload')
+    if (reloadParam === 'true' && user?.organisatie_id) {
+      const reloadOrganisatoren = async () => {
+        try {
+          console.log('Reloading organisatoren due to reload parameter')
+          const organisatorenData = await organisatorService.getByOrganisatieId(user.organisatie_id)
+          setOrganisatoren(organisatorenData)
+          
+          // Remove the reload parameter from URL
+          const newUrl = new URL(window.location.href)
+          newUrl.searchParams.delete('reload')
+          window.history.replaceState({}, '', newUrl.toString())
+        } catch (error) {
+          console.error('Error reloading organisatoren:', error)
+        }
+      }
+      reloadOrganisatoren()
+    }
+  }, [searchParams, user?.organisatie_id])
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('nl-NL', {
