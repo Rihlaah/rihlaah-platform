@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import { userService, organisatieService, subscriptionPlanService, organizationSubscriptionService, organisatorService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
+import { createAuthUser } from '@/lib/authAdmin'
 import type { Organisatie, UserWithOrganisatie, SubscriptionPlan, OrganizationSubscriptionWithDetails, Organisator } from '@/lib/types'
 
 export default function MijnOrganisatiePage() {
