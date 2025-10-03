@@ -483,6 +483,7 @@ export const organisatorService = {
       }
     }
     
+    // Update organisator
     const { data, error } = await supabase
       .from('organisators')
       .update({
@@ -502,6 +503,30 @@ export const organisatorService = {
     if (error) {
       console.error('Supabase update error:', error)
       throw new Error(`Database error: ${error.message}`)
+    }
+    
+    // Also update the corresponding user status if status is being changed
+    if (formData.status && data) {
+      console.log('Updating corresponding user status:', formData.status)
+      
+      const { error: userUpdateError } = await supabase
+        .from('users')
+        .update({
+          status: formData.status,
+          voornaam: formData.voornaam,
+          achternaam: formData.achternaam,
+          updated_at: new Date().toISOString()
+        })
+        .eq('email', data.email)
+      
+      if (userUpdateError) {
+        console.error('Error updating corresponding user:', userUpdateError)
+        // Don't throw error here as the organisator update was successful
+        // Just log the error for debugging
+        console.warn('Warning: Organisator updated but corresponding user could not be updated')
+      } else {
+        console.log('Corresponding user updated successfully')
+      }
     }
     
     return data as Organisator
