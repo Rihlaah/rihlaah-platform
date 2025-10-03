@@ -83,8 +83,9 @@ export default function MijnOrganisatiePage() {
             
             // Load organization subscription data (includes start/end dates)
             console.log('MijnOrganisatiePage: Loading organization subscription for:', userData.organisatie_id)
+            let subscriptionData = null
             try {
-              const subscriptionData = await organizationSubscriptionService.getByOrganisatieId(userData.organisatie_id)
+              subscriptionData = await organizationSubscriptionService.getByOrganisatieId(userData.organisatie_id)
               console.log('MijnOrganisatiePage: Organization subscription loaded:', subscriptionData)
               setOrganizationSubscription(subscriptionData)
               
