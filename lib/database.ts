@@ -273,6 +273,68 @@ export const organisatorService = {
     return data as Organisator[]
   },
 
+  // Get count of active organisators for a specific organisatie
+  async getActiveCountByOrganisatieId(organisatieId: string) {
+    console.log('Fetching active organisators count for organisatie:', organisatieId)
+    const { count, error } = await supabase
+      .from('organisators')
+      .select('*', { count: 'exact', head: true })
+      .eq('organisatie_id', organisatieId)
+      .eq('status', 'actief')
+    
+    console.log('Active organisators count:', { count, error })
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return count || 0
+  },
+
+  // Check if organization can add more organisators
+  async canAddOrganisator(organisatieId: string) {
+    console.log('Checking if organisatie can add more organisators:', organisatieId)
+    
+    try {
+      // Get current count of active organisators
+      const currentCount = await this.getActiveCountByOrganisatieId(organisatieId)
+      console.log('Current organisator count:', currentCount)
+      
+      // Get subscription plan limits
+      const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId)
+      console.log('Subscription plan limits:', limits)
+      
+      if (!limits) {
+        return {
+          canAdd: false,
+          reason: 'Geen actief abonnementsplan gevonden. Neem contact op met uw accountmanager.'
+        }
+      }
+      
+      // Check if unlimited (-1) or within limit
+      if (limits.maxOrganisatoren === -1) {
+        return { canAdd: true, reason: null }
+      }
+      
+      if (currentCount >= limits.maxOrganisatoren) {
+        return {
+          canAdd: false,
+          reason: `Uw huidige abonnementsplan staat maximaal ${limits.maxOrganisatoren} organisator(en) toe. U heeft momenteel ${currentCount} actieve organisator(en). Neem contact op met uw accountmanager om uw abonnement te upgraden.`
+        }
+      }
+      
+      return { canAdd: true, reason: null }
+      
+    } catch (error) {
+      console.error('Error checking organisator limit:', error)
+      return {
+        canAdd: false,
+        reason: 'Er is een fout opgetreden bij het controleren van de limiet. Probeer het opnieuw.'
+      }
+    }
+  },
+
   // Create new organisator
   async create(organisatieId: string, formData: OrganisatorFormData) {
     const organisatorData = {
@@ -297,6 +359,12 @@ export const organisatorService = {
   // Create new organisator with user account
   async createWithUser(organisatieId: string, formData: OrganisatorFormData, authUserId: string) {
     console.log('Creating organisator with user account:', { organisatieId, formData, authUserId })
+    
+    // Check if organization can add more organisators
+    const limitCheck = await this.canAddOrganisator(organisatieId)
+    if (!limitCheck.canAdd) {
+      throw new Error(limitCheck.reason || 'Organisator limiet bereikt')
+    }
     
     // First create the organisator
     const organisator = await this.create(organisatieId, formData)
@@ -724,6 +792,41 @@ export const subscriptionPlanService = {
     }
     
     return data as SubscriptionPlan
+  },
+
+  // Get subscription plan limits for an organization
+  async getLimitsForOrganisatie(organisatieId: string) {
+    console.log('Fetching subscription plan limits for organisatie:', organisatieId)
+    
+    const { data, error } = await supabase
+      .from('organization_subscriptions')
+      .select(`
+        plan_id,
+        status,
+        subscription_plans!inner(
+          organisatoren,
+          actieve_reizen
+        )
+      `)
+      .eq('organisatie_id', organisatieId)
+      .eq('status', 'actief')
+      .single()
+    
+    console.log('Subscription plan limits response:', { data, error })
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    if (!data) {
+      return null // No active subscription
+    }
+    
+    return {
+      maxOrganisatoren: data.subscription_plans.organisatoren,
+      maxActieveReizen: data.subscription_plans.actieve_reizen
+    }
   },
 
   // Create new subscription plan

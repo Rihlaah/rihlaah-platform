@@ -46,6 +46,9 @@ export default function OrganisatieProfilePage() {
   const [deleteConfirmation, setDeleteConfirmation] = useState("")
   const [deleting, setDeleting] = useState(false)
   
+  // Organisator limit state
+  const [organisatorLimit, setOrganisatorLimit] = useState<{current: number, max: number | null} | null>(null)
+  
   const router = useRouter()
   const params = useParams()
   const organisatieId = params.id as string
@@ -91,6 +94,19 @@ export default function OrganisatieProfilePage() {
         setOrganisatie(organisatieData)
         setOrganisators(organisatorsData)
         setSubscriptionPlans(plansData)
+        
+        // Load organisator limit information
+        try {
+          const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId)
+          const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId)
+          
+          setOrganisatorLimit({
+            current: currentCount,
+            max: limits?.maxOrganisatoren || null
+          })
+        } catch (limitError) {
+          console.error('Error loading organisator limit:', limitError)
+        }
         
         // Load subscription data for this organization
         try {
@@ -217,7 +233,7 @@ export default function OrganisatieProfilePage() {
       // Create auth user first
       const authUserId = await createAuthUser(newOrganisator.email)
       
-      // Create organisator with user account
+      // Create organisator with user account (this will check the limit)
       const result = await organisatorService.createWithUser(organisatie.id, newOrganisator, authUserId)
       
       console.log('Organisator with user created:', result)
@@ -237,7 +253,13 @@ export default function OrganisatieProfilePage() {
       setShowAddOrganisator(false)
     } catch (error) {
       console.error('Error adding organisator:', error)
-      setError("Er is een fout opgetreden bij het toevoegen van de organisator.")
+      
+      // Check if it's a limit error
+      if (error instanceof Error && error.message.includes('abonnementsplan')) {
+        setError(error.message)
+      } else {
+        setError("Er is een fout opgetreden bij het toevoegen van de organisator.")
+      }
     } finally {
       setSaving(false)
     }
@@ -936,10 +958,21 @@ export default function OrganisatieProfilePage() {
         {/* Organisators */}
         <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 mt-8">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-800">Organisator</h2>
+            <div>
+              <h2 className="text-lg font-semibold text-gray-800">Organisator</h2>
+              {organisatorLimit && (
+                <p className="text-sm text-gray-600 mt-1">
+                  {organisatorLimit.max === -1 
+                    ? `Actieve organisatoren: ${organisatorLimit.current} (onbeperkt)`
+                    : `Actieve organisatoren: ${organisatorLimit.current}/${organisatorLimit.max}`
+                  }
+                </p>
+              )}
+            </div>
             <button
               onClick={() => setShowAddOrganisator(!showAddOrganisator)}
-              className="bg-yellow-400 text-white px-4 py-2 rounded-md hover:bg-yellow-500 transition-colors flex items-center space-x-2"
+              disabled={organisatorLimit && organisatorLimit.max !== -1 && organisatorLimit.current >= organisatorLimit.max}
+              className="bg-yellow-400 text-white px-4 py-2 rounded-md hover:bg-yellow-500 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
