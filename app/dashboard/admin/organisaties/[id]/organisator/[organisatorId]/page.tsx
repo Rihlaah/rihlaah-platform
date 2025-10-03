@@ -130,7 +130,13 @@ export default function EditOrganisatorPage() {
         stack: error instanceof Error ? error.stack : undefined,
         error: error
       })
-      setError(`Er is een fout opgetreden bij het opslaan: ${error instanceof Error ? error.message : 'Onbekende fout'}`)
+      
+      // Check if it's a limit error
+      if (error instanceof Error && error.message.includes('abonnementsplan')) {
+        setError(error.message)
+      } else {
+        setError(`Er is een fout opgetreden bij het opslaan: ${error instanceof Error ? error.message : 'Onbekende fout'}`)
+      }
     } finally {
       setSaving(false)
     }

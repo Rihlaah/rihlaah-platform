@@ -456,6 +456,32 @@ export const organisatorService = {
     console.log('Updating organisator with ID:', id)
     console.log('Update data:', formData)
     
+    // If status is being changed to 'actief', check the limit
+    if (formData.status === 'actief') {
+      // First get the current organisator to find the organisatie_id
+      const { data: currentOrganisator, error: fetchError } = await supabase
+        .from('organisators')
+        .select('organisatie_id, status')
+        .eq('id', id)
+        .single()
+      
+      if (fetchError) {
+        console.error('Error fetching current organisator:', fetchError)
+        throw new Error(`Database error: ${fetchError.message}`)
+      }
+      
+      // Only check limit if the organisator is currently not active
+      if (currentOrganisator.status !== 'actief') {
+        console.log('Organisator is being activated, checking limit...')
+        
+        // Check if organization can add more active organisators
+        const limitCheck = await this.canAddOrganisator(currentOrganisator.organisatie_id)
+        if (!limitCheck.canAdd) {
+          throw new Error(limitCheck.reason || 'Organisator limiet bereikt')
+        }
+      }
+    }
+    
     const { data, error } = await supabase
       .from('organisators')
       .update({
