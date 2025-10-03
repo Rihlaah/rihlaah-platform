@@ -517,6 +517,7 @@ export const organisatorService = {
       email: formData.email,
       voornaam: formData.voornaam,
       achternaam: formData.achternaam,
+      mobiel: formData.mobiel,
       role: 'organisator' as const,
       organisatie_id: organisatieId,
       status: formData.status as 'actief' | 'inactief' | 'pending',
