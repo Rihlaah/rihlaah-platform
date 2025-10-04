@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabaseClient'
+import { supabaseAdmin } from '@/lib/supabaseAdminClient'
 
 export async function POST(request: NextRequest) {
   try {
@@ -51,10 +52,10 @@ export async function POST(request: NextRequest) {
     const bytes = await file.arrayBuffer()
     const buffer = Buffer.from(bytes)
 
-    // Upload to Supabase Storage
+    // Upload to Supabase Storage using admin client
     console.log('Attempting to upload to Supabase Storage:', { filePath, contentType: file.type })
     
-    const { data: uploadData, error: uploadError } = await supabase.storage
+    const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
       .from('guide-photos')
       .upload(filePath, buffer, {
         contentType: file.type,
@@ -71,16 +72,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Get public URL
-    const { data: urlData } = supabase.storage
+    const { data: urlData } = supabaseAdmin.storage
       .from('guide-photos')
       .getPublicUrl(filePath)
 
     const publicUrl = urlData.publicUrl
 
-    // Update guide record with photo URL
+    // Update guide record with photo URL using admin client
     console.log('Updating guide record with photo URL:', { guideId, publicUrl })
     
-    const { error: updateError } = await supabase
+    const { error: updateError } = await supabaseAdmin
       .from('guides')
       .update({ profielfoto_url: publicUrl })
       .eq('id', guideId)
@@ -90,7 +91,7 @@ export async function POST(request: NextRequest) {
     if (updateError) {
       console.error('Update error:', updateError)
       // Try to clean up uploaded file
-      await supabase.storage
+      await supabaseAdmin.storage
         .from('guide-photos')
         .remove([filePath])
       
