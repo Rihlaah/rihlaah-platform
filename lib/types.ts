@@ -48,6 +48,22 @@ export interface Organisator {
   updated_at: string
 }
 
+export interface Guide {
+  id: string
+  organisatie_id: string
+  voornaam: string
+  achternaam: string
+  email: string
+  mobiel: string
+  status: 'actief' | 'inactief' | 'pending'
+  groep_id?: string // Will reference travel groups when implemented
+  
+  // Timestamps
+  created_at: string
+  updated_at: string
+  created_by?: string
+}
+
 export interface User {
   id: string
   auth_user_id: string
@@ -106,6 +122,14 @@ export interface OrganisatieFormData {
 }
 
 export interface OrganisatorFormData {
+  voornaam: string
+  achternaam: string
+  email: string
+  mobiel: string
+  status: string
+}
+
+export interface GuideFormData {
   voornaam: string
   achternaam: string
   email: string

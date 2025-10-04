@@ -1,0 +1,337 @@
+"use client"
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import { guideService, userService } from '@/lib/database'
+import { supabase } from '@/lib/supabaseClient'
+import type { Guide, GuideFormData } from '@/lib/types'
+
+export default function BegeleidersPage() {
+  const router = useRouter()
+  const [user, setUser] = useState<any>(null)
+  const [guides, setGuides] = useState<Guide[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [showAddGuide, setShowAddGuide] = useState(false)
+  const [newGuideData, setNewGuideData] = useState<GuideFormData>({
+    voornaam: '',
+    achternaam: '',
+    email: '',
+    mobiel: '',
+    status: 'actief'
+  })
+  const [addingGuide, setAddingGuide] = useState(false)
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setLoading(true)
+        
+        // Get current user
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) {
+          router.push('/login')
+          return
+        }
+        
+        setUser(user)
+        
+        // Get user data to find organisatie_id
+        const userData = await userService.getById(user.id)
+        if (!userData || !userData.organisatie_id) {
+          setError('Geen organisatie gevonden voor deze gebruiker')
+          return
+        }
+        
+        // Load guides for this organization
+        const guidesData = await guideService.getByOrganisatieId(userData.organisatie_id)
+        setGuides(guidesData)
+        
+      } catch (error) {
+        console.error('Error loading data:', error)
+        setError('Er is een fout opgetreden bij het laden van de gegevens')
+      } finally {
+        setLoading(false)
+      }
+    }
+    
+    loadData()
+  }, [router])
+
+  const handleAddGuide = async () => {
+    if (!user) return
+    
+    try {
+      setAddingGuide(true)
+      setError(null)
+      
+      // Get user data to find organisatie_id
+      const userData = await userService.getById(user.id)
+      if (!userData || !userData.organisatie_id) {
+        setError('Geen organisatie gevonden voor deze gebruiker')
+        return
+      }
+      
+      // Create new guide
+      const newGuide = await guideService.create(
+        userData.organisatie_id,
+        newGuideData,
+        userData.id
+      )
+      
+      // Add to local state
+      setGuides(prev => [newGuide, ...prev])
+      
+      // Reset form
+      setNewGuideData({
+        voornaam: '',
+        achternaam: '',
+        email: '',
+        mobiel: '',
+        status: 'actief'
+      })
+      setShowAddGuide(false)
+      
+    } catch (error) {
+      console.error('Error adding guide:', error)
+      setError('Er is een fout opgetreden bij het toevoegen van de begeleider')
+    } finally {
+      setAddingGuide(false)
+    }
+  }
+
+  const handleEditGuide = (guideId: string) => {
+    router.push(`/dashboard/organisator/begeleiders/${guideId}`)
+  }
+
+  const handleNewGuideInputChange = (field: keyof GuideFormData, value: string) => {
+    setNewGuideData(prev => ({
+      ...prev,
+      [field]: value
+    }))
+  }
+
+  const filteredGuides = guides.filter(guide => {
+    const searchLower = searchTerm.toLowerCase()
+    return (
+      guide.voornaam.toLowerCase().includes(searchLower) ||
+      guide.achternaam.toLowerCase().includes(searchLower) ||
+      guide.email.toLowerCase().includes(searchLower) ||
+      guide.mobiel?.toLowerCase().includes(searchLower)
+    )
+  })
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <OrganisatorHeader currentPage="begeleiders" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-48 mb-6"></div>
+            <div className="bg-white rounded-lg shadow p-6">
+              <div className="h-64 bg-gray-200 rounded"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <OrganisatorHeader currentPage="begeleiders" />
+      
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Page Title */}
+        <h1 className="text-3xl font-bold text-yellow-400 mb-8">Begeleiders</h1>
+        
+        {/* Main Content Card */}
+        <div className="bg-white rounded-lg shadow">
+          <div className="p-6">
+            {/* Search and Add Button */}
+            <div className="flex justify-between items-center mb-6">
+              <div className="flex-1 max-w-md">
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Zoeken"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+              
+              <button
+                onClick={() => setShowAddGuide(true)}
+                className="ml-4 bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors font-medium"
+              >
+                Toevoegen
+              </button>
+            </div>
+
+            {/* Error Message */}
+            {error && (
+              <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-red-600">{error}</p>
+              </div>
+            )}
+
+            {/* Add Guide Form */}
+            {showAddGuide && (
+              <div className="mb-6 p-4 bg-gray-50 rounded-lg border">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">Nieuwe begeleider toevoegen</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
+                    <input
+                      type="text"
+                      value={newGuideData.voornaam}
+                      onChange={(e) => handleNewGuideInputChange('voornaam', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
+                    <input
+                      type="text"
+                      value={newGuideData.achternaam}
+                      onChange={(e) => handleNewGuideInputChange('achternaam', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
+                    <input
+                      type="email"
+                      value={newGuideData.email}
+                      onChange={(e) => handleNewGuideInputChange('email', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                    <input
+                      type="tel"
+                      value={newGuideData.mobiel}
+                      onChange={(e) => handleNewGuideInputChange('mobiel', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                    <select
+                      value={newGuideData.status}
+                      onChange={(e) => handleNewGuideInputChange('status', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    >
+                      <option value="actief">Actief</option>
+                      <option value="inactief">Inactief</option>
+                      <option value="pending">Pending</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="flex justify-end space-x-3 mt-4">
+                  <button
+                    onClick={() => setShowAddGuide(false)}
+                    className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+                  >
+                    Annuleren
+                  </button>
+                  <button
+                    onClick={handleAddGuide}
+                    disabled={addingGuide || !newGuideData.voornaam || !newGuideData.achternaam || !newGuideData.email}
+                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {addingGuide ? 'Toevoegen...' : 'Toevoegen'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Guides Table */}
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Voornaam
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Achternaam
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      E-mail adres
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Mobiel
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Groep
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Actie
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {filteredGuides.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-6 py-4 text-center text-gray-500">
+                        {searchTerm ? 'Geen begeleiders gevonden die overeenkomen met de zoekterm' : 'Geen begeleiders gevonden'}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredGuides.map((guide) => (
+                      <tr key={guide.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center mr-3">
+                              <svg className="w-5 h-5 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+                              </svg>
+                            </div>
+                            <div className="text-sm font-medium text-gray-900">{guide.voornaam}</div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {guide.achternaam}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {guide.email}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {guide.mobiel || '-'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {guide.groep_id ? 'Gekoppeld aan groep' : 'Niet gekoppeld aan een actieve reisgroep'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          <button
+                            onClick={() => handleEditGuide(guide.id)}
+                            className="text-yellow-400 hover:text-yellow-500 transition-colors"
+                          >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

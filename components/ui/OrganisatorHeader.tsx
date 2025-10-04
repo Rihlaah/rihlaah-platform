@@ -13,6 +13,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
   const router = useRouter()
   const [user, setUser] = useState<any>(null)
   const [showUserDropdown, setShowUserDropdown] = useState(false)
+  const [showBeheerDropdown, setShowBeheerDropdown] = useState(false)
 
   useEffect(() => {
     const getUser = async () => {
@@ -20,6 +21,22 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
       setUser(user)
     }
     getUser()
+  }, [])
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      if (!target.closest('.relative')) {
+        setShowBeheerDropdown(false)
+        setShowUserDropdown(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+    }
   }, [])
 
   const handleSignOut = async () => {
@@ -31,7 +48,10 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
     const baseClass = "text-gray-700 hover:text-yellow-400 transition-colors"
     const activeClass = "border-b-2 border-yellow-400"
     
-    if (currentPage === page) {
+    // Check if current page is a beheer sub-page
+    const isBeheerActive = currentPage === 'beheer' || currentPage === 'begeleiders'
+    
+    if (currentPage === page || (page === 'beheer' && isBeheerActive)) {
       return `${baseClass} ${activeClass}`
     }
     
@@ -60,9 +80,35 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
             <a href="/dashboard/organisator/boekingen" className={getNavLinkClass('boekingen')}>
               Boekingen
             </a>
-            <a href="/dashboard/organisator/beheer" className={getNavLinkClass('beheer')}>
-              Beheer
-            </a>
+            <div className="relative">
+              <button
+                onClick={() => setShowBeheerDropdown(!showBeheerDropdown)}
+                className={`${getNavLinkClass('beheer')} flex items-center space-x-1`}
+              >
+                <span>Beheer</span>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              
+              {showBeheerDropdown && (
+                <div className="absolute top-full left-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 z-50">
+                  <div className="py-1">
+                    <a
+                      href="/dashboard/organisator/begeleiders"
+                      className={`block px-4 py-2 text-sm transition-colors ${
+                        currentPage === 'begeleiders' 
+                          ? 'text-yellow-400 bg-yellow-50' 
+                          : 'text-gray-700 hover:bg-gray-100'
+                      }`}
+                      onClick={() => setShowBeheerDropdown(false)}
+                    >
+                      Begeleiders
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
             <a href="/dashboard/organisator/mijn-organisatie" className={getNavLinkClass('mijn-organisatie')}>
               Mijn organisatie
             </a>

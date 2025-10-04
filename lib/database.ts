@@ -3,8 +3,10 @@ import { deleteAuthUser } from './authAdmin'
 import type { 
   Organisatie, 
   Organisator, 
+  Guide,
   OrganisatieFormData, 
-  OrganisatorFormData, 
+  OrganisatorFormData,
+  GuideFormData,
   User, 
   UserWithOrganisatie,
   SubscriptionPlan,
@@ -1406,5 +1408,147 @@ export const organizationSubscriptionService = {
       console.error('Supabase error:', error)
       throw new Error(`Database error: ${error.message}`)
     }
+  }
+}
+
+// Guide functions
+export const guideService = {
+  // Get all guides for an organization
+  async getByOrganisatieId(organisatieId: string) {
+    console.log('Getting guides for organisatie:', organisatieId)
+    
+    const { data, error } = await supabase
+      .from('guides')
+      .select('*')
+      .eq('organisatie_id', organisatieId)
+      .order('created_at', { ascending: false })
+    
+    if (error) {
+      console.error('Error fetching guides:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    console.log('Guides from database:', data)
+    return (data || []) as Guide[]
+  },
+
+  // Get a single guide by ID
+  async getById(id: string) {
+    console.log('Getting guide by ID:', id)
+    
+    const { data, error } = await supabase
+      .from('guides')
+      .select('*')
+      .eq('id', id)
+      .single()
+    
+    if (error) {
+      console.error('Supabase error getting guide:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as Guide
+  },
+
+  // Create a new guide
+  async create(organisatieId: string, formData: GuideFormData, createdBy?: string) {
+    console.log('Creating guide:', { organisatieId, formData, createdBy })
+    
+    const guideData = {
+      organisatie_id: organisatieId,
+      voornaam: formData.voornaam,
+      achternaam: formData.achternaam,
+      email: formData.email,
+      mobiel: formData.mobiel,
+      status: formData.status as 'actief' | 'inactief' | 'pending',
+      created_by: createdBy,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }
+    
+    console.log('Guide data to insert:', guideData)
+    
+    const { data, error } = await supabase
+      .from('guides')
+      .insert(guideData)
+      .select()
+      .single()
+    
+    console.log('Supabase create response:', { data, error })
+    
+    if (error) {
+      console.error('Supabase create error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as Guide
+  },
+
+  // Update a guide
+  async update(id: string, formData: Partial<GuideFormData>) {
+    console.log('Updating guide with ID:', id)
+    console.log('Update data:', formData)
+    
+    const updateData = {
+      voornaam: formData.voornaam,
+      achternaam: formData.achternaam,
+      email: formData.email,
+      mobiel: formData.mobiel,
+      status: formData.status as 'actief' | 'inactief' | 'pending',
+      updated_at: new Date().toISOString()
+    }
+    
+    const { data, error } = await supabase
+      .from('guides')
+      .update(updateData)
+      .eq('id', id)
+      .select()
+      .single()
+    
+    console.log('Supabase update response:', { data, error })
+    
+    if (error) {
+      console.error('Supabase update error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as Guide
+  },
+
+  // Delete a guide
+  async delete(id: string) {
+    console.log('Deleting guide with ID:', id)
+    
+    const { error } = await supabase
+      .from('guides')
+      .delete()
+      .eq('id', id)
+    
+    if (error) {
+      console.error('Supabase delete error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    console.log('Guide deleted successfully')
+    return null
+  },
+
+  // Get count of active guides for an organization
+  async getActiveCountByOrganisatieId(organisatieId: string) {
+    console.log('Fetching active guides count for organisatie:', organisatieId)
+    
+    const { count, error } = await supabase
+      .from('guides')
+      .select('*', { count: 'exact', head: true })
+      .eq('organisatie_id', organisatieId)
+      .eq('status', 'actief')
+    
+    if (error) {
+      console.error('Supabase error getting guides count:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    console.log('Active guides count:', count)
+    return count || 0
   }
 }
