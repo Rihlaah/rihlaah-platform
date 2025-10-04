@@ -1723,15 +1723,24 @@ export const guideService = {
       })
       .eq('id', documentId)
       .select()
-      .single()
 
     if (error) {
       console.error('Error updating guide document file:', error)
       throw new Error(`Database error: ${error.message}`)
     }
+
+    if (!data || data.length === 0) {
+      console.error('No document found with ID:', documentId)
+      throw new Error('Document niet gevonden')
+    }
+
+    if (data.length > 1) {
+      console.error('Multiple documents found with ID:', documentId)
+      throw new Error('Meerdere documenten gevonden met hetzelfde ID')
+    }
     
-    console.log('Document file updated successfully')
-    return data as GuideDocument
+    console.log('Document file updated successfully:', data[0])
+    return data[0] as GuideDocument
   },
 
   // Delete a document for a guide
