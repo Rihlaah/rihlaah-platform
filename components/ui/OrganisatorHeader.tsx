@@ -39,54 +39,36 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
   }
 
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-sm border-b border-gray-200">
+    <header className="sticky top-0 z-50 bg-white border-b border-gray-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
+        <div className="flex justify-between items-center py-4">
           {/* Logo */}
-          <div className="flex-shrink-0">
+          <div className="flex items-center">
             <button onClick={() => router.push('/dashboard/organisator')} className="hover:opacity-80 transition-opacity">
-              <Logo size="medium" />
+              <Logo size="lg" showTagline={false} />
             </button>
           </div>
 
           {/* Navigation Links */}
           <nav className="hidden md:flex space-x-8">
-            <button
-              onClick={() => router.push('/dashboard/organisator')}
-              className={getNavLinkClass('dashboard')}
-            >
+            <a href="/dashboard/organisator" className={getNavLinkClass('dashboard')}>
               Dashboard
-            </button>
-            <button
-              onClick={() => router.push('/dashboard/organisator/reizen')}
-              className={getNavLinkClass('reizen')}
-            >
+            </a>
+            <a href="/dashboard/organisator/reizen" className={getNavLinkClass('reizen')}>
               Reizen
-            </button>
-            <button
-              onClick={() => router.push('/dashboard/organisator/boekingen')}
-              className={getNavLinkClass('boekingen')}
-            >
+            </a>
+            <a href="/dashboard/organisator/boekingen" className={getNavLinkClass('boekingen')}>
               Boekingen
-            </button>
-            <button
-              onClick={() => router.push('/dashboard/organisator/beheer')}
-              className={getNavLinkClass('beheer')}
-            >
+            </a>
+            <a href="/dashboard/organisator/beheer" className={getNavLinkClass('beheer')}>
               Beheer
-            </button>
-            <button
-              onClick={() => router.push('/dashboard/organisator/mijn-organisatie')}
-              className={getNavLinkClass('mijn-organisatie')}
-            >
+            </a>
+            <a href="/dashboard/organisator/mijn-organisatie" className={getNavLinkClass('mijn-organisatie')}>
               Mijn organisatie
-            </button>
-            <button
-              onClick={() => router.push('/dashboard/organisator/feedback')}
-              className={getNavLinkClass('feedback')}
-            >
+            </a>
+            <a href="/dashboard/organisator/feedback" className={getNavLinkClass('feedback')}>
               Feedback
-            </button>
+            </a>
           </nav>
 
           {/* User Profile */}
