@@ -995,7 +995,8 @@ export default function GuideProfilePage() {
                       <option value="">Selecteer status</option>
                       <option value="Geldig">Geldig</option>
                       <option value="Verlopen">Verlopen</option>
-                      <option value="Niet vereist">Niet vereist</option>
+                      <option value="Aangevraagd">Aangevraagd</option>
+                      <option value="Nog aanvragen">Nog aanvragen</option>
                     </select>
                   ) : (
                     <p className="text-gray-900">{guide.visum_status || '-'}</p>
