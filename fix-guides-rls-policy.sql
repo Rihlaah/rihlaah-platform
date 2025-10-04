@@ -4,6 +4,10 @@
 -- Drop existing policies if they exist
 DROP POLICY IF EXISTS "Organisators can view their guides" ON public.guides;
 DROP POLICY IF EXISTS "Organisators can manage their guides" ON public.guides;
+DROP POLICY IF EXISTS "Organisators can insert their guides" ON public.guides;
+DROP POLICY IF EXISTS "Organisators can update their guides" ON public.guides;
+DROP POLICY IF EXISTS "Organisators can delete their guides" ON public.guides;
+DROP POLICY IF EXISTS "Admins can manage all guides" ON public.guides;
 
 -- Create new policies for organisators to manage guides
 CREATE POLICY "Organisators can view their guides" ON public.guides

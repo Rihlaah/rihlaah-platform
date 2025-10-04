@@ -4,11 +4,15 @@
 -- Enable RLS on storage.objects (should already be enabled)
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
--- Drop existing policies if they exist
+-- Drop existing policies if they exist (try all possible names)
 DROP POLICY IF EXISTS "Allow authenticated uploads to guide-photos" ON storage.objects;
 DROP POLICY IF EXISTS "Allow authenticated downloads from guide-photos" ON storage.objects;
 DROP POLICY IF EXISTS "Allow authenticated updates to guide-photos" ON storage.objects;
 DROP POLICY IF EXISTS "Allow authenticated deletes from guide-photos" ON storage.objects;
+DROP POLICY IF EXISTS "Allow authenticated users to upload guide photos" ON storage.objects;
+DROP POLICY IF EXISTS "Allow authenticated users to download guide photos" ON storage.objects;
+DROP POLICY IF EXISTS "Allow authenticated users to update guide photos" ON storage.objects;
+DROP POLICY IF EXISTS "Allow authenticated users to delete guide photos" ON storage.objects;
 
 -- Create comprehensive RLS policies for guide-photos bucket
 CREATE POLICY "Allow authenticated uploads to guide-photos" ON storage.objects
