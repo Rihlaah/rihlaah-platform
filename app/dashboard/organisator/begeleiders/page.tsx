@@ -134,12 +134,14 @@ export default function BegeleidersPage() {
       console.log('Auth user created for guide:', result.userId)
       
       // Create new guide with auth user ID
-      const newGuide = await guideService.createWithUser(
+      const guideResult = await guideService.createWithUser(
         userData.organisatie_id,
         newGuideData,
         result.userId,
         userData.id
       )
+
+      const newGuide = guideResult.guide
 
       // Upload profile photo
       if (profilePhoto) {
