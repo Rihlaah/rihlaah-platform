@@ -49,7 +49,6 @@ export default function GuideProfilePage() {
     paspoort_vervaldatum: '',
     visum_status: '',
     visum_vervaldatum: '',
-    dieetvoorkeuren: '',
     medische_aandoeningen: '',
     mobiliteitsbehoeften: ''
   })
@@ -105,7 +104,6 @@ export default function GuideProfilePage() {
           paspoort_vervaldatum: guideData.paspoort_vervaldatum || '',
           visum_status: guideData.visum_status || '',
           visum_vervaldatum: guideData.visum_vervaldatum || '',
-          dieetvoorkeuren: guideData.dieetvoorkeuren || '',
           medische_aandoeningen: guideData.medische_aandoeningen || '',
           mobiliteitsbehoeften: guideData.mobiliteitsbehoeften || ''
         })
@@ -161,7 +159,6 @@ export default function GuideProfilePage() {
       paspoort_vervaldatum: guideData.paspoort_vervaldatum || '',
       visum_status: guideData.visum_status || '',
       visum_vervaldatum: guideData.visum_vervaldatum || '',
-      dieetvoorkeuren: guideData.dieetvoorkeuren || '',
       medische_aandoeningen: guideData.medische_aandoeningen || '',
       mobiliteitsbehoeften: guideData.mobiliteitsbehoeften || ''
     })
@@ -1072,21 +1069,7 @@ export default function GuideProfilePage() {
               )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Dieetvoorkeuren</label>
-                {editingSection === 'medische' ? (
-                  <textarea
-                    value={formData.dieetvoorkeuren}
-                    onChange={(e) => handleInputChange('dieetvoorkeuren', e.target.value)}
-                    rows={2}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    placeholder="Bijv. halal, vegetarisch, allergieën..."
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.dieetvoorkeuren || 'Geen'}</p>
-                )}
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Medische aandoeningen</label>
                 {editingSection === 'medische' ? (
