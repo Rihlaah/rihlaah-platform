@@ -29,7 +29,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
 
   const getNavLinkClass = (page: string) => {
     const baseClass = "text-gray-700 hover:text-yellow-400 transition-colors"
-    const activeClass = "text-yellow-400 border-b-2 border-yellow-400"
+    const activeClass = "border-b-2 border-yellow-400"
     
     if (currentPage === page) {
       return `${baseClass} ${activeClass}`
