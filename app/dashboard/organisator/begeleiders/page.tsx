@@ -51,6 +51,8 @@ export default function BegeleidersPage() {
     mobiliteitsbehoeften: ''
   })
   const [addingGuide, setAddingGuide] = useState(false)
+  const [profilePhoto, setProfilePhoto] = useState<File | null>(null)
+  const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null)
 
   useEffect(() => {
     const loadData = async () => {
@@ -91,6 +93,11 @@ export default function BegeleidersPage() {
   const handleAddGuide = async () => {
     if (!user) return
     
+    if (!profilePhoto) {
+      setError('Profielfoto is verplicht.')
+      return
+    }
+    
     try {
       setAddingGuide(true)
       setError(null)
@@ -108,6 +115,26 @@ export default function BegeleidersPage() {
         newGuideData,
         userData.id
       )
+
+      // Upload profile photo
+      if (profilePhoto) {
+        const formData = new FormData()
+        formData.append('file', profilePhoto)
+        formData.append('guideId', newGuide.id)
+
+        const uploadResponse = await fetch('/api/upload/profile-photo', {
+          method: 'POST',
+          body: formData
+        })
+
+        if (!uploadResponse.ok) {
+          const errorData = await uploadResponse.json()
+          throw new Error(errorData.error || 'Fout bij het uploaden van de profielfoto')
+        }
+
+        const uploadData = await uploadResponse.json()
+        console.log('Photo uploaded successfully:', uploadData.url)
+      }
       
       // Add to local state
       setGuides(prev => [newGuide, ...prev])
@@ -148,11 +175,15 @@ export default function BegeleidersPage() {
         medische_aandoeningen: '',
         mobiliteitsbehoeften: ''
       })
+      
+      // Reset photo
+      setProfilePhoto(null)
+      setProfilePhotoPreview(null)
       setShowAddGuide(false)
       
     } catch (error) {
       console.error('Error adding guide:', error)
-      setError('Er is een fout opgetreden bij het toevoegen van de begeleider')
+      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het toevoegen van de begeleider')
     } finally {
       setAddingGuide(false)
     }
@@ -167,6 +198,35 @@ export default function BegeleidersPage() {
       ...prev,
       [field]: value
     }))
+  }
+
+  const handleProfilePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      // Validate file type
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+      if (!allowedTypes.includes(file.type)) {
+        setError('Alleen JPEG, PNG en WebP bestanden zijn toegestaan')
+        return
+      }
+
+      // Validate file size (max 5MB)
+      const maxSize = 5 * 1024 * 1024 // 5MB
+      if (file.size > maxSize) {
+        setError('Bestand is te groot. Maximum grootte is 5MB')
+        return
+      }
+
+      setProfilePhoto(file)
+      
+      // Create preview
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        setProfilePhotoPreview(e.target?.result as string)
+      }
+      reader.readAsDataURL(file)
+      setError(null)
+    }
   }
 
   const filteredGuides = guides.filter(guide => {
@@ -244,6 +304,39 @@ export default function BegeleidersPage() {
             {showAddGuide && (
               <div className="mb-6 p-6 bg-gray-50 rounded-lg border">
                 <h3 className="text-lg font-semibold text-gray-800 mb-6">Nieuwe begeleider toevoegen</h3>
+                
+                {/* Profielfoto */}
+                <div className="mb-6">
+                  <h4 className="text-md font-semibold text-gray-700 mb-3">Profielfoto *</h4>
+                  <div className="flex items-center space-x-4">
+                    <div className="flex-shrink-0">
+                      {profilePhotoPreview ? (
+                        <img
+                          src={profilePhotoPreview}
+                          alt="Profielfoto preview"
+                          className="h-20 w-20 rounded-full object-cover border-2 border-gray-300"
+                        />
+                      ) : (
+                        <div className="h-20 w-20 rounded-full bg-gray-200 border-2 border-gray-300 flex items-center justify-center">
+                          <svg className="h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,image/webp"
+                        onChange={handleProfilePhotoChange}
+                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yellow-400 file:text-gray-800 hover:file:bg-yellow-500"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        JPEG, PNG of WebP. Maximaal 5MB.
+                      </p>
+                    </div>
+                  </div>
+                </div>
                 
                 {/* Basis gegevens */}
                 <div className="mb-6">
@@ -525,7 +618,7 @@ export default function BegeleidersPage() {
                   </button>
                   <button
                     onClick={handleAddGuide}
-                    disabled={addingGuide || !newGuideData.voornaam || !newGuideData.achternaam || !newGuideData.email}
+                    disabled={addingGuide || !newGuideData.voornaam || !newGuideData.achternaam || !newGuideData.email || !profilePhoto}
                     className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {addingGuide ? 'Toevoegen...' : 'Toevoegen'}
