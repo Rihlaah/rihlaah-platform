@@ -18,6 +18,14 @@ export async function POST(request: NextRequest) {
   try {
     console.log('Guide document overwrite API called')
     
+    // Test database connection
+    const { data: testData, error: testError } = await supabaseAdmin
+      .from('guide_documents')
+      .select('count')
+      .limit(1)
+    
+    console.log('Database connection test:', { testData, testError })
+    
     const formData = await request.formData()
     const file = formData.get('file') as File
     const documentId = formData.get('documentId') as string
@@ -68,6 +76,14 @@ export async function POST(request: NextRequest) {
 
     // Get existing document to get guide_id and document_name
     console.log('Fetching existing document with ID:', documentId)
+    
+    // First, let's check if the document exists at all
+    const { data: allDocuments, error: allDocsError } = await supabaseAdmin
+      .from('guide_documents')
+      .select('id, guide_id, document_name')
+      .limit(10)
+    
+    console.log('All documents in database (first 10):', { allDocuments, allDocsError })
     
     const { data: existingDocument, error: fetchError } = await supabaseAdmin
       .from('guide_documents')
