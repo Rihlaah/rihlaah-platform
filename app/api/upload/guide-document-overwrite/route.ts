@@ -155,12 +155,36 @@ export async function POST(request: NextRequest) {
     console.log('Updating document record with new file URL:', { documentId, publicUrl })
     
     try {
-      const updatedDocument = await guideService.updateDocumentFile(documentId, publicUrl)
-      console.log('Document updated successfully:', updatedDocument)
+      // Update document directly in database instead of using service
+      console.log('Updating document directly in database:', { documentId, publicUrl })
+      
+      const { data: updatedDocument, error: updateError } = await supabaseAdmin
+        .from('guide_documents')
+        .update({ 
+          document_url: publicUrl,
+          upload_date: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', documentId)
+        .select()
+
+      console.log('Direct database update result:', { updatedDocument, updateError })
+
+      if (updateError) {
+        console.error('Error updating document in database:', updateError)
+        throw new Error(`Database error: ${updateError.message}`)
+      }
+
+      if (!updatedDocument || updatedDocument.length === 0) {
+        console.error('No document updated with ID:', documentId)
+        throw new Error('Document niet gevonden voor update')
+      }
+
+      console.log('Document updated successfully:', updatedDocument[0])
 
       return NextResponse.json({ 
         success: true, 
-        document: updatedDocument,
+        document: updatedDocument[0],
         url: publicUrl,
         fileName: fileName
       })
