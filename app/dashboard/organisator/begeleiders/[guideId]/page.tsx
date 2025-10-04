@@ -24,6 +24,8 @@ export default function GuideProfilePage() {
   const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [uploadingDocument, setUploadingDocument] = useState(false)
+  const [showDocumentUpload, setShowDocumentUpload] = useState(false)
   const [formData, setFormData] = useState<GuideFormData>({
     voornaam: '',
     achternaam: '',
@@ -285,6 +287,85 @@ export default function GuideProfilePage() {
       setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het uploaden van de foto')
     } finally {
       setUploadingPhoto(false)
+    }
+  }
+
+  const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file || !guide) return
+
+    const documentName = (document.getElementById('documentName') as HTMLInputElement)?.value
+    const documentType = (document.getElementById('documentType') as HTMLSelectElement)?.value
+
+    if (!documentName) {
+      setError('Document naam is vereist')
+      return
+    }
+
+    // Validate file type
+    const allowedTypes = [
+      'application/pdf',
+      'image/jpeg', 
+      'image/jpg', 
+      'image/png', 
+      'image/webp',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ]
+    
+    if (!allowedTypes.includes(file.type)) {
+      setError('Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan')
+      return
+    }
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Bestand is te groot. Maximum 10MB toegestaan')
+      return
+    }
+
+    try {
+      setUploadingDocument(true)
+      setError(null)
+
+      // Create form data
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('guideId', guide.id)
+      formData.append('documentName', documentName)
+      if (documentType) {
+        formData.append('documentType', documentType)
+      }
+
+      // Upload to API
+      const response = await fetch('/api/upload/guide-document', {
+        method: 'POST',
+        body: formData
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Upload mislukt')
+      }
+
+      const { document: newDocument } = await response.json()
+
+      // Add the new document to the documents list
+      setDocuments(prev => [newDocument, ...prev])
+      
+      // Reset form
+      setShowDocumentUpload(false)
+      ;(document.getElementById('documentName') as HTMLInputElement).value = ''
+      ;(document.getElementById('documentType') as HTMLSelectElement).value = ''
+      ;(document.getElementById('documentFile') as HTMLInputElement).value = ''
+
+    } catch (error) {
+      console.error('Error uploading document:', error)
+      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het uploaden van het document')
+    } finally {
+      setUploadingDocument(false)
     }
   }
 
@@ -1034,10 +1115,61 @@ export default function GuideProfilePage() {
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-gray-900">Documenten</h2>
-              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+              <button 
+                onClick={() => setShowDocumentUpload(!showDocumentUpload)}
+                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+              >
                 Upload
               </button>
             </div>
+
+            {/* Document Upload Form */}
+            {showDocumentUpload && (
+              <div className="mb-6 p-4 bg-gray-50 rounded-lg border">
+                <h3 className="text-md font-medium text-gray-900 mb-4">Nieuw document uploaden</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Document naam</label>
+                    <input
+                      type="text"
+                      id="documentName"
+                      placeholder="bijv. Paspoort, Visum, Certificaat"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Document type</label>
+                    <select
+                      id="documentType"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    >
+                      <option value="">Selecteer type</option>
+                      <option value="paspoort">Paspoort</option>
+                      <option value="visum">Visum</option>
+                      <option value="certificaat">Certificaat</option>
+                      <option value="verzekering">Verzekering</option>
+                      <option value="overig">Overig</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Bestand</label>
+                    <input
+                      type="file"
+                      id="documentFile"
+                      accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"
+                      onChange={handleDocumentUpload}
+                      disabled={uploadingDocument}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yellow-400 file:text-gray-800 hover:file:bg-yellow-500"
+                    />
+                  </div>
+                </div>
+                {uploadingDocument && (
+                  <div className="mt-3 text-sm text-gray-600">
+                    Document wordt geüpload...
+                  </div>
+                )}
+              </div>
+            )}
             
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
