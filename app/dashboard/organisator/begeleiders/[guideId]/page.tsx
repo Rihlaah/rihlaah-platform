@@ -1317,7 +1317,7 @@ export default function GuideProfilePage() {
                           {formatDateTime(document.upload_date)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex justify-end space-x-4" style={{ marginRight: '50px' }}>
+                          <div className="flex justify-end items-center space-x-4" style={{ marginRight: '50px' }}>
                             <button 
                               onClick={() => window.open(document.document_url, '_blank')}
                               className="text-yellow-400 hover:text-yellow-500 transition-colors"
