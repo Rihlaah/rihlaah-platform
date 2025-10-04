@@ -58,6 +58,41 @@ export interface Guide {
   status: 'actief' | 'inactief' | 'pending'
   groep_id?: string // Will reference travel groups when implemented
   
+  // Persoonsgegevens
+  geboortedatum?: string
+  nationaliteit?: string
+  geslacht?: 'man' | 'vrouw' | 'anders'
+  voorkeurstaal?: string
+  
+  // Contactgegevens
+  adres?: string
+  postcode?: string
+  woonplaats?: string
+  
+  // Noodcontact
+  noodcontact_relatie?: string
+  noodcontact_naam?: string
+  noodcontact_mobiel?: string
+  
+  // Reis- en documentinformatie
+  paspoortnummer?: string
+  paspoort_vervaldatum?: string
+  visum_status?: string
+  visum_vervaldatum?: string
+  
+  // Medische en bijzondere behoeften
+  dieetvoorkeuren?: string
+  medische_aandoeningen?: string
+  mobiliteitsbehoeften?: string
+  
+  // Profielfoto
+  profielfoto_url?: string
+  
+  // Toegang & appgebruik
+  app_versie?: string
+  laatste_app_login?: string
+  documenten_verificatiestatus?: 'pending' | 'compleet' | 'afgewezen'
+  
   // Timestamps
   created_at: string
   updated_at: string
@@ -130,11 +165,60 @@ export interface OrganisatorFormData {
 }
 
 export interface GuideFormData {
+  // Basis gegevens
   voornaam: string
   achternaam: string
   email: string
   mobiel: string
   status: string
+  
+  // Persoonsgegevens
+  geboortedatum?: string
+  nationaliteit?: string
+  geslacht?: string
+  voorkeurstaal?: string
+  
+  // Contactgegevens
+  adres?: string
+  postcode?: string
+  woonplaats?: string
+  
+  // Noodcontact
+  noodcontact_relatie?: string
+  noodcontact_naam?: string
+  noodcontact_mobiel?: string
+  
+  // Reis- en documentinformatie
+  paspoortnummer?: string
+  paspoort_vervaldatum?: string
+  visum_status?: string
+  visum_vervaldatum?: string
+  
+  // Medische en bijzondere behoeften
+  dieetvoorkeuren?: string
+  medische_aandoeningen?: string
+  mobiliteitsbehoeften?: string
+}
+
+export interface GuideDocument {
+  id: string
+  guide_id: string
+  document_name: string
+  document_url: string
+  document_type?: string
+  upload_date: string
+  created_at: string
+  updated_at: string
+}
+
+export interface GuideTravel {
+  id: string
+  guide_id: string
+  travel_name: string
+  travel_date: string
+  travel_status: 'gepland' | 'op_reis' | 'voltooid' | 'geannuleerd'
+  created_at: string
+  updated_at: string
 }
 
 // Subscription types

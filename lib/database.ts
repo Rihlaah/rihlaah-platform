@@ -4,6 +4,8 @@ import type {
   Organisatie, 
   Organisator, 
   Guide,
+  GuideDocument,
+  GuideTravel,
   OrganisatieFormData, 
   OrganisatorFormData,
   GuideFormData,
@@ -1461,6 +1463,37 @@ export const guideService = {
       email: formData.email,
       mobiel: formData.mobiel,
       status: formData.status as 'actief' | 'inactief' | 'pending',
+      
+      // Persoonsgegevens
+      geboortedatum: formData.geboortedatum || null,
+      nationaliteit: formData.nationaliteit || null,
+      geslacht: formData.geslacht as 'man' | 'vrouw' | 'anders' || null,
+      voorkeurstaal: formData.voorkeurstaal || 'Nederlands',
+      
+      // Contactgegevens
+      adres: formData.adres || null,
+      postcode: formData.postcode || null,
+      woonplaats: formData.woonplaats || null,
+      
+      // Noodcontact
+      noodcontact_relatie: formData.noodcontact_relatie || null,
+      noodcontact_naam: formData.noodcontact_naam || null,
+      noodcontact_mobiel: formData.noodcontact_mobiel || null,
+      
+      // Reis- en documentinformatie
+      paspoortnummer: formData.paspoortnummer || null,
+      paspoort_vervaldatum: formData.paspoort_vervaldatum || null,
+      visum_status: formData.visum_status || null,
+      visum_vervaldatum: formData.visum_vervaldatum || null,
+      
+      // Medische en bijzondere behoeften
+      dieetvoorkeuren: formData.dieetvoorkeuren || null,
+      medische_aandoeningen: formData.medische_aandoeningen || null,
+      mobiliteitsbehoeften: formData.mobiliteitsbehoeften || null,
+      
+      // Toegang & appgebruik
+      documenten_verificatiestatus: 'pending' as 'pending' | 'compleet' | 'afgewezen',
+      
       created_by: createdBy,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
@@ -1495,6 +1528,34 @@ export const guideService = {
       email: formData.email,
       mobiel: formData.mobiel,
       status: formData.status as 'actief' | 'inactief' | 'pending',
+      
+      // Persoonsgegevens
+      geboortedatum: formData.geboortedatum || null,
+      nationaliteit: formData.nationaliteit || null,
+      geslacht: formData.geslacht as 'man' | 'vrouw' | 'anders' || null,
+      voorkeurstaal: formData.voorkeurstaal || null,
+      
+      // Contactgegevens
+      adres: formData.adres || null,
+      postcode: formData.postcode || null,
+      woonplaats: formData.woonplaats || null,
+      
+      // Noodcontact
+      noodcontact_relatie: formData.noodcontact_relatie || null,
+      noodcontact_naam: formData.noodcontact_naam || null,
+      noodcontact_mobiel: formData.noodcontact_mobiel || null,
+      
+      // Reis- en documentinformatie
+      paspoortnummer: formData.paspoortnummer || null,
+      paspoort_vervaldatum: formData.paspoort_vervaldatum || null,
+      visum_status: formData.visum_status || null,
+      visum_vervaldatum: formData.visum_vervaldatum || null,
+      
+      // Medische en bijzondere behoeften
+      dieetvoorkeuren: formData.dieetvoorkeuren || null,
+      medische_aandoeningen: formData.medische_aandoeningen || null,
+      mobiliteitsbehoeften: formData.mobiliteitsbehoeften || null,
+      
       updated_at: new Date().toISOString()
     }
     
