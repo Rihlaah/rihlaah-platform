@@ -2,13 +2,12 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabaseClient'
+import { supabase } from '@/lib/supabaseClient'
 import Logo from '@/components/ui/Logo'
 
 export default function GuideHeader() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const router = useRouter()
-  const supabase = createClient()
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
