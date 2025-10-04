@@ -129,6 +129,7 @@ export default function BegeleidersPage() {
 
         if (!uploadResponse.ok) {
           const errorData = await uploadResponse.json()
+          console.error('Upload failed:', errorData)
           throw new Error(errorData.error || 'Fout bij het uploaden van de profielfoto')
         }
 

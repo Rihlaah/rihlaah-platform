@@ -3,15 +3,26 @@ import { supabase } from '@/lib/supabaseClient'
 
 export async function POST(request: NextRequest) {
   try {
+    console.log('Profile photo upload API called')
+    
     const formData = await request.formData()
     const file = formData.get('file') as File
     const guideId = formData.get('guideId') as string
 
+    console.log('Form data received:', { 
+      hasFile: !!file, 
+      fileName: file?.name, 
+      fileSize: file?.size,
+      guideId 
+    })
+
     if (!file) {
+      console.error('No file provided')
       return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 })
     }
 
     if (!guideId) {
+      console.error('No guide ID provided')
       return NextResponse.json({ error: 'Guide ID is vereist' }, { status: 400 })
     }
 
@@ -41,6 +52,8 @@ export async function POST(request: NextRequest) {
     const buffer = Buffer.from(bytes)
 
     // Upload to Supabase Storage
+    console.log('Attempting to upload to Supabase Storage:', { filePath, contentType: file.type })
+    
     const { data: uploadData, error: uploadError } = await supabase.storage
       .from('guide-photos')
       .upload(filePath, buffer, {
@@ -48,10 +61,12 @@ export async function POST(request: NextRequest) {
         upsert: false
       })
 
+    console.log('Upload response:', { uploadData, uploadError })
+
     if (uploadError) {
       console.error('Upload error:', uploadError)
       return NextResponse.json({ 
-        error: 'Fout bij het uploaden van de foto' 
+        error: `Fout bij het uploaden van de foto: ${uploadError.message}` 
       }, { status: 500 })
     }
 
@@ -63,10 +78,14 @@ export async function POST(request: NextRequest) {
     const publicUrl = urlData.publicUrl
 
     // Update guide record with photo URL
+    console.log('Updating guide record with photo URL:', { guideId, publicUrl })
+    
     const { error: updateError } = await supabase
       .from('guides')
       .update({ profielfoto_url: publicUrl })
       .eq('id', guideId)
+
+    console.log('Database update response:', { updateError })
 
     if (updateError) {
       console.error('Update error:', updateError)
@@ -76,7 +95,7 @@ export async function POST(request: NextRequest) {
         .remove([filePath])
       
       return NextResponse.json({ 
-        error: 'Fout bij het opslaan van de foto URL' 
+        error: `Fout bij het opslaan van de foto URL: ${updateError.message}` 
       }, { status: 500 })
     }
 
