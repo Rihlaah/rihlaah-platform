@@ -77,6 +77,8 @@ export default function BegeleidersPage() {
         
         // Load guides for this organization
         const guidesData = await guideService.getByOrganisatieId(userData.organisatie_id)
+        console.log('Loaded guides data:', guidesData)
+        console.log('First guide profielfoto_url:', guidesData[0]?.profielfoto_url)
         setGuides(guidesData)
         
       } catch (error) {
@@ -671,12 +673,19 @@ export default function BegeleidersPage() {
                                   src={guide.profielfoto_url}
                                   alt={`${guide.voornaam} ${guide.achternaam}`}
                                   className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    console.log('Image failed to load for guide:', guide.voornaam, 'URL:', guide.profielfoto_url)
+                                    e.currentTarget.style.display = 'none'
+                                  }}
+                                  onLoad={() => {
+                                    console.log('Image loaded successfully for guide:', guide.voornaam, 'URL:', guide.profielfoto_url)
+                                  }}
                                 />
                               ) : (
                                 <div className="w-full h-full bg-gray-300 flex items-center justify-center">
-                                  <svg className="w-5 h-5 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
-                                  </svg>
+                                  <span className="text-xs font-medium text-gray-600">
+                                    {guide.voornaam.charAt(0).toUpperCase()}
+                                  </span>
                                 </div>
                               )}
                             </div>
