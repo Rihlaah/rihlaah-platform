@@ -77,8 +77,6 @@ export default function BegeleidersPage() {
         
         // Load guides for this organization
         const guidesData = await guideService.getByOrganisatieId(userData.organisatie_id)
-        console.log('Loaded guides data:', guidesData)
-        console.log('First guide profielfoto_url:', guidesData[0]?.profielfoto_url)
         setGuides(guidesData)
         
       } catch (error) {
@@ -674,20 +672,21 @@ export default function BegeleidersPage() {
                                   alt={`${guide.voornaam} ${guide.achternaam}`}
                                   className="w-full h-full object-cover"
                                   onError={(e) => {
-                                    console.log('Image failed to load for guide:', guide.voornaam, 'URL:', guide.profielfoto_url)
+                                    // Hide the image and show fallback
                                     e.currentTarget.style.display = 'none'
-                                  }}
-                                  onLoad={() => {
-                                    console.log('Image loaded successfully for guide:', guide.voornaam, 'URL:', guide.profielfoto_url)
+                                    const fallback = e.currentTarget.nextElementSibling as HTMLElement
+                                    if (fallback) fallback.style.display = 'flex'
                                   }}
                                 />
-                              ) : (
-                                <div className="w-full h-full bg-gray-300 flex items-center justify-center">
-                                  <span className="text-xs font-medium text-gray-600">
-                                    {guide.voornaam.charAt(0).toUpperCase()}
-                                  </span>
-                                </div>
-                              )}
+                              ) : null}
+                              <div 
+                                className={`w-full h-full bg-gray-300 flex items-center justify-center ${guide.profielfoto_url ? 'hidden' : ''}`}
+                                style={{ display: guide.profielfoto_url ? 'none' : 'flex' }}
+                              >
+                                <span className="text-xs font-medium text-gray-600">
+                                  {guide.voornaam.charAt(0).toUpperCase()}
+                                </span>
+                              </div>
                             </div>
                             <div className="text-sm font-medium text-gray-900">{guide.voornaam}</div>
                           </div>
