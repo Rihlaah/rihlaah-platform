@@ -55,7 +55,7 @@ export default function AdminHeader({ currentPage = 'dashboard' }: AdminHeaderPr
           {/* Logo */}
           <div className="flex items-center">
             <button onClick={() => router.push('/dashboard/admin')} className="hover:opacity-80 transition-opacity">
-              <Logo size="lg" showTagline={false} />
+              <Logo size="medium" showTagline={false} />
             </button>
           </div>
 

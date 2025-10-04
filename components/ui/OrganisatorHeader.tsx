@@ -45,7 +45,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
           {/* Logo */}
           <div className="flex items-center">
             <button onClick={() => router.push('/dashboard/organisator')} className="hover:opacity-80 transition-opacity">
-              <Logo size="lg" showTagline={false} />
+              <Logo size="medium" showTagline={false} />
             </button>
           </div>
 
