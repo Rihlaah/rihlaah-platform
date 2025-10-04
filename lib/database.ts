@@ -1658,6 +1658,28 @@ export const guideService = {
     return count || 0
   },
 
+  // Get guide by auth user ID
+  async getByAuthUserId(authUserId: string) {
+    console.log('Fetching guide by auth user ID:', authUserId)
+    
+    const { data, error } = await supabase
+      .from('guides')
+      .select('*')
+      .eq('auth_user_id', authUserId)
+      .single()
+    
+    if (error) {
+      console.error('Error fetching guide by auth user ID:', error)
+      if (error.code === 'PGRST116') {
+        // No rows returned
+        return null
+      }
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return data as Guide
+  },
+
   // Fetch travels for a specific guide
   async getTravelsByGuideId(guideId: string) {
     const { data, error } = await supabase
