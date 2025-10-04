@@ -675,11 +675,11 @@ export default function GuideProfilePage() {
                         onChange={(e) => handleInputChange('voorkeurstaal', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                       >
+                        <option value="">Selecteer voorkeurstaal</option>
                         <option value="Nederlands">Nederlands</option>
+                        <option value="Arabisch (darija)">Arabisch (darija)</option>
+                        <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
                         <option value="Engels">Engels</option>
-                        <option value="Arabisch">Arabisch</option>
-                        <option value="Frans">Frans</option>
-                        <option value="Duits">Duits</option>
                       </select>
                     ) : (
                       <p className="text-gray-900">{guide.voorkeurstaal || 'Nederlands'}</p>
