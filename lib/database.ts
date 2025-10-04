@@ -1710,6 +1710,30 @@ export const guideService = {
     return data as GuideDocument
   },
 
+  // Update a document file (overwrite existing document)
+  async updateDocumentFile(documentId: string, newDocumentUrl: string) {
+    console.log('Updating document file:', { documentId, newDocumentUrl })
+    
+    const { data, error } = await supabase
+      .from('guide_documents')
+      .update({ 
+        document_url: newDocumentUrl,
+        upload_date: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', documentId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error updating guide document file:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    console.log('Document file updated successfully')
+    return data as GuideDocument
+  },
+
   // Delete a document for a guide
   async deleteDocument(documentId: string) {
     const { error } = await supabase

@@ -26,6 +26,7 @@ export default function GuideProfilePage() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [uploadingDocument, setUploadingDocument] = useState(false)
   const [showDocumentUpload, setShowDocumentUpload] = useState(false)
+  const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null)
   const [formData, setFormData] = useState<GuideFormData>({
     voornaam: '',
     achternaam: '',
@@ -369,6 +370,69 @@ export default function GuideProfilePage() {
     }
   }
 
+  const handleDocumentOverwrite = async (documentId: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    // Validate file type
+    const allowedTypes = [
+      'application/pdf',
+      'image/jpeg', 
+      'image/jpg', 
+      'image/png', 
+      'image/webp',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ]
+    
+    if (!allowedTypes.includes(file.type)) {
+      setError('Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan')
+      return
+    }
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Bestand is te groot. Maximum 10MB toegestaan')
+      return
+    }
+
+    try {
+      setOverwritingDocument(documentId)
+      setError(null)
+
+      // Create form data
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('documentId', documentId)
+
+      // Upload to API
+      const response = await fetch('/api/upload/guide-document-overwrite', {
+        method: 'POST',
+        body: formData
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Upload mislukt')
+      }
+
+      const { document: updatedDocument } = await response.json()
+
+      // Update the document in the documents list
+      setDocuments(prev => prev.map(doc => 
+        doc.id === documentId ? updatedDocument : doc
+      ))
+
+    } catch (error) {
+      console.error('Error overwriting document:', error)
+      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het overschrijven van het document')
+    } finally {
+      setOverwritingDocument(null)
+    }
+  }
+
   const handleCancelEdit = () => {
     setEditingSection(null)
     // Reset form data to original guide data
@@ -380,6 +444,17 @@ export default function GuideProfilePage() {
   const formatDate = (dateString: string) => {
     if (!dateString) return '-'
     return new Date(dateString).toLocaleDateString('nl-NL')
+  }
+
+  const formatDateTime = (dateString: string) => {
+    if (!dateString) return '-'
+    return new Date(dateString).toLocaleString('nl-NL', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
   }
 
   const getStatusBadge = (status: string) => {
@@ -1199,7 +1274,7 @@ export default function GuideProfilePage() {
                           {document.document_name}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {formatDate(document.upload_date)}
+                          {formatDateTime(document.upload_date)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex justify-end space-x-4" style={{ marginRight: '50px' }}>
@@ -1213,12 +1288,26 @@ export default function GuideProfilePage() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                               </svg>
                             </button>
-                            <button className="text-yellow-400 hover:text-yellow-500 transition-colors" title="Document uploaden">
-                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0l-2-2m2 2l2-2" />
-                              </svg>
-                            </button>
+                            <div className="relative">
+                              <input
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"
+                                onChange={(e) => handleDocumentOverwrite(document.id, e)}
+                                disabled={overwritingDocument === document.id}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                id={`overwrite-${document.id}`}
+                              />
+                              <button 
+                                className={`text-yellow-400 hover:text-yellow-500 transition-colors ${overwritingDocument === document.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                title="Document overschrijven"
+                                disabled={overwritingDocument === document.id}
+                              >
+                                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0l-2-2m2 2l2-2" />
+                                </svg>
+                              </button>
+                            </div>
                           </div>
                         </td>
                       </tr>
