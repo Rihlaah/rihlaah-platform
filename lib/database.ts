@@ -1600,6 +1600,29 @@ export const guideService = {
     return data as Guide
   },
 
+  // Update only the profile photo URL of a guide
+  async updateProfilePhoto(id: string, profielfoto_url: string) {
+    console.log('Updating guide profile photo:', { id, profielfoto_url })
+    
+    const { data, error } = await supabase
+      .from('guides')
+      .update({ 
+        profielfoto_url: profielfoto_url,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Supabase profile photo update error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    console.log('Guide profile photo updated successfully')
+    return data as Guide
+  },
+
   // Delete a guide
   async delete(id: string) {
     console.log('Deleting guide with ID:', id)

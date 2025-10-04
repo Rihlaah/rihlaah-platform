@@ -270,8 +270,8 @@ export default function GuideProfilePage() {
 
       const { url: photoUrl } = await response.json()
 
-      // Update guide with new photo URL
-      const updatedGuide = await guideService.update(guide.id, { profielfoto_url: photoUrl })
+      // Update guide with new photo URL using the specific updateProfilePhoto function
+      const updatedGuide = await guideService.updateProfilePhoto(guide.id, photoUrl)
       setGuide(updatedGuide)
 
     } catch (error) {
