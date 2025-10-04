@@ -67,6 +67,11 @@ export default function LoginPage() {
           
         } catch (dbError) {
           console.error('Error checking user status:', dbError)
+          console.error('Error details:', {
+            message: dbError instanceof Error ? dbError.message : 'Unknown error',
+            stack: dbError instanceof Error ? dbError.stack : undefined,
+            error: dbError
+          })
           setError("Er is een fout opgetreden bij het controleren van uw account status.")
           // Sign out the user since we can't verify their status
           await supabase.auth.signOut()
