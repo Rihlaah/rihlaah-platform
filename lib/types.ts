@@ -171,6 +171,7 @@ export interface GuideFormData {
   email: string
   mobiel: string
   status: string
+  profielfoto_url?: string
   
   // Persoonsgegevens
   geboortedatum?: string

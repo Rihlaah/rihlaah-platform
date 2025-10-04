@@ -1528,6 +1528,7 @@ export const guideService = {
       email: formData.email,
       mobiel: formData.mobiel,
       status: formData.status as 'actief' | 'inactief' | 'pending',
+      profielfoto_url: formData.profielfoto_url || null,
       
       // Persoonsgegevens
       geboortedatum: formData.geboortedatum || null,
@@ -1573,6 +1574,29 @@ export const guideService = {
       throw new Error(`Database error: ${error.message}`)
     }
     
+    return data as Guide
+  },
+
+  // Update only the status of a guide
+  async updateStatus(id: string, status: 'actief' | 'inactief' | 'pending') {
+    console.log('Updating guide status:', { id, status })
+    
+    const { data, error } = await supabase
+      .from('guides')
+      .update({ 
+        status: status,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Supabase status update error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    console.log('Guide status updated successfully')
     return data as Guide
   },
 

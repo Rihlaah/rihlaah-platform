@@ -21,12 +21,16 @@ export default function GuideProfilePage() {
   const [editingSection, setEditingSection] = useState<string | null>(null)
   const [travels, setTravels] = useState<GuideTravel[]>([])
   const [documents, setDocuments] = useState<GuideDocument[]>([])
+  const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [formData, setFormData] = useState<GuideFormData>({
     voornaam: '',
     achternaam: '',
     email: '',
     mobiel: '',
     status: 'actief',
+    profielfoto_url: '',
     geboortedatum: '',
     nationaliteit: '',
     geslacht: '',
@@ -131,6 +135,34 @@ export default function GuideProfilePage() {
     }))
   }
 
+  const updateFormDataFromGuide = (guideData: Guide) => {
+    setFormData({
+      voornaam: guideData.voornaam,
+      achternaam: guideData.achternaam,
+      email: guideData.email,
+      mobiel: guideData.mobiel || '',
+      status: guideData.status,
+      profielfoto_url: guideData.profielfoto_url || '',
+      geboortedatum: guideData.geboortedatum || '',
+      nationaliteit: guideData.nationaliteit || '',
+      geslacht: guideData.geslacht || '',
+      voorkeurstaal: guideData.voorkeurstaal || 'Nederlands',
+      adres: guideData.adres || '',
+      postcode: guideData.postcode || '',
+      woonplaats: guideData.woonplaats || '',
+      noodcontact_relatie: guideData.noodcontact_relatie || '',
+      noodcontact_naam: guideData.noodcontact_naam || '',
+      noodcontact_mobiel: guideData.noodcontact_mobiel || '',
+      paspoortnummer: guideData.paspoortnummer || '',
+      paspoort_vervaldatum: guideData.paspoort_vervaldatum || '',
+      visum_status: guideData.visum_status || '',
+      visum_vervaldatum: guideData.visum_vervaldatum || '',
+      dieetvoorkeuren: guideData.dieetvoorkeuren || '',
+      medische_aandoeningen: guideData.medische_aandoeningen || '',
+      mobiliteitsbehoeften: guideData.mobiliteitsbehoeften || ''
+    })
+  }
+
   const handleSaveSection = async (section: string) => {
     if (!guide) return
     
@@ -143,6 +175,9 @@ export default function GuideProfilePage() {
       setGuide(updatedGuide)
       setEditingSection(null)
       
+      // Update formData to match the updated guide data
+      updateFormDataFromGuide(updatedGuide)
+      
     } catch (error) {
       console.error('Error saving guide:', error)
       setError('Er is een fout opgetreden bij het opslaan van de begeleider')
@@ -151,34 +186,107 @@ export default function GuideProfilePage() {
     }
   }
 
+  const handleDeleteGuide = async () => {
+    if (!guide) return
+
+    try {
+      setDeleting(true)
+      setError(null)
+
+      await guideService.delete(guide.id)
+      router.push('/dashboard/organisator/begeleiders')
+
+    } catch (error) {
+      console.error('Error deleting guide:', error)
+      setError('Er is een fout opgetreden bij het verwijderen van de begeleider')
+    } finally {
+      setDeleting(false)
+      setDeleteConfirmation(null)
+    }
+  }
+
+  const handleToggleStatus = async () => {
+    if (!guide) return
+
+    try {
+      setSaving(true)
+      setError(null)
+
+      const newStatus = guide.status === 'actief' ? 'inactief' : 'actief'
+      
+      // Use the new updateStatus function that ONLY updates the status
+      const updatedGuide = await guideService.updateStatus(guide.id, newStatus)
+      setGuide(updatedGuide)
+      
+      // Only update the status in formData, keep all other data intact
+      setFormData(prev => ({
+        ...prev,
+        status: newStatus
+      }))
+
+    } catch (error) {
+      console.error('Error updating guide status:', error)
+      setError('Er is een fout opgetreden bij het wijzigen van de accountstatus')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file || !guide) return
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setError('Alleen afbeeldingen zijn toegestaan')
+      return
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Bestand is te groot. Maximum 5MB toegestaan')
+      return
+    }
+
+    try {
+      setUploadingPhoto(true)
+      setError(null)
+
+      // Create form data
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('guideId', guide.id)
+
+      // Upload to API
+      const response = await fetch('/api/upload/profile-photo', {
+        method: 'POST',
+        body: formData
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Upload mislukt')
+      }
+
+      const { url: photoUrl } = await response.json()
+
+      // Update guide with new photo URL
+      const updatedGuide = await guideService.update(guide.id, { profielfoto_url: photoUrl })
+      setGuide(updatedGuide)
+
+    } catch (error) {
+      console.error('Error uploading photo:', error)
+      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het uploaden van de foto')
+    } finally {
+      setUploadingPhoto(false)
+    }
+  }
+
   const handleCancelEdit = () => {
     setEditingSection(null)
     // Reset form data to original guide data
     if (guide) {
-      setFormData({
-        voornaam: guide.voornaam,
-        achternaam: guide.achternaam,
-        email: guide.email,
-        mobiel: guide.mobiel || '',
-        status: guide.status,
-        geboortedatum: guide.geboortedatum || '',
-        nationaliteit: guide.nationaliteit || '',
-        geslacht: guide.geslacht || '',
-        voorkeurstaal: guide.voorkeurstaal || 'Nederlands',
-        adres: guide.adres || '',
-        postcode: guide.postcode || '',
-        woonplaats: guide.woonplaats || '',
-        noodcontact_relatie: guide.noodcontact_relatie || '',
-        noodcontact_naam: guide.noodcontact_naam || '',
-        noodcontact_mobiel: guide.noodcontact_mobiel || '',
-        paspoortnummer: guide.paspoortnummer || '',
-        paspoort_vervaldatum: guide.paspoort_vervaldatum || '',
-        visum_status: guide.visum_status || '',
-        visum_vervaldatum: guide.visum_vervaldatum || '',
-        dieetvoorkeuren: guide.dieetvoorkeuren || '',
-        medische_aandoeningen: guide.medische_aandoeningen || '',
-        mobiliteitsbehoeften: guide.mobiliteitsbehoeften || ''
-      })
+      updateFormDataFromGuide(guide)
     }
   }
 
@@ -285,27 +393,9 @@ export default function GuideProfilePage() {
               )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Left side - Profile photo and personal details */}
-              <div className="space-y-6">
-                {/* Profile Photo */}
-                <div className="flex justify-center">
-                  <div className="w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
-                    {guide.profielfoto_url ? (
-                      <img
-                        src={guide.profielfoto_url}
-                        alt={`${guide.voornaam} ${guide.achternaam}`}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <svg className="w-16 h-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
-                      </svg>
-                    )}
-                  </div>
-                </div>
-                
-                {/* Personal details in two columns */}
+            <div className="flex gap-8">
+              {/* Left side - Personal details */}
+              <div className="flex-1">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
@@ -397,8 +487,42 @@ export default function GuideProfilePage() {
                 </div>
               </div>
               
-              {/* Right side - Empty for now, matching design */}
-              <div></div>
+              {/* Right side - Profile photo */}
+              <div className="flex-shrink-0">
+                <div className="w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden mb-3">
+                  {guide.profielfoto_url ? (
+                    <img
+                      src={guide.profielfoto_url}
+                      alt={`${guide.voornaam} ${guide.achternaam}`}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <svg className="w-16 h-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+                    </svg>
+                  )}
+                </div>
+                {editingSection === 'persoonsgegevens' && (
+                  <div className="text-center">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoUpload}
+                      disabled={uploadingPhoto}
+                      className="hidden"
+                      id="photo-upload"
+                    />
+                    <label
+                      htmlFor="photo-upload"
+                      className={`inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-yellow-400 hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-400 cursor-pointer transition-colors ${
+                        uploadingPhoto ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                    >
+                      {uploadingPhoto ? 'Uploaden...' : 'Upload'}
+                    </label>
+                  </div>
+                )}
+              </div>
             </div>
 
           </div>
@@ -981,11 +1105,21 @@ export default function GuideProfilePage() {
               <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
                 Opnieuw uitnodigen
               </button>
-              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
-                Account deactiveren
+              <button 
+                onClick={handleToggleStatus}
+                disabled={saving}
+                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {saving ? 'Bezig...' : guide?.status === 'actief' ? 'Account deactiveren' : 'Account activeren'}
               </button>
               <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
                 AVG anonimiseren
+              </button>
+              <button 
+                onClick={() => setDeleteConfirmation(guide.id)}
+                className="bg-red-600 text-white px-4 py-2 rounded text-sm hover:bg-red-700 transition-colors"
+              >
+                Begeleider verwijderen
               </button>
             </div>
           </div>
@@ -1000,6 +1134,40 @@ export default function GuideProfilePage() {
             ← Terug naar Begeleiders
           </button>
         </div>
+
+        {/* Delete Confirmation Modal */}
+        {deleteConfirmation && (
+          <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50">
+            <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Begeleider Verwijderen</h3>
+              <p className="text-sm text-gray-500 mb-4">
+                Weet je zeker dat je deze begeleider wilt verwijderen? Dit kan niet ongedaan worden gemaakt.
+                Typ 'verwijder' om te bevestigen.
+              </p>
+              <input
+                type="text"
+                className="border border-gray-300 rounded-md p-2 w-full mb-4"
+                placeholder="Typ 'verwijder' om te bevestigen"
+                onChange={(e) => setDeleteConfirmation(e.target.value === 'verwijder' ? 'verwijder' : guide.id)}
+              />
+              <div className="flex justify-end space-x-3">
+                <button
+                  onClick={() => setDeleteConfirmation(null)}
+                  className="bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-md hover:bg-gray-300 transition-colors"
+                >
+                  Annuleren
+                </button>
+                <button
+                  onClick={handleDeleteGuide}
+                  disabled={deleteConfirmation !== 'verwijder' || deleting}
+                  className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {deleting ? 'Verwijderen...' : 'Verwijderen'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
