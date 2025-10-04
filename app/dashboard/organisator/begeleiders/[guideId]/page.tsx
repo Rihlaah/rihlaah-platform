@@ -374,6 +374,8 @@ export default function GuideProfilePage() {
     const file = event.target.files?.[0]
     if (!file) return
 
+    console.log('Starting document overwrite for document ID:', documentId)
+
     // Validate file type
     const allowedTypes = [
       'application/pdf',

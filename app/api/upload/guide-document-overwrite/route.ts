@@ -67,22 +67,42 @@ export async function POST(request: NextRequest) {
     }
 
     // Get existing document to get guide_id and document_name
+    console.log('Fetching existing document with ID:', documentId)
+    
     const { data: existingDocument, error: fetchError } = await supabaseAdmin
       .from('guide_documents')
-      .select('guide_id, document_name')
+      .select('id, guide_id, document_name, document_url')
       .eq('id', documentId)
-      .single()
 
-    if (fetchError || !existingDocument) {
+    console.log('Existing document query result:', { existingDocument, fetchError })
+
+    if (fetchError) {
       console.error('Error fetching existing document:', fetchError)
+      return NextResponse.json({ 
+        error: `Database error: ${fetchError.message}` 
+      }, { status: 500 })
+    }
+
+    if (!existingDocument || existingDocument.length === 0) {
+      console.error('No document found with ID:', documentId)
       return NextResponse.json({ 
         error: 'Document niet gevonden' 
       }, { status: 404 })
     }
 
+    if (existingDocument.length > 1) {
+      console.error('Multiple documents found with ID:', documentId)
+      return NextResponse.json({ 
+        error: 'Meerdere documenten gevonden met hetzelfde ID' 
+      }, { status: 500 })
+    }
+
+    const document = existingDocument[0]
+    console.log('Found document:', document)
+
     // Generate unique filename (keep same structure but with new timestamp)
     const fileExt = file.name.split('.').pop()
-    const fileName = `${existingDocument.guide_id}_${Date.now()}_${existingDocument.document_name.replace(/[^a-zA-Z0-9]/g, '_')}.${fileExt}`
+    const fileName = `${document.guide_id}_${Date.now()}_${document.document_name.replace(/[^a-zA-Z0-9]/g, '_')}.${fileExt}`
     const filePath = `guide-documents/${fileName}`
 
     // Convert file to buffer
