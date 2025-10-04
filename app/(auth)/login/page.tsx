@@ -42,8 +42,8 @@ export default function LoginPage() {
           console.log('Database user status:', dbUser?.status)
           
           if (!dbUser) {
-            console.error('User not found in database')
-            setError("Gebruiker niet gevonden in het systeem.")
+            console.error('User not found in database for auth_user_id:', data.user.id)
+            setError("Gebruiker niet gevonden in het systeem. Neem contact op met de beheerder.")
             // Sign out the user since they shouldn't be authenticated
             await supabase.auth.signOut()
             return

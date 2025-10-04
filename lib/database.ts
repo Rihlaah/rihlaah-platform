@@ -909,11 +909,16 @@ export const userService = {
         created_by_user:users!created_by(id, voornaam, achternaam)
       `)
       .eq('auth_user_id', authUserId)
-      .single()
+      .maybeSingle()
     
     if (error) {
       console.error('Supabase error:', error)
       throw new Error(`Database error: ${error.message}`)
+    }
+    
+    if (!data) {
+      console.log('No user found for auth_user_id:', authUserId)
+      return null
     }
     
     return data as UserWithOrganisatie
