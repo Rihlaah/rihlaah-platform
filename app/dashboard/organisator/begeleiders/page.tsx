@@ -46,7 +46,6 @@ export default function BegeleidersPage() {
     visum_vervaldatum: '',
     
     // Medische en bijzondere behoeften
-    dieetvoorkeuren: '',
     medische_aandoeningen: '',
     mobiliteitsbehoeften: ''
   })
@@ -173,7 +172,6 @@ export default function BegeleidersPage() {
         visum_vervaldatum: '',
         
         // Medische en bijzondere behoeften
-        dieetvoorkeuren: '',
         medische_aandoeningen: '',
         mobiliteitsbehoeften: ''
       })
@@ -432,7 +430,6 @@ export default function BegeleidersPage() {
                         <option value="">Selecteer geslacht</option>
                         <option value="man">Man</option>
                         <option value="vrouw">Vrouw</option>
-                        <option value="anders">Anders</option>
                       </select>
                     </div>
                     <div>
@@ -442,11 +439,11 @@ export default function BegeleidersPage() {
                         onChange={(e) => handleNewGuideInputChange('voorkeurstaal', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                       >
+                        <option value="">Selecteer voorkeurstaal</option>
                         <option value="Nederlands">Nederlands</option>
+                        <option value="Arabisch (darija)">Arabisch (darija)</option>
+                        <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
                         <option value="Engels">Engels</option>
-                        <option value="Arabisch">Arabisch</option>
-                        <option value="Frans">Frans</option>
-                        <option value="Duits">Duits</option>
                       </select>
                     </div>
                   </div>
@@ -559,7 +556,8 @@ export default function BegeleidersPage() {
                         <option value="">Selecteer status</option>
                         <option value="Geldig">Geldig</option>
                         <option value="Verlopen">Verlopen</option>
-                        <option value="Niet vereist">Niet vereist</option>
+                        <option value="Aangevraagd">Aangevraagd</option>
+                        <option value="Nog aanvragen">Nog aanvragen</option>
                       </select>
                     </div>
                     <div>
@@ -579,16 +577,6 @@ export default function BegeleidersPage() {
                   <h4 className="text-md font-semibold text-gray-700 mb-3">Medische en bijzondere behoeften</h4>
                   <div className="grid grid-cols-1 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Dieetvoorkeuren</label>
-                      <textarea
-                        value={newGuideData.dieetvoorkeuren}
-                        onChange={(e) => handleNewGuideInputChange('dieetvoorkeuren', e.target.value)}
-                        rows={2}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                        placeholder="Bijv. halal, vegetarisch, allergieën..."
-                      />
-                    </div>
-                    <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">Medische aandoeningen</label>
                       <textarea
                         value={newGuideData.medische_aandoeningen}
@@ -600,13 +588,18 @@ export default function BegeleidersPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">Mobiliteitsbehoeften</label>
-                      <textarea
-                        value={newGuideData.mobiliteitsbehoeften}
-                        onChange={(e) => handleNewGuideInputChange('mobiliteitsbehoeften', e.target.value)}
-                        rows={2}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                        placeholder="Bijv. rolstoeltoegankelijkheid, wandelstok..."
-                      />
+                      <div className="flex items-center">
+                        <input
+                          type="checkbox"
+                          id="rolstoelgebruik-new"
+                          checked={newGuideData.mobiliteitsbehoeften === 'rolstoelgebruik'}
+                          onChange={(e) => handleNewGuideInputChange('mobiliteitsbehoeften', e.target.checked ? 'rolstoelgebruik' : '')}
+                          className="h-4 w-4 text-yellow-400 focus:ring-yellow-400 border-gray-300 rounded"
+                        />
+                        <label htmlFor="rolstoelgebruik-new" className="ml-2 text-sm text-gray-700">
+                          Rolstoelgebruik
+                        </label>
+                      </div>
                     </div>
                   </div>
                 </div>
