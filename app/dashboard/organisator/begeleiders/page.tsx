@@ -627,6 +627,9 @@ export default function BegeleidersPage() {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-16">
+                      Foto
+                    </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Voornaam
                     </th>
@@ -656,33 +659,33 @@ export default function BegeleidersPage() {
                   ) : (
                     filteredGuides.map((guide) => (
                       <tr key={guide.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <div className="w-8 h-8 rounded-full flex items-center justify-center mr-3 overflow-hidden">
-                              {guide.profielfoto_url ? (
-                                <img
-                                  src={guide.profielfoto_url}
-                                  alt={`${guide.voornaam} ${guide.achternaam}`}
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    // Hide the image and show fallback
-                                    e.currentTarget.style.display = 'none'
-                                    const fallback = e.currentTarget.nextElementSibling as HTMLElement
-                                    if (fallback) fallback.style.display = 'flex'
-                                  }}
-                                />
-                              ) : null}
-                              <div 
-                                className={`w-full h-full bg-gray-300 flex items-center justify-center ${guide.profielfoto_url ? 'hidden' : ''}`}
-                                style={{ display: guide.profielfoto_url ? 'none' : 'flex' }}
-                              >
-                                <span className="text-xs font-medium text-gray-600">
-                                  {guide.voornaam.charAt(0).toUpperCase()}
-                                </span>
-                              </div>
+                        <td className="px-6 py-4 whitespace-nowrap w-16">
+                          <div className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden">
+                            {guide.profielfoto_url ? (
+                              <img
+                                src={guide.profielfoto_url}
+                                alt={`${guide.voornaam} ${guide.achternaam}`}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  // Hide the image and show fallback
+                                  e.currentTarget.style.display = 'none'
+                                  const fallback = e.currentTarget.nextElementSibling as HTMLElement
+                                  if (fallback) fallback.style.display = 'flex'
+                                }}
+                              />
+                            ) : null}
+                            <div 
+                              className={`w-full h-full bg-gray-300 flex items-center justify-center ${guide.profielfoto_url ? 'hidden' : ''}`}
+                              style={{ display: guide.profielfoto_url ? 'none' : 'flex' }}
+                            >
+                              <span className="text-xs font-medium text-gray-600">
+                                {guide.voornaam.charAt(0).toUpperCase()}
+                              </span>
                             </div>
-                            <div className="text-sm font-medium text-gray-900">{guide.voornaam}</div>
                           </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-medium text-gray-900">{guide.voornaam}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           {guide.achternaam}
