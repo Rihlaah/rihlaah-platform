@@ -137,8 +137,9 @@ export default function BegeleidersPage() {
         console.log('Photo uploaded successfully:', uploadData.url)
       }
       
-      // Add to local state
-      setGuides(prev => [newGuide, ...prev])
+      // Reload guides from database to get updated data including photo URL
+      const updatedGuides = await guideService.getByOrganisatieId(userData.organisatie_id)
+      setGuides(updatedGuides)
       
       // Reset form
       setNewGuideData({
