@@ -273,6 +273,12 @@ export default function GuideProfilePage() {
       // Update guide with new photo URL using the specific updateProfilePhoto function
       const updatedGuide = await guideService.updateProfilePhoto(guide.id, photoUrl)
       setGuide(updatedGuide)
+      
+      // Also update the formData state with the new photo URL
+      setFormData(prev => ({
+        ...prev,
+        profielfoto_url: photoUrl
+      }))
 
     } catch (error) {
       console.error('Error uploading photo:', error)
