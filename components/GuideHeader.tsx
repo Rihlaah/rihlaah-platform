@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabaseClient'
-import Logo from './Logo'
+import Logo from '@/components/ui/Logo'
 
 export default function GuideHeader() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
