@@ -171,8 +171,14 @@ export default function GuideProfilePage() {
       setSaving(true)
       setError(null)
       
+      // Ensure profielfoto_url is preserved from current guide data
+      const dataToSave = {
+        ...formData,
+        profielfoto_url: guide.profielfoto_url || formData.profielfoto_url || null
+      }
+      
       // Update guide
-      const updatedGuide = await guideService.update(guide.id, formData)
+      const updatedGuide = await guideService.update(guide.id, dataToSave)
       setGuide(updatedGuide)
       setEditingSection(null)
       
