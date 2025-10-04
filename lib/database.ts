@@ -1487,7 +1487,6 @@ export const guideService = {
       visum_vervaldatum: formData.visum_vervaldatum || null,
       
       // Medische en bijzondere behoeften
-      dieetvoorkeuren: formData.dieetvoorkeuren || null,
       medische_aandoeningen: formData.medische_aandoeningen || null,
       mobiliteitsbehoeften: formData.mobiliteitsbehoeften || null,
       
@@ -1553,7 +1552,6 @@ export const guideService = {
       visum_vervaldatum: formData.visum_vervaldatum || null,
       
       // Medische en bijzondere behoeften
-      dieetvoorkeuren: formData.dieetvoorkeuren || null,
       medische_aandoeningen: formData.medische_aandoeningen || null,
       mobiliteitsbehoeften: formData.mobiliteitsbehoeften || null,
       

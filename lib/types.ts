@@ -81,7 +81,6 @@ export interface Guide {
   visum_vervaldatum?: string
   
   // Medische en bijzondere behoeften
-  dieetvoorkeuren?: string
   medische_aandoeningen?: string
   mobiliteitsbehoeften?: string
   
@@ -196,7 +195,6 @@ export interface GuideFormData {
   visum_vervaldatum?: string
   
   // Medische en bijzondere behoeften
-  dieetvoorkeuren?: string
   medische_aandoeningen?: string
   mobiliteitsbehoeften?: string
 }
