@@ -118,16 +118,32 @@ export async function POST(request: NextRequest) {
     // Update document record with new file URL and timestamp
     console.log('Updating document record with new file URL:', { documentId, publicUrl })
     
-    const updatedDocument = await guideService.updateDocumentFile(documentId, publicUrl)
+    try {
+      const updatedDocument = await guideService.updateDocumentFile(documentId, publicUrl)
+      console.log('Document updated successfully:', updatedDocument)
 
-    console.log('Document updated successfully:', updatedDocument)
-
-    return NextResponse.json({ 
-      success: true, 
-      document: updatedDocument,
-      url: publicUrl,
-      fileName: fileName
-    })
+      return NextResponse.json({ 
+        success: true, 
+        document: updatedDocument,
+        url: publicUrl,
+        fileName: fileName
+      })
+    } catch (updateError) {
+      console.error('Error updating document in database:', updateError)
+      
+      // Try to clean up uploaded file
+      try {
+        await supabaseAdmin.storage
+          .from('guide-documents')
+          .remove([filePath])
+      } catch (cleanupError) {
+        console.error('Error cleaning up uploaded file:', cleanupError)
+      }
+      
+      return NextResponse.json({ 
+        error: `Fout bij het bijwerken van het document: ${updateError instanceof Error ? updateError.message : 'Onbekende fout'}` 
+      }, { status: 500 })
+    }
 
   } catch (error) {
     console.error('Upload error:', error)

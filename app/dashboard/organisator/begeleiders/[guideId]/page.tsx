@@ -414,11 +414,25 @@ export default function GuideProfilePage() {
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Upload mislukt')
+        let errorMessage = 'Upload mislukt'
+        try {
+          const errorData = await response.json()
+          errorMessage = errorData.error || errorMessage
+        } catch (parseError) {
+          console.error('Error parsing response:', parseError)
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`
+        }
+        throw new Error(errorMessage)
       }
 
-      const { document: updatedDocument } = await response.json()
+      const responseData = await response.json()
+      console.log('Upload response:', responseData)
+      
+      if (!responseData.document) {
+        throw new Error('Geen document data ontvangen van server')
+      }
+      
+      const { document: updatedDocument } = responseData
 
       // Update the document in the documents list
       setDocuments(prev => prev.map(doc => 
