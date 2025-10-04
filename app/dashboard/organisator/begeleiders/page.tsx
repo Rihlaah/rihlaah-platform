@@ -108,10 +108,36 @@ export default function BegeleidersPage() {
         return
       }
       
-      // Create new guide
-      const newGuide = await guideService.create(
+      // Create auth user first
+      const response = await fetch('/api/auth/create-user', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          email: newGuideData.email, 
+          password: 'TempPassword123!' 
+        })
+      })
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        console.error('Error creating auth user:', result.error)
+        throw new Error(result.error || 'Failed to create auth user')
+      }
+
+      if (!result.userId) {
+        throw new Error('No user ID returned from auth user creation')
+      }
+
+      console.log('Auth user created for guide:', result.userId)
+      
+      // Create new guide with auth user ID
+      const newGuide = await guideService.createWithUser(
         userData.organisatie_id,
         newGuideData,
+        result.userId,
         userData.id
       )
 

@@ -1516,6 +1516,102 @@ export const guideService = {
     return data as Guide
   },
 
+  // Create new guide with user account
+  async createWithUser(organisatieId: string, formData: GuideFormData, authUserId: string, createdBy?: string) {
+    console.log('Creating guide with user account:', { organisatieId, formData, authUserId, createdBy })
+    
+    // Create the user account first
+    const userData = {
+      auth_user_id: authUserId,
+      email: formData.email,
+      voornaam: formData.voornaam,
+      achternaam: formData.achternaam,
+      mobiel: formData.mobiel,
+      role: 'guide' as const,
+      organisatie_id: organisatieId,
+      status: formData.status as 'actief' | 'inactief' | 'pending',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }
+
+    console.log('Creating user account with data:', userData)
+    
+    const { data: user, error: userError } = await supabase
+      .from('users')
+      .insert(userData)
+      .select()
+      .single()
+    
+    if (userError) {
+      console.error('Error creating user account:', userError)
+      throw new Error(`Failed to create user account: ${userError.message}`)
+    }
+    
+    console.log('User account created successfully:', user)
+    
+    // Create the guide record
+    const guideData = {
+      auth_user_id: authUserId,
+      organisatie_id: organisatieId,
+      voornaam: formData.voornaam,
+      achternaam: formData.achternaam,
+      email: formData.email,
+      mobiel: formData.mobiel,
+      status: formData.status as 'actief' | 'inactief' | 'pending',
+      
+      // Persoonsgegevens
+      geboortedatum: formData.geboortedatum || null,
+      nationaliteit: formData.nationaliteit || null,
+      geslacht: formData.geslacht as 'man' | 'vrouw' | 'anders' || null,
+      voorkeurstaal: formData.voorkeurstaal || 'Nederlands',
+      
+      // Contactgegevens
+      adres: formData.adres || null,
+      postcode: formData.postcode || null,
+      woonplaats: formData.woonplaats || null,
+      
+      // Noodcontact
+      noodcontact_relatie: formData.noodcontact_relatie || null,
+      noodcontact_naam: formData.noodcontact_naam || null,
+      noodcontact_mobiel: formData.noodcontact_mobiel || null,
+      
+      // Reis- en documentinformatie
+      paspoortnummer: formData.paspoortnummer || null,
+      paspoort_vervaldatum: formData.paspoort_vervaldatum || null,
+      visum_status: formData.visum_status || null,
+      visum_vervaldatum: formData.visum_vervaldatum || null,
+      
+      // Medische en bijzondere behoeften
+      medische_aandoeningen: formData.medische_aandoeningen || null,
+      mobiliteitsbehoeften: formData.mobiliteitsbehoeften || null,
+      
+      // Toegang & appgebruik
+      documenten_verificatiestatus: 'pending' as 'pending' | 'compleet' | 'afgewezen',
+      
+      created_by: createdBy,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }
+    
+    console.log('Guide data to insert:', guideData)
+    
+    const { data: guide, error: guideError } = await supabase
+      .from('guides')
+      .insert(guideData)
+      .select()
+      .single()
+    
+    if (guideError) {
+      console.error('Error creating guide record:', guideError)
+      // Clean up the user account if guide creation fails
+      await supabase.from('users').delete().eq('id', user.id)
+      throw new Error(`Failed to create guide record: ${guideError.message}`)
+    }
+    
+    console.log('Guide with user created successfully:', { guide, user })
+    return { guide, user }
+  },
+
   // Update a guide
   async update(id: string, formData: Partial<GuideFormData>) {
     console.log('Updating guide with ID:', id)
