@@ -281,3 +281,81 @@ export interface OrganizationWithSubscription {
   }
   subscription: OrganizationSubscriptionWithDetails | null
 }
+
+export interface Trip {
+  id: string
+  organisatie_id: string
+  reisnaam: string
+  reiscode: string
+  aantal_dagen: number
+  status: 'gepland' | 'op_reis' | 'gearchiveerd'
+  startdatum: string
+  einddatum: string
+  beschrijving?: string
+  groepen_count: number
+  pelgrims_count: number
+  begeleiders_info?: string
+  created_at: string
+  updated_at: string
+}
+
+export interface TripFormData {
+  reisnaam: string
+  reiscode: string
+  aantal_dagen: number
+  status: 'gepland' | 'op_reis' | 'gearchiveerd'
+  startdatum: string
+  einddatum: string
+  beschrijving?: string
+  groepen_count?: number
+  pelgrims_count?: number
+  begeleiders_info?: string
+  begeleider_id?: string
+  aantal_steden?: number
+}
+
+export interface TripFlight {
+  id: string
+  trip_id: string
+  flight_type: 'heen' | 'terug'
+  airline: string
+  flight_number: string
+  departure_time: string
+  departure_airport: string
+  arrival_airport: string
+  created_at: string
+  updated_at: string
+}
+
+export interface TripAccommodation {
+  id: string
+  trip_id: string
+  city: string
+  hotel_name: string
+  check_in_date: string
+  check_out_date: string
+  created_at: string
+  updated_at: string
+}
+
+export interface TripTransport {
+  id: string
+  trip_id: string
+  route_name: string
+  transport_type: string
+  transport_date: string
+  transport_time: string
+  created_at: string
+  updated_at: string
+}
+
+export interface TripWithDetails extends Trip {
+  flights: TripFlight[]
+  accommodations: TripAccommodation[]
+  transport: TripTransport[]
+  begeleider?: {
+    id: string
+    voornaam: string
+    achternaam: string
+  }
+}

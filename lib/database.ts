@@ -16,7 +16,13 @@ import type {
   OrganizationSubscriptionWithDetails,
   SubscriptionPlanFormData,
   OrganizationSubscriptionFormData,
-  OrganizationWithSubscription
+  OrganizationWithSubscription,
+  Trip,
+  TripFormData,
+  TripFlight,
+  TripAccommodation,
+  TripTransport,
+  TripWithDetails
 } from './types'
 
 // Organisatie functions
@@ -217,9 +223,9 @@ export const organisatieService = {
       contact_mobiel: formData.contactMobiel,
       contact_email: formData.contactEmail,
       iban: formData.iban,
-      btw_nummer: formData.btw_nummer,
-      facturatie_email: formData.facturatie_email,
-      kvk_nummer: formData.kvk_nummer,
+      btw_nummer: formData.btwNummer,
+      facturatie_email: formData.facturatieEmail,
+      kvk_nummer: formData.kvkNummer,
       abonnementsplan: formData.abonnementsplan,
       updated_at: new Date().toISOString()
     }
@@ -1103,8 +1109,8 @@ export const subscriptionPlanService = {
     }
     
     return {
-      maxOrganisatoren: data.subscription_plans.organisatoren,
-      maxActieveReizen: data.subscription_plans.actieve_reizen
+      maxOrganisatoren: data.subscription_plans[0]?.organisatoren || 0,
+      maxActieveReizen: data.subscription_plans[0]?.actieve_reizen || 0
     }
   },
 
@@ -1384,7 +1390,7 @@ export const organizationSubscriptionService = {
   },
 
   // Get organization subscriptions by organisation ID
-  async getByOrganisatieId(organisatieId: string) {
+  async getSubscriptionsByOrganisatieId(organisatieId: string) {
     console.log('Fetching organization subscriptions for:', organisatieId)
     const { data, error } = await supabase
       .from('organization_subscriptions')
@@ -1876,5 +1882,261 @@ export const guideService = {
       throw new Error(`Database error: ${error.message}`)
     }
     return true
+  }
+}
+
+// Trip service
+export const tripService = {
+  // Get all trips for an organization
+  async getByOrganisatieId(organisatieId: string) {
+    console.log('Fetching trips for organisation:', organisatieId)
+    const { data, error } = await supabase
+      .from('trips')
+      .select('*')
+      .eq('organisatie_id', organisatieId)
+      .order('startdatum', { ascending: false })
+
+    if (error) {
+      console.error('Error fetching trips:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as Trip[]
+  },
+
+  // Get trip by ID
+  async getById(tripId: string) {
+    console.log('Fetching trip by ID:', tripId)
+    const { data, error } = await supabase
+      .from('trips')
+      .select('*')
+      .eq('id', tripId)
+      .single()
+
+    if (error) {
+      console.error('Error fetching trip:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as Trip
+  },
+
+  // Create new trip
+  async create(organisatieId: string, formData: TripFormData) {
+    console.log('Creating trip:', { organisatieId, formData })
+    const tripData = {
+      organisatie_id: organisatieId,
+      reisnaam: formData.reisnaam,
+      reiscode: formData.reiscode,
+      aantal_dagen: formData.aantal_dagen,
+      status: formData.status,
+      startdatum: formData.startdatum,
+      einddatum: formData.einddatum,
+      beschrijving: formData.beschrijving || null,
+      groepen_count: formData.groepen_count || 0,
+      pelgrims_count: formData.pelgrims_count || 0,
+      begeleiders_info: formData.begeleiders_info || null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }
+
+    const { data, error } = await supabase
+      .from('trips')
+      .insert(tripData)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error creating trip:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as Trip
+  },
+
+  // Update trip
+  async update(tripId: string, formData: Partial<TripFormData>) {
+    console.log('Updating trip:', { tripId, formData })
+    const updateData = {
+      ...formData,
+      updated_at: new Date().toISOString()
+    }
+
+    const { data, error } = await supabase
+      .from('trips')
+      .update(updateData)
+      .eq('id', tripId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error updating trip:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as Trip
+  },
+
+  // Delete trip
+  async delete(tripId: string) {
+    console.log('Deleting trip:', tripId)
+    const { error } = await supabase
+      .from('trips')
+      .delete()
+      .eq('id', tripId)
+
+    if (error) {
+      console.error('Error deleting trip:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return true
+  },
+
+  // Get trip statistics
+  async getStats(organisatieId: string) {
+    console.log('Fetching trip stats for organisation:', organisatieId)
+    const { data, error } = await supabase
+      .from('trips')
+      .select('status')
+      .eq('organisatie_id', organisatieId)
+
+    if (error) {
+      console.error('Error fetching trip stats:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    const stats = {
+      total: data.length,
+      gepland: data.filter(trip => trip.status === 'gepland').length,
+      op_reis: data.filter(trip => trip.status === 'op_reis').length,
+      gearchiveerd: data.filter(trip => trip.status === 'gearchiveerd').length
+    }
+
+    return stats
+  },
+
+  // Get trip with all details (flights, accommodations, transport)
+  async getWithDetails(tripId: string) {
+    console.log('Fetching trip with details:', tripId)
+    
+    // Get trip basic info
+    const { data: trip, error: tripError } = await supabase
+      .from('trips')
+      .select(`
+        *,
+        begeleider:guides(id, voornaam, achternaam)
+      `)
+      .eq('id', tripId)
+      .single()
+
+    if (tripError) {
+      console.error('Error fetching trip:', tripError)
+      throw new Error(`Database error: ${tripError.message}`)
+    }
+
+    // Get flights
+    const { data: flights, error: flightsError } = await supabase
+      .from('trip_flights')
+      .select('*')
+      .eq('trip_id', tripId)
+      .order('flight_type', { ascending: true })
+
+    if (flightsError) {
+      console.error('Error fetching flights:', flightsError)
+      throw new Error(`Database error: ${flightsError.message}`)
+    }
+
+    // Get accommodations
+    const { data: accommodations, error: accommodationsError } = await supabase
+      .from('trip_accommodations')
+      .select('*')
+      .eq('trip_id', tripId)
+      .order('check_in_date', { ascending: true })
+
+    if (accommodationsError) {
+      console.error('Error fetching accommodations:', accommodationsError)
+      throw new Error(`Database error: ${accommodationsError.message}`)
+    }
+
+    // Get transport
+    const { data: transport, error: transportError } = await supabase
+      .from('trip_transport')
+      .select('*')
+      .eq('trip_id', tripId)
+      .order('transport_date', { ascending: true })
+
+    if (transportError) {
+      console.error('Error fetching transport:', transportError)
+      throw new Error(`Database error: ${transportError.message}`)
+    }
+
+    return {
+      ...trip,
+      flights: flights || [],
+      accommodations: accommodations || [],
+      transport: transport || []
+    } as TripWithDetails
+  },
+
+  // Create flight
+  async createFlight(tripId: string, flightData: Omit<TripFlight, 'id' | 'trip_id' | 'created_at' | 'updated_at'>) {
+    console.log('Creating flight:', { tripId, flightData })
+    
+    const { data, error } = await supabase
+      .from('trip_flights')
+      .insert({
+        trip_id: tripId,
+        ...flightData,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error creating flight:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as TripFlight
+  },
+
+  // Create accommodation
+  async createAccommodation(tripId: string, accommodationData: Omit<TripAccommodation, 'id' | 'trip_id' | 'created_at' | 'updated_at'>) {
+    console.log('Creating accommodation:', { tripId, accommodationData })
+    
+    const { data, error } = await supabase
+      .from('trip_accommodations')
+      .insert({
+        trip_id: tripId,
+        ...accommodationData,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error creating accommodation:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as TripAccommodation
+  },
+
+  // Create transport
+  async createTransport(tripId: string, transportData: Omit<TripTransport, 'id' | 'trip_id' | 'created_at' | 'updated_at'>) {
+    console.log('Creating transport:', { tripId, transportData })
+    
+    const { data, error } = await supabase
+      .from('trip_transport')
+      .insert({
+        trip_id: tripId,
+        ...transportData,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error creating transport:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as TripTransport
   }
 }
