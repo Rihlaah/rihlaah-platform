@@ -1087,15 +1087,22 @@ export default function GuideProfilePage() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Mobiliteitsbehoeften</label>
                 {editingSection === 'medische' ? (
-                  <textarea
-                    value={formData.mobiliteitsbehoeften}
-                    onChange={(e) => handleInputChange('mobiliteitsbehoeften', e.target.value)}
-                    rows={2}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    placeholder="Bijv. rolstoeltoegankelijkheid, wandelstok..."
-                  />
+                  <div className="flex items-center">
+                    <input
+                      type="checkbox"
+                      id="rolstoelgebruik"
+                      checked={formData.mobiliteitsbehoeften === 'rolstoelgebruik'}
+                      onChange={(e) => handleInputChange('mobiliteitsbehoeften', e.target.checked ? 'rolstoelgebruik' : '')}
+                      className="h-4 w-4 text-yellow-400 focus:ring-yellow-400 border-gray-300 rounded"
+                    />
+                    <label htmlFor="rolstoelgebruik" className="ml-2 text-sm text-gray-700">
+                      Rolstoelgebruik
+                    </label>
+                  </div>
                 ) : (
-                  <p className="text-gray-900">{guide.mobiliteitsbehoeften || 'Geen'}</p>
+                  <p className="text-gray-900">
+                    {guide.mobiliteitsbehoeften === 'rolstoelgebruik' ? 'Rolstoelgebruik' : 'Geen'}
+                  </p>
                 )}
               </div>
             </div>
