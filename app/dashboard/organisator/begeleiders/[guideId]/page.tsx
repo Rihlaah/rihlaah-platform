@@ -244,15 +244,34 @@ export default function GuideProfilePage() {
         <div className="bg-white rounded-lg shadow mb-6">
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Persoonsgegevens</h2>
-              <button
-                onClick={() => setEditingSection(editingSection === 'persoonsgegevens' ? null : 'persoonsgegevens')}
-                className="text-yellow-400 hover:text-yellow-600"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-              </button>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-lg font-semibold text-gray-900">Persoonsgegevens</h2>
+                {editingSection !== 'persoonsgegevens' && (
+                  <button 
+                    onClick={() => setEditingSection('persoonsgegevens')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              {editingSection === 'persoonsgegevens' && (
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleer
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('persoonsgegevens')}
+                    disabled={saving}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                  >
+                    {saving ? 'Opslaan...' : 'Opslaan'}
+                  </button>
+                </div>
+              )}
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -364,24 +383,6 @@ export default function GuideProfilePage() {
               </div>
             </div>
 
-            {/* Edit Actions */}
-            {editingSection === 'persoonsgegevens' && (
-              <div className="flex justify-end space-x-3 mt-6 pt-4 border-t border-gray-200">
-                <button
-                  onClick={handleCancelEdit}
-                  className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
-                >
-                  Annuleren
-                </button>
-                <button
-                  onClick={() => handleSaveSection('persoonsgegevens')}
-                  disabled={saving}
-                  className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {saving ? 'Opslaan...' : 'Opslaan'}
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
@@ -389,15 +390,34 @@ export default function GuideProfilePage() {
         <div className="bg-white rounded-lg shadow mb-6">
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Contactgegevens</h2>
-              <button
-                onClick={() => setEditingSection(editingSection === 'contactgegevens' ? null : 'contactgegevens')}
-                className="text-yellow-400 hover:text-yellow-600"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-              </button>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-lg font-semibold text-gray-900">Contactgegevens</h2>
+                {editingSection !== 'contactgegevens' && (
+                  <button 
+                    onClick={() => setEditingSection('contactgegevens')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              {editingSection === 'contactgegevens' && (
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleer
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('contactgegevens')}
+                    disabled={saving}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                  >
+                    {saving ? 'Opslaan...' : 'Opslaan'}
+                  </button>
+                </div>
+              )}
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -468,24 +488,6 @@ export default function GuideProfilePage() {
               </div>
             </div>
 
-            {/* Edit Actions */}
-            {editingSection === 'contactgegevens' && (
-              <div className="flex justify-end space-x-3 mt-6 pt-4 border-t border-gray-200">
-                <button
-                  onClick={handleCancelEdit}
-                  className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
-                >
-                  Annuleren
-                </button>
-                <button
-                  onClick={() => handleSaveSection('contactgegevens')}
-                  disabled={saving}
-                  className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {saving ? 'Opslaan...' : 'Opslaan'}
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
@@ -493,15 +495,34 @@ export default function GuideProfilePage() {
         <div className="bg-white rounded-lg shadow mb-6">
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Noodcontact</h2>
-              <button
-                onClick={() => setEditingSection(editingSection === 'noodcontact' ? null : 'noodcontact')}
-                className="text-yellow-400 hover:text-yellow-600"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-              </button>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-lg font-semibold text-gray-900">Noodcontact</h2>
+                {editingSection !== 'noodcontact' && (
+                  <button 
+                    onClick={() => setEditingSection('noodcontact')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              {editingSection === 'noodcontact' && (
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleer
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('noodcontact')}
+                    disabled={saving}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                  >
+                    {saving ? 'Opslaan...' : 'Opslaan'}
+                  </button>
+                </div>
+              )}
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -553,24 +574,6 @@ export default function GuideProfilePage() {
               </div>
             </div>
 
-            {/* Edit Actions */}
-            {editingSection === 'noodcontact' && (
-              <div className="flex justify-end space-x-3 mt-6 pt-4 border-t border-gray-200">
-                <button
-                  onClick={handleCancelEdit}
-                  className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
-                >
-                  Annuleren
-                </button>
-                <button
-                  onClick={() => handleSaveSection('noodcontact')}
-                  disabled={saving}
-                  className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {saving ? 'Opslaan...' : 'Opslaan'}
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
@@ -578,15 +581,34 @@ export default function GuideProfilePage() {
         <div className="bg-white rounded-lg shadow mb-6">
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Reis- en documentinformatie</h2>
-              <button
-                onClick={() => setEditingSection(editingSection === 'documentinformatie' ? null : 'documentinformatie')}
-                className="text-yellow-400 hover:text-yellow-600"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-              </button>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-lg font-semibold text-gray-900">Reis- en documentinformatie</h2>
+                {editingSection !== 'documentinformatie' && (
+                  <button 
+                    onClick={() => setEditingSection('documentinformatie')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              {editingSection === 'documentinformatie' && (
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleer
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('documentinformatie')}
+                    disabled={saving}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                  >
+                    {saving ? 'Opslaan...' : 'Opslaan'}
+                  </button>
+                </div>
+              )}
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -648,24 +670,6 @@ export default function GuideProfilePage() {
               </div>
             </div>
 
-            {/* Edit Actions */}
-            {editingSection === 'documentinformatie' && (
-              <div className="flex justify-end space-x-3 mt-6 pt-4 border-t border-gray-200">
-                <button
-                  onClick={handleCancelEdit}
-                  className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
-                >
-                  Annuleren
-                </button>
-                <button
-                  onClick={() => handleSaveSection('documentinformatie')}
-                  disabled={saving}
-                  className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {saving ? 'Opslaan...' : 'Opslaan'}
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
@@ -673,15 +677,34 @@ export default function GuideProfilePage() {
         <div className="bg-white rounded-lg shadow mb-6">
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Medische en bijzondere behoeften</h2>
-              <button
-                onClick={() => setEditingSection(editingSection === 'medische' ? null : 'medische')}
-                className="text-yellow-400 hover:text-yellow-600"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-              </button>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-lg font-semibold text-gray-900">Medische en bijzondere behoeften</h2>
+                {editingSection !== 'medische' && (
+                  <button 
+                    onClick={() => setEditingSection('medische')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              {editingSection === 'medische' && (
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleer
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('medische')}
+                    disabled={saving}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                  >
+                    {saving ? 'Opslaan...' : 'Opslaan'}
+                  </button>
+                </div>
+              )}
             </div>
             
             <div className="space-y-4">
@@ -729,24 +752,6 @@ export default function GuideProfilePage() {
               </div>
             </div>
 
-            {/* Edit Actions */}
-            {editingSection === 'medische' && (
-              <div className="flex justify-end space-x-3 mt-6 pt-4 border-t border-gray-200">
-                <button
-                  onClick={handleCancelEdit}
-                  className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
-                >
-                  Annuleren
-                </button>
-                <button
-                  onClick={() => handleSaveSection('medische')}
-                  disabled={saving}
-                  className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {saving ? 'Opslaan...' : 'Opslaan'}
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
