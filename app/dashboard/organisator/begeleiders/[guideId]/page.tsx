@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import { guideService, userService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
-import type { Guide, GuideFormData } from '@/lib/types'
+import type { Guide, GuideFormData, GuideTravel, GuideDocument } from '@/lib/types'
 import Image from 'next/image'
 
 export default function GuideProfilePage() {
@@ -19,6 +19,8 @@ export default function GuideProfilePage() {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [editingSection, setEditingSection] = useState<string | null>(null)
+  const [travels, setTravels] = useState<GuideTravel[]>([])
+  const [documents, setDocuments] = useState<GuideDocument[]>([])
   const [formData, setFormData] = useState<GuideFormData>({
     voornaam: '',
     achternaam: '',
@@ -99,6 +101,15 @@ export default function GuideProfilePage() {
           medische_aandoeningen: guideData.medische_aandoeningen || '',
           mobiliteitsbehoeften: guideData.mobiliteitsbehoeften || ''
         })
+
+        // Load travels and documents
+        const [travelsData, documentsData] = await Promise.all([
+          guideService.getTravelsByGuideId(guideId),
+          guideService.getDocumentsByGuideId(guideId)
+        ])
+        
+        setTravels(travelsData)
+        setDocuments(documentsData)
         
       } catch (error) {
         console.error('Error loading guide data:', error)
@@ -274,113 +285,120 @@ export default function GuideProfilePage() {
               )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
-                  {editingSection === 'persoonsgegevens' ? (
-                    <input
-                      type="text"
-                      value={formData.voornaam}
-                      onChange={(e) => handleInputChange('voornaam', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{guide.voornaam}</p>
-                  )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Left side - Profile photo and personal details */}
+              <div className="space-y-6">
+                {/* Profile Photo */}
+                <div className="flex justify-center">
+                  <div className="w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
+                    {guide.profielfoto_url ? (
+                      <img
+                        src={guide.profielfoto_url}
+                        alt={`${guide.voornaam} ${guide.achternaam}`}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <svg className="w-16 h-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+                      </svg>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
-                  {editingSection === 'persoonsgegevens' ? (
-                    <input
-                      type="text"
-                      value={formData.achternaam}
-                      onChange={(e) => handleInputChange('achternaam', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{guide.achternaam}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Geslacht</label>
-                  {editingSection === 'persoonsgegevens' ? (
-                    <select
-                      value={formData.geslacht}
-                      onChange={(e) => handleInputChange('geslacht', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    >
-                      <option value="">Selecteer geslacht</option>
-                      <option value="man">Man</option>
-                      <option value="vrouw">Vrouw</option>
-                      <option value="anders">Anders</option>
-                    </select>
-                  ) : (
-                    <p className="text-gray-900">{guide.geslacht ? guide.geslacht.charAt(0).toUpperCase() + guide.geslacht.slice(1) : '-'}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Geboortedatum</label>
-                  {editingSection === 'persoonsgegevens' ? (
-                    <input
-                      type="date"
-                      value={formData.geboortedatum}
-                      onChange={(e) => handleInputChange('geboortedatum', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{formatDate(guide.geboortedatum || '')}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Nationaliteit</label>
-                  {editingSection === 'persoonsgegevens' ? (
-                    <input
-                      type="text"
-                      value={formData.nationaliteit}
-                      onChange={(e) => handleInputChange('nationaliteit', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{guide.nationaliteit || '-'}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeurstaal</label>
-                  {editingSection === 'persoonsgegevens' ? (
-                    <select
-                      value={formData.voorkeurstaal}
-                      onChange={(e) => handleInputChange('voorkeurstaal', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    >
-                      <option value="Nederlands">Nederlands</option>
-                      <option value="Engels">Engels</option>
-                      <option value="Arabisch">Arabisch</option>
-                      <option value="Frans">Frans</option>
-                      <option value="Duits">Duits</option>
-                    </select>
-                  ) : (
-                    <p className="text-gray-900">{guide.voorkeurstaal || 'Nederlands'}</p>
-                  )}
+                
+                {/* Personal details in two columns */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <input
+                        type="text"
+                        value={formData.voornaam}
+                        onChange={(e) => handleInputChange('voornaam', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    ) : (
+                      <p className="text-gray-900">{guide.voornaam}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <input
+                        type="text"
+                        value={formData.achternaam}
+                        onChange={(e) => handleInputChange('achternaam', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    ) : (
+                      <p className="text-gray-900">{guide.achternaam}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Geslacht</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <select
+                        value={formData.geslacht}
+                        onChange={(e) => handleInputChange('geslacht', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="">Selecteer geslacht</option>
+                        <option value="man">Man</option>
+                        <option value="vrouw">Vrouw</option>
+                        <option value="anders">Anders</option>
+                      </select>
+                    ) : (
+                      <p className="text-gray-900">{guide.geslacht ? guide.geslacht.charAt(0).toUpperCase() + guide.geslacht.slice(1) : '-'}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Geboortedatum</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <input
+                        type="date"
+                        value={formData.geboortedatum}
+                        onChange={(e) => handleInputChange('geboortedatum', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    ) : (
+                      <p className="text-gray-900">{formatDate(guide.geboortedatum || '')}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Nationaliteit</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <input
+                        type="text"
+                        value={formData.nationaliteit}
+                        onChange={(e) => handleInputChange('nationaliteit', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    ) : (
+                      <p className="text-gray-900">{guide.nationaliteit || '-'}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeurstaal</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <select
+                        value={formData.voorkeurstaal}
+                        onChange={(e) => handleInputChange('voorkeurstaal', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="Nederlands">Nederlands</option>
+                        <option value="Engels">Engels</option>
+                        <option value="Arabisch">Arabisch</option>
+                        <option value="Frans">Frans</option>
+                        <option value="Duits">Duits</option>
+                      </select>
+                    ) : (
+                      <p className="text-gray-900">{guide.voorkeurstaal || 'Nederlands'}</p>
+                    )}
+                  </div>
                 </div>
               </div>
               
-              {/* Profile Photo */}
-              <div className="flex justify-center">
-                <div className="w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
-                  {guide.profielfoto_url ? (
-                    <img
-                      src={guide.profielfoto_url}
-                      alt={`${guide.voornaam} ${guide.achternaam}`}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <svg className="w-16 h-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
-                    </svg>
-                  )}
-                </div>
-              </div>
+              {/* Right side - Empty for now, matching design */}
+              <div></div>
             </div>
 
           </div>
@@ -420,71 +438,78 @@ export default function GuideProfilePage() {
               )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
-                {editingSection === 'contactgegevens' ? (
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => handleInputChange('email', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.email}</p>
-                )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Left column */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
+                  {editingSection === 'contactgegevens' ? (
+                    <input
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => handleInputChange('email', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{guide.email}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
+                  {editingSection === 'contactgegevens' ? (
+                    <input
+                      type="text"
+                      value={formData.adres}
+                      onChange={(e) => handleInputChange('adres', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{guide.adres || '-'}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Woonplaats</label>
+                  {editingSection === 'contactgegevens' ? (
+                    <input
+                      type="text"
+                      value={formData.woonplaats}
+                      onChange={(e) => handleInputChange('woonplaats', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{guide.woonplaats || '-'}</p>
+                  )}
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
-                {editingSection === 'contactgegevens' ? (
-                  <input
-                    type="tel"
-                    value={formData.mobiel}
-                    onChange={(e) => handleInputChange('mobiel', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.mobiel || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
-                {editingSection === 'contactgegevens' ? (
-                  <input
-                    type="text"
-                    value={formData.adres}
-                    onChange={(e) => handleInputChange('adres', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.adres || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
-                {editingSection === 'contactgegevens' ? (
-                  <input
-                    type="text"
-                    value={formData.postcode}
-                    onChange={(e) => handleInputChange('postcode', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.postcode || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Woonplaats</label>
-                {editingSection === 'contactgegevens' ? (
-                  <input
-                    type="text"
-                    value={formData.woonplaats}
-                    onChange={(e) => handleInputChange('woonplaats', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.woonplaats || '-'}</p>
-                )}
+              
+              {/* Right column */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                  {editingSection === 'contactgegevens' ? (
+                    <input
+                      type="tel"
+                      value={formData.mobiel}
+                      onChange={(e) => handleInputChange('mobiel', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{guide.mobiel || '-'}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
+                  {editingSection === 'contactgegevens' ? (
+                    <input
+                      type="text"
+                      value={formData.postcode}
+                      onChange={(e) => handleInputChange('postcode', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{guide.postcode || '-'}</p>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -525,52 +550,59 @@ export default function GuideProfilePage() {
               )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Relatie</label>
-                {editingSection === 'noodcontact' ? (
-                  <select
-                    value={formData.noodcontact_relatie}
-                    onChange={(e) => handleInputChange('noodcontact_relatie', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer relatie</option>
-                    <option value="Partner">Partner</option>
-                    <option value="Ouder">Ouder</option>
-                    <option value="Kind">Kind</option>
-                    <option value="Broer/Zus">Broer/Zus</option>
-                    <option value="Vriend/Vriendin">Vriend/Vriendin</option>
-                    <option value="Anders">Anders</option>
-                  </select>
-                ) : (
-                  <p className="text-gray-900">{guide.noodcontact_relatie || '-'}</p>
-                )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Left column */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Relatie</label>
+                  {editingSection === 'noodcontact' ? (
+                    <select
+                      value={formData.noodcontact_relatie}
+                      onChange={(e) => handleInputChange('noodcontact_relatie', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    >
+                      <option value="">Selecteer relatie</option>
+                      <option value="Partner">Partner</option>
+                      <option value="Ouder">Ouder</option>
+                      <option value="Kind">Kind</option>
+                      <option value="Broer/Zus">Broer/Zus</option>
+                      <option value="Vriend/Vriendin">Vriend/Vriendin</option>
+                      <option value="Anders">Anders</option>
+                    </select>
+                  ) : (
+                    <p className="text-gray-900">{guide.noodcontact_relatie || '-'}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Volledige naam</label>
+                  {editingSection === 'noodcontact' ? (
+                    <input
+                      type="text"
+                      value={formData.noodcontact_naam}
+                      onChange={(e) => handleInputChange('noodcontact_naam', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{guide.noodcontact_naam || '-'}</p>
+                  )}
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Volledige naam</label>
-                {editingSection === 'noodcontact' ? (
-                  <input
-                    type="text"
-                    value={formData.noodcontact_naam}
-                    onChange={(e) => handleInputChange('noodcontact_naam', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.noodcontact_naam || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
-                {editingSection === 'noodcontact' ? (
-                  <input
-                    type="tel"
-                    value={formData.noodcontact_mobiel}
-                    onChange={(e) => handleInputChange('noodcontact_mobiel', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.noodcontact_mobiel || '-'}</p>
-                )}
+              
+              {/* Right column */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                  {editingSection === 'noodcontact' ? (
+                    <input
+                      type="tel"
+                      value={formData.noodcontact_mobiel}
+                      onChange={(e) => handleInputChange('noodcontact_mobiel', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{guide.noodcontact_mobiel || '-'}</p>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -611,62 +643,69 @@ export default function GuideProfilePage() {
               )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Paspoortnummer</label>
-                {editingSection === 'documentinformatie' ? (
-                  <input
-                    type="text"
-                    value={formData.paspoortnummer}
-                    onChange={(e) => handleInputChange('paspoortnummer', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.paspoortnummer || '-'}</p>
-                )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Left column */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Paspoortnummer</label>
+                  {editingSection === 'documentinformatie' ? (
+                    <input
+                      type="text"
+                      value={formData.paspoortnummer}
+                      onChange={(e) => handleInputChange('paspoortnummer', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{guide.paspoortnummer || '-'}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Visum status</label>
+                  {editingSection === 'documentinformatie' ? (
+                    <select
+                      value={formData.visum_status}
+                      onChange={(e) => handleInputChange('visum_status', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    >
+                      <option value="">Selecteer status</option>
+                      <option value="Geldig">Geldig</option>
+                      <option value="Verlopen">Verlopen</option>
+                      <option value="Niet vereist">Niet vereist</option>
+                    </select>
+                  ) : (
+                    <p className="text-gray-900">{guide.visum_status || '-'}</p>
+                  )}
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum paspoort</label>
-                {editingSection === 'documentinformatie' ? (
-                  <input
-                    type="date"
-                    value={formData.paspoort_vervaldatum}
-                    onChange={(e) => handleInputChange('paspoort_vervaldatum', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{formatDate(guide.paspoort_vervaldatum || '')}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Visum status</label>
-                {editingSection === 'documentinformatie' ? (
-                  <select
-                    value={formData.visum_status}
-                    onChange={(e) => handleInputChange('visum_status', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer status</option>
-                    <option value="Geldig">Geldig</option>
-                    <option value="Verlopen">Verlopen</option>
-                    <option value="Niet vereist">Niet vereist</option>
-                  </select>
-                ) : (
-                  <p className="text-gray-900">{guide.visum_status || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum visum</label>
-                {editingSection === 'documentinformatie' ? (
-                  <input
-                    type="date"
-                    value={formData.visum_vervaldatum}
-                    onChange={(e) => handleInputChange('visum_vervaldatum', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{formatDate(guide.visum_vervaldatum || '')}</p>
-                )}
+              
+              {/* Right column */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum paspoort</label>
+                  {editingSection === 'documentinformatie' ? (
+                    <input
+                      type="date"
+                      value={formData.paspoort_vervaldatum}
+                      onChange={(e) => handleInputChange('paspoort_vervaldatum', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{formatDate(guide.paspoort_vervaldatum || '')}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum visum</label>
+                  {editingSection === 'documentinformatie' ? (
+                    <input
+                      type="date"
+                      value={formData.visum_vervaldatum}
+                      onChange={(e) => handleInputChange('visum_vervaldatum', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{formatDate(guide.visum_vervaldatum || '')}</p>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -707,7 +746,7 @@ export default function GuideProfilePage() {
               )}
             </div>
             
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Dieetvoorkeuren</label>
                 {editingSection === 'medische' ? (
@@ -760,31 +799,194 @@ export default function GuideProfilePage() {
           <div className="p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Toegang & appgebruik</h2>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Accountstatus</label>
-                <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(guide.status)}`}>
-                  {guide.status.charAt(0).toUpperCase() + guide.status.slice(1)}
-                </span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Left column */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Accountstatus</label>
+                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(guide.status)}`}>
+                    {guide.status.charAt(0).toUpperCase() + guide.status.slice(1)}
+                  </span>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Appversie</label>
+                  <p className="text-gray-900">{guide.app_versie || '1.0.1'}</p>
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Laatste app login</label>
-                <p className="text-gray-900">{formatDate(guide.laatste_app_login || '')}</p>
+              
+              {/* Right column */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Laatste app login</label>
+                  <p className="text-gray-900">{formatDate(guide.laatste_app_login || '')}</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</label>
+                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                    guide.documenten_verificatiestatus === 'compleet' ? 'bg-green-100 text-green-800' :
+                    guide.documenten_verificatiestatus === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                    'bg-red-100 text-red-800'
+                  }`}>
+                    {guide.documenten_verificatiestatus ? guide.documenten_verificatiestatus.charAt(0).toUpperCase() + guide.documenten_verificatiestatus.slice(1) : 'Pending'}
+                  </span>
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</label>
-                <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                  guide.documenten_verificatiestatus === 'compleet' ? 'bg-green-100 text-green-800' :
-                  guide.documenten_verificatiestatus === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                  'bg-red-100 text-red-800'
-                }`}>
-                  {guide.documenten_verificatiestatus ? guide.documenten_verificatiestatus.charAt(0).toUpperCase() + guide.documenten_verificatiestatus.slice(1) : 'Pending'}
-                </span>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Appversie</label>
-                <p className="text-gray-900">{guide.app_versie || '1.0.1'}</p>
-              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Reizen Section */}
+        <div className="bg-white rounded-lg shadow mb-6">
+          <div className="p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Reizen</h2>
+            
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Reisdatum
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Reis
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Reisstatus
+                    </th>
+                    <th scope="col" className="relative px-6 py-3">
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {travels.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
+                        Geen reizen gevonden.
+                      </td>
+                    </tr>
+                  ) : (
+                    travels.map((travel) => (
+                      <tr key={travel.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {formatDate(travel.travel_date)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {travel.travel_name}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                            travel.travel_status === 'op_reis' ? 'bg-blue-100 text-blue-800' :
+                            travel.travel_status === 'voltooid' ? 'bg-green-100 text-green-800' :
+                            travel.travel_status === 'geannuleerd' ? 'bg-red-100 text-red-800' :
+                            'bg-yellow-100 text-yellow-800'
+                          }`}>
+                            {travel.travel_status.charAt(0).toUpperCase() + travel.travel_status.slice(1)}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <button className="text-yellow-400 hover:text-yellow-600">
+                            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {/* Documenten Section */}
+        <div className="bg-white rounded-lg shadow mb-6">
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-gray-900">Documenten</h2>
+              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+                Upload
+              </button>
+            </div>
+            
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Naam
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Uploaddatum
+                    </th>
+                    <th scope="col" className="relative px-6 py-3">
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {documents.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
+                        Geen documenten gevonden.
+                      </td>
+                    </tr>
+                  ) : (
+                    documents.map((document) => (
+                      <tr key={document.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {document.document_name}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {formatDate(document.upload_date)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <div className="flex space-x-2">
+                            <button className="text-blue-600 hover:text-blue-900">
+                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              </svg>
+                            </button>
+                            <button className="text-green-600 hover:text-green-900">
+                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                              </svg>
+                            </button>
+                            <button className="text-gray-600 hover:text-gray-900">
+                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5a2 2 0 012-2h4a2 2 0 012 2v2H8V5z" />
+                              </svg>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {/* Beheer Section */}
+        <div className="bg-white rounded-lg shadow mb-6">
+          <div className="p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Beheer</h2>
+            
+            <div className="flex flex-wrap gap-3">
+              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+                Wachtwoord resetten
+              </button>
+              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+                Opnieuw uitnodigen
+              </button>
+              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+                Account deactiveren
+              </button>
+              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+                AVG anonimiseren
+              </button>
             </div>
           </div>
         </div>

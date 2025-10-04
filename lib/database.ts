@@ -1611,5 +1611,69 @@ export const guideService = {
     
     console.log('Active guides count:', count)
     return count || 0
+  },
+
+  // Fetch travels for a specific guide
+  async getTravelsByGuideId(guideId: string) {
+    const { data, error } = await supabase
+      .from('guide_travels')
+      .select('*')
+      .eq('guide_id', guideId)
+      .order('travel_date', { ascending: true })
+
+    if (error) {
+      console.error('Error fetching guide travels:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as GuideTravel[]
+  },
+
+  // Fetch documents for a specific guide
+  async getDocumentsByGuideId(guideId: string) {
+    const { data, error } = await supabase
+      .from('guide_documents')
+      .select('*')
+      .eq('guide_id', guideId)
+      .order('upload_date', { ascending: false })
+
+    if (error) {
+      console.error('Error fetching guide documents:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as GuideDocument[]
+  },
+
+  // Add a document for a guide
+  async addDocument(guideId: string, documentName: string, documentUrl: string, documentType?: string) {
+    const { data, error } = await supabase
+      .from('guide_documents')
+      .insert({
+        guide_id: guideId,
+        document_name: documentName,
+        document_url: documentUrl,
+        document_type: documentType,
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error adding guide document:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as GuideDocument
+  },
+
+  // Delete a document for a guide
+  async deleteDocument(documentId: string) {
+    const { error } = await supabase
+      .from('guide_documents')
+      .delete()
+      .eq('id', documentId)
+
+    if (error) {
+      console.error('Error deleting guide document:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return true
   }
 }
