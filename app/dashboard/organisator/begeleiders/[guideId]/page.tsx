@@ -636,7 +636,6 @@ export default function GuideProfilePage() {
                         <option value="">Selecteer geslacht</option>
                         <option value="man">Man</option>
                         <option value="vrouw">Vrouw</option>
-                        <option value="anders">Anders</option>
                       </select>
                     ) : (
                       <p className="text-gray-900">{guide.geslacht ? guide.geslacht.charAt(0).toUpperCase() + guide.geslacht.slice(1) : '-'}</p>
