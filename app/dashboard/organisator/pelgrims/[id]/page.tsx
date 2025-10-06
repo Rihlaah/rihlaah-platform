@@ -1,0 +1,700 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { supabase } from '@/lib/supabaseClient'
+import { userService, pilgrimService } from '@/lib/database'
+import type { Pilgrim } from '@/lib/types'
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import ConfirmationModal from '@/components/ui/ConfirmationModal'
+
+export default function PelgrimProfielPage({ params }: { params: { id: string } }) {
+  const router = useRouter()
+  const [user, setUser] = useState<any>(null)
+  const [pilgrim, setPilgrim] = useState<Pilgrim | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [editingSection, setEditingSection] = useState<string | null>(null)
+  const [editData, setEditData] = useState<Partial<Pilgrim>>({})
+
+  useEffect(() => {
+    const getUser = async () => {
+      try {
+        const { data: { user: authUser } } = await supabase.auth.getUser()
+        if (!authUser) {
+          router.push('/login')
+          return
+        }
+
+        const userData = await userService.getById(authUser.id)
+        if (!userData) {
+          router.push('/login')
+          return
+        }
+
+        setUser(userData)
+      } catch (error) {
+        console.error('Error getting user:', error)
+        router.push('/login')
+      }
+    }
+
+    getUser()
+  }, [router])
+
+  useEffect(() => {
+    if (user && params.id) {
+      loadPilgrim()
+    }
+  }, [user, params.id])
+
+  const loadPilgrim = async () => {
+    try {
+      const pilgrimData = await pilgrimService.getById(params.id)
+      setPilgrim(pilgrimData)
+      setEditData(pilgrimData)
+    } catch (error) {
+      console.error('Error loading pilgrim:', error)
+      setError('Er is een fout opgetreden bij het laden van de pelgrim')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleEditSection = (section: string) => {
+    setEditingSection(section)
+    setEditData(pilgrim || {})
+  }
+
+  const handleSaveSection = async (section: string) => {
+    if (!pilgrim) return
+
+    try {
+      await pilgrimService.update(pilgrim.id, editData)
+      await loadPilgrim()
+      setEditingSection(null)
+    } catch (error: any) {
+      console.error('Error updating pilgrim:', error)
+      setError(error.message || 'Er is een fout opgetreden bij het opslaan')
+    }
+  }
+
+  const handleCancelEdit = () => {
+    setEditingSection(null)
+    setEditData(pilgrim || {})
+  }
+
+  const handleDeleteClick = () => {
+    setShowDeleteModal(true)
+  }
+
+  const handleDeleteConfirm = async () => {
+    if (!pilgrim) return
+
+    try {
+      await pilgrimService.delete(pilgrim.id)
+      router.push('/dashboard/organisator/pelgrims')
+    } catch (error: any) {
+      console.error('Error deleting pilgrim:', error)
+      setError(error.message || 'Er is een fout opgetreden bij het verwijderen van de pelgrim')
+    }
+  }
+
+  const handleStatusToggle = async () => {
+    if (!pilgrim) return
+
+    try {
+      const newStatus = pilgrim.accountstatus === 'Actief' ? 'Inactief' : 'Actief'
+      await pilgrimService.updateStatus(pilgrim.id, newStatus)
+      await loadPilgrim()
+    } catch (error: any) {
+      console.error('Error updating pilgrim status:', error)
+      setError(error.message || 'Er is een fout opgetreden bij het bijwerken van de status')
+    }
+  }
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return '-'
+    const date = new Date(dateString)
+    return date.toLocaleDateString('nl-NL')
+  }
+
+  const getStatusColor = (status: string) => {
+    return status === 'Actief' ? 'text-green-600 bg-green-100' : 'text-red-600 bg-red-100'
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <OrganisatorHeader currentPage="pelgrims" />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex justify-center items-center h-64">
+            <div className="text-lg text-gray-600">Laden...</div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!pilgrim) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <OrganisatorHeader currentPage="pelgrims" />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-gray-900">Pelgrim niet gevonden</h1>
+            <p className="text-gray-600 mt-2">De gevraagde pelgrim kon niet worden gevonden.</p>
+            <button
+              onClick={() => router.push('/dashboard/organisator/pelgrims')}
+              className="mt-4 px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
+            >
+              Terug naar pelgrims
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <OrganisatorHeader currentPage="pelgrims" />
+      
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Page Header */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-yellow-400">{pilgrim.voornaam} {pilgrim.achternaam}</h1>
+          <p className="text-lg text-gray-600 mt-2">Pelgrim profiel</p>
+        </div>
+
+        {error && (
+          <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
+            <p className="text-red-800">{error}</p>
+          </div>
+        )}
+
+        <div className="space-y-6">
+          {/* Personal Information */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-gray-800">Persoonsgegevens</h2>
+              <button
+                onClick={() => handleEditSection('persoonsgegevens')}
+                className="text-yellow-400 hover:text-yellow-500"
+              >
+                <img src="/edit-icon.png" alt="Bewerken" className="h-5 w-5" />
+              </button>
+            </div>
+            
+            {editingSection === 'persoonsgegevens' ? (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
+                  <input
+                    type="text"
+                    value={editData.voornaam || ''}
+                    onChange={(e) => setEditData({...editData, voornaam: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
+                  <input
+                    type="text"
+                    value={editData.achternaam || ''}
+                    onChange={(e) => setEditData({...editData, achternaam: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Geboortedatum</label>
+                  <input
+                    type="date"
+                    value={editData.geboortedatum || ''}
+                    onChange={(e) => setEditData({...editData, geboortedatum: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Nationaliteit</label>
+                  <input
+                    type="text"
+                    value={editData.nationaliteit || ''}
+                    onChange={(e) => setEditData({...editData, nationaliteit: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Geslacht</label>
+                  <select
+                    value={editData.geslacht || ''}
+                    onChange={(e) => setEditData({...editData, geslacht: e.target.value as 'man' | 'vrouw'})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  >
+                    <option value="">Selecteer geslacht</option>
+                    <option value="man">Man</option>
+                    <option value="vrouw">Vrouw</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeurstaal</label>
+                  <select
+                    value={editData.voorkeurstaal || ''}
+                    onChange={(e) => setEditData({...editData, voorkeurstaal: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  >
+                    <option value="">Selecteer voorkeurstaal</option>
+                    <option value="Nederlands">Nederlands</option>
+                    <option value="Arabisch (darija)">Arabisch (darija)</option>
+                    <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
+                    <option value="Engels">Engels</option>
+                  </select>
+                </div>
+                <div className="col-span-2 flex justify-end space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="px-4 py-2 bg-white border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleren
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('persoonsgegevens')}
+                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
+                  >
+                    Opslaan
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Voornaam</p>
+                  <p className="text-sm text-gray-900">{pilgrim.voornaam}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Achternaam</p>
+                  <p className="text-sm text-gray-900">{pilgrim.achternaam}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Geboortedatum</p>
+                  <p className="text-sm text-gray-900">{formatDate(pilgrim.geboortedatum)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Nationaliteit</p>
+                  <p className="text-sm text-gray-900">{pilgrim.nationaliteit}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Geslacht</p>
+                  <p className="text-sm text-gray-900">{pilgrim.geslacht}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Voorkeurstaal</p>
+                  <p className="text-sm text-gray-900">{pilgrim.voorkeurstaal}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Contact Information */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-gray-800">Contactgegevens</h2>
+              <button
+                onClick={() => handleEditSection('contactgegevens')}
+                className="text-yellow-400 hover:text-yellow-500"
+              >
+                <img src="/edit-icon.png" alt="Bewerken" className="h-5 w-5" />
+              </button>
+            </div>
+            
+            {editingSection === 'contactgegevens' ? (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
+                  <input
+                    type="email"
+                    value={editData.email || ''}
+                    onChange={(e) => setEditData({...editData, email: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                  <input
+                    type="tel"
+                    value={editData.mobiel || ''}
+                    onChange={(e) => setEditData({...editData, mobiel: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
+                  <input
+                    type="text"
+                    value={editData.adres || ''}
+                    onChange={(e) => setEditData({...editData, adres: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
+                  <input
+                    type="text"
+                    value={editData.postcode || ''}
+                    onChange={(e) => setEditData({...editData, postcode: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Woonplaats</label>
+                  <input
+                    type="text"
+                    value={editData.woonplaats || ''}
+                    onChange={(e) => setEditData({...editData, woonplaats: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div className="col-span-2 flex justify-end space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="px-4 py-2 bg-white border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleren
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('contactgegevens')}
+                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
+                  >
+                    Opslaan
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">E-mail adres</p>
+                  <p className="text-sm text-gray-900">{pilgrim.email}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Mobiel</p>
+                  <p className="text-sm text-gray-900">{pilgrim.mobiel}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Adres</p>
+                  <p className="text-sm text-gray-900">{pilgrim.adres}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Postcode</p>
+                  <p className="text-sm text-gray-900">{pilgrim.postcode}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Woonplaats</p>
+                  <p className="text-sm text-gray-900">{pilgrim.woonplaats}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Emergency Contact */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-gray-800">Noodcontact</h2>
+              <button
+                onClick={() => handleEditSection('noodcontact')}
+                className="text-yellow-400 hover:text-yellow-500"
+              >
+                <img src="/edit-icon.png" alt="Bewerken" className="h-5 w-5" />
+              </button>
+            </div>
+            
+            {editingSection === 'noodcontact' ? (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Relatie</label>
+                  <select
+                    value={editData.noodcontact_relatie || ''}
+                    onChange={(e) => setEditData({...editData, noodcontact_relatie: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  >
+                    <option value="">Selecteer relatie</option>
+                    <option value="Partner">Partner</option>
+                    <option value="Ouder">Ouder</option>
+                    <option value="Kind">Kind</option>
+                    <option value="Broer/Zus">Broer/Zus</option>
+                    <option value="Vriend/Vriendin">Vriend/Vriendin</option>
+                    <option value="Anders">Anders</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Volledige naam</label>
+                  <input
+                    type="text"
+                    value={editData.noodcontact_naam || ''}
+                    onChange={(e) => setEditData({...editData, noodcontact_naam: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                  <input
+                    type="tel"
+                    value={editData.noodcontact_mobiel || ''}
+                    onChange={(e) => setEditData({...editData, noodcontact_mobiel: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div className="col-span-2 flex justify-end space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="px-4 py-2 bg-white border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleren
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('noodcontact')}
+                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
+                  >
+                    Opslaan
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Relatie</p>
+                  <p className="text-sm text-gray-900">{pilgrim.noodcontact_relatie}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Volledige naam</p>
+                  <p className="text-sm text-gray-900">{pilgrim.noodcontact_naam}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Mobiel</p>
+                  <p className="text-sm text-gray-900">{pilgrim.noodcontact_mobiel}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Travel Documents */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-gray-800">Reis- en documentinformatie</h2>
+              <button
+                onClick={() => handleEditSection('documenten')}
+                className="text-yellow-400 hover:text-yellow-500"
+              >
+                <img src="/edit-icon.png" alt="Bewerken" className="h-5 w-5" />
+              </button>
+            </div>
+            
+            {editingSection === 'documenten' ? (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Paspoortnummer</label>
+                  <input
+                    type="text"
+                    value={editData.paspoortnummer || ''}
+                    onChange={(e) => setEditData({...editData, paspoortnummer: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum paspoort</label>
+                  <input
+                    type="date"
+                    value={editData.paspoort_vervaldatum || ''}
+                    onChange={(e) => setEditData({...editData, paspoort_vervaldatum: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Visum status</label>
+                  <select
+                    value={editData.visum_status || ''}
+                    onChange={(e) => setEditData({...editData, visum_status: e.target.value as 'Geldig' | 'Verlopen' | 'Aangevraagd' | 'Nog aanvragen'})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  >
+                    <option value="">Selecteer status</option>
+                    <option value="Geldig">Geldig</option>
+                    <option value="Verlopen">Verlopen</option>
+                    <option value="Aangevraagd">Aangevraagd</option>
+                    <option value="Nog aanvragen">Nog aanvragen</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum visum</label>
+                  <input
+                    type="date"
+                    value={editData.visum_vervaldatum || ''}
+                    onChange={(e) => setEditData({...editData, visum_vervaldatum: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div className="col-span-2 flex justify-end space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="px-4 py-2 bg-white border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleren
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('documenten')}
+                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
+                  >
+                    Opslaan
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Paspoortnummer</p>
+                  <p className="text-sm text-gray-900">{pilgrim.paspoortnummer}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Vervaldatum paspoort</p>
+                  <p className="text-sm text-gray-900">{formatDate(pilgrim.paspoort_vervaldatum)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Visum status</p>
+                  <p className="text-sm text-gray-900">{pilgrim.visum_status}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Vervaldatum visum</p>
+                  <p className="text-sm text-gray-900">{pilgrim.visum_vervaldatum ? formatDate(pilgrim.visum_vervaldatum) : '-'}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Medical and Special Needs */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-gray-800">Medische en bijzondere behoeften</h2>
+              <button
+                onClick={() => handleEditSection('medisch')}
+                className="text-yellow-400 hover:text-yellow-500"
+              >
+                <img src="/edit-icon.png" alt="Bewerken" className="h-5 w-5" />
+              </button>
+            </div>
+            
+            {editingSection === 'medisch' ? (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Medische aandoeningen</label>
+                  <textarea
+                    value={editData.medische_aandoeningen || ''}
+                    onChange={(e) => setEditData({...editData, medische_aandoeningen: e.target.value})}
+                    rows={3}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={editData.rolstoel || false}
+                      onChange={(e) => setEditData({...editData, rolstoel: e.target.checked})}
+                      className="h-4 w-4 text-yellow-400 focus:ring-yellow-400 border-gray-300 rounded"
+                    />
+                    <span className="ml-2 text-sm font-medium text-gray-700">Rolstoelgebruik</span>
+                  </label>
+                </div>
+                <div className="flex justify-end space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="px-4 py-2 bg-white border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleren
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('medisch')}
+                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
+                  >
+                    Opslaan
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Medische aandoeningen</p>
+                  <p className="text-sm text-gray-900">{pilgrim.medische_aandoeningen || 'Geen'}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Rolstoelgebruik</p>
+                  <p className="text-sm text-gray-900">{pilgrim.rolstoel ? 'Ja' : 'Nee'}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Account Information */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-gray-800">Toegang & appgebruik</h2>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm font-medium text-gray-500">Accountstatus</p>
+                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(pilgrim.accountstatus)}`}>
+                  {pilgrim.accountstatus}
+                </span>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-500">Laatste app login</p>
+                <p className="text-sm text-gray-900">{pilgrim.laatste_app_login ? formatDate(pilgrim.laatste_app_login) : 'Geen'}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-500">Verificatiestatus documenten</p>
+                <p className="text-sm text-gray-900">{pilgrim.verificatiestatus_documenten}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-500">Appversie</p>
+                <p className="text-sm text-gray-900">{pilgrim.appversie}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Management Actions */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h2 className="text-xl font-semibold text-gray-800 mb-4">Beheer</h2>
+            <div className="flex flex-wrap gap-4">
+              <button
+                onClick={handleStatusToggle}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  pilgrim.accountstatus === 'Actief' 
+                    ? 'bg-red-100 text-red-700 hover:bg-red-200' 
+                    : 'bg-green-100 text-green-700 hover:bg-green-200'
+                }`}
+              >
+                {pilgrim.accountstatus === 'Actief' ? 'Account deactiveren' : 'Account activeren'}
+              </button>
+              <button
+                onClick={handleDeleteClick}
+                className="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors font-medium"
+              >
+                Pelgrim verwijderen
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDeleteConfirm}
+        title="Pelgrim verwijderen"
+        message={`Weet je zeker dat je ${pilgrim.voornaam} ${pilgrim.achternaam} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`}
+        confirmText="Verwijderen"
+        cancelText="Annuleren"
+      />
+    </div>
+  )
+}

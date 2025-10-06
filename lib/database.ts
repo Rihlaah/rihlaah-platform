@@ -4,6 +4,7 @@ import type {
   Organisatie, 
   Organisator, 
   Guide,
+  Pilgrim,
   GuideDocument,
   GuideTravel,
   OrganisatieFormData, 
@@ -1885,6 +1886,207 @@ export const guideService = {
   }
 }
 
+// Pilgrim service
+export const pilgrimService = {
+  // Get all pilgrims for an organization
+  async getByOrganisatieId(organisatieId: string) {
+    console.log('Fetching pilgrims for organisation:', organisatieId)
+    
+    const { data, error } = await supabase
+      .from('pilgrims')
+      .select('*')
+      .eq('organisatie_id', organisatieId)
+      .order('achternaam', { ascending: true })
+
+    if (error) {
+      console.error('Error fetching pilgrims:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    return data || []
+  },
+
+  // Get pilgrim by ID
+  async getById(pilgrimId: string) {
+    console.log('Getting pilgrim by ID:', pilgrimId)
+    
+    const { data, error } = await supabase
+      .from('pilgrims')
+      .select('*')
+      .eq('id', pilgrimId)
+      .single()
+
+    if (error) {
+      console.error('Error fetching pilgrim:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    return data
+  },
+
+  // Get pilgrim by auth user ID
+  async getByAuthUserId(authUserId: string) {
+    console.log('Getting pilgrim by auth user ID:', authUserId)
+    
+    const { data, error } = await supabase
+      .from('pilgrims')
+      .select('*')
+      .eq('auth_user_id', authUserId)
+      .single()
+
+    if (error) {
+      console.error('Error fetching pilgrim:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    return data
+  },
+
+  // Create pilgrim
+  async create(pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>) {
+    console.log('Creating pilgrim:', pilgrimData)
+    
+    const { data, error } = await supabase
+      .from('pilgrims')
+      .insert({
+        ...pilgrimData,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error creating pilgrim:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    return data as Pilgrim
+  },
+
+  // Update pilgrim
+  async update(pilgrimId: string, pilgrimData: Partial<Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>>) {
+    console.log('Updating pilgrim:', { pilgrimId, pilgrimData })
+    
+    const { data, error } = await supabase
+      .from('pilgrims')
+      .update({
+        ...pilgrimData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', pilgrimId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error updating pilgrim:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    return data as Pilgrim
+  },
+
+  // Update pilgrim status
+  async updateStatus(pilgrimId: string, status: 'Actief' | 'Inactief') {
+    console.log('Updating pilgrim status:', { pilgrimId, status })
+    
+    const { data, error } = await supabase
+      .from('pilgrims')
+      .update({
+        accountstatus: status,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', pilgrimId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error updating pilgrim status:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    return data as Pilgrim
+  },
+
+  // Delete pilgrim
+  async delete(pilgrimId: string) {
+    console.log('Deleting pilgrim:', pilgrimId)
+    
+    const { error } = await supabase
+      .from('pilgrims')
+      .delete()
+      .eq('id', pilgrimId)
+
+    if (error) {
+      console.error('Error deleting pilgrim:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+  },
+
+  // Create pilgrim with user account
+  async createWithUser(pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>, password: string) {
+    console.log('Creating pilgrim with user account:', pilgrimData.email)
+    
+    // First create auth user
+    const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+      email: pilgrimData.email,
+      password: password,
+      email_confirm: true
+    })
+
+    if (authError) {
+      console.error('Error creating auth user:', authError)
+      throw new Error(`Failed to create auth user: ${authError.message}`)
+    }
+
+    if (!authData.user) {
+      throw new Error('No user data returned from auth creation')
+    }
+
+    // Create user record in public.users table
+    const { data: userData, error: userError } = await supabase
+      .from('users')
+      .insert({
+        auth_user_id: authData.user.id,
+        email: pilgrimData.email,
+        role: 'pilgrim',
+        organisatie_id: pilgrimData.organisatie_id,
+        status: 'Actief',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .select()
+      .single()
+
+    if (userError) {
+      console.error('Error creating user record:', userError)
+      throw new Error(`Failed to create user record: ${userError.message}`)
+    }
+
+    // Create pilgrim record
+    const { data: pilgrimRecord, error: pilgrimError } = await supabase
+      .from('pilgrims')
+      .insert({
+        ...pilgrimData,
+        auth_user_id: authData.user.id,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .select()
+      .single()
+
+    if (pilgrimError) {
+      console.error('Error creating pilgrim record:', pilgrimError)
+      throw new Error(`Failed to create pilgrim record: ${pilgrimError.message}`)
+    }
+
+    return {
+      pilgrim: pilgrimRecord as Pilgrim,
+      user: userData
+    }
+  }
+}
+
 // Trip service
 export const tripService = {
   // Get all trips for an organization
@@ -1892,7 +2094,14 @@ export const tripService = {
     console.log('Fetching trips for organisation:', organisatieId)
     const { data, error } = await supabase
       .from('trips')
-      .select('*')
+      .select(`
+        *,
+        begeleider:guides!trips_begeleider_id_fkey(
+          id,
+          voornaam,
+          achternaam
+        )
+      `)
       .eq('organisatie_id', organisatieId)
       .order('startdatum', { ascending: false })
 
@@ -1900,7 +2109,14 @@ export const tripService = {
       console.error('Error fetching trips:', error)
       throw new Error(`Database error: ${error.message}`)
     }
-    return data as Trip[]
+    
+    // Transform the data to include begeleiders_info
+    const transformedData = (data || []).map(trip => ({
+      ...trip,
+      begeleiders_info: trip.begeleider ? `${trip.begeleider.voornaam} ${trip.begeleider.achternaam}` : null
+    }))
+    
+    return transformedData as Trip[]
   },
 
   // Get trip by ID
@@ -1922,33 +2138,57 @@ export const tripService = {
   // Create new trip
   async create(organisatieId: string, formData: TripFormData) {
     console.log('Creating trip:', { organisatieId, formData })
-    const tripData = {
-      organisatie_id: organisatieId,
-      reisnaam: formData.reisnaam,
-      reiscode: formData.reiscode,
-      aantal_dagen: formData.aantal_dagen,
-      status: formData.status,
-      startdatum: formData.startdatum,
-      einddatum: formData.einddatum,
-      beschrijving: formData.beschrijving || null,
-      groepen_count: formData.groepen_count || 0,
-      pelgrims_count: formData.pelgrims_count || 0,
-      begeleiders_info: formData.begeleiders_info || null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }
+    
+    // Try to create trip with original reiscode, retry with unique code if duplicate
+    let reiscode = formData.reiscode
+    let attempts = 0
+    const maxAttempts = 3
+    
+    while (attempts < maxAttempts) {
+      const tripData = {
+        organisatie_id: organisatieId,
+        reisnaam: formData.reisnaam,
+        reiscode: reiscode,
+        aantal_dagen: formData.aantal_dagen,
+        status: formData.status,
+        startdatum: formData.startdatum,
+        einddatum: formData.einddatum,
+        beschrijving: formData.beschrijving || null,
+        groepen_count: formData.groepen_count || 0,
+        pelgrims_count: formData.pelgrims_count || 0,
+        begeleiders_info: formData.begeleiders_info || null,
+        begeleider_id: formData.begeleider_id || null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }
 
-    const { data, error } = await supabase
-      .from('trips')
-      .insert(tripData)
-      .select()
-      .single()
+      const { data, error } = await supabase
+        .from('trips')
+        .insert(tripData)
+        .select()
+        .single()
 
-    if (error) {
-      console.error('Error creating trip:', error)
-      throw new Error(`Database error: ${error.message}`)
+      if (error) {
+        // Check if it's a duplicate key error for reiscode
+        if (error.message && error.message.includes('duplicate key value violates unique constraint "trips_reiscode_key"')) {
+          attempts++
+          if (attempts < maxAttempts) {
+            // Generate a new unique reiscode
+            const now = new Date()
+            const randomSuffix = Math.random().toString(36).substring(2, 8).toUpperCase()
+            reiscode = `UMR${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${randomSuffix}`
+            console.log(`Retrying with new reiscode: ${reiscode}`)
+            continue
+          }
+        }
+        console.error('Error creating trip:', error)
+        throw new Error(`Database error: ${error.message}`)
+      }
+      
+      return data as Trip
     }
-    return data as Trip
+    
+    throw new Error('Failed to create trip after multiple attempts')
   },
 
   // Update trip
@@ -2135,6 +2375,69 @@ export const tripService = {
 
     if (error) {
       console.error('Error creating transport:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as TripTransport
+  },
+
+  // Update flight
+  async updateFlight(flightId: string, flightData: Partial<Omit<TripFlight, 'id' | 'trip_id' | 'created_at' | 'updated_at'>>) {
+    console.log('Updating flight:', { flightId, flightData })
+    
+    const { data, error } = await supabase
+      .from('trip_flights')
+      .update({
+        ...flightData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', flightId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error updating flight:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as TripFlight
+  },
+
+  // Update accommodation
+  async updateAccommodation(accommodationId: string, accommodationData: Partial<Omit<TripAccommodation, 'id' | 'trip_id' | 'created_at' | 'updated_at'>>) {
+    console.log('Updating accommodation:', { accommodationId, accommodationData })
+    
+    const { data, error } = await supabase
+      .from('trip_accommodations')
+      .update({
+        ...accommodationData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', accommodationId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error updating accommodation:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as TripAccommodation
+  },
+
+  // Update transport
+  async updateTransport(transportId: string, transportData: Partial<Omit<TripTransport, 'id' | 'trip_id' | 'created_at' | 'updated_at'>>) {
+    console.log('Updating transport:', { transportId, transportData })
+    
+    const { data, error } = await supabase
+      .from('trip_transport')
+      .update({
+        ...transportData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', transportId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error updating transport:', error)
       throw new Error(`Database error: ${error.message}`)
     }
     return data as TripTransport

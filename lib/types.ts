@@ -295,6 +295,7 @@ export interface Trip {
   groepen_count: number
   pelgrims_count: number
   begeleiders_info?: string
+  begeleider_id?: string
   created_at: string
   updated_at: string
 }
@@ -318,11 +319,13 @@ export interface TripFlight {
   id: string
   trip_id: string
   flight_type: 'heen' | 'terug'
+  connection_type: 'direct' | 'met_overstap'
   airline: string
   flight_number: string
   departure_time: string
   departure_airport: string
   arrival_airport: string
+  arrival_time: string
   created_at: string
   updated_at: string
 }
@@ -334,6 +337,8 @@ export interface TripAccommodation {
   hotel_name: string
   check_in_date: string
   check_out_date: string
+  check_in_time?: string
+  check_out_time?: string
   created_at: string
   updated_at: string
 }
@@ -358,4 +363,55 @@ export interface TripWithDetails extends Trip {
     voornaam: string
     achternaam: string
   }
+}
+
+export interface Pilgrim {
+  id: string
+  auth_user_id?: string
+  organisatie_id: string
+  
+  // Personal information
+  voornaam: string
+  achternaam: string
+  geboortedatum: string
+  nationaliteit: string
+  geslacht: 'man' | 'vrouw'
+  voorkeurstaal: string
+  profielfoto_url?: string
+  
+  // Contact information
+  email: string
+  mobiel: string
+  adres: string
+  postcode: string
+  woonplaats: string
+  
+  // Emergency contact
+  noodcontact_relatie: string
+  noodcontact_naam: string
+  noodcontact_mobiel: string
+  
+  // Travel documents
+  paspoortnummer: string
+  paspoort_vervaldatum: string
+  visum_status: 'Geldig' | 'Verlopen' | 'Aangevraagd' | 'Nog aanvragen'
+  visum_vervaldatum?: string
+  
+  // Medical and special needs
+  medische_aandoeningen?: string
+  rolstoel?: boolean
+  
+  // Customer interaction
+  registratiedatum: string
+  laatste_interactie_datum?: string
+  voorkeursmethode_contact?: string
+  
+  // Account and app usage
+  accountstatus: 'Actief' | 'Inactief'
+  laatste_app_login?: string
+  verificatiestatus_documenten: 'Compleet' | 'Incompleet'
+  appversie: string
+  
+  created_at: string
+  updated_at: string
 }

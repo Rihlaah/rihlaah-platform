@@ -7,6 +7,7 @@ import { guideService, userService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
 import type { Guide, GuideFormData, GuideTravel, GuideDocument } from '@/lib/types'
 import Image from 'next/image'
+import ConfirmationModal from '@/components/ui/ConfirmationModal'
 
 export default function GuideProfilePage() {
   const router = useRouter()
@@ -1408,38 +1409,17 @@ export default function GuideProfilePage() {
         </div>
 
         {/* Delete Confirmation Modal */}
-        {deleteConfirmation && (
-          <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50">
-            <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Begeleider Verwijderen</h3>
-              <p className="text-sm text-gray-500 mb-4">
-                Weet je zeker dat je deze begeleider wilt verwijderen? Dit kan niet ongedaan worden gemaakt.
-                Typ 'verwijder' om te bevestigen.
-              </p>
-              <input
-                type="text"
-                className="border border-gray-300 rounded-md p-2 w-full mb-4"
-                placeholder="Typ 'verwijder' om te bevestigen"
-                onChange={(e) => setDeleteConfirmation(e.target.value === 'verwijder' ? 'verwijder' : guide.id)}
-              />
-              <div className="flex justify-end space-x-3">
-                <button
-                  onClick={() => setDeleteConfirmation(null)}
-                  className="bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-md hover:bg-gray-300 transition-colors"
-                >
-                  Annuleren
-                </button>
-                <button
-                  onClick={handleDeleteGuide}
-                  disabled={deleteConfirmation !== 'verwijder' || deleting}
-                  className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {deleting ? 'Verwijderen...' : 'Verwijderen'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <ConfirmationModal
+          isOpen={!!deleteConfirmation}
+          title="Begeleider Verwijderen"
+          message="Weet je zeker dat je deze begeleider wilt verwijderen? Dit kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen."
+          confirmationText="verwijder"
+          onConfirm={handleDeleteGuide}
+          onCancel={() => setDeleteConfirmation(null)}
+          confirmButtonText="Verwijderen"
+          cancelButtonText="Annuleren"
+          isLoading={deleting}
+        />
       </div>
     </div>
   )

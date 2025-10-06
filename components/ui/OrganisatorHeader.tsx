@@ -49,7 +49,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
     const activeClass = "border-b-2 border-yellow-400"
     
     // Check if current page is a beheer sub-page
-    const isBeheerActive = currentPage === 'beheer' || currentPage === 'begeleiders'
+    const isBeheerActive = currentPage === 'beheer' || currentPage === 'begeleiders' || currentPage === 'pelgrims'
     
     if (currentPage === page || (page === 'beheer' && isBeheerActive)) {
       return `${baseClass} ${activeClass}`
@@ -104,6 +104,17 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                       onClick={() => setShowBeheerDropdown(false)}
                     >
                       Begeleiders
+                    </a>
+                    <a
+                      href="/dashboard/organisator/pelgrims"
+                      className={`block px-4 py-2 text-sm transition-colors ${
+                        currentPage === 'pelgrims' 
+                          ? 'text-yellow-400 bg-yellow-50' 
+                          : 'text-gray-700 hover:bg-gray-100'
+                      }`}
+                      onClick={() => setShowBeheerDropdown(false)}
+                    >
+                      Pelgrims
                     </a>
                   </div>
                 </div>

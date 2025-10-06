@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService, tripService } from '@/lib/database'
 import type { Trip } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import { calculateTripStatus, getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
 
 export default function ReizenPage() {
   const [user, setUser] = useState<any>(null)
@@ -70,31 +71,6 @@ export default function ReizenPage() {
     (trip.begeleiders_info && trip.begeleiders_info.toLowerCase().includes(searchTerm.toLowerCase()))
   )
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'gepland':
-        return 'bg-blue-100 text-blue-800'
-      case 'op_reis':
-        return 'bg-green-100 text-green-800'
-      case 'gearchiveerd':
-        return 'bg-gray-100 text-gray-800'
-      default:
-        return 'bg-gray-100 text-gray-800'
-    }
-  }
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'gepland':
-        return 'Gepland'
-      case 'op_reis':
-        return 'Op reis'
-      case 'gearchiveerd':
-        return 'Gearchiveerd'
-      default:
-        return status
-    }
-  }
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('nl-NL', {
@@ -239,8 +215,8 @@ export default function ReizenPage() {
                       {trip.begeleiders_info || '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(trip.status)}`}>
-                        {getStatusText(trip.status)}
+                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getTripStatusColor(calculateTripStatus(trip.startdatum, trip.einddatum))}`}>
+                        {getTripStatusText(calculateTripStatus(trip.startdatum, trip.einddatum))}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
