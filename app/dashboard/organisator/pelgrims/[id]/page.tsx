@@ -1019,34 +1019,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             )}
           </div>
 
-          {/* Account Information */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-800">Toegang & appgebruik</h2>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm font-medium text-gray-500">Accountstatus</p>
-                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(pilgrim.accountstatus)}`}>
-                  {pilgrim.accountstatus}
-                </span>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-500">Laatste app login</p>
-                <p className="text-sm text-gray-900">{pilgrim.laatste_app_login ? formatDate(pilgrim.laatste_app_login) : 'Geen'}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-500">Verificatiestatus documenten</p>
-                <p className="text-sm text-gray-900">{pilgrim.verificatiestatus_documenten}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-500">Appversie</p>
-                <p className="text-sm text-gray-900">{pilgrim.appversie}</p>
-              </div>
-            </div>
-          </div>
-
           {/* Reizen Section */}
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-xl font-semibold text-gray-800 mb-4">Reizen</h2>
@@ -1268,6 +1240,34 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          {/* Account Information */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-gray-800">Toegang & appgebruik</h2>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm font-medium text-gray-500">Accountstatus</p>
+                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(pilgrim.accountstatus)}`}>
+                  {pilgrim.accountstatus}
+                </span>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-500">Laatste app login</p>
+                <p className="text-sm text-gray-900">{pilgrim.laatste_app_login ? formatDate(pilgrim.laatste_app_login) : 'Geen'}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-500">Verificatiestatus documenten</p>
+                <p className="text-sm text-gray-900">{pilgrim.verificatiestatus_documenten}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-500">Appversie</p>
+                <p className="text-sm text-gray-900">{pilgrim.appversie}</p>
+              </div>
             </div>
           </div>
 

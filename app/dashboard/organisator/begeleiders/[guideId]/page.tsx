@@ -1117,47 +1117,6 @@ export default function GuideProfilePage() {
           </div>
         </div>
 
-        {/* Toegang & appgebruik Section */}
-        <div className="bg-white rounded-lg shadow mb-6">
-          <div className="p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Toegang & appgebruik</h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Left column */}
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Accountstatus</label>
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(guide.status)}`}>
-                    {guide.status.charAt(0).toUpperCase() + guide.status.slice(1)}
-                  </span>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Appversie</label>
-                  <p className="text-gray-900">{guide.app_versie || '1.0.1'}</p>
-                </div>
-              </div>
-              
-              {/* Right column */}
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Laatste app login</label>
-                  <p className="text-gray-900">{formatDate(guide.laatste_app_login || '')}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</label>
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                    guide.documenten_verificatiestatus === 'compleet' ? 'bg-green-100 text-green-800' :
-                    guide.documenten_verificatiestatus === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-red-100 text-red-800'
-                  }`}>
-                    {guide.documenten_verificatiestatus ? guide.documenten_verificatiestatus.charAt(0).toUpperCase() + guide.documenten_verificatiestatus.slice(1) : 'Pending'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
         {/* Reizen Section */}
         <div className="bg-white rounded-lg shadow mb-6">
           <div className="p-6">
@@ -1362,6 +1321,47 @@ export default function GuideProfilePage() {
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+
+        {/* Toegang & appgebruik Section */}
+        <div className="bg-white rounded-lg shadow mb-6">
+          <div className="p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Toegang & appgebruik</h2>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Left column */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Accountstatus</label>
+                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(guide.status)}`}>
+                    {guide.status.charAt(0).toUpperCase() + guide.status.slice(1)}
+                  </span>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Appversie</label>
+                  <p className="text-gray-900">{guide.app_versie || '1.0.1'}</p>
+                </div>
+              </div>
+              
+              {/* Right column */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Laatste app login</label>
+                  <p className="text-gray-900">{formatDate(guide.laatste_app_login || '')}</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</label>
+                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                    guide.documenten_verificatiestatus === 'compleet' ? 'bg-green-100 text-green-800' :
+                    guide.documenten_verificatiestatus === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                    'bg-red-100 text-red-800'
+                  }`}>
+                    {guide.documenten_verificatiestatus ? guide.documenten_verificatiestatus.charAt(0).toUpperCase() + guide.documenten_verificatiestatus.slice(1) : 'Pending'}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
