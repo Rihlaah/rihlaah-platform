@@ -1,105 +1,173 @@
-# Pelgrims Import Instructies
+# Instructies voor Pelgrim Import via Excel (XLSX)
 
-## Template Bestand
-Gebruik het bestand `pelgrims-import-template.csv` als template voor het importeren van pelgrims.
+Dit document beschrijft hoe je pelgrimgegevens kunt voorbereiden en importeren met behulp van het `pelgrims-import-template.xlsx` bestand.
 
-## Kolom Beschrijvingen
+## 1. Doel van het template
+Het `pelgrims-import-template.xlsx` bestand is ontworpen om een gestructureerde manier te bieden voor het invoeren van pelgrimgegevens, die later kunnen worden geïmporteerd in het Rihlaah-systeem. Dit zorgt voor consistentie en minimaliseert fouten tijdens het importproces.
 
-### Persoonsgegevens
-- **voornaam** (verplicht): Voornaam van de pelgrim
-- **achternaam** (verplicht): Achternaam van de pelgrim
-- **geboortedatum** (verplicht): Geboortedatum in formaat YYYY-MM-DD (bijv. 1985-03-15)
-- **nationaliteit** (verplicht): Nationaliteit (bijv. Nederlandse, Marokkaanse)
-- **geslacht** (verplicht): man of vrouw
-- **voorkeurstaal** (verplicht): Nederlands, Arabisch (darija), Arabisch(فصحى), of Engels
+## 2. Hoe het template te gebruiken
 
-### Contactgegevens
-- **email** (verplicht): E-mailadres van de pelgrim
-- **mobiel** (verplicht): Mobiel telefoonnummer
-- **adres** (verplicht): Straat en huisnummer
-- **postcode** (verplicht): Postcode
-- **woonplaats** (verplicht): Woonplaats
+### Stap 1: Download het template
+1. Navigeer naar een reis in het Rihlaah systeem
+2. Klik op de "Importeren" knop in de Pelgrims sectie
+3. Klik op "Download Excel Template"
+4. Het bestand `pelgrims-import-template.xlsx` wordt gedownload
 
-### Noodcontact
-- **noodcontact_relatie** (verplicht): Relatie tot noodcontact (bijv. Partner, Broer/Zus, Vader, Moeder)
-- **noodcontact_naam** (verplicht): Volledige naam van noodcontact
-- **noodcontact_mobiel** (verplicht): Mobiel nummer van noodcontact
+### Stap 2: Open het template
+1. Open het bestand in Microsoft Excel, Google Sheets, of een vergelijkbaar spreadsheetprogramma
+2. Je ziet een werkblad met de naam "Pelgrims"
+3. Rij 1 bevat de kolomnamen (headers)
+4. Rij 2-4 bevatten voorbeelddata ter referentie
 
-### Reisdocumenten
-- **paspoortnummer** (verplicht): Paspoortnummer
-- **paspoort_vervaldatum** (verplicht): Vervaldatum paspoort in formaat YYYY-MM-DD
-- **visum_status** (verplicht): Geldig, Verlopen, Aangevraagd, of Nog aanvragen
-- **visum_vervaldatum** (optioneel): Vervaldatum visum in formaat YYYY-MM-DD (alleen als visum geldig of aangevraagd is)
+### Stap 3: Vul pelgrimgegevens in
+1. **Verwijder of overschrijf** de voorbeelddata (rijen 2-4)
+2. Voeg voor elke pelgrim een nieuwe rij toe
+3. Vul de kolommen in volgens de specificaties hieronder
 
-### Medische & Bijzondere Behoeften
-- **medische_aandoeningen** (optioneel): Medische aandoeningen of beperkingen (laat leeg als geen)
-- **rolstoel** (verplicht): ja of nee
+### Stap 4: Upload het bestand
+1. Sla het bestand op als `.xlsx` formaat
+2. Ga terug naar de reis in Rihlaah
+3. Klik op "Importeren" in de Pelgrims sectie
+4. Selecteer je ingevulde Excel bestand
+5. Klik op "Importeren"
 
-### Account
-- **accountstatus** (verplicht): Actief of Inactief
+## 3. Kolom Specificaties
 
-## Belangrijk
+### Persoonsgegevens (6 kolommen)
+| Kolom | Verplicht | Type | Voorbeeld | Opmerkingen |
+|-------|-----------|------|-----------|-------------|
+| `voornaam` | ✅ Ja | Tekst | Mohamed | - |
+| `achternaam` | ✅ Ja | Tekst | Ahmed | - |
+| `geboortedatum` | Nee | Datum | 1985-03-15 | Formaat: YYYY-MM-DD |
+| `nationaliteit` | Nee | Tekst | Nederlandse | - |
+| `geslacht` | Nee | Keuze | man, vrouw | Alleen deze opties |
+| `voorkeurstaal` | Nee | Keuze | Nederlands, Arabisch (darija), Arabisch(فصحى), Engels | Hoofdlettergevoelig |
 
-### Datumformaat
-- Alle datums moeten in het formaat **YYYY-MM-DD** zijn (bijv. 2025-12-31)
-- Gebruik een minteken (-) als scheidingsteken
+### Contactgegevens (5 kolommen)
+| Kolom | Verplicht | Type | Voorbeeld | Opmerkingen |
+|-------|-----------|------|-----------|-------------|
+| `email` | ✅ Ja | Email | mohamed@email.com | Uniek, gebruikt voor inloggen |
+| `mobiel` | Nee | Tekst | 0612345678 | - |
+| `adres` | Nee | Tekst | Hoofdstraat 123 | - |
+| `postcode` | Nee | Tekst | 1234AB | - |
+| `woonplaats` | Nee | Tekst | Amsterdam | - |
 
-### Geslacht
-- Alleen kleine letters: **man** of **vrouw**
+### Noodcontact (3 kolommen)
+| Kolom | Verplicht | Type | Voorbeeld | Opmerkingen |
+|-------|-----------|------|-----------|-------------|
+| `noodcontact_relatie` | Nee | Keuze | Partner, Ouder, Kind, Broer/Zus, Vriend, Anders | - |
+| `noodcontact_naam` | Nee | Tekst | Fatima Ahmed | - |
+| `noodcontact_mobiel` | Nee | Tekst | 0687654321 | - |
 
-### Visum Status
-- Exacte waarden: **Geldig**, **Verlopen**, **Aangevraagd**, of **Nog aanvragen**
+### Reisdocumenten (4 kolommen)
+| Kolom | Verplicht | Type | Voorbeeld | Opmerkingen |
+|-------|-----------|------|-----------|-------------|
+| `paspoortnummer` | Nee | Tekst | NL1234567 | - |
+| `paspoort_vervaldatum` | Nee | Datum | 2028-12-31 | Formaat: YYYY-MM-DD |
+| `visum_status` | Nee | Keuze | Geldig, Verlopen, Aangevraagd, Nog aanvragen | Hoofdlettergevoelig |
+| `visum_vervaldatum` | Nee | Datum | 2026-06-30 | Formaat: YYYY-MM-DD, alleen als visum geldig/verlopen |
 
-### Rolstoel
-- Alleen kleine letters: **ja** of **nee**
+### Medische & Bijzondere Behoeften (2 kolommen)
+| Kolom | Verplicht | Type | Voorbeeld | Opmerkingen |
+|-------|-----------|------|-----------|-------------|
+| `medische_aandoeningen` | Nee | Tekst | Diabetes type 2 | Vrij tekstveld |
+| `rolstoel` | Nee | Ja/Nee | ja, nee | Hoofdletterongevoelig |
 
-### Accountstatus
-- Hoofdletter aan het begin: **Actief** of **Inactief**
+### Account (1 kolom)
+| Kolom | Verplicht | Type | Voorbeeld | Opmerkingen |
+|-------|-----------|------|-----------|-------------|
+| `accountstatus` | Nee | Keuze | Actief, Inactief | Standaard: Actief |
 
-### Voorkeurstaal
-- Exacte waarden: **Nederlands**, **Arabisch (darija)**, **Arabisch(فصحى)**, of **Engels**
+## 4. Automatisch Gegenereerde Velden
 
-## Automatisch Gegenereerd
+De volgende velden worden **automatisch** aangemaakt tijdens de import:
+- **Auth User ID**: Uniek gebruikers-ID voor authenticatie
+- **Pilgrim ID**: Uniek pelgrim-ID in de database
+- **Wachtwoord**: `TempPassword123!` (pelgrim moet dit bij eerste login wijzigen)
+- **Organisatie ID**: Automatisch gekoppeld aan jouw organisatie
+- **Trip Koppeling**: Automatisch gekoppeld aan de reis waaruit je importeert
+- **Profielfoto URL**: Standaard placeholder (kan later worden aangepast)
+- **App Versie**: Wordt ingesteld bij eerste inlog
+- **Documentverificatie**: Standaard "In afwachting"
+- **Laatste App Login**: Wordt bijgewerkt bij elke inlog
 
-De volgende velden worden automatisch gegenereerd bij import:
-- **id**: Unieke identifier
-- **auth_user_id**: Koppeling met authenticatie
-- **organisatie_id**: Wordt gekoppeld aan de organisatie die de import uitvoert
-- **registratiedatum**: Wordt automatisch ingesteld op importdatum
-- **verificatiestatus_documenten**: Wordt ingesteld op "Incompleet"
-- **appversie**: Wordt ingesteld op "1.0.1"
-- **created_at**: Aanmaakdatum
-- **updated_at**: Laatste wijzigingsdatum
+## 5. Datumformaten
 
-## Wachtwoord
+### Excel Datums
+- Excel kan datums weergeven in verschillende formaten (bijv. 15-3-1985, 15/03/1985)
+- Het systeem converteert deze automatisch naar het juiste formaat
 
-Voor elke geïmporteerde pelgrim wordt automatisch een tijdelijk wachtwoord aangemaakt:
-- Standaard wachtwoord: **TempPassword123!**
-- Pelgrims moeten hun wachtwoord wijzigen bij eerste login
+### Handmatige Invoer
+- Als je datums als tekst invoert, gebruik dan **YYYY-MM-DD** formaat
+- Bijvoorbeeld: `1985-03-15` voor 15 maart 1985
+- Verkeerde formaten worden **niet** geaccepteerd en resulteren in een foutmelding
 
-## Voorbeeld
+## 6. Veelgemaakte Fouten en Hoe Ze Te Corrigeren
 
-Zie de voorbeeldrijen in `pelgrims-import-template.csv` voor correcte formatting.
+### Fout 1: "Voornaam, achternaam en email zijn verplicht"
+**Oplossing**: Zorg ervoor dat elke rij deze drie velden bevat.
 
-## Excel Gebruik
+### Fout 2: "Auth error: A user with this email address has already been registered"
+**Oplossing**: Dit emailadres is al in gebruik. Wijzig het emailadres of verwijder de duplicaat rij.
 
-1. Open `pelgrims-import-template.csv` in Excel
-2. Verwijder de voorbeeldrijen (behoud de kolomkoppen!)
-3. Vul je eigen pelgrim data in
-4. Sla op als CSV (Comma delimited)
-5. Upload het bestand via de import functie in Rihlaah
+### Fout 3: "Database error: invalid input syntax for type date"
+**Oplossing**: Controleer de datumformaten. Gebruik `YYYY-MM-DD` of Excel datums.
 
-## Veelvoorkomende Fouten
+### Fout 4: Geslacht/Voorkeurstaal niet herkend
+**Oplossing**: Controleer spelling en hoofdletters. Gebruik exact de opties zoals vermeld in kolom specificaties.
 
-❌ **Fout**: Datum in formaat 15-03-1985  
-✅ **Correct**: 1985-03-15
+### Fout 5: "Rolstoel" veld werkt niet
+**Oplossing**: Gebruik `ja` of `nee` (kleine letters). Andere waarden zoals `Yes`, `1`, of `waar` worden wel geaccepteerd maar `ja`/`nee` is het meest betrouwbaar.
 
-❌ **Fout**: Geslacht "Man" (hoofdletter)  
-✅ **Correct**: "man" (kleine letters)
+## 7. Import Resultaten
 
-❌ **Fout**: Rolstoel "Ja" of "Nee"  
-✅ **Correct**: "ja" of "nee" (kleine letters)
+Na het uploaden zie je een overzicht:
+- ✅ **Succesvol geïmporteerd**: Lijst van pelgrims die zijn toegevoegd
+- ❌ **Fouten**: Lijst van rijen met fouten en de foutmelding
 
-❌ **Fout**: Lege verplichte velden  
-✅ **Correct**: Alle verplichte velden moeten gevuld zijn
+### Bij volledige succes:
+- De modal sluit automatisch na 2 seconden
+- De pelgrimlijst wordt ververst
+- Alle pelgrims zijn gekoppeld aan de reis
 
+### Bij fouten:
+- De modal blijft open
+- Corrigeer de fouten in je Excel bestand
+- Upload het bestand opnieuw
+
+## 8. Na Succesvolle Import
+
+### Wat gebeurt er automatisch?
+1. **User Account**: Elk geïmporteerde pelgrim krijgt een volwaardig gebruikersaccount
+2. **Inloggegevens**: Email + `TempPassword123!`
+3. **Profiel**: Compleet profiel met alle ingevoerde gegevens
+4. **Reis Koppeling**: Automatisch gekoppeld aan de reis
+5. **Email Notificatie**: (Toekomstige functionaliteit) Pelgrim ontvangt welkomstmail
+
+### Wat moet je nog doen?
+1. ✅ Controleer of alle pelgrims in de lijst staan
+2. ✅ Wijs pelgrims toe aan groepen (indien van toepassing)
+3. ✅ Informeer pelgrims over hun inloggegevens
+4. ✅ Instrueer pelgrims om hun wachtwoord te wijzigen bij eerste inlog
+5. ✅ Upload eventuele documenten (paspoort, visum, etc.) per pelgrim
+
+## 9. Tips voor Efficiënt Gebruik
+
+1. **Gebruik het voorbeeldbestand**: Begin met het template en overschrijf de voorbeelden
+2. **Test met 1-2 pelgrims**: Test eerst met een klein bestand voordat je alle data importeert
+3. **Backup je data**: Bewaar een kopie van je Excel bestand
+4. **Consistente invoer**: Gebruik altijd dezelfde spellingen voor plaatsnamen, nationaliteiten, etc.
+5. **Verificatie achteraf**: Controleer na import of alle gegevens correct zijn overgenomen
+
+## 10. Ondersteuning
+
+Bij problemen of vragen:
+- Controleer eerst deze instructies en de veelgemaakte fouten
+- Controleer de foutmeldingen bij een mislukte import
+- Neem contact op met je accountmanager voor technische ondersteuning
+
+---
+
+**Versie**: 1.0  
+**Laatst bijgewerkt**: Oktober 2025  
+**Voor vragen**: support@rihlaah.nl
