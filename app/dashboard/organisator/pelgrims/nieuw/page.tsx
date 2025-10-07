@@ -13,6 +13,8 @@ export default function NieuwePelgrimPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [profilePhoto, setProfilePhoto] = useState<File | null>(null)
+  const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null)
 
   const [formData, setFormData] = useState({
     // Personal information
@@ -52,11 +54,7 @@ export default function NieuwePelgrimPage() {
     // Account and app usage
     accountstatus: 'Actief' as 'Actief' | 'Inactief',
     verificatiestatus_documenten: 'Incompleet' as 'Compleet' | 'Incompleet',
-    appversie: '1.0.1',
-    
-    // Password for account creation
-    password: '',
-    confirmPassword: ''
+    appversie: '1.0.1'
   })
 
   useEffect(() => {
@@ -93,29 +91,74 @@ export default function NieuwePelgrimPage() {
     }))
   }
 
+  const handleProfilePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      // Validate file type
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+      if (!allowedTypes.includes(file.type)) {
+        setError('Alleen JPEG, PNG en WebP bestanden zijn toegestaan')
+        return
+      }
+
+      // Validate file size (max 5MB)
+      const maxSize = 5 * 1024 * 1024 // 5MB
+      if (file.size > maxSize) {
+        setError('Bestand is te groot. Maximum grootte is 5MB')
+        return
+      }
+
+      setProfilePhoto(file)
+      
+      // Create preview
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        setProfilePhotoPreview(e.target?.result as string)
+      }
+      reader.readAsDataURL(file)
+      setError(null)
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-
-    // Validation
-    if (formData.password !== formData.confirmPassword) {
-      setError('Wachtwoorden komen niet overeen')
-      return
-    }
-
-    if (formData.password.length < 6) {
-      setError('Wachtwoord moet minimaal 6 karakters bevatten')
-      return
-    }
 
     if (!user?.organisatie_id) {
       setError('Geen organisatie gevonden')
       return
     }
 
+    if (!profilePhoto) {
+      setError('Profielfoto is verplicht.')
+      return
+    }
+
     setSaving(true)
 
     try {
+      // Use standard temporary password (same as guides and organisators)
+      const temporaryPassword = 'TempPassword123!'
+
+      // First, create auth user via API
+      const response = await fetch('/api/auth/create-user', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: temporaryPassword,
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to create auth user')
+      }
+
+      const { userId } = await response.json()
+
       const pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'> = {
         organisatie_id: user.organisatie_id,
         voornaam: formData.voornaam,
@@ -146,7 +189,30 @@ export default function NieuwePelgrimPage() {
         appversie: formData.appversie
       }
 
-      await pilgrimService.createWithUser(pilgrimData, formData.password)
+      const pilgrimResult = await pilgrimService.createWithUser(pilgrimData, temporaryPassword, userId)
+      const newPilgrim = pilgrimResult.pilgrim
+
+      // Upload profile photo
+      if (profilePhoto) {
+        const photoFormData = new FormData()
+        photoFormData.append('file', profilePhoto)
+        photoFormData.append('pilgrimId', newPilgrim.id)
+
+        const uploadResponse = await fetch('/api/upload/pilgrim-photo', {
+          method: 'POST',
+          body: photoFormData
+        })
+
+        if (!uploadResponse.ok) {
+          const errorData = await uploadResponse.json()
+          console.error('Upload failed:', errorData)
+          throw new Error(errorData.error || 'Fout bij het uploaden van de profielfoto')
+        }
+
+        const uploadData = await uploadResponse.json()
+        console.log('Photo uploaded successfully:', uploadData.url)
+      }
+
       router.push('/dashboard/organisator/pelgrims')
     } catch (error: any) {
       console.error('Error creating pilgrim:', error)
@@ -189,6 +255,39 @@ export default function NieuwePelgrimPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-8">
+            {/* Profile Photo */}
+            <div>
+              <h2 className="text-xl font-semibold text-gray-800 mb-4">Profielfoto *</h2>
+              <div className="flex items-center space-x-4">
+                <div className="flex-shrink-0">
+                  {profilePhotoPreview ? (
+                    <img
+                      src={profilePhotoPreview}
+                      alt="Profielfoto preview"
+                      className="h-20 w-20 rounded-full object-cover border-2 border-gray-300"
+                    />
+                  ) : (
+                    <div className="h-20 w-20 rounded-full bg-gray-200 border-2 border-gray-300 flex items-center justify-center">
+                      <svg className="h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/jpg,image/png,image/webp"
+                    onChange={handleProfilePhotoChange}
+                    className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yellow-400 file:text-gray-800 hover:file:bg-yellow-500"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    JPEG, PNG of WebP. Maximaal 5MB.
+                  </p>
+                </div>
+              </div>
+            </div>
+
             {/* Personal Information */}
             <div>
               <h2 className="text-xl font-semibold text-gray-800 mb-4">Persoonsgegevens</h2>
@@ -259,6 +358,17 @@ export default function NieuwePelgrimPage() {
                     <option value="Arabisch (darija)">Arabisch (darija)</option>
                     <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
                     <option value="Engels">Engels</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                  <select
+                    value={formData.accountstatus}
+                    onChange={(e) => handleInputChange('accountstatus', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  >
+                    <option value="Actief">Actief</option>
+                    <option value="Inactief">Inactief</option>
                   </select>
                 </div>
               </div>
@@ -439,44 +549,6 @@ export default function NieuwePelgrimPage() {
                     />
                     <span className="ml-2 text-sm font-medium text-gray-700">Rolstoelgebruik</span>
                   </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Account Information */}
-            <div>
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Account informatie</h2>
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Wachtwoord *</label>
-                  <input
-                    type="password"
-                    required
-                    value={formData.password}
-                    onChange={(e) => handleInputChange('password', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Bevestig wachtwoord *</label>
-                  <input
-                    type="password"
-                    required
-                    value={formData.confirmPassword}
-                    onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Accountstatus</label>
-                  <select
-                    value={formData.accountstatus}
-                    onChange={(e) => handleInputChange('accountstatus', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="Actief">Actief</option>
-                    <option value="Inactief">Inactief</option>
-                  </select>
                 </div>
               </div>
             </div>

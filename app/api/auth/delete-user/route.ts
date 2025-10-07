@@ -47,3 +47,51 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export async function POST(request: NextRequest) {
+  try {
+    const { userId, email } = await request.json()
+
+    if (!userId && !email) {
+      return NextResponse.json({ error: 'Either userId or email is required' }, { status: 400 })
+    }
+
+    console.log('Deleting auth user:', userId || email)
+
+    let userIdToDelete = userId
+
+    // If email is provided instead of userId, look up the user
+    if (!userIdToDelete && email) {
+      const { data: users, error: fetchError } = await supabaseAdmin.auth.admin.listUsers()
+      
+      if (fetchError) {
+        console.error('Error fetching users:', fetchError)
+        return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 })
+      }
+
+      const user = users.users.find(u => u.email === email)
+      
+      if (!user) {
+        console.log('Auth user not found for email:', email)
+        return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      }
+
+      userIdToDelete = user.id
+    }
+
+    // Delete the auth user
+    const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userIdToDelete)
+    
+    if (deleteError) {
+      console.error('Error deleting auth user:', deleteError)
+      return NextResponse.json({ error: 'Failed to delete auth user' }, { status: 500 })
+    }
+
+    console.log('Auth user deleted successfully:', userIdToDelete)
+    return NextResponse.json({ success: true, userId: userIdToDelete })
+
+  } catch (error) {
+    console.error('Exception deleting auth user:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}

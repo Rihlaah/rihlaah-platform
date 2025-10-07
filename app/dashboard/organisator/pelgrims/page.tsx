@@ -302,12 +302,13 @@ export default function PelgrimsPage() {
       {/* Delete Confirmation Modal */}
       <ConfirmationModal
         isOpen={showDeleteModal}
-        onClose={() => setShowDeleteModal(false)}
+        onCancel={() => setShowDeleteModal(false)}
         onConfirm={handleDeleteConfirm}
         title="Pelgrim verwijderen"
         message={`Weet je zeker dat je ${pilgrimToDelete?.voornaam} ${pilgrimToDelete?.achternaam} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`}
-        confirmText="Verwijderen"
-        cancelText="Annuleren"
+        confirmationText="verwijder"
+        confirmButtonText="Verwijderen"
+        cancelButtonText="Annuleren"
       />
     </div>
   )

@@ -2012,55 +2012,90 @@ export const pilgrimService = {
   async delete(pilgrimId: string) {
     console.log('Deleting pilgrim:', pilgrimId)
     
-    const { error } = await supabase
+    // First, get the pilgrim to find their auth_user_id
+    const { data: pilgrim, error: fetchError } = await supabase
+      .from('pilgrims')
+      .select('auth_user_id')
+      .eq('id', pilgrimId)
+      .single()
+
+    if (fetchError) {
+      console.error('Error fetching pilgrim:', fetchError)
+      throw new Error(`Failed to find pilgrim: ${fetchError.message}`)
+    }
+
+    // Delete the pilgrim record (this will cascade to users table via FK)
+    const { error: deleteError } = await supabase
       .from('pilgrims')
       .delete()
       .eq('id', pilgrimId)
 
-    if (error) {
-      console.error('Error deleting pilgrim:', error)
-      throw new Error(`Database error: ${error.message}`)
+    if (deleteError) {
+      console.error('Error deleting pilgrim:', deleteError)
+      throw new Error(`Database error: ${deleteError.message}`)
+    }
+
+    // Delete the auth user if it exists
+    if (pilgrim?.auth_user_id) {
+      console.log('Deleting auth user:', pilgrim.auth_user_id)
+      
+      try {
+        const response = await fetch('/api/auth/delete-user', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: pilgrim.auth_user_id })
+        })
+
+        if (!response.ok) {
+          const errorData = await response.json()
+          console.error('Error deleting auth user:', errorData)
+          // Don't throw here - pilgrim is already deleted
+        }
+      } catch (error) {
+        console.error('Error calling delete-user API:', error)
+        // Don't throw here - pilgrim is already deleted
+      }
     }
   },
 
   // Create pilgrim with user account
-  async createWithUser(pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>, password: string) {
-    console.log('Creating pilgrim with user account:', pilgrimData.email)
+  async createWithUser(pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>, password: string, authUserId: string) {
+    console.log('Creating pilgrim with user account:', pilgrimData.email, 'Auth User ID:', authUserId)
     
-    // First create auth user
-    const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-      email: pilgrimData.email,
-      password: password,
-      email_confirm: true
-    })
-
-    if (authError) {
-      console.error('Error creating auth user:', authError)
-      throw new Error(`Failed to create auth user: ${authError.message}`)
-    }
-
-    if (!authData.user) {
-      throw new Error('No user data returned from auth creation')
-    }
-
-    // Create user record in public.users table
-    const { data: userData, error: userError } = await supabase
+    // Check if user record already exists
+    const { data: existingUser } = await supabase
       .from('users')
-      .insert({
-        auth_user_id: authData.user.id,
-        email: pilgrimData.email,
-        role: 'pilgrim',
-        organisatie_id: pilgrimData.organisatie_id,
-        status: 'Actief',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      })
-      .select()
-      .single()
+      .select('*')
+      .eq('auth_user_id', authUserId)
+      .maybeSingle()
+    
+    let userData
+    
+    if (existingUser) {
+      console.log('User record already exists, using existing user:', existingUser.id)
+      userData = existingUser
+    } else {
+      // Create user record in public.users table
+      const { data: newUserData, error: userError } = await supabase
+        .from('users')
+        .insert({
+          auth_user_id: authUserId,
+          email: pilgrimData.email,
+          role: 'pilgrim',
+          organisatie_id: pilgrimData.organisatie_id,
+          status: 'actief',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        })
+        .select()
+        .single()
 
-    if (userError) {
-      console.error('Error creating user record:', userError)
-      throw new Error(`Failed to create user record: ${userError.message}`)
+      if (userError) {
+        console.error('Error creating user record:', userError)
+        throw new Error(`Failed to create user record: ${userError.message}`)
+      }
+      
+      userData = newUserData
     }
 
     // Create pilgrim record
@@ -2068,7 +2103,7 @@ export const pilgrimService = {
       .from('pilgrims')
       .insert({
         ...pilgrimData,
-        auth_user_id: authData.user.id,
+        auth_user_id: authUserId,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       })
