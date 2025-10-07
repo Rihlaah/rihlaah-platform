@@ -1269,7 +1269,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500">Laatste app login</p>
-                <p className="text-sm text-gray-900">{pilgrimUser?.last_login ? formatDate(pilgrimUser.last_login) : 'Geen'}</p>
+                <p className="text-sm text-gray-900">{pilgrimUser?.last_login ? formatDateTime(pilgrimUser.last_login) : 'Geen'}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500">Verificatiestatus documenten</p>

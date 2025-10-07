@@ -1360,7 +1360,7 @@ export default function GuideProfilePage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Laatste app login</label>
-                  <p className="text-gray-900">{formatDate(guideUser?.last_login || '')}</p>
+                  <p className="text-gray-900">{guideUser?.last_login ? formatDateTime(guideUser.last_login) : 'Geen'}</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</label>
