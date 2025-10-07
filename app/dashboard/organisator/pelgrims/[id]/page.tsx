@@ -18,6 +18,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [editingSection, setEditingSection] = useState<string | null>(null)
   const [editData, setEditData] = useState<Partial<Pilgrim>>({})
   const [pilgrimId, setPilgrimId] = useState<string | null>(null)
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
 
   useEffect(() => {
     const unwrapParams = async () => {
@@ -122,6 +123,64 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     } catch (error: any) {
       console.error('Error updating pilgrim status:', error)
       setError(error.message || 'Er is een fout opgetreden bij het bijwerken van de status')
+    }
+  }
+
+  const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file || !pilgrim) return
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setError('Alleen afbeeldingen zijn toegestaan')
+      return
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Bestand is te groot. Maximum 5MB toegestaan')
+      return
+    }
+
+    try {
+      setUploadingPhoto(true)
+      setError(null)
+
+      // Create form data
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('pilgrimId', pilgrim.id)
+
+      // Upload to API
+      const response = await fetch('/api/upload/pilgrim-photo', {
+        method: 'POST',
+        body: formData
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Upload mislukt')
+      }
+
+      const { url: photoUrl } = await response.json()
+
+      // Update pilgrim state with new photo URL
+      setPilgrim(prev => prev ? { ...prev, profielfoto_url: photoUrl } : null)
+      
+      // Also update the editData state with the new photo URL
+      setEditData(prev => ({
+        ...prev,
+        profielfoto_url: photoUrl
+      }))
+
+      // Reload pilgrim data to ensure everything is in sync
+      await loadPilgrim()
+
+    } catch (error) {
+      console.error('Error uploading photo:', error)
+      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het uploaden van de foto')
+    } finally {
+      setUploadingPhoto(false)
     }
   }
 
@@ -330,6 +389,26 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     </svg>
                   )}
                 </div>
+                {editingSection === 'persoonsgegevens' && (
+                  <div className="text-center">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoUpload}
+                      disabled={uploadingPhoto}
+                      className="hidden"
+                      id="photo-upload"
+                    />
+                    <label
+                      htmlFor="photo-upload"
+                      className={`inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-yellow-400 hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-400 cursor-pointer transition-colors ${
+                        uploadingPhoto ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                    >
+                      {uploadingPhoto ? 'Uploaden...' : 'Upload'}
+                    </label>
+                  </div>
+                )}
               </div>
             </div>
           </div>
