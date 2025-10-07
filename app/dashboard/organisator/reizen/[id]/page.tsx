@@ -804,7 +804,9 @@ export default function TripDetailPage() {
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
-                  <h2 className="text-xl font-semibold text-gray-800">Pelgrims</h2>
+                  <h2 className="text-xl font-semibold text-gray-800">
+                    Pelgrims {trip?.pilgrims && trip.pilgrims.length > 0 ? `(${trip.pilgrims.length})` : ''}
+                  </h2>
                   <button 
                     onClick={() => handleEditClick('pelgrims')}
                     className="ml-2"
@@ -835,24 +837,20 @@ export default function TripDetailPage() {
               {trip?.pilgrims && trip.pilgrims.length > 0 ? (
                 <div>
                   {/* Headers */}
-                  <div className="grid grid-cols-[80px_200px_200px_400px_200px_auto] gap-6 mb-6 px-4">
+                  <div className="grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-8 mb-4 text-sm text-gray-600">
                     <div></div>
-                    <div className="text-sm text-gray-600">Voornaam</div>
-                    <div className="text-sm text-gray-600">Achternaam</div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="text-sm text-gray-600">E-mailadres</div>
-                      <div className="text-sm text-gray-600">Mobiel</div>
-                    </div>
-                    <div className="text-sm text-gray-600">Groep</div>
+                    <div>Voornaam</div>
+                    <div>Achternaam</div>
+                    <div>Groep</div>
                     <div></div>
                   </div>
                   
                   {/* Pilgrims List */}
-                  <div className="space-y-6">
+                  <div className="space-y-4">
                     {trip.pilgrims.map((pilgrim) => (
                       <div 
                         key={pilgrim.id}
-                        className="grid grid-cols-[80px_200px_200px_400px_200px_auto] gap-6 items-center px-4"
+                        className="grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-8 items-center"
                       >
                         {/* Profile Photo */}
                         <div className="flex items-center justify-start">
@@ -860,11 +858,11 @@ export default function TripDetailPage() {
                             <img 
                               src={pilgrim.profielfoto_url} 
                               alt={pilgrim.voornaam}
-                              className="h-14 w-14 rounded-full object-cover"
+                              className="h-12 w-12 rounded-full object-cover"
                             />
                           ) : (
-                            <div className="h-14 w-14 rounded-full bg-yellow-400 flex items-center justify-center">
-                              <span className="text-gray-800 font-bold text-xl">
+                            <div className="h-12 w-12 rounded-full bg-yellow-400 flex items-center justify-center">
+                              <span className="text-gray-800 font-semibold text-lg">
                                 {pilgrim.voornaam.charAt(0).toUpperCase()}
                               </span>
                             </div>
@@ -872,38 +870,27 @@ export default function TripDetailPage() {
                         </div>
                         
                         {/* Voornaam */}
-                        <div className="text-gray-900 font-normal">{pilgrim.voornaam}</div>
+                        <div className="text-gray-900">{pilgrim.voornaam}</div>
                         
                         {/* Achternaam */}
-                        <div className="text-gray-900 font-normal">{pilgrim.achternaam}</div>
-                        
-                        {/* E-mailadres en Mobiel side by side */}
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="text-gray-600">{pilgrim.email}</div>
-                          <div className="text-gray-600">{pilgrim.mobiel}</div>
-                        </div>
+                        <div className="text-gray-900">{pilgrim.achternaam}</div>
                         
                         {/* Groep */}
                         <div className="text-gray-600">-</div>
                         
                         {/* Arrow */}
-                        <div className="flex items-center justify-end pr-4">
+                        <div className="flex items-center justify-end">
                           <button
                             onClick={() => window.location.href = `/dashboard/organisator/pelgrims/${pilgrim.id}`}
                             className="text-yellow-400 hover:text-yellow-500"
                           >
-                            <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                           </button>
                         </div>
                       </div>
                     ))}
-                  </div>
-                  
-                  {/* Total Count - Bottom Left */}
-                  <div className="mt-8 px-4 text-sm text-gray-700">
-                    Totaal: {trip.pilgrims.length} pelgrim{trip.pilgrims.length !== 1 ? 's' : ''}
                   </div>
                 </div>
               ) : (
