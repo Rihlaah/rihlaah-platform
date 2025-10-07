@@ -6,7 +6,6 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService, pilgrimService } from '@/lib/database'
 import type { Pilgrim } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
-import ConfirmationModal from '@/components/ui/ConfirmationModal'
 
 export default function PelgrimsPage() {
   const router = useRouter()
@@ -14,8 +13,6 @@ export default function PelgrimsPage() {
   const [pilgrims, setPilgrims] = useState<Pilgrim[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [showDeleteModal, setShowDeleteModal] = useState(false)
-  const [pilgrimToDelete, setPilgrimToDelete] = useState<Pilgrim | null>(null)
   const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'email' | 'accountstatus'>('achternaam')
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
 
@@ -83,36 +80,6 @@ export default function PelgrimsPage() {
       return aValue > bValue ? -1 : aValue < bValue ? 1 : 0
     }
   })
-
-  const handleDeleteClick = (pilgrim: Pilgrim) => {
-    setPilgrimToDelete(pilgrim)
-    setShowDeleteModal(true)
-  }
-
-  const handleDeleteConfirm = async () => {
-    if (!pilgrimToDelete) return
-
-    try {
-      await pilgrimService.delete(pilgrimToDelete.id)
-      await loadPilgrims()
-      setShowDeleteModal(false)
-      setPilgrimToDelete(null)
-    } catch (error) {
-      console.error('Error deleting pilgrim:', error)
-      setError('Er is een fout opgetreden bij het verwijderen van de pelgrim')
-    }
-  }
-
-  const handleStatusToggle = async (pilgrim: Pilgrim) => {
-    try {
-      const newStatus = pilgrim.accountstatus === 'Actief' ? 'Inactief' : 'Actief'
-      await pilgrimService.updateStatus(pilgrim.id, newStatus)
-      await loadPilgrims()
-    } catch (error) {
-      console.error('Error updating pilgrim status:', error)
-      setError('Er is een fout opgetreden bij het bijwerken van de status')
-    }
-  }
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '-'
@@ -258,31 +225,15 @@ export default function PelgrimsPage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900">-</div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <div className="flex items-center space-x-2">
-                        <button
-                          onClick={() => router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`)}
-                          className="text-yellow-400 hover:text-yellow-500"
-                        >
-                          →
-                        </button>
-                        <button
-                          onClick={() => handleStatusToggle(pilgrim)}
-                          className={`px-2 py-1 text-xs rounded ${
-                            pilgrim.accountstatus === 'Actief' 
-                              ? 'bg-red-100 text-red-700 hover:bg-red-200' 
-                              : 'bg-green-100 text-green-700 hover:bg-green-200'
-                          }`}
-                        >
-                          {pilgrim.accountstatus === 'Actief' ? 'Deactiveren' : 'Activeren'}
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(pilgrim)}
-                          className="text-red-600 hover:text-red-900"
-                        >
-                          🗑️
-                        </button>
-                      </div>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-center">
+                      <button
+                        onClick={() => router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`)}
+                        className="text-yellow-400 hover:text-yellow-500 transition-colors"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -298,18 +249,6 @@ export default function PelgrimsPage() {
           )}
         </div>
       </div>
-
-      {/* Delete Confirmation Modal */}
-      <ConfirmationModal
-        isOpen={showDeleteModal}
-        onCancel={() => setShowDeleteModal(false)}
-        onConfirm={handleDeleteConfirm}
-        title="Pelgrim verwijderen"
-        message={`Weet je zeker dat je ${pilgrimToDelete?.voornaam} ${pilgrimToDelete?.achternaam} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`}
-        confirmationText="verwijder"
-        confirmButtonText="Verwijderen"
-        cancelButtonText="Annuleren"
-      />
     </div>
   )
 }
