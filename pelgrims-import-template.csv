@@ -1,0 +1,5 @@
+voornaam,achternaam,geboortedatum,nationaliteit,geslacht,voorkeurstaal,email,mobiel,adres,postcode,woonplaats,noodcontact_relatie,noodcontact_naam,noodcontact_mobiel,paspoortnummer,paspoort_vervaldatum,visum_status,visum_vervaldatum,medische_aandoeningen,rolstoel,accountstatus
+Mohamed,Ahmed,1985-03-15,Nederlandse,man,Nederlands,mohamed.ahmed@email.com,0612345678,Hoofdstraat 123,1234AB,Amsterdam,Partner,Fatima Ahmed,0687654321,NL1234567,2028-12-31,Geldig,2026-06-30,Diabetes type 2,nee,Actief
+Fatima,Hassan,1990-07-22,Marokkaanse,vrouw,Arabisch (darija),fatima.hassan@email.com,0623456789,Kerkstraat 45,5678CD,Rotterdam,Broer/Zus,Omar Hassan,0698765432,NL9876543,2027-08-15,Aangevraagd,,Geen,nee,Actief
+Ali,Ibrahim,1978-11-05,Nederlandse,man,Engels,ali.ibrahim@email.com,0634567890,Dorpsweg 78,9012EF,Utrecht,Partner,Aisha Ibrahim,0609876543,NL5432109,2029-03-20,Nog aanvragen,,,ja,Actief
+
