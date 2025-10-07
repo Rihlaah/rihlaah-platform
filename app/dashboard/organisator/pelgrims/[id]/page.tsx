@@ -480,99 +480,94 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             <div className="flex gap-8">
               {/* Left side - Personal details */}
               <div className="flex-1">
-                {editingSection === 'persoonsgegevens' ? (
-                  <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
-                  <input
-                    type="text"
-                    value={editData.voornaam || ''}
-                    onChange={(e) => setEditData({...editData, voornaam: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <input
+                        type="text"
+                        value={editData.voornaam || ''}
+                        onChange={(e) => setEditData({...editData, voornaam: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    ) : (
+                      <p className="text-gray-900">{pilgrim.voornaam}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <input
+                        type="text"
+                        value={editData.achternaam || ''}
+                        onChange={(e) => setEditData({...editData, achternaam: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    ) : (
+                      <p className="text-gray-900">{pilgrim.achternaam}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Geslacht</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <select
+                        value={editData.geslacht || ''}
+                        onChange={(e) => setEditData({...editData, geslacht: e.target.value as 'man' | 'vrouw'})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="">Selecteer geslacht</option>
+                        <option value="man">Man</option>
+                        <option value="vrouw">Vrouw</option>
+                      </select>
+                    ) : (
+                      <p className="text-gray-900">{pilgrim.geslacht ? pilgrim.geslacht.charAt(0).toUpperCase() + pilgrim.geslacht.slice(1) : '-'}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Geboortedatum</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <input
+                        type="date"
+                        value={editData.geboortedatum || ''}
+                        onChange={(e) => setEditData({...editData, geboortedatum: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    ) : (
+                      <p className="text-gray-900">{formatDate(pilgrim.geboortedatum || '')}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Nationaliteit</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <input
+                        type="text"
+                        value={editData.nationaliteit || ''}
+                        onChange={(e) => setEditData({...editData, nationaliteit: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    ) : (
+                      <p className="text-gray-900">{pilgrim.nationaliteit || '-'}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeurstaal</label>
+                    {editingSection === 'persoonsgegevens' ? (
+                      <select
+                        value={editData.voorkeurstaal || ''}
+                        onChange={(e) => setEditData({...editData, voorkeurstaal: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="">Selecteer voorkeurstaal</option>
+                        <option value="Nederlands">Nederlands</option>
+                        <option value="Arabisch (darija)">Arabisch (darija)</option>
+                        <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
+                        <option value="Engels">Engels</option>
+                      </select>
+                    ) : (
+                      <p className="text-gray-900">{pilgrim.voorkeurstaal || 'Nederlands'}</p>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
-                  <input
-                    type="text"
-                    value={editData.achternaam || ''}
-                    onChange={(e) => setEditData({...editData, achternaam: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Geboortedatum</label>
-                  <input
-                    type="date"
-                    value={editData.geboortedatum || ''}
-                    onChange={(e) => setEditData({...editData, geboortedatum: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Nationaliteit</label>
-                  <input
-                    type="text"
-                    value={editData.nationaliteit || ''}
-                    onChange={(e) => setEditData({...editData, nationaliteit: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Geslacht</label>
-                  <select
-                    value={editData.geslacht || ''}
-                    onChange={(e) => setEditData({...editData, geslacht: e.target.value as 'man' | 'vrouw'})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer geslacht</option>
-                    <option value="man">Man</option>
-                    <option value="vrouw">Vrouw</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeurstaal</label>
-                  <select
-                    value={editData.voorkeurstaal || ''}
-                    onChange={(e) => setEditData({...editData, voorkeurstaal: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer voorkeurstaal</option>
-                    <option value="Nederlands">Nederlands</option>
-                    <option value="Arabisch (darija)">Arabisch (darija)</option>
-                    <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
-                    <option value="Engels">Engels</option>
-                  </select>
-                </div>
-              </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Voornaam</p>
-                  <p className="text-sm text-gray-900">{pilgrim.voornaam}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Achternaam</p>
-                  <p className="text-sm text-gray-900">{pilgrim.achternaam}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Geboortedatum</p>
-                  <p className="text-sm text-gray-900">{formatDate(pilgrim.geboortedatum)}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Nationaliteit</p>
-                  <p className="text-sm text-gray-900">{pilgrim.nationaliteit}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Geslacht</p>
-                  <p className="text-sm text-gray-900">{pilgrim.geslacht}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Voorkeurstaal</p>
-                  <p className="text-sm text-gray-900">{pilgrim.voorkeurstaal}</p>
-                </div>
-              </div>
-                )}
               </div>
 
               {/* Right side - Profile photo */}
