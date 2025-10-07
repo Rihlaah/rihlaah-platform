@@ -23,6 +23,7 @@ export default function TripDetailPage() {
   const [editData, setEditData] = useState<any>({})
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showImportModal, setShowImportModal] = useState(false)
+  const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null)
 
   useEffect(() => {
     const getUser = async () => {
@@ -186,6 +187,22 @@ export default function TripDetailPage() {
 
   const handleCancelDelete = () => {
     setShowDeleteModal(false)
+  }
+
+  const handleRemovePilgrim = async (pilgrimId: string) => {
+    if (!trip) return
+    
+    try {
+      setRemovingPilgrim(pilgrimId)
+      await tripService.removePilgrimFromTrip(trip.id, pilgrimId)
+      // Reload trip to refresh pilgrim list
+      await loadTrip()
+    } catch (error) {
+      console.error('Error removing pilgrim from trip:', error)
+      setError('Er is een fout opgetreden bij het verwijderen van de pelgrim uit de reis.')
+    } finally {
+      setRemovingPilgrim(null)
+    }
   }
 
 
@@ -837,11 +854,12 @@ export default function TripDetailPage() {
               {trip?.pilgrims && trip.pilgrims.length > 0 ? (
                 <div>
                   {/* Headers */}
-                  <div className="grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-8 mb-4 text-sm text-gray-600">
+                  <div className="grid grid-cols-[auto_1fr_1fr_1fr_auto_auto] gap-8 mb-4 text-sm text-gray-600">
                     <div></div>
                     <div>Voornaam</div>
                     <div>Achternaam</div>
                     <div>Groep</div>
+                    <div></div>
                     <div></div>
                   </div>
                   
@@ -850,7 +868,7 @@ export default function TripDetailPage() {
                     {trip.pilgrims.map((pilgrim) => (
                       <div 
                         key={pilgrim.id}
-                        className="grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-8 items-center"
+                        className="grid grid-cols-[auto_1fr_1fr_1fr_auto_auto] gap-8 items-center"
                       >
                         {/* Profile Photo */}
                         <div className="flex items-center justify-start">
@@ -877,6 +895,17 @@ export default function TripDetailPage() {
                         
                         {/* Groep */}
                         <div className="text-gray-600">-</div>
+                        
+                        {/* Verwijder Button */}
+                        <div className="flex items-center justify-end">
+                          <button
+                            onClick={() => handleRemovePilgrim(pilgrim.id)}
+                            disabled={removingPilgrim === pilgrim.id}
+                            className="px-4 py-1.5 text-sm border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
+                          </button>
+                        </div>
                         
                         {/* Arrow */}
                         <div className="flex items-center justify-end">

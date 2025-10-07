@@ -2292,6 +2292,22 @@ export const tripService = {
     return true
   },
 
+  // Remove pilgrim from trip (unlink only, don't delete pilgrim)
+  async removePilgrimFromTrip(tripId: string, pilgrimId: string) {
+    console.log('Removing pilgrim from trip:', { tripId, pilgrimId })
+    const { error } = await supabase
+      .from('trip_pilgrims')
+      .delete()
+      .eq('trip_id', tripId)
+      .eq('pilgrim_id', pilgrimId)
+
+    if (error) {
+      console.error('Error removing pilgrim from trip:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return true
+  },
+
   // Get trip statistics
   async getStats(organisatieId: string) {
     console.log('Fetching trip stats for organisation:', organisatieId)
