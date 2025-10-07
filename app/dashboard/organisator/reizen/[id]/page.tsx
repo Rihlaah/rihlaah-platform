@@ -1064,7 +1064,7 @@ export default function TripDetailPage() {
 
       {/* Remove Pilgrim Confirmation Modal */}
       {pilgrimToRemove && (
-        <div className="fixed inset-0 bg-black bg-opacity-20 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-gray-900 bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-50">
           <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full mx-4 p-12">
             {/* Title */}
             <h3 className="text-2xl font-semibold text-yellow-500 text-center mb-8">
