@@ -176,7 +176,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         {/* Page Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-yellow-400">{pilgrim.voornaam} {pilgrim.achternaam}</h1>
-          <p className="text-lg text-gray-600 mt-2">Pelgrim profiel</p>
         </div>
 
         {error && (
@@ -189,17 +188,40 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           {/* Personal Information */}
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-800">Persoonsgegevens</h2>
-              <button
-                onClick={() => handleEditSection('persoonsgegevens')}
-                className="text-yellow-400 hover:text-yellow-500"
-              >
-                <img src="/edit-icon.png" alt="Bewerken" className="h-5 w-5" />
-              </button>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-xl font-semibold text-gray-800">Persoonsgegevens</h2>
+                {editingSection !== 'persoonsgegevens' && (
+                  <button
+                    onClick={() => handleEditSection('persoonsgegevens')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              {editingSection === 'persoonsgegevens' && (
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleer
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('persoonsgegevens')}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+                  >
+                    Opslaan
+                  </button>
+                </div>
+              )}
             </div>
             
-            {editingSection === 'persoonsgegevens' ? (
-              <div className="grid grid-cols-2 gap-4">
+            <div className="flex gap-8">
+              {/* Left side - Personal details */}
+              <div className="flex-1">
+                {editingSection === 'persoonsgegevens' ? (
+                  <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
                   <input
@@ -262,23 +284,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     <option value="Engels">Engels</option>
                   </select>
                 </div>
-                <div className="col-span-2 flex justify-end space-x-2">
-                  <button
-                    onClick={handleCancelEdit}
-                    className="px-4 py-2 bg-white border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
-                  >
-                    Annuleren
-                  </button>
-                  <button
-                    onClick={() => handleSaveSection('persoonsgegevens')}
-                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
-                  >
-                    Opslaan
-                  </button>
-                </div>
               </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-4">
+                ) : (
+                  <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-sm font-medium text-gray-500">Voornaam</p>
                   <p className="text-sm text-gray-900">{pilgrim.voornaam}</p>
@@ -304,19 +312,58 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                   <p className="text-sm text-gray-900">{pilgrim.voorkeurstaal}</p>
                 </div>
               </div>
-            )}
+                )}
+              </div>
+
+              {/* Right side - Profile photo */}
+              <div className="flex-shrink-0">
+                <div className="w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden mb-3">
+                  {pilgrim.profielfoto_url ? (
+                    <img
+                      src={pilgrim.profielfoto_url}
+                      alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <svg className="w-16 h-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+                    </svg>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Contact Information */}
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-800">Contactgegevens</h2>
-              <button
-                onClick={() => handleEditSection('contactgegevens')}
-                className="text-yellow-400 hover:text-yellow-500"
-              >
-                <img src="/edit-icon.png" alt="Bewerken" className="h-5 w-5" />
-              </button>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-xl font-semibold text-gray-800">Contactgegevens</h2>
+                {editingSection !== 'contactgegevens' && (
+                  <button
+                    onClick={() => handleEditSection('contactgegevens')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              {editingSection === 'contactgegevens' && (
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleer
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('contactgegevens')}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+                  >
+                    Opslaan
+                  </button>
+                </div>
+              )}
             </div>
             
             {editingSection === 'contactgegevens' ? (
@@ -410,13 +457,33 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           {/* Emergency Contact */}
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-800">Noodcontact</h2>
-              <button
-                onClick={() => handleEditSection('noodcontact')}
-                className="text-yellow-400 hover:text-yellow-500"
-              >
-                <img src="/edit-icon.png" alt="Bewerken" className="h-5 w-5" />
-              </button>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-xl font-semibold text-gray-800">Noodcontact</h2>
+                {editingSection !== 'noodcontact' && (
+                  <button
+                    onClick={() => handleEditSection('noodcontact')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              {editingSection === 'noodcontact' && (
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleer
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('noodcontact')}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+                  >
+                    Opslaan
+                  </button>
+                </div>
+              )}
             </div>
             
             {editingSection === 'noodcontact' ? (
@@ -491,13 +558,33 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           {/* Travel Documents */}
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-800">Reis- en documentinformatie</h2>
-              <button
-                onClick={() => handleEditSection('documenten')}
-                className="text-yellow-400 hover:text-yellow-500"
-              >
-                <img src="/edit-icon.png" alt="Bewerken" className="h-5 w-5" />
-              </button>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-xl font-semibold text-gray-800">Reis- en documentinformatie</h2>
+                {editingSection !== 'documenten' && (
+                  <button
+                    onClick={() => handleEditSection('documenten')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              {editingSection === 'documenten' && (
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleer
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('documenten')}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+                  >
+                    Opslaan
+                  </button>
+                </div>
+              )}
             </div>
             
             {editingSection === 'documenten' ? (
@@ -583,13 +670,33 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           {/* Medical and Special Needs */}
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-800">Medische en bijzondere behoeften</h2>
-              <button
-                onClick={() => handleEditSection('medisch')}
-                className="text-yellow-400 hover:text-yellow-500"
-              >
-                <img src="/edit-icon.png" alt="Bewerken" className="h-5 w-5" />
-              </button>
+              <div className="flex items-center space-x-3">
+                <h2 className="text-xl font-semibold text-gray-800">Medische en bijzondere behoeften</h2>
+                {editingSection !== 'medisch' && (
+                  <button
+                    onClick={() => handleEditSection('medisch')}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              {editingSection === 'medisch' && (
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                  >
+                    Annuleer
+                  </button>
+                  <button
+                    onClick={() => handleSaveSection('medisch')}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+                  >
+                    Opslaan
+                  </button>
+                </div>
+              )}
             </div>
             
             {editingSection === 'medisch' ? (
