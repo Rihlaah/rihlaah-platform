@@ -2119,6 +2119,35 @@ export const pilgrimService = {
       pilgrim: pilgrimRecord as Pilgrim,
       user: userData
     }
+  },
+
+  // Get all documents for a pilgrim
+  async getDocumentsByPilgrimId(pilgrimId: string) {
+    const { data, error } = await supabase
+      .from('pilgrim_documents')
+      .select('*')
+      .eq('pilgrim_id', pilgrimId)
+      .order('upload_date', { ascending: false })
+
+    if (error) {
+      console.error('Error fetching pilgrim documents:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as any[]
+  },
+
+  // Delete a document
+  async deleteDocument(documentId: string) {
+    const { error } = await supabase
+      .from('pilgrim_documents')
+      .delete()
+      .eq('id', documentId)
+
+    if (error) {
+      console.error('Error deleting pilgrim document:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return true
   }
 }
 

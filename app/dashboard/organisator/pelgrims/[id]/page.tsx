@@ -23,6 +23,8 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [documents, setDocuments] = useState<any[]>([])
   const [showDocumentUpload, setShowDocumentUpload] = useState(false)
   const [uploadingDocument, setUploadingDocument] = useState(false)
+  const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null)
+  const [deletingDocument, setDeletingDocument] = useState<string | null>(null)
 
   useEffect(() => {
     const unwrapParams = async () => {
@@ -70,6 +72,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       const pilgrimData = await pilgrimService.getById(pilgrimId)
       setPilgrim(pilgrimData)
       setEditData(pilgrimData)
+
+      // Load documents
+      try {
+        const documentsData = await pilgrimService.getDocumentsByPilgrimId(pilgrimId)
+        setDocuments(documentsData)
+      } catch (docError) {
+        console.error('Error loading documents:', docError)
+        // Don't fail the whole page if documents fail to load
+      }
     } catch (error) {
       console.error('Error loading pilgrim:', error)
       setError('Er is een fout opgetreden bij het laden van de pelgrim')
@@ -188,10 +199,185 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
   }
 
+  const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file || !pilgrim) return
+
+    const documentName = (document.getElementById('documentName') as HTMLInputElement)?.value
+    const documentType = (document.getElementById('documentType') as HTMLSelectElement)?.value
+
+    if (!documentName) {
+      setError('Document naam is vereist')
+      return
+    }
+
+    // Validate file type
+    const allowedTypes = [
+      'application/pdf',
+      'image/jpeg', 
+      'image/jpg', 
+      'image/png', 
+      'image/webp',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ]
+    
+    if (!allowedTypes.includes(file.type)) {
+      setError('Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan')
+      return
+    }
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Bestand is te groot. Maximum 10MB toegestaan')
+      return
+    }
+
+    try {
+      setUploadingDocument(true)
+      setError(null)
+
+      // Create form data
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('pilgrimId', pilgrim.id)
+      formData.append('documentName', documentName)
+      if (documentType) {
+        formData.append('documentType', documentType)
+      }
+
+      // Upload to API
+      const response = await fetch('/api/upload/pilgrim-document', {
+        method: 'POST',
+        body: formData
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Upload mislukt')
+      }
+
+      const { document: newDocument } = await response.json()
+
+      // Add the new document to the documents list
+      setDocuments(prev => [newDocument, ...prev])
+
+      // Reset form
+      ;(document.getElementById('documentName') as HTMLInputElement).value = ''
+      ;(document.getElementById('documentType') as HTMLSelectElement).value = ''
+      ;(document.getElementById('documentFile') as HTMLInputElement).value = ''
+      setShowDocumentUpload(false)
+
+    } catch (error) {
+      console.error('Error uploading document:', error)
+      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het uploaden van het document')
+    } finally {
+      setUploadingDocument(false)
+    }
+  }
+
+  const handleDocumentOverwrite = async (documentId: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    // Validate file type
+    const allowedTypes = [
+      'application/pdf',
+      'image/jpeg', 
+      'image/jpg', 
+      'image/png', 
+      'image/webp',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ]
+    
+    if (!allowedTypes.includes(file.type)) {
+      setError('Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan')
+      return
+    }
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Bestand is te groot. Maximum 10MB toegestaan')
+      return
+    }
+
+    try {
+      setOverwritingDocument(documentId)
+      setError(null)
+
+      // Create form data
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('documentId', documentId)
+
+      // Upload to API
+      const response = await fetch('/api/upload/pilgrim-document-overwrite', {
+        method: 'POST',
+        body: formData
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Upload mislukt')
+      }
+
+      const { document: updatedDocument } = await response.json()
+
+      // Update the document in the documents list
+      setDocuments(prev => prev.map(doc => doc.id === documentId ? updatedDocument : doc))
+
+    } catch (error) {
+      console.error('Error overwriting document:', error)
+      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het overschrijven van het document')
+    } finally {
+      setOverwritingDocument(null)
+    }
+  }
+
+  const handleDeleteDocument = async (documentId: string) => {
+    if (!confirm('Weet je zeker dat je dit document wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.')) {
+      return
+    }
+
+    try {
+      setDeletingDocument(documentId)
+      setError(null)
+
+      // Delete document from database
+      await pilgrimService.deleteDocument(documentId)
+
+      // Remove document from the documents list
+      setDocuments(prev => prev.filter(doc => doc.id !== documentId))
+
+    } catch (error) {
+      console.error('Error deleting document:', error)
+      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het verwijderen van het document')
+    } finally {
+      setDeletingDocument(null)
+    }
+  }
+
   const formatDate = (dateString: string) => {
     if (!dateString) return '-'
     const date = new Date(dateString)
     return date.toLocaleDateString('nl-NL')
+  }
+
+  const formatDateTime = (dateString: string) => {
+    if (!dateString) return '-'
+    const date = new Date(dateString)
+    return date.toLocaleString('nl-NL', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
   }
 
   const getStatusColor = (status: string) => {
@@ -981,12 +1167,24 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     Annuleren
                   </button>
                   <button
+                    onClick={() => {
+                      const fileInput = document.getElementById('documentFile') as HTMLInputElement
+                      if (fileInput?.files?.[0]) {
+                        const event = { target: fileInput } as any
+                        handleDocumentUpload(event)
+                      }
+                    }}
                     disabled={uploadingDocument}
                     className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50"
                   >
                     {uploadingDocument ? 'Uploaden...' : 'Uploaden'}
                   </button>
                 </div>
+              </div>
+            )}
+            {uploadingDocument && (
+              <div className="mt-3 text-sm text-gray-600">
+                Document wordt geüpload...
               </div>
             )}
 
@@ -996,23 +1194,19 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                 <thead className="bg-gray-50">
                   <tr>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Document naam
+                      Naam
                     </th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Type
+                      Uploaddatum
                     </th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Upload datum
-                    </th>
-                    <th scope="col" className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Acties
+                    <th scope="col" className="relative px-6 py-3">
                     </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
                   {documents.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
+                      <td colSpan={3} className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
                         Geen documenten gevonden.
                       </td>
                     </tr>
@@ -1020,36 +1214,48 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     documents.map((document) => (
                       <tr key={document.id} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {document.document_naam}
+                          {document.document_name}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {document.document_type}
+                          {formatDateTime(document.upload_date)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {formatDate(document.upload_datum)}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
-                          <div className="flex items-center justify-center space-x-4">
-                            <button
-                              className="text-yellow-400 hover:text-yellow-600"
-                              title="Bekijken"
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex justify-end items-center space-x-4" style={{ marginRight: '50px' }}>
+                            <button 
+                              onClick={() => window.open(document.document_url, '_blank')}
+                              className="text-yellow-400 hover:text-yellow-500 transition-colors"
+                              title="Document bekijken"
                             >
                               <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                               </svg>
                             </button>
-                            <button
-                              className="text-yellow-400 hover:text-yellow-600"
-                              title="Vervangen"
-                            >
-                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                              </svg>
-                            </button>
-                            <button
-                              className="text-red-400 hover:text-red-600"
-                              title="Verwijderen"
+                            <div className="relative">
+                              <input
+                                type="file"
+                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx"
+                                onChange={(e) => handleDocumentOverwrite(document.id, e)}
+                                disabled={overwritingDocument === document.id}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                id={`overwrite-${document.id}`}
+                              />
+                              <button 
+                                className={`text-yellow-400 hover:text-yellow-500 transition-colors ${overwritingDocument === document.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                title="Document overschrijven"
+                                disabled={overwritingDocument === document.id}
+                              >
+                                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0l-2-2m2 2l2-2" />
+                                </svg>
+                              </button>
+                            </div>
+                            <button 
+                              onClick={() => handleDeleteDocument(document.id)}
+                              disabled={deletingDocument === document.id}
+                              className={`text-red-500 hover:text-red-600 transition-colors ${deletingDocument === document.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              title="Document verwijderen"
                             >
                               <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
