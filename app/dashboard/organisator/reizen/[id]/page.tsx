@@ -8,6 +8,7 @@ import type { TripWithDetails } from '@/lib/types'
 import { airports, airlines, cities, getHotelsForCity } from '@/lib/travel-data'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
+import PilgrimImportModal from '@/components/ui/PilgrimImportModal'
 import { calculateTripStatus, getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
 
 export default function TripDetailPage() {
@@ -21,6 +22,7 @@ export default function TripDetailPage() {
   const [editingSection, setEditingSection] = useState<string | null>(null)
   const [editData, setEditData] = useState<any>({})
   const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [showImportModal, setShowImportModal] = useState(false)
 
   useEffect(() => {
     const getUser = async () => {
@@ -821,7 +823,10 @@ export default function TripDetailPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                   </div>
-                  <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors">
+                  <button 
+                    onClick={() => setShowImportModal(true)}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+                  >
                     Importeren
                   </button>
                 </div>
@@ -942,6 +947,17 @@ export default function TripDetailPage() {
         confirmButtonText="Verwijderen"
         cancelButtonText="Annuleren"
       />
+
+      {/* Pilgrim Import Modal */}
+      {trip && user && (
+        <PilgrimImportModal
+          isOpen={showImportModal}
+          onClose={() => setShowImportModal(false)}
+          tripId={trip.id}
+          organisatieId={user.organisatie_id}
+          onImportComplete={loadTrip}
+        />
+      )}
     </div>
   )
 }
