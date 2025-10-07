@@ -1064,32 +1064,34 @@ export default function TripDetailPage() {
 
       {/* Remove Pilgrim Confirmation Modal */}
       {pilgrimToRemove && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
-            <div className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Pelgrim uit reis verwijderen
-              </h3>
-              <p className="text-gray-600 mb-6">
-                Weet je zeker dat je <strong>{pilgrimToRemove.name}</strong> uit deze reis wilt verwijderen? 
-                De pelgrim blijft wel in het systeem staan en kan later opnieuw aan een reis worden toegevoegd.
-              </p>
-              <div className="flex justify-end space-x-3">
-                <button
-                  onClick={handleCancelRemovePilgrim}
-                  disabled={removingPilgrim !== null}
-                  className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-                >
-                  Annuleren
-                </button>
-                <button
-                  onClick={handleConfirmRemovePilgrim}
-                  disabled={removingPilgrim !== null}
-                  className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 disabled:opacity-50"
-                >
-                  {removingPilgrim ? 'Verwijderen...' : 'Ja, verwijder'}
-                </button>
-              </div>
+        <div className="fixed inset-0 bg-gray-200 bg-opacity-75 flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full mx-4 p-12">
+            {/* Title */}
+            <h3 className="text-2xl font-semibold text-yellow-500 text-center mb-8">
+              Pelgrim verwijderen uit reis
+            </h3>
+            
+            {/* Message */}
+            <p className="text-gray-800 text-center text-lg mb-12">
+              Weet je zeker dat je de pelgrim uit deze reis wilt verwijderen?
+            </p>
+            
+            {/* Buttons */}
+            <div className="flex justify-center space-x-4">
+              <button
+                onClick={handleCancelRemovePilgrim}
+                disabled={removingPilgrim !== null}
+                className="px-8 py-3 text-yellow-500 bg-white border-2 border-yellow-500 rounded-lg hover:bg-yellow-50 disabled:opacity-50 font-medium transition-colors min-w-[140px]"
+              >
+                Annuleren
+              </button>
+              <button
+                onClick={handleConfirmRemovePilgrim}
+                disabled={removingPilgrim !== null}
+                className="px-8 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 disabled:opacity-50 font-medium transition-colors min-w-[140px]"
+              >
+                {removingPilgrim ? 'Verwijderen...' : 'Verwijder'}
+              </button>
             </div>
           </div>
         </div>
