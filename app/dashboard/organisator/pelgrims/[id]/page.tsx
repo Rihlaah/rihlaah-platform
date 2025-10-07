@@ -641,92 +641,80 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               )}
             </div>
             
-            {editingSection === 'contactgegevens' ? (
-              <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Left column */}
+              <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
-                  <input
-                    type="email"
-                    value={editData.email || ''}
-                    onChange={(e) => setEditData({...editData, email: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
-                  <input
-                    type="tel"
-                    value={editData.mobiel || ''}
-                    onChange={(e) => setEditData({...editData, mobiel: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
+                  {editingSection === 'contactgegevens' ? (
+                    <input
+                      type="email"
+                      value={editData.email || ''}
+                      onChange={(e) => setEditData({...editData, email: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{pilgrim.email}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
-                  <input
-                    type="text"
-                    value={editData.adres || ''}
-                    onChange={(e) => setEditData({...editData, adres: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
-                  <input
-                    type="text"
-                    value={editData.postcode || ''}
-                    onChange={(e) => setEditData({...editData, postcode: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
+                  {editingSection === 'contactgegevens' ? (
+                    <input
+                      type="text"
+                      value={editData.adres || ''}
+                      onChange={(e) => setEditData({...editData, adres: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{pilgrim.adres || '-'}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Woonplaats</label>
-                  <input
-                    type="text"
-                    value={editData.woonplaats || ''}
-                    onChange={(e) => setEditData({...editData, woonplaats: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                </div>
-                <div className="col-span-2 flex justify-end space-x-2">
-                  <button
-                    onClick={handleCancelEdit}
-                    className="px-4 py-2 bg-white border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
-                  >
-                    Annuleren
-                  </button>
-                  <button
-                    onClick={() => handleSaveSection('contactgegevens')}
-                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
-                  >
-                    Opslaan
-                  </button>
+                  {editingSection === 'contactgegevens' ? (
+                    <input
+                      type="text"
+                      value={editData.woonplaats || ''}
+                      onChange={(e) => setEditData({...editData, woonplaats: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{pilgrim.woonplaats || '-'}</p>
+                  )}
                 </div>
               </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-4">
+              
+              {/* Right column */}
+              <div className="space-y-4">
                 <div>
-                  <p className="text-sm font-medium text-gray-500">E-mail adres</p>
-                  <p className="text-sm text-gray-900">{pilgrim.email}</p>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                  {editingSection === 'contactgegevens' ? (
+                    <input
+                      type="tel"
+                      value={editData.mobiel || ''}
+                      onChange={(e) => setEditData({...editData, mobiel: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{pilgrim.mobiel || '-'}</p>
+                  )}
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Mobiel</p>
-                  <p className="text-sm text-gray-900">{pilgrim.mobiel}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Adres</p>
-                  <p className="text-sm text-gray-900">{pilgrim.adres}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Postcode</p>
-                  <p className="text-sm text-gray-900">{pilgrim.postcode}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Woonplaats</p>
-                  <p className="text-sm text-gray-900">{pilgrim.woonplaats}</p>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
+                  {editingSection === 'contactgegevens' ? (
+                    <input
+                      type="text"
+                      value={editData.postcode || ''}
+                      onChange={(e) => setEditData({...editData, postcode: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{pilgrim.postcode || '-'}</p>
+                  )}
                 </div>
               </div>
-            )}
+            </div>
           </div>
 
           {/* Emergency Contact */}
