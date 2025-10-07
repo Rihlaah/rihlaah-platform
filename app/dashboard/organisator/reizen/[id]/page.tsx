@@ -24,6 +24,7 @@ export default function TripDetailPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showImportModal, setShowImportModal] = useState(false)
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null)
+  const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null)
 
   useEffect(() => {
     const getUser = async () => {
@@ -189,20 +190,29 @@ export default function TripDetailPage() {
     setShowDeleteModal(false)
   }
 
-  const handleRemovePilgrim = async (pilgrimId: string) => {
-    if (!trip) return
+  const handleRemovePilgrimClick = (pilgrimId: string, pilgrimName: string) => {
+    setPilgrimToRemove({ id: pilgrimId, name: pilgrimName })
+  }
+
+  const handleConfirmRemovePilgrim = async () => {
+    if (!trip || !pilgrimToRemove) return
     
     try {
-      setRemovingPilgrim(pilgrimId)
-      await tripService.removePilgrimFromTrip(trip.id, pilgrimId)
+      setRemovingPilgrim(pilgrimToRemove.id)
+      await tripService.removePilgrimFromTrip(trip.id, pilgrimToRemove.id)
       // Reload trip to refresh pilgrim list
       await loadTrip()
+      setPilgrimToRemove(null)
     } catch (error) {
       console.error('Error removing pilgrim from trip:', error)
       setError('Er is een fout opgetreden bij het verwijderen van de pelgrim uit de reis.')
     } finally {
       setRemovingPilgrim(null)
     }
+  }
+
+  const handleCancelRemovePilgrim = () => {
+    setPilgrimToRemove(null)
   }
 
 
@@ -899,7 +909,7 @@ export default function TripDetailPage() {
                         {/* Verwijder Button */}
                         <div className="flex items-center justify-end">
                           <button
-                            onClick={() => handleRemovePilgrim(pilgrim.id)}
+                            onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
                             disabled={removingPilgrim === pilgrim.id}
                             className="px-4 py-1.5 text-sm border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           >
@@ -1050,6 +1060,39 @@ export default function TripDetailPage() {
           organisatieId={user.organisatie_id}
           onImportComplete={loadTrip}
         />
+      )}
+
+      {/* Remove Pilgrim Confirmation Modal */}
+      {pilgrimToRemove && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div className="p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                Pelgrim uit reis verwijderen
+              </h3>
+              <p className="text-gray-600 mb-6">
+                Weet je zeker dat je <strong>{pilgrimToRemove.name}</strong> uit deze reis wilt verwijderen? 
+                De pelgrim blijft wel in het systeem staan en kan later opnieuw aan een reis worden toegevoegd.
+              </p>
+              <div className="flex justify-end space-x-3">
+                <button
+                  onClick={handleCancelRemovePilgrim}
+                  disabled={removingPilgrim !== null}
+                  className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Annuleren
+                </button>
+                <button
+                  onClick={handleConfirmRemovePilgrim}
+                  disabled={removingPilgrim !== null}
+                  className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 disabled:opacity-50"
+                >
+                  {removingPilgrim ? 'Verwijderen...' : 'Ja, verwijder'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )
