@@ -42,7 +42,6 @@ CREATE TABLE IF NOT EXISTS public.pilgrims (
     
     -- Account and app usage
     accountstatus TEXT NOT NULL DEFAULT 'Actief' CHECK (accountstatus IN ('Actief', 'Inactief')),
-    laatste_app_login DATE,
     verificatiestatus_documenten TEXT NOT NULL DEFAULT 'Incompleet' CHECK (verificatiestatus_documenten IN ('Compleet', 'Incompleet')),
     appversie TEXT DEFAULT '1.0.1',
     

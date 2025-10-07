@@ -16,6 +16,7 @@ export default function GuideProfilePage() {
   
   const [user, setUser] = useState<any>(null)
   const [guide, setGuide] = useState<Guide | null>(null)
+  const [guideUser, setGuideUser] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -85,6 +86,16 @@ export default function GuideProfilePage() {
         }
         
         setGuide(guideData)
+        
+        // Load guide user data (for last_login)
+        if (guideData.auth_user_id) {
+          try {
+            const guideUserData = await userService.getById(guideData.auth_user_id)
+            setGuideUser(guideUserData)
+          } catch (err) {
+            console.error('Error loading guide user data:', err)
+          }
+        }
         setFormData({
           voornaam: guideData.voornaam,
           achternaam: guideData.achternaam,
@@ -1349,7 +1360,7 @@ export default function GuideProfilePage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Laatste app login</label>
-                  <p className="text-gray-900">{formatDate(guide.laatste_app_login || '')}</p>
+                  <p className="text-gray-900">{formatDate(guideUser?.last_login || '')}</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</label>

@@ -89,7 +89,6 @@ export interface Guide {
   
   // Toegang & appgebruik
   app_versie?: string
-  laatste_app_login?: string
   documenten_verificatiestatus?: 'pending' | 'compleet' | 'afgewezen'
   
   // Timestamps
@@ -408,7 +407,6 @@ export interface Pilgrim {
   
   // Account and app usage
   accountstatus: 'Actief' | 'Inactief'
-  laatste_app_login?: string
   verificatiestatus_documenten: 'Compleet' | 'Incompleet'
   appversie: string
   

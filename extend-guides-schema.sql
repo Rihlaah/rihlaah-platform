@@ -22,7 +22,6 @@ ADD COLUMN IF NOT EXISTS medische_aandoeningen TEXT,
 ADD COLUMN IF NOT EXISTS mobiliteitsbehoeften TEXT,
 ADD COLUMN IF NOT EXISTS profielfoto_url VARCHAR(500),
 ADD COLUMN IF NOT EXISTS app_versie VARCHAR(20),
-ADD COLUMN IF NOT EXISTS laatste_app_login TIMESTAMP WITH TIME ZONE,
 ADD COLUMN IF NOT EXISTS documenten_verificatiestatus VARCHAR(50) DEFAULT 'pending' CHECK (documenten_verificatiestatus IN ('pending', 'compleet', 'afgewezen'));
 
 -- Create indexes for new columns
@@ -51,7 +50,6 @@ COMMENT ON COLUMN public.guides.medische_aandoeningen IS 'Medical conditions of 
 COMMENT ON COLUMN public.guides.mobiliteitsbehoeften IS 'Mobility needs of the guide';
 COMMENT ON COLUMN public.guides.profielfoto_url IS 'URL to profile photo of the guide';
 COMMENT ON COLUMN public.guides.app_versie IS 'Version of mobile app used by guide';
-COMMENT ON COLUMN public.guides.laatste_app_login IS 'Last login timestamp in mobile app';
 COMMENT ON COLUMN public.guides.documenten_verificatiestatus IS 'Document verification status (pending, compleet, afgewezen)';
 
 -- Create documents table for guide documents

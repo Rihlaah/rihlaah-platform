@@ -12,6 +12,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const router = useRouter()
   const [user, setUser] = useState<any>(null)
   const [pilgrim, setPilgrim] = useState<Pilgrim | null>(null)
+  const [pilgrimUser, setPilgrimUser] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -72,6 +73,16 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       const pilgrimData = await pilgrimService.getById(pilgrimId)
       setPilgrim(pilgrimData)
       setEditData(pilgrimData)
+
+      // Load pilgrim user data (for last_login)
+      if (pilgrimData.auth_user_id) {
+        try {
+          const pilgrimUserData = await userService.getById(pilgrimData.auth_user_id)
+          setPilgrimUser(pilgrimUserData)
+        } catch (err) {
+          console.error('Error loading pilgrim user data:', err)
+        }
+      }
 
       // Load documents
       try {
@@ -1258,7 +1269,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500">Laatste app login</p>
-                <p className="text-sm text-gray-900">{pilgrim.laatste_app_login ? formatDate(pilgrim.laatste_app_login) : 'Geen'}</p>
+                <p className="text-sm text-gray-900">{pilgrimUser?.last_login ? formatDate(pilgrimUser.last_login) : 'Geen'}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500">Verificatiestatus documenten</p>
