@@ -831,9 +831,67 @@ export default function TripDetailPage() {
                   </button>
                 </div>
               </div>
-              <p className="text-gray-500">
-                Er zijn nog geen pelgrims gekoppeld aan deze reis. Importeer pelgrims, zodat deze automatisch aan een groep worden toegevoegd.
-              </p>
+              
+              {trip?.pilgrims && trip.pilgrims.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="text-center px-4 py-3 text-sm font-semibold text-gray-700"></th>
+                        <th className="text-center px-4 py-3 text-sm font-semibold text-gray-700">Voornaam</th>
+                        <th className="text-center px-4 py-3 text-sm font-semibold text-gray-700">Achternaam</th>
+                        <th className="text-center px-4 py-3 text-sm font-semibold text-gray-700">E-mailadres</th>
+                        <th className="text-center px-4 py-3 text-sm font-semibold text-gray-700">Mobiel</th>
+                        <th className="text-center px-4 py-3 text-sm font-semibold text-gray-700">Groep</th>
+                        <th className="text-center px-4 py-3 text-sm font-semibold text-gray-700"></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {trip.pilgrims.map((pilgrim) => (
+                        <tr key={pilgrim.id} className="hover:bg-gray-50">
+                          <td className="px-4 py-3 text-center">
+                            {pilgrim.profielfoto_url ? (
+                              <img 
+                                src={pilgrim.profielfoto_url} 
+                                alt={pilgrim.voornaam}
+                                className="h-10 w-10 rounded-full object-cover mx-auto"
+                              />
+                            ) : (
+                              <div className="h-10 w-10 rounded-full bg-yellow-400 flex items-center justify-center mx-auto">
+                                <span className="text-gray-800 font-semibold">
+                                  {pilgrim.voornaam.charAt(0)}
+                                </span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-center text-sm text-gray-800">{pilgrim.voornaam}</td>
+                          <td className="px-4 py-3 text-center text-sm text-gray-800">{pilgrim.achternaam}</td>
+                          <td className="px-4 py-3 text-center text-sm text-gray-600">{pilgrim.email}</td>
+                          <td className="px-4 py-3 text-center text-sm text-gray-600">{pilgrim.mobiel}</td>
+                          <td className="px-4 py-3 text-center text-sm text-gray-600">-</td>
+                          <td className="px-4 py-3 text-center">
+                            <button
+                              onClick={() => window.location.href = `/dashboard/organisator/pelgrims/${pilgrim.id}`}
+                              className="text-yellow-400 hover:text-yellow-500"
+                            >
+                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                              </svg>
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <div className="mt-4 text-sm text-gray-600">
+                    Totaal: {trip.pilgrims.length} pelgrim{trip.pilgrims.length !== 1 ? 's' : ''}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-gray-500">
+                  Er zijn nog geen pelgrims gekoppeld aan deze reis. Importeer pelgrims, zodat deze automatisch aan een groep worden toegevoegd.
+                </p>
+              )}
             </div>
 
             {/* Groepen Section */}

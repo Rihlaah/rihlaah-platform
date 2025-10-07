@@ -2370,11 +2370,26 @@ export const tripService = {
       throw new Error(`Database error: ${transportError.message}`)
     }
 
+    // Get pilgrims linked to this trip
+    const { data: tripPilgrims, error: pilgrimsError } = await supabase
+      .from('trip_pilgrims')
+      .select(`
+        *,
+        pilgrim:pilgrims(*)
+      `)
+      .eq('trip_id', tripId)
+
+    if (pilgrimsError) {
+      console.error('Error fetching trip pilgrims:', pilgrimsError)
+      throw new Error(`Database error: ${pilgrimsError.message}`)
+    }
+
     return {
       ...trip,
       flights: flights || [],
       accommodations: accommodations || [],
-      transport: transport || []
+      transport: transport || [],
+      pilgrims: tripPilgrims?.map(tp => tp.pilgrim) || []
     } as TripWithDetails
   },
 

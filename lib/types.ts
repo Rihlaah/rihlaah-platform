@@ -357,6 +357,7 @@ export interface TripWithDetails extends Trip {
   flights: TripFlight[]
   accommodations: TripAccommodation[]
   transport: TripTransport[]
+  pilgrims?: Pilgrim[]
   begeleider?: {
     id: string
     voornaam: string
