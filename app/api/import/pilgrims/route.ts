@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
               email: row.email,
               role: 'pilgrim',
               organisatie_id: organisatieId,
-              status: (row.accountstatus || 'Actief').toLowerCase()
+              status: (row.accountstatus || 'actief').toLowerCase()
             })
 
           if (userError) {
@@ -189,7 +189,7 @@ export async function POST(request: NextRequest) {
             visum_vervaldatum: row.visum_vervaldatum ? excelDateToJSDate(row.visum_vervaldatum) : null,
             medische_aandoeningen: row.medische_aandoeningen || null,
             rolstoel: normalizeBoolean(row.rolstoel),
-            accountstatus: (row.accountstatus || 'Actief').toLowerCase(),
+            accountstatus: (row.accountstatus || 'actief').toLowerCase(),
             organisatie_id: organisatieId
           }
 
