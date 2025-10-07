@@ -8,7 +8,7 @@ import type { Pilgrim } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 
-export default function PelgrimProfielPage({ params }: { params: { id: string } }) {
+export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
   const [user, setUser] = useState<any>(null)
   const [pilgrim, setPilgrim] = useState<Pilgrim | null>(null)
@@ -17,6 +17,15 @@ export default function PelgrimProfielPage({ params }: { params: { id: string } 
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [editingSection, setEditingSection] = useState<string | null>(null)
   const [editData, setEditData] = useState<Partial<Pilgrim>>({})
+  const [pilgrimId, setPilgrimId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const unwrapParams = async () => {
+      const { id } = await params
+      setPilgrimId(id)
+    }
+    unwrapParams()
+  }, [params])
 
   useEffect(() => {
     const getUser = async () => {
@@ -44,14 +53,16 @@ export default function PelgrimProfielPage({ params }: { params: { id: string } 
   }, [router])
 
   useEffect(() => {
-    if (user && params.id) {
+    if (user && pilgrimId) {
       loadPilgrim()
     }
-  }, [user, params.id])
+  }, [user, pilgrimId])
 
   const loadPilgrim = async () => {
+    if (!pilgrimId) return
+    
     try {
-      const pilgrimData = await pilgrimService.getById(params.id)
+      const pilgrimData = await pilgrimService.getById(pilgrimId)
       setPilgrim(pilgrimData)
       setEditData(pilgrimData)
     } catch (error) {
