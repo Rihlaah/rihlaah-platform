@@ -1274,20 +1274,25 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           {/* Management Actions */}
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-xl font-semibold text-gray-800 mb-4">Beheer</h2>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-3">
+              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+                Wachtwoord resetten
+              </button>
+              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+                Opnieuw uitnodigen
+              </button>
               <button
                 onClick={handleStatusToggle}
-                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                  pilgrim.accountstatus === 'Actief' 
-                    ? 'bg-red-100 text-red-700 hover:bg-red-200' 
-                    : 'bg-green-100 text-green-700 hover:bg-green-200'
-                }`}
+                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
               >
                 {pilgrim.accountstatus === 'Actief' ? 'Account deactiveren' : 'Account activeren'}
               </button>
+              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+                AVG anonimiseren
+              </button>
               <button
                 onClick={handleDeleteClick}
-                className="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors font-medium"
+                className="bg-red-600 text-white px-4 py-2 rounded text-sm hover:bg-red-700 transition-colors"
               >
                 Pelgrim verwijderen
               </button>
