@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
               email: row.email,
               role: 'pilgrim',
               organisatie_id: organisatieId,
-              status: (row.accountstatus || 'actief').toLowerCase()
+              status: 'actief' // Always lowercase for users table
             })
 
           if (userError) {
@@ -189,7 +189,7 @@ export async function POST(request: NextRequest) {
             visum_vervaldatum: row.visum_vervaldatum ? excelDateToJSDate(row.visum_vervaldatum) : null,
             medische_aandoeningen: row.medische_aandoeningen || null,
             rolstoel: normalizeBoolean(row.rolstoel),
-            accountstatus: (row.accountstatus || 'actief').toLowerCase(),
+            accountstatus: 'Actief', // Must be 'Actief' or 'Inactief' with capital letter per database constraint
             organisatie_id: organisatieId
           }
 
