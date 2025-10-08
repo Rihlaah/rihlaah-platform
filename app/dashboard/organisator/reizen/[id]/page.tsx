@@ -1248,7 +1248,7 @@ export default function TripDetailPage() {
               <div className="bg-white rounded-lg shadow p-6 h-[450px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Kamerbezetting</h2>
                 
-                <div className="flex-1 flex flex-col">
+                <div className="flex-1 flex flex-col px-8">
                   {/* Header with occupancy and legend */}
                   <div className="flex items-center justify-between mb-6">
                     <div>
