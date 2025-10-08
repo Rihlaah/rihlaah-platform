@@ -26,10 +26,13 @@ export default function TripDetailPage() {
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null)
   const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null)
   const [saving, setSaving] = useState(false)
-  
+
   // Debounce state for trip settings
   const [pendingUpdates, setPendingUpdates] = useState<{[key: string]: number}>({})
   const [updateTimeout, setUpdateTimeout] = useState<NodeJS.Timeout | null>(null)
+  
+  // Get tripId from params (renamed from id to tripId for consistency)
+  const tripId = params.id as string
 
   useEffect(() => {
     const getUser = async () => {
@@ -58,10 +61,10 @@ export default function TripDetailPage() {
 
 
   useEffect(() => {
-    if (user && params.id) {
+    if (user && tripId) {
       loadTrip()
     }
-  }, [user, params.id])
+  }, [user, tripId])
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -79,7 +82,7 @@ export default function TripDetailPage() {
       setLoading(true)
       setError(null)
 
-      const tripData = await tripService.getWithDetails(params.id as string)
+      const tripData = await tripService.getWithDetails(tripId)
       setTrip(tripData)
     } catch (error) {
       console.error('Error loading trip:', error)
