@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as XLSX from 'xlsx'
 import { createClient } from '@supabase/supabase-js'
+import { groupService } from '@/lib/database'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string
@@ -311,10 +312,36 @@ export async function POST(request: NextRequest) {
       console.log('\n✅ All pilgrims imported successfully!')
       console.log('📊 Import results:', results)
 
+      // Auto-assign pilgrims to groups
+      console.log('\n🏷️ Auto-assigning pilgrims to groups...')
+      try {
+        // Get trip details to find the assigned guide
+        const { data: tripData } = await supabaseAdmin
+          .from('trips')
+          .select('begeleider_id')
+          .eq('id', tripId)
+          .single()
+
+        const groupAssignments = await groupService.autoAssignPilgrims(tripId, createdPilgrimIds, 15)
+        console.log(`✅ Auto-assigned ${groupAssignments.length} pilgrims to groups`)
+
+        // Assign guide to first group if available
+        if (tripData?.begeleider_id) {
+          const groups = await groupService.getByTripId(tripId)
+          if (groups.length > 0) {
+            await groupService.update(groups[0].id, { guide_id: tripData.begeleider_id })
+            console.log(`✅ Assigned guide to ${groups[0].group_name}`)
+          }
+        }
+      } catch (groupError) {
+        console.error('⚠️ Group assignment failed, but pilgrims were imported:', groupError)
+        // Don't fail the entire import if group assignment fails
+      }
+
       return NextResponse.json({
         success: true,
         results,
-        message: `${results.success.length} pelgrims succesvol geïmporteerd`
+        message: `${results.success.length} pelgrims succesvol geïmporteerd en toegewezen aan groepen`
       })
 
     } catch (error) {

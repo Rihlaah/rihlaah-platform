@@ -951,9 +951,40 @@ export default function TripDetailPage() {
                   </button>
                 </div>
               </div>
-              <p className="text-gray-500">
-                Er zijn nog geen groepen aangemaakt. Druk op de knop 'Aanmaken' om de pelgrims automatisch in groepen in te delen.
-              </p>
+              
+              {trip?.groups && trip.groups.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {trip.groups.map((group) => (
+                    <div key={group.id} className="border border-gray-200 rounded-lg p-4">
+                      <h3 className="text-lg font-medium text-gray-800 mb-4">{group.group_name}</h3>
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-sm font-bold text-gray-900">Begeleider</p>
+                          <p className="text-base text-gray-900">
+                            {group.guide ? `${group.guide.voornaam} ${group.guide.achternaam}` : 'Geen begeleider toegewezen'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-gray-900">Aantal pelgrims</p>
+                          <p className="text-base text-gray-900">{group.pilgrim_count || 0} pelgrims</p>
+                        </div>
+                      </div>
+                      <div className="mt-4">
+                        <button 
+                          onClick={() => router.push(`/dashboard/organisator/reizen/${trip.id}/groepen/${group.id}`)}
+                          className="w-full bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+                        >
+                          Bekijken
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500">
+                  Er zijn nog geen groepen aangemaakt. Groepen worden automatisch aangemaakt wanneer pelgrims worden geïmporteerd.
+                </p>
+              )}
             </div>
 
             {/* Kamerindeling Section */}

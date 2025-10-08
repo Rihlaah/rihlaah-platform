@@ -353,11 +353,38 @@ export interface TripTransport {
   updated_at: string
 }
 
+export interface Group {
+  id: string
+  trip_id: string
+  group_name: string
+  guide_id?: string | null
+  max_pilgrims: number
+  created_at: string
+  updated_at: string
+  
+  // Populated fields
+  guide?: Guide
+  pilgrims?: Pilgrim[]
+  pilgrim_count?: number
+}
+
+export interface GroupPilgrim {
+  id: string
+  group_id: string
+  pilgrim_id: string
+  assigned_at: string
+  
+  // Populated fields
+  pilgrim?: Pilgrim
+  group?: Group
+}
+
 export interface TripWithDetails extends Trip {
   flights: TripFlight[]
   accommodations: TripAccommodation[]
   transport: TripTransport[]
   pilgrims?: Pilgrim[]
+  groups?: Group[]
   begeleider?: {
     id: string
     voornaam: string

@@ -2589,12 +2589,16 @@ export const tripService = {
       throw new Error(`Database error: ${pilgrimsError.message}`)
     }
 
+    // Get groups for this trip
+    const groups = await groupService.getByTripId(tripId)
+
     return {
       ...trip,
       flights: flights || [],
       accommodations: accommodations || [],
       transport: transport || [],
-      pilgrims: tripPilgrims?.map(tp => tp.pilgrim) || []
+      pilgrims: tripPilgrims?.map(tp => tp.pilgrim) || [],
+      groups: groups || []
     } as TripWithDetails
   },
 
@@ -2725,5 +2729,247 @@ export const tripService = {
       throw new Error(`Database error: ${error.message}`)
     }
     return data as TripTransport
+  }
+}
+
+// ============================================
+// Group Service
+// ============================================
+
+export const groupService = {
+  // Get all groups for a trip
+  async getByTripId(tripId: string) {
+    console.log('Getting groups for trip:', tripId)
+    
+    const { data, error } = await supabase
+      .from('groups')
+      .select(`
+        *,
+        guide:guides(id, voornaam, achternaam),
+        group_pilgrims(
+          id,
+          pilgrim:pilgrims(
+            id,
+            voornaam,
+            achternaam,
+            email,
+            mobiel,
+            profielfoto_url
+          )
+        )
+      `)
+      .eq('trip_id', tripId)
+      .order('group_name', { ascending: true })
+
+    if (error) {
+      console.error('Supabase error getting groups:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    // Transform the data to match our interface
+    const groups = data?.map(group => ({
+      ...group,
+      pilgrims: group.group_pilgrims?.map((gp: any) => gp.pilgrim).filter(Boolean) || [],
+      pilgrim_count: group.group_pilgrims?.length || 0
+    })) || []
+
+    console.log('Groups found:', groups.length)
+    return groups
+  },
+
+  // Get a single group with details
+  async getById(groupId: string) {
+    console.log('Getting group by ID:', groupId)
+    
+    const { data, error } = await supabase
+      .from('groups')
+      .select(`
+        *,
+        guide:guides(id, voornaam, achternaam),
+        group_pilgrims(
+          id,
+          pilgrim:pilgrims(
+            id,
+            voornaam,
+            achternaam,
+            email,
+            mobiel,
+            profielfoto_url
+          )
+        )
+      `)
+      .eq('id', groupId)
+      .single()
+
+    if (error) {
+      console.error('Supabase error getting group:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    // Transform the data
+    const group = {
+      ...data,
+      pilgrims: data.group_pilgrims?.map((gp: any) => gp.pilgrim).filter(Boolean) || [],
+      pilgrim_count: data.group_pilgrims?.length || 0
+    }
+
+    console.log('Group found:', group.group_name)
+    return group
+  },
+
+  // Create a new group
+  async create(groupData: {
+    trip_id: string
+    group_name: string
+    guide_id?: string | null
+    max_pilgrims?: number
+  }) {
+    console.log('Creating group:', groupData)
+    
+    const { data, error } = await supabase
+      .from('groups')
+      .insert({
+        ...groupData,
+        max_pilgrims: groupData.max_pilgrims || 15
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Supabase error creating group:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Group created:', data.group_name)
+    return data
+  },
+
+  // Update a group
+  async update(groupId: string, groupData: Partial<{
+    group_name: string
+    guide_id: string | null
+    max_pilgrims: number
+  }>) {
+    console.log('Updating group:', { groupId, groupData })
+    
+    const { data, error } = await supabase
+      .from('groups')
+      .update({
+        ...groupData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', groupId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Supabase error updating group:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Group updated:', data.group_name)
+    return data
+  },
+
+  // Delete a group
+  async delete(groupId: string) {
+    console.log('Deleting group:', groupId)
+    
+    const { error } = await supabase
+      .from('groups')
+      .delete()
+      .eq('id', groupId)
+
+    if (error) {
+      console.error('Supabase error deleting group:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Group deleted')
+  },
+
+  // Assign pilgrim to group
+  async assignPilgrim(groupId: string, pilgrimId: string) {
+    console.log('Assigning pilgrim to group:', { groupId, pilgrimId })
+    
+    const { data, error } = await supabase
+      .from('group_pilgrims')
+      .insert({
+        group_id: groupId,
+        pilgrim_id: pilgrimId
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Supabase error assigning pilgrim:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Pilgrim assigned to group')
+    return data
+  },
+
+  // Remove pilgrim from group
+  async removePilgrim(groupId: string, pilgrimId: string) {
+    console.log('Removing pilgrim from group:', { groupId, pilgrimId })
+    
+    const { error } = await supabase
+      .from('group_pilgrims')
+      .delete()
+      .eq('group_id', groupId)
+      .eq('pilgrim_id', pilgrimId)
+
+    if (error) {
+      console.error('Supabase error removing pilgrim:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Pilgrim removed from group')
+  },
+
+  // Get next available group for a trip (with space for more pilgrims)
+  async getNextAvailableGroup(tripId: string, maxPilgrims: number = 15) {
+    console.log('Getting next available group for trip:', tripId)
+    
+    const groups = await this.getByTripId(tripId)
+    
+    // Find a group that has space
+    for (const group of groups) {
+      if (group.pilgrim_count < group.max_pilgrims) {
+        console.log('Found available group:', group.group_name)
+        return group
+      }
+    }
+    
+    // No group has space, need to create a new one
+    const nextGroupNumber = groups.length + 1
+    const newGroup = await this.create({
+      trip_id: tripId,
+      group_name: `Groep ${nextGroupNumber}`,
+      max_pilgrims: maxPilgrims
+    })
+    
+    console.log('Created new group:', newGroup.group_name)
+    return newGroup
+  },
+
+  // Auto-assign pilgrims to groups
+  async autoAssignPilgrims(tripId: string, pilgrimIds: string[], maxPilgrims: number = 15) {
+    console.log('Auto-assigning pilgrims to groups:', { tripId, pilgrimIds: pilgrimIds.length })
+    
+    const assignments = []
+    
+    for (const pilgrimId of pilgrimIds) {
+      // Get next available group
+      const group = await this.getNextAvailableGroup(tripId, maxPilgrims)
+      
+      // Assign pilgrim to group
+      const assignment = await this.assignPilgrim(group.id, pilgrimId)
+      assignments.push(assignment)
+    }
+    
+    console.log('Auto-assigned', assignments.length, 'pilgrims to groups')
+    return assignments
   }
 }
