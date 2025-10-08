@@ -339,7 +339,7 @@ export default function TripDetailPage() {
                       className="text-sm text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                     />
                   ) : (
-                    <p className="text-sm text-gray-900">{formatDate(trip.startdatum)}</p>
+                    <p className="text-base text-gray-900">{formatDate(trip.startdatum)}</p>
                   )}
                 </div>
                 <div>
@@ -352,7 +352,7 @@ export default function TripDetailPage() {
                       className="text-sm text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                     />
                   ) : (
-                    <p className="text-sm text-gray-900">{formatDate(trip.einddatum)}</p>
+                    <p className="text-base text-gray-900">{formatDate(trip.einddatum)}</p>
                   )}
                 </div>
                 <div>
@@ -370,7 +370,7 @@ export default function TripDetailPage() {
                       <option value={5}>5</option>
                     </select>
                   ) : (
-                    <p className="text-sm text-gray-900">{trip.aantal_steden || '2'}</p>
+                    <p className="text-base text-gray-900">{trip.aantal_steden || '2'}</p>
                   )}
                 </div>
                 <div>
@@ -439,8 +439,8 @@ export default function TripDetailPage() {
                               <option value="direct">Direct</option>
                               <option value="met_overstap">Met overstap</option>
                             </select>
-                          ) : (
-                            <p className="text-sm text-gray-900">{flight.connection_type === 'direct' ? 'Direct' : 'Met overstap'}</p>
+                  ) : (
+                    <p className="text-base text-gray-900">{flight.connection_type === 'direct' ? 'Direct' : 'Met overstap'}</p>
                           )}
                         </div>
                         <div>
@@ -462,8 +462,8 @@ export default function TripDetailPage() {
                                 </option>
                               ))}
                             </select>
-                          ) : (
-                            <p className="text-sm text-gray-900">{flight.airline}</p>
+                  ) : (
+                    <p className="text-base text-gray-900">{flight.airline}</p>
                           )}
                         </div>
                         <div>
@@ -482,8 +482,8 @@ export default function TripDetailPage() {
            }}
            className="text-sm text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
          />
-                          ) : (
-                            <p className="text-sm text-gray-900">{flight.flight_number}</p>
+                  ) : (
+                    <p className="text-base text-gray-900">{flight.flight_number}</p>
                           )}
                         </div>
                         <div>
@@ -499,8 +499,8 @@ export default function TripDetailPage() {
                               }}
                               className="text-sm text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             />
-                          ) : (
-                            <p className="text-sm text-gray-900">{formatTime(flight.departure_time)}</p>
+                  ) : (
+                    <p className="text-base text-gray-900">{formatTime(flight.departure_time)}</p>
                           )}
                         </div>
                         <div>
@@ -521,8 +521,8 @@ export default function TripDetailPage() {
                                 </option>
                               ))}
                             </select>
-                          ) : (
-                            <p className="text-sm text-gray-900">{flight.departure_airport}</p>
+                  ) : (
+                    <p className="text-base text-gray-900">{flight.departure_airport}</p>
                           )}
                         </div>
                         <div>
@@ -543,8 +543,8 @@ export default function TripDetailPage() {
                                 </option>
                               ))}
                             </select>
-                          ) : (
-                            <p className="text-sm text-gray-900">{flight.arrival_airport}</p>
+                  ) : (
+                    <p className="text-base text-gray-900">{flight.arrival_airport}</p>
                           )}
                         </div>
                       </div>
@@ -614,8 +614,8 @@ export default function TripDetailPage() {
                                 </option>
                               ))}
                             </select>
-                          ) : (
-                            <p className="text-sm text-gray-900">{accommodation.city}</p>
+                  ) : (
+                    <p className="text-base text-gray-900">{accommodation.city}</p>
                           )}
                         </div>
                         <div>
@@ -637,8 +637,8 @@ export default function TripDetailPage() {
                                 </option>
                               ))}
                             </select>
-                          ) : (
-                            <p className="text-sm text-gray-900">{accommodation.hotel_name}</p>
+                  ) : (
+                    <p className="text-base text-gray-900">{accommodation.hotel_name}</p>
                           )}
                         </div>
                         <div>
@@ -666,8 +666,8 @@ export default function TripDetailPage() {
                                 className="text-sm text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                               />
                             </div>
-                          ) : (
-                            <p className="text-sm text-gray-900">
+                  ) : (
+                    <p className="text-base text-gray-900">
                               {formatDate(accommodation.check_in_date)}
                               {accommodation.check_in_time && ` ${accommodation.check_in_time.substring(0, 5)}`}
                             </p>
@@ -698,8 +698,8 @@ export default function TripDetailPage() {
                                 className="text-sm text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                               />
                             </div>
-                          ) : (
-                            <p className="text-sm text-gray-900">
+                  ) : (
+                    <p className="text-base text-gray-900">
                               {formatDate(accommodation.check_out_date)}
                               {accommodation.check_out_time && ` ${accommodation.check_out_time.substring(0, 5)}`}
                             </p>
@@ -766,8 +766,8 @@ export default function TripDetailPage() {
                               }}
                               className="text-sm text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             />
-                          ) : (
-                            <p className="text-sm text-gray-900">{transport.route_name}</p>
+                  ) : (
+                    <p className="text-base text-gray-900">{transport.route_name}</p>
                           )}
                         </div>
                         <div>
@@ -783,8 +783,8 @@ export default function TripDetailPage() {
                               }}
                               className="text-sm text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             />
-                          ) : (
-                            <p className="text-sm text-gray-900">{transport.transport_type}</p>
+                  ) : (
+                    <p className="text-base text-gray-900">{transport.transport_type}</p>
                           )}
                         </div>
                         <div>
@@ -812,8 +812,8 @@ export default function TripDetailPage() {
                                 className="text-sm text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1"
                               />
                             </div>
-                          ) : (
-                            <p className="text-sm text-gray-900">
+                  ) : (
+                    <p className="text-base text-gray-900">
                               {formatDate(transport.transport_date)} - {formatTime(transport.transport_time)}
                             </p>
                           )}
