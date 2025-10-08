@@ -1894,7 +1894,16 @@ export const pilgrimService = {
     
     const { data, error } = await supabase
       .from('pilgrims')
-      .select('*')
+      .select(`
+        *,
+        trip_pilgrims(
+          trip_id,
+          trips(
+            id,
+            reisnaam
+          )
+        )
+      `)
       .eq('organisatie_id', organisatieId)
       .order('achternaam', { ascending: true })
 

@@ -184,7 +184,7 @@ export default function PelgrimsPage() {
                     Mobiel
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Groep
+                    Reis
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   </th>
@@ -223,7 +223,13 @@ export default function PelgrimsPage() {
                       <div className="text-sm text-gray-900">{pilgrim.mobiel}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900">-</div>
+                      <div className="text-sm text-gray-900">
+                        {(pilgrim as any).trip_pilgrims && (pilgrim as any).trip_pilgrims.length > 0
+                          ? (pilgrim as any).trip_pilgrims.map((tp: any, idx: number) => (
+                              <div key={idx}>{tp.trips?.reisnaam || '-'}</div>
+                            ))
+                          : '-'}
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-center">
                       <button
