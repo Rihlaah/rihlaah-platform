@@ -1106,7 +1106,7 @@ export default function TripDetailPage() {
             {/* Left Column */}
             <div className="space-y-6">
               {/* Boekingen & Omzet */}
-              <div className="bg-white rounded-lg shadow p-6 h-[500px] flex flex-col">
+              <div className="bg-white rounded-lg shadow p-6 h-[400px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Boekingen & Omzet</h2>
                 
                 {/* Key Metrics */}
@@ -1147,10 +1147,7 @@ export default function TripDetailPage() {
                     
                     {[
                       { id: '#TT5664', date: '02-07-2025', amount: '€7.920' },
-                      { id: '#TT5665', date: '03-07-2025', amount: '€9.150' },
-                      { id: '#TT5666', date: '04-07-2025', amount: '€8.750' },
-                      { id: '#TT5667', date: '05-07-2025', amount: '€7.680' },
-                      { id: '#TT5668', date: '06-07-2025', amount: '€8.420' }
+                      { id: '#TT5665', date: '03-07-2025', amount: '€9.150' }
                     ].map((booking, index) => (
                       <div key={index} className="flex items-center justify-between py-2 border-b border-gray-100">
                         <div className="flex-1">
@@ -1180,7 +1177,7 @@ export default function TripDetailPage() {
               </div>
 
               {/* Medische en bijzondere behoeften */}
-              <div className="bg-white rounded-lg shadow p-6 h-[500px] flex flex-col">
+              <div className="bg-white rounded-lg shadow p-6 h-[400px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Medische en bijzondere behoeften</h2>
                 
                 <div className="flex-1 flex items-center justify-center">
@@ -1248,7 +1245,7 @@ export default function TripDetailPage() {
             {/* Right Column */}
             <div className="space-y-6">
               {/* Kamerbezetting */}
-              <div className="bg-white rounded-lg shadow p-6 h-[500px] flex flex-col">
+              <div className="bg-white rounded-lg shadow p-6 h-[400px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Kamerbezetting</h2>
                 
                 <div className="flex-1 flex flex-col items-center justify-center">
@@ -1307,7 +1304,7 @@ export default function TripDetailPage() {
               </div>
 
               {/* Configuratie */}
-              <div className="bg-white rounded-lg shadow p-6 h-[500px] flex flex-col">
+              <div className="bg-white rounded-lg shadow p-6 h-[400px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Configuratie</h2>
                 
                 <div className="flex-1 overflow-y-auto">
