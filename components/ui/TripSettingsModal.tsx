@@ -133,9 +133,9 @@ export default function TripSettingsModal({
             <p className="text-red-800">{error}</p>
           </div>
         ) : settings ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-6">
             {/* Maximale groepsgrootte */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
               <label className="text-sm font-medium text-gray-700">
                 Maximale groepsgrootte
               </label>
@@ -165,7 +165,7 @@ export default function TripSettingsModal({
             </div>
 
             {/* Pushbericht bij wijziging in reisschema */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
               <label className="text-sm font-medium text-gray-700">
                 Pushbericht bij wijziging in reisschema
               </label>
@@ -185,7 +185,7 @@ export default function TripSettingsModal({
             </div>
 
             {/* Toon reisschema vanaf */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
               <label className="text-sm font-medium text-gray-700">
                 Toon reisschema vanaf (dagen voor vertrek)
               </label>
