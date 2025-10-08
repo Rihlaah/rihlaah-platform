@@ -69,19 +69,28 @@ CREATE POLICY "Organisators can delete groups for their trips" ON public.groups
         )
     );
 
--- Also add admin policies for full access
-CREATE POLICY "Admins can do everything with groups" ON public.groups
-    FOR ALL USING (
-        EXISTS (
-            SELECT 1 FROM public.users 
-            WHERE auth_user_id = auth.uid() AND role = 'admin'
-        )
-    ) WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.users 
-            WHERE auth_user_id = auth.uid() AND role = 'admin'
-        )
-    );
+-- Also add admin policies for full access (if they don't exist)
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'groups' 
+        AND policyname = 'Admins can do everything with groups'
+    ) THEN
+        CREATE POLICY "Admins can do everything with groups" ON public.groups
+            FOR ALL USING (
+                EXISTS (
+                    SELECT 1 FROM public.users 
+                    WHERE auth_user_id = auth.uid() AND role = 'admin'
+                )
+            ) WITH CHECK (
+                EXISTS (
+                    SELECT 1 FROM public.users 
+                    WHERE auth_user_id = auth.uid() AND role = 'admin'
+                )
+            );
+    END IF;
+END $$;
 
 -- Now fix group_pilgrims table policies
 -- Drop existing policies if they exist
@@ -148,19 +157,28 @@ CREATE POLICY "Organisators can delete group pilgrim assignments" ON public.grou
         )
     );
 
--- Admin policies for group_pilgrims
-CREATE POLICY "Admins can do everything with group pilgrim assignments" ON public.group_pilgrims
-    FOR ALL USING (
-        EXISTS (
-            SELECT 1 FROM public.users 
-            WHERE auth_user_id = auth.uid() AND role = 'admin'
-        )
-    ) WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.users 
-            WHERE auth_user_id = auth.uid() AND role = 'admin'
-        )
-    );
+-- Admin policies for group_pilgrims (if they don't exist)
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'group_pilgrims' 
+        AND policyname = 'Admins can do everything with group pilgrim assignments'
+    ) THEN
+        CREATE POLICY "Admins can do everything with group pilgrim assignments" ON public.group_pilgrims
+            FOR ALL USING (
+                EXISTS (
+                    SELECT 1 FROM public.users 
+                    WHERE auth_user_id = auth.uid() AND role = 'admin'
+                )
+            ) WITH CHECK (
+                EXISTS (
+                    SELECT 1 FROM public.users 
+                    WHERE auth_user_id = auth.uid() AND role = 'admin'
+                )
+            );
+    END IF;
+END $$;
 
 -- Verify the policies were created
 SELECT schemaname, tablename, policyname, permissive, roles, cmd
