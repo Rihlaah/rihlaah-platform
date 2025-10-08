@@ -862,75 +862,64 @@ export default function TripDetailPage() {
               </div>
               
               {trip?.pilgrims && trip.pilgrims.length > 0 ? (
-                <div>
-                  {/* Headers */}
-                  <div className="grid grid-cols-[auto_1fr_1fr_1fr_auto_auto] gap-8 mb-4 text-sm text-gray-600">
-                    <div></div>
-                    <div className="text-center">Voornaam</div>
-                    <div className="text-center">Achternaam</div>
-                    <div className="text-center">Groep</div>
-                    <div></div>
-                    <div></div>
-                  </div>
-                  
-                  {/* Pilgrims List */}
-                  <div className="space-y-4">
-                    {trip.pilgrims.map((pilgrim) => (
-                      <div 
-                        key={pilgrim.id}
-                        className="grid grid-cols-[auto_1fr_1fr_1fr_auto_auto] gap-8 items-center"
-                      >
-                        {/* Profile Photo */}
-                        <div className="flex items-center justify-start">
-                          {pilgrim.profielfoto_url ? (
-                            <img 
-                              src={pilgrim.profielfoto_url} 
-                              alt={pilgrim.voornaam}
-                              className="h-12 w-12 rounded-full object-cover"
-                            />
-                          ) : (
-                            <div className="h-12 w-12 rounded-full bg-yellow-400 flex items-center justify-center">
-                              <span className="text-gray-800 font-semibold text-lg">
-                                {pilgrim.voornaam.charAt(0).toUpperCase()}
-                              </span>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-center">
+                    <thead>
+                      <tr className="text-sm text-gray-600 font-medium">
+                        <th className="pb-4"></th>
+                        <th className="pb-4">Voornaam</th>
+                        <th className="pb-4">Achternaam</th>
+                        <th className="pb-4">Groep</th>
+                        <th className="pb-4"></th>
+                        <th className="pb-4"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {trip.pilgrims.map((pilgrim) => (
+                        <tr key={pilgrim.id} className="border-b border-gray-100">
+                          <td className="py-4">
+                            <div className="flex justify-center">
+                              {pilgrim.profielfoto_url ? (
+                                <img 
+                                  src={pilgrim.profielfoto_url} 
+                                  alt={pilgrim.voornaam}
+                                  className="h-12 w-12 rounded-full object-cover"
+                                />
+                              ) : (
+                                <div className="h-12 w-12 rounded-full bg-yellow-400 flex items-center justify-center">
+                                  <span className="text-gray-800 font-semibold text-lg">
+                                    {pilgrim.voornaam.charAt(0).toUpperCase()}
+                                  </span>
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
-                        
-                        {/* Voornaam */}
-                        <div className="text-gray-900 text-center">{pilgrim.voornaam}</div>
-                        
-                        {/* Achternaam */}
-                        <div className="text-gray-900 text-center">{pilgrim.achternaam}</div>
-                        
-                        {/* Groep */}
-                        <div className="text-gray-600 text-center">-</div>
-                        
-                        {/* Verwijder Button */}
-                        <div className="flex items-center justify-end">
-                          <button
-                            onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
-                            disabled={removingPilgrim === pilgrim.id}
-                            className="px-4 py-1.5 text-sm border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
-                          </button>
-                        </div>
-                        
-                        {/* Arrow */}
-                        <div className="flex items-center justify-end">
-                          <button
-                            onClick={() => window.location.href = `/dashboard/organisator/pelgrims/${pilgrim.id}`}
-                            className="text-yellow-400 hover:text-yellow-500"
-                          >
-                            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                            </svg>
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                          </td>
+                          <td className="py-4 text-gray-900">{pilgrim.voornaam}</td>
+                          <td className="py-4 text-gray-900">{pilgrim.achternaam}</td>
+                          <td className="py-4 text-gray-600">-</td>
+                          <td className="py-4">
+                            <button
+                              onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
+                              disabled={removingPilgrim === pilgrim.id}
+                              className="px-4 py-1.5 text-sm border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
+                            </button>
+                          </td>
+                          <td className="py-4">
+                            <button
+                              onClick={() => window.location.href = `/dashboard/organisator/pelgrims/${pilgrim.id}`}
+                              className="text-yellow-400 hover:text-yellow-500"
+                            >
+                              <svg className="h-5 w-5 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                              </svg>
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               ) : (
                 <p className="text-gray-500">
