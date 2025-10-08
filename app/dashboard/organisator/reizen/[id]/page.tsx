@@ -866,9 +866,9 @@ export default function TripDetailPage() {
                   {/* Headers */}
                   <div className="grid grid-cols-[auto_1fr_1fr_1fr_auto_auto] gap-8 mb-4 text-sm text-gray-600">
                     <div></div>
-                    <div>Voornaam</div>
-                    <div>Achternaam</div>
-                    <div>Groep</div>
+                    <div className="text-center">Voornaam</div>
+                    <div className="text-center">Achternaam</div>
+                    <div className="text-center">Groep</div>
                     <div></div>
                     <div></div>
                   </div>
@@ -898,13 +898,13 @@ export default function TripDetailPage() {
                         </div>
                         
                         {/* Voornaam */}
-                        <div className="text-gray-900">{pilgrim.voornaam}</div>
+                        <div className="text-gray-900 text-center">{pilgrim.voornaam}</div>
                         
                         {/* Achternaam */}
-                        <div className="text-gray-900">{pilgrim.achternaam}</div>
+                        <div className="text-gray-900 text-center">{pilgrim.achternaam}</div>
                         
                         {/* Groep */}
-                        <div className="text-gray-600">-</div>
+                        <div className="text-gray-600 text-center">-</div>
                         
                         {/* Verwijder Button */}
                         <div className="flex items-center justify-end">
