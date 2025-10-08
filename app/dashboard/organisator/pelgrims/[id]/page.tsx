@@ -1046,7 +1046,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                 <tbody className="bg-white divide-y divide-gray-200">
                   {travels.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
+                      <td colSpan={4} className="px-6 py-4 whitespace-nowrap text-gray-500 text-center">
                         Geen reizen gevonden.
                       </td>
                     </tr>
@@ -1057,13 +1057,13 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                         className="hover:bg-gray-50 cursor-pointer"
                         onClick={() => router.push(`/dashboard/organisator/reizen/${travel.id}`)}
                       >
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                           {formatDate(travel.startdatum)} - {formatDate(travel.einddatum)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                           {travel.reisnaam}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                           <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
                             travel.status === 'op_reis' ? 'bg-green-100 text-green-800' :
                             travel.status === 'gepland' ? 'bg-blue-100 text-blue-800' :
@@ -1076,7 +1076,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                              travel.status}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <td className="px-6 py-4 whitespace-nowrap text-right font-medium">
                           <button className="text-yellow-400 hover:text-yellow-600">
                             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -1188,20 +1188,20 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                 <tbody className="bg-white divide-y divide-gray-200">
                   {documents.length === 0 ? (
                     <tr>
-                      <td colSpan={3} className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
+                      <td colSpan={3} className="px-6 py-4 whitespace-nowrap text-gray-500 text-center">
                         Geen documenten gevonden.
                       </td>
                     </tr>
                   ) : (
                     documents.map((document) => (
                       <tr key={document.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                           {document.document_name}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                           {formatDateTime(document.upload_date)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <td className="px-6 py-4 whitespace-nowrap font-medium">
                           <div className="flex justify-end items-center space-x-4" style={{ marginRight: '50px' }}>
                             <button 
                               onClick={() => window.open(document.document_url, '_blank')}
