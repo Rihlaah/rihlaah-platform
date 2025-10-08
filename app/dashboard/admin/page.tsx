@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
-import { organisatieService, userService } from "@/lib/database"
+import { organisatieService, userService, tripService } from "@/lib/database"
 import { checkUserRole } from "@/lib/authUtils"
 import type { User } from "@supabase/supabase-js"
 import Logo from "@/components/ui/Logo"
@@ -117,10 +117,14 @@ export default function AdminDashboardPage() {
         const pelgrimsCount = await userService.getActiveCountByRole('pilgrim')
         console.log('Admin Dashboard: Pelgrims count:', pelgrimsCount)
         
+        console.log('Admin Dashboard: Fetching active reizen count...')
+        const reizenCount = await tripService.getActiveCount()
+        console.log('Admin Dashboard: Active reizen count:', reizenCount)
+        
         setActiveOrganisatiesCount(organisatiesCount)
         setActiveOrganisatorenCount(organisatorenCount)
         setActivePelgrimsCount(pelgrimsCount)
-        // activeReizenCount remains 0 for now (no functionality yet)
+        setActiveReizenCount(reizenCount)
         
         console.log('Admin Dashboard: All metrics loaded successfully')
       } catch (error) {

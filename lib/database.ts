@@ -2340,6 +2340,24 @@ export const tripService = {
     return stats
   },
 
+  // Get count of active trips (status 'gepland' or 'op_reis')
+  async getActiveCount() {
+    console.log('Fetching active trips count...')
+    const { count, error } = await supabase
+      .from('trips')
+      .select('*', { count: 'exact', head: true })
+      .in('status', ['gepland', 'op_reis'])
+    
+    console.log('Active trips count:', { count, error })
+    
+    if (error) {
+      console.error('Supabase error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return count || 0
+  },
+
   // Get trip with all details (flights, accommodations, transport)
   async getWithDetails(tripId: string) {
     console.log('Fetching trip with details:', tripId)
