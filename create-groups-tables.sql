@@ -58,8 +58,8 @@ CREATE POLICY "Organisators can view groups for their trips" ON public.groups
         trip_id IN (
             SELECT id FROM public.trips 
             WHERE organisatie_id IN (
-                SELECT organisatie_id FROM public.organisators 
-                WHERE auth_user_id = auth.uid()
+                SELECT organisatie_id FROM public.users 
+                WHERE auth_user_id = auth.uid() AND role = 'organisator'
             )
         )
     );
@@ -69,8 +69,8 @@ CREATE POLICY "Organisators can create groups for their trips" ON public.groups
         trip_id IN (
             SELECT id FROM public.trips 
             WHERE organisatie_id IN (
-                SELECT organisatie_id FROM public.organisators 
-                WHERE auth_user_id = auth.uid()
+                SELECT organisatie_id FROM public.users 
+                WHERE auth_user_id = auth.uid() AND role = 'organisator'
             )
         )
     );
@@ -80,8 +80,8 @@ CREATE POLICY "Organisators can update groups for their trips" ON public.groups
         trip_id IN (
             SELECT id FROM public.trips 
             WHERE organisatie_id IN (
-                SELECT organisatie_id FROM public.organisators 
-                WHERE auth_user_id = auth.uid()
+                SELECT organisatie_id FROM public.users 
+                WHERE auth_user_id = auth.uid() AND role = 'organisator'
             )
         )
     );
@@ -91,8 +91,8 @@ CREATE POLICY "Organisators can delete groups for their trips" ON public.groups
         trip_id IN (
             SELECT id FROM public.trips 
             WHERE organisatie_id IN (
-                SELECT organisatie_id FROM public.organisators 
-                WHERE auth_user_id = auth.uid()
+                SELECT organisatie_id FROM public.users 
+                WHERE auth_user_id = auth.uid() AND role = 'organisator'
             )
         )
     );
@@ -105,8 +105,8 @@ CREATE POLICY "Organisators can view group pilgrims for their trips" ON public.g
             WHERE trip_id IN (
                 SELECT id FROM public.trips 
                 WHERE organisatie_id IN (
-                    SELECT organisatie_id FROM public.organisators 
-                    WHERE auth_user_id = auth.uid()
+                    SELECT organisatie_id FROM public.users 
+                    WHERE auth_user_id = auth.uid() AND role = 'organisator'
                 )
             )
         )
@@ -119,8 +119,8 @@ CREATE POLICY "Organisators can create group pilgrim assignments" ON public.grou
             WHERE trip_id IN (
                 SELECT id FROM public.trips 
                 WHERE organisatie_id IN (
-                    SELECT organisatie_id FROM public.organisators 
-                    WHERE auth_user_id = auth.uid()
+                    SELECT organisatie_id FROM public.users 
+                    WHERE auth_user_id = auth.uid() AND role = 'organisator'
                 )
             )
         )
@@ -133,8 +133,8 @@ CREATE POLICY "Organisators can update group pilgrim assignments" ON public.grou
             WHERE trip_id IN (
                 SELECT id FROM public.trips 
                 WHERE organisatie_id IN (
-                    SELECT organisatie_id FROM public.organisators 
-                    WHERE auth_user_id = auth.uid()
+                    SELECT organisatie_id FROM public.users 
+                    WHERE auth_user_id = auth.uid() AND role = 'organisator'
                 )
             )
         )
@@ -147,8 +147,8 @@ CREATE POLICY "Organisators can delete group pilgrim assignments" ON public.grou
             WHERE trip_id IN (
                 SELECT id FROM public.trips 
                 WHERE organisatie_id IN (
-                    SELECT organisatie_id FROM public.organisators 
-                    WHERE auth_user_id = auth.uid()
+                    SELECT organisatie_id FROM public.users 
+                    WHERE auth_user_id = auth.uid() AND role = 'organisator'
                 )
             )
         )
