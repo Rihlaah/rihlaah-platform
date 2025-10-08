@@ -5,8 +5,33 @@
 // Run this after running the SQL scripts
 
 const { createClient } = require('@supabase/supabase-js')
+const fs = require('fs')
+const path = require('path')
 
-// You need to set these environment variables
+// Load environment variables from .env.local
+function loadEnvFile() {
+  const envPath = path.join(__dirname, '.env.local')
+  if (fs.existsSync(envPath)) {
+    const envContent = fs.readFileSync(envPath, 'utf8')
+    const envLines = envContent.split('\n')
+    
+    for (const line of envLines) {
+      const trimmedLine = line.trim()
+      if (trimmedLine && !trimmedLine.startsWith('#')) {
+        const [key, ...valueParts] = trimmedLine.split('=')
+        if (key && valueParts.length > 0) {
+          const value = valueParts.join('=').trim()
+          process.env[key.trim()] = value
+        }
+      }
+    }
+  }
+}
+
+// Load environment variables
+loadEnvFile()
+
+// Get environment variables
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
