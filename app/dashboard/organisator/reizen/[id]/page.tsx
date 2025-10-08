@@ -25,6 +25,7 @@ export default function TripDetailPage() {
   const [showImportModal, setShowImportModal] = useState(false)
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null)
   const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     const getUser = async () => {
@@ -213,6 +214,55 @@ export default function TripDetailPage() {
 
   const handleCancelRemovePilgrim = () => {
     setPilgrimToRemove(null)
+  }
+
+  // Trip-specific settings handlers
+  const handleTripSettingChange = async (field: string, delta: number) => {
+    if (!trip) return
+
+    try {
+      setSaving(true)
+      setError(null)
+
+      const currentValue = trip[field as keyof typeof trip] as number || 0
+      const newValue = Math.max(0, Math.min(365, currentValue + delta))
+
+      await tripService.updateSettings(trip.id, {
+        [field]: newValue
+      })
+
+      // Reload trip data
+      await loadTrip()
+    } catch (error) {
+      console.error('Error updating trip setting:', error)
+      setError('Er is een fout opgetreden bij het bijwerken van de instelling')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleTripToggleChange = async (field: string) => {
+    if (!trip) return
+
+    try {
+      setSaving(true)
+      setError(null)
+
+      const currentValue = trip[field as keyof typeof trip] as boolean
+      const newValue = !currentValue
+
+      await tripService.updateSettings(trip.id, {
+        [field]: newValue
+      })
+
+      // Reload trip data
+      await loadTrip()
+    } catch (error) {
+      console.error('Error updating trip setting:', error)
+      setError('Er is een fout opgetreden bij het bijwerken van de instelling')
+    } finally {
+      setSaving(false)
+    }
   }
 
 
@@ -1052,9 +1102,337 @@ export default function TripDetailPage() {
         )}
 
         {activeTab === 'statistieken' && (
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold text-gray-800 mb-6">Statistieken & Configuratie</h2>
-            <p className="text-gray-500">Statistieken en configuratie opties komen hier</p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Left Column */}
+            <div className="space-y-6">
+              {/* Boekingen & Omzet */}
+              <div className="bg-white rounded-lg shadow p-6">
+                <h2 className="text-xl font-semibold text-gray-800 mb-6">Boekingen & Omzet</h2>
+                
+                {/* Key Metrics */}
+                <div className="grid grid-cols-3 gap-4 mb-6">
+                  <div className="text-center">
+                    <div className="text-3xl font-bold text-yellow-400">19</div>
+                    <div className="text-sm text-gray-600">Aantal boekingen</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-3xl font-bold text-yellow-400">39</div>
+                    <div className="text-sm text-gray-600">Aantal pelgrims</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-3xl font-bold text-yellow-400">€92.000</div>
+                    <div className="text-sm text-gray-600">Totale omzet</div>
+                  </div>
+                </div>
+
+                {/* Recent Bookings */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 border-b border-gray-100">
+                    <div className="flex-1">
+                      <div className="font-medium text-gray-900">#TT5663</div>
+                    </div>
+                    <div className="flex-1 text-center">
+                      <div className="text-sm text-gray-600">01-07-2025</div>
+                    </div>
+                    <div className="flex-1 text-right">
+                      <div className="font-medium text-gray-900">€8.380</div>
+                    </div>
+                    <div className="ml-4">
+                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </div>
+                  </div>
+                  
+                  {[
+                    { id: '#TT5664', date: '02-07-2025', amount: '€7.920' },
+                    { id: '#TT5665', date: '03-07-2025', amount: '€9.150' },
+                    { id: '#TT5666', date: '04-07-2025', amount: '€8.750' },
+                    { id: '#TT5667', date: '05-07-2025', amount: '€7.680' },
+                    { id: '#TT5668', date: '06-07-2025', amount: '€8.420' }
+                  ].map((booking, index) => (
+                    <div key={index} className="flex items-center justify-between py-2 border-b border-gray-100">
+                      <div className="flex-1">
+                        <div className="font-medium text-gray-900">{booking.id}</div>
+                      </div>
+                      <div className="flex-1 text-center">
+                        <div className="text-sm text-gray-600">{booking.date}</div>
+                      </div>
+                      <div className="flex-1 text-right">
+                        <div className="font-medium text-gray-900">{booking.amount}</div>
+                      </div>
+                      <div className="ml-4">
+                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-4">
+                  <button className="text-yellow-400 hover:text-yellow-500 text-sm font-medium">
+                    Bekijk alle boekingen
+                  </button>
+                </div>
+              </div>
+
+              {/* Medische en bijzondere behoeften */}
+              <div className="bg-white rounded-lg shadow p-6">
+                <h2 className="text-xl font-semibold text-gray-800 mb-6">Medische en bijzondere behoeften</h2>
+                
+                <div className="grid grid-cols-2 gap-6">
+                  {/* Medische aandoeningen */}
+                  <div>
+                    <div className="text-2xl font-bold text-yellow-400 mb-2">4</div>
+                    <div className="text-sm text-gray-600 mb-4">Medische aandoeningen</div>
+                    
+                    <div className="space-y-3">
+                      <div>
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-sm text-gray-700">Allergieën</span>
+                          <span className="text-xs text-gray-500">1</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '25%' }}></div>
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-sm text-gray-700">Diabetes</span>
+                          <span className="text-xs text-gray-500">3</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '75%' }}></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Mobiliteitsbehoeften */}
+                  <div className="border-l border-gray-200 pl-6">
+                    <div className="text-2xl font-bold text-yellow-400 mb-2">2</div>
+                    <div className="text-sm text-gray-600 mb-4">Mobiliteitsbehoeften</div>
+                    
+                    <div className="space-y-3">
+                      <div>
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-sm text-gray-700">Rolstoel</span>
+                          <span className="text-xs text-gray-500">1</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '50%' }}></div>
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-sm text-gray-700">Rollator</span>
+                          <span className="text-xs text-gray-500">1</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '50%' }}></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column */}
+            <div className="space-y-6">
+              {/* Kamerbezetting */}
+              <div className="bg-white rounded-lg shadow p-6">
+                <h2 className="text-xl font-semibold text-gray-800 mb-6">Kamerbezetting</h2>
+                
+                <div className="text-center mb-6">
+                  <div className="text-4xl font-bold text-yellow-400">11/11</div>
+                  <div className="text-sm text-gray-600">Bezette kamers</div>
+                </div>
+
+                {/* Legend */}
+                <div className="flex justify-center space-x-4 mb-6">
+                  <div className="flex items-center">
+                    <div className="w-4 h-4 bg-gray-300 rounded mr-2"></div>
+                    <span className="text-xs text-gray-600">Vrij</span>
+                  </div>
+                  <div className="flex items-center">
+                    <div className="w-4 h-4 bg-yellow-400 rounded mr-2"></div>
+                    <span className="text-xs text-gray-600">Bezet</span>
+                  </div>
+                </div>
+
+                {/* Room Types */}
+                <div className="space-y-4">
+                  <div>
+                    <div className="text-sm font-medium text-gray-700 mb-2">2-persoonskamer</div>
+                    <div className="flex space-x-1">
+                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                      <div className="w-6 h-6 bg-gray-300 rounded"></div>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <div className="text-sm font-medium text-gray-700 mb-2">3-persoonskamer</div>
+                    <div className="flex space-x-1">
+                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                      <div className="w-6 h-6 bg-gray-300 rounded"></div>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <div className="text-sm font-medium text-gray-700 mb-2">4-persoonskamer</div>
+                    <div className="flex space-x-1">
+                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                      <div className="w-6 h-6 bg-gray-300 rounded"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Configuratie */}
+              <div className="bg-white rounded-lg shadow p-6">
+                <h2 className="text-xl font-semibold text-gray-800 mb-6">Configuratie</h2>
+                
+                <div className="space-y-4">
+                  {/* Reis-ID */}
+                  <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
+                    <label className="text-sm font-medium text-gray-700">Reis-ID</label>
+                    <span className="text-sm text-gray-900 font-mono">{trip.reiscode}</span>
+                  </div>
+
+                  {/* Maximale groepsgrootte */}
+                  <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
+                    <label className="text-sm font-medium text-gray-700">Maximale groepsgrootte</label>
+                    <div className="flex items-center space-x-3">
+                      <button
+                        onClick={() => handleTripSettingChange('max_groepsgrootte', -1)}
+                        className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
+                        disabled={saving}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                        </svg>
+                      </button>
+                      <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                        {trip.max_groepsgrootte || 15}
+                      </span>
+                      <button
+                        onClick={() => handleTripSettingChange('max_groepsgrootte', 1)}
+                        className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
+                        disabled={saving}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Reis publiceren op site */}
+                  <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
+                    <label className="text-sm font-medium text-gray-700">Reis publiceren op site</label>
+                    <button
+                      onClick={() => handleTripToggleChange('reis_publiceren_op_site')}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        trip.reis_publiceren_op_site !== false ? 'bg-yellow-400' : 'bg-gray-200'
+                      }`}
+                      disabled={saving}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          trip.reis_publiceren_op_site !== false ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Pushbericht bij wijziging in reisschema */}
+                  <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
+                    <label className="text-sm font-medium text-gray-700">Pushbericht bij wijziging in reisschema</label>
+                    <button
+                      onClick={() => handleTripToggleChange('pushbericht_reisschema_wijziging')}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        trip.pushbericht_reisschema_wijziging !== false ? 'bg-yellow-400' : 'bg-gray-200'
+                      }`}
+                      disabled={saving}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          trip.pushbericht_reisschema_wijziging !== false ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Toon reisschema vanaf */}
+                  <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
+                    <label className="text-sm font-medium text-gray-700">Toon reisschema vanaf (dagen voor vertrek)</label>
+                    <div className="flex items-center space-x-3">
+                      <button
+                        onClick={() => handleTripSettingChange('toon_reisschema_dagen_voor_vertrek', -1)}
+                        className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
+                        disabled={saving}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                        </svg>
+                      </button>
+                      <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                        {trip.toon_reisschema_dagen_voor_vertrek || 7}
+                      </span>
+                      <button
+                        onClick={() => handleTripSettingChange('toon_reisschema_dagen_voor_vertrek', 1)}
+                        className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
+                        disabled={saving}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Stuur survey aantal dagen na reis */}
+                  <div className="flex items-center justify-between">
+                    <label className="text-sm font-medium text-gray-700">Stuur survey aantal dagen na reis</label>
+                    <div className="flex items-center space-x-3">
+                      <button
+                        onClick={() => handleTripSettingChange('stuur_survey_dagen_na_reis', -1)}
+                        className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
+                        disabled={saving}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                        </svg>
+                      </button>
+                      <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                        {trip.stuur_survey_dagen_na_reis || 1}
+                      </span>
+                      <button
+                        onClick={() => handleTripSettingChange('stuur_survey_dagen_na_reis', 1)}
+                        className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
+                        disabled={saving}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>

@@ -2729,6 +2729,33 @@ export const tripService = {
       throw new Error(`Database error: ${error.message}`)
     }
     return data as TripTransport
+  },
+
+  // Update trip-specific settings
+  async updateSettings(tripId: string, settingsData: {
+    max_groepsgrootte?: number
+    reis_publiceren_op_site?: boolean
+    pushbericht_reisschema_wijziging?: boolean
+    toon_reisschema_dagen_voor_vertrek?: number
+    stuur_survey_dagen_na_reis?: number
+  }) {
+    console.log('Updating trip settings:', { tripId, settingsData })
+    
+    const { data, error } = await supabase
+      .from('trips')
+      .update({
+        ...settingsData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', tripId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error updating trip settings:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    return data as Trip
   }
 }
 

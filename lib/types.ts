@@ -295,6 +295,14 @@ export interface Trip {
   pelgrims_count: number
   begeleiders_info?: string
   begeleider_id?: string
+  
+  // Trip-specific settings (override organization defaults)
+  max_groepsgrootte?: number
+  reis_publiceren_op_site?: boolean
+  pushbericht_reisschema_wijziging?: boolean
+  toon_reisschema_dagen_voor_vertrek?: number
+  stuur_survey_dagen_na_reis?: number
+  
   created_at: string
   updated_at: string
 }
