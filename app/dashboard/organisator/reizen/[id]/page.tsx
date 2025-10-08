@@ -1325,9 +1325,13 @@ export default function TripDetailPage() {
                     <label className="text-sm font-medium text-gray-700">Maximale groepsgrootte</label>
                     <div className="flex items-center space-x-3">
                       <button
-                        onClick={() => handleTripSettingChange('max_groepsgrootte', -1)}
+                        onClick={() => {
+                          console.log('Minus button clicked!')
+                          handleTripSettingChange('max_groepsgrootte', -1)
+                        }}
                         className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
                         disabled={saving}
+                        style={{ pointerEvents: 'auto' }}
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
@@ -1337,9 +1341,13 @@ export default function TripDetailPage() {
                         {trip.max_groepsgrootte || 15}
                       </span>
                       <button
-                        onClick={() => handleTripSettingChange('max_groepsgrootte', 1)}
+                        onClick={() => {
+                          console.log('Plus button clicked!')
+                          handleTripSettingChange('max_groepsgrootte', 1)
+                        }}
                         className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
                         disabled={saving}
+                        style={{ pointerEvents: 'auto' }}
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
