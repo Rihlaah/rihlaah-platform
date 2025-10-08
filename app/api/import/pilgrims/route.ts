@@ -227,6 +227,8 @@ export async function POST(request: NextRequest) {
         if (existingPilgrim) {
           console.log(`✅ Pilgrim already exists: ${existingPilgrim.id}`)
           pilgrimId = existingPilgrim.id
+          // Add to createdPilgrimIds for group assignment
+          createdPilgrimIds.push(pilgrimId)
         } else {
           // Create pilgrim record
           console.log(`🕌 Creating pilgrim record...`)
@@ -297,8 +299,17 @@ export async function POST(request: NextRequest) {
             createdLinkIds.push(newLink.id)
           }
           console.log(`✅ Linked to trip`)
+          // Only add to createdPilgrimIds if this is a new link (new pilgrim to this trip)
+          if (!createdPilgrimIds.includes(pilgrimId)) {
+            createdPilgrimIds.push(pilgrimId)
+          }
         } else {
           console.log(`✅ Already linked to trip`)
+          // Remove from createdPilgrimIds if already linked (don't reassign to groups)
+          const index = createdPilgrimIds.indexOf(pilgrimId)
+          if (index > -1) {
+            createdPilgrimIds.splice(index, 1)
+          }
         }
 
         results.success.push({
@@ -336,8 +347,21 @@ export async function POST(request: NextRequest) {
           }
         }
 
-        const groupAssignments = await groupService.autoAssignPilgrims(tripId, createdPilgrimIds, maxGroupSize)
-        console.log(`✅ Auto-assigned ${groupAssignments.length} pilgrims to groups`)
+        // Get all pilgrims linked to this trip for group assignment
+        const { data: allTripPilgrims } = await supabaseAdmin
+          .from('trip_pilgrims')
+          .select('pilgrim_id')
+          .eq('trip_id', tripId)
+
+        if (allTripPilgrims && allTripPilgrims.length > 0) {
+          const allPilgrimIds = allTripPilgrims.map(tp => tp.pilgrim_id)
+          console.log(`📊 Found ${allPilgrimIds.length} total pilgrims linked to trip`)
+          
+          const groupAssignments = await groupService.autoAssignPilgrims(tripId, allPilgrimIds, maxGroupSize)
+          console.log(`✅ Auto-assigned ${groupAssignments.length} pilgrims to groups`)
+        } else {
+          console.log(`ℹ️ No pilgrims found linked to this trip`)
+        }
 
         // Assign guide to first group if available
         if (tripData?.begeleider_id) {

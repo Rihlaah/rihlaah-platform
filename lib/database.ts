@@ -3015,6 +3015,18 @@ export const groupService = {
     const assignments = []
     
     for (const pilgrimId of pilgrimIds) {
+      // Check if pilgrim is already assigned to a group
+      const { data: existingAssignment } = await supabase
+        .from('group_pilgrims')
+        .select('*')
+        .eq('pilgrim_id', pilgrimId)
+        .single()
+      
+      if (existingAssignment) {
+        console.log(`ℹ️ Pilgrim ${pilgrimId} already assigned to group, skipping`)
+        continue
+      }
+      
       // Get next available group
       const group = await this.getNextAvailableGroup(tripId, maxPilgrims)
       
