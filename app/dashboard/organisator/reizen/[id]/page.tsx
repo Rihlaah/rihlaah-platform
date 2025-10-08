@@ -866,12 +866,12 @@ export default function TripDetailPage() {
                   <table className="w-full border-collapse text-center">
                     <thead>
                       <tr className="text-sm text-gray-600 font-medium">
-                        <th className="pb-4"></th>
+                        <th className="pb-4 w-16"></th>
                         <th className="pb-4">Voornaam</th>
                         <th className="pb-4">Achternaam</th>
                         <th className="pb-4">Groep</th>
-                        <th className="pb-4"></th>
-                        <th className="pb-4"></th>
+                        <th className="pb-4 w-32 text-right pr-2"></th>
+                        <th className="pb-4 w-12"></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -897,7 +897,7 @@ export default function TripDetailPage() {
                           <td className="py-4 text-gray-900">{pilgrim.voornaam}</td>
                           <td className="py-4 text-gray-900">{pilgrim.achternaam}</td>
                           <td className="py-4 text-gray-600">-</td>
-                          <td className="py-4">
+                          <td className="py-4 text-right pr-2">
                             <button
                               onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
                               disabled={removingPilgrim === pilgrim.id}
