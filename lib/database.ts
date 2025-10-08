@@ -2290,6 +2290,9 @@ export const tripService = {
           id,
           voornaam,
           achternaam
+        ),
+        trip_pilgrims(
+          id
         )
       `)
       .eq('organisatie_id', organisatieId)
@@ -2300,10 +2303,11 @@ export const tripService = {
       throw new Error(`Database error: ${error.message}`)
     }
     
-    // Transform the data to include begeleiders_info
+    // Transform the data to include begeleiders_info and actual pelgrims_count
     const transformedData = (data || []).map(trip => ({
       ...trip,
-      begeleiders_info: trip.begeleider ? `${trip.begeleider.voornaam} ${trip.begeleider.achternaam}` : null
+      begeleiders_info: trip.begeleider ? `${trip.begeleider.voornaam} ${trip.begeleider.achternaam}` : null,
+      pelgrims_count: trip.trip_pilgrims ? trip.trip_pilgrims.length : 0
     }))
     
     return transformedData as Trip[]
