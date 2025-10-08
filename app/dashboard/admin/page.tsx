@@ -21,6 +21,7 @@ export default function AdminDashboardPage() {
   const [weeklyDataLoading, setWeeklyDataLoading] = useState(true)
   const [weeklyPilgrimData, setWeeklyPilgrimData] = useState<Array<{week: string, count: number, weekStart: string, weekEnd: string}>>([])
   const [weeklyPilgrimDataLoading, setWeeklyPilgrimDataLoading] = useState(true)
+  const [timeFilter, setTimeFilter] = useState<'day' | 'week' | 'month' | 'year'>('week')
   const router = useRouter()
 
   useEffect(() => {
@@ -139,65 +140,65 @@ export default function AdminDashboardPage() {
     loadMetrics()
   }, [user])
 
-  // Load weekly data
+  // Load activity data based on time filter
   useEffect(() => {
-    const loadWeeklyData = async () => {
+    const loadActivityData = async () => {
       if (!user) {
-        console.log('Admin Dashboard: No user, skipping weekly data load')
+        console.log('Admin Dashboard: No user, skipping activity data load')
         return
       }
       
-      console.log('Admin Dashboard: Loading weekly data for user:', user.id)
+      console.log('Admin Dashboard: Loading activity data for user:', user.id, 'filter:', timeFilter)
       
       try {
         setWeeklyDataLoading(true)
         
-        console.log('Admin Dashboard: Fetching weekly organization activity data...')
-        const data = await organisatieService.getWeeklyActivityData(7)
-        console.log('Admin Dashboard: Weekly data:', data)
+        console.log('Admin Dashboard: Fetching organization activity data...')
+        const data = await organisatieService.getActivityData(7, timeFilter)
+        console.log('Admin Dashboard: Activity data:', data)
         
         setWeeklyData(data)
         
-        console.log('Admin Dashboard: Weekly data loaded successfully')
+        console.log('Admin Dashboard: Activity data loaded successfully')
       } catch (error) {
-        console.error('Admin Dashboard: Error loading weekly data:', error)
+        console.error('Admin Dashboard: Error loading activity data:', error)
       } finally {
         setWeeklyDataLoading(false)
       }
     }
 
-    loadWeeklyData()
-  }, [user])
+    loadActivityData()
+  }, [user, timeFilter])
 
-  // Load weekly pilgrim data
+  // Load pilgrim activity data based on time filter
   useEffect(() => {
-    const loadWeeklyPilgrimData = async () => {
+    const loadPilgrimActivityData = async () => {
       if (!user) {
-        console.log('Admin Dashboard: No user, skipping weekly pilgrim data load')
+        console.log('Admin Dashboard: No user, skipping pilgrim activity data load')
         return
       }
       
-      console.log('Admin Dashboard: Loading weekly pilgrim data for user:', user.id)
+      console.log('Admin Dashboard: Loading pilgrim activity data for user:', user.id, 'filter:', timeFilter)
       
       try {
         setWeeklyPilgrimDataLoading(true)
         
-        console.log('Admin Dashboard: Fetching weekly pilgrim activity data...')
-        const data = await userService.getWeeklyPilgrimActivityData(7)
-        console.log('Admin Dashboard: Weekly pilgrim data:', data)
+        console.log('Admin Dashboard: Fetching pilgrim activity data...')
+        const data = await userService.getPilgrimActivityData(7, timeFilter)
+        console.log('Admin Dashboard: Pilgrim activity data:', data)
         
         setWeeklyPilgrimData(data)
         
-        console.log('Admin Dashboard: Weekly pilgrim data loaded successfully')
+        console.log('Admin Dashboard: Pilgrim activity data loaded successfully')
       } catch (error) {
-        console.error('Admin Dashboard: Error loading weekly pilgrim data:', error)
+        console.error('Admin Dashboard: Error loading pilgrim activity data:', error)
       } finally {
         setWeeklyPilgrimDataLoading(false)
       }
     }
 
-    loadWeeklyPilgrimData()
-  }, [user])
+    loadPilgrimActivityData()
+  }, [user, timeFilter])
 
 
   if (loading) {
@@ -317,10 +318,15 @@ export default function AdminDashboardPage() {
             <h2 className="text-2xl font-bold text-gray-800">Activiteitenoverzicht</h2>
             <div className="flex items-center space-x-2">
               <span className="text-sm text-gray-600">Tijdsfilter:</span>
-              <select className="border border-gray-300 rounded-md px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400">
-                <option value="7">7 dagen</option>
-                <option value="30">30 dagen</option>
-                <option value="90">90 dagen</option>
+              <select 
+                value={timeFilter} 
+                onChange={(e) => setTimeFilter(e.target.value as 'day' | 'week' | 'month' | 'year')}
+                className="border border-gray-300 rounded-md px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400"
+              >
+                <option value="day">Dag</option>
+                <option value="week">Week</option>
+                <option value="month">Maand</option>
+                <option value="year">Jaar</option>
               </select>
             </div>
           </div>

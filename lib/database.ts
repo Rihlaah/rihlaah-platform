@@ -64,9 +64,9 @@ export const organisatieService = {
     return count || 0
   },
 
-  // Get weekly organization activity data
-  async getWeeklyActivityData(weeks: number = 7) {
-    console.log('Getting weekly organization activity data for', weeks, 'weeks...')
+  // Get organization activity data by time period
+  async getActivityData(periods: number = 7, periodType: 'day' | 'week' | 'month' | 'year' = 'week') {
+    console.log('Getting organization activity data for', periods, periodType + 's...')
     
     const { data, error } = await supabase
       .from('organisaties')
@@ -79,73 +79,91 @@ export const organisatieService = {
       throw new Error(`Database error: ${error.message}`)
     }
     
-    // Calculate weekly data
-    const weeklyData = []
+    // Calculate period data
+    const periodData = []
     const now = new Date()
     
     // Helper function to get ISO week number
     const getWeekNumber = (date: Date) => {
-      // Create a copy of the date
       const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
-      
-      // Set to nearest Thursday: current date + 4 - current day number
-      // Make Sunday's day number 7
       d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7))
-      
-      // Get first day of year
       const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
-      
-      // Calculate full weeks to nearest Thursday
       const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7)
-      
       return weekNo
     }
     
-    for (let i = weeks - 1; i >= 0; i--) {
-      // Calculate the date for this week (i weeks ago)
-      const targetDate = new Date(now)
-      targetDate.setDate(now.getDate() - (i * 7))
+    // Helper function to get month name
+    const getMonthName = (monthIndex: number) => {
+      const months = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec']
+      return months[monthIndex]
+    }
+    
+    for (let i = periods - 1; i >= 0; i--) {
+      let periodStart: Date
+      let periodEnd: Date
+      let label: string
       
-      // Get ISO week boundaries for this date
-      const dayOfWeek = targetDate.getDay() || 7 // Make Sunday = 7
-      const weekStart = new Date(targetDate)
-      weekStart.setDate(targetDate.getDate() - dayOfWeek + 1) // Monday
-      weekStart.setHours(0, 0, 0, 0)
-      
-      const weekEnd = new Date(weekStart)
-      weekEnd.setDate(weekStart.getDate() + 6) // Sunday
-      weekEnd.setHours(23, 59, 59, 999)
-      
-      // Get the actual week number for this week
-      const weekNumber = getWeekNumber(weekStart)
-      
-      // Debug logging
-      if (i === 0) { // Current week
-        console.log('Current week debug:', {
-          now: now.toISOString(),
-          weekStart: weekStart.toISOString(),
-          weekEnd: weekEnd.toISOString(),
-          weekNumber: weekNumber,
-          dayOfYear: Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / (24 * 60 * 60 * 1000)) + 1
-        })
+      if (periodType === 'day') {
+        // Daily periods
+        periodStart = new Date(now)
+        periodStart.setDate(now.getDate() - i)
+        periodStart.setHours(0, 0, 0, 0)
+        
+        periodEnd = new Date(periodStart)
+        periodEnd.setHours(23, 59, 59, 999)
+        
+        label = `${periodStart.getDate()} ${getMonthName(periodStart.getMonth())}`
+      } else if (periodType === 'week') {
+        // Weekly periods
+        const targetDate = new Date(now)
+        targetDate.setDate(now.getDate() - (i * 7))
+        
+        const dayOfWeek = targetDate.getDay() || 7
+        periodStart = new Date(targetDate)
+        periodStart.setDate(targetDate.getDate() - dayOfWeek + 1)
+        periodStart.setHours(0, 0, 0, 0)
+        
+        periodEnd = new Date(periodStart)
+        periodEnd.setDate(periodStart.getDate() + 6)
+        periodEnd.setHours(23, 59, 59, 999)
+        
+        label = `Week ${getWeekNumber(periodStart)}`
+      } else if (periodType === 'month') {
+        // Monthly periods
+        periodStart = new Date(now.getFullYear(), now.getMonth() - i, 1)
+        periodStart.setHours(0, 0, 0, 0)
+        
+        periodEnd = new Date(periodStart.getFullYear(), periodStart.getMonth() + 1, 0)
+        periodEnd.setHours(23, 59, 59, 999)
+        
+        label = `${getMonthName(periodStart.getMonth())} ${periodStart.getFullYear()}`
+      } else {
+        // Yearly periods
+        periodStart = new Date(now.getFullYear() - i, 0, 1)
+        periodStart.setHours(0, 0, 0, 0)
+        
+        periodEnd = new Date(periodStart.getFullYear(), 11, 31)
+        periodEnd.setHours(23, 59, 59, 999)
+        
+        label = `${periodStart.getFullYear()}`
       }
       
-      // Count organizations created up to this week
-      const countUpToThisWeek = data.filter(org => {
+      // Count organizations created up to this period
+      const countUpToThisPeriod = data.filter(org => {
         const createdAt = new Date(org.created_at)
-        return createdAt <= weekEnd
+        return createdAt <= periodEnd
       }).length
       
-      weeklyData.push({
-        week: `Week ${weekNumber}`,
-        count: countUpToThisWeek,
-        weekStart: weekStart.toISOString().split('T')[0],
-        weekEnd: weekEnd.toISOString().split('T')[0]
+      periodData.push({
+        week: label,
+        count: countUpToThisPeriod,
+        weekStart: periodStart.toISOString().split('T')[0],
+        weekEnd: periodEnd.toISOString().split('T')[0]
       })
     }
     
-    console.log('Weekly organization activity data:', weeklyData)
-    return weeklyData
+    console.log(`Organization activity data (${periodType}):`, periodData)
+    return periodData
   },
 
   // Get organisatie by ID
@@ -1044,9 +1062,9 @@ export const userService = {
     return count || 0
   },
 
-  // Get weekly pilgrim activity data
-  async getWeeklyPilgrimActivityData(weeks: number = 7) {
-    console.log('Getting weekly pilgrim activity data for', weeks, 'weeks...')
+  // Get pilgrim activity data by time period
+  async getPilgrimActivityData(periods: number = 7, periodType: 'day' | 'week' | 'month' | 'year' = 'week') {
+    console.log('Getting pilgrim activity data for', periods, periodType + 's...')
     
     const { data, error } = await supabase
       .from('users')
@@ -1060,8 +1078,8 @@ export const userService = {
       throw new Error(`Database error: ${error.message}`)
     }
     
-    // Calculate weekly data
-    const weeklyData = []
+    // Calculate period data
+    const periodData = []
     const now = new Date()
     
     // Helper function to get ISO week number
@@ -1073,37 +1091,74 @@ export const userService = {
       return weekNo
     }
     
-    for (let i = weeks - 1; i >= 0; i--) {
-      const targetDate = new Date(now)
-      targetDate.setDate(now.getDate() - (i * 7))
+    // Helper function to get month name
+    const getMonthName = (monthIndex: number) => {
+      const months = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec']
+      return months[monthIndex]
+    }
+    
+    for (let i = periods - 1; i >= 0; i--) {
+      let periodStart: Date
+      let periodEnd: Date
+      let label: string
       
-      const dayOfWeek = targetDate.getDay() || 7
-      const weekStart = new Date(targetDate)
-      weekStart.setDate(targetDate.getDate() - dayOfWeek + 1)
-      weekStart.setHours(0, 0, 0, 0)
+      if (periodType === 'day') {
+        periodStart = new Date(now)
+        periodStart.setDate(now.getDate() - i)
+        periodStart.setHours(0, 0, 0, 0)
+        
+        periodEnd = new Date(periodStart)
+        periodEnd.setHours(23, 59, 59, 999)
+        
+        label = `${periodStart.getDate()} ${getMonthName(periodStart.getMonth())}`
+      } else if (periodType === 'week') {
+        const targetDate = new Date(now)
+        targetDate.setDate(now.getDate() - (i * 7))
+        
+        const dayOfWeek = targetDate.getDay() || 7
+        periodStart = new Date(targetDate)
+        periodStart.setDate(targetDate.getDate() - dayOfWeek + 1)
+        periodStart.setHours(0, 0, 0, 0)
+        
+        periodEnd = new Date(periodStart)
+        periodEnd.setDate(periodStart.getDate() + 6)
+        periodEnd.setHours(23, 59, 59, 999)
+        
+        label = `Week ${getWeekNumber(periodStart)}`
+      } else if (periodType === 'month') {
+        periodStart = new Date(now.getFullYear(), now.getMonth() - i, 1)
+        periodStart.setHours(0, 0, 0, 0)
+        
+        periodEnd = new Date(periodStart.getFullYear(), periodStart.getMonth() + 1, 0)
+        periodEnd.setHours(23, 59, 59, 999)
+        
+        label = `${getMonthName(periodStart.getMonth())} ${periodStart.getFullYear()}`
+      } else {
+        periodStart = new Date(now.getFullYear() - i, 0, 1)
+        periodStart.setHours(0, 0, 0, 0)
+        
+        periodEnd = new Date(periodStart.getFullYear(), 11, 31)
+        periodEnd.setHours(23, 59, 59, 999)
+        
+        label = `${periodStart.getFullYear()}`
+      }
       
-      const weekEnd = new Date(weekStart)
-      weekEnd.setDate(weekStart.getDate() + 6)
-      weekEnd.setHours(23, 59, 59, 999)
-      
-      const weekNumber = getWeekNumber(weekStart)
-      
-      // Count pilgrims created up to this week
-      const countUpToThisWeek = data.filter(user => {
+      // Count pilgrims created up to this period
+      const countUpToThisPeriod = data.filter(user => {
         const createdAt = new Date(user.created_at)
-        return createdAt <= weekEnd
+        return createdAt <= periodEnd
       }).length
       
-      weeklyData.push({
-        week: `Week ${weekNumber}`,
-        count: countUpToThisWeek,
-        weekStart: weekStart.toISOString().split('T')[0],
-        weekEnd: weekEnd.toISOString().split('T')[0]
+      periodData.push({
+        week: label,
+        count: countUpToThisPeriod,
+        weekStart: periodStart.toISOString().split('T')[0],
+        weekEnd: periodEnd.toISOString().split('T')[0]
       })
     }
     
-    console.log('Weekly pilgrim activity data:', weeklyData)
-    return weeklyData
+    console.log(`Pilgrim activity data (${periodType}):`, periodData)
+    return periodData
   }
 }
 
