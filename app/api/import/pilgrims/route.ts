@@ -235,7 +235,7 @@ export async function POST(request: NextRequest) {
             achternaam: row.achternaam,
             geboortedatum: excelDateToJSDate(row.geboortedatum),
             nationaliteit: row.nationaliteit || null,
-            geslacht: row.geslacht || null,
+            geslacht: row.geslacht ? row.geslacht.toLowerCase() : null,
             voorkeurstaal: row.voorkeurstaal || null,
             email: row.email,
             mobiel: row.mobiel || null,
