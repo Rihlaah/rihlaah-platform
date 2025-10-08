@@ -865,7 +865,7 @@ export default function TripDetailPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-center">
                     <thead>
-                      <tr className="text-sm text-gray-600 font-medium">
+                      <tr className="text-sm text-gray-700 font-medium">
                         <th className="pb-4 w-16"></th>
                         <th className="pb-4">Voornaam</th>
                         <th className="pb-4">Achternaam</th>
@@ -894,9 +894,9 @@ export default function TripDetailPage() {
                               )}
                             </div>
                           </td>
-                          <td className="py-4 text-gray-900">{pilgrim.voornaam}</td>
-                          <td className="py-4 text-gray-900">{pilgrim.achternaam}</td>
-                          <td className="py-4 text-gray-600">-</td>
+                          <td className="py-4 text-base text-gray-900">{pilgrim.voornaam}</td>
+                          <td className="py-4 text-base text-gray-900">{pilgrim.achternaam}</td>
+                          <td className="py-4 text-base text-gray-600">-</td>
                           <td className="py-4 text-right pr-2">
                             <button
                               onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
