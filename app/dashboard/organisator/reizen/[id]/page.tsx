@@ -1378,9 +1378,6 @@ export default function TripDetailPage() {
                       </button>
                       <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
                         {trip.max_groepsgrootte || 15}
-                        {pendingUpdates.max_groepsgrootte && (
-                          <span className="text-xs text-orange-500 ml-1">(pending...)</span>
-                        )}
                       </span>
                       <button
                         onClick={() => handleTripSettingChange('max_groepsgrootte', 1)}
