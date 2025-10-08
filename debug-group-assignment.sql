@@ -10,7 +10,7 @@ SELECT
     g.max_pilgrims,
     g.created_at
 FROM groups g
-WHERE g.trip_id = '5f4790a3-1882-424c-8e15-a00527aa2c27'  -- Replace with your trip ID
+WHERE g.trip_id = '5f4790a3-1882-424c-8e15-a00527aa2c27'
 ORDER BY g.group_name;
 
 -- 2. Check if pilgrims are linked to the trip
@@ -21,7 +21,7 @@ SELECT
     tp.trip_id
 FROM trip_pilgrims tp
 JOIN pilgrims p ON tp.pilgrim_id = p.id
-WHERE tp.trip_id = '5f4790a3-1882-424c-8e15-a00527aa2c27'  -- Replace with your trip ID
+WHERE tp.trip_id = '5f4790a3-1882-424c-8e15-a00527aa2c27'
 ORDER BY p.voornaam;
 
 -- 3. Check if pilgrims are assigned to groups
@@ -35,7 +35,7 @@ SELECT
 FROM group_pilgrims gp
 JOIN groups g ON gp.group_id = g.id
 JOIN pilgrims p ON gp.pilgrim_id = p.id
-WHERE g.trip_id = '5f4790a3-1882-424c-8e15-a00527aa2c27'  -- Replace with your trip ID
+WHERE g.trip_id = '5f4790a3-1882-424c-8e15-a00527aa2c27'
 ORDER BY g.group_name, p.voornaam;
 
 -- 4. Check trip settings for max group size
@@ -46,14 +46,14 @@ SELECT
     ts.max_groepsgrootte as settings_max_groepsgrootte
 FROM trips t
 LEFT JOIN trip_settings ts ON t.organisatie_id = ts.organisatie_id
-WHERE t.id = '5f4790a3-1882-424c-8e15-a00527aa2c27';  -- Replace with your trip ID
+WHERE t.id = '5f4790a3-1882-424c-8e15-a00527aa2c27';
 
 -- 5. Count total pilgrims vs assigned pilgrims
 SELECT 
     'Total pilgrims in trip' as description,
     COUNT(*) as count
 FROM trip_pilgrims tp
-WHERE tp.trip_id = '5f4790a3-1882-424c-8e15-a00527aa2c27'  -- Replace with your trip ID
+WHERE tp.trip_id = '5f4790a3-1882-424c-8e15-a00527aa2c27'
 
 UNION ALL
 
