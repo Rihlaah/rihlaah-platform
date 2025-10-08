@@ -220,8 +220,6 @@ export default function TripDetailPage() {
   const handleTripSettingChange = async (field: string, delta: number) => {
     if (!trip) return
 
-    console.log('handleTripSettingChange called:', { field, delta, tripId: trip.id })
-
     try {
       setSaving(true)
       setError(null)
@@ -229,13 +227,9 @@ export default function TripDetailPage() {
       const currentValue = trip[field as keyof typeof trip] as number || 0
       const newValue = Math.max(0, Math.min(365, currentValue + delta))
 
-      console.log('Updating trip setting:', { field, currentValue, newValue })
-
       await tripService.updateSettings(trip.id, {
         [field]: newValue
       })
-
-      console.log('Trip setting updated successfully')
 
       // Reload trip data
       await loadTrip()
@@ -1325,10 +1319,7 @@ export default function TripDetailPage() {
                     <label className="text-sm font-medium text-gray-700">Maximale groepsgrootte</label>
                     <div className="flex items-center space-x-3">
                       <button
-                        onClick={() => {
-                          console.log('Minus button clicked!')
-                          handleTripSettingChange('max_groepsgrootte', -1)
-                        }}
+                        onClick={() => handleTripSettingChange('max_groepsgrootte', -1)}
                         className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
                         disabled={saving}
                         style={{ pointerEvents: 'auto' }}
@@ -1341,10 +1332,7 @@ export default function TripDetailPage() {
                         {trip.max_groepsgrootte || 15}
                       </span>
                       <button
-                        onClick={() => {
-                          console.log('Plus button clicked!')
-                          handleTripSettingChange('max_groepsgrootte', 1)
-                        }}
+                        onClick={() => handleTripSettingChange('max_groepsgrootte', 1)}
                         className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
                         disabled={saving}
                         style={{ pointerEvents: 'auto' }}
