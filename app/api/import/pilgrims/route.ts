@@ -13,18 +13,31 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
 })
 
 // Helper function to convert Excel date to JS date
-function excelDateToJSDate(excelDate: number | string): string {
+function excelDateToJSDate(excelDate: number | string): string | null {
+  if (!excelDate) return null
+  
   if (typeof excelDate === 'string') {
     // Already a string, validate format YYYY-MM-DD
     if (/^\d{4}-\d{2}-\d{2}$/.test(excelDate)) {
       return excelDate
     }
-    return ''
+    // Try to parse as date string
+    const parsed = new Date(excelDate)
+    if (!isNaN(parsed.getTime())) {
+      return parsed.toISOString().split('T')[0]
+    }
+    return null
   }
   
   // Excel dates are number of days since 1900-01-01
-  const date = new Date((excelDate - 25569) * 86400 * 1000)
-  return date.toISOString().split('T')[0]
+  if (typeof excelDate === 'number' && excelDate > 0) {
+    const date = new Date((excelDate - 25569) * 86400 * 1000)
+    if (!isNaN(date.getTime())) {
+      return date.toISOString().split('T')[0]
+    }
+  }
+  
+  return null
 }
 
 // Helper function to normalize boolean values
@@ -171,7 +184,7 @@ export async function POST(request: NextRequest) {
             auth_user_id: authUserId,
             voornaam: row.voornaam,
             achternaam: row.achternaam,
-            geboortedatum: row.geboortedatum ? excelDateToJSDate(row.geboortedatum) : null,
+            geboortedatum: excelDateToJSDate(row.geboortedatum),
             nationaliteit: row.nationaliteit || null,
             geslacht: row.geslacht || null,
             voorkeurstaal: row.voorkeurstaal || null,
@@ -184,9 +197,9 @@ export async function POST(request: NextRequest) {
             noodcontact_naam: row.noodcontact_naam || null,
             noodcontact_mobiel: row.noodcontact_mobiel || null,
             paspoortnummer: row.paspoortnummer || null,
-            paspoort_vervaldatum: row.paspoort_vervaldatum ? excelDateToJSDate(row.paspoort_vervaldatum) : null,
+            paspoort_vervaldatum: excelDateToJSDate(row.paspoort_vervaldatum),
             visum_status: row.visum_status || null,
-            visum_vervaldatum: row.visum_vervaldatum ? excelDateToJSDate(row.visum_vervaldatum) : null,
+            visum_vervaldatum: excelDateToJSDate(row.visum_vervaldatum),
             medische_aandoeningen: row.medische_aandoeningen || null,
             rolstoel: normalizeBoolean(row.rolstoel),
             accountstatus: 'Actief', // Must be 'Actief' or 'Inactief' with capital letter per database constraint
