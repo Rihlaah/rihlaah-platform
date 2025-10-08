@@ -30,7 +30,7 @@ export default function GroupDetailPage() {
           return
         }
 
-        const userData = await userService.getByAuthUserId(authUser.id)
+        const userData = await userService.getById(authUser.id)
         if (!userData || userData.role !== 'organisator') {
           router.push('/login')
           return
