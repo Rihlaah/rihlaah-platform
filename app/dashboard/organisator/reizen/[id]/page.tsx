@@ -1106,7 +1106,7 @@ export default function TripDetailPage() {
             {/* Left Column */}
             <div className="space-y-6">
               {/* Boekingen & Omzet */}
-              <div className="bg-white rounded-lg shadow p-6 h-[600px] flex flex-col">
+              <div className="bg-white rounded-lg shadow p-6 h-[500px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Boekingen & Omzet</h2>
                 
                 {/* Key Metrics */}
@@ -1180,7 +1180,7 @@ export default function TripDetailPage() {
               </div>
 
               {/* Medische en bijzondere behoeften */}
-              <div className="bg-white rounded-lg shadow p-6 h-[600px] flex flex-col">
+              <div className="bg-white rounded-lg shadow p-6 h-[500px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Medische en bijzondere behoeften</h2>
                 
                 <div className="flex-1 flex items-center justify-center">
@@ -1248,7 +1248,7 @@ export default function TripDetailPage() {
             {/* Right Column */}
             <div className="space-y-6">
               {/* Kamerbezetting */}
-              <div className="bg-white rounded-lg shadow p-6 h-[600px] flex flex-col">
+              <div className="bg-white rounded-lg shadow p-6 h-[500px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Kamerbezetting</h2>
                 
                 <div className="flex-1 flex flex-col items-center justify-center">
@@ -1307,7 +1307,7 @@ export default function TripDetailPage() {
               </div>
 
               {/* Configuratie */}
-              <div className="bg-white rounded-lg shadow p-6 h-[600px] flex flex-col">
+              <div className="bg-white rounded-lg shadow p-6 h-[500px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Configuratie</h2>
                 
                 <div className="flex-1 overflow-y-auto">
