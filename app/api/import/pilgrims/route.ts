@@ -95,23 +95,50 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
+    // First pass: Validate ALL rows before making any database changes
+    console.log('🔍 Step 1: Validating all rows...')
+    const validatedRows: any[] = []
+    
+    for (let i = 0; i < data.length; i++) {
+      const row: any = data[i]
+      const rowNumber = i + 2
+      
+      // Validate required fields
+      if (!row.voornaam || !row.achternaam || !row.email) {
+        return NextResponse.json({
+          error: `Rij ${rowNumber}: Voornaam, achternaam en email zijn verplicht`,
+          row: rowNumber
+        }, { status: 400 })
+      }
+      
+      // Validate email format
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
+        return NextResponse.json({
+          error: `Rij ${rowNumber}: Ongeldig e-mailadres`,
+          row: rowNumber
+        }, { status: 400 })
+      }
+      
+      validatedRows.push({ row, rowNumber })
+    }
+    
+    console.log(`✅ All ${validatedRows.length} rows validated successfully`)
+    
+    // Second pass: Process all rows (will rollback on any error)
+    console.log('💾 Step 2: Importing all pilgrims...')
     const results = {
       success: [] as any[],
       errors: [] as any[]
     }
+    
+    const createdAuthUserIds: string[] = []
+    const createdUserIds: string[] = []
+    const createdPilgrimIds: string[] = []
+    const createdLinkIds: string[] = []
 
-    // Process each row
-    for (let i = 0; i < data.length; i++) {
-      const row: any = data[i]
-      const rowNumber = i + 2 // +2 because Excel is 1-indexed and row 1 is headers
-
-      try {
+    try {
+      for (const { row, rowNumber } of validatedRows) {
         console.log(`\n🔄 Processing row ${rowNumber}:`, row)
-
-        // Validate required fields
-        if (!row.voornaam || !row.achternaam || !row.email) {
-          throw new Error('Voornaam, achternaam en email zijn verplicht')
-        }
 
         // Check if user already exists
         const { data: existingAuthUser } = await supabaseAdmin.auth.admin.listUsers()
@@ -136,6 +163,7 @@ export async function POST(request: NextRequest) {
           }
 
           authUserId = authUser.user.id
+          createdAuthUserIds.push(authUserId)
           console.log(`✅ Auth user created: ${authUserId}`)
         }
 
@@ -149,7 +177,7 @@ export async function POST(request: NextRequest) {
         if (!existingUser) {
           // Create user record
           console.log(`👤 Creating user record for: ${row.email}`)
-          const { error: userError } = await supabaseAdmin
+          const { data: newUser, error: userError } = await supabaseAdmin
             .from('users')
             .insert({
               auth_user_id: authUserId,
@@ -158,9 +186,14 @@ export async function POST(request: NextRequest) {
               organisatie_id: organisatieId,
               status: 'actief' // Always lowercase for users table
             })
+            .select()
+            .single()
 
           if (userError) {
             throw new Error(`User record error: ${userError.message}`)
+          }
+          if (newUser) {
+            createdUserIds.push(newUser.id)
           }
           console.log(`✅ User record created`)
         }
@@ -217,6 +250,7 @@ export async function POST(request: NextRequest) {
           }
 
           pilgrimId = newPilgrim.id
+          createdPilgrimIds.push(pilgrimId)
           console.log(`✅ Pilgrim created: ${pilgrimId}`)
         }
 
@@ -230,15 +264,20 @@ export async function POST(request: NextRequest) {
           .single()
 
         if (!existingLink) {
-          const { error: linkError } = await supabaseAdmin
+          const { data: newLink, error: linkError } = await supabaseAdmin
             .from('trip_pilgrims')
             .insert({
               trip_id: tripId,
               pilgrim_id: pilgrimId
             })
+            .select()
+            .single()
 
           if (linkError) {
             throw new Error(`Link error: ${linkError.message}`)
+          }
+          if (newLink) {
+            createdLinkIds.push(newLink.id)
           }
           console.log(`✅ Linked to trip`)
         } else {
@@ -250,24 +289,65 @@ export async function POST(request: NextRequest) {
           name: `${row.voornaam} ${row.achternaam}`,
           email: row.email
         })
-
-      } catch (error) {
-        console.error(`❌ Error processing row ${rowNumber}:`, error)
-        results.errors.push({
-          row: rowNumber,
-          name: row.voornaam && row.achternaam ? `${row.voornaam} ${row.achternaam}` : 'Onbekend',
-          error: error instanceof Error ? error.message : 'Onbekende fout'
-        })
       }
+      
+      // If we get here, all rows processed successfully
+      console.log('\n✅ All pilgrims imported successfully!')
+      console.log('📊 Import results:', results)
+
+      return NextResponse.json({
+        success: true,
+        results,
+        message: `${results.success.length} pelgrims succesvol geïmporteerd`
+      })
+
+    } catch (error) {
+      // ROLLBACK: Delete all created records
+      console.error('\n❌ Import failed, rolling back all changes...')
+      console.error('Error:', error)
+      
+      // Delete trip_pilgrims links
+      if (createdLinkIds.length > 0) {
+        console.log(`🔙 Deleting ${createdLinkIds.length} trip links...`)
+        await supabaseAdmin
+          .from('trip_pilgrims')
+          .delete()
+          .in('id', createdLinkIds)
+      }
+      
+      // Delete pilgrims
+      if (createdPilgrimIds.length > 0) {
+        console.log(`🔙 Deleting ${createdPilgrimIds.length} pilgrims...`)
+        await supabaseAdmin
+          .from('pilgrims')
+          .delete()
+          .in('id', createdPilgrimIds)
+      }
+      
+      // Delete users
+      if (createdUserIds.length > 0) {
+        console.log(`🔙 Deleting ${createdUserIds.length} users...`)
+        await supabaseAdmin
+          .from('users')
+          .delete()
+          .in('id', createdUserIds)
+      }
+      
+      // Delete auth users
+      if (createdAuthUserIds.length > 0) {
+        console.log(`🔙 Deleting ${createdAuthUserIds.length} auth users...`)
+        for (const authUserId of createdAuthUserIds) {
+          await supabaseAdmin.auth.admin.deleteUser(authUserId)
+        }
+      }
+      
+      console.log('✅ Rollback complete')
+      
+      return NextResponse.json({
+        error: error instanceof Error ? error.message : 'Import mislukt',
+        details: 'Alle wijzigingen zijn teruggedraaid'
+      }, { status: 500 })
     }
-
-    console.log('\n📊 Import results:', results)
-
-    return NextResponse.json({
-      success: true,
-      results,
-      message: `${results.success.length} pelgrims succesvol geïmporteerd, ${results.errors.length} fouten`
-    })
 
   } catch (error) {
     console.error('❌ Import error:', error)
