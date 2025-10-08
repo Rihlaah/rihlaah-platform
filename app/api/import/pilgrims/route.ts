@@ -357,7 +357,7 @@ export async function POST(request: NextRequest) {
           const allPilgrimIds = allTripPilgrims.map(tp => tp.pilgrim_id)
           console.log(`📊 Found ${allPilgrimIds.length} total pilgrims linked to trip`)
           
-          const groupAssignments = await groupService.autoAssignPilgrims(tripId, allPilgrimIds, maxGroupSize)
+          const groupAssignments = await groupService.autoAssignPilgrims(tripId, allPilgrimIds, maxGroupSize, true)
           console.log(`✅ Auto-assigned ${groupAssignments.length} pilgrims to groups`)
         } else {
           console.log(`ℹ️ No pilgrims found linked to this trip`)
@@ -365,9 +365,9 @@ export async function POST(request: NextRequest) {
 
         // Assign guide to first group if available
         if (tripData?.begeleider_id) {
-          const groups = await groupService.getByTripId(tripId)
+          const groups = await groupService.getByTripId(tripId, true)
           if (groups.length > 0) {
-            await groupService.update(groups[0].id, { guide_id: tripData.begeleider_id })
+            await groupService.update(groups[0].id, { guide_id: tripData.begeleider_id }, true)
             console.log(`✅ Assigned guide to ${groups[0].group_name}`)
           }
         }

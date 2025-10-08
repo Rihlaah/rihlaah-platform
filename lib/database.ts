@@ -2792,10 +2792,12 @@ export const tripService = {
 
 export const groupService = {
   // Get all groups for a trip
-  async getByTripId(tripId: string) {
-    console.log('Getting groups for trip:', tripId)
+  async getByTripId(tripId: string, useAdmin: boolean = false) {
+    console.log('Getting groups for trip:', tripId, useAdmin)
     
-    const { data, error } = await supabase
+    const client = useAdmin ? supabaseAdmin : supabase
+    
+    const { data, error } = await client
       .from('groups')
       .select(`
         *,
@@ -2877,10 +2879,12 @@ export const groupService = {
     group_name: string
     guide_id?: string | null
     max_pilgrims?: number
-  }) {
-    console.log('Creating group:', groupData)
+  }, useAdmin: boolean = false) {
+    console.log('Creating group:', groupData, useAdmin)
     
-    const { data, error } = await supabase
+    const client = useAdmin ? supabaseAdmin : supabase
+    
+    const { data, error } = await client
       .from('groups')
       .insert({
         ...groupData,
@@ -2903,10 +2907,12 @@ export const groupService = {
     group_name: string
     guide_id: string | null
     max_pilgrims: number
-  }>) {
-    console.log('Updating group:', { groupId, groupData })
+  }>, useAdmin: boolean = false) {
+    console.log('Updating group:', { groupId, groupData, useAdmin })
     
-    const { data, error } = await supabase
+    const client = useAdmin ? supabaseAdmin : supabase
+    
+    const { data, error } = await client
       .from('groups')
       .update({
         ...groupData,
@@ -2943,10 +2949,12 @@ export const groupService = {
   },
 
   // Assign pilgrim to group
-  async assignPilgrim(groupId: string, pilgrimId: string) {
-    console.log('Assigning pilgrim to group:', { groupId, pilgrimId })
+  async assignPilgrim(groupId: string, pilgrimId: string, useAdmin: boolean = false) {
+    console.log('Assigning pilgrim to group:', { groupId, pilgrimId, useAdmin })
     
-    const { data, error } = await supabase
+    const client = useAdmin ? supabaseAdmin : supabase
+    
+    const { data, error } = await client
       .from('group_pilgrims')
       .insert({
         group_id: groupId,
@@ -2983,10 +2991,10 @@ export const groupService = {
   },
 
   // Get next available group for a trip (with space for more pilgrims)
-  async getNextAvailableGroup(tripId: string, maxPilgrims: number = 15) {
-    console.log('Getting next available group for trip:', tripId)
+  async getNextAvailableGroup(tripId: string, maxPilgrims: number = 15, useAdmin: boolean = false) {
+    console.log('Getting next available group for trip:', tripId, useAdmin)
     
-    const groups = await this.getByTripId(tripId)
+    const groups = await this.getByTripId(tripId, useAdmin)
     
     // Find a group that has space
     for (const group of groups) {
@@ -3002,21 +3010,22 @@ export const groupService = {
       trip_id: tripId,
       group_name: `Groep ${nextGroupNumber}`,
       max_pilgrims: maxPilgrims
-    })
+    }, useAdmin)
     
     console.log('Created new group:', newGroup.group_name)
     return newGroup
   },
 
   // Auto-assign pilgrims to groups
-  async autoAssignPilgrims(tripId: string, pilgrimIds: string[], maxPilgrims: number = 15) {
-    console.log('Auto-assigning pilgrims to groups:', { tripId, pilgrimIds: pilgrimIds.length })
+  async autoAssignPilgrims(tripId: string, pilgrimIds: string[], maxPilgrims: number = 15, useAdmin: boolean = false) {
+    console.log('Auto-assigning pilgrims to groups:', { tripId, pilgrimIds: pilgrimIds.length, useAdmin })
     
     const assignments = []
+    const client = useAdmin ? supabaseAdmin : supabase
     
     for (const pilgrimId of pilgrimIds) {
       // Check if pilgrim is already assigned to a group
-      const { data: existingAssignment } = await supabase
+      const { data: existingAssignment } = await client
         .from('group_pilgrims')
         .select('*')
         .eq('pilgrim_id', pilgrimId)
@@ -3028,10 +3037,10 @@ export const groupService = {
       }
       
       // Get next available group
-      const group = await this.getNextAvailableGroup(tripId, maxPilgrims)
+      const group = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
       
       // Assign pilgrim to group
-      const assignment = await this.assignPilgrim(group.id, pilgrimId)
+      const assignment = await this.assignPilgrim(group.id, pilgrimId, useAdmin)
       assignments.push(assignment)
     }
     
