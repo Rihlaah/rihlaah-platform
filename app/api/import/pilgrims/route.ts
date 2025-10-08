@@ -17,15 +17,31 @@ function excelDateToJSDate(excelDate: number | string): string | null {
   if (!excelDate) return null
   
   if (typeof excelDate === 'string') {
-    // Already a string, validate format YYYY-MM-DD
+    // Check for YYYY-MM-DD format
     if (/^\d{4}-\d{2}-\d{2}$/.test(excelDate)) {
       return excelDate
     }
-    // Try to parse as date string
+    
+    // Check for DD-MM-YYYY format (common in European Excel)
+    const ddmmyyyyMatch = excelDate.match(/^(\d{2})-(\d{2})-(\d{4})$/)
+    if (ddmmyyyyMatch) {
+      const [, day, month, year] = ddmmyyyyMatch
+      return `${year}-${month}-${day}`
+    }
+    
+    // Check for DD/MM/YYYY format
+    const ddmmyyyySlashMatch = excelDate.match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+    if (ddmmyyyySlashMatch) {
+      const [, day, month, year] = ddmmyyyySlashMatch
+      return `${year}-${month}-${day}`
+    }
+    
+    // Try to parse as date string (for other formats)
     const parsed = new Date(excelDate)
     if (!isNaN(parsed.getTime())) {
       return parsed.toISOString().split('T')[0]
     }
+    
     return null
   }
   

@@ -1,26 +1,24 @@
 -- ============================================
--- Make date fields nullable in pilgrims table
+-- Make visum_vervaldatum nullable in pilgrims table
 -- ============================================
--- Some pilgrims may not have all dates available during import
--- This allows importing pilgrims with incomplete date information
-
--- Make paspoort_vervaldatum nullable
-ALTER TABLE public.pilgrims 
-ALTER COLUMN paspoort_vervaldatum DROP NOT NULL;
+-- Visa expiry date should be optional as not all pilgrims
+-- may have applied for a visa yet during import
+-- 
+-- Note: geboortedatum and paspoort_vervaldatum remain required (NOT NULL)
 
 -- Make visum_vervaldatum nullable (if it has NOT NULL constraint)
 ALTER TABLE public.pilgrims 
 ALTER COLUMN visum_vervaldatum DROP NOT NULL;
 
--- Make geboortedatum nullable (if it has NOT NULL constraint)
-ALTER TABLE public.pilgrims 
-ALTER COLUMN geboortedatum DROP NOT NULL;
-
 -- Verify the changes
 SELECT 
     column_name,
     data_type,
-    is_nullable
+    is_nullable,
+    CASE 
+        WHEN is_nullable = 'YES' THEN '✅ Optional'
+        ELSE '❌ Required'
+    END as status
 FROM information_schema.columns
 WHERE table_schema = 'public'
   AND table_name = 'pilgrims'
