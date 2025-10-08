@@ -2,16 +2,22 @@ import { supabase } from './supabaseClient'
 import { deleteAuthUser } from './authAdmin'
 import { createClient } from '@supabase/supabase-js'
 
-// Create supabaseAdmin for server-side operations
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string
-
-const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false
+// Create supabaseAdmin for server-side operations (only when needed)
+function getSupabaseAdmin() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string
+  
+  if (!supabaseUrl || !supabaseServiceKey) {
+    throw new Error('Supabase configuration missing')
   }
-})
+  
+  return createClient(supabaseUrl, supabaseServiceKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false
+    }
+  })
+}
 import type { 
   Organisatie, 
   Organisator, 
@@ -2807,7 +2813,7 @@ export const groupService = {
   async getByTripId(tripId: string, useAdmin: boolean = false) {
     console.log('Getting groups for trip:', tripId, useAdmin)
     
-    const client = useAdmin ? supabaseAdmin : supabase
+    const client = useAdmin ? getSupabaseAdmin() : supabase
     
     const { data, error } = await client
       .from('groups')
@@ -2894,7 +2900,7 @@ export const groupService = {
   }, useAdmin: boolean = false) {
     console.log('Creating group:', groupData, useAdmin)
     
-    const client = useAdmin ? supabaseAdmin : supabase
+    const client = useAdmin ? getSupabaseAdmin() : supabase
     
     const { data, error } = await client
       .from('groups')
@@ -2922,7 +2928,7 @@ export const groupService = {
   }>, useAdmin: boolean = false) {
     console.log('Updating group:', { groupId, groupData, useAdmin })
     
-    const client = useAdmin ? supabaseAdmin : supabase
+    const client = useAdmin ? getSupabaseAdmin() : supabase
     
     const { data, error } = await client
       .from('groups')
@@ -2964,7 +2970,7 @@ export const groupService = {
   async assignPilgrim(groupId: string, pilgrimId: string, useAdmin: boolean = false) {
     console.log('Assigning pilgrim to group:', { groupId, pilgrimId, useAdmin })
     
-    const client = useAdmin ? supabaseAdmin : supabase
+    const client = useAdmin ? getSupabaseAdmin() : supabase
     
     const { data, error } = await client
       .from('group_pilgrims')
@@ -3033,7 +3039,7 @@ export const groupService = {
     console.log('Auto-assigning pilgrims to groups:', { tripId, pilgrimIds: pilgrimIds.length, useAdmin })
     
     const assignments = []
-    const client = useAdmin ? supabaseAdmin : supabase
+    const client = useAdmin ? getSupabaseAdmin() : supabase
     
     for (const pilgrimId of pilgrimIds) {
       // Check if pilgrim is already assigned to a group
