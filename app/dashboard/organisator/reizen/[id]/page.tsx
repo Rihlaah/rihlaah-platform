@@ -220,6 +220,8 @@ export default function TripDetailPage() {
   const handleTripSettingChange = async (field: string, delta: number) => {
     if (!trip) return
 
+    console.log('handleTripSettingChange called:', { field, delta, tripId: trip.id })
+
     try {
       setSaving(true)
       setError(null)
@@ -227,9 +229,13 @@ export default function TripDetailPage() {
       const currentValue = trip[field as keyof typeof trip] as number || 0
       const newValue = Math.max(0, Math.min(365, currentValue + delta))
 
+      console.log('Updating trip setting:', { field, currentValue, newValue })
+
       await tripService.updateSettings(trip.id, {
         [field]: newValue
       })
+
+      console.log('Trip setting updated successfully')
 
       // Reload trip data
       await loadTrip()
