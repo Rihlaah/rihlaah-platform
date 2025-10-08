@@ -1,86 +1,67 @@
 // ============================================
-// Delete Pilgrim Auth Users Script
+// Delete Pilgrims from auth.users
 // ============================================
-// This script deletes auth users for pilgrims via Supabase Admin API
-// Run this after running the SQL script
+// This script deletes pilgrims from auth.users table
+// Run this after running the SQL scripts
 
-const { createClient } = require('@supabase/supabase-js');
+const { createClient } = require('@supabase/supabase-js')
 
-// Supabase configuration
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY; // Service role key for admin operations
+// You need to set these environment variables
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
 if (!supabaseUrl || !supabaseServiceKey) {
-  console.error('Missing Supabase configuration. Please set:');
-  console.error('- NEXT_PUBLIC_SUPABASE_URL');
-  console.error('- SUPABASE_SERVICE_ROLE_KEY');
-  process.exit(1);
+  console.error('❌ Missing environment variables:')
+  console.error('   NEXT_PUBLIC_SUPABASE_URL')
+  console.error('   SUPABASE_SERVICE_ROLE_KEY')
+  process.exit(1)
 }
 
-// Create admin client
-const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false
-  }
-});
+const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-async function deletePilgrimAuthUsers() {
+async function deletePilgrimsFromAuth() {
   try {
-    console.log('🔍 Fetching pilgrim auth user IDs...');
+    console.log('🔍 Finding pilgrims in auth.users...')
     
-    // Get all pilgrim auth_user_ids from the database
-    const { data: pilgrims, error: fetchError } = await supabaseAdmin
-      .from('pilgrims')
-      .select('auth_user_id')
-      .not('auth_user_id', 'is', null);
-
-    if (fetchError) {
-      console.error('❌ Error fetching pilgrims:', fetchError);
-      return;
+    // Get all pilgrim users from public.users
+    const { data: pilgrimUsers, error: userError } = await supabase
+      .from('users')
+      .select('auth_user_id, email')
+      .eq('role', 'pilgrim')
+    
+    if (userError) {
+      console.error('❌ Error fetching pilgrim users:', userError)
+      return
     }
-
-    if (!pilgrims || pilgrims.length === 0) {
-      console.log('✅ No pilgrims found with auth_user_ids');
-      return;
+    
+    if (!pilgrimUsers || pilgrimUsers.length === 0) {
+      console.log('✅ No pilgrims found in public.users')
+      return
     }
-
-    console.log(`📊 Found ${pilgrims.length} pilgrims with auth_user_ids`);
-
-    // Delete each auth user
-    let successCount = 0;
-    let errorCount = 0;
-
-    for (const pilgrim of pilgrims) {
+    
+    console.log(`📊 Found ${pilgrimUsers.length} pilgrims to delete from auth.users`)
+    
+    // Delete from auth.users
+    for (const pilgrim of pilgrimUsers) {
       try {
-        console.log(`🗑️  Deleting auth user: ${pilgrim.auth_user_id}`);
+        const { error: authError } = await supabase.auth.admin.deleteUser(pilgrim.auth_user_id)
         
-        const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(
-          pilgrim.auth_user_id
-        );
-
-        if (deleteError) {
-          console.error(`❌ Error deleting auth user ${pilgrim.auth_user_id}:`, deleteError);
-          errorCount++;
+        if (authError) {
+          console.error(`❌ Error deleting ${pilgrim.email}:`, authError.message)
         } else {
-          console.log(`✅ Successfully deleted auth user: ${pilgrim.auth_user_id}`);
-          successCount++;
+          console.log(`✅ Deleted ${pilgrim.email} from auth.users`)
         }
       } catch (error) {
-        console.error(`❌ Exception deleting auth user ${pilgrim.auth_user_id}:`, error);
-        errorCount++;
+        console.error(`❌ Error deleting ${pilgrim.email}:`, error.message)
       }
     }
-
-    console.log('\n📊 Deletion Summary:');
-    console.log(`✅ Successfully deleted: ${successCount} auth users`);
-    console.log(`❌ Failed to delete: ${errorCount} auth users`);
-    console.log(`📊 Total processed: ${pilgrims.length} auth users`);
-
+    
+    console.log('🎉 Finished deleting pilgrims from auth.users')
+    
   } catch (error) {
-    console.error('❌ Fatal error:', error);
+    console.error('❌ Unexpected error:', error)
   }
 }
 
-// Run the deletion
-deletePilgrimAuthUsers();
+// Run the function
+deletePilgrimsFromAuth()
