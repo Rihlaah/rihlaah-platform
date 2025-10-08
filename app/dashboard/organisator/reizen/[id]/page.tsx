@@ -1248,46 +1248,47 @@ export default function TripDetailPage() {
               <div className="bg-white rounded-lg shadow p-6 h-[450px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Kamerbezetting</h2>
                 
-                <div className="flex-1 flex flex-col items-center justify-center">
-                  <div className="text-center mb-6">
-                    <div className="text-4xl font-bold text-yellow-400">11/11</div>
-                    <div className="text-sm text-gray-600">Bezette kamers</div>
-                  </div>
-
-                  {/* Legend */}
-                  <div className="flex justify-center space-x-4 mb-6">
-                    <div className="flex items-center">
-                      <div className="w-4 h-4 bg-gray-300 rounded mr-2"></div>
-                      <span className="text-xs text-gray-600">Vrij</span>
+                <div className="flex-1 flex flex-col">
+                  {/* Header with occupancy and legend */}
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <div className="text-4xl font-bold text-yellow-400">11/11</div>
+                      <div className="text-sm text-gray-600">Bezette kamers</div>
                     </div>
-                    <div className="flex items-center">
-                      <div className="w-4 h-4 bg-yellow-400 rounded mr-2"></div>
-                      <span className="text-xs text-gray-600">Bezet</span>
+                    
+                    {/* Legend */}
+                    <div className="flex space-x-4">
+                      <div className="flex items-center">
+                        <div className="w-4 h-4 bg-gray-300 rounded mr-2"></div>
+                        <span className="text-xs text-gray-600">- Vrij</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className="w-4 h-4 bg-yellow-400 rounded mr-2"></div>
+                        <span className="text-xs text-gray-600">- Bezet</span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Room Types */}
-                  <div className="space-y-4 w-full max-w-xs">
-                    <div>
-                      <div className="text-sm font-medium text-gray-700 mb-2">2-persoonskamer</div>
+                  <div className="space-y-4">
+                    <div className="flex items-center">
+                      <div className="text-sm font-medium text-gray-700 mr-4">2-persoonskamer</div>
                       <div className="flex space-x-1">
                         <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                        <div className="w-6 h-6 bg-gray-300 rounded"></div>
                       </div>
                     </div>
                     
-                    <div>
-                      <div className="text-sm font-medium text-gray-700 mb-2">3-persoonskamer</div>
+                    <div className="flex items-center">
+                      <div className="text-sm font-medium text-gray-700 mr-4">3-persoonskamer</div>
                       <div className="flex space-x-1">
                         <div className="w-6 h-6 bg-yellow-400 rounded"></div>
                         <div className="w-6 h-6 bg-yellow-400 rounded"></div>
                         <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                        <div className="w-6 h-6 bg-gray-300 rounded"></div>
                       </div>
                     </div>
                     
-                    <div>
-                      <div className="text-sm font-medium text-gray-700 mb-2">4-persoonskamer</div>
+                    <div className="flex items-center">
+                      <div className="text-sm font-medium text-gray-700 mr-4">4-persoonskamer</div>
                       <div className="flex space-x-1">
                         <div className="w-6 h-6 bg-yellow-400 rounded"></div>
                         <div className="w-6 h-6 bg-yellow-400 rounded"></div>
@@ -1295,8 +1296,6 @@ export default function TripDetailPage() {
                         <div className="w-6 h-6 bg-yellow-400 rounded"></div>
                         <div className="w-6 h-6 bg-yellow-400 rounded"></div>
                         <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                        <div className="w-6 h-6 bg-gray-300 rounded"></div>
                       </div>
                     </div>
                   </div>
