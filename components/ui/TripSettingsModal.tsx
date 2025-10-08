@@ -99,11 +99,11 @@ export default function TripSettingsModal({
 
   return (
     <div 
-      className="fixed inset-0 bg-black bg-opacity-20 backdrop-blur-sm flex items-center justify-center z-50"
+      className="fixed inset-0 bg-gray-900 bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-50"
       onClick={onClose}
     >
       <div 
-        className="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4"
+        className="bg-white rounded-lg shadow-xl p-8 w-full max-w-2xl mx-4"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -123,122 +123,114 @@ export default function TripSettingsModal({
             <p className="text-red-800">{error}</p>
           </div>
         ) : settings ? (
-          <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Maximale groepsgrootte */}
-            <div className="border-b border-gray-200 pb-4">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-gray-700">
-                  Maximale groepsgrootte
-                </label>
-                <div className="flex items-center space-x-3">
-                  <button
-                    onClick={() => handleMaxGroepsgrootteChange(-1)}
-                    className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
-                    disabled={saving}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-                    </svg>
-                  </button>
-                  <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
-                    {settings.max_groepsgrootte}
-                  </span>
-                  <button
-                    onClick={() => handleMaxGroepsgrootteChange(1)}
-                    className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
-                    disabled={saving}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Pushbericht bij wijziging in reisschema */}
-            <div className="border-b border-gray-200 pb-4">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-gray-700">
-                  Pushbericht bij wijziging in reisschema
-                </label>
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-700">
+                Maximale groepsgrootte
+              </label>
+              <div className="flex items-center space-x-3">
                 <button
-                  onClick={() => handleToggleChange('pushbericht_reisschema_wijziging')}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    settings.pushbericht_reisschema_wijziging ? 'bg-yellow-400' : 'bg-gray-200'
-                  }`}
+                  onClick={() => handleMaxGroepsgrootteChange(-1)}
+                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
                   disabled={saving}
                 >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      settings.pushbericht_reisschema_wijziging ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                  </svg>
+                </button>
+                <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                  {settings.max_groepsgrootte}
+                </span>
+                <button
+                  onClick={() => handleMaxGroepsgrootteChange(1)}
+                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  disabled={saving}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  </svg>
                 </button>
               </div>
             </div>
 
+            {/* Pushbericht bij wijziging in reisschema */}
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-700">
+                Pushbericht bij wijziging in reisschema
+              </label>
+              <button
+                onClick={() => handleToggleChange('pushbericht_reisschema_wijziging')}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  settings.pushbericht_reisschema_wijziging ? 'bg-yellow-400' : 'bg-gray-200'
+                }`}
+                disabled={saving}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    settings.pushbericht_reisschema_wijziging ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
             {/* Toon reisschema vanaf */}
-            <div className="border-b border-gray-200 pb-4">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-gray-700">
-                  Toon reisschema vanaf (dagen voor vertrek)
-                </label>
-                <div className="flex items-center space-x-3">
-                  <button
-                    onClick={() => handleDaysChange('toon_reisschema_dagen_voor_vertrek', -1)}
-                    className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
-                    disabled={saving}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-                    </svg>
-                  </button>
-                  <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
-                    {settings.toon_reisschema_dagen_voor_vertrek}
-                  </span>
-                  <button
-                    onClick={() => handleDaysChange('toon_reisschema_dagen_voor_vertrek', 1)}
-                    className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
-                    disabled={saving}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                    </svg>
-                  </button>
-                </div>
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-700">
+                Toon reisschema vanaf (dagen voor vertrek)
+              </label>
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={() => handleDaysChange('toon_reisschema_dagen_voor_vertrek', -1)}
+                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  disabled={saving}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                  </svg>
+                </button>
+                <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                  {settings.toon_reisschema_dagen_voor_vertrek}
+                </span>
+                <button
+                  onClick={() => handleDaysChange('toon_reisschema_dagen_voor_vertrek', 1)}
+                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  disabled={saving}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  </svg>
+                </button>
               </div>
             </div>
 
             {/* Stuur survey aantal dagen na reis */}
-            <div className="border-b border-gray-200 pb-4">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-gray-700">
-                  Stuur survey aantal dagen na reis
-                </label>
-                <div className="flex items-center space-x-3">
-                  <button
-                    onClick={() => handleDaysChange('stuur_survey_dagen_na_reis', -1)}
-                    className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
-                    disabled={saving}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-                    </svg>
-                  </button>
-                  <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
-                    {settings.stuur_survey_dagen_na_reis}
-                  </span>
-                  <button
-                    onClick={() => handleDaysChange('stuur_survey_dagen_na_reis', 1)}
-                    className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
-                    disabled={saving}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                    </svg>
-                  </button>
-                </div>
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-700">
+                Stuur survey aantal dagen na reis
+              </label>
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={() => handleDaysChange('stuur_survey_dagen_na_reis', -1)}
+                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  disabled={saving}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                  </svg>
+                </button>
+                <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                  {settings.stuur_survey_dagen_na_reis}
+                </span>
+                <button
+                  onClick={() => handleDaysChange('stuur_survey_dagen_na_reis', 1)}
+                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  disabled={saving}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  </svg>
+                </button>
               </div>
             </div>
           </div>
