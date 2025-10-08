@@ -1106,7 +1106,7 @@ export default function TripDetailPage() {
             {/* Left Column */}
             <div className="space-y-6">
               {/* Boekingen & Omzet */}
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className="bg-white rounded-lg shadow p-6 h-[600px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Boekingen & Omzet</h2>
                 
                 {/* Key Metrics */}
@@ -1126,40 +1126,17 @@ export default function TripDetailPage() {
                 </div>
 
                 {/* Recent Bookings */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between py-2 border-b border-gray-100">
-                    <div className="flex-1">
-                      <div className="font-medium text-gray-900">#TT5663</div>
-                    </div>
-                    <div className="flex-1 text-center">
-                      <div className="text-sm text-gray-600">01-07-2025</div>
-                    </div>
-                    <div className="flex-1 text-right">
-                      <div className="font-medium text-gray-900">€8.380</div>
-                    </div>
-                    <div className="ml-4">
-                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
-                    </div>
-                  </div>
-                  
-                  {[
-                    { id: '#TT5664', date: '02-07-2025', amount: '€7.920' },
-                    { id: '#TT5665', date: '03-07-2025', amount: '€9.150' },
-                    { id: '#TT5666', date: '04-07-2025', amount: '€8.750' },
-                    { id: '#TT5667', date: '05-07-2025', amount: '€7.680' },
-                    { id: '#TT5668', date: '06-07-2025', amount: '€8.420' }
-                  ].map((booking, index) => (
-                    <div key={index} className="flex items-center justify-between py-2 border-b border-gray-100">
+                <div className="flex-1 overflow-y-auto">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between py-2 border-b border-gray-100">
                       <div className="flex-1">
-                        <div className="font-medium text-gray-900">{booking.id}</div>
+                        <div className="font-medium text-gray-900">#TT5663</div>
                       </div>
                       <div className="flex-1 text-center">
-                        <div className="text-sm text-gray-600">{booking.date}</div>
+                        <div className="text-sm text-gray-600">01-07-2025</div>
                       </div>
                       <div className="flex-1 text-right">
-                        <div className="font-medium text-gray-900">{booking.amount}</div>
+                        <div className="font-medium text-gray-900">€8.380</div>
                       </div>
                       <div className="ml-4">
                         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1167,7 +1144,32 @@ export default function TripDetailPage() {
                         </svg>
                       </div>
                     </div>
-                  ))}
+                    
+                    {[
+                      { id: '#TT5664', date: '02-07-2025', amount: '€7.920' },
+                      { id: '#TT5665', date: '03-07-2025', amount: '€9.150' },
+                      { id: '#TT5666', date: '04-07-2025', amount: '€8.750' },
+                      { id: '#TT5667', date: '05-07-2025', amount: '€7.680' },
+                      { id: '#TT5668', date: '06-07-2025', amount: '€8.420' }
+                    ].map((booking, index) => (
+                      <div key={index} className="flex items-center justify-between py-2 border-b border-gray-100">
+                        <div className="flex-1">
+                          <div className="font-medium text-gray-900">{booking.id}</div>
+                        </div>
+                        <div className="flex-1 text-center">
+                          <div className="text-sm text-gray-600">{booking.date}</div>
+                        </div>
+                        <div className="flex-1 text-right">
+                          <div className="font-medium text-gray-900">{booking.amount}</div>
+                        </div>
+                        <div className="ml-4">
+                          <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          </svg>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="mt-4">
@@ -1178,61 +1180,63 @@ export default function TripDetailPage() {
               </div>
 
               {/* Medische en bijzondere behoeften */}
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className="bg-white rounded-lg shadow p-6 h-[600px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Medische en bijzondere behoeften</h2>
                 
-                <div className="grid grid-cols-2 gap-6">
-                  {/* Medische aandoeningen */}
-                  <div>
-                    <div className="text-2xl font-bold text-yellow-400 mb-2">4</div>
-                    <div className="text-sm text-gray-600 mb-4">Medische aandoeningen</div>
-                    
-                    <div className="space-y-3">
-                      <div>
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="text-sm text-gray-700">Allergieën</span>
-                          <span className="text-xs text-gray-500">1</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '25%' }}></div>
-                        </div>
-                      </div>
+                <div className="flex-1 flex items-center justify-center">
+                  <div className="grid grid-cols-2 gap-6 w-full">
+                    {/* Medische aandoeningen */}
+                    <div>
+                      <div className="text-2xl font-bold text-yellow-400 mb-2">4</div>
+                      <div className="text-sm text-gray-600 mb-4">Medische aandoeningen</div>
                       
-                      <div>
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="text-sm text-gray-700">Diabetes</span>
-                          <span className="text-xs text-gray-500">3</span>
+                      <div className="space-y-3">
+                        <div>
+                          <div className="flex justify-between items-center mb-1">
+                            <span className="text-sm text-gray-700">Allergieën</span>
+                            <span className="text-xs text-gray-500">1</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '25%' }}></div>
+                          </div>
                         </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '75%' }}></div>
+                        
+                        <div>
+                          <div className="flex justify-between items-center mb-1">
+                            <span className="text-sm text-gray-700">Diabetes</span>
+                            <span className="text-xs text-gray-500">3</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '75%' }}></div>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Mobiliteitsbehoeften */}
-                  <div className="border-l border-gray-200 pl-6">
-                    <div className="text-2xl font-bold text-yellow-400 mb-2">2</div>
-                    <div className="text-sm text-gray-600 mb-4">Mobiliteitsbehoeften</div>
-                    
-                    <div className="space-y-3">
-                      <div>
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="text-sm text-gray-700">Rolstoel</span>
-                          <span className="text-xs text-gray-500">1</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '50%' }}></div>
-                        </div>
-                      </div>
+                    {/* Mobiliteitsbehoeften */}
+                    <div className="border-l border-gray-200 pl-6">
+                      <div className="text-2xl font-bold text-yellow-400 mb-2">2</div>
+                      <div className="text-sm text-gray-600 mb-4">Mobiliteitsbehoeften</div>
                       
-                      <div>
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="text-sm text-gray-700">Rollator</span>
-                          <span className="text-xs text-gray-500">1</span>
+                      <div className="space-y-3">
+                        <div>
+                          <div className="flex justify-between items-center mb-1">
+                            <span className="text-sm text-gray-700">Rolstoel</span>
+                            <span className="text-xs text-gray-500">1</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '50%' }}></div>
+                          </div>
                         </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '50%' }}></div>
+                        
+                        <div>
+                          <div className="flex justify-between items-center mb-1">
+                            <span className="text-sm text-gray-700">Rollator</span>
+                            <span className="text-xs text-gray-500">1</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '50%' }}></div>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1244,72 +1248,75 @@ export default function TripDetailPage() {
             {/* Right Column */}
             <div className="space-y-6">
               {/* Kamerbezetting */}
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className="bg-white rounded-lg shadow p-6 h-[600px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Kamerbezetting</h2>
                 
-                <div className="text-center mb-6">
-                  <div className="text-4xl font-bold text-yellow-400">11/11</div>
-                  <div className="text-sm text-gray-600">Bezette kamers</div>
-                </div>
-
-                {/* Legend */}
-                <div className="flex justify-center space-x-4 mb-6">
-                  <div className="flex items-center">
-                    <div className="w-4 h-4 bg-gray-300 rounded mr-2"></div>
-                    <span className="text-xs text-gray-600">Vrij</span>
+                <div className="flex-1 flex flex-col items-center justify-center">
+                  <div className="text-center mb-6">
+                    <div className="text-4xl font-bold text-yellow-400">11/11</div>
+                    <div className="text-sm text-gray-600">Bezette kamers</div>
                   </div>
-                  <div className="flex items-center">
-                    <div className="w-4 h-4 bg-yellow-400 rounded mr-2"></div>
-                    <span className="text-xs text-gray-600">Bezet</span>
-                  </div>
-                </div>
 
-                {/* Room Types */}
-                <div className="space-y-4">
-                  <div>
-                    <div className="text-sm font-medium text-gray-700 mb-2">2-persoonskamer</div>
-                    <div className="flex space-x-1">
-                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      <div className="w-6 h-6 bg-gray-300 rounded"></div>
+                  {/* Legend */}
+                  <div className="flex justify-center space-x-4 mb-6">
+                    <div className="flex items-center">
+                      <div className="w-4 h-4 bg-gray-300 rounded mr-2"></div>
+                      <span className="text-xs text-gray-600">Vrij</span>
+                    </div>
+                    <div className="flex items-center">
+                      <div className="w-4 h-4 bg-yellow-400 rounded mr-2"></div>
+                      <span className="text-xs text-gray-600">Bezet</span>
                     </div>
                   </div>
-                  
-                  <div>
-                    <div className="text-sm font-medium text-gray-700 mb-2">3-persoonskamer</div>
-                    <div className="flex space-x-1">
-                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      <div className="w-6 h-6 bg-gray-300 rounded"></div>
+
+                  {/* Room Types */}
+                  <div className="space-y-4 w-full max-w-xs">
+                    <div>
+                      <div className="text-sm font-medium text-gray-700 mb-2">2-persoonskamer</div>
+                      <div className="flex space-x-1">
+                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                        <div className="w-6 h-6 bg-gray-300 rounded"></div>
+                      </div>
                     </div>
-                  </div>
-                  
-                  <div>
-                    <div className="text-sm font-medium text-gray-700 mb-2">4-persoonskamer</div>
-                    <div className="flex space-x-1">
-                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      <div className="w-6 h-6 bg-gray-300 rounded"></div>
+                    
+                    <div>
+                      <div className="text-sm font-medium text-gray-700 mb-2">3-persoonskamer</div>
+                      <div className="flex space-x-1">
+                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                        <div className="w-6 h-6 bg-gray-300 rounded"></div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <div className="text-sm font-medium text-gray-700 mb-2">4-persoonskamer</div>
+                      <div className="flex space-x-1">
+                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
+                        <div className="w-6 h-6 bg-gray-300 rounded"></div>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Configuratie */}
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className="bg-white rounded-lg shadow p-6 h-[600px] flex flex-col">
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Configuratie</h2>
                 
-                <div className="space-y-4">
-                  {/* Reis-ID */}
-                  <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
-                    <label className="text-sm font-medium text-gray-700">Reis-ID</label>
-                    <span className="text-sm text-gray-900 font-mono">{trip.reiscode}</span>
-                  </div>
+                <div className="flex-1 overflow-y-auto">
+                  <div className="space-y-4">
+                    {/* Reis-ID */}
+                    <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
+                      <label className="text-sm font-medium text-gray-700">Reis-ID</label>
+                      <span className="text-sm text-gray-900 font-mono">{trip.reiscode}</span>
+                    </div>
 
                   {/* Maximale groepsgrootte */}
                   <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
@@ -1403,31 +1410,32 @@ export default function TripDetailPage() {
                     </div>
                   </div>
 
-                  {/* Stuur survey aantal dagen na reis */}
-                  <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium text-gray-700">Stuur survey aantal dagen na reis</label>
-                    <div className="flex items-center space-x-3">
-                      <button
-                        onClick={() => handleTripSettingChange('stuur_survey_dagen_na_reis', -1)}
-                        className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
-                        disabled={saving}
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-                        </svg>
-                      </button>
-                      <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
-                        {trip.stuur_survey_dagen_na_reis || 1}
-                      </span>
-                      <button
-                        onClick={() => handleTripSettingChange('stuur_survey_dagen_na_reis', 1)}
-                        className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
-                        disabled={saving}
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                        </svg>
-                      </button>
+                    {/* Stuur survey aantal dagen na reis */}
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm font-medium text-gray-700">Stuur survey aantal dagen na reis</label>
+                      <div className="flex items-center space-x-3">
+                        <button
+                          onClick={() => handleTripSettingChange('stuur_survey_dagen_na_reis', -1)}
+                          className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
+                          disabled={saving}
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                          </svg>
+                        </button>
+                        <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                          {trip.stuur_survey_dagen_na_reis || 1}
+                        </span>
+                        <button
+                          onClick={() => handleTripSettingChange('stuur_survey_dagen_na_reis', 1)}
+                          className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
+                          disabled={saving}
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                          </svg>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
