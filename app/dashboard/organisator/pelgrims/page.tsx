@@ -139,13 +139,13 @@ export default function PelgrimsPage() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                   </th>
                   <th 
-                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                    className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                     onClick={() => handleSort('voornaam')}
                   >
-                    <div className="flex items-center">
+                    <div className="flex items-center justify-center">
                       Voornaam
                       {sortField === 'voornaam' && (
                         <span className="ml-1">
@@ -155,10 +155,10 @@ export default function PelgrimsPage() {
                     </div>
                   </th>
                   <th 
-                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                    className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                     onClick={() => handleSort('achternaam')}
                   >
-                    <div className="flex items-center">
+                    <div className="flex items-center justify-center">
                       Achternaam
                       {sortField === 'achternaam' && (
                         <span className="ml-1">
@@ -168,10 +168,10 @@ export default function PelgrimsPage() {
                     </div>
                   </th>
                   <th 
-                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                    className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                     onClick={() => handleSort('email')}
                   >
-                    <div className="flex items-center">
+                    <div className="flex items-center justify-center">
                       E-mail adres
                       {sortField === 'email' && (
                         <span className="ml-1">
@@ -180,13 +180,13 @@ export default function PelgrimsPage() {
                       )}
                     </div>
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Mobiel
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Reis
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Groep
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                   </th>
                 </tr>
               </thead>
@@ -202,27 +202,27 @@ export default function PelgrimsPage() {
                             className="h-10 w-10 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
-                            <span className="text-sm font-medium text-gray-700">
+                          <div className="h-10 w-10 rounded-full bg-yellow-400 flex items-center justify-center">
+                            <span className="text-sm font-medium text-gray-800">
                               {pilgrim.voornaam.charAt(0)}
                             </span>
                           </div>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-4 whitespace-nowrap text-center">
                       <div className="text-sm text-gray-900">{pilgrim.voornaam}</div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-4 whitespace-nowrap text-center">
                       <div className="text-sm text-gray-900">{pilgrim.achternaam}</div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-4 whitespace-nowrap text-center">
                       <div className="text-sm text-gray-900">{pilgrim.email}</div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-4 whitespace-nowrap text-center">
                       <div className="text-sm text-gray-900">{pilgrim.mobiel}</div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-4 whitespace-nowrap text-center">
                       <div className="text-sm text-gray-900">
                         {(pilgrim as any).trip_pilgrims && (pilgrim as any).trip_pilgrims.length > 0
                           ? (pilgrim as any).trip_pilgrims.map((tp: any, idx: number) => (
@@ -231,7 +231,7 @@ export default function PelgrimsPage() {
                           : '-'}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-center">
+                    <td className="px-6 py-4 whitespace-nowrap text-center">
                       <button
                         onClick={() => router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`)}
                         className="text-yellow-400 hover:text-yellow-500 transition-colors"
