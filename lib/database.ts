@@ -2247,6 +2247,38 @@ export const pilgrimService = {
     }
   },
 
+  // Get all trips for a pilgrim
+  async getTripsByPilgrimId(pilgrimId: string) {
+    console.log('Getting trips for pilgrim:', pilgrimId)
+    
+    const { data, error } = await supabase
+      .from('trip_pilgrims')
+      .select(`
+        *,
+        trips(
+          id,
+          reisnaam,
+          reiscode,
+          startdatum,
+          einddatum,
+          status
+        )
+      `)
+      .eq('pilgrim_id', pilgrimId)
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('Error fetching pilgrim trips:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    // Transform to return trip data with link info
+    return (data || []).map(item => ({
+      ...item.trips,
+      groep_naam: item.groep_naam
+    }))
+  },
+
   // Get all documents for a pilgrim
   async getDocumentsByPilgrimId(pilgrimId: string) {
     const { data, error } = await supabase

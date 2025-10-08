@@ -84,6 +84,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         }
       }
 
+      // Load trips
+      try {
+        const tripsData = await pilgrimService.getTripsByPilgrimId(pilgrimId)
+        setTravels(tripsData)
+      } catch (tripError) {
+        console.error('Error loading trips:', tripError)
+        // Don't fail the whole page if trips fail to load
+      }
+
       // Load documents
       try {
         const documentsData = await pilgrimService.getDocumentsByPilgrimId(pilgrimId)
@@ -1043,21 +1052,28 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     </tr>
                   ) : (
                     travels.map((travel) => (
-                      <tr key={travel.id} className="hover:bg-gray-50">
+                      <tr 
+                        key={travel.id} 
+                        className="hover:bg-gray-50 cursor-pointer"
+                        onClick={() => router.push(`/dashboard/organisator/reizen/${travel.id}`)}
+                      >
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {formatDate(travel.travel_date)}
+                          {formatDate(travel.startdatum)} - {formatDate(travel.einddatum)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {travel.travel_name}
+                          {travel.reisnaam}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                            travel.travel_status === 'op_reis' ? 'bg-blue-100 text-blue-800' :
-                            travel.travel_status === 'voltooid' ? 'bg-green-100 text-green-800' :
-                            travel.travel_status === 'geannuleerd' ? 'bg-red-100 text-red-800' :
-                            'bg-yellow-100 text-yellow-800'
+                            travel.status === 'op_reis' ? 'bg-green-100 text-green-800' :
+                            travel.status === 'gepland' ? 'bg-blue-100 text-blue-800' :
+                            travel.status === 'gearchiveerd' ? 'bg-gray-100 text-gray-800' :
+                            'bg-gray-100 text-gray-800'
                           }`}>
-                            {travel.travel_status.charAt(0).toUpperCase() + travel.travel_status.slice(1)}
+                            {travel.status === 'op_reis' ? 'Op reis' : 
+                             travel.status === 'gepland' ? 'Gepland' : 
+                             travel.status === 'gearchiveerd' ? 'Gearchiveerd' : 
+                             travel.status}
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
