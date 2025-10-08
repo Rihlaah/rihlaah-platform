@@ -812,16 +812,16 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             ) : (
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Relatie</p>
-                  <p className="text-sm text-gray-900">{pilgrim.noodcontact_relatie}</p>
+                  <p className="text-sm font-medium text-gray-700 mb-1">Relatie</p>
+                  <p className="text-gray-900">{pilgrim.noodcontact_relatie}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Volledige naam</p>
-                  <p className="text-sm text-gray-900">{pilgrim.noodcontact_naam}</p>
+                  <p className="text-sm font-medium text-gray-700 mb-1">Volledige naam</p>
+                  <p className="text-gray-900">{pilgrim.noodcontact_naam}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Mobiel</p>
-                  <p className="text-sm text-gray-900">{pilgrim.noodcontact_mobiel}</p>
+                  <p className="text-sm font-medium text-gray-700 mb-1">Mobiel</p>
+                  <p className="text-gray-900">{pilgrim.noodcontact_mobiel}</p>
                 </div>
               </div>
             )}
@@ -920,20 +920,20 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             ) : (
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Paspoortnummer</p>
-                  <p className="text-sm text-gray-900">{pilgrim.paspoortnummer}</p>
+                  <p className="text-sm font-medium text-gray-700 mb-1">Paspoortnummer</p>
+                  <p className="text-gray-900">{pilgrim.paspoortnummer}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Vervaldatum paspoort</p>
-                  <p className="text-sm text-gray-900">{formatDate(pilgrim.paspoort_vervaldatum)}</p>
+                  <p className="text-sm font-medium text-gray-700 mb-1">Vervaldatum paspoort</p>
+                  <p className="text-gray-900">{formatDate(pilgrim.paspoort_vervaldatum)}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Visum status</p>
-                  <p className="text-sm text-gray-900">{pilgrim.visum_status}</p>
+                  <p className="text-sm font-medium text-gray-700 mb-1">Visum status</p>
+                  <p className="text-gray-900">{pilgrim.visum_status}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Vervaldatum visum</p>
-                  <p className="text-sm text-gray-900">{pilgrim.visum_vervaldatum ? formatDate(pilgrim.visum_vervaldatum) : '-'}</p>
+                  <p className="text-sm font-medium text-gray-700 mb-1">Vervaldatum visum</p>
+                  <p className="text-gray-900">{pilgrim.visum_vervaldatum ? formatDate(pilgrim.visum_vervaldatum) : '-'}</p>
                 </div>
               </div>
             )}
@@ -1011,12 +1011,12 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             ) : (
               <div className="space-y-4">
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Medische aandoeningen</p>
-                  <p className="text-sm text-gray-900">{pilgrim.medische_aandoeningen || 'Geen'}</p>
+                  <p className="text-sm font-medium text-gray-700 mb-1">Medische aandoeningen</p>
+                  <p className="text-gray-900">{pilgrim.medische_aandoeningen || 'Geen'}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Rolstoelgebruik</p>
-                  <p className="text-sm text-gray-900">{pilgrim.rolstoel ? 'Ja' : 'Nee'}</p>
+                  <p className="text-sm font-medium text-gray-700 mb-1">Rolstoelgebruik</p>
+                  <p className="text-gray-900">{pilgrim.rolstoel ? 'Ja' : 'Nee'}</p>
                 </div>
               </div>
             )}
@@ -1261,22 +1261,22 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-sm font-medium text-gray-500">Accountstatus</p>
+                <p className="text-sm font-medium text-gray-700 mb-1">Accountstatus</p>
                 <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(pilgrim.accountstatus)}`}>
                   {pilgrim.accountstatus}
                 </span>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">Laatste app login</p>
-                <p className="text-sm text-gray-900">{pilgrimUser?.last_login ? formatDateTime(pilgrimUser.last_login) : 'Geen'}</p>
+                <p className="text-sm font-medium text-gray-700 mb-1">Laatste app login</p>
+                <p className="text-gray-900">{pilgrimUser?.last_login ? formatDateTime(pilgrimUser.last_login) : 'Geen'}</p>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">Verificatiestatus documenten</p>
-                <p className="text-sm text-gray-900">{pilgrim.verificatiestatus_documenten}</p>
+                <p className="text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</p>
+                <p className="text-gray-900">{pilgrim.verificatiestatus_documenten}</p>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">Appversie</p>
-                <p className="text-sm text-gray-900">{pilgrim.appversie}</p>
+                <p className="text-sm font-medium text-gray-700 mb-1">Appversie</p>
+                <p className="text-gray-900">{pilgrim.appversie}</p>
               </div>
             </div>
           </div>
