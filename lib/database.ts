@@ -2768,20 +2768,30 @@ export const tripService = {
     toon_reisschema_dagen_voor_vertrek?: number
     stuur_survey_dagen_na_reis?: number
   }) {
+    console.log('tripService.updateSettings called:', { tripId, settingsData })
+    
+    const updateData = {
+      ...settingsData,
+      updated_at: new Date().toISOString()
+    }
+    
+    console.log('Update data being sent:', updateData)
+    
     const { data, error } = await supabase
       .from('trips')
-      .update({
-        ...settingsData,
-        updated_at: new Date().toISOString()
-      })
+      .update(updateData)
       .eq('id', tripId)
       .select()
       .single()
+
+    console.log('Supabase response:', { data, error })
 
     if (error) {
       console.error('Error updating trip settings:', error)
       throw new Error(`Database error: ${error.message}`)
     }
+    
+    console.log('Trip settings updated successfully:', data)
     return data as Trip
   }
 }

@@ -218,7 +218,12 @@ export default function TripDetailPage() {
 
   // Trip-specific settings handlers
   const handleTripSettingChange = async (field: string, delta: number) => {
-    if (!trip) return
+    if (!trip) {
+      console.log('No trip data available')
+      return
+    }
+
+    console.log('handleTripSettingChange called:', { field, delta, tripId: trip.id, currentTrip: trip })
 
     try {
       setSaving(true)
@@ -227,9 +232,13 @@ export default function TripDetailPage() {
       const currentValue = trip[field as keyof typeof trip] as number || 0
       const newValue = Math.max(0, Math.min(365, currentValue + delta))
 
-      await tripService.updateSettings(trip.id, {
+      console.log('Updating trip setting:', { field, currentValue, newValue })
+
+      const result = await tripService.updateSettings(trip.id, {
         [field]: newValue
       })
+
+      console.log('Update result:', result)
 
       // Reload trip data
       await loadTrip()
@@ -1319,7 +1328,10 @@ export default function TripDetailPage() {
                     <label className="text-sm font-medium text-gray-700">Maximale groepsgrootte</label>
                     <div className="flex items-center space-x-3">
                       <button
-                        onClick={() => handleTripSettingChange('max_groepsgrootte', -1)}
+                        onClick={() => {
+                          console.log('MINUS BUTTON CLICKED!')
+                          handleTripSettingChange('max_groepsgrootte', -1)
+                        }}
                         className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
                         disabled={saving}
                         style={{ pointerEvents: 'auto' }}
@@ -1330,6 +1342,7 @@ export default function TripDetailPage() {
                       </button>
                       <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
                         {trip.max_groepsgrootte || 15}
+                        {saving && <span className="text-xs text-red-500 ml-1">(saving...)</span>}
                       </span>
                       <button
                         onClick={() => handleTripSettingChange('max_groepsgrootte', 1)}
