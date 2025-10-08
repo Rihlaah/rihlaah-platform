@@ -1042,6 +1042,68 @@ export const userService = {
     }
     
     return count || 0
+  },
+
+  // Get weekly pilgrim activity data
+  async getWeeklyPilgrimActivityData(weeks: number = 7) {
+    console.log('Getting weekly pilgrim activity data for', weeks, 'weeks...')
+    
+    const { data, error } = await supabase
+      .from('users')
+      .select('created_at, status')
+      .eq('role', 'pilgrim')
+      .eq('status', 'actief')
+      .order('created_at', { ascending: true })
+    
+    if (error) {
+      console.error('Supabase error getting weekly pilgrim activity data:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    // Calculate weekly data
+    const weeklyData = []
+    const now = new Date()
+    
+    // Helper function to get ISO week number
+    const getWeekNumber = (date: Date) => {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+      d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7))
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
+      const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7)
+      return weekNo
+    }
+    
+    for (let i = weeks - 1; i >= 0; i--) {
+      const targetDate = new Date(now)
+      targetDate.setDate(now.getDate() - (i * 7))
+      
+      const dayOfWeek = targetDate.getDay() || 7
+      const weekStart = new Date(targetDate)
+      weekStart.setDate(targetDate.getDate() - dayOfWeek + 1)
+      weekStart.setHours(0, 0, 0, 0)
+      
+      const weekEnd = new Date(weekStart)
+      weekEnd.setDate(weekStart.getDate() + 6)
+      weekEnd.setHours(23, 59, 59, 999)
+      
+      const weekNumber = getWeekNumber(weekStart)
+      
+      // Count pilgrims created up to this week
+      const countUpToThisWeek = data.filter(user => {
+        const createdAt = new Date(user.created_at)
+        return createdAt <= weekEnd
+      }).length
+      
+      weeklyData.push({
+        week: `Week ${weekNumber}`,
+        count: countUpToThisWeek,
+        weekStart: weekStart.toISOString().split('T')[0],
+        weekEnd: weekEnd.toISOString().split('T')[0]
+      })
+    }
+    
+    console.log('Weekly pilgrim activity data:', weeklyData)
+    return weeklyData
   }
 }
 

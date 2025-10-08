@@ -19,6 +19,8 @@ export default function AdminDashboardPage() {
   const [metricsLoading, setMetricsLoading] = useState(true)
   const [weeklyData, setWeeklyData] = useState<Array<{week: string, count: number, weekStart: string, weekEnd: string}>>([])
   const [weeklyDataLoading, setWeeklyDataLoading] = useState(true)
+  const [weeklyPilgrimData, setWeeklyPilgrimData] = useState<Array<{week: string, count: number, weekStart: string, weekEnd: string}>>([])
+  const [weeklyPilgrimDataLoading, setWeeklyPilgrimDataLoading] = useState(true)
   const router = useRouter()
 
   useEffect(() => {
@@ -165,6 +167,36 @@ export default function AdminDashboardPage() {
     }
 
     loadWeeklyData()
+  }, [user])
+
+  // Load weekly pilgrim data
+  useEffect(() => {
+    const loadWeeklyPilgrimData = async () => {
+      if (!user) {
+        console.log('Admin Dashboard: No user, skipping weekly pilgrim data load')
+        return
+      }
+      
+      console.log('Admin Dashboard: Loading weekly pilgrim data for user:', user.id)
+      
+      try {
+        setWeeklyPilgrimDataLoading(true)
+        
+        console.log('Admin Dashboard: Fetching weekly pilgrim activity data...')
+        const data = await userService.getWeeklyPilgrimActivityData(7)
+        console.log('Admin Dashboard: Weekly pilgrim data:', data)
+        
+        setWeeklyPilgrimData(data)
+        
+        console.log('Admin Dashboard: Weekly pilgrim data loaded successfully')
+      } catch (error) {
+        console.error('Admin Dashboard: Error loading weekly pilgrim data:', error)
+      } finally {
+        setWeeklyPilgrimDataLoading(false)
+      }
+    }
+
+    loadWeeklyPilgrimData()
   }, [user])
 
 
@@ -340,16 +372,41 @@ export default function AdminDashboardPage() {
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
               <h3 className="text-lg font-semibold text-gray-800 mb-4">Pelgrims</h3>
               <div className="h-64 flex items-end justify-between space-x-2">
-                {/* Mock bar chart */}
-                {[70, 50, 85, 60, 75, 45, 90].map((height, index) => (
-                  <div key={index} className="flex flex-col items-center space-y-1">
-                    <div className="w-8 bg-gray-200 rounded-t" style={{ height: `${height}%` }}>
-                      <div className="w-full bg-yellow-400 rounded-t" style={{ height: '55%' }}></div>
-                    </div>
-                    <span className="text-xs text-gray-500">D{index + 1}</span>
+                {weeklyPilgrimDataLoading ? (
+                  <div className="w-full flex items-center justify-center">
+                    <div className="animate-pulse text-gray-500">Laden...</div>
                   </div>
-                ))}
+                ) : weeklyPilgrimData.length === 0 ? (
+                  <div className="w-full flex items-center justify-center">
+                    <div className="text-gray-500">Geen data beschikbaar</div>
+                  </div>
+                ) : (
+                  weeklyPilgrimData.map((week, index) => {
+                    const maxCount = Math.max(...weeklyPilgrimData.map(w => w.count), 1)
+                    const heightPercentage = (week.count / maxCount) * 100
+                    
+                    return (
+                      <div key={index} className="flex flex-col items-center space-y-1 flex-1">
+                        <div className="w-full bg-gray-200 rounded-t relative" style={{ height: '200px' }}>
+                          <div 
+                            className="w-full bg-yellow-400 rounded-t absolute bottom-0 transition-all duration-500 ease-in-out" 
+                            style={{ height: `${heightPercentage}%` }}
+                          ></div>
+                        </div>
+                        <span className="text-xs text-gray-500 font-medium">{week.week}</span>
+                        <span className="text-xs text-gray-700 font-bold">{week.count}</span>
+                      </div>
+                    )
+                  })
+                )}
               </div>
+              {weeklyPilgrimData.length > 0 && (
+                <div className="mt-4 text-center">
+                  <p className="text-sm text-gray-600">
+                    Totaal actieve pelgrims: <span className="font-semibold text-yellow-600">{weeklyPilgrimData[weeklyPilgrimData.length - 1]?.count || 0}</span>
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Travel Activities Line Chart 1 */}
