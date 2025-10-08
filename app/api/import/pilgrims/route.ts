@@ -315,19 +315,22 @@ export async function POST(request: NextRequest) {
       // Auto-assign pilgrims to groups
       console.log('\n🏷️ Auto-assigning pilgrims to groups...')
       try {
-        // Get trip details to find the assigned guide and organization
+        // Get trip details to find the assigned guide, organization, and trip-specific settings
         const { data: tripData } = await supabaseAdmin
           .from('trips')
-          .select('begeleider_id, organisatie_id')
+          .select('begeleider_id, organisatie_id, max_groepsgrootte')
           .eq('id', tripId)
           .single()
 
-        // Get max group size from trip settings
+        // Get max group size - prioritize trip-specific setting over organization default
         let maxGroupSize = 15 // Default fallback
-        if (tripData?.organisatie_id) {
+        if (tripData?.max_groepsgrootte) {
+          maxGroupSize = tripData.max_groepsgrootte
+          console.log(`📊 Using trip-specific max group size: ${maxGroupSize}`)
+        } else if (tripData?.organisatie_id) {
           try {
             maxGroupSize = await tripSettingsService.getMaxGroepsgrootte(tripData.organisatie_id)
-            console.log(`📊 Using max group size from settings: ${maxGroupSize}`)
+            console.log(`📊 Using organization default max group size: ${maxGroupSize}`)
           } catch (settingsError) {
             console.log('⚠️ Could not get trip settings, using default group size:', settingsError)
           }
