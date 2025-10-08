@@ -210,14 +210,14 @@ export default function PelgrimsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div className="text-sm text-gray-900">{pilgrim.voornaam}</div>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center justify-center text-sm text-gray-900">{pilgrim.voornaam}</div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div className="text-sm text-gray-900">{pilgrim.achternaam}</div>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center justify-center text-sm text-gray-900">{pilgrim.achternaam}</div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div className="text-sm text-gray-900">{pilgrim.email}</div>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center justify-center text-sm text-gray-900">{pilgrim.email}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
                       <div className="text-sm text-gray-900">{pilgrim.mobiel}</div>
