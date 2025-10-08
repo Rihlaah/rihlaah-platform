@@ -2973,3 +2973,102 @@ export const groupService = {
     return assignments
   }
 }
+
+// ============================================
+// Trip Settings Service
+// ============================================
+
+export const tripSettingsService = {
+  // Get trip settings for an organization
+  async getByOrganisatieId(organisatieId: string) {
+    console.log('Getting trip settings for organization:', organisatieId)
+    
+    const { data, error } = await supabase
+      .from('trip_settings')
+      .select('*')
+      .eq('organisatie_id', organisatieId)
+      .single()
+
+    if (error) {
+      console.error('Supabase error getting trip settings:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Trip settings found:', data.id)
+    return data
+  },
+
+  // Create default trip settings for an organization
+  async createDefault(organisatieId: string) {
+    console.log('Creating default trip settings for organization:', organisatieId)
+    
+    const { data, error } = await supabase
+      .from('trip_settings')
+      .insert({
+        organisatie_id: organisatieId,
+        max_groepsgrootte: 15,
+        pushbericht_reisschema_wijziging: true,
+        toon_reisschema_dagen_voor_vertrek: 7,
+        stuur_survey_dagen_na_reis: 1
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Supabase error creating trip settings:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Default trip settings created:', data.id)
+    return data
+  },
+
+  // Get or create trip settings for an organization
+  async getOrCreate(organisatieId: string) {
+    try {
+      return await this.getByOrganisatieId(organisatieId)
+    } catch (error) {
+      console.log('Trip settings not found, creating default...')
+      return await this.createDefault(organisatieId)
+    }
+  },
+
+  // Update trip settings
+  async update(settingsId: string, settingsData: Partial<{
+    max_groepsgrootte: number
+    pushbericht_reisschema_wijziging: boolean
+    toon_reisschema_dagen_voor_vertrek: number
+    stuur_survey_dagen_na_reis: number
+  }>) {
+    console.log('Updating trip settings:', { settingsId, settingsData })
+    
+    const { data, error } = await supabase
+      .from('trip_settings')
+      .update({
+        ...settingsData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', settingsId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Supabase error updating trip settings:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Trip settings updated:', data.id)
+    return data
+  },
+
+  // Get max group size for an organization
+  async getMaxGroepsgrootte(organisatieId: string) {
+    try {
+      const settings = await this.getOrCreate(organisatieId)
+      return settings.max_groepsgrootte
+    } catch (error) {
+      console.error('Error getting max group size, using default:', error)
+      return 15 // Default fallback
+    }
+  }
+}

@@ -379,6 +379,17 @@ export interface GroupPilgrim {
   group?: Group
 }
 
+export interface TripSettings {
+  id: string
+  organisatie_id: string
+  max_groepsgrootte: number
+  pushbericht_reisschema_wijziging: boolean
+  toon_reisschema_dagen_voor_vertrek: number
+  stuur_survey_dagen_na_reis: number
+  created_at: string
+  updated_at: string
+}
+
 export interface TripWithDetails extends Trip {
   flights: TripFlight[]
   accommodations: TripAccommodation[]

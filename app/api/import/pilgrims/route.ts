@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as XLSX from 'xlsx'
 import { createClient } from '@supabase/supabase-js'
-import { groupService } from '@/lib/database'
+import { groupService, tripSettingsService } from '@/lib/database'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string
@@ -315,14 +315,25 @@ export async function POST(request: NextRequest) {
       // Auto-assign pilgrims to groups
       console.log('\n🏷️ Auto-assigning pilgrims to groups...')
       try {
-        // Get trip details to find the assigned guide
+        // Get trip details to find the assigned guide and organization
         const { data: tripData } = await supabaseAdmin
           .from('trips')
-          .select('begeleider_id')
+          .select('begeleider_id, organisatie_id')
           .eq('id', tripId)
           .single()
 
-        const groupAssignments = await groupService.autoAssignPilgrims(tripId, createdPilgrimIds, 15)
+        // Get max group size from trip settings
+        let maxGroupSize = 15 // Default fallback
+        if (tripData?.organisatie_id) {
+          try {
+            maxGroupSize = await tripSettingsService.getMaxGroepsgrootte(tripData.organisatie_id)
+            console.log(`📊 Using max group size from settings: ${maxGroupSize}`)
+          } catch (settingsError) {
+            console.log('⚠️ Could not get trip settings, using default group size:', settingsError)
+          }
+        }
+
+        const groupAssignments = await groupService.autoAssignPilgrims(tripId, createdPilgrimIds, maxGroupSize)
         console.log(`✅ Auto-assigned ${groupAssignments.length} pilgrims to groups`)
 
         // Assign guide to first group if available
