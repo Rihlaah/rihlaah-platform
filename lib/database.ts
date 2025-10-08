@@ -2365,6 +2365,29 @@ export const tripService = {
   async create(organisatieId: string, formData: TripFormData) {
     console.log('Creating trip:', { organisatieId, formData })
     
+    // Get default trip settings for this organization
+    let defaultSettings = {
+      max_groepsgrootte: 15,
+      reis_publiceren_op_site: true,
+      pushbericht_reisschema_wijziging: true,
+      toon_reisschema_dagen_voor_vertrek: 7,
+      stuur_survey_dagen_na_reis: 1
+    }
+    
+    try {
+      const settings = await tripSettingsService.getOrCreate(organisatieId)
+      defaultSettings = {
+        max_groepsgrootte: settings.max_groepsgrootte,
+        reis_publiceren_op_site: settings.reis_publiceren_op_site,
+        pushbericht_reisschema_wijziging: settings.pushbericht_reisschema_wijziging,
+        toon_reisschema_dagen_voor_vertrek: settings.toon_reisschema_dagen_voor_vertrek,
+        stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis
+      }
+      console.log('Using trip settings:', defaultSettings)
+    } catch (error) {
+      console.log('Using default trip settings:', error)
+    }
+    
     // Try to create trip with original reiscode, retry with unique code if duplicate
     let reiscode = formData.reiscode
     let attempts = 0
@@ -2384,6 +2407,12 @@ export const tripService = {
         pelgrims_count: formData.pelgrims_count || 0,
         begeleiders_info: formData.begeleiders_info || null,
         begeleider_id: formData.begeleider_id || null,
+        // Add trip-specific settings from organization defaults
+        max_groepsgrootte: defaultSettings.max_groepsgrootte,
+        reis_publiceren_op_site: defaultSettings.reis_publiceren_op_site,
+        pushbericht_reisschema_wijziging: defaultSettings.pushbericht_reisschema_wijziging,
+        toon_reisschema_dagen_voor_vertrek: defaultSettings.toon_reisschema_dagen_voor_vertrek,
+        stuur_survey_dagen_na_reis: defaultSettings.stuur_survey_dagen_na_reis,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       }
