@@ -2368,7 +2368,7 @@ export const tripService = {
     // Get default trip settings for this organization
     let defaultSettings = {
       max_groepsgrootte: 15,
-      reis_publiceren_op_site: true,
+      reis_publiceren_op_site: true, // Default value (not in trip_settings)
       pushbericht_reisschema_wijziging: true,
       toon_reisschema_dagen_voor_vertrek: 7,
       stuur_survey_dagen_na_reis: 1
@@ -2378,7 +2378,7 @@ export const tripService = {
       const settings = await tripSettingsService.getOrCreate(organisatieId)
       defaultSettings = {
         max_groepsgrootte: settings.max_groepsgrootte,
-        reis_publiceren_op_site: settings.reis_publiceren_op_site,
+        reis_publiceren_op_site: true, // Default value (not in trip_settings)
         pushbericht_reisschema_wijziging: settings.pushbericht_reisschema_wijziging,
         toon_reisschema_dagen_voor_vertrek: settings.toon_reisschema_dagen_voor_vertrek,
         stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis

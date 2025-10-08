@@ -6,7 +6,7 @@ SELECT
     t.id,
     t.reisnaam,
     t.max_groepsgrootte,
-    o.naam as organisatie_naam,
+    o.bedrijfsnaam as organisatie_naam,
     ts.max_groepsgrootte as settings_max_groepsgrootte
 FROM trips t
 JOIN organisaties o ON t.organisatie_id = o.id
@@ -17,7 +17,7 @@ WHERE t.max_groepsgrootte = 0 OR t.max_groepsgrootte IS NULL;
 UPDATE trips 
 SET 
     max_groepsgrootte = COALESCE(ts.max_groepsgrootte, 15),
-    reis_publiceren_op_site = COALESCE(ts.reis_publiceren_op_site, true),
+    reis_publiceren_op_site = true, -- Default value (not in trip_settings)
     pushbericht_reisschema_wijziging = COALESCE(ts.pushbericht_reisschema_wijziging, true),
     toon_reisschema_dagen_voor_vertrek = COALESCE(ts.toon_reisschema_dagen_voor_vertrek, 7),
     stuur_survey_dagen_na_reis = COALESCE(ts.stuur_survey_dagen_na_reis, 1),
@@ -43,7 +43,7 @@ SELECT
     t.id,
     t.reisnaam,
     t.max_groepsgrootte,
-    o.naam as organisatie_naam
+    o.bedrijfsnaam as organisatie_naam
 FROM trips t
 JOIN organisaties o ON t.organisatie_id = o.id
 ORDER BY t.created_at DESC;
