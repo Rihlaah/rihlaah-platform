@@ -325,55 +325,51 @@ export async function POST(request: NextRequest) {
 
       // Auto-assign pilgrims to groups
       console.log('\n🏷️ Auto-assigning pilgrims to groups...')
-      try {
-        // Get trip details to find the assigned guide, organization, and trip-specific settings
-        const { data: tripData } = await supabaseAdmin
-          .from('trips')
-          .select('begeleider_id, organisatie_id, max_groepsgrootte')
-          .eq('id', tripId)
-          .single()
+      
+      // Get trip details to find the assigned guide, organization, and trip-specific settings
+      const { data: tripData } = await supabaseAdmin
+        .from('trips')
+        .select('begeleider_id, organisatie_id, max_groepsgrootte')
+        .eq('id', tripId)
+        .single()
 
-        // Get max group size - prioritize trip-specific setting over organization default
-        let maxGroupSize = 15 // Default fallback
-        if (tripData?.max_groepsgrootte) {
-          maxGroupSize = tripData.max_groepsgrootte
-          console.log(`📊 Using trip-specific max group size: ${maxGroupSize}`)
-        } else if (tripData?.organisatie_id) {
-          try {
-            maxGroupSize = await tripSettingsService.getMaxGroepsgrootte(tripData.organisatie_id)
-            console.log(`📊 Using organization default max group size: ${maxGroupSize}`)
-          } catch (settingsError) {
-            console.log('⚠️ Could not get trip settings, using default group size:', settingsError)
-          }
+      // Get max group size - prioritize trip-specific setting over organization default
+      let maxGroupSize = 15 // Default fallback
+      if (tripData?.max_groepsgrootte) {
+        maxGroupSize = tripData.max_groepsgrootte
+        console.log(`📊 Using trip-specific max group size: ${maxGroupSize}`)
+      } else if (tripData?.organisatie_id) {
+        try {
+          maxGroupSize = await tripSettingsService.getMaxGroepsgrootte(tripData.organisatie_id)
+          console.log(`📊 Using organization default max group size: ${maxGroupSize}`)
+        } catch (settingsError) {
+          console.log('⚠️ Could not get trip settings, using default group size:', settingsError)
         }
+      }
 
-        // Get all pilgrims linked to this trip for group assignment
-        const { data: allTripPilgrims } = await supabaseAdmin
-          .from('trip_pilgrims')
-          .select('pilgrim_id')
-          .eq('trip_id', tripId)
+      // Get all pilgrims linked to this trip for group assignment
+      const { data: allTripPilgrims } = await supabaseAdmin
+        .from('trip_pilgrims')
+        .select('pilgrim_id')
+        .eq('trip_id', tripId)
 
-        if (allTripPilgrims && allTripPilgrims.length > 0) {
-          const allPilgrimIds = allTripPilgrims.map(tp => tp.pilgrim_id)
-          console.log(`📊 Found ${allPilgrimIds.length} total pilgrims linked to trip`)
-          
-          const groupAssignments = await groupService.autoAssignPilgrims(tripId, allPilgrimIds, maxGroupSize, true)
-          console.log(`✅ Auto-assigned ${groupAssignments.length} pilgrims to groups`)
-        } else {
-          console.log(`ℹ️ No pilgrims found linked to this trip`)
+      if (allTripPilgrims && allTripPilgrims.length > 0) {
+        const allPilgrimIds = allTripPilgrims.map(tp => tp.pilgrim_id)
+        console.log(`📊 Found ${allPilgrimIds.length} total pilgrims linked to trip`)
+        
+        const groupAssignments = await groupService.autoAssignPilgrims(tripId, allPilgrimIds, maxGroupSize, true)
+        console.log(`✅ Auto-assigned ${groupAssignments.length} pilgrims to groups`)
+      } else {
+        console.log(`ℹ️ No pilgrims found linked to this trip`)
+      }
+
+      // Assign guide to first group if available
+      if (tripData?.begeleider_id) {
+        const groups = await groupService.getByTripId(tripId, true)
+        if (groups.length > 0) {
+          await groupService.update(groups[0].id, { guide_id: tripData.begeleider_id }, true)
+          console.log(`✅ Assigned guide to ${groups[0].group_name}`)
         }
-
-        // Assign guide to first group if available
-        if (tripData?.begeleider_id) {
-          const groups = await groupService.getByTripId(tripId, true)
-          if (groups.length > 0) {
-            await groupService.update(groups[0].id, { guide_id: tripData.begeleider_id }, true)
-            console.log(`✅ Assigned guide to ${groups[0].group_name}`)
-          }
-        }
-      } catch (groupError) {
-        console.error('⚠️ Group assignment failed, but pilgrims were imported:', groupError)
-        // Don't fail the entire import if group assignment fails
       }
 
       return NextResponse.json({
