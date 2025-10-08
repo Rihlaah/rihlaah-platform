@@ -26,6 +26,10 @@ export default function TripDetailPage() {
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null)
   const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null)
   const [saving, setSaving] = useState(false)
+  
+  // Debounce state for trip settings
+  const [pendingUpdates, setPendingUpdates] = useState<{[key: string]: number}>({})
+  const [updateTimeout, setUpdateTimeout] = useState<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
     const getUser = async () => {
@@ -58,6 +62,15 @@ export default function TripDetailPage() {
       loadTrip()
     }
   }, [user, params.id])
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (updateTimeout) {
+        clearTimeout(updateTimeout)
+      }
+    }
+  }, [updateTimeout])
 
   const loadTrip = async () => {
     if (!params.id) return
@@ -216,23 +229,16 @@ export default function TripDetailPage() {
     setPilgrimToRemove(null)
   }
 
-  // Trip-specific settings handlers
-  const handleTripSettingChange = async (field: string, delta: number) => {
-    if (!trip) {
-      console.log('No trip data available')
-      return
-    }
+  // Debounced trip settings update
+  const debouncedUpdate = async (field: string, finalValue: number) => {
+    if (!trip) return
 
     try {
       setSaving(true)
       setError(null)
 
-      // Use the same fallback logic as the UI display
-      const currentValue = trip[field as keyof typeof trip] as number || 15
-      const newValue = Math.max(1, Math.min(365, currentValue + delta))
-
       await tripService.updateSettings(trip.id, {
-        [field]: newValue
+        [field]: finalValue
       })
 
       // Reload trip data
@@ -243,6 +249,44 @@ export default function TripDetailPage() {
     } finally {
       setSaving(false)
     }
+  }
+
+  // Trip-specific settings handlers with debounce
+  const handleTripSettingChange = (field: string, delta: number) => {
+    if (!trip) return
+
+    // Clear existing timeout
+    if (updateTimeout) {
+      clearTimeout(updateTimeout)
+    }
+
+    // Calculate new value
+    const currentValue = trip[field as keyof typeof trip] as number || 15
+    const newValue = Math.max(1, Math.min(365, currentValue + delta))
+
+    // Update pending updates
+    setPendingUpdates(prev => ({
+      ...prev,
+      [field]: newValue
+    }))
+
+    // Update trip state immediately for UI responsiveness
+    setTrip(prev => prev ? {
+      ...prev,
+      [field]: newValue
+    } : null)
+
+    // Set new timeout for debounced update
+    const timeout = setTimeout(() => {
+      debouncedUpdate(field, newValue)
+      setPendingUpdates(prev => {
+        const updated = { ...prev }
+        delete updated[field]
+        return updated
+      })
+    }, 500) // 500ms delay
+
+    setUpdateTimeout(timeout)
   }
 
   const handleTripToggleChange = async (field: string) => {
@@ -1334,6 +1378,9 @@ export default function TripDetailPage() {
                       </button>
                       <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
                         {trip.max_groepsgrootte || 15}
+                        {pendingUpdates.max_groepsgrootte && (
+                          <span className="text-xs text-orange-500 ml-1">(pending...)</span>
+                        )}
                       </span>
                       <button
                         onClick={() => handleTripSettingChange('max_groepsgrootte', 1)}
