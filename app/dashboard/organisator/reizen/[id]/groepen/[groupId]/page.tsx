@@ -376,9 +376,9 @@ export default function GroupDetailPage() {
               </h1>
               {!isEditing && (
                 <img 
-                  src="/edit-icon-greybg.png" 
+                  src="/Edit_icon.png" 
                   alt="Edit" 
-                  className="w-5 h-5 cursor-pointer" 
+                  className="w-[25px] h-[30px] cursor-pointer" 
                   onClick={handleEditClick}
                 />
               )}
