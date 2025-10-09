@@ -1575,27 +1575,27 @@ export default function TripDetailPage() {
           onClick={handleCancelRefreshGroups}
         >
           <div 
-            className="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4"
+            className="bg-white rounded-2xl shadow-xl max-w-2xl w-full mx-4 p-12"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-xl font-semibold text-yellow-400 mb-4 text-center">
+            <h3 className="text-2xl font-semibold text-yellow-500 text-center mb-8">
               Groepen Opnieuw Indelen
             </h3>
-            <p className="text-gray-700 mb-6 text-center">
+            <p className="text-gray-800 text-center text-lg mb-12">
               Weet je zeker dat je alle groepen wilt opnieuw indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte.
             </p>
-            <div className="flex space-x-4">
+            <div className="flex justify-center space-x-4">
               <button
                 onClick={handleCancelRefreshGroups}
                 disabled={refreshingGroups}
-                className="flex-1 px-4 py-2 border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-8 py-3 text-yellow-500 bg-white border-2 border-yellow-500 rounded-lg hover:bg-yellow-50 disabled:opacity-50 font-medium transition-colors min-w-[140px]"
               >
                 Annuleren
               </button>
               <button
                 onClick={handleConfirmRefreshGroups}
                 disabled={refreshingGroups}
-                className="flex-1 px-4 py-2 bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-8 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 disabled:opacity-50 font-medium transition-colors min-w-[140px]"
               >
                 {refreshingGroups ? "Bezig..." : "Opnieuw Indelen"}
               </button>
