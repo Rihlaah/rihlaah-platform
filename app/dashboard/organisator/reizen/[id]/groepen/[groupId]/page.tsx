@@ -463,9 +463,7 @@ export default function GroupDetailPage() {
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Voornaam</th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Achternaam</th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Groep</th>
-                        <th className="text-right py-3 px-4 font-semibold text-gray-600">
-                          {isEditing ? 'Acties' : ''}
-                        </th>
+                        <th className="text-right py-3 px-4 font-semibold text-gray-600"></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -486,7 +484,7 @@ export default function GroupDetailPage() {
                                 value={group.id}
                                 onChange={(e) => handleMovePilgrim(pilgrim.id, e.target.value)}
                                 disabled={movingPilgrim === pilgrim.id}
-                                className="w-full px-2 py-1 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none font-semibold focus:ring-0 focus:border-yellow-500 bg-transparent disabled:opacity-50"
+                                className="w-full px-2 py-1 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none text-base focus:ring-0 focus:border-yellow-500 bg-transparent disabled:opacity-50"
                               >
                                 {availableGroups.map((g) => (
                                   <option key={g.id} value={g.id}>
@@ -504,7 +502,7 @@ export default function GroupDetailPage() {
                                 <button
                                   onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
                                   disabled={removingPilgrim === pilgrim.id}
-                                  className="px-3 py-1 text-xs border border-red-500 text-red-500 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
+                                  className="px-3 py-1 text-base border border-red-500 text-red-500 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
                                 >
                                   {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
                                 </button>
