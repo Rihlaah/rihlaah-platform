@@ -211,7 +211,7 @@ export default function ReizenPage() {
                       {formatDate(trip.einddatum)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
-                      {trip.groepen_count}
+                      {trip.groups_count}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
                       {trip.pelgrims_count}

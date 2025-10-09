@@ -320,7 +320,7 @@ export default function NieuweReisPage() {
         begeleider_id: formData.begeleider_id,
         begeleiders_info: begeleiderNaam,
         aantal_steden: formData.aantal_steden,
-        groepen_count: 0,
+        groups_count: 0,
         pelgrims_count: 0
       }
 

@@ -291,7 +291,7 @@ export interface Trip {
   startdatum: string
   einddatum: string
   beschrijving?: string
-  groepen_count: number
+  groups_count: number
   pelgrims_count: number
   begeleiders_info?: string
   begeleider_id?: string
@@ -315,7 +315,7 @@ export interface TripFormData {
   startdatum: string
   einddatum: string
   beschrijving?: string
-  groepen_count?: number
+  groups_count?: number
   pelgrims_count?: number
   begeleiders_info?: string
   begeleider_id?: string
