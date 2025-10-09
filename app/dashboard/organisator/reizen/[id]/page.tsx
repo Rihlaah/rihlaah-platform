@@ -3,12 +3,13 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService, groupService } from '@/lib/database'
+import { userService, tripService, groupService, pilgrimService } from '@/lib/database'
 import type { TripWithDetails } from '@/lib/types'
 import { airports, airlines, cities, getHotelsForCity } from '@/lib/travel-data'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import PilgrimImportModal from '@/components/ui/PilgrimImportModal'
+import StandardModal from '@/components/ui/StandardModal'
 import { calculateTripStatus, getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
 
 export default function TripDetailPage() {
@@ -23,6 +24,11 @@ export default function TripDetailPage() {
   const [editData, setEditData] = useState<any>({})
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showImportModal, setShowImportModal] = useState(false)
+  const [showAddPilgrimChoiceModal, setShowAddPilgrimChoiceModal] = useState(false)
+  const [showManualAddModal, setShowManualAddModal] = useState(false)
+  const [availablePilgrims, setAvailablePilgrims] = useState<any[]>([])
+  const [searchQuery, setSearchQuery] = useState('')
+  const [addingPilgrim, setAddingPilgrim] = useState<string | null>(null)
   const [showRefreshGroupsModal, setShowRefreshGroupsModal] = useState(false)
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null)
   const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null)
@@ -267,6 +273,64 @@ export default function TripDetailPage() {
     } finally {
       setCreatingGroup(false)
     }
+  }
+
+  // Pilgrim management functions
+  const handleAddPilgrimClick = () => {
+    setShowAddPilgrimChoiceModal(true)
+  }
+
+  const handleManualAddChoice = async () => {
+    setShowAddPilgrimChoiceModal(false)
+    setShowManualAddModal(true)
+    
+    try {
+      // Get all pilgrims not linked to any trip
+      const allPilgrims = await pilgrimService.getAll()
+      const linkedPilgrimIds = trip?.pilgrims?.map(p => p.id) || []
+      const availablePilgrims = allPilgrims.filter(p => !linkedPilgrimIds.includes(p.id))
+      setAvailablePilgrims(availablePilgrims)
+    } catch (error) {
+      console.error('Error loading available pilgrims:', error)
+      setError('Er is een fout opgetreden bij het laden van beschikbare pelgrims')
+    }
+  }
+
+  const handleImportChoice = () => {
+    setShowAddPilgrimChoiceModal(false)
+    setShowImportModal(true)
+  }
+
+  const handleAddPilgrimToTrip = async (pilgrimId: string) => {
+    if (!trip) return
+
+    try {
+      setAddingPilgrim(pilgrimId)
+      
+      // Add pilgrim to trip
+      await tripService.addPilgrimToTrip(trip.id, pilgrimId)
+      
+      // Reload trip data
+      await loadTrip()
+      
+      // Update available pilgrims list
+      setAvailablePilgrims(prev => prev.filter(p => p.id !== pilgrimId))
+    } catch (error) {
+      console.error('Error adding pilgrim to trip:', error)
+      setError('Er is een fout opgetreden bij het toevoegen van de pelgrim aan de reis')
+    } finally {
+      setAddingPilgrim(null)
+    }
+  }
+
+  const handleCloseManualAddModal = () => {
+    setShowManualAddModal(false)
+    setSearchQuery('')
+    setAvailablePilgrims([])
+  }
+
+  const handleCloseChoiceModal = () => {
+    setShowAddPilgrimChoiceModal(false)
   }
 
   const handleConfirmRefreshGroups = async () => {
@@ -1028,10 +1092,10 @@ export default function TripDetailPage() {
                     </svg>
                   </div>
                   <button 
-                    onClick={() => setShowImportModal(true)}
+                    onClick={handleAddPilgrimClick}
                     className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
                   >
-                    Importeren
+                    Toevoegen
                   </button>
                 </div>
               </div>
@@ -1588,6 +1652,93 @@ export default function TripDetailPage() {
           onImportComplete={loadTrip}
         />
       )}
+
+      {/* Add Pilgrim Choice Modal */}
+      <StandardModal
+        isOpen={showAddPilgrimChoiceModal}
+        title="Pelgrim toevoegen aan reis"
+        onClose={handleCloseChoiceModal}
+      >
+        <div className="text-center">
+          <p className="text-gray-800 text-lg mb-8">
+            Hoe wil je pelgrims toevoegen aan deze reis?
+          </p>
+          
+          <div className="flex justify-center space-x-4">
+            <button
+              onClick={handleManualAddChoice}
+              className="px-8 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 font-medium transition-colors min-w-[180px]"
+            >
+              Handmatig toevoegen
+            </button>
+            <button
+              onClick={handleImportChoice}
+              className="px-8 py-3 text-yellow-500 bg-white border-2 border-yellow-500 rounded-lg hover:bg-yellow-50 font-medium transition-colors min-w-[180px]"
+            >
+              Importeren
+            </button>
+          </div>
+        </div>
+      </StandardModal>
+
+      {/* Manual Add Pilgrim Modal */}
+      <StandardModal
+        isOpen={showManualAddModal}
+        title="Pelgrim toevoegen aan reis"
+        onClose={handleCloseManualAddModal}
+      >
+        {availablePilgrims.length === 0 ? (
+          <p className="text-gray-800 text-center text-lg">
+            Alle pelgrims zijn al gekoppeld aan een reis.
+          </p>
+        ) : (
+          <>
+            <div className="mb-4">
+              <input
+                type="text"
+                placeholder="Zoeken op naam..."
+                className="w-full p-2 border border-gray-300 rounded-md"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            <div className="space-y-4 max-h-[400px] overflow-y-auto">
+              {availablePilgrims
+                .filter(pilgrim => 
+                  searchQuery === '' || 
+                  `${pilgrim.voornaam} ${pilgrim.achternaam}`.toLowerCase().includes(searchQuery.toLowerCase())
+                )
+                .map((pilgrim) => (
+                  <div
+                    key={pilgrim.id}
+                    className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-yellow-400 rounded-full flex items-center justify-center">
+                        <span className="text-gray-800 font-semibold text-sm">
+                          {pilgrim.voornaam.charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                      <div>
+                        <p className="font-medium text-gray-800">
+                          {pilgrim.voornaam} {pilgrim.achternaam}
+                        </p>
+                        <p className="text-sm text-gray-500">{pilgrim.email}</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleAddPilgrimToTrip(pilgrim.id)}
+                      disabled={addingPilgrim === pilgrim.id}
+                      className="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-yellow-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {addingPilgrim === pilgrim.id ? 'Toevoegen...' : 'Toevoegen'}
+                    </button>
+                  </div>
+                ))}
+            </div>
+          </>
+        )}
+      </StandardModal>
 
       {/* Refresh Groups Confirmation Modal */}
       {showRefreshGroupsModal && (

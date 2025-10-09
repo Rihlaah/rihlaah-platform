@@ -2831,6 +2831,28 @@ export const tripService = {
       throw new Error(`Database error: ${error.message}`)
     }
     return data as Trip
+  },
+
+  // Add pilgrim to trip
+  async addPilgrimToTrip(tripId: string, pilgrimId: string) {
+    console.log('Adding pilgrim to trip:', { tripId, pilgrimId })
+    
+    const { data, error } = await supabase
+      .from('trip_pilgrims')
+      .insert({
+        trip_id: tripId,
+        pilgrim_id: pilgrimId
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error adding pilgrim to trip:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    console.log('Pilgrim added to trip successfully')
+    return data
   }
 }
 
