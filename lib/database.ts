@@ -2023,6 +2023,23 @@ export const guideService = {
 
 // Pilgrim service
 export const pilgrimService = {
+  // Get all pilgrims (for admin use)
+  async getAll() {
+    console.log('Fetching all pilgrims')
+    
+    const { data, error } = await supabase
+      .from('pilgrims')
+      .select('*')
+      .order('achternaam', { ascending: true })
+
+    if (error) {
+      console.error('Error fetching all pilgrims:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    return data || []
+  },
+
   // Get all pilgrims for an organization
   async getByOrganisatieId(organisatieId: string) {
     console.log('Fetching pilgrims for organisation:', organisatieId)
