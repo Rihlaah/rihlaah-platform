@@ -497,7 +497,7 @@ export default function GroupDetailPage() {
                             )}
                           </td>
                           <td className="py-4 px-4 text-right">
-                            <div className="flex items-center justify-end gap-4">
+                            <div className="flex items-center justify-end gap-8">
                               {isEditing && (
                                 <button
                                   onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
