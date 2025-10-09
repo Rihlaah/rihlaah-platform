@@ -438,7 +438,7 @@ export default function GroupDetailPage() {
                 <button
                   onClick={handleDeleteGroupClick}
                   disabled={saving || deletingGroup}
-                  className="px-4 py-2 border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
+                  className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50"
                 >
                   {deletingGroup ? 'Verwijderen...' : 'Verwijder Groep'}
                 </button>
