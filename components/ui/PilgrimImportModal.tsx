@@ -123,7 +123,7 @@ export default function PilgrimImportModal({
         </button>
         
         {/* Title */}
-        <h3 className="text-2xl font-semibold text-gray-800 text-center mb-8">
+        <h3 className="text-2xl font-semibold text-yellow-500 text-center mb-8">
           Pelgrims importeren
         </h3>
 
@@ -166,7 +166,7 @@ export default function PilgrimImportModal({
                 file:mr-4 file:py-2 file:px-4
                 file:rounded-lg file:border-0
                 file:text-sm file:font-semibold
-                file:bg-yellow-400 file:text-gray-800
+                file:bg-yellow-400 file:text-white
                 hover:file:bg-yellow-500
                 file:cursor-pointer cursor-pointer"
             />
