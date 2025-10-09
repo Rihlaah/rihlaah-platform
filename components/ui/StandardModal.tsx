@@ -38,9 +38,19 @@ export default function StandardModal({
       onClick={onClose}
     >
       <div 
-        className={`bg-white rounded-2xl shadow-xl ${maxWidthClasses[maxWidth]} w-full mx-4 p-12`}
+        className={`bg-white rounded-2xl shadow-xl ${maxWidthClasses[maxWidth]} w-full mx-4 p-12 relative`}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Close Button (X) */}
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
+        >
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+        
         {/* Title */}
         <h3 className="text-2xl font-semibold text-yellow-500 text-center mb-8">
           {title}
@@ -51,7 +61,7 @@ export default function StandardModal({
           {children}
         </div>
         
-        {/* Close Button */}
+        {/* Close Button (Bottom) - Only show if showCloseButton is true */}
         {showCloseButton && (
           <div className="flex justify-center space-x-4">
             <button

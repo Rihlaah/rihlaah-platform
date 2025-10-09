@@ -576,6 +576,7 @@ export default function GroupDetailPage() {
         isOpen={showAddPilgrimModal}
         title="Pelgrim toevoegen aan groep"
         onClose={handleCloseAddPilgrimModal}
+        showCloseButton={false}
       >
         {availablePilgrims.length === 0 ? (
           <p className="text-gray-800 text-center text-lg">

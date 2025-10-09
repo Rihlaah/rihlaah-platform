@@ -1658,6 +1658,7 @@ export default function TripDetailPage() {
         isOpen={showAddPilgrimChoiceModal}
         title="Pelgrim toevoegen aan reis"
         onClose={handleCloseChoiceModal}
+        showCloseButton={false}
       >
         <div className="text-center">
           <p className="text-gray-800 text-lg mb-8">
@@ -1686,6 +1687,7 @@ export default function TripDetailPage() {
         isOpen={showManualAddModal}
         title="Pelgrim toevoegen aan reis"
         onClose={handleCloseManualAddModal}
+        showCloseButton={false}
       >
         {availablePilgrims.length === 0 ? (
           <p className="text-gray-800 text-center text-lg">

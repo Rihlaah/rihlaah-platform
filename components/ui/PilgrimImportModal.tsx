@@ -109,9 +109,18 @@ export default function PilgrimImportModal({
       onClick={handleClose}
     >
       <div 
-        className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto"
+        className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto relative"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Close Button (X) */}
+        <button
+          onClick={handleClose}
+          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors z-10"
+        >
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
         {/* Header */}
         <div className="bg-yellow-400 px-6 py-4 rounded-t-lg">
           <h2 className="text-2xl font-bold text-gray-800">Pelgrims importeren</h2>
@@ -217,15 +226,8 @@ export default function PilgrimImportModal({
         </div>
 
         {/* Footer */}
-        <div className="bg-gray-50 px-6 py-4 rounded-b-lg flex justify-end space-x-3">
-          <button
-            onClick={handleClose}
-            disabled={uploading}
-            className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-          >
-            {result ? 'Sluiten' : 'Annuleren'}
-          </button>
-          {!result && (
+        {!result && (
+          <div className="bg-gray-50 px-6 py-4 rounded-b-lg flex justify-end">
             <button
               onClick={handleImport}
               disabled={!file || uploading}
@@ -233,8 +235,8 @@ export default function PilgrimImportModal({
             >
               {uploading ? 'Bezig met importeren...' : 'Importeren'}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   )
