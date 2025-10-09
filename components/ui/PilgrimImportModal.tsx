@@ -109,7 +109,7 @@ export default function PilgrimImportModal({
       onClick={handleClose}
     >
       <div 
-        className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto relative"
+        className="bg-white rounded-2xl shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto relative p-12"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button (X) */}
@@ -121,13 +121,14 @@ export default function PilgrimImportModal({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
-        {/* Header */}
-        <div className="bg-yellow-400 px-6 py-4 rounded-t-lg">
-          <h2 className="text-2xl font-bold text-gray-800">Pelgrims importeren</h2>
-        </div>
+        
+        {/* Title */}
+        <h3 className="text-2xl font-semibold text-gray-800 text-center mb-8">
+          Pelgrims importeren
+        </h3>
 
         {/* Content */}
-        <div className="p-6 space-y-6">
+        <div className="space-y-6">
           {/* Instructions */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <h3 className="font-semibold text-blue-900 mb-2">📋 Instructies</h3>
@@ -227,11 +228,11 @@ export default function PilgrimImportModal({
 
         {/* Footer */}
         {!result && (
-          <div className="bg-gray-50 px-6 py-4 rounded-b-lg flex justify-end">
+          <div className="flex justify-end mt-8">
             <button
               onClick={handleImport}
               disabled={!file || uploading}
-              className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+              className="px-8 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors min-w-[140px]"
             >
               {uploading ? 'Bezig met importeren...' : 'Importeren'}
             </button>
