@@ -23,9 +23,11 @@ export default function TripDetailPage() {
   const [editData, setEditData] = useState<any>({})
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showImportModal, setShowImportModal] = useState(false)
+  const [showRefreshGroupsModal, setShowRefreshGroupsModal] = useState(false)
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null)
   const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [refreshingGroups, setRefreshingGroups] = useState(false)
 
   // Debounce state for trip settings
   const [pendingUpdates, setPendingUpdates] = useState<{[key: string]: number}>({})
@@ -230,6 +232,47 @@ export default function TripDetailPage() {
 
   const handleCancelRemovePilgrim = () => {
     setPilgrimToRemove(null)
+  }
+
+  const handleRefreshGroupsClick = () => {
+    setShowRefreshGroupsModal(true)
+  }
+
+  const handleConfirmRefreshGroups = async () => {
+    if (!trip) return
+
+    try {
+      setRefreshingGroups(true)
+      setError(null)
+
+      const response = await fetch(`/api/trips/${trip.id}/refresh-groups`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to refresh groups')
+      }
+
+      const result = await response.json()
+      console.log('Groups refreshed:', result)
+
+      // Reload trip data to show updated groups
+      await loadTrip()
+      setShowRefreshGroupsModal(false)
+    } catch (error) {
+      console.error('Error refreshing groups:', error)
+      setError('Er is een fout opgetreden bij het vernieuwen van de groepen.')
+    } finally {
+      setRefreshingGroups(false)
+    }
+  }
+
+  const handleCancelRefreshGroups = () => {
+    setShowRefreshGroupsModal(false)
   }
 
   // Debounced trip settings update
@@ -1047,7 +1090,12 @@ export default function TripDetailPage() {
                   <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors">
                     Toevoegen
                   </button>
-                  <button className="p-2 text-gray-400 hover:text-gray-600">
+                  <button 
+                    onClick={handleRefreshGroupsClick}
+                    disabled={refreshingGroups}
+                    className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Groepen opnieuw indelen"
+                  >
                     <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
@@ -1518,6 +1566,19 @@ export default function TripDetailPage() {
           onImportComplete={loadTrip}
         />
       )}
+
+      {/* Refresh Groups Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={showRefreshGroupsModal}
+        title="Groepen Opnieuw Indelen"
+        message="Weet je zeker dat je alle groepen wilt opnieuw indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte."
+        confirmationText=""
+        onConfirm={handleConfirmRefreshGroups}
+        onCancel={handleCancelRefreshGroups}
+        confirmButtonText={refreshingGroups ? "Bezig..." : "Opnieuw Indelen"}
+        cancelButtonText="Annuleren"
+        isLoading={refreshingGroups}
+      />
 
       {/* Remove Pilgrim Confirmation Modal */}
       {pilgrimToRemove && (
