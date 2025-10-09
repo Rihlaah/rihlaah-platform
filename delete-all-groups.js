@@ -1,5 +1,29 @@
 const { createClient } = require('@supabase/supabase-js')
-require('dotenv').config({ path: '.env.local' })
+const fs = require('fs')
+const path = require('path')
+
+// Load environment variables from .env.local
+function loadEnvFile() {
+  try {
+    const envPath = path.join(__dirname, '.env.local')
+    const envContent = fs.readFileSync(envPath, 'utf8')
+    
+    envContent.split('\n').forEach(line => {
+      const [key, ...valueParts] = line.split('=')
+      if (key && valueParts.length > 0) {
+        const value = valueParts.join('=').trim()
+        if (!process.env[key]) {
+          process.env[key] = value
+        }
+      }
+    })
+  } catch (error) {
+    console.error('❌ Could not load .env.local file:', error.message)
+    process.exit(1)
+  }
+}
+
+loadEnvFile()
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
