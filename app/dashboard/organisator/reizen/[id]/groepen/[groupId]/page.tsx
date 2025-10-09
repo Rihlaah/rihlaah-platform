@@ -271,7 +271,7 @@ export default function GroupDetailPage() {
                     type="text"
                     value={editGroupName}
                     onChange={(e) => setEditGroupName(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none focus:ring-0 focus:border-yellow-500 bg-transparent"
                   />
                 ) : (
                   <p className="text-lg text-gray-800">{group.group_name}</p>
@@ -284,7 +284,7 @@ export default function GroupDetailPage() {
                   <select
                     value={editGuideId || ''}
                     onChange={(e) => setEditGuideId(e.target.value || null)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none focus:ring-0 focus:border-yellow-500 bg-transparent"
                   >
                     <option value="">Geen begeleider</option>
                     {availableGuides.map((guide) => (
@@ -390,7 +390,7 @@ export default function GroupDetailPage() {
                                 value={group.id}
                                 onChange={(e) => handleMovePilgrim(pilgrim.id, e.target.value)}
                                 disabled={movingPilgrim === pilgrim.id}
-                                className="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent disabled:opacity-50"
+                                className="w-full px-2 py-1 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none text-sm focus:ring-0 focus:border-yellow-500 bg-transparent disabled:opacity-50"
                               >
                                 {availableGroups.map((g) => (
                                   <option key={g.id} value={g.id}>
