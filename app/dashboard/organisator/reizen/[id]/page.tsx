@@ -1568,17 +1568,41 @@ export default function TripDetailPage() {
       )}
 
       {/* Refresh Groups Confirmation Modal */}
-      <ConfirmationModal
-        isOpen={showRefreshGroupsModal}
-        title="Groepen Opnieuw Indelen"
-        message="Weet je zeker dat je alle groepen wilt opnieuw indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte."
-        confirmationText=""
-        onConfirm={handleConfirmRefreshGroups}
-        onCancel={handleCancelRefreshGroups}
-        confirmButtonText={refreshingGroups ? "Bezig..." : "Opnieuw Indelen"}
-        cancelButtonText="Annuleren"
-        isLoading={refreshingGroups}
-      />
+      {showRefreshGroupsModal && (
+        <div 
+          className="fixed inset-0 flex items-center justify-center z-50" 
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}
+          onClick={handleCancelRefreshGroups}
+        >
+          <div 
+            className="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-xl font-semibold text-yellow-400 mb-4 text-center">
+              Groepen Opnieuw Indelen
+            </h3>
+            <p className="text-gray-700 mb-6 text-center">
+              Weet je zeker dat je alle groepen wilt opnieuw indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte.
+            </p>
+            <div className="flex space-x-4">
+              <button
+                onClick={handleCancelRefreshGroups}
+                disabled={refreshingGroups}
+                className="flex-1 px-4 py-2 border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Annuleren
+              </button>
+              <button
+                onClick={handleConfirmRefreshGroups}
+                disabled={refreshingGroups}
+                className="flex-1 px-4 py-2 bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {refreshingGroups ? "Bezig..." : "Opnieuw Indelen"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Remove Pilgrim Confirmation Modal */}
       {pilgrimToRemove && (
