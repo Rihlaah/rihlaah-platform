@@ -7,6 +7,7 @@ import { userService, groupService, tripService, guideService } from '@/lib/data
 import type { Group, Pilgrim, Guide, Trip } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import StandardModal from '@/components/ui/StandardModal'
+import ConfirmationModal from '@/components/ui/ConfirmationModal'
 
 export default function GroupDetailPage() {
   const params = useParams()
@@ -35,6 +36,8 @@ export default function GroupDetailPage() {
   const [showAddPilgrimModal, setShowAddPilgrimModal] = useState(false)
   const [availablePilgrims, setAvailablePilgrims] = useState<Pilgrim[]>([])
   const [addingPilgrim, setAddingPilgrim] = useState<string | null>(null)
+  const [showRemoveConfirmModal, setShowRemoveConfirmModal] = useState(false)
+  const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null)
 
   // Get IDs from params
   const tripId = params.id as string
@@ -176,19 +179,33 @@ export default function GroupDetailPage() {
   }
 
   // Pilgrim management functions
-  const handleRemovePilgrim = async (pilgrimId: string) => {
+  const handleRemovePilgrimClick = (pilgrimId: string, pilgrimName: string) => {
+    setPilgrimToRemove({ id: pilgrimId, name: pilgrimName })
+    setShowRemoveConfirmModal(true)
+  }
+
+  const handleConfirmRemovePilgrim = async () => {
+    if (!pilgrimToRemove) return
+    
     try {
-      setRemovingPilgrim(pilgrimId)
-      await groupService.removePilgrimFromGroup(pilgrimId, groupId)
+      setRemovingPilgrim(pilgrimToRemove.id)
+      await groupService.removePilgrimFromGroup(pilgrimToRemove.id, groupId)
       
       // Reload group data
       await loadGroup()
+      setShowRemoveConfirmModal(false)
+      setPilgrimToRemove(null)
     } catch (error) {
       console.error('Error removing pilgrim:', error)
       setError('Er is een fout opgetreden bij het verwijderen van de pelgrim')
     } finally {
       setRemovingPilgrim(null)
     }
+  }
+
+  const handleCancelRemovePilgrim = () => {
+    setShowRemoveConfirmModal(false)
+    setPilgrimToRemove(null)
   }
 
   const handleMovePilgrim = async (pilgrimId: string, targetGroupId: string) => {
@@ -485,7 +502,7 @@ export default function GroupDetailPage() {
                             <div className="flex items-center justify-end gap-2">
                               {isEditing && (
                                 <button
-                                  onClick={() => handleRemovePilgrim(pilgrim.id)}
+                                  onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
                                   disabled={removingPilgrim === pilgrim.id}
                                   className="px-3 py-1 text-xs border border-red-500 text-red-500 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
                                 >
@@ -555,6 +572,18 @@ export default function GroupDetailPage() {
           </div>
         )}
       </StandardModal>
+
+      {/* Remove Pilgrim Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={showRemoveConfirmModal}
+        title="Pelgrim verwijderen uit groep"
+        message={`Weet je zeker dat je ${pilgrimToRemove?.name} uit deze groep wilt verwijderen?`}
+        confirmButtonText="Verwijderen"
+        cancelButtonText="Annuleren"
+        onConfirm={handleConfirmRemovePilgrim}
+        onCancel={handleCancelRemovePilgrim}
+        isLoading={removingPilgrim !== null}
+      />
     </div>
   )
 }
