@@ -1100,7 +1100,7 @@ export default function TripDetailPage() {
               {trip?.groups && trip.groups.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {trip.groups.map((group) => (
-                    <div key={group.id} className="bg-white rounded-lg shadow p-6 flex flex-col justify-between">
+                    <div key={group.id} className="border border-gray-200 rounded-lg p-6 flex flex-col justify-between">
                       <div>
                         <h3 className="text-lg font-semibold text-gray-800 mb-2">{group.group_name}</h3>
                         <div className="text-sm text-gray-600 mb-4 space-y-1">
