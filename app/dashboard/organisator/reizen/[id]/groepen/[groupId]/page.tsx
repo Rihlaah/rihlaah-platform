@@ -514,33 +514,32 @@ export default function GroupDetailPage() {
 
       {/* Add Pilgrim Modal */}
       {showAddPilgrimModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-20 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden">
-            <div className="p-6 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-gray-800">Pelgrim toevoegen aan groep</h3>
-                <button
-                  onClick={handleCloseAddPilgrimModal}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            </div>
+        <div 
+          className="fixed inset-0 flex items-center justify-center z-50" 
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}
+          onClick={handleCloseAddPilgrimModal}
+        >
+          <div 
+            className="bg-white rounded-2xl shadow-xl max-w-2xl w-full mx-4 p-12"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Title */}
+            <h3 className="text-2xl font-semibold text-yellow-500 text-center mb-8">
+              Pelgrim toevoegen aan groep
+            </h3>
             
-            <div className="p-6 overflow-y-auto max-h-[60vh]">
-              {availablePilgrims.length === 0 ? (
-                <div className="text-center py-8">
-                  <p className="text-gray-500">Alle pelgrims zijn al toegewezen aan een groep.</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
+            {/* Content */}
+            {availablePilgrims.length === 0 ? (
+              <p className="text-gray-800 text-center text-lg mb-12">
+                Alle pelgrims zijn al toegewezen aan een groep.
+              </p>
+            ) : (
+              <div className="mb-12">
+                <div className="space-y-4 max-h-[400px] overflow-y-auto">
                   {availablePilgrims.map((pilgrim) => (
                     <div
                       key={pilgrim.id}
-                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50"
+                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
@@ -558,14 +557,25 @@ export default function GroupDetailPage() {
                       <button
                         onClick={() => handleAddPilgrimToGroup(pilgrim.id)}
                         disabled={addingPilgrim === pilgrim.id}
-                        className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-yellow-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {addingPilgrim === pilgrim.id ? 'Toevoegen...' : 'Toevoegen'}
                       </button>
                     </div>
                   ))}
                 </div>
-              )}
+              </div>
+            )}
+            
+            {/* Buttons */}
+            <div className="flex justify-center space-x-4">
+              <button
+                onClick={handleCloseAddPilgrimModal}
+                disabled={addingPilgrim !== null}
+                className="px-8 py-3 text-yellow-500 bg-white border-2 border-yellow-500 rounded-lg hover:bg-yellow-50 disabled:opacity-50 font-medium transition-colors min-w-[140px]"
+              >
+                Sluiten
+              </button>
             </div>
           </div>
         </div>
