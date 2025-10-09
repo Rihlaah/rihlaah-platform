@@ -374,7 +374,7 @@ export default function GroupDetailPage() {
                     </thead>
                     <tbody>
                       {filteredPilgrims.map((pilgrim) => (
-                        <tr key={pilgrim.id} className="hover:bg-gray-50">
+                        <tr key={pilgrim.id} className="border-b border-gray-100 hover:bg-gray-50">
                           <td className="py-4 px-4 text-center">
                             <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center mx-auto">
                               <span className="text-sm font-medium text-gray-600">
