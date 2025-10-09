@@ -1038,7 +1038,11 @@ export default function TripDetailPage() {
                       <div className="flex justify-center items-center text-base text-gray-900">{pilgrim.voornaam}</div>
                       <div className="flex justify-center items-center text-base text-gray-900">{pilgrim.achternaam}</div>
                       <div className="flex justify-center items-center text-base text-gray-600">
-                        {pilgrim.group_name || '-'}
+                        {pilgrim.group_name ? (
+                          <span className="text-yellow-400 font-semibold">{pilgrim.group_name}</span>
+                        ) : (
+                          '-'
+                        )}
                       </div>
                       <div className="flex justify-center items-center">
                         <button
