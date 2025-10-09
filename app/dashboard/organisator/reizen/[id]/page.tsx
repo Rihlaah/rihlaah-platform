@@ -1579,10 +1579,10 @@ export default function TripDetailPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-2xl font-semibold text-yellow-500 text-center mb-8">
-              Groepen Opnieuw Indelen
+              Groepen opnieuw indelen
             </h3>
             <p className="text-gray-800 text-center text-lg mb-12">
-              Weet je zeker dat je alle groepen wilt opnieuw indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte.
+              Weet je zeker dat je alle groepen opnieuw wilt indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte.
             </p>
             <div className="flex justify-center space-x-4">
               <button
