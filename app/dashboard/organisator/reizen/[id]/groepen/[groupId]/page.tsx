@@ -194,28 +194,27 @@ export default function GroupDetailPage() {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-gray-200">
+                        <th className="text-center py-3 px-4 font-semibold text-gray-600"></th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Voornaam</th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Achternaam</th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Groep</th>
-                        <th className="text-right py-3 px-4 font-semibold text-gray-600">Acties</th>
+                        <th className="text-center py-3 px-4 font-semibold text-gray-600"></th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredPilgrims.map((pilgrim) => (
                         <tr key={pilgrim.id} className="border-b border-gray-100 hover:bg-gray-50">
-                          <td className="py-4 px-4">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
-                                <span className="text-sm font-medium text-gray-600">
-                                  {pilgrim.voornaam.charAt(0)}
-                                </span>
-                              </div>
-                              <span className="text-gray-800">{pilgrim.voornaam}</span>
+                          <td className="py-4 px-4 text-center">
+                            <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center mx-auto">
+                              <span className="text-sm font-medium text-gray-600">
+                                {pilgrim.voornaam.charAt(0)}
+                              </span>
                             </div>
                           </td>
+                          <td className="py-4 px-4 text-gray-800">{pilgrim.voornaam}</td>
                           <td className="py-4 px-4 text-gray-800">{pilgrim.achternaam}</td>
                           <td className="py-4 px-4 text-gray-800">{group.group_name}</td>
-                          <td className="py-4 px-4 text-right">
+                          <td className="py-4 px-4 text-center">
                             <button
                               onClick={() => router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`)}
                               className="text-yellow-500 hover:text-yellow-600 transition-colors"
