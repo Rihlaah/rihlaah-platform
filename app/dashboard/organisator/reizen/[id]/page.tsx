@@ -1049,7 +1049,9 @@ export default function TripDetailPage() {
                   </div>
                   
                   {/* Rows */}
-                  {trip.pilgrims.map((pilgrim) => (
+                  {trip.pilgrims
+                    .sort((a, b) => a.voornaam.localeCompare(b.voornaam))
+                    .map((pilgrim) => (
                     <div key={pilgrim.id} className="grid grid-cols-6 gap-4 py-4 border-b border-gray-100 items-center">
                       <div className="flex justify-center items-center">
                         {pilgrim.profielfoto_url ? (
