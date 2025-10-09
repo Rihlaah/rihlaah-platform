@@ -29,6 +29,11 @@ export default function GroupDetailPage() {
   const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null)
   const [movingPilgrim, setMovingPilgrim] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  
+  // Add pilgrim states
+  const [showAddPilgrimModal, setShowAddPilgrimModal] = useState(false)
+  const [availablePilgrims, setAvailablePilgrims] = useState<Pilgrim[]>([])
+  const [addingPilgrim, setAddingPilgrim] = useState<string | null>(null)
 
   // Get IDs from params
   const tripId = params.id as string
@@ -99,8 +104,36 @@ export default function GroupDetailPage() {
       // Load all groups for this trip
       const groups = await groupService.getByTripId(tripId)
       setAvailableGroups(groups)
+      
+      // Load available pilgrims (not assigned to any group)
+      await loadAvailablePilgrims()
     } catch (error) {
       console.error('Error loading trip data:', error)
+    }
+  }
+
+  const loadAvailablePilgrims = async () => {
+    try {
+      // Get all pilgrims for this trip
+      const tripData = await tripService.getWithDetails(tripId)
+      const allPilgrims = tripData.pilgrims || []
+      
+      // Get all groups for this trip to check assignments
+      const groups = await groupService.getByTripId(tripId)
+      
+      // Get pilgrims already assigned to groups
+      const assignedPilgrimIds = new Set()
+      groups.forEach(group => {
+        group.pilgrims?.forEach(pilgrim => {
+          assignedPilgrimIds.add(pilgrim.id)
+        })
+      })
+      
+      // Filter out already assigned pilgrims
+      const available = allPilgrims.filter(pilgrim => !assignedPilgrimIds.has(pilgrim.id))
+      setAvailablePilgrims(available)
+    } catch (error) {
+      console.error('Error loading available pilgrims:', error)
     }
   }
 
@@ -187,6 +220,43 @@ export default function GroupDetailPage() {
     } finally {
       setMovingPilgrim(null)
     }
+  }
+
+  // Add pilgrim functions
+  const handleAddPilgrimClick = async () => {
+    await loadAvailablePilgrims()
+    setShowAddPilgrimModal(true)
+  }
+
+  const handleAddPilgrimToGroup = async (pilgrimId: string) => {
+    try {
+      setAddingPilgrim(pilgrimId)
+      
+      // Check if group has capacity
+      const currentPilgrimCount = pilgrims.length
+      const maxGroupSize = trip?.max_groepsgrootte || 15
+      
+      if (currentPilgrimCount >= maxGroupSize) {
+        setError(`Deze groep is vol (${currentPilgrimCount}/${maxGroupSize}). Verwijder eerst een pelgrim uit deze groep.`)
+        return
+      }
+      
+      await groupService.assignPilgrim(groupId, pilgrimId)
+      
+      // Reload group data and available pilgrims
+      await loadGroup()
+      await loadAvailablePilgrims()
+    } catch (error) {
+      console.error('Error adding pilgrim to group:', error)
+      setError('Er is een fout opgetreden bij het toevoegen van de pelgrim')
+    } finally {
+      setAddingPilgrim(null)
+    }
+  }
+
+  const handleCloseAddPilgrimModal = () => {
+    setShowAddPilgrimModal(false)
+    setAvailablePilgrims([])
   }
 
   if (loading) {
@@ -334,19 +404,27 @@ export default function GroupDetailPage() {
             <div className="p-6 border-b border-gray-200">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold text-gray-800">Pelgrims</h2>
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="Zoeken"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-4 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
-                  />
-                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                    <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
+                <div className="flex items-center gap-3">
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="Zoeken"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-4 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                    />
+                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                      <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                    </div>
                   </div>
+                  <button
+                    onClick={handleAddPilgrimClick}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+                  >
+                    Toevoegen
+                  </button>
                 </div>
               </div>
             </div>
@@ -433,6 +511,65 @@ export default function GroupDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Add Pilgrim Modal */}
+      {showAddPilgrimModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-gray-800">Pelgrim toevoegen aan groep</h3>
+                <button
+                  onClick={handleCloseAddPilgrimModal}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            
+            <div className="p-6 overflow-y-auto max-h-[60vh]">
+              {availablePilgrims.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">Alle pelgrims zijn al toegewezen aan een groep.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {availablePilgrims.map((pilgrim) => (
+                    <div
+                      key={pilgrim.id}
+                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+                          <span className="text-sm font-medium text-gray-600">
+                            {pilgrim.voornaam.charAt(0)}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="font-medium text-gray-800">
+                            {pilgrim.voornaam} {pilgrim.achternaam}
+                          </p>
+                          <p className="text-sm text-gray-500">{pilgrim.email}</p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleAddPilgrimToGroup(pilgrim.id)}
+                        disabled={addingPilgrim === pilgrim.id}
+                        className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {addingPilgrim === pilgrim.id ? 'Toevoegen...' : 'Toevoegen'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
