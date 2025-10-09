@@ -1105,7 +1105,7 @@ export default function TripDetailPage() {
                         <h3 className="text-lg font-semibold text-gray-800 mb-2">{group.group_name}</h3>
                         <div className="text-sm text-gray-600 mb-4 space-y-1">
                           <p>{group.guide ? `${group.guide.voornaam} ${group.guide.achternaam}` : 'Geen begeleider toegewezen'}</p>
-                          <p><span className="text-yellow-400 font-semibold">{group.pilgrim_count || 0}</span> pelgrims</p>
+                          <p>{group.pilgrim_count || 0} pelgrims</p>
                         </div>
                       </div>
                       <button 
