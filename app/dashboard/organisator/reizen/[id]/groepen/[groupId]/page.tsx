@@ -513,9 +513,9 @@ export default function GroupDetailPage() {
                         .map((pilgrim) => (
                         <tr key={pilgrim.id} className="border-b border-gray-100 hover:bg-gray-50">
                           <td className="py-4 px-4 text-center">
-                            <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center mx-auto">
-                              <span className="text-sm font-medium text-gray-600">
-                                {pilgrim.voornaam.charAt(0)}
+                            <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto">
+                              <span className="text-gray-800 font-semibold text-sm">
+                                {pilgrim.voornaam.charAt(0).toUpperCase()}
                               </span>
                             </div>
                           </td>
@@ -589,9 +589,9 @@ export default function GroupDetailPage() {
                 className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
-                    <span className="text-sm font-medium text-gray-600">
-                      {pilgrim.voornaam.charAt(0)}
+                  <div className="w-10 h-10 bg-yellow-400 rounded-full flex items-center justify-center">
+                    <span className="text-gray-800 font-semibold text-sm">
+                      {pilgrim.voornaam.charAt(0).toUpperCase()}
                     </span>
                   </div>
                   <div>
