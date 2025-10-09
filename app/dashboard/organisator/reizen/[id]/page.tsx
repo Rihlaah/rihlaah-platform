@@ -997,7 +997,9 @@ export default function TripDetailPage() {
                           </td>
                           <td className="py-4 text-base text-gray-900">{pilgrim.voornaam}</td>
                           <td className="py-4 text-base text-gray-900">{pilgrim.achternaam}</td>
-                          <td className="py-4 text-base text-gray-600">-</td>
+                          <td className="py-4 text-base text-gray-600">
+                            {pilgrim.group_name || '-'}
+                          </td>
                           <td className="py-4 text-right pr-2">
                             <button
                               onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}

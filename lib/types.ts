@@ -402,7 +402,7 @@ export interface TripWithDetails extends Trip {
   flights: TripFlight[]
   accommodations: TripAccommodation[]
   transport: TripTransport[]
-  pilgrims?: Pilgrim[]
+  pilgrims?: PilgrimWithGroup[]
   groups?: Group[]
   begeleider?: {
     id: string
@@ -459,4 +459,9 @@ export interface Pilgrim {
   
   created_at: string
   updated_at: string
+}
+
+// Pilgrim with group information (used in trip context)
+export interface PilgrimWithGroup extends Pilgrim {
+  group_name?: string | null
 }

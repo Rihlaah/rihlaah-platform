@@ -2622,7 +2622,7 @@ export const tripService = {
       throw new Error(`Database error: ${transportError.message}`)
     }
 
-    // Get pilgrims linked to this trip
+    // Get pilgrims linked to this trip with group information
     const { data: tripPilgrims, error: pilgrimsError } = await supabase
       .from('trip_pilgrims')
       .select(`
@@ -2639,12 +2639,38 @@ export const tripService = {
     // Get groups for this trip
     const groups = await groupService.getByTripId(tripId)
 
+    // Get group assignments for pilgrims
+    const { data: groupPilgrims, error: groupPilgrimsError } = await supabase
+      .from('group_pilgrims')
+      .select(`
+        pilgrim_id,
+        group:groups(id, group_name)
+      `)
+      .in('pilgrim_id', tripPilgrims?.map(tp => tp.pilgrim.id) || [])
+
+    if (groupPilgrimsError) {
+      console.error('Error fetching group pilgrims:', groupPilgrimsError)
+      throw new Error(`Database error: ${groupPilgrimsError.message}`)
+    }
+
+    // Create a map of pilgrim_id to group_name
+    const pilgrimGroupMap = new Map()
+    groupPilgrims?.forEach(gp => {
+      pilgrimGroupMap.set(gp.pilgrim_id, gp.group?.group_name || null)
+    })
+
+    // Add group information to pilgrims
+    const pilgrimsWithGroups = tripPilgrims?.map(tp => ({
+      ...tp.pilgrim,
+      group_name: pilgrimGroupMap.get(tp.pilgrim.id) || null
+    })) || []
+
     return {
       ...trip,
       flights: flights || [],
       accommodations: accommodations || [],
       transport: transport || [],
-      pilgrims: tripPilgrims?.map(tp => tp.pilgrim) || [],
+      pilgrims: pilgrimsWithGroups,
       groups: groups || []
     } as TripWithDetails
   },
