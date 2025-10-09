@@ -587,7 +587,7 @@ export default function GuideProfilePage() {
                     onClick={() => setEditingSection('persoonsgegevens')}
                     className="hover:opacity-80 transition-opacity"
                   >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
                   </button>
                 )}
               </div>
@@ -755,7 +755,7 @@ export default function GuideProfilePage() {
                     onClick={() => setEditingSection('contactgegevens')}
                     className="hover:opacity-80 transition-opacity"
                   >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
                   </button>
                 )}
               </div>
@@ -867,7 +867,7 @@ export default function GuideProfilePage() {
                     onClick={() => setEditingSection('noodcontact')}
                     className="hover:opacity-80 transition-opacity"
                   >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
                   </button>
                 )}
               </div>
@@ -960,7 +960,7 @@ export default function GuideProfilePage() {
                     onClick={() => setEditingSection('documentinformatie')}
                     className="hover:opacity-80 transition-opacity"
                   >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
                   </button>
                 )}
               </div>
@@ -1064,7 +1064,7 @@ export default function GuideProfilePage() {
                     onClick={() => setEditingSection('medische')}
                     className="hover:opacity-80 transition-opacity"
                   >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
                   </button>
                 )}
               </div>

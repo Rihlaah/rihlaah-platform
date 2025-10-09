@@ -464,7 +464,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     onClick={() => handleEditSection('persoonsgegevens')}
                     className="hover:opacity-80 transition-opacity"
                   >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
                   </button>
                 )}
               </div>
@@ -628,7 +628,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     onClick={() => handleEditSection('contactgegevens')}
                     className="hover:opacity-80 transition-opacity"
                   >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
                   </button>
                 )}
               </div>
@@ -736,7 +736,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     onClick={() => handleEditSection('noodcontact')}
                     className="hover:opacity-80 transition-opacity"
                   >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
                   </button>
                 )}
               </div>
@@ -837,7 +837,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     onClick={() => handleEditSection('documenten')}
                     className="hover:opacity-80 transition-opacity"
                   >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
                   </button>
                 )}
               </div>
@@ -949,7 +949,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     onClick={() => handleEditSection('medisch')}
                     className="hover:opacity-80 transition-opacity"
                   >
-                    <img src="/Edit-icon.png" alt="Bewerken" className="w-5 h-5" />
+                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
                   </button>
                 )}
               </div>
