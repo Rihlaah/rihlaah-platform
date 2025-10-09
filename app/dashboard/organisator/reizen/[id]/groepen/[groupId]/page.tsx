@@ -514,33 +514,19 @@ export default function GroupDetailPage() {
 
       {/* Add Pilgrim Modal */}
       {showAddPilgrimModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden">
-            <div className="p-6 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-gray-800">Pelgrim toevoegen aan groep</h3>
-                <button
-                  onClick={handleCloseAddPilgrimModal}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-            
-            <div className="p-6 overflow-y-auto max-h-[60vh]">
+        <div className="fixed inset-0 bg-black bg-opacity-20 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div className="p-8 text-center">
+              <h3 className="text-xl font-bold text-yellow-400 mb-6">Pelgrim toevoegen aan groep</h3>
+              
               {availablePilgrims.length === 0 ? (
-                <div className="text-center py-8">
-                  <p className="text-gray-500">Alle pelgrims zijn al toegewezen aan een groep.</p>
-                </div>
+                <p className="text-gray-600 mb-8">Alle pelgrims zijn al toegewezen aan een groep.</p>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-4 mb-8">
                   {availablePilgrims.map((pilgrim) => (
                     <div
                       key={pilgrim.id}
-                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50"
+                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
@@ -548,7 +534,7 @@ export default function GroupDetailPage() {
                             {pilgrim.voornaam.charAt(0)}
                           </span>
                         </div>
-                        <div>
+                        <div className="text-left">
                           <p className="font-medium text-gray-800">
                             {pilgrim.voornaam} {pilgrim.achternaam}
                           </p>
@@ -558,7 +544,7 @@ export default function GroupDetailPage() {
                       <button
                         onClick={() => handleAddPilgrimToGroup(pilgrim.id)}
                         disabled={addingPilgrim === pilgrim.id}
-                        className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="bg-yellow-400 text-white px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {addingPilgrim === pilgrim.id ? 'Toevoegen...' : 'Toevoegen'}
                       </button>
@@ -566,6 +552,15 @@ export default function GroupDetailPage() {
                   ))}
                 </div>
               )}
+              
+              <div className="flex justify-center">
+                <button
+                  onClick={handleCloseAddPilgrimModal}
+                  className="px-6 py-2 border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
+                >
+                  Sluiten
+                </button>
+              </div>
             </div>
           </div>
         </div>
