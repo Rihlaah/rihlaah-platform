@@ -132,7 +132,7 @@ export default function GroupDetailPage() {
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
               <h1 className="text-3xl font-bold text-gray-800">{group.group_name}</h1>
-              <img src="/edit-icon.png" alt="Edit" className="w-5 h-5 cursor-pointer" />
+              <img src="/edit-icon-greybg.png" alt="Edit" className="w-5 h-5 cursor-pointer" />
             </div>
           </div>
 
