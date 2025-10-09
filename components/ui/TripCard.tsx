@@ -53,9 +53,11 @@ export default function TripCard({
           {/* Guide */}
           <div className="text-center">
             <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-1">
-              <svg className="w-4 h-4 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
-              </svg>
+              <img 
+                src="/Guide_icon.png" 
+                alt="Guide" 
+                className="w-4 h-4"
+              />
             </div>
             <p className="text-xs text-gray-600">
               {trip.guide_naam || 'Geen begeleider'}
