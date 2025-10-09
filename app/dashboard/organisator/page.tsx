@@ -9,6 +9,7 @@ import type { User } from "@supabase/supabase-js"
 import type { Trip } from "@/lib/types"
 import Logo from "@/components/ui/Logo"
 import OrganisatorHeader from "@/components/ui/OrganisatorHeader"
+import TripCard from "@/components/ui/TripCard"
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null)
@@ -231,49 +232,11 @@ export default function DashboardPage() {
           <div className="space-y-4">
             {activeTrips.length > 0 ? (
               activeTrips.map((trip) => (
-                <div 
+                <TripCard 
                   key={trip.id} 
-                  className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 hover:shadow-md transition-shadow cursor-pointer"
-                  onClick={() => router.push(`/dashboard/organisator/reizen/${trip.id}`)}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                      <h3 className="text-lg font-semibold text-gray-800 mb-1">{trip.reisnaam}</h3>
-                      <p className="text-sm text-gray-600">
-                        {new Date(trip.startdatum).toLocaleDateString('nl-NL')} t/m {new Date(trip.einddatum).toLocaleDateString('nl-NL')}
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-8">
-                      <div className="text-center">
-                        <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-1">
-                          <svg className="w-4 h-4 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
-                          </svg>
-                        </div>
-                        <p className="text-xs text-gray-600">{trip.guide_naam || 'Geen begeleider'}</p>
-                      </div>
-                      <div className="text-center">
-                        <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-1">
-                          <svg className="w-4 h-4 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z" />
-                          </svg>
-                        </div>
-                        <p className="text-xs text-gray-600">{trip.aantal_pelgrims || 0}</p>
-                      </div>
-                      <div className="text-center">
-                        <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-1">
-                          <svg className="w-4 h-4 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
-                          </svg>
-                        </div>
-                        <p className="text-xs text-gray-600">{trip.hoofdstad || 'Onbekend'}</p>
-                      </div>
-                    </div>
-                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
-                </div>
+                  trip={trip}
+                  showLocation={true}
+                />
               ))
             ) : (
               <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
@@ -289,49 +252,12 @@ export default function DashboardPage() {
           <div className="space-y-4">
             {upcomingTrips.length > 0 ? (
               upcomingTrips.map((trip) => (
-                <div 
+                <TripCard 
                   key={trip.id} 
-                  className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 hover:shadow-md transition-shadow cursor-pointer"
-                  onClick={() => router.push(`/dashboard/organisator/reizen/${trip.id}`)}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                      <h3 className="text-lg font-semibold text-gray-800 mb-1">{trip.reisnaam}</h3>
-                      <p className="text-sm text-gray-600">
-                        {new Date(trip.startdatum).toLocaleDateString('nl-NL')} t/m {new Date(trip.einddatum).toLocaleDateString('nl-NL')}
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-8">
-                      <div className="text-center">
-                        <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-1">
-                          <svg className="w-4 h-4 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
-                          </svg>
-                        </div>
-                        <p className="text-xs text-gray-600">{trip.guide_naam || 'Geen begeleider'}</p>
-                      </div>
-                      <div className="text-center">
-                        <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-1">
-                          <svg className="w-4 h-4 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z" />
-                          </svg>
-                        </div>
-                        <p className="text-xs text-gray-600">{trip.aantal_pelgrims || 0}</p>
-                      </div>
-                      <div className="text-center">
-                        <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-1">
-                          <svg className="w-4 h-4 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
-                          </svg>
-                        </div>
-                        <p className="text-xs text-gray-600">Nog niet gestart</p>
-                      </div>
-                    </div>
-                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
-                </div>
+                  trip={trip}
+                  showLocation={false}
+                  locationText="Nog niet gestart"
+                />
               ))
             ) : (
               <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
