@@ -1009,18 +1009,18 @@ export default function TripDetailPage() {
                 <div className="overflow-x-auto">
                   {/* Header */}
                   <div className="grid grid-cols-6 gap-4 py-4 border-b border-gray-200 text-sm text-gray-700 font-medium">
-                    <div className="text-center"></div>
-                    <div className="text-center">Voornaam</div>
-                    <div className="text-center">Achternaam</div>
-                    <div className="text-center">Groep</div>
-                    <div className="text-center"></div>
-                    <div className="text-center"></div>
+                    <div className="flex justify-center items-center"></div>
+                    <div className="flex justify-center items-center">Voornaam</div>
+                    <div className="flex justify-center items-center">Achternaam</div>
+                    <div className="flex justify-center items-center">Groep</div>
+                    <div className="flex justify-center items-center"></div>
+                    <div className="flex justify-center items-center"></div>
                   </div>
                   
                   {/* Rows */}
                   {trip.pilgrims.map((pilgrim) => (
                     <div key={pilgrim.id} className="grid grid-cols-6 gap-4 py-4 border-b border-gray-100 items-center">
-                      <div className="flex justify-center">
+                      <div className="flex justify-center items-center">
                         {pilgrim.profielfoto_url ? (
                           <img 
                             src={pilgrim.profielfoto_url} 
@@ -1035,12 +1035,12 @@ export default function TripDetailPage() {
                           </div>
                         )}
                       </div>
-                      <div className="text-base text-gray-900 text-center">{pilgrim.voornaam}</div>
-                      <div className="text-base text-gray-900 text-center">{pilgrim.achternaam}</div>
-                      <div className="text-base text-gray-600 text-center">
+                      <div className="flex justify-center items-center text-base text-gray-900">{pilgrim.voornaam}</div>
+                      <div className="flex justify-center items-center text-base text-gray-900">{pilgrim.achternaam}</div>
+                      <div className="flex justify-center items-center text-base text-gray-600">
                         {pilgrim.group_name || '-'}
                       </div>
-                      <div className="text-center">
+                      <div className="flex justify-center items-center">
                         <button
                           onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
                           disabled={removingPilgrim === pilgrim.id}
@@ -1049,12 +1049,12 @@ export default function TripDetailPage() {
                           {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
                         </button>
                       </div>
-                      <div className="text-center">
+                      <div className="flex justify-center items-center">
                         <button
                           onClick={() => window.location.href = `/dashboard/organisator/pelgrims/${pilgrim.id}`}
                           className="text-yellow-400 hover:text-yellow-500"
                         >
-                          <svg className="h-5 w-5 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                           </svg>
                         </button>
