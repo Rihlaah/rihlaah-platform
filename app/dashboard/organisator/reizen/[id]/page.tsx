@@ -1772,7 +1772,7 @@ export default function TripDetailPage() {
                 disabled={refreshingGroups}
                 className="px-8 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 disabled:opacity-50 font-medium transition-colors min-w-[140px]"
               >
-                {refreshingGroups ? "Bezig..." : "Opnieuw Indelen"}
+                {refreshingGroups ? "Bezig..." : "Opnieuw indelen"}
               </button>
             </div>
           </div>
