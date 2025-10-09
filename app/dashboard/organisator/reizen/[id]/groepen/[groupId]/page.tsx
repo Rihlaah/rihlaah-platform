@@ -486,7 +486,7 @@ export default function GroupDetailPage() {
                                 value={group.id}
                                 onChange={(e) => handleMovePilgrim(pilgrim.id, e.target.value)}
                                 disabled={movingPilgrim === pilgrim.id}
-                                className="w-full px-2 py-1 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none text-sm focus:ring-0 focus:border-yellow-500 bg-transparent disabled:opacity-50"
+                                className="w-full px-2 py-1 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none font-semibold focus:ring-0 focus:border-yellow-500 bg-transparent disabled:opacity-50"
                               >
                                 {availableGroups.map((g) => (
                                   <option key={g.id} value={g.id}>
