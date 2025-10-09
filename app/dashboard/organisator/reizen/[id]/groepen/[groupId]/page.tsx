@@ -440,7 +440,7 @@ export default function GroupDetailPage() {
                   disabled={saving || deletingGroup}
                   className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50"
                 >
-                  {deletingGroup ? 'Verwijderen...' : 'Verwijder Groep'}
+                  {deletingGroup ? 'Verwijderen...' : 'Verwijder groep'}
                 </button>
                 <div className="flex gap-3">
                   <button
