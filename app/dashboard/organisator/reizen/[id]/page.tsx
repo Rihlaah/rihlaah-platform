@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService } from '@/lib/database'
+import { userService, tripService, groupService } from '@/lib/database'
 import type { TripWithDetails } from '@/lib/types'
 import { airports, airlines, cities, getHotelsForCity } from '@/lib/travel-data'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
@@ -28,6 +28,7 @@ export default function TripDetailPage() {
   const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [refreshingGroups, setRefreshingGroups] = useState(false)
+  const [creatingGroup, setCreatingGroup] = useState(false)
 
   // Debounce state for trip settings
   const [pendingUpdates, setPendingUpdates] = useState<{[key: string]: number}>({})
@@ -236,6 +237,36 @@ export default function TripDetailPage() {
 
   const handleRefreshGroupsClick = () => {
     setShowRefreshGroupsModal(true)
+  }
+
+  const handleCreateGroup = async () => {
+    if (!trip) return
+
+    try {
+      setCreatingGroup(true)
+      setError(null)
+
+      // Get existing groups to determine next group number
+      const existingGroups = trip.groups || []
+      const nextGroupNumber = existingGroups.length + 1
+      const groupName = `Groep ${nextGroupNumber}`
+
+      // Create new group
+      await groupService.create({
+        trip_id: trip.id,
+        group_name: groupName,
+        guide_id: null,
+        max_pilgrims: trip.max_groepsgrootte || 15
+      })
+
+      // Reload trip data to show new group
+      await loadTrip()
+    } catch (error) {
+      console.error('Error creating group:', error)
+      setError('Er is een fout opgetreden bij het aanmaken van de groep')
+    } finally {
+      setCreatingGroup(false)
+    }
   }
 
   const handleConfirmRefreshGroups = async () => {
@@ -1080,8 +1111,12 @@ export default function TripDetailPage() {
                   <h2 className="text-xl font-semibold text-gray-800">Groepen</h2>
                 </div>
                 <div className="flex items-center space-x-4">
-                  <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors">
-                    Toevoegen
+                  <button 
+                    onClick={handleCreateGroup}
+                    disabled={creatingGroup}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {creatingGroup ? 'Aanmaken...' : 'Toevoegen'}
                   </button>
                   <button 
                     onClick={handleRefreshGroupsClick}
