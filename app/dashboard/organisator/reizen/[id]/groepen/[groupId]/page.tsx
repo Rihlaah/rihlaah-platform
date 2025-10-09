@@ -362,7 +362,7 @@ export default function GroupDetailPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="border-b border-gray-200">
+                      <tr>
                         <th className="text-center py-3 px-4 font-semibold text-gray-600"></th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Voornaam</th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Achternaam</th>
