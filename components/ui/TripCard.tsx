@@ -52,11 +52,11 @@ export default function TripCard({
         <div className="flex items-center space-x-8">
           {/* Guide */}
           <div className="text-center">
-            <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-1">
+            <div className="flex items-center justify-center mx-auto mb-1">
               <img 
                 src="/Guide_icon.png" 
                 alt="Guide" 
-                className="w-4 h-4"
+                className="w-6 h-6"
               />
             </div>
             <p className="text-xs text-gray-600">
@@ -66,8 +66,8 @@ export default function TripCard({
 
           {/* Pilgrim Count */}
           <div className="text-center">
-            <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-1">
-              <svg className="w-4 h-4 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
+            <div className="flex items-center justify-center mx-auto mb-1">
+              <svg className="w-6 h-6 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z" />
               </svg>
             </div>
@@ -78,8 +78,8 @@ export default function TripCard({
 
           {/* Location/Status */}
           <div className="text-center">
-            <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-1">
-              <svg className="w-4 h-4 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
+            <div className="flex items-center justify-center mx-auto mb-1">
+              <svg className="w-6 h-6 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
               </svg>
             </div>
