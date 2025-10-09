@@ -353,7 +353,7 @@ export default function GroupDetailPage() {
           <div className="bg-white rounded-lg shadow p-6 mb-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
-                <h3 className="text-sm font-semibold text-gray-600 mb-2">Groepsnaam</h3>
+                <h3 className="text-base font-semibold text-gray-600 mb-2">Groepsnaam</h3>
                 {isEditing ? (
                   <input
                     type="text"
@@ -367,7 +367,7 @@ export default function GroupDetailPage() {
               </div>
               
               <div>
-                <h3 className="text-sm font-semibold text-gray-600 mb-2">Begeleider</h3>
+                <h3 className="text-base font-semibold text-gray-600 mb-2">Begeleider</h3>
                 {isEditing ? (
                   <select
                     value={editGuideId || ''}
@@ -389,7 +389,7 @@ export default function GroupDetailPage() {
               </div>
               
               <div>
-                <h3 className="text-sm font-semibold text-gray-600 mb-2">Aantal pelgrims</h3>
+                <h3 className="text-base font-semibold text-gray-600 mb-2">Aantal pelgrims</h3>
                 <div className="inline-block">
                   <span className="text-2xl font-bold text-yellow-400">{pilgrims.length}</span>
                 </div>
