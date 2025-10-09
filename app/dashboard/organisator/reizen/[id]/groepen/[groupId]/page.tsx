@@ -363,11 +363,11 @@ export default function GroupDetailPage() {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-gray-200">
-                        <th className="text-center py-3 px-4 font-semibold text-gray-600"></th>
-                        <th className="text-left py-3 px-4 font-semibold text-gray-600">Voornaam</th>
-                        <th className="text-left py-3 px-4 font-semibold text-gray-600">Achternaam</th>
-                        <th className="text-left py-3 px-4 font-semibold text-gray-600">Groep</th>
-                        <th className="text-center py-3 px-4 font-semibold text-gray-600">
+                        <th className="flex justify-center items-center py-3 px-4 font-semibold text-gray-600"></th>
+                        <th className="flex justify-center items-center py-3 px-4 font-semibold text-gray-600">Voornaam</th>
+                        <th className="flex justify-center items-center py-3 px-4 font-semibold text-gray-600">Achternaam</th>
+                        <th className="flex justify-center items-center py-3 px-4 font-semibold text-gray-600">Groep</th>
+                        <th className="flex justify-center items-center py-3 px-4 font-semibold text-gray-600">
                           {isEditing ? 'Acties' : ''}
                         </th>
                       </tr>
@@ -375,22 +375,22 @@ export default function GroupDetailPage() {
                     <tbody>
                       {filteredPilgrims.map((pilgrim) => (
                         <tr key={pilgrim.id} className="border-b border-gray-100 hover:bg-gray-50">
-                          <td className="py-4 px-4 text-center">
-                            <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center mx-auto">
+                          <td className="py-4 px-4 flex justify-center items-center">
+                            <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
                               <span className="text-sm font-medium text-gray-600">
                                 {pilgrim.voornaam.charAt(0)}
                               </span>
                             </div>
                           </td>
-                          <td className="py-4 px-4 text-gray-800">{pilgrim.voornaam}</td>
-                          <td className="py-4 px-4 text-gray-800">{pilgrim.achternaam}</td>
-                          <td className="py-4 px-4">
+                          <td className="py-4 px-4 text-gray-800 flex justify-center items-center">{pilgrim.voornaam}</td>
+                          <td className="py-4 px-4 text-gray-800 flex justify-center items-center">{pilgrim.achternaam}</td>
+                          <td className="py-4 px-4 flex justify-center items-center">
                             {isEditing ? (
                               <select
                                 value={group.id}
                                 onChange={(e) => handleMovePilgrim(pilgrim.id, e.target.value)}
                                 disabled={movingPilgrim === pilgrim.id}
-                                className="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent disabled:opacity-50"
+                                className="px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent disabled:opacity-50"
                               >
                                 {availableGroups.map((g) => (
                                   <option key={g.id} value={g.id}>
@@ -402,7 +402,7 @@ export default function GroupDetailPage() {
                               <span className="text-gray-800">{group.group_name}</span>
                             )}
                           </td>
-                          <td className="py-4 px-4 text-center">
+                          <td className="py-4 px-4 flex justify-center items-center">
                             <div className="flex items-center justify-center gap-2">
                               {isEditing && (
                                 <button
