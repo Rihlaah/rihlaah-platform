@@ -38,6 +38,8 @@ export default function GroupDetailPage() {
   const [addingPilgrim, setAddingPilgrim] = useState<string | null>(null)
   const [showRemoveConfirmModal, setShowRemoveConfirmModal] = useState(false)
   const [pilgrimToRemove, setPilgrimToRemove] = useState<{ id: string; name: string } | null>(null)
+  const [showDeleteGroupModal, setShowDeleteGroupModal] = useState(false)
+  const [deletingGroup, setDeletingGroup] = useState(false)
 
   // Get IDs from params
   const tripId = params.id as string
@@ -189,7 +191,7 @@ export default function GroupDetailPage() {
     
     try {
       setRemovingPilgrim(pilgrimToRemove.id)
-      await groupService.removePilgrimFromGroup(pilgrimToRemove.id, groupId)
+      await groupService.removePilgrim(groupId, pilgrimToRemove.id)
       
       // Reload group data
       await loadGroup()
@@ -206,6 +208,40 @@ export default function GroupDetailPage() {
   const handleCancelRemovePilgrim = () => {
     setShowRemoveConfirmModal(false)
     setPilgrimToRemove(null)
+  }
+
+  // Group deletion functions
+  const handleDeleteGroupClick = () => {
+    setShowDeleteGroupModal(true)
+  }
+
+  const handleConfirmDeleteGroup = async () => {
+    if (!group) return
+    
+    try {
+      setDeletingGroup(true)
+      
+      // Remove all pilgrims from the group (but keep them in the trip)
+      for (const pilgrim of pilgrims) {
+        await groupService.removePilgrim(groupId, pilgrim.id)
+      }
+      
+      // Delete the group itself
+      await groupService.delete(groupId)
+      
+      // Redirect back to trip detail page
+      router.push(`/dashboard/organisator/reizen/${tripId}`)
+    } catch (error) {
+      console.error('Error deleting group:', error)
+      setError('Er is een fout opgetreden bij het verwijderen van de groep')
+    } finally {
+      setDeletingGroup(false)
+      setShowDeleteGroupModal(false)
+    }
+  }
+
+  const handleCancelDeleteGroup = () => {
+    setShowDeleteGroupModal(false)
   }
 
   const handleMovePilgrim = async (pilgrimId: string, targetGroupId: string) => {
@@ -398,21 +434,30 @@ export default function GroupDetailPage() {
             
             {/* Edit buttons */}
             {isEditing && (
-              <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-gray-200">
+              <div className="flex justify-between items-center mt-6 pt-6 border-t border-gray-200">
                 <button
-                  onClick={handleCancelEdit}
-                  disabled={saving}
-                  className="px-4 py-2 border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors disabled:opacity-50"
+                  onClick={handleDeleteGroupClick}
+                  disabled={saving || deletingGroup}
+                  className="px-4 py-2 border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
                 >
-                  Annuleren
+                  {deletingGroup ? 'Verwijderen...' : 'Verwijder Groep'}
                 </button>
-                <button
-                  onClick={handleSaveChanges}
-                  disabled={saving}
-                  className="px-4 py-2 bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50"
-                >
-                  {saving ? 'Opslaan...' : 'Opslaan'}
-                </button>
+                <div className="flex gap-3">
+                  <button
+                    onClick={handleCancelEdit}
+                    disabled={saving}
+                    className="px-4 py-2 border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors disabled:opacity-50"
+                  >
+                    Annuleren
+                  </button>
+                  <button
+                    onClick={handleSaveChanges}
+                    disabled={saving}
+                    className="px-4 py-2 bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50"
+                  >
+                    {saving ? 'Opslaan...' : 'Opslaan'}
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -581,6 +626,18 @@ export default function GroupDetailPage() {
         onConfirm={handleConfirmRemovePilgrim}
         onCancel={handleCancelRemovePilgrim}
         isLoading={removingPilgrim !== null}
+      />
+
+      {/* Delete Group Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={showDeleteGroupModal}
+        title="Groep verwijderen"
+        message={`Weet je zeker dat je de groep "${group?.group_name}" wilt verwijderen? Alle pelgrims worden uit de groep verwijderd maar blijven wel in de reis.`}
+        confirmButtonText="Verwijderen"
+        cancelButtonText="Annuleren"
+        onConfirm={handleConfirmDeleteGroup}
+        onCancel={handleCancelDeleteGroup}
+        isLoading={deletingGroup}
       />
     </div>
   )
