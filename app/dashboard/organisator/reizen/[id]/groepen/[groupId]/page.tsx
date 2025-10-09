@@ -153,8 +153,8 @@ export default function GroupDetailPage() {
               
               <div>
                 <h3 className="text-sm font-semibold text-gray-600 mb-2">Aantal pelgrims</h3>
-                <div className="bg-yellow-100 text-yellow-800 px-4 py-2 rounded-lg inline-block">
-                  <span className="text-2xl font-bold">{pilgrims.length}</span>
+                <div className="inline-block">
+                  <span className="text-2xl font-bold text-yellow-400">{pilgrims.length}</span>
                 </div>
               </div>
             </div>
