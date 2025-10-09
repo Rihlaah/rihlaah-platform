@@ -399,7 +399,7 @@ export default function GroupDetailPage() {
                                 ))}
                               </select>
                             ) : (
-                              <span className="text-yellow-400 font-semibold">{group.group_name}</span>
+                              <span className="text-gray-800">{group.group_name}</span>
                             )}
                           </td>
                           <td className="py-4 px-4 text-center">
