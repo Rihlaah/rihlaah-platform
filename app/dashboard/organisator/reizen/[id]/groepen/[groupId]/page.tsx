@@ -367,7 +367,9 @@ export default function GroupDetailPage() {
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Voornaam</th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Achternaam</th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Groep</th>
-                        <th className="text-center py-3 px-4 font-semibold text-gray-600">Acties</th>
+                        <th className="text-center py-3 px-4 font-semibold text-gray-600">
+                          {isEditing ? 'Acties' : ''}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -383,28 +385,34 @@ export default function GroupDetailPage() {
                           <td className="py-4 px-4 text-gray-800">{pilgrim.voornaam}</td>
                           <td className="py-4 px-4 text-gray-800">{pilgrim.achternaam}</td>
                           <td className="py-4 px-4">
-                            <select
-                              value={group.id}
-                              onChange={(e) => handleMovePilgrim(pilgrim.id, e.target.value)}
-                              disabled={movingPilgrim === pilgrim.id}
-                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent disabled:opacity-50"
-                            >
-                              {availableGroups.map((g) => (
-                                <option key={g.id} value={g.id}>
-                                  {g.group_name} ({g.pilgrims?.length || 0}/{trip?.max_groepsgrootte || 15})
-                                </option>
-                              ))}
-                            </select>
+                            {isEditing ? (
+                              <select
+                                value={group.id}
+                                onChange={(e) => handleMovePilgrim(pilgrim.id, e.target.value)}
+                                disabled={movingPilgrim === pilgrim.id}
+                                className="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent disabled:opacity-50"
+                              >
+                                {availableGroups.map((g) => (
+                                  <option key={g.id} value={g.id}>
+                                    {g.group_name} ({g.pilgrims?.length || 0}/{trip?.max_groepsgrootte || 15})
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <span className="text-yellow-400 font-semibold">{group.group_name}</span>
+                            )}
                           </td>
                           <td className="py-4 px-4 text-center">
                             <div className="flex items-center justify-center gap-2">
-                              <button
-                                onClick={() => handleRemovePilgrim(pilgrim.id)}
-                                disabled={removingPilgrim === pilgrim.id}
-                                className="px-3 py-1 text-xs border border-red-500 text-red-500 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
-                              >
-                                {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
-                              </button>
+                              {isEditing && (
+                                <button
+                                  onClick={() => handleRemovePilgrim(pilgrim.id)}
+                                  disabled={removingPilgrim === pilgrim.id}
+                                  className="px-3 py-1 text-xs border border-red-500 text-red-500 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
+                                >
+                                  {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
+                                </button>
+                              )}
                               <button
                                 onClick={() => router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`)}
                                 className="text-yellow-500 hover:text-yellow-600 transition-colors"
