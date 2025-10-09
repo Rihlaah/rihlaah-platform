@@ -1,0 +1,68 @@
+'use client'
+
+import { ReactNode } from 'react'
+
+interface StandardModalProps {
+  isOpen: boolean
+  title: string
+  children: ReactNode
+  onClose: () => void
+  showCloseButton?: boolean
+  closeButtonText?: string
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
+}
+
+export default function StandardModal({
+  isOpen,
+  title,
+  children,
+  onClose,
+  showCloseButton = true,
+  closeButtonText = 'Sluiten',
+  maxWidth = '2xl'
+}: StandardModalProps) {
+  if (!isOpen) return null
+
+  const maxWidthClasses = {
+    sm: 'max-w-sm',
+    md: 'max-w-md', 
+    lg: 'max-w-lg',
+    xl: 'max-w-xl',
+    '2xl': 'max-w-2xl'
+  }
+
+  return (
+    <div 
+      className="fixed inset-0 flex items-center justify-center z-50" 
+      style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}
+      onClick={onClose}
+    >
+      <div 
+        className={`bg-white rounded-2xl shadow-xl ${maxWidthClasses[maxWidth]} w-full mx-4 p-12`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Title */}
+        <h3 className="text-2xl font-semibold text-yellow-500 text-center mb-8">
+          {title}
+        </h3>
+        
+        {/* Content */}
+        <div className="mb-12">
+          {children}
+        </div>
+        
+        {/* Close Button */}
+        {showCloseButton && (
+          <div className="flex justify-center space-x-4">
+            <button
+              onClick={onClose}
+              className="px-8 py-3 text-yellow-500 bg-white border-2 border-yellow-500 rounded-lg hover:bg-yellow-50 font-medium transition-colors min-w-[140px]"
+            >
+              {closeButtonText}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

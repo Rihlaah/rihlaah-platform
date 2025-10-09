@@ -1,72 +1,107 @@
 'use client'
 
-import React from 'react'
+import { useState } from 'react'
+import StandardModal from './StandardModal'
 
 interface ConfirmationModalProps {
   isOpen: boolean
   title: string
   message: string
-  confirmationText: string
-  onConfirm: () => void
-  onCancel: () => void
   confirmButtonText?: string
   cancelButtonText?: string
+  onConfirm: () => void
+  onCancel: () => void
   isLoading?: boolean
+  requireTextInput?: boolean
+  confirmationText?: string
 }
 
 export default function ConfirmationModal({
   isOpen,
   title,
   message,
-  confirmationText,
+  confirmButtonText = 'Bevestigen',
+  cancelButtonText = 'Annuleren',
   onConfirm,
   onCancel,
-  confirmButtonText = 'Verwijderen',
-  cancelButtonText = 'Annuleren',
-  isLoading = false
+  isLoading = false,
+  requireTextInput = false,
+  confirmationText = ''
 }: ConfirmationModalProps) {
-  const [inputValue, setInputValue] = React.useState('')
+  const [inputValue, setInputValue] = useState('')
+  const [showInputError, setShowInputError] = useState(false)
 
-  React.useEffect(() => {
-    if (isOpen) {
-      setInputValue('')
+  const handleConfirm = () => {
+    if (requireTextInput) {
+      if (inputValue.toLowerCase() !== confirmationText?.toLowerCase()) {
+        setShowInputError(true)
+        return
+      }
+      setShowInputError(false)
     }
-  }, [isOpen])
+    onConfirm()
+    setInputValue('')
+  }
 
-  if (!isOpen) return null
-
-  const isConfirmEnabled = inputValue === confirmationText
+  const handleCancel = () => {
+    setInputValue('')
+    setShowInputError(false)
+    onCancel()
+  }
 
   return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50">
-      <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">{title}</h3>
-        <p className="text-sm text-gray-500 mb-4">
+    <StandardModal
+      isOpen={isOpen}
+      title={title}
+      onClose={handleCancel}
+      showCloseButton={false}
+    >
+      <div className="text-center">
+        <p className="text-gray-800 text-lg mb-8">
           {message}
         </p>
-        <input
-          type="text"
-          className="border border-gray-300 rounded-md p-2 w-full mb-4"
-          placeholder={`Typ '${confirmationText}' om te bevestigen`}
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-        />
-        <div className="flex justify-end space-x-3">
+        
+        {requireTextInput && (
+          <div className="mb-8">
+            <input
+              type="text"
+              value={inputValue}
+              onChange={(e) => {
+                setInputValue(e.target.value)
+                setShowInputError(false)
+              }}
+              placeholder={`Typ "${confirmationText}" om te bevestigen`}
+              className={`w-full p-3 border rounded-lg text-center text-lg ${
+                showInputError 
+                  ? 'border-red-500 bg-red-50' 
+                  : 'border-gray-300 focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500'
+              }`}
+            />
+            {showInputError && (
+              <p className="text-red-500 text-sm mt-2">
+                Voer exact "{confirmationText}" in om te bevestigen
+              </p>
+            )}
+          </div>
+        )}
+        
+        <div className="flex justify-center space-x-4">
           <button
-            onClick={onCancel}
-            className="bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-md hover:bg-gray-300 transition-colors"
+            onClick={handleCancel}
+            disabled={isLoading}
+            className="px-8 py-3 text-yellow-500 bg-white border-2 border-yellow-500 rounded-lg hover:bg-yellow-50 disabled:opacity-50 font-medium transition-colors min-w-[140px]"
           >
             {cancelButtonText}
           </button>
           <button
-            onClick={onConfirm}
-            disabled={!isConfirmEnabled || isLoading}
-            className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={handleConfirm}
+            disabled={isLoading || (requireTextInput && inputValue.toLowerCase() !== confirmationText?.toLowerCase())}
+            className="px-8 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 disabled:opacity-50 font-medium transition-colors min-w-[140px]"
           >
-            {isLoading ? 'Verwijderen...' : confirmButtonText}
+            {isLoading ? 'Bezig...' : confirmButtonText}
           </button>
         </div>
       </div>
-    </div>
+    </StandardModal>
   )
 }

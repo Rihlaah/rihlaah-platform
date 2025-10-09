@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService, groupService, tripService, guideService } from '@/lib/database'
 import type { Group, Pilgrim, Guide, Trip } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import StandardModal from '@/components/ui/StandardModal'
 
 export default function GroupDetailPage() {
   const params = useParams()
@@ -513,73 +514,47 @@ export default function GroupDetailPage() {
       </div>
 
       {/* Add Pilgrim Modal */}
-      {showAddPilgrimModal && (
-        <div 
-          className="fixed inset-0 flex items-center justify-center z-50" 
-          style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}
-          onClick={handleCloseAddPilgrimModal}
-        >
-          <div 
-            className="bg-white rounded-2xl shadow-xl max-w-2xl w-full mx-4 p-12"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Title */}
-            <h3 className="text-2xl font-semibold text-yellow-500 text-center mb-8">
-              Pelgrim toevoegen aan groep
-            </h3>
-            
-            {/* Content */}
-            {availablePilgrims.length === 0 ? (
-              <p className="text-gray-800 text-center text-lg mb-12">
-                Alle pelgrims zijn al toegewezen aan een groep.
-              </p>
-            ) : (
-              <div className="mb-12">
-                <div className="space-y-4 max-h-[400px] overflow-y-auto">
-                  {availablePilgrims.map((pilgrim) => (
-                    <div
-                      key={pilgrim.id}
-                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
-                          <span className="text-sm font-medium text-gray-600">
-                            {pilgrim.voornaam.charAt(0)}
-                          </span>
-                        </div>
-                        <div>
-                          <p className="font-medium text-gray-800">
-                            {pilgrim.voornaam} {pilgrim.achternaam}
-                          </p>
-                          <p className="text-sm text-gray-500">{pilgrim.email}</p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => handleAddPilgrimToGroup(pilgrim.id)}
-                        disabled={addingPilgrim === pilgrim.id}
-                        className="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-yellow-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {addingPilgrim === pilgrim.id ? 'Toevoegen...' : 'Toevoegen'}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            
-            {/* Buttons */}
-            <div className="flex justify-center space-x-4">
-              <button
-                onClick={handleCloseAddPilgrimModal}
-                disabled={addingPilgrim !== null}
-                className="px-8 py-3 text-yellow-500 bg-white border-2 border-yellow-500 rounded-lg hover:bg-yellow-50 disabled:opacity-50 font-medium transition-colors min-w-[140px]"
+      <StandardModal
+        isOpen={showAddPilgrimModal}
+        title="Pelgrim toevoegen aan groep"
+        onClose={handleCloseAddPilgrimModal}
+      >
+        {availablePilgrims.length === 0 ? (
+          <p className="text-gray-800 text-center text-lg">
+            Alle pelgrims zijn al toegewezen aan een groep.
+          </p>
+        ) : (
+          <div className="space-y-4 max-h-[400px] overflow-y-auto">
+            {availablePilgrims.map((pilgrim) => (
+              <div
+                key={pilgrim.id}
+                className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
               >
-                Sluiten
-              </button>
-            </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+                    <span className="text-sm font-medium text-gray-600">
+                      {pilgrim.voornaam.charAt(0)}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-800">
+                      {pilgrim.voornaam} {pilgrim.achternaam}
+                    </p>
+                    <p className="text-sm text-gray-500">{pilgrim.email}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleAddPilgrimToGroup(pilgrim.id)}
+                  disabled={addingPilgrim === pilgrim.id}
+                  className="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-yellow-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {addingPilgrim === pilgrim.id ? 'Toevoegen...' : 'Toevoegen'}
+                </button>
+              </div>
+            ))}
           </div>
-        </div>
-      )}
+        )}
+      </StandardModal>
     </div>
   )
 }
