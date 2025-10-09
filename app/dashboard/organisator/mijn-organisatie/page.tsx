@@ -452,7 +452,7 @@ export default function MijnOrganisatiePage() {
                       onClick={() => handleEditSection('organisatiegegevens')}
                       className="hover:opacity-80 transition-opacity"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
+                      <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
                     </button>
                   )}
                 </div>
@@ -599,7 +599,7 @@ export default function MijnOrganisatiePage() {
                       onClick={() => handleEditSection('contactpersoon')}
                       className="hover:opacity-80 transition-opacity"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
+                      <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
                     </button>
                   )}
                 </div>
@@ -701,7 +701,7 @@ export default function MijnOrganisatiePage() {
                       onClick={() => handleEditSection('facturatiegegevens')}
                       className="hover:opacity-80 transition-opacity"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
+                      <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
                     </button>
                   )}
                 </div>

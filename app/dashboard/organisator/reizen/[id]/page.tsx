@@ -560,7 +560,7 @@ export default function TripDetailPage() {
                       onClick={() => handleEditClick('trip-basic')}
                       className="ml-2"
                     >
-                      <img src="/Edit_icon.png" alt="Edit" className="h-5 w-5" />
+                      <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
                     </button>
                   </div>
                 )}
@@ -633,7 +633,7 @@ export default function TripDetailPage() {
                       onClick={() => handleEditClick('vlucht')}
                       className="ml-2"
                     >
-                      <img src="/Edit_icon.png" alt="Edit" className="h-5 w-5" />
+                      <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
                     </button>
                   )}
                 </div>
@@ -807,7 +807,7 @@ export default function TripDetailPage() {
                       onClick={() => handleEditClick('verblijf')}
                       className="ml-2"
                     >
-                      <img src="/Edit_icon.png" alt="Edit" className="h-5 w-5" />
+                      <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
                     </button>
                   )}
                 </div>
@@ -965,7 +965,7 @@ export default function TripDetailPage() {
                       onClick={() => handleEditClick('transport')}
                       className="ml-2"
                     >
-                      <img src="/Edit_icon.png" alt="Edit" className="h-5 w-5" />
+                      <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
                     </button>
                   )}
                 </div>
@@ -1077,7 +1077,7 @@ export default function TripDetailPage() {
                     onClick={() => handleEditClick('pelgrims')}
                     className="ml-2"
                   >
-                    <img src="/Edit_icon.png" alt="Edit" className="h-5 w-5" />
+                    <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
                   </button>
                 </div>
                 <div className="flex items-center space-x-4">
@@ -1233,7 +1233,7 @@ export default function TripDetailPage() {
                     onClick={() => handleEditClick('kamerindeling')}
                     className="ml-2"
                   >
-                    <img src="/Edit_icon.png" alt="Edit" className="h-5 w-5" />
+                    <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
                   </button>
                 </div>
                 <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors">
@@ -1276,7 +1276,7 @@ export default function TripDetailPage() {
                     onClick={() => handleEditClick('reisschema')}
                     className="ml-2"
                   >
-                    <img src="/Edit_icon.png" alt="Edit" className="h-5 w-5" />
+                    <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
                   </button>
                 </div>
                 <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors">
