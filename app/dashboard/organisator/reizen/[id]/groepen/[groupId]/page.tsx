@@ -387,7 +387,7 @@ export default function GroupDetailPage() {
 
           {/* Group Information */}
           <div className="bg-white rounded-lg shadow p-6 mb-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <h3 className="text-base font-semibold text-gray-600 mb-2">Groepsnaam</h3>
                 {isEditing ? (
@@ -424,12 +424,6 @@ export default function GroupDetailPage() {
                 )}
               </div>
               
-              <div>
-                <h3 className="text-base font-semibold text-gray-600 mb-2">Aantal pelgrims</h3>
-                <div className="inline-block">
-                  <span className="text-2xl font-bold text-yellow-400">{pilgrims.length}</span>
-                </div>
-              </div>
             </div>
             
             {/* Edit buttons */}
@@ -466,7 +460,9 @@ export default function GroupDetailPage() {
           <div className="bg-white rounded-lg shadow">
             <div className="p-6 border-b border-gray-200">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold text-gray-800">Pelgrims</h2>
+                <h2 className="text-xl font-semibold text-gray-800">
+                  Pelgrims {pilgrims && pilgrims.length > 0 ? `(${pilgrims.length})` : ''}
+                </h2>
                 <div className="flex items-center gap-3">
                   <div className="relative">
                     <input
