@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, groupService } from '@/lib/database'
-import type { Group, Pilgrim } from '@/lib/types'
+import { userService, groupService, tripService, guideService } from '@/lib/database'
+import type { Group, Pilgrim, Guide, Trip } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 
 export default function GroupDetailPage() {
@@ -16,6 +16,19 @@ export default function GroupDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  
+  // Edit mode states
+  const [isEditing, setIsEditing] = useState(false)
+  const [editGroupName, setEditGroupName] = useState('')
+  const [editGuideId, setEditGuideId] = useState<string | null>(null)
+  const [availableGuides, setAvailableGuides] = useState<Guide[]>([])
+  const [availableGroups, setAvailableGroups] = useState<Group[]>([])
+  const [trip, setTrip] = useState<Trip | null>(null)
+  
+  // Action states
+  const [removingPilgrim, setRemovingPilgrim] = useState<string | null>(null)
+  const [movingPilgrim, setMovingPilgrim] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
 
   // Get IDs from params
   const tripId = params.id as string
@@ -49,6 +62,7 @@ export default function GroupDetailPage() {
   useEffect(() => {
     if (user && groupId) {
       loadGroup()
+      loadTripData()
     }
   }, [user, groupId])
 
@@ -60,6 +74,10 @@ export default function GroupDetailPage() {
       const groupData = await groupService.getById(groupId)
       setGroup(groupData)
       setPilgrims(groupData.pilgrims || [])
+      
+      // Set edit values
+      setEditGroupName(groupData.group_name)
+      setEditGuideId(groupData.guide_id || null)
     } catch (error) {
       console.error('Error loading group:', error)
       setError('Er is een fout opgetreden bij het laden van de groep')
@@ -68,10 +86,108 @@ export default function GroupDetailPage() {
     }
   }
 
+  const loadTripData = async () => {
+    try {
+      // Load trip data
+      const tripData = await tripService.getById(tripId)
+      setTrip(tripData)
+      
+      // Load available guides for this organization
+      const guides = await guideService.getByOrganisatieId(user.organisatie_id)
+      setAvailableGuides(guides)
+      
+      // Load all groups for this trip
+      const groups = await groupService.getByTripId(tripId)
+      setAvailableGroups(groups)
+    } catch (error) {
+      console.error('Error loading trip data:', error)
+    }
+  }
+
   const filteredPilgrims = pilgrims.filter(pilgrim =>
     pilgrim.voornaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
     pilgrim.achternaam.toLowerCase().includes(searchTerm.toLowerCase())
   )
+
+  // Edit functions
+  const handleEditClick = () => {
+    setIsEditing(true)
+  }
+
+  const handleSaveChanges = async () => {
+    if (!group) return
+    
+    try {
+      setSaving(true)
+      await groupService.update(groupId, {
+        group_name: editGroupName,
+        guide_id: editGuideId
+      })
+      
+      // Reload group data
+      await loadGroup()
+      setIsEditing(false)
+    } catch (error) {
+      console.error('Error saving group:', error)
+      setError('Er is een fout opgetreden bij het opslaan van de wijzigingen')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleCancelEdit = () => {
+    setIsEditing(false)
+    setEditGroupName(group?.group_name || '')
+    setEditGuideId(group?.guide_id || null)
+  }
+
+  // Pilgrim management functions
+  const handleRemovePilgrim = async (pilgrimId: string) => {
+    try {
+      setRemovingPilgrim(pilgrimId)
+      await groupService.removePilgrimFromGroup(pilgrimId, groupId)
+      
+      // Reload group data
+      await loadGroup()
+    } catch (error) {
+      console.error('Error removing pilgrim:', error)
+      setError('Er is een fout opgetreden bij het verwijderen van de pelgrim')
+    } finally {
+      setRemovingPilgrim(null)
+    }
+  }
+
+  const handleMovePilgrim = async (pilgrimId: string, targetGroupId: string) => {
+    try {
+      setMovingPilgrim(pilgrimId)
+      
+      // Check if target group has capacity
+      const targetGroup = availableGroups.find(g => g.id === targetGroupId)
+      if (!targetGroup) {
+        setError('Doelgroep niet gevonden')
+        return
+      }
+      
+      const currentPilgrimCount = targetGroup.pilgrims?.length || 0
+      const maxGroupSize = trip?.max_groepsgrootte || 15
+      
+      if (currentPilgrimCount >= maxGroupSize) {
+        setError(`Groep ${targetGroup.group_name} is vol (${currentPilgrimCount}/${maxGroupSize}). Verwijder eerst een pelgrim uit deze groep.`)
+        return
+      }
+      
+      await groupService.movePilgrimToGroup(pilgrimId, groupId, targetGroupId)
+      
+      // Reload group data
+      await loadGroup()
+      await loadTripData() // Reload to get updated group data
+    } catch (error) {
+      console.error('Error moving pilgrim:', error)
+      setError('Er is een fout opgetreden bij het verplaatsen van de pelgrim')
+    } finally {
+      setMovingPilgrim(null)
+    }
+  }
 
   if (loading) {
     return (
@@ -131,8 +247,17 @@ export default function GroupDetailPage() {
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-bold text-gray-800">{group.group_name}</h1>
-              <img src="/edit-icon-greybg.png" alt="Edit" className="w-5 h-5 cursor-pointer" />
+              <h1 className="text-3xl font-bold text-gray-800">
+                {isEditing ? 'Groep bewerken' : group.group_name}
+              </h1>
+              {!isEditing && (
+                <img 
+                  src="/edit-icon-greybg.png" 
+                  alt="Edit" 
+                  className="w-5 h-5 cursor-pointer" 
+                  onClick={handleEditClick}
+                />
+              )}
             </div>
           </div>
 
@@ -141,14 +266,38 @@ export default function GroupDetailPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
                 <h3 className="text-sm font-semibold text-gray-600 mb-2">Groepsnaam</h3>
-                <p className="text-lg text-gray-800">{group.group_name}</p>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={editGroupName}
+                    onChange={(e) => setEditGroupName(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                  />
+                ) : (
+                  <p className="text-lg text-gray-800">{group.group_name}</p>
+                )}
               </div>
               
               <div>
                 <h3 className="text-sm font-semibold text-gray-600 mb-2">Begeleider</h3>
-                <p className="text-lg text-gray-800">
-                  {group.guide ? `${group.guide.voornaam} ${group.guide.achternaam}` : 'Geen begeleider toegewezen'}
-                </p>
+                {isEditing ? (
+                  <select
+                    value={editGuideId || ''}
+                    onChange={(e) => setEditGuideId(e.target.value || null)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                  >
+                    <option value="">Geen begeleider</option>
+                    {availableGuides.map((guide) => (
+                      <option key={guide.id} value={guide.id}>
+                        {guide.voornaam} {guide.achternaam}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <p className="text-lg text-gray-800">
+                    {group.guide ? `${group.guide.voornaam} ${group.guide.achternaam}` : 'Geen begeleider toegewezen'}
+                  </p>
+                )}
               </div>
               
               <div>
@@ -158,6 +307,26 @@ export default function GroupDetailPage() {
                 </div>
               </div>
             </div>
+            
+            {/* Edit buttons */}
+            {isEditing && (
+              <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-gray-200">
+                <button
+                  onClick={handleCancelEdit}
+                  disabled={saving}
+                  className="px-4 py-2 border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors disabled:opacity-50"
+                >
+                  Annuleren
+                </button>
+                <button
+                  onClick={handleSaveChanges}
+                  disabled={saving}
+                  className="px-4 py-2 bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50"
+                >
+                  {saving ? 'Opslaan...' : 'Opslaan'}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Pilgrims Section */}
@@ -198,7 +367,7 @@ export default function GroupDetailPage() {
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Voornaam</th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Achternaam</th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Groep</th>
-                        <th className="text-center py-3 px-4 font-semibold text-gray-600"></th>
+                        <th className="text-center py-3 px-4 font-semibold text-gray-600">Acties</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -213,16 +382,38 @@ export default function GroupDetailPage() {
                           </td>
                           <td className="py-4 px-4 text-gray-800">{pilgrim.voornaam}</td>
                           <td className="py-4 px-4 text-gray-800">{pilgrim.achternaam}</td>
-                          <td className="py-4 px-4 text-gray-800">{group.group_name}</td>
-                          <td className="py-4 px-4 text-center">
-                            <button
-                              onClick={() => router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`)}
-                              className="text-yellow-500 hover:text-yellow-600 transition-colors"
+                          <td className="py-4 px-4">
+                            <select
+                              value={group.id}
+                              onChange={(e) => handleMovePilgrim(pilgrim.id, e.target.value)}
+                              disabled={movingPilgrim === pilgrim.id}
+                              className="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent disabled:opacity-50"
                             >
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                              </svg>
-                            </button>
+                              {availableGroups.map((g) => (
+                                <option key={g.id} value={g.id}>
+                                  {g.group_name} ({g.pilgrims?.length || 0}/{trip?.max_groepsgrootte || 15})
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-4 px-4 text-center">
+                            <div className="flex items-center justify-center gap-2">
+                              <button
+                                onClick={() => handleRemovePilgrim(pilgrim.id)}
+                                disabled={removingPilgrim === pilgrim.id}
+                                className="px-3 py-1 text-xs border border-red-500 text-red-500 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
+                              >
+                                {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
+                              </button>
+                              <button
+                                onClick={() => router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`)}
+                                className="text-yellow-500 hover:text-yellow-600 transition-colors"
+                              >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                </svg>
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}

@@ -3038,6 +3038,24 @@ export const groupService = {
     console.log('Pilgrim removed from group')
   },
 
+  // Remove pilgrim from group (alias for consistency)
+  async removePilgrimFromGroup(pilgrimId: string, groupId: string) {
+    return this.removePilgrim(groupId, pilgrimId)
+  },
+
+  // Move pilgrim from one group to another
+  async movePilgrimToGroup(pilgrimId: string, fromGroupId: string, toGroupId: string) {
+    console.log('Moving pilgrim between groups:', { pilgrimId, fromGroupId, toGroupId })
+    
+    // First remove from current group
+    await this.removePilgrim(fromGroupId, pilgrimId)
+    
+    // Then assign to new group
+    await this.assignPilgrim(toGroupId, pilgrimId)
+    
+    console.log('Pilgrim moved between groups')
+  },
+
   // Get next available group for a trip (with space for more pilgrims)
   async getNextAvailableGroup(tripId: string, maxPilgrims: number = 15, useAdmin: boolean = false) {
     console.log('Getting next available group for trip:', tripId, useAdmin)
