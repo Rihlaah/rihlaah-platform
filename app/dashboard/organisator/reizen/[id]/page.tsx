@@ -1079,12 +1079,6 @@ export default function TripDetailPage() {
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
                   <h2 className="text-xl font-semibold text-gray-800">Groepen</h2>
-                  <button 
-                    onClick={() => handleEditClick('groepen')}
-                    className="ml-2"
-                  >
-                    <img src="/edit-icon.png" alt="Edit" className="h-5 w-5" />
-                  </button>
                 </div>
                 <div className="flex items-center space-x-4">
                   <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors">
