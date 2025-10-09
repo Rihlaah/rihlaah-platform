@@ -362,7 +362,7 @@ export default function GroupDetailPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr>
+                      <tr className="border-b border-gray-200">
                         <th className="text-center py-3 px-4 font-semibold text-gray-600"></th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Voornaam</th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Achternaam</th>
@@ -374,7 +374,7 @@ export default function GroupDetailPage() {
                     </thead>
                     <tbody>
                       {filteredPilgrims.map((pilgrim) => (
-                        <tr key={pilgrim.id} className="border-b border-gray-100 hover:bg-gray-50">
+                        <tr key={pilgrim.id} className="hover:bg-gray-50">
                           <td className="py-4 px-4 text-center">
                             <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center mx-auto">
                               <span className="text-sm font-medium text-gray-600">
