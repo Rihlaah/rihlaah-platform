@@ -315,18 +315,18 @@ export default function RoomManagementPage() {
                 <p className="text-gray-500 text-lg">Er is nog geen kamerbeschikbaarheid ingevoerd. Voer deze in.</p>
               </div>
             ) : (
-              <div className="space-y-4" style={{ marginRight: '700px' }}>
-                <div className="grid grid-cols-3 gap-4 mb-4">
-                  <div className="font-semibold text-gray-800 text-center">Kamertype</div>
-                  <div className="font-semibold text-gray-800 text-center">Aantal kamers</div>
-                  <div className="font-semibold text-gray-800 text-center">Opmerkingen</div>
+              <div className="space-y-4 mx-8">
+                <div className="grid grid-cols-12 gap-4 mb-4">
+                  <div className="col-span-4 font-semibold text-gray-800 text-center">Kamertype</div>
+                  <div className="col-span-3 font-semibold text-gray-800 text-center">Aantal kamers</div>
+                  <div className="col-span-5 font-semibold text-gray-800 text-center">Opmerkingen</div>
                 </div>
                 
                 {roomTypeCounts.map((roomTypeCount) => (
-                  <div key={roomTypeCount.id} className="grid grid-cols-3 gap-4 py-2 border-b border-gray-100">
-                    <div className="text-gray-800 text-center">{roomTypeCount.room_type}</div>
-                    <div className="text-gray-800 text-center">{roomTypeCount.count}</div>
-                    <div className="text-gray-600 text-center">{roomTypeCount.remarks || '-'}</div>
+                  <div key={roomTypeCount.id} className="grid grid-cols-12 gap-4 py-2 border-b border-gray-100">
+                    <div className="col-span-4 text-gray-800 text-center">{roomTypeCount.room_type}</div>
+                    <div className="col-span-3 text-gray-800 text-center">{roomTypeCount.count}</div>
+                    <div className="col-span-5 text-gray-600 text-center">{roomTypeCount.remarks || '-'}</div>
                   </div>
                 ))}
               </div>
