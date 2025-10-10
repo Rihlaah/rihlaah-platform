@@ -3405,38 +3405,38 @@ export const roomTypeCountsService = {
     const existingMap = new Map(existingCounts.map(rc => [rc.room_type, rc]))
     const newMap = new Map(newCounts.filter(rtc => rtc.room_type && rtc.count > 0).map(rtc => [rtc.room_type, rtc]))
     
+    // Count existing rooms by type
+    const existingRoomCounts = new Map()
+    for (const room of existingRooms) {
+      const count = existingRoomCounts.get(room.room_type) || 0
+      existingRoomCounts.set(room.room_type, count + 1)
+    }
+    
     // Find additions and updates
     for (const [roomType, newCount] of newMap) {
-      const existing = existingMap.get(roomType)
-      if (!existing) {
-        changes.additions.push(newCount)
-      } else if (newCount.count > existing.count) {
-        // Only add the difference
+      const existingCount = existingRoomCounts.get(roomType) || 0
+      
+      if (newCount.count > existingCount) {
+        // Need to add more rooms of this type
         changes.additions.push({ 
           ...newCount, 
-          count: newCount.count - existing.count 
+          count: newCount.count - existingCount 
         })
-      } else if (newCount.count < existing.count) {
-        // This will be handled in the removals section
-        changes.updates.push({ ...newCount, oldCount: existing.count })
+      } else if (newCount.count < existingCount) {
+        // Need to remove some rooms of this type
+        const roomsOfType = existingRooms.filter(room => room.room_type === roomType)
+        const roomsToRemove = roomsOfType.slice(newCount.count)
+        changes.removals.push(...roomsToRemove)
       }
       // If count is the same, no changes needed
     }
     
-    // Find removals
-    for (const [roomType, existing] of existingMap) {
+    // Find removals for room types that no longer exist
+    for (const [roomType, existingCount] of existingRoomCounts) {
       if (!newMap.has(roomType)) {
-        // Find rooms of this type that would be removed
+        // All rooms of this type need to be removed
         const roomsOfType = existingRooms.filter(room => room.room_type === roomType)
         changes.removals.push(...roomsOfType)
-      } else {
-        const newCount = newMap.get(roomType)!
-        if (newCount.count < existing.count) {
-          // Some rooms of this type need to be removed
-          const roomsOfType = existingRooms.filter(room => room.room_type === roomType)
-          const roomsToRemove = roomsOfType.slice(newCount.count)
-          changes.removals.push(...roomsToRemove)
-        }
       }
     }
     
