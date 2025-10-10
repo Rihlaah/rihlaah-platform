@@ -100,12 +100,20 @@ export default function OrganisatieProfilePage() {
           const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId)
           const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId)
           
+          console.log('Organisator limit data:', { currentCount, limits })
+          
           setOrganisatorLimit({
             current: currentCount,
             max: limits?.maxOrganisatoren || null
           })
         } catch (limitError) {
           console.error('Error loading organisator limit:', limitError)
+          // Set fallback limit data
+          const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId)
+          setOrganisatorLimit({
+            current: currentCount,
+            max: null
+          })
         }
         
         // Load subscription data for this organization
@@ -891,18 +899,19 @@ export default function OrganisatieProfilePage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-lg font-semibold text-gray-800">Organisator</h2>
-              {organisatorLimit && (
-                <p className="text-sm text-gray-600 mt-1">
-                  {organisatorLimit.max === -1 
+              <p className="text-sm text-gray-600 mt-1">
+                {organisatorLimit ? (
+                  organisatorLimit.max === -1 
                     ? `Actieve organisatoren: ${organisatorLimit.current} (onbeperkt)`
                     : `Actieve organisatoren: ${organisatorLimit.current}/${organisatorLimit.max}`
-                  }
-                </p>
-              )}
+                ) : (
+                  `Actieve organisatoren: ${organisators.filter(o => o.status === 'actief').length} (geen abonnement)`
+                )}
+              </p>
             </div>
             <button
               onClick={() => setShowAddOrganisator(!showAddOrganisator)}
-              disabled={organisatorLimit && organisatorLimit.max !== -1 && organisatorLimit.current >= organisatorLimit.max}
+              disabled={organisatorLimit && organisatorLimit.max !== -1 && organisatorLimit.max !== null && organisatorLimit.current >= organisatorLimit.max}
               className="bg-yellow-400 text-white px-4 py-2 rounded-md hover:bg-yellow-500 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">

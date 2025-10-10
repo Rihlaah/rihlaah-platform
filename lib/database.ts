@@ -1231,7 +1231,8 @@ export const subscriptionPlanService = {
       `)
       .eq('organisatie_id', organisatieId)
       .eq('status', 'actief')
-      .single()
+      .order('start_datum', { ascending: false })
+      .limit(1)
     
     console.log('Subscription plan limits response:', { data, error })
     
@@ -1240,13 +1241,18 @@ export const subscriptionPlanService = {
       throw new Error(`Database error: ${error.message}`)
     }
     
-    if (!data) {
+    if (!data || data.length === 0) {
+      console.log('No active subscription found for organisatie:', organisatieId)
       return null // No active subscription
     }
     
+    const subscription = data[0]
+    console.log('Found subscription:', subscription)
+    console.log('Subscription plans data:', subscription.subscription_plans)
+    
     return {
-      maxOrganisatoren: data.subscription_plans[0]?.organisatoren || 0,
-      maxActieveReizen: data.subscription_plans[0]?.actieve_reizen || 0
+      maxOrganisatoren: subscription.subscription_plans?.organisatoren || 0,
+      maxActieveReizen: subscription.subscription_plans?.actieve_reizen || 0
     }
   },
 
