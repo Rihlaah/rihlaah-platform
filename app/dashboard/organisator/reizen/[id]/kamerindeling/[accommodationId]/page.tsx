@@ -665,7 +665,7 @@ export default function RoomManagementPage() {
           onCancel={handleCancelRoomRemoval}
           onConfirm={handleConfirmRoomRemoval}
           title="Kamers verwijderen?"
-          message={`De volgende kamers worden verwijderd en ${pendingRoomChanges?.totalAffectedPilgrims || 0} pelgrims worden uit hun kamer gehaald:`}
+          message={`De volgende kamers worden verwijderd: ${pendingRoomChanges?.affectedRooms?.map(room => `Kamer ${room.room_number} (${room.room_type})`).join(', ') || 'Onbekend'}. ${pendingRoomChanges?.totalAffectedPilgrims || 0} pelgrims worden uit hun kamer gehaald.`}
           confirmButtonText="Verwijderen"
           cancelButtonText="Annuleren"
         />
