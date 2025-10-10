@@ -3363,15 +3363,95 @@ export const roomTypeCountsService = {
   }>) {
     console.log('Upserting room type counts for accommodation:', accommodationId)
     
-    // Check if rooms already exist for this accommodation
+    // Get existing room type counts and rooms
+    const existingCounts = await this.getByAccommodationId(accommodationId)
     const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
     
-    if (existingRooms.length > 0) {
-      console.log('Cannot update room type counts: rooms already exist:', existingRooms.length)
-      throw new Error('Kan kamerbeschikbaarheid niet wijzigen: er zijn al kamers aangemaakt. Verwijder eerst de kamerindeling.')
+    // Calculate changes
+    const changes = this.calculateRoomChanges(existingCounts, roomTypeCounts, existingRooms)
+    
+    // Check if we need confirmation for room removals with pilgrims
+    const roomsToRemoveWithPilgrims = changes.removals.filter(room => 
+      room.assignments && room.assignments.length > 0
+    )
+    
+    if (roomsToRemoveWithPilgrims.length > 0) {
+      // Return confirmation data instead of proceeding
+      return {
+        needsConfirmation: true,
+        affectedRooms: roomsToRemoveWithPilgrims,
+        totalAffectedPilgrims: roomsToRemoveWithPilgrims.reduce((sum, room) => 
+          sum + (room.assignments?.length || 0), 0
+        )
+      }
     }
     
-    // First, delete existing counts for this accommodation
+    // Proceed with changes (no pilgrims affected)
+    await this.applyRoomChanges(accommodationId, changes)
+    
+    // Return updated room type counts
+    return await this.getByAccommodationId(accommodationId)
+  },
+
+  // Calculate what changes need to be made
+  calculateRoomChanges(existingCounts: any[], newCounts: any[], existingRooms: any[]) {
+    const changes = {
+      additions: [] as any[],
+      removals: [] as any[],
+      updates: [] as any[]
+    }
+    
+    // Create maps for easier comparison
+    const existingMap = new Map(existingCounts.map(rc => [rc.room_type, rc]))
+    const newMap = new Map(newCounts.filter(rtc => rtc.room_type && rtc.count > 0).map(rtc => [rtc.room_type, rtc]))
+    
+    // Find additions and updates
+    for (const [roomType, newCount] of newMap) {
+      const existing = existingMap.get(roomType)
+      if (!existing) {
+        changes.additions.push(newCount)
+      } else if (existing.count !== newCount.count) {
+        changes.updates.push({ ...newCount, oldCount: existing.count })
+      }
+    }
+    
+    // Find removals
+    for (const [roomType, existing] of existingMap) {
+      if (!newMap.has(roomType)) {
+        // Find rooms of this type that would be removed
+        const roomsOfType = existingRooms.filter(room => room.room_type === roomType)
+        changes.removals.push(...roomsOfType)
+      } else {
+        const newCount = newMap.get(roomType)!
+        if (newCount.count < existing.count) {
+          // Some rooms of this type need to be removed
+          const roomsOfType = existingRooms.filter(room => room.room_type === roomType)
+          const roomsToRemove = roomsOfType.slice(newCount.count)
+          changes.removals.push(...roomsToRemove)
+        }
+      }
+    }
+    
+    return changes
+  },
+
+  // Apply room changes after confirmation
+  async applyRoomChanges(accommodationId: string, changes: any) {
+    console.log('Applying room changes:', changes)
+    
+    // Handle removals (rooms will be removed, pilgrims moved to unassigned)
+    for (const room of changes.removals) {
+      // Remove all assignments for this room
+      if (room.assignments && room.assignments.length > 0) {
+        for (const assignment of room.assignments) {
+          await roomAssignmentService.removePilgrim(assignment.id)
+        }
+      }
+      // Delete the room
+      await roomAvailabilityService.delete(room.id)
+    }
+    
+    // Update room type counts
     const { error: deleteError } = await supabase
       .from('room_type_counts')
       .delete()
@@ -3382,33 +3462,32 @@ export const roomTypeCountsService = {
       throw new Error(`Database error: ${deleteError.message}`)
     }
 
-    // Then insert new counts
-    const countsToInsert = roomTypeCounts
-      .filter(rtc => rtc.room_type && rtc.count > 0)
-      .map(rtc => ({
-        accommodation_id: accommodationId,
-        room_type: rtc.room_type,
-        count: rtc.count,
-        remarks: rtc.remarks || null
-      }))
+    // Insert new counts
+    const countsToInsert = changes.additions.concat(changes.updates).map((rtc: any) => ({
+      accommodation_id: accommodationId,
+      room_type: rtc.room_type,
+      count: rtc.count,
+      remarks: rtc.remarks || null
+    }))
 
-    if (countsToInsert.length === 0) {
-      console.log('No room type counts to insert')
-      return []
+    if (countsToInsert.length > 0) {
+      const { data, error } = await supabase
+        .from('room_type_counts')
+        .insert(countsToInsert)
+        .select()
+
+      if (error) {
+        console.error('Supabase error creating room type counts:', error)
+        throw new Error(`Database error: ${error.message}`)
+      }
     }
+  },
 
-    const { data, error } = await supabase
-      .from('room_type_counts')
-      .insert(countsToInsert)
-      .select()
-
-    if (error) {
-      console.error('Supabase error creating room type counts:', error)
-      throw new Error(`Database error: ${error.message}`)
-    }
-
-    console.log('Room type counts created:', data?.length || 0)
-    return data || []
+  // Confirm and apply room changes (called after user confirmation)
+  async confirmRoomChanges(accommodationId: string, changes: any) {
+    console.log('Confirming room changes:', changes)
+    await this.applyRoomChanges(accommodationId, changes)
+    return await this.getByAccommodationId(accommodationId)
   },
 
   // Delete room type counts for an accommodation

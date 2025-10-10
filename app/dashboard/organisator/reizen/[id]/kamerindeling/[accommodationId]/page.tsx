@@ -29,6 +29,8 @@ export default function RoomManagementPage() {
   const [editingAssignment, setEditingAssignment] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [showRoomAssignmentButton, setShowRoomAssignmentButton] = useState(false)
+  const [showRoomRemovalModal, setShowRoomRemovalModal] = useState(false)
+  const [pendingRoomChanges, setPendingRoomChanges] = useState<any>(null)
   
   // Room availability form states
   const [roomTypes, setRoomTypes] = useState([
@@ -172,7 +174,14 @@ export default function RoomManagementPage() {
         }))
 
       // Save room type counts
-      await roomTypeCountsService.upsert(accommodationId, roomTypeCountsData)
+      const result = await roomTypeCountsService.upsert(accommodationId, roomTypeCountsData)
+
+      // Check if confirmation is needed
+      if (result.needsConfirmation) {
+        setPendingRoomChanges(result)
+        setShowRoomRemovalModal(true)
+        return
+      }
 
       setEditingAvailability(false)
       await loadRoomTypeCounts()
@@ -263,6 +272,33 @@ export default function RoomManagementPage() {
   const handleCancelRoomAssignment = () => {
     setShowConfirmationModal(false)
     setShowRoomAssignmentButton(true)
+  }
+
+  const handleConfirmRoomRemoval = async () => {
+    try {
+      setShowRoomRemovalModal(false)
+      
+      // Apply the pending changes
+      await roomTypeCountsService.confirmRoomChanges(accommodationId, pendingRoomChanges)
+      
+      setEditingAvailability(false)
+      await loadRoomTypeCounts()
+      await loadRoomAvailability()
+      
+      // Show confirmation modal for room assignment
+      setShowConfirmationModal(true)
+    } catch (error: any) {
+      console.error('Error confirming room removal:', error)
+      setError(error.message || 'Er is een fout opgetreden bij het verwijderen van de kamers')
+    }
+  }
+
+  const handleCancelRoomRemoval = () => {
+    setShowRoomRemovalModal(false)
+    setPendingRoomChanges(null)
+    // Reset form to original state
+    setEditingAvailability(false)
+    await loadRoomTypeCounts()
   }
 
 
@@ -536,7 +572,18 @@ export default function RoomManagementPage() {
           </div>
         )}
 
-        {/* Confirmation Modal */}
+        {/* Room Removal Confirmation Modal */}
+        <ConfirmationModal
+          isOpen={showRoomRemovalModal}
+          onCancel={handleCancelRoomRemoval}
+          onConfirm={handleConfirmRoomRemoval}
+          title="Kamers verwijderen?"
+          message={`De volgende kamers worden verwijderd en ${pendingRoomChanges?.totalAffectedPilgrims || 0} pelgrims worden uit hun kamer gehaald:`}
+          confirmButtonText="Verwijderen"
+          cancelButtonText="Annuleren"
+        />
+
+        {/* Room Assignment Confirmation Modal */}
         <ConfirmationModal
           isOpen={showConfirmationModal}
           onCancel={handleCancelRoomAssignment}
