@@ -402,25 +402,27 @@ export default function RoomManagementPage() {
                 </div>
               ))}
               
-              <div className="flex space-x-3">
+              <div className="flex justify-between">
                 <button
                   onClick={handleAddRoomType}
                   className="px-4 py-2 border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
                 >
                   + Kamertype
                 </button>
-                <button
-                  onClick={handleSaveAvailability}
-                  className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
-                >
-                  Opslaan
-                </button>
-                <button
-                  onClick={handleCancelAvailability}
-                  className="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
-                >
-                  Annuleren
-                </button>
+                <div className="flex space-x-3">
+                  <button
+                    onClick={handleCancelAvailability}
+                    className="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    Annuleren
+                  </button>
+                  <button
+                    onClick={handleSaveAvailability}
+                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
+                  >
+                    Opslaan
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
