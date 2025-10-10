@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService, groupService, pilgrimService } from '@/lib/database'
+import { userService, tripService, groupService, pilgrimService, roomAvailabilityService, roomAssignmentService } from '@/lib/database'
 import type { TripWithDetails } from '@/lib/types'
 import { airports, airlines, cities, getHotelsForCity } from '@/lib/travel-data'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
@@ -334,6 +334,11 @@ export default function TripDetailPage() {
 
   const handleCloseChoiceModal = () => {
     setShowAddPilgrimChoiceModal(false)
+  }
+
+  const handleRoomManagementClick = (accommodationId: string) => {
+    // Navigate to room management page for this accommodation
+    router.push(`/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}`)
   }
 
   const handleConfirmRefreshGroups = async () => {
@@ -1263,7 +1268,10 @@ export default function TripDetailPage() {
                         <p className="text-sm font-bold text-gray-900">Status</p>
                         <p className="text-sm text-gray-900">Kamerverdeling niet uitgevoerd</p>
                       </div>
-                      <button className="mt-4 text-yellow-400 hover:text-yellow-500 text-sm font-medium">
+                      <button 
+                        onClick={() => handleRoomManagementClick(accommodation.id)}
+                        className="mt-4 text-yellow-400 hover:text-yellow-500 text-sm font-medium"
+                      >
                         Bekijken
                       </button>
                     </div>

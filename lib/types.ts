@@ -361,6 +361,32 @@ export interface TripTransport {
   updated_at: string
 }
 
+export interface RoomAvailability {
+  id: string
+  accommodation_id: string
+  room_number: string
+  room_type: string
+  max_occupancy: number
+  is_available: boolean
+  created_at: string
+  updated_at: string
+  assignments?: RoomAssignment[]
+}
+
+export interface RoomAssignment {
+  id: string
+  room_availability_id: string
+  pilgrim_id: string
+  assigned_at: string
+  assigned_by?: string | null
+  pilgrim?: Pilgrim
+}
+
+export interface AccommodationWithRooms extends TripAccommodation {
+  room_availability?: RoomAvailability[]
+  room_assignments?: RoomAssignment[]
+}
+
 export interface Group {
   id: string
   trip_id: string

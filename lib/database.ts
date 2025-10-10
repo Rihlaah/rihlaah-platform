@@ -3330,3 +3330,250 @@ export const tripSettingsService = {
     }
   }
 }
+
+// ============================================
+// Room Availability Service
+// ============================================
+
+export const roomAvailabilityService = {
+  // Get room availability for an accommodation
+  async getByAccommodationId(accommodationId: string) {
+    console.log('Getting room availability for accommodation:', accommodationId)
+    
+    const { data, error } = await supabase
+      .from('room_availability')
+      .select(`
+        *,
+        assignments:room_assignments(
+          id,
+          pilgrim_id,
+          assigned_at,
+          assigned_by,
+          pilgrim:pilgrims(
+            id,
+            voornaam,
+            achternaam,
+            email,
+            mobiel,
+            profielfoto_url
+          )
+        )
+      `)
+      .eq('accommodation_id', accommodationId)
+      .order('room_number', { ascending: true })
+
+    if (error) {
+      console.error('Supabase error getting room availability:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Room availability found:', data?.length || 0)
+    return data || []
+  },
+
+  // Create room availability
+  async create(roomData: {
+    accommodation_id: string
+    room_number: string
+    room_type: string
+    max_occupancy: number
+    is_available?: boolean
+  }) {
+    console.log('Creating room availability:', roomData)
+    
+    const { data, error } = await supabase
+      .from('room_availability')
+      .insert({
+        ...roomData,
+        is_available: roomData.is_available ?? true
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Supabase error creating room availability:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Room availability created:', data.id)
+    return data
+  },
+
+  // Update room availability
+  async update(roomId: string, updates: Partial<{
+    room_number: string
+    room_type: string
+    max_occupancy: number
+    is_available: boolean
+  }>) {
+    console.log('Updating room availability:', { roomId, updates })
+    
+    const { data, error } = await supabase
+      .from('room_availability')
+      .update({
+        ...updates,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', roomId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Supabase error updating room availability:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Room availability updated:', data.id)
+    return data
+  },
+
+  // Delete room availability
+  async delete(roomId: string) {
+    console.log('Deleting room availability:', roomId)
+    
+    const { error } = await supabase
+      .from('room_availability')
+      .delete()
+      .eq('id', roomId)
+
+    if (error) {
+      console.error('Supabase error deleting room availability:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Room availability deleted:', roomId)
+  }
+}
+
+// ============================================
+// Room Assignment Service
+// ============================================
+
+export const roomAssignmentService = {
+  // Get room assignments for a room
+  async getByRoomId(roomId: string) {
+    console.log('Getting room assignments for room:', roomId)
+    
+    const { data, error } = await supabase
+      .from('room_assignments')
+      .select(`
+        *,
+        pilgrim:pilgrims(
+          id,
+          voornaam,
+          achternaam,
+          email,
+          mobiel,
+          profielfoto_url
+        )
+      `)
+      .eq('room_availability_id', roomId)
+      .order('assigned_at', { ascending: true })
+
+    if (error) {
+      console.error('Supabase error getting room assignments:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Room assignments found:', data?.length || 0)
+    return data || []
+  },
+
+  // Assign pilgrim to room
+  async assignPilgrim(assignmentData: {
+    room_availability_id: string
+    pilgrim_id: string
+    assigned_by?: string
+  }) {
+    console.log('Assigning pilgrim to room:', assignmentData)
+    
+    const { data, error } = await supabase
+      .from('room_assignments')
+      .insert(assignmentData)
+      .select(`
+        *,
+        pilgrim:pilgrims(
+          id,
+          voornaam,
+          achternaam,
+          email,
+          mobiel,
+          profielfoto_url
+        )
+      `)
+      .single()
+
+    if (error) {
+      console.error('Supabase error assigning pilgrim to room:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Pilgrim assigned to room:', data.id)
+    return data
+  },
+
+  // Remove pilgrim from room
+  async removePilgrim(assignmentId: string) {
+    console.log('Removing pilgrim from room:', assignmentId)
+    
+    const { error } = await supabase
+      .from('room_assignments')
+      .delete()
+      .eq('id', assignmentId)
+
+    if (error) {
+      console.error('Supabase error removing pilgrim from room:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Pilgrim removed from room:', assignmentId)
+  },
+
+  // Get available pilgrims for room assignment (pilgrims not yet assigned to any room in this accommodation)
+  async getAvailablePilgrims(accommodationId: string, tripId: string) {
+    console.log('Getting available pilgrims for accommodation:', accommodationId)
+    
+    // First get all pilgrims for this trip
+    const { data: tripPilgrims, error: tripError } = await supabase
+      .from('trip_pilgrims')
+      .select(`
+        pilgrim:pilgrims(
+          id,
+          voornaam,
+          achternaam,
+          email,
+          mobiel,
+          profielfoto_url
+        )
+      `)
+      .eq('trip_id', tripId)
+
+    if (tripError) {
+      console.error('Supabase error getting trip pilgrims:', tripError)
+      throw new Error(`Database error: ${tripError.message}`)
+    }
+
+    // Then get all room assignments for this accommodation
+    const { data: assignments, error: assignmentError } = await supabase
+      .from('room_assignments')
+      .select(`
+        pilgrim_id,
+        room_availability!inner(accommodation_id)
+      `)
+      .eq('room_availability.accommodation_id', accommodationId)
+
+    if (assignmentError) {
+      console.error('Supabase error getting room assignments:', assignmentError)
+      throw new Error(`Database error: ${assignmentError.message}`)
+    }
+
+    // Filter out already assigned pilgrims
+    const assignedPilgrimIds = new Set(assignments?.map(a => a.pilgrim_id) || [])
+    const availablePilgrims = tripPilgrims
+      ?.map(tp => tp.pilgrim)
+      .filter(pilgrim => pilgrim && !assignedPilgrimIds.has(pilgrim.id)) || []
+
+    console.log('Available pilgrims found:', availablePilgrims.length)
+    return availablePilgrims
+  }
+}
