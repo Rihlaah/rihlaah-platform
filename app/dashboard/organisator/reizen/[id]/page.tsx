@@ -285,10 +285,13 @@ export default function TripDetailPage() {
     setShowManualAddModal(true)
     
     try {
-      // Get all pilgrims not linked to any trip
-      const allPilgrims = await pilgrimService.getAll()
-      const linkedPilgrimIds = trip?.pilgrims?.map(p => p.id) || []
-      const availablePilgrims = allPilgrims.filter(p => !linkedPilgrimIds.includes(p.id))
+      if (!trip || !user?.organisatie_id) {
+        setError('Reis of organisatie informatie ontbreekt')
+        return
+      }
+
+      // Get pilgrims available for this trip (not linked to any active trip)
+      const availablePilgrims = await pilgrimService.getAvailableForTrip(trip.id, user.organisatie_id)
       setAvailablePilgrims(availablePilgrims)
     } catch (error) {
       console.error('Error loading available pilgrims:', error)

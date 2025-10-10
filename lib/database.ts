@@ -2109,6 +2109,57 @@ export const pilgrimService = {
     return data
   },
 
+  // Get pilgrims available for a specific trip (not linked to any active trip)
+  async getAvailableForTrip(tripId: string, organisatieId: string) {
+    console.log('Getting pilgrims available for trip:', tripId, 'in organisation:', organisatieId)
+    
+    // Get all pilgrims in the organisation
+    const { data: allPilgrims, error: pilgrimsError } = await supabase
+      .from('pilgrims')
+      .select('*')
+      .eq('organisatie_id', organisatieId)
+
+    if (pilgrimsError) {
+      console.error('Error fetching pilgrims:', pilgrimsError)
+      throw new Error(`Database error: ${pilgrimsError.message}`)
+    }
+
+    if (!allPilgrims || allPilgrims.length === 0) {
+      return []
+    }
+
+    // Get all trip_pilgrims for this organisation where trip status is 'op_reis' or 'gepland'
+    const { data: linkedPilgrims, error: linkedError } = await supabase
+      .from('trip_pilgrims')
+      .select(`
+        pilgrim_id,
+        trip:trips!inner(
+          id,
+          status
+        )
+      `)
+      .eq('trip.organisatie_id', organisatieId)
+      .in('trip.status', ['op_reis', 'gepland'])
+
+    if (linkedError) {
+      console.error('Error fetching linked pilgrims:', linkedError)
+      throw new Error(`Database error: ${linkedError.message}`)
+    }
+
+    // Get pilgrim IDs that are linked to active trips (excluding current trip)
+    const linkedPilgrimIds = new Set(
+      linkedPilgrims
+        ?.filter(tp => tp.trip.id !== tripId) // Exclude current trip
+        .map(tp => tp.pilgrim_id) || []
+    )
+
+    // Filter out pilgrims that are linked to active trips
+    const availablePilgrims = allPilgrims.filter(pilgrim => !linkedPilgrimIds.has(pilgrim.id))
+
+    console.log('Available pilgrims for trip:', availablePilgrims.length)
+    return availablePilgrims
+  },
+
   // Create pilgrim
   async create(pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>) {
     console.log('Creating pilgrim:', pilgrimData)
