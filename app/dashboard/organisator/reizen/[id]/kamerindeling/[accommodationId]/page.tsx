@@ -293,7 +293,7 @@ export default function RoomManagementPage() {
     }
   }
 
-  const handleCancelRoomRemoval = () => {
+  const handleCancelRoomRemoval = async () => {
     setShowRoomRemovalModal(false)
     setPendingRoomChanges(null)
     // Reset form to original state
