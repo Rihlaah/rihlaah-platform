@@ -24,8 +24,18 @@ export default function EditOrganisatorPage() {
   
   const router = useRouter()
   const params = useParams()
-  const organisatieId = params.id as string
-  const organisatorId = params.organisatorId as string
+  const [organisatieId, setOrganisatieId] = useState<string>("")
+  const [organisatorId, setOrganisatorId] = useState<string>("")
+
+  // Load params
+  useEffect(() => {
+    const loadParams = async () => {
+      const resolvedParams = await params
+      setOrganisatieId(resolvedParams.id as string)
+      setOrganisatorId(resolvedParams.organisatorId as string)
+    }
+    loadParams()
+  }, [params])
 
   useEffect(() => {
     const getUser = async () => {
@@ -61,29 +71,22 @@ export default function EditOrganisatorPage() {
         setLoading(true)
         console.log('Loading organisator with ID:', organisatorId)
         
-        // Get organisator by ID
-        const { data, error } = await supabase
-          .from('organisators')
-          .select('*')
-          .eq('id', organisatorId)
-          .single()
+        // Get organisator by ID using the service
+        const organisatorData = await organisatorService.getById(organisatorId)
         
-        console.log('Organisator data:', { data, error })
+        console.log('Organisator data:', organisatorData)
         
-        if (error) {
-          console.error('Error loading organisator:', error)
-          throw new Error(`Database error: ${error.message}`)
-        }
-        
-        if (data) {
-          setOrganisator(data)
+        if (organisatorData) {
+          setOrganisator(organisatorData)
           setFormData({
-            voornaam: data.voornaam,
-            achternaam: data.achternaam,
-            email: data.email,
-            mobiel: data.mobiel || "",
-            status: data.status
+            voornaam: organisatorData.voornaam,
+            achternaam: organisatorData.achternaam,
+            email: organisatorData.email,
+            mobiel: organisatorData.mobiel || "",
+            status: organisatorData.status
           })
+        } else {
+          setError('Organisator niet gevonden')
         }
       } catch (error) {
         console.error('Error loading organisator:', error)
