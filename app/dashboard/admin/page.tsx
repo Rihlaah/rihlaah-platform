@@ -336,33 +336,94 @@ export default function AdminDashboardPage() {
             {/* Travel Organizations Chart */}
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
               <h3 className="text-lg font-semibold text-gray-800 mb-4">Reisorganisaties</h3>
-              <div className="h-64 flex items-end justify-between space-x-2">
+              <div className="h-64 relative">
                 {weeklyDataLoading ? (
-                  <div className="w-full flex items-center justify-center">
+                  <div className="w-full h-full flex items-center justify-center">
                     <div className="animate-pulse text-gray-500">Laden...</div>
                   </div>
                 ) : weeklyData.length === 0 ? (
-                  <div className="w-full flex items-center justify-center">
+                  <div className="w-full h-full flex items-center justify-center">
                     <div className="text-gray-500">Geen data beschikbaar</div>
                   </div>
                 ) : (
-                  weeklyData.map((week, index) => {
-                    const maxCount = Math.max(...weeklyData.map(w => w.count), 1)
-                    const heightPercentage = (week.count / maxCount) * 100
+                  <svg className="w-full h-full" viewBox="0 0 400 200">
+                    {/* Grid lines */}
+                    <defs>
+                      <pattern id="grid-orgs" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f3f4f6" strokeWidth="1"/>
+                      </pattern>
+                    </defs>
+                    <rect width="100%" height="100%" fill="url(#grid-orgs)" />
                     
-                    return (
-                      <div key={index} className="flex flex-col items-center space-y-1 flex-1">
-                        <div className="w-full bg-gray-200 rounded-t relative" style={{ height: '200px' }}>
-                          <div 
-                            className="w-full bg-yellow-400 rounded-t absolute bottom-0 transition-all duration-500 ease-in-out" 
-                            style={{ height: `${heightPercentage}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-xs text-gray-500 font-medium">{week.week}</span>
-                        <span className="text-xs text-gray-700 font-bold">{week.count}</span>
-                      </div>
-                    )
-                  })
+                    {/* Data points and line */}
+                    {(() => {
+                      const maxCount = Math.max(...weeklyData.map(w => w.count), 1)
+                      const points = weeklyData.map((week, index) => {
+                        const x = 20 + (index * (360 / (weeklyData.length - 1)))
+                        const y = 180 - ((week.count / maxCount) * 160)
+                        return `${x},${y}`
+                      }).join(' ')
+                      
+                      return (
+                        <>
+                          {/* Line */}
+                          <polyline
+                            fill="none"
+                            stroke="#fbbf24"
+                            strokeWidth="3"
+                            points={points}
+                          />
+                          {/* Data points */}
+                          {weeklyData.map((week, index) => {
+                            const x = 20 + (index * (360 / (weeklyData.length - 1)))
+                            const y = 180 - ((week.count / maxCount) * 160)
+                            return (
+                              <circle
+                                key={index}
+                                cx={x}
+                                cy={y}
+                                r="4"
+                                fill="#fbbf24"
+                                stroke="white"
+                                strokeWidth="2"
+                              />
+                            )
+                          })}
+                          {/* Week labels */}
+                          {weeklyData.map((week, index) => {
+                            const x = 20 + (index * (360 / (weeklyData.length - 1)))
+                            return (
+                              <text
+                                key={index}
+                                x={x}
+                                y="195"
+                                textAnchor="middle"
+                                className="text-xs fill-gray-500"
+                              >
+                                {week.week}
+                              </text>
+                            )
+                          })}
+                          {/* Value labels */}
+                          {weeklyData.map((week, index) => {
+                            const x = 20 + (index * (360 / (weeklyData.length - 1)))
+                            const y = 180 - ((week.count / maxCount) * 160)
+                            return (
+                              <text
+                                key={index}
+                                x={x}
+                                y={y - 10}
+                                textAnchor="middle"
+                                className="text-xs fill-gray-700 font-bold"
+                              >
+                                {week.count}
+                              </text>
+                            )
+                          })}
+                        </>
+                      )
+                    })()}
+                  </svg>
                 )}
               </div>
               {weeklyData.length > 0 && (
@@ -377,33 +438,94 @@ export default function AdminDashboardPage() {
             {/* Pilgrims Chart */}
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
               <h3 className="text-lg font-semibold text-gray-800 mb-4">Pelgrims</h3>
-              <div className="h-64 flex items-end justify-between space-x-2">
+              <div className="h-64 relative">
                 {weeklyPilgrimDataLoading ? (
-                  <div className="w-full flex items-center justify-center">
+                  <div className="w-full h-full flex items-center justify-center">
                     <div className="animate-pulse text-gray-500">Laden...</div>
                   </div>
                 ) : weeklyPilgrimData.length === 0 ? (
-                  <div className="w-full flex items-center justify-center">
+                  <div className="w-full h-full flex items-center justify-center">
                     <div className="text-gray-500">Geen data beschikbaar</div>
                   </div>
                 ) : (
-                  weeklyPilgrimData.map((week, index) => {
-                    const maxCount = Math.max(...weeklyPilgrimData.map(w => w.count), 1)
-                    const heightPercentage = (week.count / maxCount) * 100
+                  <svg className="w-full h-full" viewBox="0 0 400 200">
+                    {/* Grid lines */}
+                    <defs>
+                      <pattern id="grid-pilgrims" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f3f4f6" strokeWidth="1"/>
+                      </pattern>
+                    </defs>
+                    <rect width="100%" height="100%" fill="url(#grid-pilgrims)" />
                     
-                    return (
-                      <div key={index} className="flex flex-col items-center space-y-1 flex-1">
-                        <div className="w-full bg-gray-200 rounded-t relative" style={{ height: '200px' }}>
-                          <div 
-                            className="w-full bg-yellow-400 rounded-t absolute bottom-0 transition-all duration-500 ease-in-out" 
-                            style={{ height: `${heightPercentage}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-xs text-gray-500 font-medium">{week.week}</span>
-                        <span className="text-xs text-gray-700 font-bold">{week.count}</span>
-                      </div>
-                    )
-                  })
+                    {/* Data points and line */}
+                    {(() => {
+                      const maxCount = Math.max(...weeklyPilgrimData.map(w => w.count), 1)
+                      const points = weeklyPilgrimData.map((week, index) => {
+                        const x = 20 + (index * (360 / (weeklyPilgrimData.length - 1)))
+                        const y = 180 - ((week.count / maxCount) * 160)
+                        return `${x},${y}`
+                      }).join(' ')
+                      
+                      return (
+                        <>
+                          {/* Line */}
+                          <polyline
+                            fill="none"
+                            stroke="#fbbf24"
+                            strokeWidth="3"
+                            points={points}
+                          />
+                          {/* Data points */}
+                          {weeklyPilgrimData.map((week, index) => {
+                            const x = 20 + (index * (360 / (weeklyPilgrimData.length - 1)))
+                            const y = 180 - ((week.count / maxCount) * 160)
+                            return (
+                              <circle
+                                key={index}
+                                cx={x}
+                                cy={y}
+                                r="4"
+                                fill="#fbbf24"
+                                stroke="white"
+                                strokeWidth="2"
+                              />
+                            )
+                          })}
+                          {/* Week labels */}
+                          {weeklyPilgrimData.map((week, index) => {
+                            const x = 20 + (index * (360 / (weeklyPilgrimData.length - 1)))
+                            return (
+                              <text
+                                key={index}
+                                x={x}
+                                y="195"
+                                textAnchor="middle"
+                                className="text-xs fill-gray-500"
+                              >
+                                {week.week}
+                              </text>
+                            )
+                          })}
+                          {/* Value labels */}
+                          {weeklyPilgrimData.map((week, index) => {
+                            const x = 20 + (index * (360 / (weeklyPilgrimData.length - 1)))
+                            const y = 180 - ((week.count / maxCount) * 160)
+                            return (
+                              <text
+                                key={index}
+                                x={x}
+                                y={y - 10}
+                                textAnchor="middle"
+                                className="text-xs fill-gray-700 font-bold"
+                              >
+                                {week.count}
+                              </text>
+                            )
+                          })}
+                        </>
+                      )
+                    })()}
+                  </svg>
                 )}
               </div>
               {weeklyPilgrimData.length > 0 && (
