@@ -108,9 +108,21 @@ export default function RoomManagementPage() {
 
   const loadRoomTypeCounts = async () => {
     try {
-      // Temporarily disable room type counts until table is created
-      console.log('Room type counts loading disabled - table not created yet')
-      setRoomTypeCounts([])
+      const countsData = await roomTypeCountsService.getByAccommodationId(accommodationId)
+      setRoomTypeCounts(countsData)
+      
+      // Update form with existing data
+      if (countsData.length > 0) {
+        const updatedRoomTypes = roomTypes.map(rt => {
+          const existingCount = countsData.find(rc => rc.room_type === rt.type)
+          return {
+            ...rt,
+            quantity: existingCount ? existingCount.count.toString() : '',
+            remarks: existingCount?.remarks || ''
+          }
+        })
+        setRoomTypes(updatedRoomTypes)
+      }
     } catch (error) {
       console.error('Error loading room type counts:', error)
       setError('Er is een fout opgetreden bij het laden van de kamerbeschikbaarheid')
@@ -230,10 +242,20 @@ export default function RoomManagementPage() {
 
   const handleSaveAvailability = async () => {
     try {
-      // Temporarily disable saving until table is created
-      console.log('Room type counts saving disabled - table not created yet')
-      alert('Database tabel nog niet aangemaakt. Voer eerst het SQL script uit: create-room-type-counts-table.sql')
+      // Prepare room type counts data
+      const roomTypeCountsData = roomTypes
+        .filter(rt => rt.type && rt.quantity && parseInt(rt.quantity) > 0)
+        .map(rt => ({
+          room_type: rt.type,
+          count: parseInt(rt.quantity),
+          remarks: rt.remarks || undefined
+        }))
+
+      // Save room type counts
+      await roomTypeCountsService.upsert(accommodationId, roomTypeCountsData)
+
       setEditingAvailability(false)
+      await loadRoomTypeCounts()
     } catch (error) {
       console.error('Error saving room availability:', error)
       setError('Er is een fout opgetreden bij het opslaan van de kamerbeschikbaarheid')
