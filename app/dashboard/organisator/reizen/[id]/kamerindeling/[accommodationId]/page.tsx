@@ -8,6 +8,7 @@ import type { TripWithDetails, RoomTypeCount } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import InputField from '@/components/ui/InputField'
 import SelectField from '@/components/ui/SelectField'
+import ConfirmationModal from '@/components/ui/ConfirmationModal'
 
 export default function RoomManagementPage() {
   const params = useParams()
@@ -22,6 +23,11 @@ export default function RoomManagementPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [editingAvailability, setEditingAvailability] = useState(false)
+  const [showConfirmationModal, setShowConfirmationModal] = useState(false)
+  const [roomAssignments, setRoomAssignments] = useState<any[]>([])
+  const [unassignedPilgrims, setUnassignedPilgrims] = useState<any[]>([])
+  const [editingAssignment, setEditingAssignment] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
   
   // Room availability form states
   const [roomTypes, setRoomTypes] = useState([
@@ -143,6 +149,9 @@ export default function RoomManagementPage() {
 
       setEditingAvailability(false)
       await loadRoomTypeCounts()
+      
+      // Show confirmation modal for room assignment
+      setShowConfirmationModal(true)
     } catch (error) {
       console.error('Error saving room availability:', error)
       setError('Er is een fout opgetreden bij het opslaan van de kamerbeschikbaarheid')
@@ -169,6 +178,47 @@ export default function RoomManagementPage() {
     const updatedRoomTypes = [...roomTypes]
     updatedRoomTypes[index] = { ...updatedRoomTypes[index], [field]: value }
     setRoomTypes(updatedRoomTypes)
+  }
+
+  const handleStartRoomAssignment = async () => {
+    try {
+      setShowConfirmationModal(false)
+      
+      // Get all pilgrims from the trip
+      const pilgrims = trip?.pilgrims || []
+      
+      // Create room assignments based on room type counts
+      const assignments = []
+      const unassigned = [...pilgrims]
+      let roomNumber = 1
+      
+      for (const roomTypeCount of roomTypeCounts) {
+        const roomCapacity = parseInt(roomTypeCount.room_type.split('-')[0])
+        
+        for (let i = 0; i < roomTypeCount.count; i++) {
+          const roomPilgrims = unassigned.splice(0, roomCapacity)
+          
+          assignments.push({
+            roomNumber: roomNumber.toString().padStart(3, '0'),
+            roomType: roomTypeCount.room_type,
+            pilgrims: roomPilgrims,
+            occupancy: `${roomPilgrims.length}/${roomCapacity}`
+          })
+          
+          roomNumber++
+        }
+      }
+      
+      setRoomAssignments(assignments)
+      setUnassignedPilgrims(unassigned)
+    } catch (error) {
+      console.error('Error creating room assignments:', error)
+      setError('Er is een fout opgetreden bij het maken van de kamerindeling')
+    }
+  }
+
+  const handleCancelRoomAssignment = () => {
+    setShowConfirmationModal(false)
   }
 
 
@@ -339,7 +389,7 @@ export default function RoomManagementPage() {
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center">
               <h2 className="text-xl font-semibold text-gray-800">Kamerindeling</h2>
-              {roomTypeCounts.length > 0 && (
+              {roomAssignments.length > 0 && (
                 <button
                   onClick={() => setEditingAssignment(true)}
                   className="ml-2"
@@ -348,14 +398,98 @@ export default function RoomManagementPage() {
                 </button>
               )}
             </div>
+            {roomAssignments.length > 0 && (
+              <div className="flex items-center space-x-2">
+                <InputField
+                  type="text"
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder="Zoeken"
+                  className="pl-10 pr-4"
+                />
+                <svg className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <button className="p-2 text-gray-400 hover:text-gray-600">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                </button>
+              </div>
+            )}
           </div>
 
-          <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.</p>
-          </div>
+          {roomAssignments.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-gray-500 text-lg">Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-12 gap-4 mb-4">
+                <div className="col-span-2 font-semibold text-gray-800 text-center">Kamernummer</div>
+                <div className="col-span-3 font-semibold text-gray-800 text-center">Kamertype</div>
+                <div className="col-span-5 font-semibold text-gray-800 text-center">Pelgrims</div>
+                <div className="col-span-2 font-semibold text-gray-800 text-center">Bezetting</div>
+              </div>
+              
+              {roomAssignments.map((assignment, index) => (
+                <div key={index} className="grid grid-cols-12 gap-4 py-2 border-b border-gray-100">
+                  <div className="col-span-2 text-gray-800 text-center">{assignment.roomNumber}</div>
+                  <div className="col-span-3 text-gray-800 text-center">{assignment.roomType}</div>
+                  <div className="col-span-5 text-gray-800 text-center">
+                    {assignment.pilgrims.map((pilgrim: any, idx: number) => (
+                      <span key={idx}>
+                        {pilgrim.voornaam} {pilgrim.achternaam}
+                        {idx < assignment.pilgrims.length - 1 ? ', ' : ''}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="col-span-2 text-gray-800 text-center">{assignment.occupancy}</div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
+        {/* Niet geplaatst in kamer Section */}
+        {unassignedPilgrims.length > 0 && (
+          <div className="bg-white rounded-lg shadow p-6">
+            <h2 className="text-xl font-semibold text-gray-800 mb-6">Niet geplaatst in kamer</h2>
+            <div className="space-y-2">
+              {unassignedPilgrims.map((pilgrim, index) => (
+                <div key={index} className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg">
+                  {pilgrim.profielfoto_url ? (
+                    <img 
+                      src={pilgrim.profielfoto_url} 
+                      alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
+                      className="w-8 h-8 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center">
+                      <span className="text-gray-800 font-semibold text-xs">
+                        {pilgrim.voornaam?.charAt(0)?.toUpperCase()}
+                      </span>
+                    </div>
+                  )}
+                  <span className="text-gray-800">
+                    {pilgrim.voornaam} {pilgrim.achternaam}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
+        {/* Confirmation Modal */}
+        <ConfirmationModal
+          isOpen={showConfirmationModal}
+          onClose={handleCancelRoomAssignment}
+          onConfirm={handleStartRoomAssignment}
+          title="Kamerindeling starten?"
+          message="De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?"
+          confirmText="Start"
+          cancelText="Later"
+        />
       </div>
     </div>
   )
