@@ -21,7 +21,8 @@ export default function RoomManagementPage() {
   const [rooms, setRooms] = useState<RoomAvailability[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'availability' | 'assignment'>('availability')
+  const [editingAvailability, setEditingAvailability] = useState(false)
+  const [editingAssignment, setEditingAssignment] = useState(false)
   
   // Room availability states
   const [showAddRoomModal, setShowAddRoomModal] = useState(false)
@@ -31,6 +32,13 @@ export default function RoomManagementPage() {
     room_type: 'Single',
     max_occupancy: 1
   })
+  
+  // Room availability form states
+  const [roomTypes, setRoomTypes] = useState([
+    { type: '', quantity: '', remarks: '' },
+    { type: '', quantity: '', remarks: '' },
+    { type: '', quantity: '', remarks: '' }
+  ])
   
   // Room assignment states
   const [selectedRoom, setSelectedRoom] = useState<RoomAvailability | null>(null)
@@ -216,6 +224,69 @@ export default function RoomManagementPage() {
     setAssignmentToRemove(null)
   }
 
+  const handleEditAvailability = () => {
+    setEditingAvailability(true)
+  }
+
+  const handleSaveAvailability = async () => {
+    try {
+      // Clear existing rooms first
+      for (const room of rooms) {
+        await roomAvailabilityService.delete(room.id)
+      }
+
+      // Create new rooms based on form data
+      for (const roomType of roomTypes) {
+        if (roomType.type && roomType.quantity) {
+          const quantity = parseInt(roomType.quantity)
+          for (let i = 1; i <= quantity; i++) {
+            await roomAvailabilityService.create({
+              accommodation_id: accommodationId,
+              room_number: `${roomType.type}${i}`,
+              room_type: roomType.type,
+              max_occupancy: getMaxOccupancyForType(roomType.type)
+            })
+          }
+        }
+      }
+
+      setEditingAvailability(false)
+      await loadRoomAvailability()
+    } catch (error) {
+      console.error('Error saving room availability:', error)
+      setError('Er is een fout opgetreden bij het opslaan van de kamerbeschikbaarheid')
+    }
+  }
+
+  const handleCancelAvailability = () => {
+    setEditingAvailability(false)
+    setRoomTypes([
+      { type: '', quantity: '', remarks: '' },
+      { type: '', quantity: '', remarks: '' },
+      { type: '', quantity: '', remarks: '' }
+    ])
+  }
+
+  const handleAddRoomType = () => {
+    setRoomTypes([...roomTypes, { type: '', quantity: '', remarks: '' }])
+  }
+
+  const handleRoomTypeChange = (index: number, field: string, value: string) => {
+    const updated = [...roomTypes]
+    updated[index] = { ...updated[index], [field]: value }
+    setRoomTypes(updated)
+  }
+
+  const getMaxOccupancyForType = (type: string) => {
+    switch (type) {
+      case 'Single': return 1
+      case 'Double': return 2
+      case 'Triple': return 3
+      case 'Quad': return 4
+      default: return 1
+    }
+  }
+
   const filteredPilgrims = availablePilgrims.filter(pilgrim =>
     pilgrim.voornaam.toLowerCase().includes(searchQuery.toLowerCase()) ||
     pilgrim.achternaam.toLowerCase().includes(searchQuery.toLowerCase())
@@ -278,178 +349,117 @@ export default function RoomManagementPage() {
           </p>
         </div>
 
-        {/* Tabs */}
-        <div className="mb-6">
-          <div className="border-b border-gray-200">
-            <nav className="-mb-px flex space-x-8">
-              <button
-                onClick={() => setActiveTab('availability')}
-                className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === 'availability'
-                    ? 'border-yellow-400 text-yellow-400'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                Kamerbeschikbaarheid
-              </button>
-              <button
-                onClick={() => setActiveTab('assignment')}
-                className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === 'assignment'
-                    ? 'border-yellow-400 text-yellow-400'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                Kamerindeling
-              </button>
-            </nav>
+        {/* Kamerbeschikbaarheid Section */}
+        <div className="bg-white rounded-lg shadow p-6 mb-6">
+          <div className="flex items-center mb-6">
+            <h2 className="text-xl font-semibold text-gray-800">Kamerbeschikbaarheid</h2>
+            <button
+              onClick={handleEditAvailability}
+              className="ml-2"
+            >
+              <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
+            </button>
           </div>
-        </div>
 
-        {/* Content */}
-        {activeTab === 'availability' ? (
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-semibold text-gray-800">Kamerbeschikbaarheid</h2>
-              <button
-                onClick={handleAddRoom}
-                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
-              >
-                Kamer toevoegen
-              </button>
-            </div>
-
-            {rooms.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-gray-500 text-lg">Er zijn nog geen kamers ingevoerd</p>
-                <p className="text-gray-400 mt-2">Voeg kamers toe om te beginnen met de kamerindeling</p>
+          {editingAvailability ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-3 gap-4 mb-4">
+                <div className="font-semibold text-gray-800">Kamertype</div>
+                <div className="font-semibold text-gray-800">Aantal kamers</div>
+                <div className="font-semibold text-gray-800">Opmerkingen</div>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {rooms.map((room) => (
-                  <div key={room.id} className="border border-gray-200 rounded-lg p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="font-semibold text-gray-800">Kamer {room.room_number}</h3>
-                      <div className="flex space-x-2">
-                        <button
-                          onClick={() => handleEditRoom(room)}
-                          className="text-yellow-400 hover:text-yellow-500"
-                        >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => handleDeleteRoom(room.id)}
-                          className="text-red-400 hover:text-red-500"
-                        >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-sm text-gray-600">
-                        <span className="font-medium">Type:</span> {room.room_type}
-                      </p>
-                      <p className="text-sm text-gray-600">
-                        <span className="font-medium">Max bezetting:</span> {room.max_occupancy}
-                      </p>
-                      <p className="text-sm text-gray-600">
-                        <span className="font-medium">Status:</span> 
-                        <span className={`ml-1 ${room.is_available ? 'text-green-600' : 'text-red-600'}`}>
-                          {room.is_available ? 'Beschikbaar' : 'Niet beschikbaar'}
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-semibold text-gray-800">Kamerindeling</h2>
-              <div className="text-sm text-gray-600">
-                {rooms.length} kamers beschikbaar
-              </div>
-            </div>
-
-            {rooms.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-gray-500 text-lg">Voeg eerst kamers toe in de kamerbeschikbaarheid</p>
+              
+              {roomTypes.map((roomType, index) => (
+                <div key={index} className="grid grid-cols-3 gap-4">
+                  <select
+                    value={roomType.type}
+                    onChange={(e) => handleRoomTypeChange(index, 'type', e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  >
+                    <option value="">Selecteer kamertype</option>
+                    <option value="Single">Single</option>
+                    <option value="Double">Double</option>
+                    <option value="Triple">Triple</option>
+                    <option value="Quad">Quad</option>
+                  </select>
+                  
+                  <input
+                    type="number"
+                    min="0"
+                    value={roomType.quantity}
+                    onChange={(e) => handleRoomTypeChange(index, 'quantity', e.target.value)}
+                    placeholder="Voer aantal in"
+                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                  
+                  <input
+                    type="text"
+                    value={roomType.remarks}
+                    onChange={(e) => handleRoomTypeChange(index, 'remarks', e.target.value)}
+                    placeholder="Opmerkingen"
+                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                </div>
+              ))}
+              
+              <div className="flex space-x-3">
                 <button
-                  onClick={() => setActiveTab('availability')}
-                  className="mt-4 bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+                  onClick={handleAddRoomType}
+                  className="px-4 py-2 border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
                 >
-                  Ga naar kamerbeschikbaarheid
+                  + Kamertype
+                </button>
+                <button
+                  onClick={handleSaveAvailability}
+                  className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
+                >
+                  Opslaan
+                </button>
+                <button
+                  onClick={handleCancelAvailability}
+                  className="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Annuleren
                 </button>
               </div>
-            ) : (
-              <div className="space-y-6">
-                {rooms.map((room) => (
-                  <div key={room.id} className="border border-gray-200 rounded-lg p-4">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-lg font-semibold text-gray-800">
-                        Kamer {room.room_number} - {room.room_type}
-                      </h3>
-                      <button
-                        onClick={() => handleAssignPilgrim(room)}
-                        className="bg-yellow-400 text-gray-800 px-3 py-1 rounded-lg hover:bg-yellow-500 transition-colors text-sm"
-                      >
-                        Pelgrim toevoegen
-                      </button>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {room.assignments?.map((assignment) => (
-                        <div key={assignment.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-3">
-                          <div className="flex items-center space-x-3">
-                            {assignment.pilgrim?.profielfoto_url ? (
-                              <img 
-                                src={assignment.pilgrim.profielfoto_url} 
-                                alt={assignment.pilgrim.voornaam}
-                                className="h-8 w-8 rounded-full object-cover"
-                              />
-                            ) : (
-                              <div className="h-8 w-8 rounded-full bg-yellow-400 flex items-center justify-center">
-                                <span className="text-gray-800 font-semibold text-xs">
-                                  {assignment.pilgrim?.voornaam?.charAt(0).toUpperCase()}
-                                </span>
-                              </div>
-                            )}
-                            <div>
-                              <p className="text-sm font-medium text-gray-800">
-                                {assignment.pilgrim?.voornaam} {assignment.pilgrim?.achternaam}
-                              </p>
-                              <p className="text-xs text-gray-600">{assignment.pilgrim?.email}</p>
-                            </div>
-                          </div>
-                          <button
-                            onClick={() => handleRemoveAssignment(assignment.id, `${assignment.pilgrim?.voornaam} ${assignment.pilgrim?.achternaam}`)}
-                            className="text-red-400 hover:text-red-500"
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          </button>
-                        </div>
-                      ))}
-                      
-                      {(!room.assignments || room.assignments.length === 0) && (
-                        <div className="col-span-full text-center py-4 text-gray-500">
-                          Geen pelgrims toegewezen aan deze kamer
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <p className="text-gray-500 text-lg">Er is nog geen kamerbeschikbaarheid ingevoerd</p>
+              <p className="text-gray-400 mt-2">Voer deze in</p>
+            </div>
+          )}
+        </div>
+
+        {/* Kamerindeling Section */}
+        <div className="bg-white rounded-lg shadow p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center">
+              <h2 className="text-xl font-semibold text-gray-800">Kamerindeling</h2>
+              <button
+                onClick={() => setEditingAssignment(true)}
+                className="ml-2"
+              >
+                <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
+              </button>
+            </div>
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Zoeken"
+                className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+              />
+              <svg className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
           </div>
-        )}
+
+          <div className="text-center py-12">
+            <p className="text-gray-500 text-lg">Er is nog geen kamerindeling uitgevoerd</p>
+            <p className="text-gray-400 mt-2">Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten</p>
+          </div>
+        </div>
 
         {/* Add/Edit Room Modal */}
         <StandardModal
