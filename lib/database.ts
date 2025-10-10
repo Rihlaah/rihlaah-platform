@@ -3410,9 +3410,17 @@ export const roomTypeCountsService = {
       const existing = existingMap.get(roomType)
       if (!existing) {
         changes.additions.push(newCount)
-      } else if (existing.count !== newCount.count) {
+      } else if (newCount.count > existing.count) {
+        // Only add the difference
+        changes.additions.push({ 
+          ...newCount, 
+          count: newCount.count - existing.count 
+        })
+      } else if (newCount.count < existing.count) {
+        // This will be handled in the removals section
         changes.updates.push({ ...newCount, oldCount: existing.count })
       }
+      // If count is the same, no changes needed
     }
     
     // Find removals
