@@ -224,6 +224,9 @@ export default function RoomManagementPage() {
       // Get all pilgrims from the trip
       const pilgrims = trip?.pilgrims || []
       
+      // Get current room type counts from database (not state)
+      const currentRoomTypeCounts = await roomTypeCountsService.getByAccommodationId(accommodationId)
+      
       // First, create individual rooms in room_availability table
       const createdRooms = []
       
@@ -233,7 +236,7 @@ export default function RoomManagementPage() {
       
       let roomNumber = 1
       
-      for (const roomTypeCount of roomTypeCounts) {
+      for (const roomTypeCount of currentRoomTypeCounts) {
         const roomCapacity = parseInt(roomTypeCount.room_type.split('-')[0])
         
         for (let i = 0; i < roomTypeCount.count; i++) {
