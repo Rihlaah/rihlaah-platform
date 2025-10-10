@@ -3492,8 +3492,8 @@ export const roomTypeCountsService = {
     console.log('Changes to apply:', changes)
     
     // Handle removals (rooms will be removed, pilgrims moved to unassigned)
-    console.log(`Removing ${changes.removals.length} rooms`)
-    for (const room of changes.removals) {
+    console.log(`Removing ${changes.removals?.length || 0} rooms`)
+    for (const room of changes.removals || []) {
       console.log(`Removing room ${room.room_number} (${room.room_type})`)
       // Remove all assignments for this room
       if (room.assignments && room.assignments.length > 0) {
@@ -3507,13 +3507,13 @@ export const roomTypeCountsService = {
     }
     
     // Handle additions (create new rooms)
-    console.log(`Adding ${changes.additions.length} room types`)
+    console.log(`Adding ${changes.additions?.length || 0} room types`)
     const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
     const existingRoomNumbers = new Set(existingRooms.map(room => room.room_number))
     console.log('Existing room numbers before additions:', Array.from(existingRoomNumbers))
     
     let roomNumber = 1
-    for (const addition of changes.additions) {
+    for (const addition of changes.additions || []) {
       console.log(`Adding ${addition.count} rooms of type ${addition.room_type}`)
       const roomCapacity = parseInt(addition.room_type.split('-')[0])
       
@@ -3572,8 +3572,8 @@ export const roomTypeCountsService = {
     console.log('Initial finalCounts:', Array.from(finalCounts.entries()))
     
     // Apply additions
-    console.log('Applying additions:', changes.additions)
-    for (const addition of changes.additions) {
+    console.log('Applying additions:', changes.additions || [])
+    for (const addition of changes.additions || []) {
       const currentCount = finalCounts.get(addition.room_type) || 0
       const newCount = currentCount + addition.count
       console.log(`Adding ${addition.count} to ${addition.room_type}: ${currentCount} + ${addition.count} = ${newCount}`)
@@ -3582,15 +3582,15 @@ export const roomTypeCountsService = {
     console.log('After additions finalCounts:', Array.from(finalCounts.entries()))
     
     // Apply updates
-    console.log('Applying updates:', changes.updates)
-    for (const update of changes.updates) {
+    console.log('Applying updates:', changes.updates || [])
+    for (const update of changes.updates || []) {
       finalCounts.set(update.room_type, update.count)
     }
     console.log('After updates finalCounts:', Array.from(finalCounts.entries()))
     
     // Remove counts for room types that were removed
-    console.log('Applying removals:', changes.removals)
-    for (const removal of changes.removals) {
+    console.log('Applying removals:', changes.removals || [])
+    for (const removal of changes.removals || []) {
       finalCounts.delete(removal.room_type)
     }
     console.log('Final finalCounts:', Array.from(finalCounts.entries()))
