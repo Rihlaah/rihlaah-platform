@@ -97,9 +97,9 @@ export default function TripCard({
         </div>
 
         {/* Right Section - Status/Metrics */}
-        <div className="flex items-center gap-30 mr-32">
+        <div className="grid grid-cols-3 gap-8 mr-8">
           {/* Guide */}
-          <div className="flex flex-col items-center">
+          <div className="flex flex-col items-center justify-center min-w-[120px]">
             <div className="h-[63px] flex items-center justify-center mb-2">
               <img 
                 src="/Guide_icon.png" 
@@ -107,13 +107,13 @@ export default function TripCard({
                 className="w-[66px] h-[56px]"
               />
             </div>
-            <p className="text-base font-medium text-gray-600 text-center">
+            <p className="text-base font-medium text-gray-600 text-center leading-tight">
               {trip.begeleider ? `${trip.begeleider.voornaam} ${trip.begeleider.achternaam}` : 'Geen begeleider'}
             </p>
           </div>
 
           {/* Pilgrim Count */}
-          <div className="flex flex-col items-center">
+          <div className="flex flex-col items-center justify-center min-w-[120px]">
             <div className="h-[63px] flex items-center justify-center mb-2">
               <img 
                 src="/Pilgrims_icon.png" 
@@ -127,7 +127,7 @@ export default function TripCard({
           </div>
 
           {/* Location/Status */}
-          <div className="flex flex-col items-center">
+          <div className="flex flex-col items-center justify-center min-w-[120px]">
             <div className="h-[63px] flex items-center justify-center mb-2">
               <img 
                 src="/Location_icon.png" 
@@ -135,7 +135,7 @@ export default function TripCard({
                 className="w-[50px] h-[50px]"
               />
             </div>
-            <p className="text-base font-medium text-gray-600 text-center">
+            <p className="text-base font-medium text-gray-600 text-center leading-tight">
               {locationText || getCurrentLocation()}
             </p>
           </div>
