@@ -12,6 +12,18 @@ interface TripCardProps {
     aantal_pelgrims?: number
     hoofdstad?: string
     status?: string
+    begeleider?: {
+      id: string
+      voornaam: string
+      achternaam: string
+    }
+    trip_pilgrims?: Array<{ id: string }>
+    trip_accommodations?: Array<{
+      id: string
+      city: string
+      check_in_date: string
+      check_out_date: string
+    }>
   }
   showLocation?: boolean
   locationText?: string
@@ -32,6 +44,42 @@ export default function TripCard({
     return new Date(dateString).toLocaleDateString('nl-NL')
   }
 
+  const getCurrentLocation = () => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0) // Reset time to start of day
+
+    // Check if trip is currently active (between start and end date OR status is 'op_reis')
+    const startDate = new Date(trip.startdatum)
+    const endDate = new Date(trip.einddatum)
+    startDate.setHours(0, 0, 0, 0)
+    endDate.setHours(0, 0, 0, 0)
+    
+    const isTripActive = trip.status === 'op_reis' || (today >= startDate && today <= endDate && trip.status !== 'gearchiveerd')
+    
+    // If trip is not active, show "Nog niet op reis"
+    if (!isTripActive) {
+      return 'Nog niet op reis'
+    }
+
+    // If no accommodations, show "Onbekend"
+    if (!trip.trip_accommodations || trip.trip_accommodations.length === 0) {
+      return 'Onbekend'
+    }
+
+    // Find the accommodation where today falls between check_in_date and check_out_date
+    const currentAccommodation = trip.trip_accommodations.find(acc => {
+      const checkIn = new Date(acc.check_in_date)
+      const checkOut = new Date(acc.check_out_date)
+      
+      checkIn.setHours(0, 0, 0, 0)
+      checkOut.setHours(0, 0, 0, 0)
+      
+      return today >= checkIn && today <= checkOut
+    })
+
+    return currentAccommodation ? currentAccommodation.city : 'Onbekend'
+  }
+
   return (
     <div 
       className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 hover:shadow-md transition-shadow cursor-pointer"
@@ -49,50 +97,56 @@ export default function TripCard({
         </div>
 
         {/* Right Section - Status/Metrics */}
-        <div className="flex items-center space-x-8">
+        <div className="flex items-center gap-30 mr-32">
           {/* Guide */}
-          <div className="text-center">
-            <div className="flex items-center justify-center mx-auto mb-1">
+          <div className="flex flex-col items-center">
+            <div className="h-[63px] flex items-center justify-center mb-2">
               <img 
                 src="/Guide_icon.png" 
                 alt="Guide" 
-                className="w-6 h-6"
+                className="w-[66px] h-[56px]"
               />
             </div>
-            <p className="text-xs text-gray-600">
-              {trip.guide_naam || 'Geen begeleider'}
+            <p className="text-base font-medium text-gray-600 text-center">
+              {trip.begeleider ? `${trip.begeleider.voornaam} ${trip.begeleider.achternaam}` : 'Geen begeleider'}
             </p>
           </div>
 
           {/* Pilgrim Count */}
-          <div className="text-center">
-            <div className="flex items-center justify-center mx-auto mb-1">
-              <svg className="w-6 h-6 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z" />
-              </svg>
+          <div className="flex flex-col items-center">
+            <div className="h-[63px] flex items-center justify-center mb-2">
+              <img 
+                src="/Pilgrims_icon.png" 
+                alt="Pilgrims" 
+                className="w-[67px] h-[63px]"
+              />
             </div>
-            <p className="text-xs text-gray-600">
-              {trip.aantal_pelgrims || 0}
+            <p className="text-base font-medium text-gray-600 text-center">
+              {trip.trip_pilgrims ? trip.trip_pilgrims.length : 0}
             </p>
           </div>
 
           {/* Location/Status */}
-          <div className="text-center">
-            <div className="flex items-center justify-center mx-auto mb-1">
-              <svg className="w-6 h-6 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
-              </svg>
+          <div className="flex flex-col items-center">
+            <div className="h-[63px] flex items-center justify-center mb-2">
+              <img 
+                src="/Location_icon.png" 
+                alt="Location" 
+                className="w-[50px] h-[50px]"
+              />
             </div>
-            <p className="text-xs text-gray-600">
-              {locationText || trip.hoofdstad || 'Onbekend'}
+            <p className="text-base font-medium text-gray-600 text-center">
+              {locationText || getCurrentLocation()}
             </p>
           </div>
         </div>
 
         {/* Navigation Arrow */}
-        <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-        </svg>
+        <img 
+          src="/Arrow_icon.png" 
+          alt="Navigate" 
+          className="w-[40px] h-[40px]"
+        />
       </div>
     </div>
   )

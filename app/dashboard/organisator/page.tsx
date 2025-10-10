@@ -17,7 +17,72 @@ export default function DashboardPage() {
   const [activeTrips, setActiveTrips] = useState<Trip[]>([])
   const [upcomingTrips, setUpcomingTrips] = useState<Trip[]>([])
   const [organisatorUser, setOrganisatorUser] = useState<any>(null)
+  const [weatherData, setWeatherData] = useState<{
+    mekka: { temperature: number | null; time: string | null }
+    medina: { temperature: number | null; time: string | null }
+  }>(() => {
+    // Load from localStorage on initialization
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('weatherData')
+      if (saved) {
+        try {
+          return JSON.parse(saved)
+        } catch (e) {
+          console.error('Error parsing saved weather data:', e)
+        }
+      }
+    }
+    return {
+      mekka: { temperature: null, time: null },
+      medina: { temperature: null, time: null }
+    }
+  })
+  const [hijriDate, setHijriDate] = useState<string>(() => {
+    // Load from localStorage on initialization
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('hijriDate')
+      return saved || '24 Safar 1447 AH'
+    }
+    return '24 Safar 1447 AH'
+  })
   const router = useRouter()
+
+  const fetchWeatherData = async () => {
+    try {
+      const response = await fetch('/api/weather')
+      const result = await response.json()
+      
+      if (result.success) {
+        // Update weather data
+        const weather = {
+          mekka: { temperature: null, time: null },
+          medina: { temperature: null, time: null }
+        }
+        
+        result.data.weather.forEach((item: any) => {
+          if (item.city === 'Mekka') {
+            weather.mekka = { temperature: item.temperature, time: item.time }
+          } else if (item.city === 'Medina') {
+            weather.medina = { temperature: item.temperature, time: item.time }
+          }
+        })
+        
+        setWeatherData(weather)
+        
+        // Save weather data to localStorage
+        localStorage.setItem('weatherData', JSON.stringify(weather))
+        
+        // Update Hijri date only if we have new data
+        if (result.data.hijri && result.data.hijri.fullDate) {
+          setHijriDate(result.data.hijri.fullDate)
+          // Save Hijri date to localStorage
+          localStorage.setItem('hijriDate', result.data.hijri.fullDate)
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching weather data:', error)
+    }
+  }
 
   useEffect(() => {
     const getUser = async () => {
@@ -69,6 +134,9 @@ export default function DashboardPage() {
 
         // Load trips for this organisator
         await loadTrips(organisatorUser.organisatie_id)
+        
+        // Load weather data
+        await fetchWeatherData()
       } catch (err) {
         console.error('Organisator Dashboard: Error getting user:', err)
         setLoading(false)
@@ -101,13 +169,34 @@ export default function DashboardPage() {
       // Get all trips for this organisation
       const allTrips = await tripService.getByOrganisatieId(organisatieId)
       
-      // Filter active trips (status = 'op_reis')
-      const active = allTrips.filter(trip => trip.status === 'op_reis')
+      const today = new Date()
+      today.setHours(0, 0, 0, 0) // Reset time to start of day
+      
+      // Filter active trips (status = 'op_reis' OR currently between start and end date)
+      const active = allTrips.filter(trip => {
+        if (trip.status === 'op_reis') return true
+        
+        // Also consider trips as active if they are currently between start and end date
+        const startDate = new Date(trip.startdatum)
+        const endDate = new Date(trip.einddatum)
+        startDate.setHours(0, 0, 0, 0)
+        endDate.setHours(0, 0, 0, 0)
+        
+        return today >= startDate && today <= endDate && trip.status !== 'gearchiveerd'
+      })
       setActiveTrips(active)
       
-      // Filter upcoming trips (status = 'gepland') and sort by start date
+      // Filter upcoming trips (status = 'gepland' AND start date is in the future)
       const upcoming = allTrips
-        .filter(trip => trip.status === 'gepland')
+        .filter(trip => {
+          if (trip.status === 'gearchiveerd') return false
+          
+          const startDate = new Date(trip.startdatum)
+          startDate.setHours(0, 0, 0, 0)
+          
+          // Only show as upcoming if start date is in the future and not already active
+          return trip.status === 'gepland' && startDate > today
+        })
         .sort((a, b) => new Date(a.startdatum).getTime() - new Date(b.startdatum).getTime())
         .slice(0, 2) // Take only the 2 closest upcoming trips
       setUpcomingTrips(upcoming)
@@ -162,20 +251,30 @@ export default function DashboardPage() {
             <div className="text-center">
               <h2 className="text-2xl font-bold text-gray-800 mb-1">{dayName}</h2>
               <p className="text-xl text-gray-600 mb-4">{day} {month}</p>
-              <p className="text-sm text-gray-500 mb-4">24 Safar 1447 AH</p>
+              <p className="text-sm text-gray-500 mb-4">{hijriDate}</p>
               
               <div className="space-y-2">
                 <div className="flex items-center justify-center space-x-2">
                   <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clipRule="evenodd" />
                   </svg>
-                  <span className="text-gray-800 font-medium">36°C Mekka</span>
+                  <span className="text-gray-800 font-medium">
+                    {weatherData.mekka.temperature !== null 
+                      ? `${weatherData.mekka.temperature}°C Mekka` 
+                      : 'Laden... Mekka'
+                    }
+                  </span>
                 </div>
                 <div className="flex items-center justify-center space-x-2">
                   <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clipRule="evenodd" />
                   </svg>
-                  <span className="text-gray-800 font-medium">41°C Medina</span>
+                  <span className="text-gray-800 font-medium">
+                    {weatherData.medina.temperature !== null 
+                      ? `${weatherData.medina.temperature}°C Medina` 
+                      : 'Laden... Medina'
+                    }
+                  </span>
                 </div>
               </div>
             </div>
@@ -186,22 +285,28 @@ export default function DashboardPage() {
             <h3 className="text-lg font-bold text-gray-800 mb-4">Acties</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between p-3 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors cursor-pointer">
-                <span className="text-sm text-gray-700">Reisschema aanmaken reizen week 18</span>
-                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
+                <span className="text-base font-medium text-gray-700">Reisschema aanmaken reizen week 18</span>
+                <img 
+                  src="/Arrow_icon.png" 
+                  alt="Navigate" 
+                  className="w-[40px] h-[40px]"
+                />
               </div>
               <div className="flex items-center justify-between p-3 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors cursor-pointer">
-                <span className="text-sm text-gray-700">Begeleider toekennen aan reis 'Umrah29'</span>
-                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
+                <span className="text-base font-medium text-gray-700">Begeleider toekennen aan reis 'Umrah29'</span>
+                <img 
+                  src="/Arrow_icon.png" 
+                  alt="Navigate" 
+                  className="w-[40px] h-[40px]"
+                />
               </div>
               <div className="flex items-center justify-between p-3 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors cursor-pointer">
-                <span className="text-sm text-gray-700">Reizigers importeren reis 'Umrah29'</span>
-                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
+                <span className="text-base font-medium text-gray-700">Reizigers importeren reis 'Umrah29'</span>
+                <img 
+                  src="/Arrow_icon.png" 
+                  alt="Navigate" 
+                  className="w-[40px] h-[40px]"
+                />
               </div>
             </div>
             <a href="#" className="block text-center text-sm text-yellow-600 hover:text-yellow-700 mt-4 font-medium">
@@ -240,7 +345,7 @@ export default function DashboardPage() {
               ))
             ) : (
               <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
-                <p className="text-gray-500">Geen actieve reizen gevonden</p>
+                <p className="text-base font-medium text-gray-500">Geen actieve reizen gevonden</p>
               </div>
             )}
           </div>
@@ -255,8 +360,7 @@ export default function DashboardPage() {
                 <TripCard 
                   key={trip.id} 
                   trip={trip}
-                  showLocation={false}
-                  locationText="Nog niet gestart"
+                  showLocation={true}
                 />
               ))
             ) : (

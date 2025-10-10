@@ -226,9 +226,11 @@ export default function ReizenPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-center">
                       <button className="text-yellow-400 hover:text-yellow-500">
-                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
+                        <img 
+                          src="/Arrow_icon.png" 
+                          alt="Navigate" 
+                          className="w-[40px] h-[40px]"
+                        />
                       </button>
                     </td>
                   </tr>

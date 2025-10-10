@@ -2363,6 +2363,12 @@ export const tripService = {
         ),
         groups(
           id
+        ),
+        trip_accommodations(
+          id,
+          city,
+          check_in_date,
+          check_out_date
         )
       `)
       .eq('organisatie_id', organisatieId)
@@ -2373,7 +2379,7 @@ export const tripService = {
       throw new Error(`Database error: ${error.message}`)
     }
     
-    // Transform the data to include begeleiders_info, pelgrims_count, and groups_count
+    // Transform the data to include calculated fields
     const transformedData = (data || []).map(trip => ({
       ...trip,
       begeleiders_info: trip.begeleider ? `${trip.begeleider.voornaam} ${trip.begeleider.achternaam}` : null,
@@ -2442,9 +2448,6 @@ export const tripService = {
         startdatum: formData.startdatum,
         einddatum: formData.einddatum,
         beschrijving: formData.beschrijving || null,
-        groups_count: formData.groups_count || 0,
-        pelgrims_count: formData.pelgrims_count || 0,
-        begeleiders_info: formData.begeleiders_info || null,
         begeleider_id: formData.begeleider_id || null,
         // Add trip-specific settings from organization defaults
         max_groepsgrootte: defaultSettings.max_groepsgrootte,

@@ -877,7 +877,7 @@ export default function MijnOrganisatiePage() {
                   disabled={organisatorLimit && organisatorLimit.max !== -1 && organisatorLimit.current >= organisatorLimit.max}
                   className="bg-yellow-400 text-white px-4 py-2 rounded-md hover:bg-yellow-500 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                   </svg>
                   <span>Toevoegen</span>
@@ -989,9 +989,11 @@ export default function MijnOrganisatiePage() {
                               onClick={() => handleEditOrganisator(organisator.id)}
                               className="text-yellow-400 hover:text-yellow-600 transition-colors"
                             >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                              </svg>
+                              <img 
+                                src="/Arrow_icon.png" 
+                                alt="Navigate" 
+                                className="w-[40px] h-[40px]"
+                              />
                             </button>
                           </td>
                         </tr>

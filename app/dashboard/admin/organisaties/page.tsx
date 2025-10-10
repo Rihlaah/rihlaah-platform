@@ -303,9 +303,11 @@ export default function OrganisatiesPage() {
                               onClick={() => router.push(`/dashboard/admin/organisaties/${organisatie.id}`)}
                               className="text-yellow-400 hover:text-yellow-600 transition-colors"
                             >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                              </svg>
+                              <img 
+                                src="/Arrow_icon.png" 
+                                alt="Navigate" 
+                                className="w-[40px] h-[40px]"
+                              />
                             </button>
                           </div>
                         </td>
