@@ -279,10 +279,9 @@ export default function RoomManagementPage() {
 
   const getMaxOccupancyForType = (type: string) => {
     switch (type) {
-      case 'Single': return 1
-      case 'Double': return 2
-      case 'Triple': return 3
-      case 'Quad': return 4
+      case 'tweepersoons': return 2
+      case 'driepersoons': return 3
+      case 'vierpersoons': return 4
       default: return 1
     }
   }
@@ -377,10 +376,9 @@ export default function RoomManagementPage() {
                     className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value="">Selecteer kamertype</option>
-                    <option value="Single">Single</option>
-                    <option value="Double">Double</option>
-                    <option value="Triple">Triple</option>
-                    <option value="Quad">Quad</option>
+                    <option value="tweepersoons">Tweepersoons</option>
+                    <option value="driepersoons">Driepersoons</option>
+                    <option value="vierpersoons">Vierpersoons</option>
                   </select>
                   
                   <input
