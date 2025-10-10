@@ -3451,6 +3451,36 @@ export const roomTypeCountsService = {
       await roomAvailabilityService.delete(room.id)
     }
     
+    // Handle additions (create new rooms)
+    const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+    const existingRoomNumbers = new Set(existingRooms.map(room => room.room_number))
+    
+    let roomNumber = 1
+    for (const addition of changes.additions) {
+      const roomCapacity = parseInt(addition.room_type.split('-')[0])
+      
+      for (let i = 0; i < addition.count; i++) {
+        // Find next available room number
+        let nextRoomNumber = roomNumber.toString().padStart(3, '0')
+        while (existingRoomNumbers.has(nextRoomNumber)) {
+          roomNumber++
+          nextRoomNumber = roomNumber.toString().padStart(3, '0')
+        }
+        
+        const roomData = {
+          accommodation_id: accommodationId,
+          room_number: nextRoomNumber,
+          room_type: addition.room_type,
+          max_occupancy: roomCapacity,
+          is_available: true
+        }
+        
+        await roomAvailabilityService.create(roomData)
+        existingRoomNumbers.add(nextRoomNumber)
+        roomNumber++
+      }
+    }
+    
     // Update room type counts
     const { error: deleteError } = await supabase
       .from('room_type_counts')
