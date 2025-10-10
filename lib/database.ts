@@ -2124,39 +2124,59 @@ export const pilgrimService = {
       throw new Error(`Database error: ${pilgrimsError.message}`)
     }
 
+    console.log('All pilgrims in organisation:', allPilgrims?.length || 0)
+
     if (!allPilgrims || allPilgrims.length === 0) {
       return []
     }
 
-    // Get all trip_pilgrims for this organisation where trip status is 'op_reis' or 'gepland'
+    // Get all trips for this organisation with status 'op_reis' or 'gepland'
+    const { data: activeTrips, error: tripsError } = await supabase
+      .from('trips')
+      .select('id, status')
+      .eq('organisatie_id', organisatieId)
+      .in('status', ['op_reis', 'gepland'])
+
+    if (tripsError) {
+      console.error('Error fetching active trips:', tripsError)
+      throw new Error(`Database error: ${tripsError.message}`)
+    }
+
+    console.log('Active trips found:', activeTrips?.length || 0, activeTrips)
+
+    if (!activeTrips || activeTrips.length === 0) {
+      // No active trips, all pilgrims are available
+      return allPilgrims
+    }
+
+    // Get all trip_pilgrims for these active trips
+    const activeTripIds = activeTrips.map(trip => trip.id)
     const { data: linkedPilgrims, error: linkedError } = await supabase
       .from('trip_pilgrims')
-      .select(`
-        pilgrim_id,
-        trip:trips!inner(
-          id,
-          status
-        )
-      `)
-      .eq('trip.organisatie_id', organisatieId)
-      .in('trip.status', ['op_reis', 'gepland'])
+      .select('pilgrim_id, trip_id')
+      .in('trip_id', activeTripIds)
 
     if (linkedError) {
       console.error('Error fetching linked pilgrims:', linkedError)
       throw new Error(`Database error: ${linkedError.message}`)
     }
 
+    console.log('Linked pilgrims found:', linkedPilgrims?.length || 0, linkedPilgrims)
+
     // Get pilgrim IDs that are linked to active trips (excluding current trip)
     const linkedPilgrimIds = new Set(
       linkedPilgrims
-        ?.filter(tp => tp.trip.id !== tripId) // Exclude current trip
+        ?.filter(tp => tp.trip_id !== tripId) // Exclude current trip
         .map(tp => tp.pilgrim_id) || []
     )
+
+    console.log('Linked pilgrim IDs (excluding current trip):', Array.from(linkedPilgrimIds))
 
     // Filter out pilgrims that are linked to active trips
     const availablePilgrims = allPilgrims.filter(pilgrim => !linkedPilgrimIds.has(pilgrim.id))
 
     console.log('Available pilgrims for trip:', availablePilgrims.length)
+    console.log('Available pilgrim names:', availablePilgrims.map(p => `${p.voornaam} ${p.achternaam}`))
     return availablePilgrims
   },
 
