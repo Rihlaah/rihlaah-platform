@@ -526,12 +526,12 @@ export default function RoomManagementPage() {
         {/* Confirmation Modal */}
         <ConfirmationModal
           isOpen={showConfirmationModal}
-          onClose={handleCancelRoomAssignment}
+          onCancel={handleCancelRoomAssignment}
           onConfirm={handleStartRoomAssignment}
           title="Kamerindeling starten?"
           message="De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?"
-          confirmText="Start"
-          cancelText="Later"
+          confirmButtonText="Start"
+          cancelButtonText="Later"
         />
       </div>
     </div>
