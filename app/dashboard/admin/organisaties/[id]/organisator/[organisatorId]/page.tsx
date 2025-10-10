@@ -7,6 +7,7 @@ import { organisatorService } from "@/lib/database"
 import type { User } from "@supabase/supabase-js"
 import type { Organisator, OrganisatorFormData } from "@/lib/types"
 import AdminHeader from "@/components/ui/AdminHeader"
+import Logo from "@/components/ui/Logo"
 
 export default function EditOrganisatorPage() {
   const [user, setUser] = useState<User | null>(null)
