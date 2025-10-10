@@ -278,10 +278,13 @@ export default function RoomManagementPage() {
           </button>
           
           <h1 className="text-3xl font-bold text-yellow-400 mb-2">
-            Kamerindeling - {accommodation?.city}
+            {accommodation?.hotel_name}
           </h1>
-          <p className="text-gray-600">
-            {accommodation?.hotel_name} • {trip?.reisnaam}
+          <p className="text-gray-600 text-lg">
+            Check-in: {accommodation?.check_in_date ? new Date(accommodation.check_in_date).toLocaleDateString('nl-NL') : ''}
+          </p>
+          <p className="text-gray-600 text-lg">
+            Check-out: {accommodation?.check_out_date ? new Date(accommodation.check_out_date).toLocaleDateString('nl-NL') : ''}
           </p>
         </div>
 
