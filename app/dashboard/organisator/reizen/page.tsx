@@ -17,6 +17,8 @@ export default function ReizenPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [showNewTrip, setShowNewTrip] = useState(false)
   const [showSettingsModal, setShowSettingsModal] = useState(false)
+  const [sortField, setSortField] = useState<string | null>(null)
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const router = useRouter()
 
   useEffect(() => {
@@ -72,6 +74,47 @@ export default function ReizenPage() {
     trip.reisnaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (trip.begeleiders_info && trip.begeleiders_info.toLowerCase().includes(searchTerm.toLowerCase()))
   )
+
+  const handleSort = (field: string) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortField(field)
+      setSortDirection('asc')
+    }
+  }
+
+  const sortedTrips = [...filteredTrips].sort((a, b) => {
+    if (!sortField) return 0
+
+    let aValue: any
+    let bValue: any
+
+    switch (sortField) {
+      case 'startdatum':
+        aValue = new Date(a.startdatum)
+        bValue = new Date(b.startdatum)
+        break
+      case 'einddatum':
+        aValue = new Date(a.einddatum)
+        bValue = new Date(b.einddatum)
+        break
+      case 'status':
+        aValue = calculateTripStatus(a.startdatum, a.einddatum)
+        bValue = calculateTripStatus(b.startdatum, b.einddatum)
+        // Define status order: 'gepland' < 'op_reis' < 'voltooid'
+        const statusOrder = { 'gepland': 0, 'op_reis': 1, 'voltooid': 2 }
+        aValue = statusOrder[aValue as keyof typeof statusOrder] ?? 3
+        bValue = statusOrder[bValue as keyof typeof statusOrder] ?? 3
+        break
+      default:
+        return 0
+    }
+
+    if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1
+    if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1
+    return 0
+  })
 
 
   const formatDate = (dateString: string) => {
@@ -176,11 +219,31 @@ export default function ReizenPage() {
                   <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Reisnaam
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Startdatum
+                  <th 
+                    className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
+                    onClick={() => handleSort('startdatum')}
+                  >
+                    <div className="flex items-center justify-center space-x-1">
+                      <span>Startdatum</span>
+                      {sortField === 'startdatum' && (
+                        <span className="text-yellow-500">
+                          {sortDirection === 'asc' ? '↑' : '↓'}
+                        </span>
+                      )}
+                    </div>
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Einddatum
+                  <th 
+                    className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
+                    onClick={() => handleSort('einddatum')}
+                  >
+                    <div className="flex items-center justify-center space-x-1">
+                      <span>Einddatum</span>
+                      {sortField === 'einddatum' && (
+                        <span className="text-yellow-500">
+                          {sortDirection === 'asc' ? '↑' : '↓'}
+                        </span>
+                      )}
+                    </div>
                   </th>
                   <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Groepen
@@ -191,15 +254,25 @@ export default function ReizenPage() {
                   <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Begeleiders
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
+                  <th 
+                    className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
+                    onClick={() => handleSort('status')}
+                  >
+                    <div className="flex items-center justify-center space-x-1">
+                      <span>Status</span>
+                      {sortField === 'status' && (
+                        <span className="text-yellow-500">
+                          {sortDirection === 'asc' ? '↑' : '↓'}
+                        </span>
+                      )}
+                    </div>
                   </th>
                   <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {filteredTrips.map((trip) => (
+                {sortedTrips.map((trip) => (
                   <tr key={trip.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleTripClick(trip.id)}>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 text-center">
                       {trip.reisnaam}
@@ -240,7 +313,7 @@ export default function ReizenPage() {
           </div>
         </div>
 
-        {filteredTrips.length === 0 && (
+        {sortedTrips.length === 0 && (
           <div className="text-center py-12">
             <p className="text-gray-500 text-lg">Geen reizen gevonden</p>
             {searchTerm && (
