@@ -110,21 +110,25 @@ export default function RoomManagementPage() {
 
   const loadRoomTypeCounts = async () => {
     try {
+      console.log('=== LOADING ROOM TYPE COUNTS ===')
       const countsData = await roomTypeCountsService.getByAccommodationId(accommodationId)
+      console.log('Loaded room type counts:', countsData)
       setRoomTypeCounts(countsData)
       
-      // Update form with existing data
-      if (countsData.length > 0) {
-        const updatedRoomTypes = roomTypes.map(rt => {
-          const existingCount = countsData.find(rc => rc.room_type === rt.type)
-          return {
-            ...rt,
-            quantity: existingCount ? existingCount.count.toString() : '',
-            remarks: existingCount?.remarks || ''
-          }
-        })
-        setRoomTypes(updatedRoomTypes)
+      // Replace roomTypes state with data from database (not update existing)
+      const updatedRoomTypes = countsData.map(rtc => ({
+        type: rtc.room_type,
+        quantity: rtc.count.toString(),
+        remarks: rtc.remarks || ''
+      }))
+      
+      // If no room types exist, start with one empty row
+      if (updatedRoomTypes.length === 0) {
+        updatedRoomTypes.push({ type: '', quantity: '', remarks: '' })
       }
+      
+      console.log('Updated roomTypes state:', updatedRoomTypes)
+      setRoomTypes(updatedRoomTypes)
     } catch (error) {
       console.error('Error loading room type counts:', error)
       setError('Er is een fout opgetreden bij het laden van de kamerbeschikbaarheid')
