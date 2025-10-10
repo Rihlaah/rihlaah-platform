@@ -226,15 +226,27 @@ export default function RoomManagementPage() {
       
       // First, create individual rooms in room_availability table
       const createdRooms = []
+      
+      // Get existing rooms to determine next available room number
+      const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+      const existingRoomNumbers = new Set(existingRooms.map(room => room.room_number))
+      
       let roomNumber = 1
       
       for (const roomTypeCount of roomTypeCounts) {
         const roomCapacity = parseInt(roomTypeCount.room_type.split('-')[0])
         
         for (let i = 0; i < roomTypeCount.count; i++) {
+          // Find next available room number
+          let nextRoomNumber = roomNumber.toString().padStart(3, '0')
+          while (existingRoomNumbers.has(nextRoomNumber)) {
+            roomNumber++
+            nextRoomNumber = roomNumber.toString().padStart(3, '0')
+          }
+          
           const roomData = {
             accommodation_id: accommodationId,
-            room_number: roomNumber.toString().padStart(3, '0'),
+            room_number: nextRoomNumber,
             room_type: roomTypeCount.room_type,
             max_occupancy: roomCapacity,
             is_available: true
@@ -242,6 +254,7 @@ export default function RoomManagementPage() {
           
           const createdRoom = await roomAvailabilityService.create(roomData)
           createdRooms.push(createdRoom)
+          existingRoomNumbers.add(nextRoomNumber) // Add to set to avoid duplicates in same batch
           roomNumber++
         }
       }
