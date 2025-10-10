@@ -462,9 +462,97 @@ export default function RoomManagementPage() {
             )}
           </div>
 
-          <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.</p>
-          </div>
+          {rooms.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-gray-500 text-lg">Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {rooms.map((room) => (
+                <div key={room.id} className="border border-gray-200 rounded-lg p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-4">
+                      <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <span className="text-yellow-600 font-semibold text-lg">
+                          {room.room_number}
+                        </span>
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-gray-800">{room.room_type}</h3>
+                        <p className="text-sm text-gray-600">
+                          Max. {room.max_occupancy} personen
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                        room.is_available 
+                          ? 'bg-green-100 text-green-800' 
+                          : 'bg-red-100 text-red-800'
+                      }`}>
+                        {room.is_available ? 'Beschikbaar' : 'Bezet'}
+                      </span>
+                      {editingAssignment && (
+                        <button
+                          onClick={() => {
+                            setSelectedRoom(room)
+                            setShowAssignModal(true)
+                          }}
+                          className="px-3 py-1 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors text-sm"
+                        >
+                          Toewijzen
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {/* Show assigned pilgrims */}
+                  {room.assignments && room.assignments.length > 0 && (
+                    <div className="mt-4 pt-4 border-t border-gray-100">
+                      <h4 className="text-sm font-medium text-gray-700 mb-2">Toegewezen pelgrims:</h4>
+                      <div className="space-y-2">
+                        {room.assignments.map((assignment: any) => (
+                          <div key={assignment.id} className="flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                              {assignment.pilgrim?.profielfoto_url ? (
+                                <img 
+                                  src={assignment.pilgrim.profielfoto_url} 
+                                  alt={`${assignment.pilgrim.voornaam} ${assignment.pilgrim.achternaam}`}
+                                  className="w-8 h-8 rounded-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center">
+                                  <span className="text-gray-800 font-semibold text-xs">
+                                    {assignment.pilgrim?.voornaam?.charAt(0)?.toUpperCase()}
+                                  </span>
+                                </div>
+                              )}
+                              <span className="text-sm text-gray-800">
+                                {assignment.pilgrim?.voornaam} {assignment.pilgrim?.achternaam}
+                              </span>
+                            </div>
+                            {editingAssignment && (
+                              <button
+                                onClick={() => {
+                                  setAssignmentToRemove({
+                                    id: assignment.id,
+                                    pilgrimName: `${assignment.pilgrim?.voornaam} ${assignment.pilgrim?.achternaam}`
+                                  })
+                                }}
+                                className="text-red-500 hover:text-red-700 text-sm"
+                              >
+                                Verwijderen
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Add/Edit Room Modal */}
