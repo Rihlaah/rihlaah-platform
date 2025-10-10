@@ -373,7 +373,7 @@ export default function RoomManagementPage() {
                   <select
                     value={roomType.type}
                     onChange={(e) => handleRoomTypeChange(index, 'type', e.target.value)}
-                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400"
                   >
                     <option value="">Selecteer kamertype</option>
                     <option value="tweepersoons">Tweepersoons</option>
@@ -387,7 +387,7 @@ export default function RoomManagementPage() {
                     value={roomType.quantity}
                     onChange={(e) => handleRoomTypeChange(index, 'quantity', e.target.value)}
                     placeholder="Voer aantal in"
-                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400"
                   />
                   
                   <input
@@ -395,7 +395,7 @@ export default function RoomManagementPage() {
                     value={roomType.remarks}
                     onChange={(e) => handleRoomTypeChange(index, 'remarks', e.target.value)}
                     placeholder="Opmerkingen"
-                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400"
                   />
                 </div>
               ))}
