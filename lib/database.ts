@@ -2163,14 +2163,12 @@ export const pilgrimService = {
 
     console.log('Linked pilgrims found:', linkedPilgrims?.length || 0, linkedPilgrims)
 
-    // Get pilgrim IDs that are linked to active trips (excluding current trip)
+    // Get pilgrim IDs that are linked to active trips (including current trip)
     const linkedPilgrimIds = new Set(
-      linkedPilgrims
-        ?.filter(tp => tp.trip_id !== tripId) // Exclude current trip
-        .map(tp => tp.pilgrim_id) || []
+      linkedPilgrims?.map(tp => tp.pilgrim_id) || []
     )
 
-    console.log('Linked pilgrim IDs (excluding current trip):', Array.from(linkedPilgrimIds))
+    console.log('Linked pilgrim IDs (all active trips):', Array.from(linkedPilgrimIds))
 
     // Filter out pilgrims that are linked to active trips
     const availablePilgrims = allPilgrims.filter(pilgrim => !linkedPilgrimIds.has(pilgrim.id))
