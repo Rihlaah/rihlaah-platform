@@ -3556,15 +3556,44 @@ export const roomTypeCountsService = {
       throw new Error(`Database error: ${deleteError.message}`)
     }
 
-    // Insert new counts
-    const countsToInsert = changes.additions.concat(changes.updates).map((rtc: any) => ({
+    // Insert new counts - we need to calculate the final counts, not just additions
+    const finalCounts = new Map()
+    
+    // Start with existing counts
+    for (const existingCount of existingCounts) {
+      finalCounts.set(existingCount.room_type, existingCount.count)
+    }
+    
+    // Apply additions
+    for (const addition of changes.additions) {
+      const currentCount = finalCounts.get(addition.room_type) || 0
+      finalCounts.set(addition.room_type, currentCount + addition.count)
+    }
+    
+    // Apply updates
+    for (const update of changes.updates) {
+      finalCounts.set(update.room_type, update.count)
+    }
+    
+    // Remove counts for room types that were removed
+    for (const removal of changes.removals) {
+      finalCounts.delete(removal.room_type)
+    }
+    
+    const countsToInsert = Array.from(finalCounts.entries()).map(([roomType, count]) => ({
       accommodation_id: accommodationId,
-      room_type: rtc.room_type,
-      count: rtc.count,
-      remarks: rtc.remarks || null
+      room_type: roomType,
+      count: count,
+      remarks: null
     }))
 
     console.log('Counts to insert:', countsToInsert)
+    console.log('Counts to insert details:', countsToInsert.map(cti => ({
+      accommodation_id: cti.accommodation_id,
+      room_type: cti.room_type,
+      count: cti.count,
+      remarks: cti.remarks
+    })))
 
     if (countsToInsert.length > 0) {
       console.log('Inserting new room type counts:', countsToInsert)
