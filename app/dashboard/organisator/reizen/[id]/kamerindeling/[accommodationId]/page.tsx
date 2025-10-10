@@ -111,8 +111,10 @@ export default function RoomManagementPage() {
   const loadRoomTypeCounts = async () => {
     try {
       console.log('=== LOADING ROOM TYPE COUNTS ===')
+      console.log('Accommodation ID:', accommodationId)
       const countsData = await roomTypeCountsService.getByAccommodationId(accommodationId)
-      console.log('Loaded room type counts:', countsData)
+      console.log('Loaded room type counts from service:', countsData)
+      console.log('Setting roomTypeCounts state to:', countsData)
       setRoomTypeCounts(countsData)
       
       // Replace roomTypes state with data from database (not update existing)
@@ -128,6 +130,7 @@ export default function RoomManagementPage() {
       }
       
       console.log('Updated roomTypes state:', updatedRoomTypes)
+      console.log('Setting roomTypes state to:', updatedRoomTypes)
       setRoomTypes(updatedRoomTypes)
     } catch (error) {
       console.error('Error loading room type counts:', error)
@@ -513,25 +516,33 @@ export default function RoomManagementPage() {
               </div>
             </div>
           ) : (
-            roomTypeCounts.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-gray-500 text-lg">Er is nog geen kamerbeschikbaarheid ingevoerd. Voer deze in.</p>
-              </div>
-            ) : (
-              <div className="space-y-4 mx-8">
-                <div className="grid grid-cols-12 gap-4 mb-4">
-                  <div className="col-span-4 font-semibold text-gray-800 text-center">Kamertype</div>
-                  <div className="col-span-3 font-semibold text-gray-800 text-center">Aantal kamers</div>
-                  <div className="col-span-5 font-semibold text-gray-800 text-center">Opmerkingen</div>
+            (() => {
+              console.log('=== RENDERING ROOM TYPE COUNTS ===')
+              console.log('roomTypeCounts state:', roomTypeCounts)
+              console.log('roomTypeCounts.length:', roomTypeCounts.length)
+              
+              return roomTypeCounts.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-gray-500 text-lg">Er is nog geen kamerbeschikbaarheid ingevoerd. Voer deze in.</p>
                 </div>
-                
-                {roomTypeCounts.map((roomTypeCount) => (
-                  <div key={roomTypeCount.id} className="grid grid-cols-12 gap-4 py-2 border-b border-gray-100">
-                    <div className="col-span-4 text-gray-800 text-center">{roomTypeCount.room_type}</div>
-                    <div className="col-span-3 text-gray-800 text-center">{roomTypeCount.count}</div>
-                    <div className="col-span-5 text-gray-600 text-center">{roomTypeCount.remarks || '-'}</div>
+              ) : (
+                <div className="space-y-4 mx-8">
+                  <div className="grid grid-cols-12 gap-4 mb-4">
+                    <div className="col-span-4 font-semibold text-gray-800 text-center">Kamertype</div>
+                    <div className="col-span-3 font-semibold text-gray-800 text-center">Aantal kamers</div>
+                    <div className="col-span-5 font-semibold text-gray-800 text-center">Opmerkingen</div>
                   </div>
-                ))}
+                
+                {roomTypeCounts.map((roomTypeCount) => {
+                  console.log('Rendering room type count:', roomTypeCount)
+                  return (
+                    <div key={roomTypeCount.id} className="grid grid-cols-12 gap-4 py-2 border-b border-gray-100">
+                      <div className="col-span-4 text-gray-800 text-center">{roomTypeCount.room_type}</div>
+                      <div className="col-span-3 text-gray-800 text-center">{roomTypeCount.count}</div>
+                      <div className="col-span-5 text-gray-600 text-center">{roomTypeCount.remarks || '-'}</div>
+                    </div>
+                  )
+                })}
               </div>
             )
           )}

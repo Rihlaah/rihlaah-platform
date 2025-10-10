@@ -3338,7 +3338,8 @@ export const tripSettingsService = {
 export const roomTypeCountsService = {
   // Get room type counts for an accommodation
   async getByAccommodationId(accommodationId: string) {
-    console.log('Getting room type counts for accommodation:', accommodationId)
+    console.log('=== GETTING ROOM TYPE COUNTS ===')
+    console.log('Accommodation ID:', accommodationId)
     
     const { data, error } = await supabase
       .from('room_type_counts')
@@ -3351,7 +3352,16 @@ export const roomTypeCountsService = {
       throw new Error(`Database error: ${error.message}`)
     }
 
+    console.log('Raw database response:', data)
     console.log('Room type counts found:', data?.length || 0)
+    if (data && data.length > 0) {
+      console.log('Room type counts details:', data.map(rtc => ({
+        id: rtc.id,
+        room_type: rtc.room_type,
+        count: rtc.count,
+        remarks: rtc.remarks
+      })))
+    }
     return data || []
   },
 
@@ -3533,6 +3543,9 @@ export const roomTypeCountsService = {
     }
     
     // Update room type counts
+    console.log('=== UPDATING ROOM TYPE COUNTS ===')
+    console.log('Deleting existing room type counts for accommodation:', accommodationId)
+    
     const { error: deleteError } = await supabase
       .from('room_type_counts')
       .delete()
@@ -3551,7 +3564,10 @@ export const roomTypeCountsService = {
       remarks: rtc.remarks || null
     }))
 
+    console.log('Counts to insert:', countsToInsert)
+
     if (countsToInsert.length > 0) {
+      console.log('Inserting new room type counts:', countsToInsert)
       const { data, error } = await supabase
         .from('room_type_counts')
         .insert(countsToInsert)
@@ -3561,6 +3577,10 @@ export const roomTypeCountsService = {
         console.error('Supabase error creating room type counts:', error)
         throw new Error(`Database error: ${error.message}`)
       }
+      
+      console.log('Successfully inserted room type counts:', data)
+    } else {
+      console.log('No room type counts to insert')
     }
   },
 
