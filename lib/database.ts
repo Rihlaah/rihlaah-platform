@@ -3544,6 +3544,11 @@ export const roomTypeCountsService = {
     
     // Update room type counts
     console.log('=== UPDATING ROOM TYPE COUNTS ===')
+    
+    // Get existing counts BEFORE deleting them
+    const existingCountsData = await this.getByAccommodationId(accommodationId)
+    console.log('Existing counts before deletion:', existingCountsData)
+    
     console.log('Deleting existing room type counts for accommodation:', accommodationId)
     
     const { error: deleteError } = await supabase
@@ -3559,29 +3564,36 @@ export const roomTypeCountsService = {
     // Insert new counts - we need to calculate the final counts, not just additions
     const finalCounts = new Map()
     
-    // Get existing counts from database
-    const existingCountsData = await this.getByAccommodationId(accommodationId)
-    
     // Start with existing counts
+    console.log('Starting with existing counts:', existingCountsData)
     for (const existingCount of existingCountsData) {
       finalCounts.set(existingCount.room_type, existingCount.count)
     }
+    console.log('Initial finalCounts:', Array.from(finalCounts.entries()))
     
     // Apply additions
+    console.log('Applying additions:', changes.additions)
     for (const addition of changes.additions) {
       const currentCount = finalCounts.get(addition.room_type) || 0
-      finalCounts.set(addition.room_type, currentCount + addition.count)
+      const newCount = currentCount + addition.count
+      console.log(`Adding ${addition.count} to ${addition.room_type}: ${currentCount} + ${addition.count} = ${newCount}`)
+      finalCounts.set(addition.room_type, newCount)
     }
+    console.log('After additions finalCounts:', Array.from(finalCounts.entries()))
     
     // Apply updates
+    console.log('Applying updates:', changes.updates)
     for (const update of changes.updates) {
       finalCounts.set(update.room_type, update.count)
     }
+    console.log('After updates finalCounts:', Array.from(finalCounts.entries()))
     
     // Remove counts for room types that were removed
+    console.log('Applying removals:', changes.removals)
     for (const removal of changes.removals) {
       finalCounts.delete(removal.room_type)
     }
+    console.log('Final finalCounts:', Array.from(finalCounts.entries()))
     
     const countsToInsert = Array.from(finalCounts.entries()).map(([roomType, count]) => ({
       accommodation_id: accommodationId,
