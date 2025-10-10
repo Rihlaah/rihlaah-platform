@@ -315,7 +315,7 @@ export default function RoomManagementPage() {
                 <p className="text-gray-500 text-lg">Er is nog geen kamerbeschikbaarheid ingevoerd. Voer deze in.</p>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-4 ml-5">
                 <div className="grid grid-cols-3 gap-4 mb-4">
                   <div className="font-semibold text-gray-800">Kamertype</div>
                   <div className="font-semibold text-gray-800">Aantal kamers</div>
