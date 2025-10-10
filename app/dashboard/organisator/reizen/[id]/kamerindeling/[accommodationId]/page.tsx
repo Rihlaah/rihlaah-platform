@@ -8,6 +8,8 @@ import type { TripWithDetails, RoomAvailability, RoomAssignment, Pilgrim } from 
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import StandardModal from '@/components/ui/StandardModal'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
+import InputField from '@/components/ui/InputField'
+import SelectField from '@/components/ui/SelectField'
 
 export default function RoomManagementPage() {
   const params = useParams()
@@ -286,6 +288,12 @@ export default function RoomManagementPage() {
     }
   }
 
+  const roomTypeOptions = [
+    { value: 'tweepersoons', label: 'Tweepersoons' },
+    { value: 'driepersoons', label: 'Driepersoons' },
+    { value: 'vierpersoons', label: 'Vierpersoons' }
+  ]
+
   const filteredPilgrims = availablePilgrims.filter(pilgrim =>
     pilgrim.voornaam.toLowerCase().includes(searchQuery.toLowerCase()) ||
     pilgrim.achternaam.toLowerCase().includes(searchQuery.toLowerCase())
@@ -370,32 +378,26 @@ export default function RoomManagementPage() {
               
               {roomTypes.map((roomType, index) => (
                 <div key={index} className="grid grid-cols-3 gap-4">
-                  <select
+                  <SelectField
                     value={roomType.type}
-                    onChange={(e) => handleRoomTypeChange(index, 'type', e.target.value)}
-                    className="px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400"
-                  >
-                    <option value="">Selecteer kamertype</option>
-                    <option value="tweepersoons">Tweepersoons</option>
-                    <option value="driepersoons">Driepersoons</option>
-                    <option value="vierpersoons">Vierpersoons</option>
-                  </select>
-                  
-                  <input
-                    type="number"
-                    min="0"
-                    value={roomType.quantity}
-                    onChange={(e) => handleRoomTypeChange(index, 'quantity', e.target.value)}
-                    placeholder="Voer aantal in"
-                    className="px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400"
+                    onChange={(value) => handleRoomTypeChange(index, 'type', value)}
+                    options={roomTypeOptions}
+                    placeholder="Selecteer kamertype"
                   />
                   
-                  <input
+                  <InputField
+                    type="number"
+                    min={0}
+                    value={roomType.quantity}
+                    onChange={(value) => handleRoomTypeChange(index, 'quantity', value)}
+                    placeholder="Voer aantal in"
+                  />
+                  
+                  <InputField
                     type="text"
                     value={roomType.remarks}
-                    onChange={(e) => handleRoomTypeChange(index, 'remarks', e.target.value)}
+                    onChange={(value) => handleRoomTypeChange(index, 'remarks', value)}
                     placeholder="Opmerkingen"
-                    className="px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400"
                   />
                 </div>
               ))}
@@ -444,10 +446,12 @@ export default function RoomManagementPage() {
             </div>
             {rooms.length > 0 && (
               <div className="relative">
-                <input
+                <InputField
                   type="text"
+                  value={searchQuery}
+                  onChange={setSearchQuery}
                   placeholder="Zoeken"
-                  className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  className="pl-10 pr-4"
                 />
                 <svg className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -472,12 +476,12 @@ export default function RoomManagementPage() {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Kamernummer
               </label>
-              <input
+              <InputField
                 type="text"
                 value={roomForm.room_number}
-                onChange={(e) => setRoomForm({ ...roomForm, room_number: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                onChange={(value) => setRoomForm({ ...roomForm, room_number: value })}
                 placeholder="Bijv. 101, A1, etc."
+                className="w-full"
               />
             </div>
             
@@ -485,29 +489,25 @@ export default function RoomManagementPage() {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Kamertype
               </label>
-              <select
+              <SelectField
                 value={roomForm.room_type}
-                onChange={(e) => setRoomForm({ ...roomForm, room_type: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-              >
-                <option value="Single">Single</option>
-                <option value="Double">Double</option>
-                <option value="Triple">Triple</option>
-                <option value="Quad">Quad</option>
-              </select>
+                onChange={(value) => setRoomForm({ ...roomForm, room_type: value })}
+                options={roomTypeOptions}
+                className="w-full"
+              />
             </div>
             
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Maximaal aantal personen
               </label>
-              <input
+              <InputField
                 type="number"
-                min="1"
-                max="10"
+                min={1}
+                max={10}
                 value={roomForm.max_occupancy}
-                onChange={(e) => setRoomForm({ ...roomForm, max_occupancy: parseInt(e.target.value) })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                onChange={(value) => setRoomForm({ ...roomForm, max_occupancy: parseInt(value) })}
+                className="w-full"
               />
             </div>
             
@@ -539,12 +539,12 @@ export default function RoomManagementPage() {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Zoeken
               </label>
-              <input
+              <InputField
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                onChange={setSearchQuery}
                 placeholder="Zoek op naam..."
+                className="w-full"
               />
             </div>
             
