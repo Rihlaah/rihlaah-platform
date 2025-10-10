@@ -133,7 +133,16 @@ export default function RoomManagementPage() {
 
   const loadRoomAvailability = async () => {
     try {
+      console.log('=== LOADING ROOM AVAILABILITY ===')
       const data = await roomAvailabilityService.getByAccommodationId(accommodationId)
+      console.log('Loaded room availability data:', data.length, 'rooms')
+      console.log('Room details:', data.map(room => ({
+        id: room.id,
+        room_number: room.room_number,
+        room_type: room.room_type,
+        max_occupancy: room.max_occupancy,
+        assignments: room.assignments?.length || 0
+      })))
       setRoomAvailability(data)
       
       // Calculate unassigned pilgrims
@@ -147,6 +156,7 @@ export default function RoomManagementPage() {
       })
       
       const unassigned = allPilgrims.filter(pilgrim => !assignedPilgrimIds.has(pilgrim.id))
+      console.log('Unassigned pilgrims:', unassigned.length)
       setUnassignedPilgrims(unassigned)
     } catch (error) {
       console.error('Error loading room availability:', error)
@@ -164,6 +174,9 @@ export default function RoomManagementPage() {
 
   const handleSaveAvailability = async () => {
     try {
+      console.log('=== SAVING ROOM AVAILABILITY ===')
+      console.log('Current roomTypes state:', roomTypes)
+      
       // Prepare room type counts data
       const roomTypeCountsData = roomTypes
         .filter(rt => rt.type && rt.quantity && parseInt(rt.quantity) > 0)
@@ -173,16 +186,21 @@ export default function RoomManagementPage() {
           remarks: rt.remarks || undefined
         }))
 
+      console.log('Prepared room type counts data:', roomTypeCountsData)
+
       // Save room type counts
       const result = await roomTypeCountsService.upsert(accommodationId, roomTypeCountsData)
+      console.log('Upsert result:', result)
 
       // Check if confirmation is needed
       if (result.needsConfirmation) {
+        console.log('Confirmation needed for room changes')
         setPendingRoomChanges(result)
         setShowRoomRemovalModal(true)
         return
       }
 
+      console.log('No confirmation needed, proceeding with save')
       setEditingAvailability(false)
       await loadRoomTypeCounts()
       
@@ -218,25 +236,33 @@ export default function RoomManagementPage() {
 
   const handleStartRoomAssignment = async () => {
     try {
+      console.log('=== STARTING ROOM ASSIGNMENT ===')
       setShowConfirmationModal(false)
       setShowRoomAssignmentButton(false)
       
       // Get all pilgrims from the trip
       const pilgrims = trip?.pilgrims || []
+      console.log('Total pilgrims available:', pilgrims.length)
+      console.log('Pilgrims:', pilgrims.map(p => `${p.voornaam} ${p.achternaam}`))
       
       // Get current room type counts from database (not state)
       const currentRoomTypeCounts = await roomTypeCountsService.getByAccommodationId(accommodationId)
-      
-      // First, create individual rooms in room_availability table
-      const createdRooms = []
+      console.log('Current room type counts from database:', currentRoomTypeCounts)
       
       // Get existing rooms to determine next available room number
       const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+      console.log('Existing rooms before creation:', existingRooms.length)
+      console.log('Existing room numbers:', existingRooms.map(r => r.room_number))
+      
       const existingRoomNumbers = new Set(existingRooms.map(room => room.room_number))
       
+      // First, create individual rooms in room_availability table
+      const createdRooms = []
       let roomNumber = 1
       
+      console.log('=== CREATING ROOMS ===')
       for (const roomTypeCount of currentRoomTypeCounts) {
+        console.log(`Processing room type: ${roomTypeCount.room_type}, count: ${roomTypeCount.count}`)
         const roomCapacity = parseInt(roomTypeCount.room_type.split('-')[0])
         
         for (let i = 0; i < roomTypeCount.count; i++) {
@@ -247,6 +273,8 @@ export default function RoomManagementPage() {
             nextRoomNumber = roomNumber.toString().padStart(3, '0')
           }
           
+          console.log(`Creating room ${i + 1}/${roomTypeCount.count}: ${nextRoomNumber} (${roomTypeCount.room_type})`)
+          
           const roomData = {
             accommodation_id: accommodationId,
             room_number: nextRoomNumber,
@@ -256,19 +284,26 @@ export default function RoomManagementPage() {
           }
           
           const createdRoom = await roomAvailabilityService.create(roomData)
+          console.log('Created room:', createdRoom.id, createdRoom.room_number)
           createdRooms.push(createdRoom)
           existingRoomNumbers.add(nextRoomNumber) // Add to set to avoid duplicates in same batch
           roomNumber++
         }
       }
       
+      console.log('Total rooms created:', createdRooms.length)
+      console.log('Created room numbers:', createdRooms.map(r => r.room_number))
+      
       // Then assign pilgrims to rooms
       const unassigned = [...pilgrims]
+      console.log('=== ASSIGNING PILGRIMS ===')
       
       for (const room of createdRooms) {
         const roomPilgrims = unassigned.splice(0, room.max_occupancy)
+        console.log(`Room ${room.room_number}: assigning ${roomPilgrims.length} pilgrims`)
         
         for (const pilgrim of roomPilgrims) {
+          console.log(`Assigning ${pilgrim.voornaam} ${pilgrim.achternaam} to room ${room.room_number}`)
           await roomAssignmentService.assignPilgrim({
             room_availability_id: room.id,
             pilgrim_id: pilgrim.id,
@@ -277,8 +312,13 @@ export default function RoomManagementPage() {
         }
       }
       
+      console.log('Remaining unassigned pilgrims:', unassigned.length)
+      
       // Reload room availability to get updated data with assignments
+      console.log('=== RELOADING DATA ===')
       await loadRoomAvailability()
+      
+      console.log('=== ROOM ASSIGNMENT COMPLETED ===')
     } catch (error: any) {
       console.error('Error creating room assignments:', error)
       setError(error.message || 'Er is een fout opgetreden bij het maken van de kamerindeling')

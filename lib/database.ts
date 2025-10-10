@@ -3361,14 +3361,26 @@ export const roomTypeCountsService = {
     count: number
     remarks?: string
   }>) {
-    console.log('Upserting room type counts for accommodation:', accommodationId)
+    console.log('=== ROOM TYPE COUNTS UPSERT ===')
+    console.log('Accommodation ID:', accommodationId)
+    console.log('New room type counts:', roomTypeCounts)
     
     // Get existing room type counts and rooms
     const existingCounts = await this.getByAccommodationId(accommodationId)
+    console.log('Existing room type counts:', existingCounts)
+    
     const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+    console.log('Existing rooms:', existingRooms.length)
+    console.log('Existing room details:', existingRooms.map(r => ({
+      id: r.id,
+      room_number: r.room_number,
+      room_type: r.room_type,
+      assignments: r.assignments?.length || 0
+    })))
     
     // Calculate changes
     const changes = this.calculateRoomChanges(existingCounts, roomTypeCounts, existingRooms)
+    console.log('Calculated changes:', changes)
     
     // Check if we need confirmation for room removals with pilgrims
     const roomsToRemoveWithPilgrims = changes.removals.filter(room => 
@@ -3376,6 +3388,7 @@ export const roomTypeCountsService = {
     )
     
     if (roomsToRemoveWithPilgrims.length > 0) {
+      console.log('Confirmation needed for room removals with pilgrims')
       // Return confirmation data instead of proceeding
       return {
         needsConfirmation: true,
@@ -3386,15 +3399,23 @@ export const roomTypeCountsService = {
       }
     }
     
+    console.log('No confirmation needed, applying changes')
     // Proceed with changes (no pilgrims affected)
     await this.applyRoomChanges(accommodationId, changes)
     
     // Return updated room type counts
-    return await this.getByAccommodationId(accommodationId)
+    const result = await this.getByAccommodationId(accommodationId)
+    console.log('Final room type counts:', result)
+    return result
   },
 
   // Calculate what changes need to be made
   calculateRoomChanges(existingCounts: any[], newCounts: any[], existingRooms: any[]) {
+    console.log('=== CALCULATING ROOM CHANGES ===')
+    console.log('Existing counts:', existingCounts)
+    console.log('New counts:', newCounts)
+    console.log('Existing rooms:', existingRooms.length)
+    
     const changes = {
       additions: [] as any[],
       removals: [] as any[],
@@ -3405,6 +3426,9 @@ export const roomTypeCountsService = {
     const existingMap = new Map(existingCounts.map(rc => [rc.room_type, rc]))
     const newMap = new Map(newCounts.filter(rtc => rtc.room_type && rtc.count > 0).map(rtc => [rtc.room_type, rtc]))
     
+    console.log('Existing map:', Array.from(existingMap.entries()))
+    console.log('New map:', Array.from(newMap.entries()))
+    
     // Count existing rooms by type
     const existingRoomCounts = new Map()
     for (const room of existingRooms) {
@@ -3412,23 +3436,30 @@ export const roomTypeCountsService = {
       existingRoomCounts.set(room.room_type, count + 1)
     }
     
+    console.log('Existing room counts by type:', Array.from(existingRoomCounts.entries()))
+    
     // Find additions and updates
     for (const [roomType, newCount] of newMap) {
       const existingCount = existingRoomCounts.get(roomType) || 0
+      console.log(`Processing ${roomType}: new=${newCount.count}, existing=${existingCount}`)
       
       if (newCount.count > existingCount) {
         // Need to add more rooms of this type
+        const toAdd = newCount.count - existingCount
+        console.log(`Adding ${toAdd} rooms of type ${roomType}`)
         changes.additions.push({ 
           ...newCount, 
-          count: newCount.count - existingCount 
+          count: toAdd
         })
       } else if (newCount.count < existingCount) {
         // Need to remove some rooms of this type
         const roomsOfType = existingRooms.filter(room => room.room_type === roomType)
         const roomsToRemove = roomsOfType.slice(newCount.count)
+        console.log(`Removing ${roomsToRemove.length} rooms of type ${roomType}`)
         changes.removals.push(...roomsToRemove)
+      } else {
+        console.log(`No changes needed for ${roomType}`)
       }
-      // If count is the same, no changes needed
     }
     
     // Find removals for room types that no longer exist
@@ -3436,21 +3467,27 @@ export const roomTypeCountsService = {
       if (!newMap.has(roomType)) {
         // All rooms of this type need to be removed
         const roomsOfType = existingRooms.filter(room => room.room_type === roomType)
+        console.log(`Removing all ${roomsOfType.length} rooms of type ${roomType} (no longer exists)`)
         changes.removals.push(...roomsOfType)
       }
     }
     
+    console.log('Final changes:', changes)
     return changes
   },
 
   // Apply room changes after confirmation
   async applyRoomChanges(accommodationId: string, changes: any) {
-    console.log('Applying room changes:', changes)
+    console.log('=== APPLYING ROOM CHANGES ===')
+    console.log('Changes to apply:', changes)
     
     // Handle removals (rooms will be removed, pilgrims moved to unassigned)
+    console.log(`Removing ${changes.removals.length} rooms`)
     for (const room of changes.removals) {
+      console.log(`Removing room ${room.room_number} (${room.room_type})`)
       // Remove all assignments for this room
       if (room.assignments && room.assignments.length > 0) {
+        console.log(`Removing ${room.assignments.length} assignments from room ${room.room_number}`)
         for (const assignment of room.assignments) {
           await roomAssignmentService.removePilgrim(assignment.id)
         }
@@ -3460,11 +3497,14 @@ export const roomTypeCountsService = {
     }
     
     // Handle additions (create new rooms)
+    console.log(`Adding ${changes.additions.length} room types`)
     const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
     const existingRoomNumbers = new Set(existingRooms.map(room => room.room_number))
+    console.log('Existing room numbers before additions:', Array.from(existingRoomNumbers))
     
     let roomNumber = 1
     for (const addition of changes.additions) {
+      console.log(`Adding ${addition.count} rooms of type ${addition.room_type}`)
       const roomCapacity = parseInt(addition.room_type.split('-')[0])
       
       for (let i = 0; i < addition.count; i++) {
@@ -3475,6 +3515,8 @@ export const roomTypeCountsService = {
           nextRoomNumber = roomNumber.toString().padStart(3, '0')
         }
         
+        console.log(`Creating room ${nextRoomNumber} (${addition.room_type})`)
+        
         const roomData = {
           accommodation_id: accommodationId,
           room_number: nextRoomNumber,
@@ -3483,7 +3525,8 @@ export const roomTypeCountsService = {
           is_available: true
         }
         
-        await roomAvailabilityService.create(roomData)
+        const createdRoom = await roomAvailabilityService.create(roomData)
+        console.log('Created room:', createdRoom.id, createdRoom.room_number)
         existingRoomNumbers.add(nextRoomNumber)
         roomNumber++
       }
