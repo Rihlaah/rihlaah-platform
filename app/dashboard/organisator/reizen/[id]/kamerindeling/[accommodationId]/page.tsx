@@ -245,70 +245,46 @@ export default function RoomManagementPage() {
       console.log('Total pilgrims available:', pilgrims.length)
       console.log('Pilgrims:', pilgrims.map(p => `${p.voornaam} ${p.achternaam}`))
       
-      // Get current room type counts from database (not state)
-      const currentRoomTypeCounts = await roomTypeCountsService.getByAccommodationId(accommodationId)
-      console.log('Current room type counts from database:', currentRoomTypeCounts)
-      
-      // Get existing rooms to determine next available room number
+      // Get existing rooms (rooms should already exist from room type counts)
       const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
-      console.log('Existing rooms before creation:', existingRooms.length)
-      console.log('Existing room numbers:', existingRooms.map(r => r.room_number))
+      console.log('Existing rooms for assignment:', existingRooms.length)
+      console.log('Existing room details:', existingRooms.map(r => ({
+        id: r.id,
+        room_number: r.room_number,
+        room_type: r.room_type,
+        max_occupancy: r.max_occupancy,
+        current_assignments: r.assignments?.length || 0
+      })))
       
-      const existingRoomNumbers = new Set(existingRooms.map(room => room.room_number))
-      
-      // First, create individual rooms in room_availability table
-      const createdRooms = []
-      let roomNumber = 1
-      
-      console.log('=== CREATING ROOMS ===')
-      for (const roomTypeCount of currentRoomTypeCounts) {
-        console.log(`Processing room type: ${roomTypeCount.room_type}, count: ${roomTypeCount.count}`)
-        const roomCapacity = parseInt(roomTypeCount.room_type.split('-')[0])
-        
-        for (let i = 0; i < roomTypeCount.count; i++) {
-          // Find next available room number
-          let nextRoomNumber = roomNumber.toString().padStart(3, '0')
-          while (existingRoomNumbers.has(nextRoomNumber)) {
-            roomNumber++
-            nextRoomNumber = roomNumber.toString().padStart(3, '0')
-          }
-          
-          console.log(`Creating room ${i + 1}/${roomTypeCount.count}: ${nextRoomNumber} (${roomTypeCount.room_type})`)
-          
-          const roomData = {
-            accommodation_id: accommodationId,
-            room_number: nextRoomNumber,
-            room_type: roomTypeCount.room_type,
-            max_occupancy: roomCapacity,
-            is_available: true
-          }
-          
-          const createdRoom = await roomAvailabilityService.create(roomData)
-          console.log('Created room:', createdRoom.id, createdRoom.room_number)
-          createdRooms.push(createdRoom)
-          existingRoomNumbers.add(nextRoomNumber) // Add to set to avoid duplicates in same batch
-          roomNumber++
-        }
+      if (existingRooms.length === 0) {
+        console.error('No rooms found for assignment! Rooms should have been created when room type counts were saved.')
+        setError('Geen kamers gevonden voor kamerindeling. Probeer opnieuw.')
+        return
       }
       
-      console.log('Total rooms created:', createdRooms.length)
-      console.log('Created room numbers:', createdRooms.map(r => r.room_number))
-      
-      // Then assign pilgrims to rooms
+      // Assign pilgrims to existing rooms
       const unassigned = [...pilgrims]
-      console.log('=== ASSIGNING PILGRIMS ===')
+      console.log('=== ASSIGNING PILGRIMS TO EXISTING ROOMS ===')
       
-      for (const room of createdRooms) {
-        const roomPilgrims = unassigned.splice(0, room.max_occupancy)
-        console.log(`Room ${room.room_number}: assigning ${roomPilgrims.length} pilgrims`)
+      for (const room of existingRooms) {
+        // Check if room already has assignments
+        const currentAssignments = room.assignments?.length || 0
+        const availableSpots = room.max_occupancy - currentAssignments
         
-        for (const pilgrim of roomPilgrims) {
-          console.log(`Assigning ${pilgrim.voornaam} ${pilgrim.achternaam} to room ${room.room_number}`)
-          await roomAssignmentService.assignPilgrim({
-            room_availability_id: room.id,
-            pilgrim_id: pilgrim.id,
-            assigned_by: user?.id
-          })
+        if (availableSpots > 0) {
+          const roomPilgrims = unassigned.splice(0, availableSpots)
+          console.log(`Room ${room.room_number}: assigning ${roomPilgrims.length} pilgrims (${currentAssignments}/${room.max_occupancy} already assigned)`)
+          
+          for (const pilgrim of roomPilgrims) {
+            console.log(`Assigning ${pilgrim.voornaam} ${pilgrim.achternaam} to room ${room.room_number}`)
+            await roomAssignmentService.assignPilgrim({
+              room_availability_id: room.id,
+              pilgrim_id: pilgrim.id,
+              assigned_by: user?.id
+            })
+          }
+        } else {
+          console.log(`Room ${room.room_number}: already full (${currentAssignments}/${room.max_occupancy})`)
         }
       }
       
