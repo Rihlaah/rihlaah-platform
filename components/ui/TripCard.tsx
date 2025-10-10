@@ -97,9 +97,9 @@ export default function TripCard({
         </div>
 
         {/* Right Section - Status/Metrics */}
-        <div className="grid grid-cols-3 gap-8 mr-8">
+        <div className="grid grid-cols-3 gap-12 mr-8">
           {/* Guide */}
-          <div className="flex flex-col items-center justify-center min-w-[120px]">
+          <div className="flex flex-col items-center justify-center min-w-[150px]">
             <div className="h-[63px] flex items-center justify-center mb-2">
               <img 
                 src="/Guide_icon.png" 
@@ -113,7 +113,7 @@ export default function TripCard({
           </div>
 
           {/* Pilgrim Count */}
-          <div className="flex flex-col items-center justify-center min-w-[120px]">
+          <div className="flex flex-col items-center justify-center min-w-[150px]">
             <div className="h-[63px] flex items-center justify-center mb-2">
               <img 
                 src="/Pilgrims_icon.png" 
@@ -127,7 +127,7 @@ export default function TripCard({
           </div>
 
           {/* Location/Status */}
-          <div className="flex flex-col items-center justify-center min-w-[120px]">
+          <div className="flex flex-col items-center justify-center min-w-[150px]">
             <div className="h-[63px] flex items-center justify-center mb-2">
               <img 
                 src="/Location_icon.png" 
