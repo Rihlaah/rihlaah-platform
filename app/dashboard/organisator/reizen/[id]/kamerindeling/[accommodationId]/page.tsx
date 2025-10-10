@@ -179,9 +179,9 @@ export default function RoomManagementPage() {
       
       // Show confirmation modal for room assignment
       setShowConfirmationModal(true)
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving room availability:', error)
-      setError('Er is een fout opgetreden bij het opslaan van de kamerbeschikbaarheid')
+      setError(error.message || 'Er is een fout opgetreden bij het opslaan van de kamerbeschikbaarheid')
     }
   }
 
@@ -254,9 +254,9 @@ export default function RoomManagementPage() {
       
       // Reload room availability to get updated data with assignments
       await loadRoomAvailability()
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating room assignments:', error)
-      setError('Er is een fout opgetreden bij het maken van de kamerindeling')
+      setError(error.message || 'Er is een fout opgetreden bij het maken van de kamerindeling')
     }
   }
 
