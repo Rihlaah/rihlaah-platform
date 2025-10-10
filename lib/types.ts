@@ -361,6 +361,16 @@ export interface TripTransport {
   updated_at: string
 }
 
+export interface RoomTypeCount {
+  id: string
+  accommodation_id: string
+  room_type: string
+  count: number
+  remarks?: string
+  created_at: string
+  updated_at: string
+}
+
 export interface RoomAvailability {
   id: string
   accommodation_id: string

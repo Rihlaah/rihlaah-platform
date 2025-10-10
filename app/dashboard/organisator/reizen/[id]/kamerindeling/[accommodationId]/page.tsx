@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService, roomAvailabilityService, roomAssignmentService } from '@/lib/database'
-import type { TripWithDetails, RoomAvailability, RoomAssignment, Pilgrim } from '@/lib/types'
+import { userService, tripService, roomTypeCountsService, roomAvailabilityService, roomAssignmentService } from '@/lib/database'
+import type { TripWithDetails, RoomTypeCount, RoomAvailability, RoomAssignment, Pilgrim } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import StandardModal from '@/components/ui/StandardModal'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
@@ -20,26 +20,16 @@ export default function RoomManagementPage() {
   const [user, setUser] = useState<any>(null)
   const [trip, setTrip] = useState<TripWithDetails | null>(null)
   const [accommodation, setAccommodation] = useState<any>(null)
-  const [rooms, setRooms] = useState<RoomAvailability[]>([])
+  const [roomTypeCounts, setRoomTypeCounts] = useState<RoomTypeCount[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [editingAvailability, setEditingAvailability] = useState(false)
-  const [editingAssignment, setEditingAssignment] = useState(false)
-  
-  // Room availability states
-  const [showAddRoomModal, setShowAddRoomModal] = useState(false)
-  const [editingRoom, setEditingRoom] = useState<RoomAvailability | null>(null)
-  const [roomForm, setRoomForm] = useState({
-    room_number: '',
-    room_type: 'Single',
-    max_occupancy: 1
-  })
   
   // Room availability form states
   const [roomTypes, setRoomTypes] = useState([
-    { type: '', quantity: '', remarks: '' },
-    { type: '', quantity: '', remarks: '' },
-    { type: '', quantity: '', remarks: '' }
+    { type: '2-persoons', quantity: '', remarks: '' },
+    { type: '3-persoons', quantity: '', remarks: '' },
+    { type: '4-persoons', quantity: '', remarks: '' }
   ])
   
   // Room assignment states
@@ -50,6 +40,13 @@ export default function RoomManagementPage() {
   const [assigningPilgrim, setAssigningPilgrim] = useState<string | null>(null)
   const [removingAssignment, setRemovingAssignment] = useState<string | null>(null)
   const [assignmentToRemove, setAssignmentToRemove] = useState<{ id: string, pilgrimName: string } | null>(null)
+
+  // Room type options
+  const roomTypeOptions = [
+    { value: '2-persoons', label: '2-persoons' },
+    { value: '3-persoons', label: '3-persoons' },
+    { value: '4-persoons', label: '4-persoons' }
+  ]
 
   useEffect(() => {
     const getUser = async () => {
@@ -99,8 +96,8 @@ export default function RoomManagementPage() {
       }
       setAccommodation(accommodationData)
 
-      // Load room availability
-      await loadRoomAvailability()
+      // Load room type counts
+      await loadRoomTypeCounts()
     } catch (error) {
       console.error('Error loading data:', error)
       setError('Er is een fout opgetreden bij het laden van de gegevens')
@@ -109,12 +106,25 @@ export default function RoomManagementPage() {
     }
   }
 
-  const loadRoomAvailability = async () => {
+  const loadRoomTypeCounts = async () => {
     try {
-      const roomsData = await roomAvailabilityService.getByAccommodationId(accommodationId)
-      setRooms(roomsData)
+      const countsData = await roomTypeCountsService.getByAccommodationId(accommodationId)
+      setRoomTypeCounts(countsData)
+      
+      // Update form with existing data
+      if (countsData.length > 0) {
+        const updatedRoomTypes = roomTypes.map(rt => {
+          const existingCount = countsData.find(rc => rc.room_type === rt.type)
+          return {
+            ...rt,
+            quantity: existingCount ? existingCount.count.toString() : '',
+            remarks: existingCount?.remarks || ''
+          }
+        })
+        setRoomTypes(updatedRoomTypes)
+      }
     } catch (error) {
-      console.error('Error loading room availability:', error)
+      console.error('Error loading room type counts:', error)
       setError('Er is een fout opgetreden bij het laden van de kamerbeschikbaarheid')
     }
   }
@@ -232,28 +242,20 @@ export default function RoomManagementPage() {
 
   const handleSaveAvailability = async () => {
     try {
-      // Clear existing rooms first
-      for (const room of rooms) {
-        await roomAvailabilityService.delete(room.id)
-      }
+      // Prepare room type counts data
+      const roomTypeCountsData = roomTypes
+        .filter(rt => rt.type && rt.quantity && parseInt(rt.quantity) > 0)
+        .map(rt => ({
+          room_type: rt.type,
+          count: parseInt(rt.quantity),
+          remarks: rt.remarks || undefined
+        }))
 
-      // Create new rooms based on form data
-      for (const roomType of roomTypes) {
-        if (roomType.type && roomType.quantity) {
-          const quantity = parseInt(roomType.quantity)
-          for (let i = 1; i <= quantity; i++) {
-            await roomAvailabilityService.create({
-              accommodation_id: accommodationId,
-              room_number: `${roomType.type}${i}`,
-              room_type: roomType.type,
-              max_occupancy: getMaxOccupancyForType(roomType.type)
-            })
-          }
-        }
-      }
+      // Save room type counts
+      await roomTypeCountsService.upsert(accommodationId, roomTypeCountsData)
 
       setEditingAvailability(false)
-      await loadRoomAvailability()
+      await loadRoomTypeCounts()
     } catch (error) {
       console.error('Error saving room availability:', error)
       setError('Er is een fout opgetreden bij het opslaan van de kamerbeschikbaarheid')
@@ -262,22 +264,26 @@ export default function RoomManagementPage() {
 
   const handleCancelAvailability = () => {
     setEditingAvailability(false)
+    // Reset to original state
     setRoomTypes([
-      { type: '', quantity: '', remarks: '' },
-      { type: '', quantity: '', remarks: '' },
-      { type: '', quantity: '', remarks: '' }
+      { type: '2-persoons', quantity: '', remarks: '' },
+      { type: '3-persoons', quantity: '', remarks: '' },
+      { type: '4-persoons', quantity: '', remarks: '' }
     ])
+    // Reload existing data
+    loadRoomTypeCounts()
   }
 
   const handleAddRoomType = () => {
     setRoomTypes([...roomTypes, { type: '', quantity: '', remarks: '' }])
   }
 
-  const handleRoomTypeChange = (index: number, field: string, value: string) => {
-    const updated = [...roomTypes]
-    updated[index] = { ...updated[index], [field]: value }
-    setRoomTypes(updated)
+  const handleRoomTypeChange = (index: number, field: 'type' | 'quantity' | 'remarks', value: string) => {
+    const updatedRoomTypes = [...roomTypes]
+    updatedRoomTypes[index] = { ...updatedRoomTypes[index], [field]: value }
+    setRoomTypes(updatedRoomTypes)
   }
+
 
   const getMaxOccupancyForType = (type: string) => {
     switch (type) {
@@ -426,9 +432,27 @@ export default function RoomManagementPage() {
               </div>
             </div>
           ) : (
-            <div className="text-center py-12">
-              <p className="text-gray-500 text-lg">Er is nog geen kamerbeschikbaarheid ingevoerd. Voer deze in.</p>
-            </div>
+            roomTypeCounts.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-gray-500 text-lg">Er is nog geen kamerbeschikbaarheid ingevoerd. Voer deze in.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-4 mb-4">
+                  <div className="font-semibold text-gray-800">Kamertype</div>
+                  <div className="font-semibold text-gray-800">Aantal kamers</div>
+                  <div className="font-semibold text-gray-800">Opmerkingen</div>
+                </div>
+                
+                {roomTypeCounts.map((roomTypeCount) => (
+                  <div key={roomTypeCount.id} className="grid grid-cols-3 gap-4 py-2 border-b border-gray-100">
+                    <div className="text-gray-800">{roomTypeCount.room_type}</div>
+                    <div className="text-gray-800">{roomTypeCount.count}</div>
+                    <div className="text-gray-600">{roomTypeCount.remarks || '-'}</div>
+                  </div>
+                ))}
+              </div>
+            )
           )}
         </div>
 
@@ -437,7 +461,7 @@ export default function RoomManagementPage() {
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center">
               <h2 className="text-xl font-semibold text-gray-800">Kamerindeling</h2>
-              {rooms.length > 0 && (
+              {roomTypeCounts.length > 0 && (
                 <button
                   onClick={() => setEditingAssignment(true)}
                   className="ml-2"
@@ -446,7 +470,7 @@ export default function RoomManagementPage() {
                 </button>
               )}
             </div>
-            {rooms.length > 0 && (
+            {roomTypeCounts.length > 0 && (
               <div className="relative">
                 <InputField
                   type="text"
@@ -462,97 +486,9 @@ export default function RoomManagementPage() {
             )}
           </div>
 
-          {rooms.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-gray-500 text-lg">Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {rooms.map((room) => (
-                <div key={room.id} className="border border-gray-200 rounded-lg p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-4">
-                      <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
-                        <span className="text-yellow-600 font-semibold text-lg">
-                          {room.room_number}
-                        </span>
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-gray-800">{room.room_type}</h3>
-                        <p className="text-sm text-gray-600">
-                          Max. {room.max_occupancy} personen
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                        room.is_available 
-                          ? 'bg-green-100 text-green-800' 
-                          : 'bg-red-100 text-red-800'
-                      }`}>
-                        {room.is_available ? 'Beschikbaar' : 'Bezet'}
-                      </span>
-                      {editingAssignment && (
-                        <button
-                          onClick={() => {
-                            setSelectedRoom(room)
-                            setShowAssignModal(true)
-                          }}
-                          className="px-3 py-1 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors text-sm"
-                        >
-                          Toewijzen
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  
-                  {/* Show assigned pilgrims */}
-                  {room.assignments && room.assignments.length > 0 && (
-                    <div className="mt-4 pt-4 border-t border-gray-100">
-                      <h4 className="text-sm font-medium text-gray-700 mb-2">Toegewezen pelgrims:</h4>
-                      <div className="space-y-2">
-                        {room.assignments.map((assignment: any) => (
-                          <div key={assignment.id} className="flex items-center justify-between">
-                            <div className="flex items-center space-x-3">
-                              {assignment.pilgrim?.profielfoto_url ? (
-                                <img 
-                                  src={assignment.pilgrim.profielfoto_url} 
-                                  alt={`${assignment.pilgrim.voornaam} ${assignment.pilgrim.achternaam}`}
-                                  className="w-8 h-8 rounded-full object-cover"
-                                />
-                              ) : (
-                                <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center">
-                                  <span className="text-gray-800 font-semibold text-xs">
-                                    {assignment.pilgrim?.voornaam?.charAt(0)?.toUpperCase()}
-                                  </span>
-                                </div>
-                              )}
-                              <span className="text-sm text-gray-800">
-                                {assignment.pilgrim?.voornaam} {assignment.pilgrim?.achternaam}
-                              </span>
-                            </div>
-                            {editingAssignment && (
-                              <button
-                                onClick={() => {
-                                  setAssignmentToRemove({
-                                    id: assignment.id,
-                                    pilgrimName: `${assignment.pilgrim?.voornaam} ${assignment.pilgrim?.achternaam}`
-                                  })
-                                }}
-                                className="text-red-500 hover:text-red-700 text-sm"
-                              >
-                                Verwijderen
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="text-center py-12">
+            <p className="text-gray-500 text-lg">Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.</p>
+          </div>
         </div>
 
         {/* Add/Edit Room Modal */}

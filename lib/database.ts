@@ -3332,6 +3332,96 @@ export const tripSettingsService = {
 }
 
 // ============================================
+// Room Type Counts Service
+// ============================================
+
+export const roomTypeCountsService = {
+  // Get room type counts for an accommodation
+  async getByAccommodationId(accommodationId: string) {
+    console.log('Getting room type counts for accommodation:', accommodationId)
+    
+    const { data, error } = await supabase
+      .from('room_type_counts')
+      .select('*')
+      .eq('accommodation_id', accommodationId)
+      .order('room_type', { ascending: true })
+
+    if (error) {
+      console.error('Supabase error getting room type counts:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Room type counts found:', data?.length || 0)
+    return data || []
+  },
+
+  // Create or update room type counts
+  async upsert(accommodationId: string, roomTypeCounts: Array<{
+    room_type: string
+    count: number
+    remarks?: string
+  }>) {
+    console.log('Upserting room type counts for accommodation:', accommodationId)
+    
+    // First, delete existing counts for this accommodation
+    const { error: deleteError } = await supabase
+      .from('room_type_counts')
+      .delete()
+      .eq('accommodation_id', accommodationId)
+
+    if (deleteError) {
+      console.error('Supabase error deleting room type counts:', deleteError)
+      throw new Error(`Database error: ${deleteError.message}`)
+    }
+
+    // Then insert new counts
+    const countsToInsert = roomTypeCounts
+      .filter(rtc => rtc.room_type && rtc.count > 0)
+      .map(rtc => ({
+        accommodation_id: accommodationId,
+        room_type: rtc.room_type,
+        count: rtc.count,
+        remarks: rtc.remarks || null
+      }))
+
+    if (countsToInsert.length === 0) {
+      console.log('No room type counts to insert')
+      return []
+    }
+
+    const { data, error } = await supabase
+      .from('room_type_counts')
+      .insert(countsToInsert)
+      .select()
+
+    if (error) {
+      console.error('Supabase error creating room type counts:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Room type counts created:', data?.length || 0)
+    return data || []
+  },
+
+  // Delete room type counts for an accommodation
+  async deleteByAccommodationId(accommodationId: string) {
+    console.log('Deleting room type counts for accommodation:', accommodationId)
+    
+    const { error } = await supabase
+      .from('room_type_counts')
+      .delete()
+      .eq('accommodation_id', accommodationId)
+
+    if (error) {
+      console.error('Supabase error deleting room type counts:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Room type counts deleted for accommodation:', accommodationId)
+  }
+}
+
+// ============================================
 // Room Availability Service
 // ============================================
 
