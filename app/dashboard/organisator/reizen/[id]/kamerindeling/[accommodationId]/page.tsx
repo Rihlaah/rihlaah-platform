@@ -262,37 +262,49 @@ export default function RoomManagementPage() {
         return
       }
       
+      // First, clear all existing assignments to start fresh
+      console.log('=== CLEARING EXISTING ASSIGNMENTS ===')
+      for (const room of existingRooms) {
+        if (room.assignments && room.assignments.length > 0) {
+          console.log(`Clearing ${room.assignments.length} assignments from room ${room.room_number}`)
+          for (const assignment of room.assignments) {
+            await roomAssignmentService.removePilgrim(assignment.id)
+          }
+        }
+      }
+      
       // Assign pilgrims to existing rooms
       const unassigned = [...pilgrims]
       console.log('=== ASSIGNING PILGRIMS TO EXISTING ROOMS ===')
+      console.log('Total pilgrims to assign:', unassigned.length)
       
       for (const room of existingRooms) {
-        // Check if room already has assignments
-        const currentAssignments = room.assignments?.length || 0
-        const availableSpots = room.max_occupancy - currentAssignments
+        const availableSpots = room.max_occupancy
+        const roomPilgrims = unassigned.splice(0, availableSpots)
         
-        if (availableSpots > 0) {
-          const roomPilgrims = unassigned.splice(0, availableSpots)
-          console.log(`Room ${room.room_number}: assigning ${roomPilgrims.length} pilgrims (${currentAssignments}/${room.max_occupancy} already assigned)`)
-          
-          for (const pilgrim of roomPilgrims) {
-            console.log(`Assigning ${pilgrim.voornaam} ${pilgrim.achternaam} to room ${room.room_number}`)
-            await roomAssignmentService.assignPilgrim({
-              room_availability_id: room.id,
-              pilgrim_id: pilgrim.id,
-              assigned_by: user?.id
-            })
-          }
-        } else {
-          console.log(`Room ${room.room_number}: already full (${currentAssignments}/${room.max_occupancy})`)
+        console.log(`Room ${room.room_number}: assigning ${roomPilgrims.length} pilgrims (capacity: ${room.max_occupancy})`)
+        
+        for (const pilgrim of roomPilgrims) {
+          console.log(`Assigning ${pilgrim.voornaam} ${pilgrim.achternaam} to room ${room.room_number}`)
+          await roomAssignmentService.assignPilgrim({
+            room_availability_id: room.id,
+            pilgrim_id: pilgrim.id,
+            assigned_by: user?.id
+          })
+        }
+        
+        if (unassigned.length === 0) {
+          console.log('All pilgrims assigned, stopping room assignment')
+          break
         }
       }
       
       console.log('Remaining unassigned pilgrims:', unassigned.length)
       
-      // Reload room availability to get updated data with assignments
+      // Reload room availability and room type counts to get updated data
       console.log('=== RELOADING DATA ===')
       await loadRoomAvailability()
+      await loadRoomTypeCounts()
       
       console.log('=== ROOM ASSIGNMENT COMPLETED ===')
     } catch (error: any) {
