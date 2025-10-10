@@ -3,11 +3,9 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService, roomTypeCountsService, roomAvailabilityService, roomAssignmentService } from '@/lib/database'
-import type { TripWithDetails, RoomTypeCount, RoomAvailability, RoomAssignment, Pilgrim } from '@/lib/types'
+import { userService, tripService, roomTypeCountsService } from '@/lib/database'
+import type { TripWithDetails, RoomTypeCount } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
-import StandardModal from '@/components/ui/StandardModal'
-import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import InputField from '@/components/ui/InputField'
 import SelectField from '@/components/ui/SelectField'
 
@@ -32,14 +30,6 @@ export default function RoomManagementPage() {
     { type: '4-persoons', quantity: '', remarks: '' }
   ])
   
-  // Room assignment states
-  const [selectedRoom, setSelectedRoom] = useState<RoomAvailability | null>(null)
-  const [showAssignModal, setShowAssignModal] = useState(false)
-  const [availablePilgrims, setAvailablePilgrims] = useState<Pilgrim[]>([])
-  const [searchQuery, setSearchQuery] = useState('')
-  const [assigningPilgrim, setAssigningPilgrim] = useState<string | null>(null)
-  const [removingAssignment, setRemovingAssignment] = useState<string | null>(null)
-  const [assignmentToRemove, setAssignmentToRemove] = useState<{ id: string, pilgrimName: string } | null>(null)
 
   // Room type options
   const roomTypeOptions = [
@@ -129,112 +119,9 @@ export default function RoomManagementPage() {
     }
   }
 
-  const handleAddRoom = () => {
-    setRoomForm({
-      room_number: '',
-      room_type: 'Single',
-      max_occupancy: 1
-    })
-    setEditingRoom(null)
-    setShowAddRoomModal(true)
-  }
 
-  const handleEditRoom = (room: RoomAvailability) => {
-    setRoomForm({
-      room_number: room.room_number,
-      room_type: room.room_type,
-      max_occupancy: room.max_occupancy
-    })
-    setEditingRoom(room)
-    setShowAddRoomModal(true)
-  }
 
-  const handleSaveRoom = async () => {
-    try {
-      if (editingRoom) {
-        await roomAvailabilityService.update(editingRoom.id, roomForm)
-      } else {
-        await roomAvailabilityService.create({
-          accommodation_id: accommodationId,
-          ...roomForm
-        })
-      }
-      
-      setShowAddRoomModal(false)
-      await loadRoomAvailability()
-    } catch (error) {
-      console.error('Error saving room:', error)
-      setError('Er is een fout opgetreden bij het opslaan van de kamer')
-    }
-  }
 
-  const handleDeleteRoom = async (roomId: string) => {
-    try {
-      await roomAvailabilityService.delete(roomId)
-      await loadRoomAvailability()
-    } catch (error) {
-      console.error('Error deleting room:', error)
-      setError('Er is een fout opgetreden bij het verwijderen van de kamer')
-    }
-  }
-
-  const handleAssignPilgrim = async (room: RoomAvailability) => {
-    setSelectedRoom(room)
-    setShowAssignModal(true)
-    
-    try {
-      const pilgrims = await roomAssignmentService.getAvailablePilgrims(accommodationId, tripId)
-      setAvailablePilgrims(pilgrims)
-    } catch (error) {
-      console.error('Error loading available pilgrims:', error)
-      setError('Er is een fout opgetreden bij het laden van beschikbare pelgrims')
-    }
-  }
-
-  const handleAssignPilgrimToRoom = async (pilgrimId: string) => {
-    if (!selectedRoom) return
-
-    try {
-      setAssigningPilgrim(pilgrimId)
-      await roomAssignmentService.assignPilgrim({
-        room_availability_id: selectedRoom.id,
-        pilgrim_id: pilgrimId,
-        assigned_by: user?.id
-      })
-      
-      setShowAssignModal(false)
-      await loadRoomAvailability()
-    } catch (error) {
-      console.error('Error assigning pilgrim to room:', error)
-      setError('Er is een fout opgetreden bij het toewijzen van de pelgrim aan de kamer')
-    } finally {
-      setAssigningPilgrim(null)
-    }
-  }
-
-  const handleRemoveAssignment = (assignmentId: string, pilgrimName: string) => {
-    setAssignmentToRemove({ id: assignmentId, pilgrimName })
-  }
-
-  const handleConfirmRemoveAssignment = async () => {
-    if (!assignmentToRemove) return
-
-    try {
-      setRemovingAssignment(assignmentToRemove.id)
-      await roomAssignmentService.removePilgrim(assignmentToRemove.id)
-      setAssignmentToRemove(null)
-      await loadRoomAvailability()
-    } catch (error) {
-      console.error('Error removing assignment:', error)
-      setError('Er is een fout opgetreden bij het verwijderen van de toewijzing')
-    } finally {
-      setRemovingAssignment(null)
-    }
-  }
-
-  const handleCancelRemoveAssignment = () => {
-    setAssignmentToRemove(null)
-  }
 
   const handleEditAvailability = () => {
     setEditingAvailability(true)
@@ -295,10 +182,6 @@ export default function RoomManagementPage() {
   }
 
 
-  const filteredPilgrims = availablePilgrims.filter(pilgrim =>
-    pilgrim.voornaam.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    pilgrim.achternaam.toLowerCase().includes(searchQuery.toLowerCase())
-  )
 
   if (loading) {
     return (
@@ -465,20 +348,6 @@ export default function RoomManagementPage() {
                 </button>
               )}
             </div>
-            {roomTypeCounts.length > 0 && (
-              <div className="relative">
-                <InputField
-                  type="text"
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  placeholder="Zoeken"
-                  className="pl-10 pr-4"
-                />
-                <svg className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
-            )}
           </div>
 
           <div className="text-center py-12">
@@ -486,143 +355,7 @@ export default function RoomManagementPage() {
           </div>
         </div>
 
-        {/* Add/Edit Room Modal */}
-        <StandardModal
-          isOpen={showAddRoomModal}
-          onClose={() => setShowAddRoomModal(false)}
-          title={editingRoom ? 'Kamer bewerken' : 'Kamer toevoegen'}
-        >
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Kamernummer
-              </label>
-              <InputField
-                type="text"
-                value={roomForm.room_number}
-                onChange={(value) => setRoomForm({ ...roomForm, room_number: value })}
-                placeholder="Bijv. 101, A1, etc."
-                className="w-full"
-              />
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Kamertype
-              </label>
-              <SelectField
-                value={roomForm.room_type}
-                onChange={(value) => setRoomForm({ ...roomForm, room_type: value })}
-                options={roomTypeOptions}
-                className="w-full"
-              />
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Maximaal aantal personen
-              </label>
-              <InputField
-                type="number"
-                min={1}
-                max={10}
-                value={roomForm.max_occupancy}
-                onChange={(value) => setRoomForm({ ...roomForm, max_occupancy: parseInt(value) })}
-                className="w-full"
-              />
-            </div>
-            
-            <div className="flex justify-end space-x-3 pt-4">
-              <button
-                onClick={() => setShowAddRoomModal(false)}
-                className="px-4 py-2 border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
-              >
-                Annuleren
-              </button>
-              <button
-                onClick={handleSaveRoom}
-                className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
-              >
-                {editingRoom ? 'Bijwerken' : 'Toevoegen'}
-              </button>
-            </div>
-          </div>
-        </StandardModal>
 
-        {/* Assign Pilgrim Modal */}
-        <StandardModal
-          isOpen={showAssignModal}
-          onClose={() => setShowAssignModal(false)}
-          title={`Pelgrim toevoegen aan Kamer ${selectedRoom?.room_number}`}
-        >
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Zoeken
-              </label>
-              <InputField
-                type="text"
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder="Zoek op naam..."
-                className="w-full"
-              />
-            </div>
-            
-            <div className="max-h-60 overflow-y-auto space-y-2">
-              {filteredPilgrims.map((pilgrim) => (
-                <div key={pilgrim.id} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
-                  <div className="flex items-center space-x-3">
-                    {pilgrim.profielfoto_url ? (
-                      <img 
-                        src={pilgrim.profielfoto_url} 
-                        alt={pilgrim.voornaam}
-                        className="h-8 w-8 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="h-8 w-8 rounded-full bg-yellow-400 flex items-center justify-center">
-                        <span className="text-gray-800 font-semibold text-xs">
-                          {pilgrim.voornaam.charAt(0).toUpperCase()}
-                        </span>
-                      </div>
-                    )}
-                    <div>
-                      <p className="text-sm font-medium text-gray-800">
-                        {pilgrim.voornaam} {pilgrim.achternaam}
-                      </p>
-                      <p className="text-xs text-gray-600">{pilgrim.email}</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => handleAssignPilgrimToRoom(pilgrim.id)}
-                    disabled={assigningPilgrim === pilgrim.id}
-                    className="px-3 py-1 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors text-sm disabled:opacity-50"
-                  >
-                    {assigningPilgrim === pilgrim.id ? 'Toevoegen...' : 'Toevoegen'}
-                  </button>
-                </div>
-              ))}
-              
-              {filteredPilgrims.length === 0 && (
-                <div className="text-center py-4 text-gray-500">
-                  {searchQuery ? 'Geen pelgrims gevonden' : 'Geen beschikbare pelgrims'}
-                </div>
-              )}
-            </div>
-          </div>
-        </StandardModal>
-
-        {/* Remove Assignment Confirmation Modal */}
-        <ConfirmationModal
-          isOpen={!!assignmentToRemove}
-          onClose={handleCancelRemoveAssignment}
-          onConfirm={handleConfirmRemoveAssignment}
-          title="Pelgrim uit kamer verwijderen"
-          message={`Weet je zeker dat je ${assignmentToRemove?.pilgrimName} uit de kamer wilt verwijderen?`}
-          confirmText="Verwijderen"
-          cancelText="Annuleren"
-          isLoading={!!removingAssignment}
-        />
       </div>
     </div>
   )
