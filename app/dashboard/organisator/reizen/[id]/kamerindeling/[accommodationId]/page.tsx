@@ -425,8 +425,7 @@ export default function RoomManagementPage() {
             </div>
           ) : (
             <div className="text-center py-12">
-              <p className="text-gray-500 text-lg">Er is nog geen kamerbeschikbaarheid ingevoerd</p>
-              <p className="text-gray-400 mt-2">Voer deze in</p>
+              <p className="text-gray-500 text-lg">Er is nog geen kamerbeschikbaarheid ingevoerd. Voer deze in.</p>
             </div>
           )}
         </div>
@@ -460,8 +459,7 @@ export default function RoomManagementPage() {
           </div>
 
           <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">Er is nog geen kamerindeling uitgevoerd</p>
-            <p className="text-gray-400 mt-2">Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten</p>
+            <p className="text-gray-500 text-lg">Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.</p>
           </div>
         </div>
 
