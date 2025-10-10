@@ -3363,6 +3363,14 @@ export const roomTypeCountsService = {
   }>) {
     console.log('Upserting room type counts for accommodation:', accommodationId)
     
+    // Check if rooms already exist for this accommodation
+    const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+    
+    if (existingRooms.length > 0) {
+      console.log('Cannot update room type counts: rooms already exist:', existingRooms.length)
+      throw new Error('Kan kamerbeschikbaarheid niet wijzigen: er zijn al kamers aangemaakt. Verwijder eerst de kamerindeling.')
+    }
+    
     // First, delete existing counts for this accommodation
     const { error: deleteError } = await supabase
       .from('room_type_counts')
@@ -3407,6 +3415,14 @@ export const roomTypeCountsService = {
   async deleteByAccommodationId(accommodationId: string) {
     console.log('Deleting room type counts for accommodation:', accommodationId)
     
+    // Check if rooms already exist for this accommodation
+    const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+    
+    if (existingRooms.length > 0) {
+      console.log('Cannot delete room type counts: rooms already exist:', existingRooms.length)
+      throw new Error('Kan kamerbeschikbaarheid niet verwijderen: er zijn al kamers aangemaakt. Verwijder eerst de kamerindeling.')
+    }
+    
     const { error } = await supabase
       .from('room_type_counts')
       .delete()
@@ -3418,6 +3434,30 @@ export const roomTypeCountsService = {
     }
 
     console.log('Room type counts deleted for accommodation:', accommodationId)
+  },
+
+  // Delete all room assignments and rooms for an accommodation (to allow room type count changes)
+  async deleteRoomAssignmentsAndRooms(accommodationId: string) {
+    console.log('Deleting all room assignments and rooms for accommodation:', accommodationId)
+    
+    // Get all rooms for this accommodation
+    const rooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+    
+    // Delete all room assignments first (due to foreign key constraints)
+    for (const room of rooms) {
+      if (room.assignments && room.assignments.length > 0) {
+        for (const assignment of room.assignments) {
+          await roomAssignmentService.removePilgrim(assignment.id)
+        }
+      }
+    }
+    
+    // Delete all rooms
+    for (const room of rooms) {
+      await roomAvailabilityService.delete(room.id)
+    }
+    
+    console.log('All room assignments and rooms deleted for accommodation:', accommodationId)
   }
 }
 
