@@ -294,11 +294,6 @@ export default function RoomManagementPage() {
     }
   }
 
-  const roomTypeOptions = [
-    { value: 'tweepersoons', label: 'Tweepersoons' },
-    { value: 'driepersoons', label: 'Driepersoons' },
-    { value: 'vierpersoons', label: 'Vierpersoons' }
-  ]
 
   const filteredPilgrims = availablePilgrims.filter(pilgrim =>
     pilgrim.voornaam.toLowerCase().includes(searchQuery.toLowerCase()) ||
