@@ -169,6 +169,23 @@ export default function RoomManagementPage() {
 
 
   const handleEditAvailability = () => {
+    console.log('=== STARTING EDIT AVAILABILITY ===')
+    console.log('Current roomTypeCounts:', roomTypeCounts)
+    
+    // Initialize roomTypes state with current roomTypeCounts data
+    const initialRoomTypes = roomTypeCounts.map(rtc => ({
+      type: rtc.room_type,
+      quantity: rtc.count.toString(),
+      remarks: rtc.remarks || ''
+    }))
+    
+    // If no room types exist, start with one empty row
+    if (initialRoomTypes.length === 0) {
+      initialRoomTypes.push({ type: '', quantity: '', remarks: '' })
+    }
+    
+    console.log('Initializing roomTypes with:', initialRoomTypes)
+    setRoomTypes(initialRoomTypes)
     setEditingAvailability(true)
   }
 
@@ -213,15 +230,23 @@ export default function RoomManagementPage() {
   }
 
   const handleCancelAvailability = () => {
+    console.log('=== CANCELLING EDIT AVAILABILITY ===')
     setEditingAvailability(false)
-    // Reset to original state
-    setRoomTypes([
-      { type: '2-persoons', quantity: '', remarks: '' },
-      { type: '3-persoons', quantity: '', remarks: '' },
-      { type: '4-persoons', quantity: '', remarks: '' }
-    ])
-    // Reload existing data
-    loadRoomTypeCounts()
+    
+    // Reset roomTypes to match current roomTypeCounts
+    const resetRoomTypes = roomTypeCounts.map(rtc => ({
+      type: rtc.room_type,
+      quantity: rtc.count.toString(),
+      remarks: rtc.remarks || ''
+    }))
+    
+    // If no room types exist, start with one empty row
+    if (resetRoomTypes.length === 0) {
+      resetRoomTypes.push({ type: '', quantity: '', remarks: '' })
+    }
+    
+    console.log('Resetting roomTypes to:', resetRoomTypes)
+    setRoomTypes(resetRoomTypes)
   }
 
   const handleAddRoomType = () => {
