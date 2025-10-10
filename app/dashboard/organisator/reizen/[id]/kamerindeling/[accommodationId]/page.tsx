@@ -545,7 +545,7 @@ export default function RoomManagementPage() {
                 })}
               </div>
             )
-          )}
+          })()}
         </div>
 
         {/* Kamerindeling Section */}
