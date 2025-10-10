@@ -3559,8 +3559,11 @@ export const roomTypeCountsService = {
     // Insert new counts - we need to calculate the final counts, not just additions
     const finalCounts = new Map()
     
+    // Get existing counts from database
+    const existingCountsData = await this.getByAccommodationId(accommodationId)
+    
     // Start with existing counts
-    for (const existingCount of existingCounts) {
+    for (const existingCount of existingCountsData) {
       finalCounts.set(existingCount.room_type, existingCount.count)
     }
     
