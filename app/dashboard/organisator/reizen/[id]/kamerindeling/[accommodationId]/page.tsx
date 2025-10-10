@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService, roomTypeCountsService } from '@/lib/database'
-import type { TripWithDetails, RoomTypeCount } from '@/lib/types'
+import { userService, tripService, roomTypeCountsService, roomAvailabilityService, roomAssignmentService } from '@/lib/database'
+import type { TripWithDetails, RoomTypeCount, RoomAvailability, RoomAssignment } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import InputField from '@/components/ui/InputField'
 import SelectField from '@/components/ui/SelectField'
@@ -24,7 +24,7 @@ export default function RoomManagementPage() {
   const [error, setError] = useState<string | null>(null)
   const [editingAvailability, setEditingAvailability] = useState(false)
   const [showConfirmationModal, setShowConfirmationModal] = useState(false)
-  const [roomAssignments, setRoomAssignments] = useState<any[]>([])
+  const [roomAvailability, setRoomAvailability] = useState<RoomAvailability[]>([])
   const [unassignedPilgrims, setUnassignedPilgrims] = useState<any[]>([])
   const [editingAssignment, setEditingAssignment] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -94,6 +94,9 @@ export default function RoomManagementPage() {
 
       // Load room type counts
       await loadRoomTypeCounts()
+      
+      // Load room availability
+      await loadRoomAvailability()
     } catch (error) {
       console.error('Error loading data:', error)
       setError('Er is een fout opgetreden bij het laden van de gegevens')
@@ -122,6 +125,29 @@ export default function RoomManagementPage() {
     } catch (error) {
       console.error('Error loading room type counts:', error)
       setError('Er is een fout opgetreden bij het laden van de kamerbeschikbaarheid')
+    }
+  }
+
+  const loadRoomAvailability = async () => {
+    try {
+      const data = await roomAvailabilityService.getByAccommodationId(accommodationId)
+      setRoomAvailability(data)
+      
+      // Calculate unassigned pilgrims
+      const allPilgrims = trip?.pilgrims || []
+      const assignedPilgrimIds = new Set()
+      
+      data.forEach(room => {
+        room.assignments?.forEach(assignment => {
+          assignedPilgrimIds.add(assignment.pilgrim_id)
+        })
+      })
+      
+      const unassigned = allPilgrims.filter(pilgrim => !assignedPilgrimIds.has(pilgrim.id))
+      setUnassignedPilgrims(unassigned)
+    } catch (error) {
+      console.error('Error loading room availability:', error)
+      setError('Er is een fout opgetreden bij het laden van de kamerindeling')
     }
   }
 
@@ -187,30 +213,45 @@ export default function RoomManagementPage() {
       // Get all pilgrims from the trip
       const pilgrims = trip?.pilgrims || []
       
-      // Create room assignments based on room type counts
-      const assignments = []
-      const unassigned = [...pilgrims]
+      // First, create individual rooms in room_availability table
+      const createdRooms = []
       let roomNumber = 1
       
       for (const roomTypeCount of roomTypeCounts) {
         const roomCapacity = parseInt(roomTypeCount.room_type.split('-')[0])
         
         for (let i = 0; i < roomTypeCount.count; i++) {
-          const roomPilgrims = unassigned.splice(0, roomCapacity)
+          const roomData = {
+            accommodation_id: accommodationId,
+            room_number: roomNumber.toString().padStart(3, '0'),
+            room_type: roomTypeCount.room_type,
+            max_occupancy: roomCapacity,
+            is_available: true
+          }
           
-          assignments.push({
-            roomNumber: roomNumber.toString().padStart(3, '0'),
-            roomType: roomTypeCount.room_type,
-            pilgrims: roomPilgrims,
-            occupancy: `${roomPilgrims.length}/${roomCapacity}`
-          })
-          
+          const createdRoom = await roomAvailabilityService.create(roomData)
+          createdRooms.push(createdRoom)
           roomNumber++
         }
       }
       
-      setRoomAssignments(assignments)
-      setUnassignedPilgrims(unassigned)
+      // Then assign pilgrims to rooms
+      const unassigned = [...pilgrims]
+      
+      for (const room of createdRooms) {
+        const roomPilgrims = unassigned.splice(0, room.max_occupancy)
+        
+        for (const pilgrim of roomPilgrims) {
+          await roomAssignmentService.assignPilgrim({
+            room_availability_id: room.id,
+            pilgrim_id: pilgrim.id,
+            assigned_by: user?.id
+          })
+        }
+      }
+      
+      // Reload room availability to get updated data with assignments
+      await loadRoomAvailability()
     } catch (error) {
       console.error('Error creating room assignments:', error)
       setError('Er is een fout opgetreden bij het maken van de kamerindeling')
@@ -389,7 +430,7 @@ export default function RoomManagementPage() {
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center">
               <h2 className="text-xl font-semibold text-gray-800">Kamerindeling</h2>
-              {roomAssignments.length > 0 && (
+              {roomAvailability.length > 0 && (
                 <button
                   onClick={() => setEditingAssignment(true)}
                   className="ml-2"
@@ -398,7 +439,7 @@ export default function RoomManagementPage() {
                 </button>
               )}
             </div>
-            {roomAssignments.length > 0 && (
+            {roomAvailability.length > 0 && (
               <div className="flex items-center space-x-2">
                 <InputField
                   type="text"
@@ -419,7 +460,7 @@ export default function RoomManagementPage() {
             )}
           </div>
 
-          {roomAssignments.length === 0 ? (
+          {roomAvailability.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-gray-500 text-lg">Er is nog geen kamerindeling uitgevoerd. Vul de kamerbeschikbaarheid in en laat vervolgens de kamerindeling starten.</p>
             </div>
@@ -432,19 +473,21 @@ export default function RoomManagementPage() {
                 <div className="col-span-2 font-semibold text-gray-800 text-center">Bezetting</div>
               </div>
               
-              {roomAssignments.map((assignment, index) => (
-                <div key={index} className="grid grid-cols-12 gap-4 py-2 border-b border-gray-100">
-                  <div className="col-span-2 text-gray-800 text-center">{assignment.roomNumber}</div>
-                  <div className="col-span-3 text-gray-800 text-center">{assignment.roomType}</div>
+              {roomAvailability.map((room, index) => (
+                <div key={room.id} className="grid grid-cols-12 gap-4 py-2 border-b border-gray-100">
+                  <div className="col-span-2 text-gray-800 text-center">{room.room_number}</div>
+                  <div className="col-span-3 text-gray-800 text-center">{room.room_type}</div>
                   <div className="col-span-5 text-gray-800 text-center">
-                    {assignment.pilgrims.map((pilgrim: any, idx: number) => (
-                      <span key={idx}>
-                        {pilgrim.voornaam} {pilgrim.achternaam}
-                        {idx < assignment.pilgrims.length - 1 ? ', ' : ''}
+                    {room.assignments?.map((assignment, idx) => (
+                      <span key={assignment.id}>
+                        {assignment.pilgrim?.voornaam} {assignment.pilgrim?.achternaam}
+                        {idx < (room.assignments?.length || 0) - 1 ? ', ' : ''}
                       </span>
                     ))}
                   </div>
-                  <div className="col-span-2 text-gray-800 text-center">{assignment.occupancy}</div>
+                  <div className="col-span-2 text-gray-800 text-center">
+                    {room.assignments?.length || 0}/{room.max_occupancy}
+                  </div>
                 </div>
               ))}
             </div>
