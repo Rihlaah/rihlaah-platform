@@ -516,12 +516,14 @@ export default function RoomManagementPage() {
               </div>
             </div>
           ) : (
-            (() => {
-              console.log('=== RENDERING ROOM TYPE COUNTS ===')
-              console.log('roomTypeCounts state:', roomTypeCounts)
-              console.log('roomTypeCounts.length:', roomTypeCounts.length)
-              
-              return roomTypeCounts.length === 0 ? (
+            <>
+              {(() => {
+                console.log('=== RENDERING ROOM TYPE COUNTS ===')
+                console.log('roomTypeCounts state:', roomTypeCounts)
+                console.log('roomTypeCounts.length:', roomTypeCounts.length)
+                return null
+              })()}
+              {roomTypeCounts.length === 0 ? (
                 <div className="text-center py-12">
                   <p className="text-gray-500 text-lg">Er is nog geen kamerbeschikbaarheid ingevoerd. Voer deze in.</p>
                 </div>
@@ -533,19 +535,20 @@ export default function RoomManagementPage() {
                     <div className="col-span-5 font-semibold text-gray-800 text-center">Opmerkingen</div>
                   </div>
                 
-                {roomTypeCounts.map((roomTypeCount) => {
-                  console.log('Rendering room type count:', roomTypeCount)
-                  return (
-                    <div key={roomTypeCount.id} className="grid grid-cols-12 gap-4 py-2 border-b border-gray-100">
-                      <div className="col-span-4 text-gray-800 text-center">{roomTypeCount.room_type}</div>
-                      <div className="col-span-3 text-gray-800 text-center">{roomTypeCount.count}</div>
-                      <div className="col-span-5 text-gray-600 text-center">{roomTypeCount.remarks || '-'}</div>
-                    </div>
-                  )
-                })}
-              </div>
-            )
-          })()}
+                  {roomTypeCounts.map((roomTypeCount) => {
+                    console.log('Rendering room type count:', roomTypeCount)
+                    return (
+                      <div key={roomTypeCount.id} className="grid grid-cols-12 gap-4 py-2 border-b border-gray-100">
+                        <div className="col-span-4 text-gray-800 text-center">{roomTypeCount.room_type}</div>
+                        <div className="col-span-3 text-gray-800 text-center">{roomTypeCount.count}</div>
+                        <div className="col-span-5 text-gray-600 text-center">{roomTypeCount.remarks || '-'}</div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </>
+          )}
         </div>
 
         {/* Kamerindeling Section */}
