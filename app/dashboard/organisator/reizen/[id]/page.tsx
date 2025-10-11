@@ -1234,7 +1234,7 @@ export default function TripDetailPage() {
                     className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Groepen opnieuw indelen"
                   >
-                    <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-[25px] h-[25px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
                   </button>
@@ -1272,19 +1272,8 @@ export default function TripDetailPage() {
 
             {/* Kamerindeling Section */}
             <div className="bg-white rounded-lg shadow p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center">
-                  <h2 className="text-xl font-semibold text-gray-800">Kamerindeling</h2>
-                  <button 
-                    onClick={() => handleEditClick('kamerindeling')}
-                    className="ml-2"
-                  >
-                    <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
-                  </button>
-                </div>
-                <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors">
-                  Kamers indelen
-                </button>
+              <div className="mb-6">
+                <h2 className="text-xl font-semibold text-gray-800">Kamerindeling</h2>
               </div>
               
               <div className="grid grid-cols-2 gap-6">
@@ -1307,9 +1296,19 @@ export default function TripDetailPage() {
                       <div>
                         <p className="text-sm font-bold text-gray-900">Status</p>
                         <p className="text-sm text-gray-900">
-                          {accommodationData[accommodation.id]?.roomAssignments?.length > 0 
-                            ? "Kamerindeling ingevoerd" 
-                            : "Kamerindeling niet ingevoerd"}
+                          {(() => {
+                            const roomTypeCounts = accommodationData[accommodation.id]?.roomTypeCounts?.length || 0
+                            const roomAssignments = accommodationData[accommodation.id]?.roomAssignments?.length || 0
+                            
+                            // Kamerindeling is alleen ingevoerd als er kamers zijn EN er assignments zijn
+                            if (roomTypeCounts > 0 && roomAssignments > 0) {
+                              return "Kamerindeling ingevoerd"
+                            } else if (roomTypeCounts > 0) {
+                              return "Kamerindeling niet ingevoerd"
+                            } else {
+                              return "Kamerindeling niet ingevoerd"
+                            }
+                          })()}
                         </p>
                       </div>
                       <div className="flex justify-center mt-4">

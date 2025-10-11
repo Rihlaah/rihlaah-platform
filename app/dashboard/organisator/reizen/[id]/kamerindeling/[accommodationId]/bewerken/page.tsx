@@ -1,0 +1,473 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import { supabase } from '@/lib/supabaseClient'
+import { userService, tripService, roomAvailabilityService, roomAssignmentService } from '@/lib/database'
+import type { TripWithDetails, RoomAvailability, RoomAssignment } from '@/lib/types'
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+
+export default function EditRoomAssignmentPage() {
+  const params = useParams()
+  const router = useRouter()
+  const tripId = params.id as string
+  const accommodationId = params.accommodationId as string
+
+  const [user, setUser] = useState<any>(null)
+  const [trip, setTrip] = useState<TripWithDetails | null>(null)
+  const [accommodation, setAccommodation] = useState<any>(null)
+  const [roomAvailability, setRoomAvailability] = useState<RoomAvailability[]>([])
+  const [unassignedPilgrims, setUnassignedPilgrims] = useState<any[]>([])
+  const [selectedRoom, setSelectedRoom] = useState<RoomAvailability | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [editingRoomName, setEditingRoomName] = useState(false)
+  const [newRoomName, setNewRoomName] = useState('')
+
+  useEffect(() => {
+    const getUser = async () => {
+      try {
+        const { data: { user: authUser } } = await supabase.auth.getUser()
+        if (!authUser) {
+          router.push('/login')
+          return
+        }
+
+        const userData = await userService.getById(authUser.id)
+        if (!userData) {
+          router.push('/login')
+          return
+        }
+
+        setUser(userData)
+      } catch (error) {
+        console.error('Error getting user:', error)
+        router.push('/login')
+      }
+    }
+
+    getUser()
+  }, [router])
+
+  useEffect(() => {
+    if (user && tripId) {
+      loadTrip()
+    }
+  }, [user, tripId])
+
+  useEffect(() => {
+    if (trip) {
+      loadRoomData()
+    }
+  }, [trip])
+
+  const loadTrip = async () => {
+    try {
+      const tripData = await tripService.getWithDetails(tripId)
+      setTrip(tripData)
+      
+      // Find the specific accommodation
+      const accommodationData = tripData.accommodations.find(acc => acc.id === accommodationId)
+      setAccommodation(accommodationData)
+    } catch (error) {
+      console.error('Error loading trip:', error)
+      setError('Fout bij het laden van reisgegevens')
+    }
+  }
+
+  const loadRoomData = async () => {
+    try {
+      setLoading(true)
+      
+      // Load room availability with assignments
+      const rooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+      setRoomAvailability(rooms)
+      
+      // Calculate unassigned pilgrims
+      const allPilgrims = trip?.pilgrims || []
+      const assignedPilgrimIds = new Set()
+      
+      rooms.forEach(room => {
+        room.assignments?.forEach((assignment: any) => {
+          assignedPilgrimIds.add(assignment.pilgrim_id)
+        })
+      })
+      
+      const unassigned = allPilgrims.filter(pilgrim => !assignedPilgrimIds.has(pilgrim.id))
+      setUnassignedPilgrims(unassigned)
+      
+      // Select first room by default
+      if (rooms.length > 0 && !selectedRoom) {
+        setSelectedRoom(rooms[0])
+      }
+      
+    } catch (error) {
+      console.error('Error loading room data:', error)
+      setError('Fout bij het laden van kamergegevens')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleRoomSelect = (room: RoomAvailability) => {
+    setSelectedRoom(room)
+    setEditingRoomName(false)
+    setNewRoomName('')
+  }
+
+  const handleEditRoomName = () => {
+    if (selectedRoom) {
+      setNewRoomName(selectedRoom.room_number)
+      setEditingRoomName(true)
+    }
+  }
+
+  const handleSaveRoomName = async () => {
+    if (!selectedRoom || !newRoomName.trim()) return
+
+    try {
+      setSaving(true)
+      
+      // Update room number in database
+      await roomAvailabilityService.update(selectedRoom.id, { room_number: newRoomName.trim() })
+      
+      // Reload data to get updated room information
+      await loadRoomData()
+      
+      // Update selected room with fresh data
+      const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+      const updatedSelectedRoom = updatedRooms.find(room => room.id === selectedRoom.id)
+      if (updatedSelectedRoom) {
+        setSelectedRoom(updatedSelectedRoom)
+      }
+      
+      setEditingRoomName(false)
+      setNewRoomName('')
+      
+    } catch (error) {
+      console.error('Error updating room name:', error)
+      setError('Fout bij het bijwerken van kamernaam')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleCancelEditRoomName = () => {
+    setEditingRoomName(false)
+    setNewRoomName('')
+  }
+
+  const handleRemovePilgrim = async (assignmentId: string, pilgrimId: string) => {
+    try {
+      setSaving(true)
+      
+      // Remove pilgrim from room
+      await roomAssignmentService.removePilgrim(assignmentId)
+      
+      // Reload data
+      await loadRoomData()
+      
+      // Update selected room with fresh data
+      if (selectedRoom) {
+        const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+        const updatedSelectedRoom = updatedRooms.find(room => room.id === selectedRoom.id)
+        if (updatedSelectedRoom) {
+          setSelectedRoom(updatedSelectedRoom)
+        }
+      }
+      
+    } catch (error) {
+      console.error('Error removing pilgrim:', error)
+      setError('Fout bij het verwijderen van pelgrim')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleAddPilgrim = async (pilgrimId: string) => {
+    if (!selectedRoom) return
+    
+    // Check if room has space
+    const currentOccupancy = selectedRoom.assignments?.length || 0
+    if (currentOccupancy >= selectedRoom.max_occupancy) {
+      setError('Deze kamer is vol')
+      return
+    }
+    
+    try {
+      setSaving(true)
+      
+      // Add pilgrim to room
+      await roomAssignmentService.assignPilgrim({
+        room_availability_id: selectedRoom.id,
+        pilgrim_id: pilgrimId
+      })
+      
+      // Reload data
+      await loadRoomData()
+      
+      // Update selected room with fresh data
+      if (selectedRoom) {
+        const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+        const updatedSelectedRoom = updatedRooms.find(room => room.id === selectedRoom.id)
+        if (updatedSelectedRoom) {
+          setSelectedRoom(updatedSelectedRoom)
+        }
+      }
+      
+    } catch (error) {
+      console.error('Error adding pilgrim:', error)
+      setError('Fout bij het toevoegen van pelgrim')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <OrganisatorHeader currentPage="reizen" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
+            <div className="h-10 bg-gray-200 rounded w-1/3 mb-6"></div>
+            <div className="bg-white rounded-lg shadow">
+              <div className="h-12 bg-gray-200 rounded-t-lg"></div>
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="h-16 bg-gray-100 border-b border-gray-200"></div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <OrganisatorHeader currentPage="reizen" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+            <p className="text-red-800">{error}</p>
+            <button
+              onClick={() => router.back()}
+              className="mt-4 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+            >
+              Terug
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <OrganisatorHeader currentPage="reizen" />
+      
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-800 mb-2">
+              Kamerindeling wijzigen
+            </h1>
+            <p className="text-gray-600 text-lg">
+              {accommodation?.hotel_name} - {accommodation?.city}
+            </p>
+          </div>
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
+            <p className="text-red-800">{error}</p>
+          </div>
+        )}
+
+        {/* Main Content */}
+        <div className="grid grid-cols-12 gap-6 h-full">
+          {/* Left Column - Room List */}
+          <div className="col-span-7">
+            <div className="bg-white rounded-lg shadow p-6 h-full">
+              <h2 className="text-xl font-semibold text-gray-800 mb-4">Kamerlijst</h2>
+              
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-gray-200">
+                      <th className="text-center py-3 px-4 font-semibold text-gray-800">Kamer</th>
+                      <th className="text-center py-3 px-4 font-semibold text-gray-800">Pelgrims</th>
+                      <th className="text-center py-3 px-4 font-semibold text-gray-800">Bezetting</th>
+                      <th className="text-center py-3 px-4 font-semibold text-gray-800 w-16"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {roomAvailability.map((room) => (
+                      <tr
+                        key={room.id}
+                        onClick={() => handleRoomSelect(room)}
+                        className={`cursor-pointer transition-all duration-200 hover:bg-gray-50 ${
+                          selectedRoom?.id === room.id
+                            ? 'bg-yellow-50'
+                            : 'bg-white'
+                        }`}
+                      >
+                        <td className="py-3 px-4 text-center text-gray-800 font-medium">
+                          {room.room_number}
+                        </td>
+                        <td className="py-3 px-4 text-center text-gray-700">
+                          {room.assignments?.map((assignment, idx) => (
+                            <span key={assignment.id}>
+                              {assignment.pilgrim?.voornaam} {assignment.pilgrim?.achternaam}
+                              {idx < (room.assignments?.length || 0) - 1 ? ', ' : ''}
+                            </span>
+                          ))}
+                        </td>
+                        <td className="py-3 px-4 text-center text-gray-800">
+                          {room.assignments?.length || 0}/{room.max_occupancy}
+                        </td>
+                        <td className="py-3 px-4 text-center w-16">
+                          <img src="/Arrow_icon.png" alt="Select" className="w-7 h-7 mx-auto" />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column */}
+          <div className="col-span-5">
+            <div className="grid grid-cols-1 gap-6 h-full">
+              {/* Selected Room */}
+              <div className="bg-white rounded-lg shadow p-6">
+                <div className="flex items-center mb-4">
+                  {editingRoomName ? (
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="text"
+                        value={newRoomName}
+                        onChange={(e) => setNewRoomName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            handleSaveRoomName()
+                          } else if (e.key === 'Escape') {
+                            handleCancelEditRoomName()
+                          }
+                        }}
+                        className="text-xl font-semibold text-gray-800 border border-gray-300 rounded px-2 py-1"
+                        placeholder="Kamernaam"
+                        autoFocus
+                      />
+                      <button
+                        onClick={handleSaveRoomName}
+                        disabled={saving || !newRoomName.trim()}
+                        className="text-green-500 hover:text-green-700 disabled:opacity-50 transition-colors"
+                        title="Opslaan"
+                      >
+                        ✓
+                      </button>
+                      <button
+                        onClick={handleCancelEditRoomName}
+                        disabled={saving}
+                        className="text-red-500 hover:text-red-700 disabled:opacity-50 transition-colors"
+                        title="Annuleren"
+                      >
+                        ✗
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center space-x-2">
+                      <h2 className="text-xl font-semibold text-gray-800">
+                        {selectedRoom ? `Kamer ${selectedRoom.room_number}` : 'Selecteer een kamer'}
+                      </h2>
+                      {selectedRoom && (
+                        <button
+                          onClick={handleEditRoomName}
+                          disabled={saving}
+                          className="text-gray-500 hover:text-gray-700 disabled:opacity-50 transition-colors"
+                          title="Kamernaam bewerken"
+                        >
+                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+                
+                {selectedRoom && (
+                  <>
+                    <div className="flex justify-between items-center mb-4">
+                      <span className="text-sm text-gray-600">
+                        Bezetting: {selectedRoom.assignments?.length || 0}/{selectedRoom.max_occupancy}
+                      </span>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      {selectedRoom.assignments?.map((assignment) => (
+                        <div
+                          key={assignment.id}
+                          className="flex items-center justify-between p-3 bg-gray-50 rounded-lg transition-all duration-200 hover:bg-gray-100"
+                        >
+                          <span className="text-gray-800">
+                            {assignment.pilgrim?.voornaam} {assignment.pilgrim?.achternaam}
+                          </span>
+                          <button
+                            onClick={() => handleRemovePilgrim(assignment.id, assignment.pilgrim_id)}
+                            disabled={saving}
+                            className="text-red-500 hover:text-red-700 disabled:opacity-50 transition-colors p-1 rounded hover:bg-red-50"
+                            title="Pelgrim uit kamer verwijderen"
+                          >
+                            <img src="/Trash_icon.png" alt="Verwijderen" className="w-5 h-5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Unassigned Pilgrims */}
+              <div className="bg-white rounded-lg shadow p-6">
+                <h2 className="text-xl font-semibold text-gray-800 mb-4">
+                  Niet geplaatst in kamer
+                </h2>
+                
+                {unassignedPilgrims.length === 0 ? (
+                  <p className="text-gray-500 text-center py-4">
+                    Alle pelgrims zijn toegewezen aan kamers
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {unassignedPilgrims.map((pilgrim) => (
+                      <div
+                        key={pilgrim.id}
+                        className="flex items-center justify-between p-3 bg-gray-50 rounded-lg transition-all duration-200 hover:bg-gray-100"
+                      >
+                        <span className="text-gray-800">
+                          {pilgrim.voornaam} {pilgrim.achternaam}
+                        </span>
+                        <button
+                          onClick={() => handleAddPilgrim(pilgrim.id)}
+                          disabled={saving || !selectedRoom || (selectedRoom.assignments?.length || 0) >= selectedRoom.max_occupancy}
+                          className="text-green-500 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors p-1 rounded hover:bg-green-50"
+                          title={!selectedRoom ? "Selecteer eerst een kamer" : (selectedRoom.assignments?.length || 0) >= selectedRoom.max_occupancy ? "Kamer is vol" : "Pelgrim toevoegen aan kamer"}
+                        >
+                          <img src="/Plus_icon.png" alt="Toevoegen" className="w-5 h-5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

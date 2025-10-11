@@ -3,12 +3,13 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService, roomTypeCountsService, roomAvailabilityService, roomAssignmentService } from '@/lib/database'
+import { userService, tripService, roomTypeCountsService, roomAvailabilityService, roomAssignmentService, roomCopyService } from '@/lib/database'
 import type { TripWithDetails, RoomTypeCount, RoomAvailability, RoomAssignment } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import InputField from '@/components/ui/InputField'
 import SelectField from '@/components/ui/SelectField'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
+import StandardModal from '@/components/ui/StandardModal'
 
 export default function RoomManagementPage() {
   const params = useParams()
@@ -31,6 +32,14 @@ export default function RoomManagementPage() {
   const [showRoomAssignmentButton, setShowRoomAssignmentButton] = useState(false)
   const [showRoomRemovalModal, setShowRoomRemovalModal] = useState(false)
   const [pendingRoomChanges, setPendingRoomChanges] = useState<any>(null)
+  
+  // Copy functionality states
+  const [showCopyModal, setShowCopyModal] = useState(false)
+  const [showCopyConfirmationModal, setShowCopyConfirmationModal] = useState(false)
+  const [availableAccommodations, setAvailableAccommodations] = useState<any[]>([])
+  const [selectedSourceAccommodation, setSelectedSourceAccommodation] = useState<string>('')
+  const [copying, setCopying] = useState(false)
+  const [hasAccommodationsWithRoomData, setHasAccommodationsWithRoomData] = useState(false)
   
   // Room availability form states
   const [roomTypes, setRoomTypes] = useState([
@@ -95,16 +104,29 @@ export default function RoomManagementPage() {
       }
       setAccommodation(accommodationData)
 
+      // Check if there are other accommodations with room data
+      await checkAccommodationsWithRoomData()
+
       // Load room type counts
       await loadRoomTypeCounts()
       
       // Load room availability
-      await loadRoomAvailability()
+      await loadRoomAvailability(tripData)
     } catch (error) {
       console.error('Error loading data:', error)
       setError('Er is een fout opgetreden bij het laden van de gegevens')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const checkAccommodationsWithRoomData = async () => {
+    try {
+      const accommodations = await roomCopyService.getAccommodationsWithRoomData(tripId, accommodationId)
+      setHasAccommodationsWithRoomData(accommodations.length > 0)
+    } catch (error) {
+      console.error('Error checking accommodations with room data:', error)
+      setHasAccommodationsWithRoomData(false)
     }
   }
 
@@ -138,7 +160,7 @@ export default function RoomManagementPage() {
     }
   }
 
-  const loadRoomAvailability = async () => {
+  const loadRoomAvailability = async (tripData?: TripWithDetails) => {
     try {
       console.log('=== LOADING ROOM AVAILABILITY ===')
       const data = await roomAvailabilityService.getByAccommodationId(accommodationId)
@@ -153,17 +175,17 @@ export default function RoomManagementPage() {
       setRoomAvailability(data)
       
       // Calculate unassigned pilgrims
-      const allPilgrims = trip?.pilgrims || []
+      const allPilgrims = tripData?.pilgrims || trip?.pilgrims || []
       const assignedPilgrimIds = new Set()
       
       data.forEach(room => {
-        room.assignments?.forEach(assignment => {
+        room.assignments?.forEach((assignment: any) => {
           assignedPilgrimIds.add(assignment.pilgrim_id)
         })
       })
       
       const unassigned = allPilgrims.filter(pilgrim => !assignedPilgrimIds.has(pilgrim.id))
-      console.log('Unassigned pilgrims:', unassigned.length)
+      console.log('Unassigned pilgrims count:', unassigned.length)
       setUnassignedPilgrims(unassigned)
     } catch (error) {
       console.error('Error loading room availability:', error)
@@ -217,7 +239,7 @@ export default function RoomManagementPage() {
       console.log('Upsert result:', result)
 
       // Check if confirmation is needed
-      if (result.needsConfirmation) {
+      if (result && typeof result === 'object' && 'needsConfirmation' in result && result.needsConfirmation) {
         console.log('Confirmation needed for room changes')
         setPendingRoomChanges(result)
         setShowRoomRemovalModal(true)
@@ -377,6 +399,67 @@ export default function RoomManagementPage() {
     await loadRoomTypeCounts()
   }
 
+  // Copy functionality handlers
+  const handleShowCopyModal = async () => {
+    try {
+      setLoading(true)
+      const accommodations = await roomCopyService.getAccommodationsWithRoomData(tripId, accommodationId)
+      setAvailableAccommodations(accommodations)
+      setShowCopyModal(true)
+    } catch (error) {
+      console.error('Error loading accommodations:', error)
+      setError('Fout bij het laden van accommodaties')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleCopyRoomData = async () => {
+    if (!selectedSourceAccommodation) {
+      setError('Selecteer een accommodatie om van te kopiëren')
+      return
+    }
+
+    try {
+      setCopying(true)
+      setError(null)
+      
+      // Copy all room data (both room type counts and room assignments)
+      await roomCopyService.copyAllRoomData(selectedSourceAccommodation, accommodationId)
+      
+      // Reload the data
+      await loadRoomTypeCounts()
+      await loadRoomAvailability()
+      
+      // Close modals and reset
+      setShowCopyModal(false)
+      setShowCopyConfirmationModal(false)
+      setSelectedSourceAccommodation('')
+      
+    } catch (error) {
+      console.error('Error copying room data:', error)
+      setError('Fout bij het kopiëren van kamerdata: ' + (error as Error).message)
+    } finally {
+      setCopying(false)
+    }
+  }
+
+  const handleConfirmCopy = () => {
+    if (!selectedSourceAccommodation) {
+      setError('Selecteer een accommodatie om van te kopiëren')
+      return
+    }
+    setShowCopyModal(false)
+    setShowCopyConfirmationModal(true)
+  }
+
+  const handleCancelCopy = () => {
+    setShowCopyModal(false)
+    setShowCopyConfirmationModal(false)
+    setSelectedSourceAccommodation('')
+    setError(null)
+  }
+
 
   const getMaxOccupancyForType = (type: string) => {
     switch (type) {
@@ -386,6 +469,37 @@ export default function RoomManagementPage() {
       default: return 1
     }
   }
+
+  // Filter room availability based on search query
+  const filteredRoomAvailability = roomAvailability.filter(room => {
+    if (!searchQuery.trim()) return true
+    
+    const searchTerm = searchQuery.toLowerCase()
+    
+    // Search in room number
+    if (room.room_number.toLowerCase().includes(searchTerm)) return true
+    
+    // Search in room type
+    if (room.room_type.toLowerCase().includes(searchTerm)) return true
+    
+    // Search in pilgrim names
+    if (room.assignments && room.assignments.length > 0) {
+      return room.assignments.some(assignment => {
+        const pilgrim = assignment.pilgrim
+        if (!pilgrim) return false
+        
+        const fullName = `${pilgrim.voornaam || ''} ${pilgrim.achternaam || ''}`.toLowerCase()
+        const firstName = (pilgrim.voornaam || '').toLowerCase()
+        const lastName = (pilgrim.achternaam || '').toLowerCase()
+        
+        return fullName.includes(searchTerm) || 
+               firstName.includes(searchTerm) || 
+               lastName.includes(searchTerm)
+      })
+    }
+    
+    return false
+  })
 
 
 
@@ -525,7 +639,23 @@ export default function RoomManagementPage() {
               })()}
               {roomTypeCounts.length === 0 ? (
                 <div className="text-center py-12">
-                  <p className="text-gray-500 text-lg">Er is nog geen kamerbeschikbaarheid ingevoerd. Voer deze in.</p>
+                  <p className="text-gray-500 text-lg mb-6">Er is nog geen kamerbeschikbaarheid ingevoerd.</p>
+                  {hasAccommodationsWithRoomData ? (
+                    <div className="flex justify-center space-x-4">
+                      <button
+                        onClick={handleShowCopyModal}
+                        className="px-6 py-3 bg-white border-2 border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors font-medium"
+                      >
+                        Overnemen van andere accommodatie
+                      </button>
+                      <button
+                        onClick={handleEditAvailability}
+                        className="px-6 py-3 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors font-medium"
+                      >
+                        Handmatig invoeren
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <div className="space-y-4 mx-8">
@@ -552,13 +682,13 @@ export default function RoomManagementPage() {
         </div>
 
         {/* Kamerindeling Section */}
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-white rounded-lg shadow p-6 mb-6">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center">
               <h2 className="text-xl font-semibold text-gray-800">Kamerindeling</h2>
               {roomAvailability.length > 0 && (
                 <button
-                  onClick={() => setEditingAssignment(true)}
+                  onClick={() => router.push(`/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}/bewerken`)}
                   className="ml-2"
                 >
                   <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
@@ -609,53 +739,67 @@ export default function RoomManagementPage() {
                 <div className="col-span-2 font-semibold text-gray-800 text-center">Bezetting</div>
               </div>
               
-              {roomAvailability.map((room, index) => (
-                <div key={room.id} className="grid grid-cols-12 gap-4 py-2 border-b border-gray-100">
-                  <div className="col-span-2 text-gray-800 text-center">{room.room_number}</div>
-                  <div className="col-span-3 text-gray-800 text-center">{room.room_type}</div>
-                  <div className="col-span-5 text-gray-800 text-center">
-                    {room.assignments?.map((assignment, idx) => (
-                      <span key={assignment.id}>
-                        {assignment.pilgrim?.voornaam} {assignment.pilgrim?.achternaam}
-                        {idx < (room.assignments?.length || 0) - 1 ? ', ' : ''}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="col-span-2 text-gray-800 text-center">
-                    {room.assignments?.length || 0}/{room.max_occupancy}
-                  </div>
+              {filteredRoomAvailability.length === 0 ? (
+                <div className="col-span-12 text-center py-8">
+                  <p className="text-gray-500">
+                    {searchQuery.trim() ? 'Geen kamers gevonden die overeenkomen met je zoekopdracht.' : 'Geen kamers beschikbaar.'}
+                  </p>
                 </div>
-              ))}
+              ) : (
+                filteredRoomAvailability.map((room, index) => (
+                  <div key={room.id} className="grid grid-cols-12 gap-4 py-2 border-b border-gray-100">
+                    <div className="col-span-2 text-gray-800 text-center">{room.room_number}</div>
+                    <div className="col-span-3 text-gray-800 text-center">{room.room_type}</div>
+                    <div className="col-span-5 text-gray-800 text-center">
+                      {room.assignments?.map((assignment, idx) => (
+                        <span key={assignment.id}>
+                          {assignment.pilgrim?.voornaam} {assignment.pilgrim?.achternaam}
+                          {idx < (room.assignments?.length || 0) - 1 ? ', ' : ''}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="col-span-2 text-gray-800 text-center">
+                      {room.assignments?.length || 0}/{room.max_occupancy}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           )}
         </div>
 
-        {/* Niet geplaatst in kamer Section */}
-        {unassignedPilgrims.length > 0 && (
+        {/* Niet geplaatst in kamer Section - Only show if room data exists */}
+        {roomTypeCounts.length > 0 && roomAvailability.length > 0 && (
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-xl font-semibold text-gray-800 mb-6">Niet geplaatst in kamer</h2>
-            <div className="space-y-2">
-              {unassignedPilgrims.map((pilgrim, index) => (
-                <div key={index} className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg">
-                  {pilgrim.profielfoto_url ? (
-                    <img 
-                      src={pilgrim.profielfoto_url} 
-                      alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
-                      className="w-8 h-8 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center">
-                      <span className="text-gray-800 font-semibold text-xs">
-                        {pilgrim.voornaam?.charAt(0)?.toUpperCase()}
-                      </span>
-                    </div>
-                  )}
-                  <span className="text-gray-800">
-                    {pilgrim.voornaam} {pilgrim.achternaam}
-                  </span>
-                </div>
-              ))}
-            </div>
+            {unassignedPilgrims.length > 0 ? (
+              <div className="space-y-2">
+                {unassignedPilgrims.map((pilgrim, index) => (
+                  <div key={index} className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg">
+                    {pilgrim.profielfoto_url ? (
+                      <img 
+                        src={pilgrim.profielfoto_url} 
+                        alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
+                        className="w-8 h-8 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center">
+                        <span className="text-gray-800 font-semibold text-xs">
+                          {pilgrim.voornaam?.charAt(0)?.toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                    <span className="text-gray-800">
+                      {pilgrim.voornaam} {pilgrim.achternaam}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-gray-500 text-center py-4">
+                Alle pelgrims zijn toegewezen aan kamers
+              </p>
+            )}
           </div>
         )}
 
@@ -665,7 +809,7 @@ export default function RoomManagementPage() {
           onCancel={handleCancelRoomRemoval}
           onConfirm={handleConfirmRoomRemoval}
           title="Kamers verwijderen?"
-          message={`De volgende kamers worden verwijderd: ${pendingRoomChanges?.affectedRooms?.map(room => `Kamer ${room.room_number} (${room.room_type})`).join(', ') || 'Onbekend'}. ${pendingRoomChanges?.totalAffectedPilgrims || 0} pelgrims worden uit hun kamer gehaald.`}
+          message={`De volgende kamers worden verwijderd: ${pendingRoomChanges?.affectedRooms?.map((room: any) => `Kamer ${room.room_number} (${room.room_type})`).join(', ') || 'Onbekend'}. ${pendingRoomChanges?.totalAffectedPilgrims || 0} pelgrims worden uit hun kamer gehaald.`}
           confirmButtonText="Verwijderen"
           cancelButtonText="Annuleren"
         />
@@ -679,6 +823,78 @@ export default function RoomManagementPage() {
           message="De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?"
           confirmButtonText="Start"
           cancelButtonText="Later"
+        />
+
+        {/* Copy Room Data Selection Modal */}
+        <StandardModal
+          isOpen={showCopyModal}
+          title="Kamerdata overnemen"
+          onClose={handleCancelCopy}
+          showCloseButton={false}
+          maxWidth="md"
+        >
+          <div>
+            <p className="text-gray-600 mb-6 text-center">
+              Selecteer de accommodatie waarvan je de kamerbeschikbaarheid en kamerindeling wilt overnemen:
+            </p>
+            
+            {availableAccommodations.length === 0 ? (
+              <p className="text-gray-500 text-center py-8">
+                Geen andere accommodaties met kamerdata gevonden.
+              </p>
+            ) : (
+              <div className="space-y-4 mb-8">
+                {availableAccommodations.map((accommodation) => (
+                  <label key={accommodation.id} className="flex items-center space-x-4 cursor-pointer p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                    <input
+                      type="radio"
+                      name="sourceAccommodation"
+                      value={accommodation.id}
+                      checked={selectedSourceAccommodation === accommodation.id}
+                      onChange={(e) => setSelectedSourceAccommodation(e.target.value)}
+                      className="w-5 h-5 text-yellow-500"
+                    />
+                    <div className="flex-1">
+                      <div className="font-semibold text-gray-800 text-lg">{accommodation.city}</div>
+                      <div className="text-gray-600">{accommodation.hotel_name}</div>
+                      <div className="text-sm text-gray-500">
+                        {accommodation.roomTypeCounts} kamertype(n) beschikbaar
+                      </div>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            )}
+            
+            <div className="flex justify-center space-x-4">
+              <button
+                onClick={handleCancelCopy}
+                disabled={copying}
+                className="px-8 py-3 text-yellow-500 bg-white border-2 border-yellow-500 rounded-lg hover:bg-yellow-50 transition-colors disabled:opacity-50 font-medium min-w-[140px]"
+              >
+                Annuleren
+              </button>
+              <button
+                onClick={handleConfirmCopy}
+                disabled={copying || !selectedSourceAccommodation}
+                className="px-8 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium min-w-[140px]"
+              >
+                Doorgaan
+              </button>
+            </div>
+          </div>
+        </StandardModal>
+
+        {/* Copy Confirmation Modal */}
+        <ConfirmationModal
+          isOpen={showCopyConfirmationModal}
+          onCancel={handleCancelCopy}
+          onConfirm={handleCopyRoomData}
+          title="Kamerdata overnemen?"
+          message={`Weet je zeker dat je de kamerbeschikbaarheid en kamerindeling wilt overnemen? Bestaande kamerdata voor deze accommodatie wordt overschreven.`}
+          confirmButtonText="Overnemen"
+          cancelButtonText="Annuleren"
+          isLoading={copying}
         />
       </div>
     </div>

@@ -3990,3 +3990,166 @@ export const roomAssignmentService = {
     return availablePilgrims
   }
 }
+
+// ============================================
+// Room Copy Service
+// ============================================
+
+export const roomCopyService = {
+  // Copy room type counts from one accommodation to another
+  async copyRoomTypeCounts(fromAccommodationId: string, toAccommodationId: string) {
+    console.log('Copying room type counts from accommodation:', fromAccommodationId, 'to:', toAccommodationId)
+    
+    try {
+      // Get room type counts from source accommodation
+      const sourceRoomTypeCounts = await roomTypeCountsService.getByAccommodationId(fromAccommodationId)
+      console.log('Source room type counts:', sourceRoomTypeCounts.length)
+      
+      if (sourceRoomTypeCounts.length === 0) {
+        throw new Error('Geen kamerbeschikbaarheid gevonden in de bron-accommodatie')
+      }
+      
+      // Delete existing room type counts for destination accommodation
+      await roomTypeCountsService.deleteByAccommodationId(toAccommodationId)
+      console.log('Deleted existing room type counts for destination accommodation')
+      
+      // Copy room type counts to destination accommodation
+      const roomTypeCountsToCopy = sourceRoomTypeCounts.map(rtc => ({
+        room_type: rtc.room_type,
+        count: rtc.count,
+        remarks: rtc.remarks
+      }))
+      
+      await roomTypeCountsService.upsert(toAccommodationId, roomTypeCountsToCopy)
+      const copiedCounts = await roomTypeCountsService.getByAccommodationId(toAccommodationId)
+      
+      console.log('Copied room type counts:', copiedCounts.length)
+      return copiedCounts
+      
+    } catch (error) {
+      console.error('Error copying room type counts:', error)
+      throw error
+    }
+  },
+
+  // Copy room availability and assignments from one accommodation to another
+  async copyRoomAssignments(fromAccommodationId: string, toAccommodationId: string) {
+    console.log('Copying room assignments from accommodation:', fromAccommodationId, 'to:', toAccommodationId)
+    
+    try {
+      // Get room availability from source accommodation
+      const sourceRoomAvailability = await roomAvailabilityService.getByAccommodationId(fromAccommodationId)
+      console.log('Source room availability:', sourceRoomAvailability.length)
+      
+      if (sourceRoomAvailability.length === 0) {
+        throw new Error('Geen kamerindeling gevonden in de bron-accommodatie')
+      }
+      
+      // Delete existing room availability for destination accommodation
+      const existingRooms = await roomAvailabilityService.getByAccommodationId(toAccommodationId)
+      for (const room of existingRooms) {
+        await roomAvailabilityService.delete(room.id)
+      }
+      console.log('Deleted existing room availability for destination accommodation')
+      
+      // Copy room availability and assignments
+      const copiedRooms = []
+      for (const sourceRoom of sourceRoomAvailability) {
+        // Create new room in destination accommodation
+        const newRoom = await roomAvailabilityService.create({
+          accommodation_id: toAccommodationId,
+          room_number: sourceRoom.room_number,
+          room_type: sourceRoom.room_type,
+          max_occupancy: sourceRoom.max_occupancy,
+          is_available: sourceRoom.is_available
+        })
+        
+        // Copy room assignments if they exist
+        if (sourceRoom.assignments && sourceRoom.assignments.length > 0) {
+          for (const assignment of sourceRoom.assignments) {
+            await roomAssignmentService.assignPilgrim({
+              room_availability_id: newRoom.id,
+              pilgrim_id: assignment.pilgrim_id,
+              assigned_by: assignment.assigned_by
+            })
+          }
+        }
+        
+        copiedRooms.push(newRoom)
+      }
+      
+      console.log('Copied room assignments:', copiedRooms.length)
+      return copiedRooms
+      
+    } catch (error) {
+      console.error('Error copying room assignments:', error)
+      throw error
+    }
+  },
+
+  // Copy both room type counts and room assignments
+  async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
+    console.log('Copying all room data from accommodation:', fromAccommodationId, 'to:', toAccommodationId)
+    
+    try {
+      // Copy room type counts first
+      const roomTypeCounts = await this.copyRoomTypeCounts(fromAccommodationId, toAccommodationId)
+      
+      // Copy room assignments
+      const roomAssignments = await this.copyRoomAssignments(fromAccommodationId, toAccommodationId)
+      
+      console.log('Successfully copied all room data')
+      return {
+        roomTypeCounts,
+        roomAssignments
+      }
+      
+    } catch (error) {
+      console.error('Error copying all room data:', error)
+      throw error
+    }
+  },
+
+  // Get accommodations with room data for the same trip
+  async getAccommodationsWithRoomData(tripId: string, excludeAccommodationId?: string) {
+    console.log('Getting accommodations with room data for trip:', tripId)
+    
+    try {
+      // Get all accommodations for the trip
+      const { data: accommodations, error: accommodationsError } = await supabase
+        .from('trip_accommodations')
+        .select('*')
+        .eq('trip_id', tripId)
+        .order('check_in_date', { ascending: true })
+
+      if (accommodationsError) {
+        throw new Error(`Database error: ${accommodationsError.message}`)
+      }
+
+      // Filter out the excluded accommodation and check which ones have room data
+      const accommodationsWithData = []
+      for (const accommodation of accommodations || []) {
+        if (excludeAccommodationId && accommodation.id === excludeAccommodationId) {
+          continue
+        }
+        
+        // Check if this accommodation has room type counts
+        const roomTypeCounts = await roomTypeCountsService.getByAccommodationId(accommodation.id)
+        if (roomTypeCounts.length > 0) {
+          accommodationsWithData.push({
+            ...accommodation,
+            hasRoomData: true,
+            roomTypeCounts: roomTypeCounts.length
+          })
+        }
+      }
+      
+      console.log('Accommodations with room data:', accommodationsWithData.length)
+      return accommodationsWithData
+      
+    } catch (error) {
+      console.error('Error getting accommodations with room data:', error)
+      throw error
+    }
+  }
+}
