@@ -3402,6 +3402,7 @@ export const roomTypeCountsService = {
       // Return confirmation data instead of proceeding
       return {
         needsConfirmation: true,
+        changes: changes, // Include the changes object
         affectedRooms: roomsToRemoveWithPilgrims,
         totalAffectedPilgrims: roomsToRemoveWithPilgrims.reduce((sum, room) => 
           sum + (room.assignments?.length || 0), 0
@@ -3631,6 +3632,8 @@ export const roomTypeCountsService = {
   // Confirm and apply room changes (called after user confirmation)
   async confirmRoomChanges(accommodationId: string, confirmationData: any) {
     console.log('Confirming room changes:', confirmationData)
+    console.log('Confirmation data keys:', Object.keys(confirmationData))
+    console.log('Confirmation data.changes:', confirmationData.changes)
     
     // Extract the actual changes from the confirmation data
     const changes = confirmationData.changes || {
@@ -3640,6 +3643,11 @@ export const roomTypeCountsService = {
     }
     
     console.log('Extracted changes for application:', changes)
+    console.log('Changes keys:', Object.keys(changes))
+    console.log('Changes.additions:', changes.additions)
+    console.log('Changes.removals:', changes.removals)
+    console.log('Changes.updates:', changes.updates)
+    
     await this.applyRoomChanges(accommodationId, changes)
     return await this.getByAccommodationId(accommodationId)
   },
