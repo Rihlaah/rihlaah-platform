@@ -24,6 +24,7 @@ export default function EditRoomAssignmentPage() {
   const [saving, setSaving] = useState(false)
   const [editingRoomName, setEditingRoomName] = useState(false)
   const [newRoomName, setNewRoomName] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
     const getUser = async () => {
@@ -157,6 +158,29 @@ export default function EditRoomAssignmentPage() {
     setEditingRoomName(false)
     setNewRoomName('')
   }
+
+  // Filter room availability based on search query
+  const filteredRoomAvailability = roomAvailability.filter(room => {
+    if (!searchQuery.trim()) return true
+    
+    const searchTerm = searchQuery.toLowerCase()
+    
+    // Search in room number
+    if (room.room_number.toLowerCase().includes(searchTerm)) return true
+    
+    // Search in room type
+    if (room.room_type.toLowerCase().includes(searchTerm)) return true
+    
+    // Search in pilgrim names
+    if (room.assignments && room.assignments.length > 0) {
+      return room.assignments.some((assignment: any) => {
+        const fullName = `${assignment.pilgrim?.voornaam || ''} ${assignment.pilgrim?.achternaam || ''}`.toLowerCase()
+        return fullName.includes(searchTerm)
+      })
+    }
+    
+    return false
+  })
 
   const handleRemovePilgrim = async (assignmentId: string, pilgrimId: string) => {
     try {
@@ -294,6 +318,20 @@ export default function EditRoomAssignmentPage() {
             <div className="bg-white rounded-lg shadow p-6 h-full">
               <h2 className="text-xl font-semibold text-gray-800 mb-4">Kamerlijst</h2>
               
+              {/* Search Bar */}
+              <div className="relative mb-4">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Zoeken op kamernummer, kamertype of pelgrimnaam..."
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                />
+                <svg className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
@@ -305,7 +343,14 @@ export default function EditRoomAssignmentPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {roomAvailability.map((room) => (
+                    {filteredRoomAvailability.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="text-center py-8 text-gray-500">
+                          {searchQuery.trim() ? 'Geen kamers gevonden die overeenkomen met je zoekopdracht.' : 'Geen kamers beschikbaar.'}
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredRoomAvailability.map((room) => (
                       <tr
                         key={room.id}
                         onClick={() => handleRoomSelect(room)}
@@ -333,7 +378,8 @@ export default function EditRoomAssignmentPage() {
                           <img src="/Arrow_icon.png" alt="Select" className="w-7 h-7 mx-auto" />
                         </td>
                       </tr>
-                    ))}
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>

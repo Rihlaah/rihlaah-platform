@@ -716,11 +716,6 @@ export default function RoomManagementPage() {
                   <svg className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
-                  <button className="p-2 text-gray-400 hover:text-gray-600">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                  </button>
                 </div>
               )}
             </div>
@@ -771,7 +766,9 @@ export default function RoomManagementPage() {
         {/* Niet geplaatst in kamer Section - Only show if room data exists */}
         {roomTypeCounts.length > 0 && roomAvailability.length > 0 && (
           <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold text-gray-800 mb-6">Niet geplaatst in kamer</h2>
+            <h2 className="text-xl font-semibold text-gray-800 mb-6">
+              Niet geplaatst in kamer ({unassignedPilgrims.length})
+            </h2>
             {unassignedPilgrims.length > 0 ? (
               <div className="space-y-2">
                 {unassignedPilgrims.map((pilgrim, index) => (
