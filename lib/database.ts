@@ -3589,10 +3589,17 @@ export const roomTypeCountsService = {
     }
     console.log('After updates finalCounts:', Array.from(finalCounts.entries()))
     
-    // Remove counts for room types that were removed
+    // Apply removals - subtract from existing counts instead of deleting
     console.log('Applying removals:', changes.removals || [])
     for (const removal of changes.removals || []) {
-      finalCounts.delete(removal.room_type)
+      const currentCount = finalCounts.get(removal.room_type) || 0
+      const newCount = Math.max(0, currentCount - 1) // Subtract 1 room, but don't go below 0
+      console.log(`Removing 1 from ${removal.room_type}: ${currentCount} - 1 = ${newCount}`)
+      if (newCount > 0) {
+        finalCounts.set(removal.room_type, newCount)
+      } else {
+        finalCounts.delete(removal.room_type)
+      }
     }
     console.log('Final finalCounts:', Array.from(finalCounts.entries()))
     
