@@ -1270,7 +1270,7 @@ export default function TripDetailPage() {
                       </div>
                       <button 
                         onClick={() => handleRoomManagementClick(accommodation.id)}
-                        className="mt-4 text-yellow-400 hover:text-yellow-500 text-sm font-medium"
+                        className="mt-4 w-full bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors text-sm font-medium"
                       >
                         Bekijken
                       </button>
