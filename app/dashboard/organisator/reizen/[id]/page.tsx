@@ -20,6 +20,7 @@ export default function TripDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'reisinformatie' | 'statistieken'>('reisinformatie')
+  const [accommodationData, setAccommodationData] = useState<{[key: string]: {roomTypeCounts: any[], roomAssignments: any[]}}>({})
   const [editingSection, setEditingSection] = useState<string | null>(null)
   const [editData, setEditData] = useState<any>({})
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -74,6 +75,39 @@ export default function TripDetailPage() {
       loadTrip()
     }
   }, [user, tripId])
+
+  // Load room data for accommodations
+  useEffect(() => {
+    const loadAccommodationData = async () => {
+      if (trip?.accommodations) {
+        const accommodationDataMap: {[key: string]: {roomTypeCounts: any[], roomAssignments: any[]}} = {}
+        
+        for (const accommodation of trip.accommodations) {
+          try {
+            const [roomTypeCounts, roomAssignments] = await Promise.all([
+              roomAvailabilityService.getRoomTypeCountsByAccommodationId(accommodation.id),
+              roomAssignmentService.getByAccommodationId(accommodation.id)
+            ])
+            
+            accommodationDataMap[accommodation.id] = {
+              roomTypeCounts: roomTypeCounts || [],
+              roomAssignments: roomAssignments || []
+            }
+          } catch (error) {
+            console.error(`Error loading room data for accommodation ${accommodation.id}:`, error)
+            accommodationDataMap[accommodation.id] = {
+              roomTypeCounts: [],
+              roomAssignments: []
+            }
+          }
+        }
+        
+        setAccommodationData(accommodationDataMap)
+      }
+    }
+
+    loadAccommodationData()
+  }, [trip])
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -1264,11 +1298,19 @@ export default function TripDetailPage() {
                       </div>
                       <div>
                         <p className="text-sm font-bold text-gray-900">Status</p>
-                        <p className="text-sm text-gray-900">Kamer beschikbaarheid niet ingevoerd</p>
+                        <p className="text-sm text-gray-900">
+                          {accommodationData[accommodation.id]?.roomTypeCounts?.length > 0 
+                            ? "Kamerbeschikbaarheid ingevoerd" 
+                            : "Kamerbeschikbaarheid niet ingevoerd"}
+                        </p>
                       </div>
                       <div>
                         <p className="text-sm font-bold text-gray-900">Status</p>
-                        <p className="text-sm text-gray-900">Kamerverdeling niet uitgevoerd</p>
+                        <p className="text-sm text-gray-900">
+                          {accommodationData[accommodation.id]?.roomAssignments?.length > 0 
+                            ? "Kamerindeling ingevoerd" 
+                            : "Kamerindeling niet ingevoerd"}
+                        </p>
                       </div>
                       <div className="flex justify-center mt-4">
                         <button 
