@@ -1218,12 +1218,14 @@ export default function TripDetailPage() {
                           <p>{group.pilgrim_count || 0} pelgrims</p>
                         </div>
                       </div>
-                      <button 
-                        onClick={() => router.push(`/dashboard/organisator/reizen/${trip.id}/groepen/${group.id}`)}
-                        className="w-3/5 bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
-                      >
-                        Bekijken
-                      </button>
+                      <div className="flex justify-center">
+                        <button 
+                          onClick={() => router.push(`/dashboard/organisator/reizen/${trip.id}/groepen/${group.id}`)}
+                          className="w-3/5 bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+                        >
+                          Bekijken
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1268,12 +1270,14 @@ export default function TripDetailPage() {
                         <p className="text-sm font-bold text-gray-900">Status</p>
                         <p className="text-sm text-gray-900">Kamerverdeling niet uitgevoerd</p>
                       </div>
-                      <button 
-                        onClick={() => handleRoomManagementClick(accommodation.id)}
-                        className="mt-4 w-3/5 bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors text-sm font-medium"
-                      >
-                        Bekijken
-                      </button>
+                      <div className="flex justify-center mt-4">
+                        <button 
+                          onClick={() => handleRoomManagementClick(accommodation.id)}
+                          className="w-3/5 bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+                        >
+                          Bekijken
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
