@@ -3629,8 +3629,17 @@ export const roomTypeCountsService = {
   },
 
   // Confirm and apply room changes (called after user confirmation)
-  async confirmRoomChanges(accommodationId: string, changes: any) {
-    console.log('Confirming room changes:', changes)
+  async confirmRoomChanges(accommodationId: string, confirmationData: any) {
+    console.log('Confirming room changes:', confirmationData)
+    
+    // Extract the actual changes from the confirmation data
+    const changes = confirmationData.changes || {
+      additions: [],
+      removals: [],
+      updates: []
+    }
+    
+    console.log('Extracted changes for application:', changes)
     await this.applyRoomChanges(accommodationId, changes)
     return await this.getByAccommodationId(accommodationId)
   },
