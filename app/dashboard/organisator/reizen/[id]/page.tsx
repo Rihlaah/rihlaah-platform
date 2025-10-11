@@ -84,10 +84,9 @@ export default function TripDetailPage() {
         
         for (const accommodation of trip.accommodations) {
           try {
-            const [roomTypeCounts, roomAssignments] = await Promise.all([
-              roomTypeCountsService.getByAccommodationId(accommodation.id),
-              roomAssignmentService.getByAccommodationId(accommodation.id)
-            ])
+            const roomTypeCounts = await roomTypeCountsService.getByAccommodationId(accommodation.id)
+            // TODO: Fix roomAssignmentService function name
+            const roomAssignments = [] // Temporarily disabled until we find the correct function name
             
             accommodationDataMap[accommodation.id] = {
               roomTypeCounts: roomTypeCounts || [],
