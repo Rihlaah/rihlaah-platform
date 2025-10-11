@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService, groupService, pilgrimService, roomAvailabilityService, roomAssignmentService } from '@/lib/database'
+import { userService, tripService, groupService, pilgrimService, roomAvailabilityService, roomAssignmentService, roomTypeCountsService } from '@/lib/database'
 import type { TripWithDetails } from '@/lib/types'
 import { airports, airlines, cities, getHotelsForCity } from '@/lib/travel-data'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
@@ -85,7 +85,7 @@ export default function TripDetailPage() {
         for (const accommodation of trip.accommodations) {
           try {
             const [roomTypeCounts, roomAssignments] = await Promise.all([
-              roomAvailabilityService.getRoomTypeCountsByAccommodationId(accommodation.id),
+              roomTypeCountsService.getByAccommodationId(accommodation.id),
               roomAssignmentService.getByAccommodationId(accommodation.id)
             ])
             
