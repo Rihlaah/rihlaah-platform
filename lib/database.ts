@@ -3828,6 +3828,41 @@ export const roomAvailabilityService = {
 // ============================================
 
 export const roomAssignmentService = {
+  // Get all room assignments for an accommodation
+  async getByAccommodationId(accommodationId: string) {
+    console.log('Getting room assignments for accommodation:', accommodationId)
+    
+    const { data, error } = await supabase
+      .from('room_assignments')
+      .select(`
+        *,
+        pilgrim:pilgrims(
+          id,
+          voornaam,
+          achternaam,
+          email,
+          mobiel,
+          profielfoto_url
+        ),
+        room:room_availability(
+          id,
+          room_number,
+          room_type,
+          accommodation_id
+        )
+      `)
+      .eq('room.accommodation_id', accommodationId)
+      .order('assigned_at', { ascending: true })
+
+    if (error) {
+      console.error('Supabase error getting room assignments for accommodation:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Room assignments found for accommodation:', data?.length || 0)
+    return data || []
+  },
+
   // Get room assignments for a room
   async getByRoomId(roomId: string) {
     console.log('Getting room assignments for room:', roomId)
