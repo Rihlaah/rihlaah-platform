@@ -1220,7 +1220,7 @@ export default function TripDetailPage() {
                       </div>
                       <button 
                         onClick={() => router.push(`/dashboard/organisator/reizen/${trip.id}/groepen/${group.id}`)}
-                        className="w-full bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+                        className="w-3/5 bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
                       >
                         Bekijken
                       </button>
@@ -1270,7 +1270,7 @@ export default function TripDetailPage() {
                       </div>
                       <button 
                         onClick={() => handleRoomManagementClick(accommodation.id)}
-                        className="mt-4 w-full bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors text-sm font-medium"
+                        className="mt-4 w-3/5 bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors text-sm font-medium"
                       >
                         Bekijken
                       </button>
