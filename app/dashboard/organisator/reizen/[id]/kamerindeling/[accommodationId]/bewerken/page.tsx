@@ -132,18 +132,56 @@ export default function EditRoomAssignmentPage() {
       
       console.log('Calculated room type counts:', Array.from(roomTypeCounts.entries()))
       
-      // Use the service method which handles RLS properly
-      const newCounts = Array.from(roomTypeCounts.entries()).map(([type, count]) => ({
-        room_type: type,
-        count: count,
-        remarks: ''
-      }))
-      
-      if (newCounts.length > 0) {
-        const result = await roomTypeCountsService.upsert(accommodationId, newCounts)
-        console.log('Updated room type counts via service:', result)
-      } else {
-        console.log('No room type counts to insert.')
+      // Force update by first deleting all existing counts, then inserting new ones
+      // This ensures the counts are always correct after room deletion
+      try {
+        // Delete all existing room type counts for this accommodation
+        const { error: deleteError } = await supabase
+          .from('room_type_counts')
+          .delete()
+          .eq('accommodation_id', accommodationId)
+        
+        if (deleteError) {
+          console.error('Error deleting existing room type counts:', deleteError)
+          throw new Error(`Database error: ${deleteError.message}`)
+        }
+        console.log('Deleted all existing room type counts')
+        
+        // Insert new counts
+        const newCounts = Array.from(roomTypeCounts.entries()).map(([type, count]) => ({
+          accommodation_id: accommodationId,
+          room_type: type,
+          count: count,
+          remarks: ''
+        }))
+        
+        if (newCounts.length > 0) {
+          const { data: insertedCounts, error: insertError } = await supabase
+            .from('room_type_counts')
+            .insert(newCounts)
+            .select()
+
+          if (insertError) {
+            console.error('Error inserting room type counts:', insertError)
+            throw new Error(`Database error: ${insertError.message}`)
+          }
+          console.log('Inserted new room type counts:', insertedCounts)
+        } else {
+          console.log('No room type counts to insert.')
+        }
+      } catch (error) {
+        console.error('Error in force update of room type counts:', error)
+        // Fallback to service method
+        const newCounts = Array.from(roomTypeCounts.entries()).map(([type, count]) => ({
+          room_type: type,
+          count: count,
+          remarks: ''
+        }))
+        
+        if (newCounts.length > 0) {
+          const result = await roomTypeCountsService.upsert(accommodationId, newCounts)
+          console.log('Fallback: Updated room type counts via service:', result)
+        }
       }
       
     } catch (error) {

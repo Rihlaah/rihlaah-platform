@@ -24,8 +24,8 @@ export default function Logo({ size = 'md', showTagline = true, className = '' }
         width={192}
         height={96}
         className={`${sizeClasses[size]} object-contain`}
-        style={{ width: 'auto', height: 'auto' }}
         priority
+        unoptimized
       />
     </div>
   )
