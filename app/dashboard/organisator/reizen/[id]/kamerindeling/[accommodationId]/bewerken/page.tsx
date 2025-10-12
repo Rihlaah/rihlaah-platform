@@ -249,8 +249,11 @@ export default function EditRoomAssignmentPage() {
       
       // Remove all pilgrims from the room first
       if (selectedRoom.assignments && selectedRoom.assignments.length > 0) {
+        const userName = user?.voornaam && user?.achternaam ? `${user.voornaam} ${user.achternaam}` : 'organisator'
+        const reason = `Groep verwijderd door ${userName}`
+        
         for (const assignment of selectedRoom.assignments) {
-          await roomAssignmentService.removePilgrim(assignment.id)
+          await roomAssignmentService.removePilgrimWithReason(assignment.id, reason)
         }
       }
       
@@ -313,8 +316,12 @@ export default function EditRoomAssignmentPage() {
     try {
       setSaving(true)
       
-      // Remove pilgrim from room
-      await roomAssignmentService.removePilgrim(assignmentId)
+      // Get user name for the reason
+      const userName = user?.voornaam && user?.achternaam ? `${user.voornaam} ${user.achternaam}` : 'organisator'
+      const reason = `Handmatig uit kamer verwijderd door ${userName}`
+      
+      // Remove pilgrim from room with reason
+      await roomAssignmentService.removePilgrimWithReason(assignmentId, reason)
       
       // Reload data
       await loadRoomData()

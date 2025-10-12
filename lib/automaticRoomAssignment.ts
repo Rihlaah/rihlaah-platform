@@ -108,7 +108,7 @@ export class AutomaticRoomAssignmentService {
       // Create unassigned pilgrims with reasons
       const unassignedPilgrimsWithReasons: UnassignedPilgrim[] = [
         ...databaseUnassignedPilgrims.map(p => ({ pilgrim: p, reason: 'Niet toegewezen' })),
-        ...finalRemainingPilgrims.map(rp => ({ pilgrim: rp.pilgrim, reason: rp.reason || 'Alle kamers bezet' }))
+        ...finalRemainingPilgrims.map(rp => ({ pilgrim: rp.pilgrim, reason: rp.reason || 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling' }))
       ]
 
       console.log(`✅ Room assignment completed. Assigned: ${pilgrims.length - unassignedPilgrims.length}, Unassigned: ${unassignedPilgrims.length}`)
@@ -428,7 +428,7 @@ export class AutomaticRoomAssignmentService {
         pilgrim,
         type: 'NEE-restant' as const,
         room_type: group.room_type,
-        reason: 'Alle kamers bezet'
+        reason: 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
       })))
     }
 
@@ -633,7 +633,7 @@ export class AutomaticRoomAssignmentService {
         
         // Update the reason for remaining pilgrims
         pilgrims.forEach(pilgrim => {
-          pilgrim.reason = 'Alle kamers bezet'
+          pilgrim.reason = 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
         })
       }
     }

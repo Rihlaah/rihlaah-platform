@@ -3970,6 +3970,46 @@ export const roomAssignmentService = {
     console.log('Pilgrim removed from room:', assignmentId)
   },
 
+  async removePilgrimWithReason(assignmentId: string, reason: string) {
+    console.log('Removing pilgrim from room with reason:', assignmentId, reason)
+    
+    // First get the assignment to find the pilgrim_id
+    const { data: assignment, error: fetchError } = await supabase
+      .from('room_assignments')
+      .select('pilgrim_id')
+      .eq('id', assignmentId)
+      .single()
+
+    if (fetchError) {
+      console.error('Error fetching assignment:', fetchError)
+      throw new Error(`Database error: ${fetchError.message}`)
+    }
+
+    const { error } = await supabase
+      .from('room_assignments')
+      .delete()
+      .eq('id', assignmentId)
+
+    if (error) {
+      console.error('Supabase error removing pilgrim from room:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Pilgrim removed from room with reason:', assignmentId, reason)
+    
+    // Store the reason with pilgrim_id for better tracking
+    if (typeof window !== 'undefined') {
+      const removalLog = JSON.parse(sessionStorage.getItem('roomRemovalLog') || '[]')
+      removalLog.push({
+        assignmentId,
+        pilgrimId: assignment.pilgrim_id,
+        reason,
+        timestamp: new Date().toISOString()
+      })
+      sessionStorage.setItem('roomRemovalLog', JSON.stringify(removalLog))
+    }
+  },
+
   // Get all room assignments for a specific pilgrim
   async getByPilgrimId(pilgrimId: string) {
     console.log('Getting room assignments for pilgrim:', pilgrimId)

@@ -189,8 +189,25 @@ export default function RoomManagementPage() {
       console.log('Unassigned pilgrims count:', unassigned.length)
       setUnassignedPilgrims(unassigned)
       
-      // Reset unassigned pilgrims with reasons when loading fresh data
-      setUnassignedPilgrimsWithReasons([])
+      // Load manual removal reasons from sessionStorage
+      const removalLog = typeof window !== 'undefined' ? JSON.parse(sessionStorage.getItem('roomRemovalLog') || '[]') : []
+      console.log('Manual removal log:', removalLog)
+      
+      // Create unassigned pilgrims with reasons
+      const unassignedWithReasons = unassigned.map(pilgrim => {
+        // Check if this pilgrim was manually removed
+        const manualRemoval = removalLog.find((log: any) => 
+          log.pilgrimId === pilgrim.id && 
+          (log.reason.includes('Handmatig uit kamer verwijderd') || log.reason.includes('Groep verwijderd'))
+        )
+        
+        return {
+          pilgrim,
+          reason: manualRemoval ? manualRemoval.reason : 'Niet toegewezen'
+        }
+      })
+      
+      setUnassignedPilgrimsWithReasons(unassignedWithReasons)
     } catch (error) {
       console.error('Error loading room availability:', error)
       setError('Er is een fout opgetreden bij het laden van de kamerindeling')
@@ -324,6 +341,11 @@ export default function RoomManagementPage() {
           assigned: result.assignedPilgrims,
           unassigned: result.unassignedPilgrims.length
         })
+
+        // Clear manual removal log since we're doing a fresh automatic assignment
+        if (typeof window !== 'undefined') {
+          sessionStorage.removeItem('roomRemovalLog')
+        }
 
         // Store unassigned pilgrims with reasons
         setUnassignedPilgrimsWithReasons(result.unassignedPilgrimsWithReasons || [])
