@@ -13,6 +13,7 @@ export default function PelgrimsPage() {
   const [pilgrims, setPilgrims] = useState<Pilgrim[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [searchTerm, setSearchTerm] = useState('')
   const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'email' | 'accountstatus'>('achternaam')
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
 
@@ -70,7 +71,7 @@ export default function PelgrimsPage() {
     }
   }
 
-  const sortedPilgrims = [...pilgrims].sort((a, b) => {
+  const sortedPilgrims = [...filteredPilgrims].sort((a, b) => {
     const aValue = a[sortField]
     const bValue = b[sortField]
     
@@ -90,6 +91,16 @@ export default function PelgrimsPage() {
   const getStatusColor = (status: string) => {
     return status === 'Actief' ? 'text-green-600 bg-green-100' : 'text-red-600 bg-red-100'
   }
+
+  const filteredPilgrims = pilgrims.filter(pilgrim => {
+    const searchLower = searchTerm.toLowerCase()
+    return (
+      pilgrim.voornaam.toLowerCase().includes(searchLower) ||
+      pilgrim.achternaam.toLowerCase().includes(searchLower) ||
+      pilgrim.email.toLowerCase().includes(searchLower) ||
+      pilgrim.mobiel?.toLowerCase().includes(searchLower)
+    )
+  })
 
   if (loading) {
     return (
@@ -122,8 +133,25 @@ export default function PelgrimsPage() {
 
         {/* Actions */}
         <div className="mb-6 flex justify-between items-center">
-          <div className="text-sm text-gray-600">
-            {pilgrims.length} pelgrim{pilgrims.length !== 1 ? 's' : ''} gevonden
+          <div className="flex items-center space-x-4">
+            {/* Search Bar */}
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              <input
+                type="text"
+                placeholder="Zoeken"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="block w-64 pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-yellow-400 focus:border-yellow-400 sm:text-sm"
+              />
+            </div>
+            <div className="text-sm text-gray-600">
+              {filteredPilgrims.length} pelgrim{filteredPilgrims.length !== 1 ? 's' : ''} gevonden
+            </div>
           </div>
           <button
             onClick={() => router.push('/dashboard/organisator/pelgrims/nieuw')}
@@ -249,10 +277,14 @@ export default function PelgrimsPage() {
             </table>
           </div>
 
-          {pilgrims.length === 0 && (
+          {filteredPilgrims.length === 0 && (
             <div className="text-center py-12">
-              <div className="text-gray-500 text-lg">Geen pelgrims gevonden</div>
-              <div className="text-gray-400 text-sm mt-2">Voeg je eerste pelgrim toe om te beginnen</div>
+              <div className="text-gray-500 text-lg">
+                {searchTerm ? 'Geen pelgrims gevonden voor deze zoekterm' : 'Geen pelgrims gevonden'}
+              </div>
+              <div className="text-gray-400 text-sm mt-2">
+                {searchTerm ? 'Probeer een andere zoekterm' : 'Voeg je eerste pelgrim toe om te beginnen'}
+              </div>
             </div>
           )}
         </div>
