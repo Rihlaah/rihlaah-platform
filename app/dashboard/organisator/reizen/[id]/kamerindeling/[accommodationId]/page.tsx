@@ -325,6 +325,9 @@ export default function RoomManagementPage() {
         await loadRoomAvailability()
         await loadRoomTypeCounts()
 
+        // Close the confirmation modal
+        setShowConfirmationModal(false)
+
         // No success message - just show the updated page
         console.log('Automatic room assignment completed successfully')
       } else {
