@@ -132,8 +132,16 @@ export default function EditRoomAssignmentPage() {
       
       console.log('Calculated room type counts:', Array.from(roomTypeCounts.entries()))
       
-      // Delete existing room type counts
-      await roomTypeCountsService.deleteByAccommodationId(accommodationId)
+      // Delete existing room type counts directly from database
+      const { error: deleteError } = await supabase
+        .from('room_type_counts')
+        .delete()
+        .eq('accommodation_id', accommodationId)
+      
+      if (deleteError) {
+        console.error('Error deleting room type counts:', deleteError)
+        throw new Error(`Database error: ${deleteError.message}`)
+      }
       console.log('Deleted existing room type counts')
       
       // Insert new room type counts
