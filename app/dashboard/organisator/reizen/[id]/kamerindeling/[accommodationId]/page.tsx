@@ -370,7 +370,7 @@ export default function RoomManagementPage() {
 
         // Reload data to show updated assignments AFTER setting reasons
         console.log('=== RELOADING DATA ===')
-        await loadRoomAvailability(tripData) // Just reload data, don't use return values
+        await loadRoomAvailability() // Just reload data, don't use return values
         await loadRoomTypeCounts()
         console.log('Data reload completed')
 

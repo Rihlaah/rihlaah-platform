@@ -103,12 +103,19 @@ export class AutomaticRoomAssignmentService {
       
       // Step 7: Get final unassigned pilgrims (combine database unassigned with remaining pilgrims)
       const databaseUnassignedPilgrims = await this.getUnassignedPilgrims()
-      const unassignedPilgrims = [...databaseUnassignedPilgrims, ...finalRemainingPilgrims.map(rp => rp.pilgrim)]
+      const unassignedPilgrims = [
+        ...databaseUnassignedPilgrims, 
+        ...finalRemainingPilgrims
+          .filter(rp => rp.pilgrim !== undefined && rp.pilgrim !== null)
+          .map(rp => rp.pilgrim)
+      ]
       
       // Create unassigned pilgrims with reasons
       const unassignedPilgrimsWithReasons: UnassignedPilgrim[] = [
         ...databaseUnassignedPilgrims.map(p => ({ pilgrim: p, reason: 'Niet toegewezen' })),
-        ...finalRemainingPilgrims.map(rp => ({ pilgrim: rp.pilgrim, reason: rp.reason || 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling' }))
+        ...finalRemainingPilgrims
+          .filter(rp => rp.pilgrim !== undefined && rp.pilgrim !== null)
+          .map(rp => ({ pilgrim: rp.pilgrim, reason: rp.reason || 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling' }))
       ]
 
       console.log('=== BACKEND: CREATING UNASSIGNED PILGRIMS WITH REASONS ===')
@@ -626,11 +633,12 @@ export class AutomaticRoomAssignmentService {
           }
 
           const pilgrimsToAssign = pilgrims.splice(0, Math.min(availableSpots, pilgrims.length))
-          await this.assignPilgrimsToRoom(room, pilgrimsToAssign.map(p => p.pilgrim))
+          const validPilgrims = pilgrimsToAssign.map(p => p.pilgrim).filter(p => p !== undefined && p !== null)
+          await this.assignPilgrimsToRoom(room, validPilgrims)
           
           // Update room gender type
-          if (pilgrimsToAssign.length > 0) {
-            await this.updateRoomGenderType(room, pilgrimsToAssign.map(p => p.pilgrim), false)
+          if (validPilgrims.length > 0) {
+            await this.updateRoomGenderType(room, validPilgrims, false)
           }
         }
       }
