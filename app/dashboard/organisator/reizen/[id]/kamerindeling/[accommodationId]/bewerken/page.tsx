@@ -250,7 +250,7 @@ export default function EditRoomAssignmentPage() {
       // Remove all pilgrims from the room first
       if (selectedRoom.assignments && selectedRoom.assignments.length > 0) {
         const userName = user?.voornaam && user?.achternaam ? `${user.voornaam} ${user.achternaam}` : 'organisator'
-        const reason = `Groep verwijderd door ${userName}`
+        const reason = `Kamer verwijderd door ${userName}`
         
         for (const assignment of selectedRoom.assignments) {
           await roomAssignmentService.removePilgrimWithReason(assignment.id, reason)
