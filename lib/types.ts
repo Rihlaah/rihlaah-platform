@@ -378,6 +378,7 @@ export interface RoomAvailability {
   room_type: string
   max_occupancy: number
   is_available: boolean
+  gender_type?: 'Man' | 'Vrouw' | 'Gemengd'
   created_at: string
   updated_at: string
   assignments?: RoomAssignment[]
@@ -495,6 +496,14 @@ export interface Pilgrim {
   
   created_at: string
   updated_at: string
+}
+
+// Extended Pilgrim interface for room assignment
+export interface PilgrimForRoomAssignment extends Pilgrim {
+  // Room assignment specific fields
+  booking_number?: string
+  co_bookers_together?: boolean
+  room_type_booked?: '2-persoons' | '3-persoons' | '4-persoons'
 }
 
 // Pilgrim with group information (used in trip context)

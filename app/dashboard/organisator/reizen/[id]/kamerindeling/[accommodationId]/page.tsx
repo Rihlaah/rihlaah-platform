@@ -372,6 +372,49 @@ export default function RoomManagementPage() {
     setShowRoomAssignmentButton(true)
   }
 
+  const handleAutomaticRoomAssignment = async () => {
+    try {
+      console.log('=== STARTING AUTOMATIC ROOM ASSIGNMENT ===')
+      setError('')
+      
+      if (!user?.id) {
+        setError('Gebruiker niet gevonden')
+        return
+      }
+
+      // Perform automatic room assignment
+      const result = await roomAssignmentService.performAutomaticAssignment(
+        accommodationId, 
+        tripId, 
+        user.id
+      )
+
+      if (result.success) {
+        console.log('Automatic room assignment successful:', {
+          assigned: result.assignedPilgrims,
+          unassigned: result.unassignedPilgrims.length
+        })
+
+        // Reload data to show updated assignments
+        await loadRoomAvailability()
+        await loadRoomTypeCounts()
+
+        // Show success message
+        if (result.unassignedPilgrims.length > 0) {
+          setError(`Automatische kamerindeling voltooid. ${result.assignedPilgrims} pelgrims toegewezen, ${result.unassignedPilgrims.length} niet geplaatst.`)
+        } else {
+          setError(`Automatische kamerindeling voltooid. Alle ${result.assignedPilgrims} pelgrims zijn toegewezen.`)
+        }
+      } else {
+        console.error('Automatic room assignment failed:', result.errors)
+        setError(`Automatische kamerindeling mislukt: ${result.errors.join(', ')}`)
+      }
+    } catch (error: any) {
+      console.error('Error in automatic room assignment:', error)
+      setError(error.message || 'Er is een fout opgetreden bij de automatische kamerindeling')
+    }
+  }
+
   const handleConfirmRoomRemoval = async () => {
     try {
       setShowRoomRemovalModal(false)
@@ -697,12 +740,20 @@ export default function RoomManagementPage() {
             </div>
             <div className="flex items-center space-x-4">
               {showRoomAssignmentButton && (
-                <button
-                  onClick={handleStartRoomAssignment}
-                  className="px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 font-medium transition-colors"
-                >
-                  Kamers indelen
-                </button>
+                <>
+                  <button
+                    onClick={handleStartRoomAssignment}
+                    className="px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 font-medium transition-colors"
+                  >
+                    Kamers indelen
+                  </button>
+                  <button
+                    onClick={handleAutomaticRoomAssignment}
+                    className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium transition-colors"
+                  >
+                    Automatische kamerindeling
+                  </button>
+                </>
               )}
               {roomAvailability.length > 0 && (
                 <div className="flex items-center space-x-2">

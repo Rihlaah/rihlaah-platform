@@ -1,0 +1,653 @@
+// ============================================
+// Automatic Room Assignment Service
+// ============================================
+// This service implements the business rules for automatic room assignment
+// based on booking information, gender, and room type preferences.
+
+import { supabase } from './supabaseClient'
+import type { PilgrimForRoomAssignment, RoomAvailability, RoomAssignment } from './types'
+
+// Types for internal processing
+interface BookingGroup {
+  booking_number: string
+  pilgrims: PilgrimForRoomAssignment[]
+  co_bookers_together: boolean
+}
+
+interface RoomTypeGroup {
+  room_type: '2-persoons' | '3-persoons' | '4-persoons'
+  pilgrims: PilgrimForRoomAssignment[]
+  gender?: 'man' | 'vrouw'
+  booking_number?: string
+}
+
+interface RoomAssignmentResult {
+  success: boolean
+  assignedPilgrims: number
+  unassignedPilgrims: PilgrimForRoomAssignment[]
+  rooms: RoomAvailability[]
+  errors: string[]
+}
+
+interface RemainingPilgrim {
+  pilgrim: PilgrimForRoomAssignment
+  type: 'JA-restant' | 'NEE-restant'
+  booking_number?: string
+  gender?: 'man' | 'vrouw'
+  room_type: '2-persoons' | '3-persoons' | '4-persoons'
+}
+
+export class AutomaticRoomAssignmentService {
+  private accommodationId: string
+  private tripId: string
+  private assignedBy: string
+
+  constructor(accommodationId: string, tripId: string, assignedBy: string) {
+    this.accommodationId = accommodationId
+    this.tripId = tripId
+    this.assignedBy = assignedBy
+  }
+
+  /**
+   * Main method to perform automatic room assignment
+   */
+  async assignRooms(): Promise<RoomAssignmentResult> {
+    console.log('🏠 Starting automatic room assignment for accommodation:', this.accommodationId)
+    
+    try {
+      // Step 1: Get all pilgrims for this trip with room assignment data
+      const pilgrims = await this.getPilgrimsForTrip()
+      console.log(`📊 Found ${pilgrims.length} pilgrims for room assignment`)
+
+      // Step 2: Get available rooms
+      const availableRooms = await this.getAvailableRooms()
+      console.log(`🏨 Found ${availableRooms.length} available rooms`)
+
+      // Step 3: Clear existing assignments
+      await this.clearExistingAssignments()
+
+      // Step 4: Group pilgrims by booking
+      const bookingGroups = this.groupPilgrimsByBooking(pilgrims)
+      console.log(`📦 Created ${bookingGroups.length} booking groups`)
+
+      // Step 5: Process each booking group
+      const remainingPilgrims: RemainingPilgrim[] = []
+      const createdRooms: RoomAvailability[] = []
+
+      for (const booking of bookingGroups) {
+        const result = await this.processBookingGroup(booking, availableRooms, createdRooms)
+        remainingPilgrims.push(...result.remaining)
+      }
+
+      // Step 6: Fill remaining pilgrims
+      const fillResult = await this.fillRemainingPilgrims(remainingPilgrims, availableRooms, createdRooms)
+      
+      // Step 7: Get final unassigned pilgrims
+      const unassignedPilgrims = await this.getUnassignedPilgrims()
+
+      console.log(`✅ Room assignment completed. Assigned: ${pilgrims.length - unassignedPilgrims.length}, Unassigned: ${unassignedPilgrims.length}`)
+
+      return {
+        success: true,
+        assignedPilgrims: pilgrims.length - unassignedPilgrims.length,
+        unassignedPilgrims,
+        rooms: [...availableRooms, ...createdRooms],
+        errors: []
+      }
+
+    } catch (error) {
+      console.error('❌ Error in automatic room assignment:', error)
+      return {
+        success: false,
+        assignedPilgrims: 0,
+        unassignedPilgrims: [],
+        rooms: [],
+        errors: [error instanceof Error ? error.message : 'Unknown error occurred']
+      }
+    }
+  }
+
+  /**
+   * Get all pilgrims for this trip with room assignment data
+   */
+  private async getPilgrimsForTrip(): Promise<PilgrimForRoomAssignment[]> {
+    const { data, error } = await supabase
+      .from('trip_pilgrims')
+      .select(`
+        *,
+        pilgrim:pilgrims(*)
+      `)
+      .eq('trip_id', this.tripId)
+
+    if (error) {
+      throw new Error(`Failed to fetch pilgrims: ${error.message}`)
+    }
+
+    return (data || []).map(tp => ({
+      ...tp.pilgrim,
+      booking_number: tp.booking_number,
+      co_bookers_together: tp.co_bookers_together,
+      room_type_booked: tp.room_type_booked
+    }))
+  }
+
+  /**
+   * Get available rooms for this accommodation
+   */
+  private async getAvailableRooms(): Promise<RoomAvailability[]> {
+    const { data, error } = await supabase
+      .from('room_availability')
+      .select('*')
+      .eq('accommodation_id', this.accommodationId)
+      .eq('is_available', true)
+      .order('room_number')
+
+    if (error) {
+      throw new Error(`Failed to fetch rooms: ${error.message}`)
+    }
+
+    return data || []
+  }
+
+  /**
+   * Clear existing room assignments for this accommodation
+   */
+  private async clearExistingAssignments(): Promise<void> {
+    // Get all room assignments for this accommodation
+    const { data: assignments, error: fetchError } = await supabase
+      .from('room_assignments')
+      .select(`
+        id,
+        room_availability!inner(accommodation_id)
+      `)
+      .eq('room_availability.accommodation_id', this.accommodationId)
+
+    if (fetchError) {
+      throw new Error(`Failed to fetch existing assignments: ${fetchError.message}`)
+    }
+
+    if (assignments && assignments.length > 0) {
+      const assignmentIds = assignments.map(a => a.id)
+      const { error: deleteError } = await supabase
+        .from('room_assignments')
+        .delete()
+        .in('id', assignmentIds)
+
+      if (deleteError) {
+        throw new Error(`Failed to clear existing assignments: ${deleteError.message}`)
+      }
+
+      console.log(`🗑️ Cleared ${assignmentIds.length} existing room assignments`)
+    }
+  }
+
+  /**
+   * Group pilgrims by booking number
+   */
+  private groupPilgrimsByBooking(pilgrims: PilgrimForRoomAssignment[]): BookingGroup[] {
+    const bookingMap = new Map<string, PilgrimForRoomAssignment[]>()
+
+    for (const pilgrim of pilgrims) {
+      const bookingNumber = pilgrim.booking_number || `individual_${pilgrim.id}`
+      
+      if (!bookingMap.has(bookingNumber)) {
+        bookingMap.set(bookingNumber, [])
+      }
+      bookingMap.get(bookingNumber)!.push(pilgrim)
+    }
+
+    return Array.from(bookingMap.entries()).map(([booking_number, pilgrims]) => ({
+      booking_number,
+      pilgrims,
+      co_bookers_together: pilgrims[0]?.co_bookers_together || false
+    }))
+  }
+
+  /**
+   * Process a single booking group
+   */
+  private async processBookingGroup(
+    booking: BookingGroup, 
+    availableRooms: RoomAvailability[], 
+    createdRooms: RoomAvailability[]
+  ): Promise<{ remaining: RemainingPilgrim[] }> {
+    console.log(`📦 Processing booking ${booking.booking_number} with ${booking.pilgrims.length} pilgrims`)
+
+    const remaining: RemainingPilgrim[] = []
+
+    if (booking.co_bookers_together) {
+      // Rule A.1: Co-bookers together = JA
+      const result = await this.processCoBookersTogether(booking, availableRooms, createdRooms)
+      remaining.push(...result.remaining)
+    } else {
+      // Rule A.2: Co-bookers together = NEE
+      const result = await this.processCoBookersSeparate(booking, availableRooms, createdRooms)
+      remaining.push(...result.remaining)
+    }
+
+    return { remaining }
+  }
+
+  /**
+   * Process co-bookers who want to be together
+   */
+  private async processCoBookersTogether(
+    booking: BookingGroup,
+    availableRooms: RoomAvailability[],
+    createdRooms: RoomAvailability[]
+  ): Promise<{ remaining: RemainingPilgrim[] }> {
+    const remaining: RemainingPilgrim[] = []
+
+    // Group by room type booked
+    const roomTypeGroups = this.groupByRoomType(booking.pilgrims)
+
+    for (const group of roomTypeGroups) {
+      const result = await this.fillRoomsForGroup(group, availableRooms, createdRooms, true)
+      remaining.push(...result.remaining.map(p => ({
+        pilgrim: p,
+        type: 'JA-restant' as const,
+        booking_number: booking.booking_number,
+        room_type: group.room_type
+      })))
+    }
+
+    return { remaining }
+  }
+
+  /**
+   * Process co-bookers who want to be separate
+   */
+  private async processCoBookersSeparate(
+    booking: BookingGroup,
+    availableRooms: RoomAvailability[],
+    createdRooms: RoomAvailability[]
+  ): Promise<{ remaining: RemainingPilgrim[] }> {
+    const remaining: RemainingPilgrim[] = []
+
+    // Split by gender first
+    const malePilgrims = booking.pilgrims.filter(p => p.geslacht === 'man')
+    const femalePilgrims = booking.pilgrims.filter(p => p.geslacht === 'vrouw')
+
+    // Process each gender separately
+    for (const pilgrims of [malePilgrims, femalePilgrims]) {
+      if (pilgrims.length === 0) continue
+
+      const gender = pilgrims[0].geslacht
+      const roomTypeGroups = this.groupByRoomType(pilgrims)
+
+      for (const group of roomTypeGroups) {
+        const result = await this.fillRoomsForGroup(group, availableRooms, createdRooms, false)
+        remaining.push(...result.remaining.map(p => ({
+          pilgrim: p,
+          type: 'NEE-restant' as const,
+          booking_number: booking.booking_number,
+          gender,
+          room_type: group.room_type
+        })))
+      }
+    }
+
+    return { remaining }
+  }
+
+  /**
+   * Group pilgrims by room type booked
+   */
+  private groupByRoomType(pilgrims: PilgrimForRoomAssignment[]): RoomTypeGroup[] {
+    const groups = new Map<string, PilgrimForRoomAssignment[]>()
+
+    for (const pilgrim of pilgrims) {
+      const roomType = pilgrim.room_type_booked || '2-persoons'
+      if (!groups.has(roomType)) {
+        groups.set(roomType, [])
+      }
+      groups.get(roomType)!.push(pilgrim)
+    }
+
+    return Array.from(groups.entries()).map(([room_type, pilgrims]) => ({
+      room_type: room_type as '2-persoons' | '3-persoons' | '4-persoons',
+      pilgrims
+    }))
+  }
+
+  /**
+   * Fill rooms for a specific group of pilgrims
+   */
+  private async fillRoomsForGroup(
+    group: RoomTypeGroup,
+    availableRooms: RoomAvailability[],
+    createdRooms: RoomAvailability[],
+    allowMixedGender: boolean
+  ): Promise<{ remaining: PilgrimForRoomAssignment[] }> {
+    const remaining: PilgrimForRoomAssignment[] = []
+    const pilgrims = [...group.pilgrims]
+    const roomCapacity = this.getRoomCapacity(group.room_type)
+
+    // Find available rooms of this type
+    const suitableRooms = availableRooms.filter(room => 
+      room.room_type === group.room_type && 
+      (!room.gender_type || room.gender_type === 'Gemengd' || allowMixedGender)
+    )
+
+    // Fill existing rooms first
+    for (const room of suitableRooms) {
+      if (pilgrims.length === 0) break
+
+      const currentAssignments = await this.getCurrentRoomAssignments(room.id)
+      const availableSpots = room.max_occupancy - currentAssignments.length
+
+      if (availableSpots > 0) {
+        const pilgrimsToAssign = pilgrims.splice(0, Math.min(availableSpots, pilgrims.length))
+        await this.assignPilgrimsToRoom(room, pilgrimsToAssign)
+        
+        // Update room gender type if needed
+        if (pilgrimsToAssign.length > 0) {
+          await this.updateRoomGenderType(room, pilgrimsToAssign, allowMixedGender)
+        }
+      }
+    }
+
+    // Create new rooms for remaining pilgrims
+    while (pilgrims.length > 0) {
+      const pilgrimsForRoom = pilgrims.splice(0, roomCapacity)
+      const newRoom = await this.createNewRoom(group.room_type, pilgrimsForRoom, allowMixedGender)
+      createdRooms.push(newRoom)
+      await this.assignPilgrimsToRoom(newRoom, pilgrimsForRoom)
+    }
+
+    return { remaining }
+  }
+
+  /**
+   * Fill remaining pilgrims from different bookings
+   */
+  private async fillRemainingPilgrims(
+    remainingPilgrims: RemainingPilgrim[],
+    availableRooms: RoomAvailability[],
+    createdRooms: RoomAvailability[]
+  ): Promise<void> {
+    console.log(`🔄 Filling ${remainingPilgrims.length} remaining pilgrims`)
+
+    // Group by room type and process in order (4P, 3P, 2P)
+    const roomTypes: ('4-persoons' | '3-persoons' | '2-persoons')[] = ['4-persoons', '3-persoons', '2-persoons']
+    
+    for (const roomType of roomTypes) {
+      const typeRemaining = remainingPilgrims.filter(r => r.room_type === roomType)
+      if (typeRemaining.length === 0) continue
+
+      // First try to fill within same booking
+      await this.fillWithinSameBooking(typeRemaining, availableRooms, createdRooms)
+      
+      // Then fill between different bookings
+      await this.fillBetweenBookings(typeRemaining, availableRooms, createdRooms)
+    }
+  }
+
+  /**
+   * Fill remaining pilgrims within the same booking
+   */
+  private async fillWithinSameBooking(
+    remainingPilgrims: RemainingPilgrim[],
+    availableRooms: RoomAvailability[],
+    createdRooms: RoomAvailability[]
+  ): Promise<void> {
+    const bookingGroups = new Map<string, RemainingPilgrim[]>()
+    
+    for (const pilgrim of remainingPilgrims) {
+      if (pilgrim.booking_number) {
+        if (!bookingGroups.has(pilgrim.booking_number)) {
+          bookingGroups.set(pilgrim.booking_number, [])
+        }
+        bookingGroups.get(pilgrim.booking_number)!.push(pilgrim)
+      }
+    }
+
+    for (const [bookingNumber, pilgrims] of bookingGroups) {
+      if (pilgrims.length <= 1) continue
+
+      const roomCapacity = this.getRoomCapacity(pilgrims[0].room_type)
+      const suitableRooms = availableRooms.filter(room => 
+        room.room_type === pilgrims[0].room_type &&
+        room.gender_type === 'Gemengd'
+      )
+
+      for (const room of suitableRooms) {
+        if (pilgrims.length === 0) break
+
+        const currentAssignments = await this.getCurrentRoomAssignments(room.id)
+        const availableSpots = room.max_occupancy - currentAssignments.length
+
+        if (availableSpots > 0) {
+          const pilgrimsToAssign = pilgrims.splice(0, Math.min(availableSpots, pilgrims.length))
+          await this.assignPilgrimsToRoom(room, pilgrimsToAssign.map(p => p.pilgrim))
+        }
+      }
+    }
+  }
+
+  /**
+   * Fill remaining pilgrims between different bookings
+   */
+  private async fillBetweenBookings(
+    remainingPilgrims: RemainingPilgrim[],
+    availableRooms: RoomAvailability[],
+    createdRooms: RoomAvailability[]
+  ): Promise<void> {
+    // Group by gender and room type
+    const genderGroups = new Map<string, RemainingPilgrim[]>()
+    
+    for (const pilgrim of remainingPilgrims) {
+      const key = `${pilgrim.gender || 'unknown'}_${pilgrim.room_type}`
+      if (!genderGroups.has(key)) {
+        genderGroups.set(key, [])
+      }
+      genderGroups.get(key)!.push(pilgrim)
+    }
+
+    for (const [key, pilgrims] of genderGroups) {
+      const [gender, roomType] = key.split('_')
+      const roomCapacity = this.getRoomCapacity(roomType as any)
+      
+      const suitableRooms = availableRooms.filter(room => 
+        room.room_type === roomType &&
+        (room.gender_type === gender || room.gender_type === 'Gemengd')
+      )
+
+      for (const room of suitableRooms) {
+        if (pilgrims.length === 0) break
+
+        const currentAssignments = await this.getCurrentRoomAssignments(room.id)
+        const availableSpots = room.max_occupancy - currentAssignments.length
+
+        if (availableSpots > 0) {
+          const pilgrimsToAssign = pilgrims.splice(0, Math.min(availableSpots, pilgrims.length))
+          await this.assignPilgrimsToRoom(room, pilgrimsToAssign.map(p => p.pilgrim))
+          
+          // Update room gender type
+          if (pilgrimsToAssign.length > 0) {
+            await this.updateRoomGenderType(room, pilgrimsToAssign.map(p => p.pilgrim), false)
+          }
+        }
+      }
+
+      // Create new rooms for remaining pilgrims
+      while (pilgrims.length > 0) {
+        const pilgrimsForRoom = pilgrims.splice(0, roomCapacity)
+        const newRoom = await this.createNewRoom(
+          roomType as any, 
+          pilgrimsForRoom.map(p => p.pilgrim), 
+          false
+        )
+        createdRooms.push(newRoom)
+        await this.assignPilgrimsToRoom(newRoom, pilgrimsForRoom.map(p => p.pilgrim))
+      }
+    }
+  }
+
+  /**
+   * Helper methods
+   */
+  private getRoomCapacity(roomType: string): number {
+    switch (roomType) {
+      case '2-persoons': return 2
+      case '3-persoons': return 3
+      case '4-persoons': return 4
+      default: return 2
+    }
+  }
+
+  private async getCurrentRoomAssignments(roomId: string): Promise<RoomAssignment[]> {
+    const { data, error } = await supabase
+      .from('room_assignments')
+      .select('*')
+      .eq('room_availability_id', roomId)
+
+    if (error) {
+      console.error('Error fetching room assignments:', error)
+      return []
+    }
+
+    return data || []
+  }
+
+  private async assignPilgrimsToRoom(room: RoomAvailability, pilgrims: PilgrimForRoomAssignment[]): Promise<void> {
+    for (const pilgrim of pilgrims) {
+      const { error } = await supabase
+        .from('room_assignments')
+        .insert({
+          room_availability_id: room.id,
+          pilgrim_id: pilgrim.id,
+          assigned_by: this.assignedBy
+        })
+
+      if (error) {
+        console.error('Error assigning pilgrim to room:', error)
+        throw new Error(`Failed to assign pilgrim ${pilgrim.voornaam} ${pilgrim.achternaam} to room ${room.room_number}`)
+      }
+    }
+  }
+
+  private async updateRoomGenderType(
+    room: RoomAvailability, 
+    pilgrims: PilgrimForRoomAssignment[], 
+    allowMixedGender: boolean
+  ): Promise<void> {
+    if (pilgrims.length === 0) return
+
+    const genders = new Set(pilgrims.map(p => p.geslacht === 'man' ? 'Man' : 'Vrouw'))
+    let genderType: 'Man' | 'Vrouw' | 'Gemengd'
+
+    if (genders.size === 1) {
+      genderType = genders.values().next().value
+    } else if (allowMixedGender) {
+      genderType = 'Gemengd'
+    } else {
+      genderType = pilgrims[0].geslacht === 'man' ? 'Man' : 'Vrouw'
+    }
+
+    const { error } = await supabase
+      .from('room_availability')
+      .update({ gender_type: genderType })
+      .eq('id', room.id)
+
+    if (error) {
+      console.error('Error updating room gender type:', error)
+    }
+  }
+
+  private async createNewRoom(
+    roomType: string, 
+    pilgrims: PilgrimForRoomAssignment[], 
+    allowMixedGender: boolean
+  ): Promise<RoomAvailability> {
+    // Generate room number
+    const roomNumber = await this.generateRoomNumber()
+    
+    const { data, error } = await supabase
+      .from('room_availability')
+      .insert({
+        accommodation_id: this.accommodationId,
+        room_number: roomNumber,
+        room_type: roomType,
+        max_occupancy: this.getRoomCapacity(roomType),
+        is_available: true,
+        gender_type: allowMixedGender ? 'Gemengd' : (pilgrims[0]?.geslacht === 'man' ? 'Man' : 'Vrouw')
+      })
+      .select()
+      .single()
+
+    if (error) {
+      throw new Error(`Failed to create new room: ${error.message}`)
+    }
+
+    return data
+  }
+
+  private async generateRoomNumber(): Promise<string> {
+    // Get existing room numbers for this accommodation
+    const { data, error } = await supabase
+      .from('room_availability')
+      .select('room_number')
+      .eq('accommodation_id', this.accommodationId)
+
+    if (error) {
+      throw new Error(`Failed to fetch existing room numbers: ${error.message}`)
+    }
+
+    const existingNumbers = new Set((data || []).map(r => r.room_number))
+    let roomNumber = 1
+
+    while (existingNumbers.has(roomNumber.toString().padStart(3, '0'))) {
+      roomNumber++
+    }
+
+    return roomNumber.toString().padStart(3, '0')
+  }
+
+  private async getUnassignedPilgrims(): Promise<PilgrimForRoomAssignment[]> {
+    const { data, error } = await supabase
+      .from('trip_pilgrims')
+      .select(`
+        *,
+        pilgrim:pilgrims(*)
+      `)
+      .eq('trip_id', this.tripId)
+
+    if (error) {
+      throw new Error(`Failed to fetch pilgrims: ${error.message}`)
+    }
+
+    const allPilgrims = (data || []).map(tp => ({
+      ...tp.pilgrim,
+      booking_number: tp.booking_number,
+      co_bookers_together: tp.co_bookers_together,
+      room_type_booked: tp.room_type_booked
+    }))
+
+    // Get assigned pilgrims
+    const { data: assignments, error: assignmentError } = await supabase
+      .from('room_assignments')
+      .select(`
+        pilgrim_id,
+        room_availability!inner(accommodation_id)
+      `)
+      .eq('room_availability.accommodation_id', this.accommodationId)
+
+    if (assignmentError) {
+      throw new Error(`Failed to fetch assignments: ${assignmentError.message}`)
+    }
+
+    const assignedPilgrimIds = new Set((assignments || []).map(a => a.pilgrim_id))
+    return allPilgrims.filter(p => !assignedPilgrimIds.has(p.id))
+  }
+}
+
+// Export a convenience function
+export async function performAutomaticRoomAssignment(
+  accommodationId: string, 
+  tripId: string, 
+  assignedBy: string
+): Promise<RoomAssignmentResult> {
+  const service = new AutomaticRoomAssignmentService(accommodationId, tripId, assignedBy)
+  return await service.assignRooms()
+}

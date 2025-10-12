@@ -4071,6 +4071,30 @@ export const roomAssignmentService = {
 
     console.log('Available pilgrims found:', availablePilgrims.length)
     return availablePilgrims
+  },
+
+  // Perform automatic room assignment based on business rules
+  async performAutomaticAssignment(accommodationId: string, tripId: string, assignedBy: string) {
+    console.log('Starting automatic room assignment:', { accommodationId, tripId, assignedBy })
+    
+    try {
+      // Import the automatic room assignment service
+      const { performAutomaticRoomAssignment } = await import('./automaticRoomAssignment')
+      
+      const result = await performAutomaticRoomAssignment(accommodationId, tripId, assignedBy)
+      
+      console.log('Automatic room assignment completed:', {
+        success: result.success,
+        assigned: result.assignedPilgrims,
+        unassigned: result.unassignedPilgrims.length,
+        errors: result.errors.length
+      })
+      
+      return result
+    } catch (error) {
+      console.error('Error in automatic room assignment:', error)
+      throw new Error(`Automatic room assignment failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    }
   }
 }
 
