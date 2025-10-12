@@ -124,9 +124,13 @@ export default function RoomManagementPage() {
       // Load room availability and set default reasons
       const { unassigned, manualRemovalLog } = await loadRoomAvailability(tripData)
       
+      // Update roomAvailability state with fresh data
+      const freshRoomAvailability = await roomAvailabilityService.getRoomAvailabilityWithPilgrims(accommodationId)
+      setRoomAvailability(freshRoomAvailability.roomAvailability)
+      
       // Calculate default reasons for unassigned pilgrims
       // Only update reasons if there are no existing automatic assignment reasons
-      const hasExistingAssignments = roomAvailability.some(room => room.pilgrims && room.pilgrims.length > 0)
+      const hasExistingAssignments = freshRoomAvailability.roomAvailability.some(room => room.pilgrims && room.pilgrims.length > 0)
       const hasAutomaticReasons = unassignedPilgrimsWithReasons.some(up => 
         up.reason === 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
       )

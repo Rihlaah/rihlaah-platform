@@ -529,7 +529,7 @@ export class AutomaticRoomAssignmentService {
     }
 
     // Return all remaining pilgrims (those that couldn't be assigned)
-    return remainingPilgrims.filter(rp => rp.reason)
+    return remainingPilgrims.filter(rp => rp.reason && rp.pilgrim !== undefined && rp.pilgrim !== null)
   }
 
   /**
