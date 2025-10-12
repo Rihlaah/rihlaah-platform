@@ -72,6 +72,179 @@ function normalizeBoolean(value: any): boolean {
   return false
 }
 
+export async function GET() {
+  try {
+    console.log('📥 Template download requested')
+    
+    // Create template data with headers and example rows
+    const templateData = [
+      // Headers
+      {
+        voornaam: 'Voornaam',
+        achternaam: 'Achternaam',
+        geboortedatum: 'Geboortedatum',
+        nationaliteit: 'Nationaliteit',
+        geslacht: 'Geslacht',
+        voorkeurstaal: 'Voorkeurstaal',
+        email: 'Email',
+        mobiel: 'Mobiel',
+        adres: 'Adres',
+        postcode: 'Postcode',
+        woonplaats: 'Woonplaats',
+        noodcontact_relatie: 'Noodcontact Relatie',
+        noodcontact_naam: 'Noodcontact Naam',
+        noodcontact_mobiel: 'Noodcontact Mobiel',
+        paspoortnummer: 'Paspoortnummer',
+        paspoort_vervaldatum: 'Paspoort Vervaldatum',
+        visum_status: 'Visum Status',
+        visum_vervaldatum: 'Visum Vervaldatum',
+        medische_aandoeningen: 'Medische Aandoeningen',
+        rolstoel: 'Rolstoel',
+        accountstatus: 'Accountstatus',
+        booking_number: 'Booking Number',
+        co_bookers_together: 'Co-bookers Together',
+        room_type_booked: 'Room Type Booked'
+      },
+      // Example row 1
+      {
+        voornaam: 'Mohamed',
+        achternaam: 'Ahmed',
+        geboortedatum: '1985-03-15',
+        nationaliteit: 'Nederlandse',
+        geslacht: 'man',
+        voorkeurstaal: 'Nederlands',
+        email: 'mohamed.ahmed@email.com',
+        mobiel: '0612345678',
+        adres: 'Hoofdstraat 123',
+        postcode: '1234AB',
+        woonplaats: 'Amsterdam',
+        noodcontact_relatie: 'Partner',
+        noodcontact_naam: 'Fatima Ahmed',
+        noodcontact_mobiel: '0687654321',
+        paspoortnummer: 'NL1234567',
+        paspoort_vervaldatum: '2028-12-31',
+        visum_status: 'Geldig',
+        visum_vervaldatum: '2026-06-30',
+        medische_aandoeningen: 'Geen',
+        rolstoel: 'nee',
+        accountstatus: 'Actief',
+        booking_number: 'BOOK001',
+        co_bookers_together: 'ja',
+        room_type_booked: '2-persoons'
+      },
+      // Example row 2
+      {
+        voornaam: 'Aisha',
+        achternaam: 'Hassan',
+        geboortedatum: '1990-07-22',
+        nationaliteit: 'Nederlandse',
+        geslacht: 'vrouw',
+        voorkeurstaal: 'Arabisch (darija)',
+        email: 'aisha.hassan@email.com',
+        mobiel: '0698765432',
+        adres: 'Kerkstraat 45',
+        postcode: '5678CD',
+        woonplaats: 'Rotterdam',
+        noodcontact_relatie: 'Ouder',
+        noodcontact_naam: 'Hassan Al-Mahmoud',
+        noodcontact_mobiel: '0611122233',
+        paspoortnummer: 'NL7654321',
+        paspoort_vervaldatum: '2029-05-15',
+        visum_status: 'Aangevraagd',
+        visum_vervaldatum: '',
+        medische_aandoeningen: 'Diabetes type 2',
+        rolstoel: 'nee',
+        accountstatus: 'Actief',
+        booking_number: 'BOOK001',
+        co_bookers_together: 'ja',
+        room_type_booked: '2-persoons'
+      },
+      // Example row 3
+      {
+        voornaam: 'Omar',
+        achternaam: 'El-Karim',
+        geboortedatum: '1988-11-08',
+        nationaliteit: 'Nederlandse',
+        geslacht: 'man',
+        voorkeurstaal: 'Engels',
+        email: 'omar.elkarim@email.com',
+        mobiel: '0644556677',
+        adres: 'Marktplein 12',
+        postcode: '9012EF',
+        woonplaats: 'Utrecht',
+        noodcontact_relatie: 'Broer/Zus',
+        noodcontact_naam: 'Yusuf El-Karim',
+        noodcontact_mobiel: '0688899900',
+        paspoortnummer: 'NL9876543',
+        paspoort_vervaldatum: '2027-09-20',
+        visum_status: 'Geldig',
+        visum_vervaldatum: '2025-12-31',
+        medische_aandoeningen: 'Geen',
+        rolstoel: 'nee',
+        accountstatus: 'Actief',
+        booking_number: 'BOOK002',
+        co_bookers_together: 'nee',
+        room_type_booked: '3-persoons'
+      }
+    ]
+    
+    // Create workbook
+    const workbook = XLSX.utils.book_new()
+    const worksheet = XLSX.utils.json_to_sheet(templateData)
+    
+    // Set column widths
+    const columnWidths = [
+      { wch: 12 }, // voornaam
+      { wch: 15 }, // achternaam
+      { wch: 12 }, // geboortedatum
+      { wch: 12 }, // nationaliteit
+      { wch: 8 },  // geslacht
+      { wch: 15 }, // voorkeurstaal
+      { wch: 20 }, // email
+      { wch: 12 }, // mobiel
+      { wch: 20 }, // adres
+      { wch: 10 }, // postcode
+      { wch: 15 }, // woonplaats
+      { wch: 15 }, // noodcontact_relatie
+      { wch: 15 }, // noodcontact_naam
+      { wch: 15 }, // noodcontact_mobiel
+      { wch: 12 }, // paspoortnummer
+      { wch: 15 }, // paspoort_vervaldatum
+      { wch: 12 }, // visum_status
+      { wch: 15 }, // visum_vervaldatum
+      { wch: 20 }, // medische_aandoeningen
+      { wch: 8 },  // rolstoel
+      { wch: 12 }, // accountstatus
+      { wch: 15 }, // booking_number
+      { wch: 18 }, // co_bookers_together
+      { wch: 15 }  // room_type_booked
+    ]
+    worksheet['!cols'] = columnWidths
+    
+    // Add worksheet to workbook
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Pelgrims')
+    
+    // Generate Excel file buffer
+    const excelBuffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' })
+    
+    // Return file as response
+    return new NextResponse(excelBuffer, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition': 'attachment; filename="pelgrims-import-template.xlsx"',
+        'Content-Length': excelBuffer.length.toString()
+      }
+    })
+    
+  } catch (error) {
+    console.error('❌ Template generation error:', error)
+    return NextResponse.json({
+      error: 'Kon template niet genereren'
+    }, { status: 500 })
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     console.log('📥 Pilgrim import API called')
@@ -292,7 +465,10 @@ export async function POST(request: NextRequest) {
             .from('trip_pilgrims')
             .insert({
               trip_id: tripId,
-              pilgrim_id: pilgrimId
+              pilgrim_id: pilgrimId,
+              booking_number: row.booking_number || null,
+              co_bookers_together: normalizeBoolean(row.co_bookers_together),
+              room_type_booked: row.room_type_booked || null
             })
             .select()
             .single()
@@ -310,6 +486,27 @@ export async function POST(request: NextRequest) {
           }
         } else {
           console.log(`✅ Already linked to trip`)
+          
+          // Update existing link with new room assignment fields if provided
+          if (row.booking_number || row.co_bookers_together !== undefined || row.room_type_booked) {
+            const updateData: any = {}
+            if (row.booking_number) updateData.booking_number = row.booking_number
+            if (row.co_bookers_together !== undefined) updateData.co_bookers_together = normalizeBoolean(row.co_bookers_together)
+            if (row.room_type_booked) updateData.room_type_booked = row.room_type_booked
+            
+            const { error: updateError } = await supabaseAdmin
+              .from('trip_pilgrims')
+              .update(updateData)
+              .eq('trip_id', tripId)
+              .eq('pilgrim_id', pilgrimId)
+            
+            if (updateError) {
+              console.warn(`⚠️ Warning: Could not update room assignment fields: ${updateError.message}`)
+            } else {
+              console.log(`✅ Updated room assignment fields`)
+            }
+          }
+          
           // Remove from createdPilgrimIds if already linked (don't reassign to groups)
           const index = createdPilgrimIds.indexOf(pilgrimId)
           if (index > -1) {

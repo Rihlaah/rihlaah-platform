@@ -92,14 +92,26 @@ export default function PilgrimImportModal({
     onClose()
   }
 
-  const downloadTemplate = () => {
-    // Create a link to download the template
-    const link = document.createElement('a')
-    link.href = '/pelgrims-import-template.xlsx'
-    link.download = 'pelgrims-import-template.xlsx'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+  const downloadTemplate = async () => {
+    try {
+      const response = await fetch('/api/import/pilgrims')
+      if (!response.ok) {
+        throw new Error('Kon template niet downloaden')
+      }
+      
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'pelgrims-import-template.xlsx'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    } catch (error) {
+      console.error('Error downloading template:', error)
+      alert('Er is een fout opgetreden bij het downloaden van het template')
+    }
   }
 
   return (

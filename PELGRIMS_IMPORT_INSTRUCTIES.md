@@ -78,7 +78,59 @@ Het `pelgrims-import-template.xlsx` bestand is ontworpen om een gestructureerde 
 |-------|-----------|------|-----------|-------------|
 | `accountstatus` | Nee | Keuze | Actief, Inactief | Standaard: Actief |
 
-## 4. Automatisch Gegenereerde Velden
+### Kamerindeling (3 kolommen)
+| Kolom | Verplicht | Type | Voorbeeld | Opmerkingen |
+|-------|-----------|------|-----------|-------------|
+| `booking_number` | Nee | Tekst | BOOK001, FAMILY_SMITH_2025 | Koppelt co-bookers samen |
+| `co_bookers_together` | Nee | Ja/Nee | ja, nee | Of co-bookers samen in kamers willen |
+| `room_type_booked` | Nee | Keuze | 2-persoons, 3-persoons, 4-persoons | Het geboekte kamertype |
+
+## 4. Kamerindeling Functionaliteit
+
+De nieuwe kamerindeling velden maken het mogelijk om automatische kamerindeling te gebruiken:
+
+### Booking Number
+- **Doel**: Koppelt pelgrims die samen hebben geboekt
+- **Gebruik**: Alle pelgrims met dezelfde `booking_number` behoren tot dezelfde boeking
+- **Voorbeelden**: 
+  - `BOOK001` voor een familie
+  - `FAMILY_SMITH_2025` voor de Smith familie
+  - `GROUP_A` voor een vriendengroep
+
+### Co-bookers Together
+- **Doel**: Bepaalt of co-bookers samen in kamers willen
+- **Waarden**: 
+  - `ja` - Co-bookers willen samen in kamers (gemengd geslacht toegestaan binnen boeking)
+  - `nee` - Co-bookers willen apart in kamers (gescheiden op geslacht)
+- **Standaard**: `nee` als leeg gelaten
+
+### Room Type Booked
+- **Doel**: Het kamertype dat de pelgrim heeft geboekt
+- **Waarden**: 
+  - `2-persoons` - Voor 2 personen
+  - `3-persoons` - Voor 3 personen  
+  - `4-persoons` - Voor 4 personen
+- **Belangrijk**: Dit bepaalt de capaciteit van de kamer, niet het aantal pelgrims
+
+### Voorbeelden van Kamerindeling
+
+**Familie die samen wil (4 personen):**
+```
+booking_number: FAMILY_SMITH_2025
+co_bookers_together: ja
+room_type_booked: 2-persoons (voor alle 4 personen)
+```
+→ Resultaat: 2 kamers van 2-persoons, familie bij elkaar
+
+**Vrienden die apart willen (3 personen):**
+```
+booking_number: FRIENDS_GROUP_A
+co_bookers_together: nee
+room_type_booked: 3-persoons (voor alle 3 personen)
+```
+→ Resultaat: 1 kamer van 3-persoons, gescheiden op geslacht
+
+## 5. Automatisch Gegenereerde Velden
 
 De volgende velden worden **automatisch** aangemaakt tijdens de import:
 - **Auth User ID**: Uniek gebruikers-ID voor authenticatie
@@ -91,7 +143,7 @@ De volgende velden worden **automatisch** aangemaakt tijdens de import:
 - **Documentverificatie**: Standaard "In afwachting"
 - **Laatste App Login**: Wordt bijgewerkt bij elke inlog
 
-## 5. Datumformaten
+## 6. Datumformaten
 
 ### Excel Datums
 - Excel kan datums weergeven in verschillende formaten (bijv. 15-3-1985, 15/03/1985)
@@ -102,7 +154,7 @@ De volgende velden worden **automatisch** aangemaakt tijdens de import:
 - Bijvoorbeeld: `1985-03-15` voor 15 maart 1985
 - Verkeerde formaten worden **niet** geaccepteerd en resulteren in een foutmelding
 
-## 6. Veelgemaakte Fouten en Hoe Ze Te Corrigeren
+## 7. Veelgemaakte Fouten en Hoe Ze Te Corrigeren
 
 ### Fout 1: "Voornaam, achternaam en email zijn verplicht"
 **Oplossing**: Zorg ervoor dat elke rij deze drie velden bevat.
@@ -119,7 +171,7 @@ De volgende velden worden **automatisch** aangemaakt tijdens de import:
 ### Fout 5: "Rolstoel" veld werkt niet
 **Oplossing**: Gebruik `ja` of `nee` (kleine letters). Andere waarden zoals `Yes`, `1`, of `waar` worden wel geaccepteerd maar `ja`/`nee` is het meest betrouwbaar.
 
-## 7. Import Resultaten
+## 8. Import Resultaten
 
 Na het uploaden zie je een overzicht:
 - ✅ **Succesvol geïmporteerd**: Lijst van pelgrims die zijn toegevoegd
@@ -135,7 +187,7 @@ Na het uploaden zie je een overzicht:
 - Corrigeer de fouten in je Excel bestand
 - Upload het bestand opnieuw
 
-## 8. Na Succesvolle Import
+## 9. Na Succesvolle Import
 
 ### Wat gebeurt er automatisch?
 1. **User Account**: Elk geïmporteerde pelgrim krijgt een volwaardig gebruikersaccount
@@ -151,7 +203,7 @@ Na het uploaden zie je een overzicht:
 4. ✅ Instrueer pelgrims om hun wachtwoord te wijzigen bij eerste inlog
 5. ✅ Upload eventuele documenten (paspoort, visum, etc.) per pelgrim
 
-## 9. Tips voor Efficiënt Gebruik
+## 10. Tips voor Efficiënt Gebruik
 
 1. **Gebruik het voorbeeldbestand**: Begin met het template en overschrijf de voorbeelden
 2. **Test met 1-2 pelgrims**: Test eerst met een klein bestand voordat je alle data importeert
@@ -159,7 +211,7 @@ Na het uploaden zie je een overzicht:
 4. **Consistente invoer**: Gebruik altijd dezelfde spellingen voor plaatsnamen, nationaliteiten, etc.
 5. **Verificatie achteraf**: Controleer na import of alle gegevens correct zijn overgenomen
 
-## 10. Ondersteuning
+## 11. Ondersteuning
 
 Bij problemen of vragen:
 - Controleer eerst deze instructies en de veelgemaakte fouten
