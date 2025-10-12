@@ -84,7 +84,9 @@ export default function EditRoomAssignmentPage() {
       setLoading(true)
       
       // Load room availability with assignments
+      console.log('Loading room data after deletion...')
       const rooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+      console.log('Rooms loaded after deletion:', rooms)
       setRoomAvailability(rooms)
       
       // Calculate unassigned pilgrims
@@ -115,11 +117,39 @@ export default function EditRoomAssignmentPage() {
 
   const loadRoomTypeCounts = async () => {
     try {
-      const counts = await roomTypeCountsService.getByAccommodationId(accommodationId)
-      // This function is mainly for refreshing the parent page data
-      // The actual room type counts are managed on the main page
+      console.log('loadRoomTypeCounts called on bewerken page.')
+      
+      // Get current room availability to recalculate counts
+      const currentRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+      console.log('Current rooms for recalculation:', currentRooms)
+      
+      // Calculate actual room type counts from current rooms
+      const roomTypeCounts = new Map()
+      currentRooms.forEach(room => {
+        const type = room.room_type
+        roomTypeCounts.set(type, (roomTypeCounts.get(type) || 0) + 1)
+      })
+      
+      console.log('Calculated room type counts:', Array.from(roomTypeCounts.entries()))
+      
+      // Delete existing room type counts
+      await roomTypeCountsService.deleteByAccommodationId(accommodationId)
+      console.log('Deleted existing room type counts')
+      
+      // Insert new room type counts
+      const newCounts = Array.from(roomTypeCounts.entries()).map(([type, count]) => ({
+        room_type: type,
+        count: count,
+        remarks: ''
+      }))
+      
+      if (newCounts.length > 0) {
+        await roomTypeCountsService.upsert(accommodationId, newCounts)
+        console.log('Updated room type counts in database:', newCounts)
+      }
+      
     } catch (error) {
-      console.error('Error loading room type counts:', error)
+      console.error('Error updating room type counts on bewerken page:', error)
     }
   }
 
@@ -195,7 +225,9 @@ export default function EditRoomAssignmentPage() {
       await loadRoomData()
       
       // Also reload room type counts to update availability
+      console.log('Calling loadRoomTypeCounts after room deletion...')
       await loadRoomTypeCounts()
+      console.log('loadRoomTypeCounts finished.')
       
       // Close edit mode
       setEditingRoomName(false)
