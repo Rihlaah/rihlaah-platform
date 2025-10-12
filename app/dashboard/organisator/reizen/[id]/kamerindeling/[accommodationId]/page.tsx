@@ -88,6 +88,16 @@ export default function RoomManagementPage() {
     }
   }, [user, tripId, accommodationId])
 
+  // Debug useEffect to monitor unassignedPilgrimsWithReasons changes
+  useEffect(() => {
+    console.log('=== UNASSIGNED PILGRIMS WITH REASONS STATE CHANGED ===')
+    console.log('New unassignedPilgrimsWithReasons:', unassignedPilgrimsWithReasons)
+    console.log('Count:', unassignedPilgrimsWithReasons.length)
+    unassignedPilgrimsWithReasons.forEach((up, index) => {
+      console.log(`  ${index + 1}. ${up.pilgrim.voornaam} ${up.pilgrim.achternaam}: "${up.reason}"`)
+    })
+  }, [unassignedPilgrimsWithReasons])
+
   const loadData = async () => {
     try {
       setLoading(true)
@@ -195,11 +205,18 @@ export default function RoomManagementPage() {
       
       // Only update unassigned pilgrims with reasons if we don't already have automatic assignment reasons
       // Check if we have automatic assignment reasons by looking for the specific reason text
+      console.log('=== CHECKING FOR AUTOMATIC REASONS ===')
+      console.log('Current unassignedPilgrimsWithReasons state:', unassignedPilgrimsWithReasons)
+      
       const hasAutomaticReasons = unassignedPilgrimsWithReasons.some(up => 
         up.reason.includes('Geen beschikbare kamer gevonden tijdens automatische kamerindeling')
       )
       
+      console.log('Has automatic reasons:', hasAutomaticReasons)
+      console.log('Unassigned pilgrims count:', unassigned.length)
+      
       if (!hasAutomaticReasons) {
+        console.log('=== CREATING DEFAULT REASONS ===')
         // Create unassigned pilgrims with reasons
         const unassignedWithReasons = unassigned.map(pilgrim => {
           // Check if this pilgrim was manually removed
@@ -208,13 +225,20 @@ export default function RoomManagementPage() {
             (log.reason.includes('Handmatig uit kamer verwijderd') || log.reason.includes('Kamer verwijderd'))
           )
           
+          const reason = manualRemoval ? manualRemoval.reason : 'Niet toegewezen'
+          console.log(`Pilgrim ${pilgrim.voornaam} ${pilgrim.achternaam}: ${reason}`)
+          
           return {
             pilgrim,
-            reason: manualRemoval ? manualRemoval.reason : 'Niet toegewezen'
+            reason
           }
         })
         
+        console.log('Setting default unassignedPilgrimsWithReasons:', unassignedWithReasons)
         setUnassignedPilgrimsWithReasons(unassignedWithReasons)
+      } else {
+        console.log('=== PRESERVING AUTOMATIC REASONS ===')
+        console.log('Not updating unassignedPilgrimsWithReasons - automatic reasons detected')
       }
     } catch (error) {
       console.error('Error loading room availability:', error)
@@ -345,21 +369,27 @@ export default function RoomManagementPage() {
       )
 
       if (result.success) {
-        console.log('Automatic room assignment successful:', {
-          assigned: result.assignedPilgrims,
-          unassigned: result.unassignedPilgrims.length
-        })
+        console.log('=== AUTOMATIC ROOM ASSIGNMENT SUCCESS ===')
+        console.log('Assigned pilgrims:', result.assignedPilgrims)
+        console.log('Unassigned pilgrims count:', result.unassignedPilgrims.length)
+        console.log('Unassigned pilgrims with reasons from backend:', result.unassignedPilgrimsWithReasons)
+        console.log('Current unassignedPilgrimsWithReasons state before update:', unassignedPilgrimsWithReasons)
 
         // Clear manual removal log since we're doing a fresh automatic assignment
         if (typeof window !== 'undefined') {
           sessionStorage.removeItem('roomRemovalLog')
+          console.log('Cleared manual removal log from sessionStorage')
         }
 
         // Reload data to show updated assignments first
+        console.log('=== RELOADING DATA ===')
         await loadRoomAvailability()
         await loadRoomTypeCounts()
+        console.log('Data reload completed')
 
         // Store unassigned pilgrims with reasons AFTER reloading data
+        console.log('=== SETTING UNASSIGNED PILGRIMS WITH REASONS ===')
+        console.log('Setting unassignedPilgrimsWithReasons to:', result.unassignedPilgrimsWithReasons)
         setUnassignedPilgrimsWithReasons(result.unassignedPilgrimsWithReasons || [])
 
         // Close the confirmation modal

@@ -111,6 +111,14 @@ export class AutomaticRoomAssignmentService {
         ...finalRemainingPilgrims.map(rp => ({ pilgrim: rp.pilgrim, reason: rp.reason || 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling' }))
       ]
 
+      console.log('=== BACKEND: CREATING UNASSIGNED PILGRIMS WITH REASONS ===')
+      console.log('Database unassigned pilgrims:', databaseUnassignedPilgrims.length)
+      console.log('Final remaining pilgrims:', finalRemainingPilgrims.length)
+      console.log('Final unassignedPilgrimsWithReasons:', unassignedPilgrimsWithReasons)
+      unassignedPilgrimsWithReasons.forEach((up, index) => {
+        console.log(`  ${index + 1}. ${up.pilgrim.voornaam} ${up.pilgrim.achternaam}: "${up.reason}"`)
+      })
+
       console.log(`✅ Room assignment completed. Assigned: ${pilgrims.length - unassignedPilgrims.length}, Unassigned: ${unassignedPilgrims.length}`)
 
       return {
