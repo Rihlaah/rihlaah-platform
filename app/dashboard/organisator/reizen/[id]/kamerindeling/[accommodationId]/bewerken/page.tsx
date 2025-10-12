@@ -152,8 +152,18 @@ export default function EditRoomAssignmentPage() {
       }))
       
       if (newCounts.length > 0) {
-        await roomTypeCountsService.upsert(accommodationId, newCounts)
-        console.log('Updated room type counts in database:', newCounts)
+        const { data: insertedCounts, error: insertError } = await supabase
+          .from('room_type_counts')
+          .insert(newCounts)
+          .select()
+
+        if (insertError) {
+          console.error('Error inserting room type counts:', insertError)
+          throw new Error(`Database error: ${insertError.message}`)
+        }
+        console.log('Inserted room type counts in database:', insertedCounts)
+      } else {
+        console.log('No room type counts to insert.')
       }
       
     } catch (error) {
