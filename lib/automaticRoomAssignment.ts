@@ -58,6 +58,11 @@ export class AutomaticRoomAssignmentService {
       // Step 1: Get all pilgrims for this trip with room assignment data
       const pilgrims = await this.getPilgrimsForTrip()
       console.log(`📊 Found ${pilgrims.length} pilgrims for room assignment`)
+      
+      // Log pilgrim details for debugging
+      pilgrims.forEach(p => {
+        console.log(`👤 ${p.voornaam} ${p.achternaam} - Booking: ${p.booking_number || 'N/A'}, Co-bookers: ${p.co_bookers_together}, Room type: ${p.room_type_booked || 'N/A'}, Gender: ${p.geslacht}`)
+      })
 
       // Step 2: Get available rooms
       const availableRooms = await this.getAvailableRooms()
@@ -69,18 +74,25 @@ export class AutomaticRoomAssignmentService {
       // Step 4: Group pilgrims by booking
       const bookingGroups = this.groupPilgrimsByBooking(pilgrims)
       console.log(`📦 Created ${bookingGroups.length} booking groups`)
+      
+      // Log booking group details
+      bookingGroups.forEach(bg => {
+        console.log(`📋 Booking ${bg.booking_number}: ${bg.pilgrims.length} pilgrims, co_bookers_together: ${bg.co_bookers_together}`)
+      })
 
       // Step 5: Process each booking group
       const remainingPilgrims: RemainingPilgrim[] = []
       const createdRooms: RoomAvailability[] = []
 
       for (const booking of bookingGroups) {
+        console.log(`\n🔄 Processing booking: ${booking.booking_number}`)
         const result = await this.processBookingGroup(booking, availableRooms, createdRooms)
         remainingPilgrims.push(...result.remaining)
       }
 
       // Step 6: Fill remaining pilgrims
-      const fillResult = await this.fillRemainingPilgrims(remainingPilgrims, availableRooms, createdRooms)
+      console.log(`\n🔄 Filling ${remainingPilgrims.length} remaining pilgrims`)
+      await this.fillRemainingPilgrims(remainingPilgrims, availableRooms, createdRooms)
       
       // Step 7: Get final unassigned pilgrims
       const unassignedPilgrims = await this.getUnassignedPilgrims()
@@ -196,11 +208,21 @@ export class AutomaticRoomAssignmentService {
       bookingMap.get(bookingNumber)!.push(pilgrim)
     }
 
-    return Array.from(bookingMap.entries()).map(([booking_number, pilgrims]) => ({
-      booking_number,
-      pilgrims,
-      co_bookers_together: pilgrims[0]?.co_bookers_together || false
-    }))
+    return Array.from(bookingMap.entries()).map(([booking_number, pilgrims]) => {
+      // Validate that all pilgrims in the same booking have the same co_bookers_together value
+      const coBookersTogether = pilgrims[0]?.co_bookers_together || false
+      const inconsistentPilgrims = pilgrims.filter(p => p.co_bookers_together !== coBookersTogether)
+      
+      if (inconsistentPilgrims.length > 0) {
+        console.warn(`⚠️ Warning: Pilgrims in booking ${booking_number} have inconsistent co_bookers_together values. Using ${coBookersTogether} for all.`)
+      }
+      
+      return {
+        booking_number,
+        pilgrims,
+        co_bookers_together: coBookersTogether
+      }
+    })
   }
 
   /**
@@ -323,11 +345,15 @@ export class AutomaticRoomAssignmentService {
     const pilgrims = [...group.pilgrims]
     const roomCapacity = this.getRoomCapacity(group.room_type)
 
+    console.log(`🏠 Filling rooms for group: ${group.pilgrims.length} pilgrims, room type: ${group.room_type}, capacity: ${roomCapacity}, allowMixedGender: ${allowMixedGender}`)
+
     // Find available rooms of this type
     const suitableRooms = availableRooms.filter(room => 
       room.room_type === group.room_type && 
       (!room.gender_type || room.gender_type === 'Gemengd' || allowMixedGender)
     )
+
+    console.log(`🔍 Found ${suitableRooms.length} suitable existing rooms`)
 
     // Fill existing rooms first
     for (const room of suitableRooms) {
@@ -338,6 +364,7 @@ export class AutomaticRoomAssignmentService {
 
       if (availableSpots > 0) {
         const pilgrimsToAssign = pilgrims.splice(0, Math.min(availableSpots, pilgrims.length))
+        console.log(`📝 Assigning ${pilgrimsToAssign.length} pilgrims to existing room ${room.room_number}`)
         await this.assignPilgrimsToRoom(room, pilgrimsToAssign)
         
         // Update room gender type if needed
@@ -350,6 +377,7 @@ export class AutomaticRoomAssignmentService {
     // Create new rooms for remaining pilgrims
     while (pilgrims.length > 0) {
       const pilgrimsForRoom = pilgrims.splice(0, roomCapacity)
+      console.log(`🏗️ Creating new room for ${pilgrimsForRoom.length} pilgrims`)
       const newRoom = await this.createNewRoom(group.room_type, pilgrimsForRoom, allowMixedGender)
       createdRooms.push(newRoom)
       await this.assignPilgrimsToRoom(newRoom, pilgrimsForRoom)

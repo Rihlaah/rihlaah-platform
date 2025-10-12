@@ -289,82 +289,8 @@ export default function RoomManagementPage() {
   }
 
   const handleStartRoomAssignment = async () => {
-    try {
-      console.log('=== STARTING ROOM ASSIGNMENT ===')
-      setShowConfirmationModal(false)
-      setShowRoomAssignmentButton(false)
-      
-      // Get all pilgrims from the trip
-      const pilgrims = trip?.pilgrims || []
-      console.log('Total pilgrims available:', pilgrims.length)
-      console.log('Pilgrims:', pilgrims.map(p => `${p.voornaam} ${p.achternaam}`))
-      
-      // Get existing rooms (rooms should already exist from room type counts)
-      const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
-      console.log('Existing rooms for assignment:', existingRooms.length)
-      console.log('Existing room details:', existingRooms.map(r => ({
-        id: r.id,
-        room_number: r.room_number,
-        room_type: r.room_type,
-        max_occupancy: r.max_occupancy,
-        current_assignments: r.assignments?.length || 0
-      })))
-      
-      if (existingRooms.length === 0) {
-        console.error('No rooms found for assignment! Rooms should have been created when room type counts were saved.')
-        setError('Geen kamers gevonden voor kamerindeling. Probeer opnieuw.')
-        return
-      }
-      
-      // First, clear all existing assignments to start fresh
-      console.log('=== CLEARING EXISTING ASSIGNMENTS ===')
-      for (const room of existingRooms) {
-        if (room.assignments && room.assignments.length > 0) {
-          console.log(`Clearing ${room.assignments.length} assignments from room ${room.room_number}`)
-          for (const assignment of room.assignments) {
-            await roomAssignmentService.removePilgrim(assignment.id)
-          }
-        }
-      }
-      
-      // Assign pilgrims to existing rooms
-      const unassigned = [...pilgrims]
-      console.log('=== ASSIGNING PILGRIMS TO EXISTING ROOMS ===')
-      console.log('Total pilgrims to assign:', unassigned.length)
-      
-      for (const room of existingRooms) {
-        const availableSpots = room.max_occupancy
-        const roomPilgrims = unassigned.splice(0, availableSpots)
-        
-        console.log(`Room ${room.room_number}: assigning ${roomPilgrims.length} pilgrims (capacity: ${room.max_occupancy})`)
-        
-        for (const pilgrim of roomPilgrims) {
-          console.log(`Assigning ${pilgrim.voornaam} ${pilgrim.achternaam} to room ${room.room_number}`)
-          await roomAssignmentService.assignPilgrim({
-            room_availability_id: room.id,
-            pilgrim_id: pilgrim.id,
-            assigned_by: user?.id
-          })
-        }
-        
-        if (unassigned.length === 0) {
-          console.log('All pilgrims assigned, stopping room assignment')
-          break
-        }
-      }
-      
-      console.log('Remaining unassigned pilgrims:', unassigned.length)
-      
-      // Reload room availability and room type counts to get updated data
-      console.log('=== RELOADING DATA ===')
-      await loadRoomAvailability()
-      await loadRoomTypeCounts()
-      
-      console.log('=== ROOM ASSIGNMENT COMPLETED ===')
-    } catch (error: any) {
-      console.error('Error creating room assignments:', error)
-      setError(error.message || 'Er is een fout opgetreden bij het maken van de kamerindeling')
-    }
+    // Use the automatic room assignment instead of the old simple logic
+    await handleAutomaticRoomAssignment()
   }
 
   const handleCancelRoomAssignment = () => {
