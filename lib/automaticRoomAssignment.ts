@@ -112,7 +112,9 @@ export class AutomaticRoomAssignmentService {
       
       // Create unassigned pilgrims with reasons
       const unassignedPilgrimsWithReasons: UnassignedPilgrim[] = [
-        ...databaseUnassignedPilgrims.map(p => ({ pilgrim: p, reason: 'Niet toegewezen' })),
+        ...databaseUnassignedPilgrims
+          .filter(p => p !== undefined && p !== null)
+          .map(p => ({ pilgrim: p, reason: 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling' })),
         ...finalRemainingPilgrims
           .filter(rp => rp.pilgrim !== undefined && rp.pilgrim !== null)
           .map(rp => ({ pilgrim: rp.pilgrim, reason: rp.reason || 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling' }))
