@@ -121,8 +121,24 @@ export default function RoomManagementPage() {
       // Load room type counts
       await loadRoomTypeCounts()
       
-      // Load room availability
-      await loadRoomAvailability(tripData)
+      // Load room availability and set default reasons
+      const { unassigned, manualRemovalLog } = await loadRoomAvailability(tripData)
+      
+      // Calculate default reasons for unassigned pilgrims
+      const unassignedWithReasons = unassigned.map(pilgrim => {
+        const manualRemoval = manualRemovalLog.find((log: any) =>
+          log.pilgrimId === pilgrim.id &&
+          (log.reason.includes('Handmatig uit kamer verwijderd') || log.reason.includes('Kamer verwijderd'))
+        )
+        return {
+          pilgrim,
+          reason: manualRemoval ? manualRemoval.reason : 'Niet toegewezen'
+        }
+      })
+
+      console.log('=== LOAD DATA: SETTING DEFAULT UNASSIGNED PILGRIMS WITH REASONS ===')
+      console.log('Setting default unassignedPilgrimsWithReasons:', unassignedWithReasons)
+      setUnassignedPilgrimsWithReasons(unassignedWithReasons)
     } catch (error) {
       console.error('Error loading data:', error)
       setError('Er is een fout opgetreden bij het laden van de gegevens')
@@ -203,48 +219,8 @@ export default function RoomManagementPage() {
       const removalLog = typeof window !== 'undefined' ? JSON.parse(sessionStorage.getItem('roomRemovalLog') || '[]') : []
       console.log('Manual removal log:', removalLog)
       
-      // Only update unassigned pilgrims with reasons if we don't already have automatic assignment reasons
-      // Check if we have automatic assignment reasons by looking for the specific reason text
-      console.log('=== CHECKING FOR AUTOMATIC REASONS ===')
-      console.log('Current unassignedPilgrimsWithReasons state:', unassignedPilgrimsWithReasons)
-      
-      const hasAutomaticReasons = unassignedPilgrimsWithReasons.some(up => 
-        up.reason && up.reason.includes('Geen beschikbare kamer gevonden tijdens automatische kamerindeling')
-      )
-      
-      console.log('Has automatic reasons:', hasAutomaticReasons)
-      console.log('Unassigned pilgrims count:', unassigned.length)
-      console.log('Current unassignedPilgrimsWithReasons count:', unassignedPilgrimsWithReasons.length)
-      
-      // Also check if we have the right number of unassigned pilgrims with reasons
-      const hasCorrectCount = unassignedPilgrimsWithReasons.length === unassigned.length
-      console.log('Has correct count:', hasCorrectCount)
-      
-      if (!hasAutomaticReasons || !hasCorrectCount) {
-        console.log('=== CREATING DEFAULT REASONS ===')
-        // Create unassigned pilgrims with reasons
-        const unassignedWithReasons = unassigned.map(pilgrim => {
-          // Check if this pilgrim was manually removed
-          const manualRemoval = removalLog.find((log: any) => 
-            log.pilgrimId === pilgrim.id && 
-            (log.reason.includes('Handmatig uit kamer verwijderd') || log.reason.includes('Kamer verwijderd'))
-          )
-          
-          const reason = manualRemoval ? manualRemoval.reason : 'Niet toegewezen'
-          console.log(`Pilgrim ${pilgrim.voornaam} ${pilgrim.achternaam}: ${reason}`)
-          
-          return {
-            pilgrim,
-            reason
-          }
-        })
-        
-        console.log('Setting default unassignedPilgrimsWithReasons:', unassignedWithReasons)
-        setUnassignedPilgrimsWithReasons(unassignedWithReasons)
-      } else {
-        console.log('=== PRESERVING AUTOMATIC REASONS ===')
-        console.log('Not updating unassignedPilgrimsWithReasons - automatic reasons detected')
-      }
+      console.log('Returning unassigned pilgrims and manual removal log from loadRoomAvailability');
+      return { unassigned, manualRemovalLog };
     } catch (error) {
       console.error('Error loading room availability:', error)
       setError('Er is een fout opgetreden bij het laden van de kamerindeling')
@@ -393,7 +369,7 @@ export default function RoomManagementPage() {
 
         // Reload data to show updated assignments AFTER setting reasons
         console.log('=== RELOADING DATA ===')
-        await loadRoomAvailability()
+        await loadRoomAvailability(tripData) // Just reload data, don't use return values
         await loadRoomTypeCounts()
         console.log('Data reload completed')
 
