@@ -216,14 +216,15 @@ export default function RoomManagementPage() {
       setUnassignedPilgrims(unassigned)
       
       // Load manual removal reasons from sessionStorage
-      const removalLog = typeof window !== 'undefined' ? JSON.parse(sessionStorage.getItem('roomRemovalLog') || '[]') : []
-      console.log('Manual removal log:', removalLog)
+      const manualRemovalLog = typeof window !== 'undefined' ? JSON.parse(sessionStorage.getItem('roomRemovalLog') || '[]') : []
+      console.log('Manual removal log:', manualRemovalLog)
       
       console.log('Returning unassigned pilgrims and manual removal log from loadRoomAvailability');
       return { unassigned, manualRemovalLog };
     } catch (error) {
       console.error('Error loading room availability:', error)
       setError('Er is een fout opgetreden bij het laden van de kamerindeling')
+      return { unassigned: [], manualRemovalLog: [] }; // Return empty arrays on error
     }
   }
 
