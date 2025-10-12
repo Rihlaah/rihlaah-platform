@@ -363,6 +363,31 @@ export class AutomaticRoomAssignmentService {
       const availableSpots = room.max_occupancy - currentAssignments.length
 
       if (availableSpots > 0) {
+        // Check if room is compatible with current pilgrims
+        if (!allowMixedGender && currentAssignments.length > 0) {
+          // Get current pilgrims in this room to check gender compatibility
+          const { data: currentPilgrims, error } = await supabase
+            .from('room_assignments')
+            .select(`
+              pilgrim:pilgrims(geslacht)
+            `)
+            .eq('room_availability_id', room.id)
+
+          if (error) {
+            console.error('Error fetching current pilgrims:', error)
+            continue
+          }
+
+          const currentGenders = new Set((currentPilgrims || []).map(cp => cp.pilgrim?.geslacht).filter(Boolean))
+          const newGender = pilgrims[0].geslacht
+
+          // If room already has pilgrims of different gender, skip this room
+          if (currentGenders.size > 0 && !currentGenders.has(newGender)) {
+            console.log(`🚫 Skipping room ${room.room_number} - gender conflict: existing genders [${Array.from(currentGenders).join(', ')}], new gender: ${newGender}`)
+            continue
+          }
+        }
+
         const pilgrimsToAssign = pilgrims.splice(0, Math.min(availableSpots, pilgrims.length))
         console.log(`📝 Assigning ${pilgrimsToAssign.length} pilgrims to existing room ${room.room_number}`)
         await this.assignPilgrimsToRoom(room, pilgrimsToAssign)
@@ -488,6 +513,31 @@ export class AutomaticRoomAssignmentService {
         const availableSpots = room.max_occupancy - currentAssignments.length
 
         if (availableSpots > 0) {
+          // Check if room is compatible with current pilgrims (no mixed gender between bookings)
+          if (currentAssignments.length > 0) {
+            // Get current pilgrims in this room to check gender compatibility
+            const { data: currentPilgrims, error } = await supabase
+              .from('room_assignments')
+              .select(`
+                pilgrim:pilgrims(geslacht)
+              `)
+              .eq('room_availability_id', room.id)
+
+            if (error) {
+              console.error('Error fetching current pilgrims:', error)
+              continue
+            }
+
+            const currentGenders = new Set((currentPilgrims || []).map(cp => cp.pilgrim?.geslacht).filter(Boolean))
+            const newGender = pilgrims[0].gender
+
+            // If room already has pilgrims of different gender, skip this room
+            if (currentGenders.size > 0 && !currentGenders.has(newGender)) {
+              console.log(`🚫 Skipping room ${room.room_number} - gender conflict between bookings: existing genders [${Array.from(currentGenders).join(', ')}], new gender: ${newGender}`)
+              continue
+            }
+          }
+
           const pilgrimsToAssign = pilgrims.splice(0, Math.min(availableSpots, pilgrims.length))
           await this.assignPilgrimsToRoom(room, pilgrimsToAssign.map(p => p.pilgrim))
           
