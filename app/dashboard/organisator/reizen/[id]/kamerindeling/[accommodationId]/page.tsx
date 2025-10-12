@@ -125,18 +125,28 @@ export default function RoomManagementPage() {
       const { unassigned, manualRemovalLog } = await loadRoomAvailability(tripData)
       
       // Calculate default reasons for unassigned pilgrims
+      // Calculate default unassigned pilgrims with reasons (for initial page load)
+      // Only show reasons if there are existing room assignments (meaning automatic assignment has been performed)
+      const hasExistingAssignments = roomAvailability.some(room => room.pilgrims && room.pilgrims.length > 0)
+      
       const unassignedWithReasons = unassigned.map(pilgrim => {
         const manualRemoval = manualRemovalLog.find((log: any) =>
           log.pilgrimId === pilgrim.id &&
           (log.reason.includes('Handmatig uit kamer verwijderd') || log.reason.includes('Kamer verwijderd'))
         )
+        
+        // Only show "Niet toegewezen" if there are existing assignments (automatic assignment has been performed)
+        // Otherwise, don't show any reason until automatic assignment is performed
+        const defaultReason = hasExistingAssignments ? 'Niet toegewezen' : null
+        
         return {
           pilgrim,
-          reason: manualRemoval ? manualRemoval.reason : 'Niet toegewezen'
+          reason: manualRemoval ? manualRemoval.reason : defaultReason
         }
-      })
+      }).filter(up => up.reason !== null) // Only include pilgrims with actual reasons
 
       console.log('=== LOAD DATA: SETTING DEFAULT UNASSIGNED PILGRIMS WITH REASONS ===')
+      console.log('Has existing assignments:', hasExistingAssignments)
       console.log('Setting default unassignedPilgrimsWithReasons:', unassignedWithReasons)
       setUnassignedPilgrimsWithReasons(unassignedWithReasons)
     } catch (error) {
