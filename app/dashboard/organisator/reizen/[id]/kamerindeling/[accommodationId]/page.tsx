@@ -209,13 +209,18 @@ export default function RoomManagementPage() {
       console.log('Current unassignedPilgrimsWithReasons state:', unassignedPilgrimsWithReasons)
       
       const hasAutomaticReasons = unassignedPilgrimsWithReasons.some(up => 
-        up.reason.includes('Geen beschikbare kamer gevonden tijdens automatische kamerindeling')
+        up.reason && up.reason.includes('Geen beschikbare kamer gevonden tijdens automatische kamerindeling')
       )
       
       console.log('Has automatic reasons:', hasAutomaticReasons)
       console.log('Unassigned pilgrims count:', unassigned.length)
+      console.log('Current unassignedPilgrimsWithReasons count:', unassignedPilgrimsWithReasons.length)
       
-      if (!hasAutomaticReasons) {
+      // Also check if we have the right number of unassigned pilgrims with reasons
+      const hasCorrectCount = unassignedPilgrimsWithReasons.length === unassigned.length
+      console.log('Has correct count:', hasCorrectCount)
+      
+      if (!hasAutomaticReasons || !hasCorrectCount) {
         console.log('=== CREATING DEFAULT REASONS ===')
         // Create unassigned pilgrims with reasons
         const unassignedWithReasons = unassigned.map(pilgrim => {
@@ -381,16 +386,16 @@ export default function RoomManagementPage() {
           console.log('Cleared manual removal log from sessionStorage')
         }
 
-        // Reload data to show updated assignments first
+        // Store unassigned pilgrims with reasons FIRST
+        console.log('=== SETTING UNASSIGNED PILGRIMS WITH REASONS ===')
+        console.log('Setting unassignedPilgrimsWithReasons to:', result.unassignedPilgrimsWithReasons)
+        setUnassignedPilgrimsWithReasons(result.unassignedPilgrimsWithReasons || [])
+
+        // Reload data to show updated assignments AFTER setting reasons
         console.log('=== RELOADING DATA ===')
         await loadRoomAvailability()
         await loadRoomTypeCounts()
         console.log('Data reload completed')
-
-        // Store unassigned pilgrims with reasons AFTER reloading data
-        console.log('=== SETTING UNASSIGNED PILGRIMS WITH REASONS ===')
-        console.log('Setting unassignedPilgrimsWithReasons to:', result.unassignedPilgrimsWithReasons)
-        setUnassignedPilgrimsWithReasons(result.unassignedPilgrimsWithReasons || [])
 
         // Close the confirmation modal
         setShowConfirmationModal(false)
