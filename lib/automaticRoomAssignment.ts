@@ -35,6 +35,7 @@ interface RemainingPilgrim {
   booking_number?: string
   gender?: 'man' | 'vrouw'
   room_type: '2-persoons' | '3-persoons' | '4-persoons'
+  reason?: string
 }
 
 export class AutomaticRoomAssignmentService {
@@ -92,10 +93,11 @@ export class AutomaticRoomAssignmentService {
 
       // Step 6: Fill remaining pilgrims
       console.log(`\n🔄 Filling ${remainingPilgrims.length} remaining pilgrims`)
-      await this.fillRemainingPilgrims(remainingPilgrims, availableRooms, createdRooms)
+      const finalRemainingPilgrims = await this.fillRemainingPilgrims(remainingPilgrims, availableRooms, createdRooms)
       
-      // Step 7: Get final unassigned pilgrims
-      const unassignedPilgrims = await this.getUnassignedPilgrims()
+      // Step 7: Get final unassigned pilgrims (combine database unassigned with remaining pilgrims)
+      const databaseUnassignedPilgrims = await this.getUnassignedPilgrims()
+      const unassignedPilgrims = [...databaseUnassignedPilgrims, ...finalRemainingPilgrims.map(rp => rp.pilgrim)]
 
       console.log(`✅ Room assignment completed. Assigned: ${pilgrims.length - unassignedPilgrims.length}, Unassigned: ${unassignedPilgrims.length}`)
 
@@ -403,17 +405,17 @@ export class AutomaticRoomAssignmentService {
       await this.fillRoomsFromList(allAvailableRooms, pilgrims, allowMixedGender)
     }
 
-    // Only create new rooms if we still have pilgrims and no existing rooms can accommodate them
+    // Add remaining pilgrims to unassigned list instead of creating new rooms
     if (pilgrims.length > 0) {
-      console.log(`⚠️ Warning: ${pilgrims.length} pilgrims could not be assigned to existing rooms. Creating new rooms.`)
+      console.log(`⚠️ Warning: ${pilgrims.length} pilgrims could not be assigned to existing rooms. Adding to unassigned list.`)
       
-      while (pilgrims.length > 0) {
-        const pilgrimsForRoom = pilgrims.splice(0, roomCapacity)
-        console.log(`🏗️ Creating new room for ${pilgrimsForRoom.length} pilgrims`)
-        const newRoom = await this.createNewRoom(group.room_type, pilgrimsForRoom, allowMixedGender)
-        createdRooms.push(newRoom)
-        await this.assignPilgrimsToRoom(newRoom, pilgrimsForRoom)
-      }
+      // Add remaining pilgrims to the unassigned list with reason
+      remaining.push(...pilgrims.map(pilgrim => ({
+        pilgrim,
+        type: 'NEE-restant' as const,
+        room_type: group.room_type,
+        reason: 'Alle kamers bezet'
+      })))
     }
 
     return { remaining }
@@ -478,7 +480,7 @@ export class AutomaticRoomAssignmentService {
     remainingPilgrims: RemainingPilgrim[],
     availableRooms: RoomAvailability[],
     createdRooms: RoomAvailability[]
-  ): Promise<void> {
+  ): Promise<RemainingPilgrim[]> {
     console.log(`🔄 Filling ${remainingPilgrims.length} remaining pilgrims`)
 
     // Group by room type and process in order (4P, 3P, 2P)
@@ -494,6 +496,9 @@ export class AutomaticRoomAssignmentService {
       // Then fill between different bookings
       await this.fillBetweenBookings(typeRemaining, availableRooms, createdRooms)
     }
+
+    // Return all remaining pilgrims (those that couldn't be assigned)
+    return remainingPilgrims.filter(rp => rp.reason)
   }
 
   /**
@@ -608,16 +613,14 @@ export class AutomaticRoomAssignmentService {
         }
       }
 
-      // Create new rooms for remaining pilgrims
-      while (pilgrims.length > 0) {
-        const pilgrimsForRoom = pilgrims.splice(0, roomCapacity)
-        const newRoom = await this.createNewRoom(
-          roomType as any, 
-          pilgrimsForRoom.map(p => p.pilgrim), 
-          false
-        )
-        createdRooms.push(newRoom)
-        await this.assignPilgrimsToRoom(newRoom, pilgrimsForRoom.map(p => p.pilgrim))
+      // Mark remaining pilgrims as unassigned instead of creating new rooms
+      if (pilgrims.length > 0) {
+        console.log(`⚠️ Warning: ${pilgrims.length} pilgrims could not be assigned between bookings. They will remain unassigned.`)
+        
+        // Update the reason for remaining pilgrims
+        pilgrims.forEach(pilgrim => {
+          pilgrim.reason = 'Alle kamers bezet'
+        })
       }
     }
   }
