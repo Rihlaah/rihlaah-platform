@@ -325,12 +325,8 @@ export default function RoomManagementPage() {
         await loadRoomAvailability()
         await loadRoomTypeCounts()
 
-        // Show success message
-        if (result.unassignedPilgrims.length > 0) {
-          setError(`Automatische kamerindeling voltooid. ${result.assignedPilgrims} pelgrims toegewezen, ${result.unassignedPilgrims.length} niet geplaatst.`)
-        } else {
-          setError(`Automatische kamerindeling voltooid. Alle ${result.assignedPilgrims} pelgrims zijn toegewezen.`)
-        }
+        // No success message - just show the updated page
+        console.log('Automatic room assignment completed successfully')
       } else {
         console.error('Automatic room assignment failed:', result.errors)
         setError(`Automatische kamerindeling mislukt: ${result.errors.join(', ')}`)
@@ -666,20 +662,12 @@ export default function RoomManagementPage() {
             </div>
             <div className="flex items-center space-x-4">
               {showRoomAssignmentButton && (
-                <>
-                  <button
-                    onClick={handleStartRoomAssignment}
-                    className="px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 font-medium transition-colors"
-                  >
-                    Kamers indelen
-                  </button>
-                  <button
-                    onClick={handleAutomaticRoomAssignment}
-                    className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium transition-colors"
-                  >
-                    Automatische kamerindeling
-                  </button>
-                </>
+                <button
+                  onClick={handleStartRoomAssignment}
+                  className="px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 font-medium transition-colors"
+                >
+                  Kamers indelen
+                </button>
               )}
               {roomAvailability.length > 0 && (
                 <div className="flex items-center space-x-2">
