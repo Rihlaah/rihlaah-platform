@@ -2260,6 +2260,17 @@ export const pilgrimService = {
       throw new Error(`Failed to find pilgrim: ${fetchError.message}`)
     }
 
+    // Remove pilgrim from all room assignments before deleting
+    try {
+      const removedAssignments = await roomAssignmentService.removePilgrimFromAllRooms(pilgrimId)
+      if (removedAssignments.length > 0) {
+        console.log(`Removed pilgrim from ${removedAssignments.length} room assignment(s) before deletion`)
+      }
+    } catch (error) {
+      console.error('Error removing pilgrim from room assignments before deletion:', error)
+      // Continue with deletion even if room assignment removal fails
+    }
+
     // Delete the pilgrim record (this will cascade to users table via FK)
     const { error: deleteError } = await supabase
       .from('pilgrims')
@@ -2292,6 +2303,8 @@ export const pilgrimService = {
         // Don't throw here - pilgrim is already deleted
       }
     }
+    
+    console.log('Successfully deleted pilgrim and removed from all room assignments')
   },
 
   // Create pilgrim with user account
@@ -2603,6 +2616,19 @@ export const tripService = {
   // Remove pilgrim from trip (unlink only, don't delete pilgrim)
   async removePilgrimFromTrip(tripId: string, pilgrimId: string) {
     console.log('Removing pilgrim from trip:', { tripId, pilgrimId })
+    
+    // First remove pilgrim from all room assignments
+    try {
+      const removedAssignments = await roomAssignmentService.removePilgrimFromAllRooms(pilgrimId)
+      if (removedAssignments.length > 0) {
+        console.log(`Removed pilgrim from ${removedAssignments.length} room assignment(s)`)
+      }
+    } catch (error) {
+      console.error('Error removing pilgrim from room assignments:', error)
+      // Continue with trip removal even if room assignment removal fails
+    }
+
+    // Remove pilgrim from trip
     const { error } = await supabase
       .from('trip_pilgrims')
       .delete()
@@ -2613,6 +2639,8 @@ export const tripService = {
       console.error('Error removing pilgrim from trip:', error)
       throw new Error(`Database error: ${error.message}`)
     }
+    
+    console.log('Successfully removed pilgrim from trip and all room assignments')
     return true
   },
 
@@ -3940,6 +3968,61 @@ export const roomAssignmentService = {
     }
 
     console.log('Pilgrim removed from room:', assignmentId)
+  },
+
+  // Get all room assignments for a specific pilgrim
+  async getByPilgrimId(pilgrimId: string) {
+    console.log('Getting room assignments for pilgrim:', pilgrimId)
+    
+    const { data, error } = await supabase
+      .from('room_assignments')
+      .select(`
+        *,
+        room:room_availability(
+          id,
+          room_number,
+          room_type,
+          accommodation_id
+        )
+      `)
+      .eq('pilgrim_id', pilgrimId)
+      .order('assigned_at', { ascending: true })
+
+    if (error) {
+      console.error('Supabase error getting room assignments for pilgrim:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log('Room assignments found for pilgrim:', data?.length || 0)
+    return data || []
+  },
+
+  // Remove pilgrim from all rooms (used when pilgrim is removed from trip)
+  async removePilgrimFromAllRooms(pilgrimId: string) {
+    console.log('Removing pilgrim from all rooms:', pilgrimId)
+    
+    // First get all room assignments for this pilgrim
+    const assignments = await this.getByPilgrimId(pilgrimId)
+    
+    if (assignments.length === 0) {
+      console.log('No room assignments found for pilgrim')
+      return []
+    }
+
+    // Remove all assignments
+    const assignmentIds = assignments.map(a => a.id)
+    const { error } = await supabase
+      .from('room_assignments')
+      .delete()
+      .in('id', assignmentIds)
+
+    if (error) {
+      console.error('Supabase error removing pilgrim from all rooms:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    console.log(`Removed pilgrim from ${assignments.length} room(s)`)
+    return assignments
   },
 
   // Get available pilgrims for room assignment (pilgrims not yet assigned to any room in this accommodation)
