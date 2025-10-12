@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService, tripService, roomAvailabilityService, roomAssignmentService } from '@/lib/database'
 import type { TripWithDetails, RoomAvailability, RoomAssignment } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import ConfirmationModal from '@/components/ui/ConfirmationModal'
 
 export default function EditRoomAssignmentPage() {
   const params = useParams()
@@ -25,6 +26,7 @@ export default function EditRoomAssignmentPage() {
   const [editingRoomName, setEditingRoomName] = useState(false)
   const [newRoomName, setNewRoomName] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
+  const [showDeleteRoomModal, setShowDeleteRoomModal] = useState(false)
 
   useEffect(() => {
     const getUser = async () => {
@@ -157,6 +159,38 @@ export default function EditRoomAssignmentPage() {
   const handleCancelEditRoomName = () => {
     setEditingRoomName(false)
     setNewRoomName('')
+  }
+
+  const handleDeleteRoom = () => {
+    setShowDeleteRoomModal(true)
+  }
+
+  const confirmDeleteRoom = async () => {
+    if (!selectedRoom) return
+
+    try {
+      setSaving(true)
+      
+      // Remove all pilgrims from the room first
+      if (selectedRoom.assignments && selectedRoom.assignments.length > 0) {
+        for (const assignment of selectedRoom.assignments) {
+          await roomAssignmentService.removePilgrim(assignment.id)
+        }
+      }
+      
+      // Delete the room
+      await roomAvailabilityService.delete(selectedRoom.id)
+      
+      // Reload data
+      await loadRoomData()
+      setSelectedRoom(null)
+      setShowDeleteRoomModal(false)
+    } catch (error) {
+      console.error('Error deleting room:', error)
+      setError('Fout bij het verwijderen van de kamer')
+    } finally {
+      setSaving(false)
+    }
   }
 
   // Filter room availability based on search query
@@ -393,7 +427,7 @@ export default function EditRoomAssignmentPage() {
               <div className="bg-white rounded-lg shadow p-6">
                 <div className="flex items-center mb-4">
                   {editingRoomName ? (
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-1" style={{ gap: '10px' }}>
                       <input
                         type="text"
                         value={newRoomName}
@@ -409,22 +443,17 @@ export default function EditRoomAssignmentPage() {
                         placeholder="Kamernaam"
                         autoFocus
                       />
-                      <button
-                        onClick={handleSaveRoomName}
-                        disabled={saving || !newRoomName.trim()}
-                        className="text-green-500 hover:text-green-700 disabled:opacity-50 transition-colors"
+                      <span
+                        onClick={saving || !newRoomName.trim() || newRoomName === selectedRoom?.room_number ? undefined : handleSaveRoomName}
+                        className={`font-medium transition-colors ${
+                          saving || !newRoomName.trim() || newRoomName === selectedRoom?.room_number
+                            ? 'text-gray-400 cursor-not-allowed'
+                            : 'text-yellow-500 hover:text-yellow-600 cursor-pointer'
+                        }`}
                         title="Opslaan"
                       >
-                        ✓
-                      </button>
-                      <button
-                        onClick={handleCancelEditRoomName}
-                        disabled={saving}
-                        className="text-red-500 hover:text-red-700 disabled:opacity-50 transition-colors"
-                        title="Annuleren"
-                      >
-                        ✗
-                      </button>
+                        Opslaan
+                      </span>
                     </div>
                   ) : (
                     <div className="flex items-center space-x-2">
@@ -472,6 +501,15 @@ export default function EditRoomAssignmentPage() {
                           </button>
                         </div>
                       ))}
+                      
+                      {/* Delete Room Button */}
+                      <button
+                        onClick={handleDeleteRoom}
+                        disabled={saving}
+                        className="w-full p-3 border-2 border-red-500 text-red-500 bg-white rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors font-medium"
+                      >
+                        Verwijder kamer
+                      </button>
                     </div>
                   </>
                 )}
@@ -514,6 +552,24 @@ export default function EditRoomAssignmentPage() {
           </div>
         </div>
       </div>
+      
+      {/* Delete Room Confirmation Modal */}
+      {showDeleteRoomModal && selectedRoom && (
+        <ConfirmationModal
+          isOpen={showDeleteRoomModal}
+          onCancel={() => setShowDeleteRoomModal(false)}
+          onConfirm={confirmDeleteRoom}
+          title="Kamer verwijderen"
+          message={
+            selectedRoom.assignments && selectedRoom.assignments.length > 0
+              ? `Weet je zeker dat je kamer ${selectedRoom.room_number} wilt verwijderen? De ${selectedRoom.assignments.length} pelgrim(s) in deze kamer worden uit de kamer verwijderd.`
+              : `Weet je zeker dat je kamer ${selectedRoom.room_number} wilt verwijderen?`
+          }
+          confirmButtonText="Verwijderen"
+          cancelButtonText="Annuleren"
+          isLoading={saving}
+        />
+      )}
     </div>
   )
 }
