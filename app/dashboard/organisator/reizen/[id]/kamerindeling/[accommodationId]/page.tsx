@@ -27,6 +27,7 @@ export default function RoomManagementPage() {
   const [showConfirmationModal, setShowConfirmationModal] = useState(false)
   const [roomAvailability, setRoomAvailability] = useState<RoomAvailability[]>([])
   const [unassignedPilgrims, setUnassignedPilgrims] = useState<any[]>([])
+  const [unassignedPilgrimsWithReasons, setUnassignedPilgrimsWithReasons] = useState<any[]>([])
   const [editingAssignment, setEditingAssignment] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [showRoomAssignmentButton, setShowRoomAssignmentButton] = useState(false)
@@ -187,6 +188,9 @@ export default function RoomManagementPage() {
       const unassigned = allPilgrims.filter(pilgrim => !assignedPilgrimIds.has(pilgrim.id))
       console.log('Unassigned pilgrims count:', unassigned.length)
       setUnassignedPilgrims(unassigned)
+      
+      // Reset unassigned pilgrims with reasons when loading fresh data
+      setUnassignedPilgrimsWithReasons([])
     } catch (error) {
       console.error('Error loading room availability:', error)
       setError('Er is een fout opgetreden bij het laden van de kamerindeling')
@@ -320,6 +324,9 @@ export default function RoomManagementPage() {
           assigned: result.assignedPilgrims,
           unassigned: result.unassignedPilgrims.length
         })
+
+        // Store unassigned pilgrims with reasons
+        setUnassignedPilgrimsWithReasons(result.unassignedPilgrimsWithReasons || [])
 
         // Reload data to show updated assignments
         await loadRoomAvailability()
@@ -739,26 +746,36 @@ export default function RoomManagementPage() {
             </h2>
             {unassignedPilgrims.length > 0 ? (
               <div className="space-y-2">
-                {unassignedPilgrims.map((pilgrim, index) => (
-                  <div key={index} className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg">
-                    {pilgrim.profielfoto_url ? (
-                      <img 
-                        src={pilgrim.profielfoto_url} 
-                        alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
-                        className="w-8 h-8 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center">
-                        <span className="text-gray-800 font-semibold text-xs">
-                          {pilgrim.voornaam?.charAt(0)?.toUpperCase()}
+                {unassignedPilgrims.map((pilgrim, index) => {
+                  const pilgrimWithReason = unassignedPilgrimsWithReasons.find(up => up.pilgrim.id === pilgrim.id)
+                  const reason = pilgrimWithReason?.reason || 'Niet toegewezen'
+                  
+                  return (
+                    <div key={index} className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg">
+                      {pilgrim.profielfoto_url ? (
+                        <img 
+                          src={pilgrim.profielfoto_url} 
+                          alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
+                          className="w-8 h-8 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center">
+                          <span className="text-gray-800 font-semibold text-xs">
+                            {pilgrim.voornaam?.charAt(0)?.toUpperCase()}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex-1">
+                        <span className="text-gray-800">
+                          {pilgrim.voornaam} {pilgrim.achternaam}
                         </span>
+                        <div className="text-sm text-red-600 mt-1">
+                          {reason}
+                        </div>
                       </div>
-                    )}
-                    <span className="text-gray-800">
-                      {pilgrim.voornaam} {pilgrim.achternaam}
-                    </span>
-                  </div>
-                ))}
+                    </div>
+                  )
+                })}
               </div>
             ) : (
               <p className="text-gray-500 text-center py-4">

@@ -21,10 +21,16 @@ interface RoomTypeGroup {
   booking_number?: string
 }
 
+interface UnassignedPilgrim {
+  pilgrim: PilgrimForRoomAssignment
+  reason: string
+}
+
 interface RoomAssignmentResult {
   success: boolean
   assignedPilgrims: number
   unassignedPilgrims: PilgrimForRoomAssignment[]
+  unassignedPilgrimsWithReasons: UnassignedPilgrim[]
   rooms: RoomAvailability[]
   errors: string[]
 }
@@ -98,6 +104,12 @@ export class AutomaticRoomAssignmentService {
       // Step 7: Get final unassigned pilgrims (combine database unassigned with remaining pilgrims)
       const databaseUnassignedPilgrims = await this.getUnassignedPilgrims()
       const unassignedPilgrims = [...databaseUnassignedPilgrims, ...finalRemainingPilgrims.map(rp => rp.pilgrim)]
+      
+      // Create unassigned pilgrims with reasons
+      const unassignedPilgrimsWithReasons: UnassignedPilgrim[] = [
+        ...databaseUnassignedPilgrims.map(p => ({ pilgrim: p, reason: 'Niet toegewezen' })),
+        ...finalRemainingPilgrims.map(rp => ({ pilgrim: rp.pilgrim, reason: rp.reason || 'Alle kamers bezet' }))
+      ]
 
       console.log(`✅ Room assignment completed. Assigned: ${pilgrims.length - unassignedPilgrims.length}, Unassigned: ${unassignedPilgrims.length}`)
 
@@ -105,6 +117,7 @@ export class AutomaticRoomAssignmentService {
         success: true,
         assignedPilgrims: pilgrims.length - unassignedPilgrims.length,
         unassignedPilgrims,
+        unassignedPilgrimsWithReasons,
         rooms: [...availableRooms, ...createdRooms],
         errors: []
       }
@@ -115,6 +128,7 @@ export class AutomaticRoomAssignmentService {
         success: false,
         assignedPilgrims: 0,
         unassignedPilgrims: [],
+        unassignedPilgrimsWithReasons: [],
         rooms: [],
         errors: [error instanceof Error ? error.message : 'Unknown error occurred']
       }
