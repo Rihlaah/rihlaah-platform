@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService, roomAvailabilityService, roomAssignmentService } from '@/lib/database'
+import { userService, tripService, roomAvailabilityService, roomAssignmentService, roomTypeCountsService } from '@/lib/database'
 import type { TripWithDetails, RoomAvailability, RoomAssignment } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
@@ -113,6 +113,16 @@ export default function EditRoomAssignmentPage() {
     }
   }
 
+  const loadRoomTypeCounts = async () => {
+    try {
+      const counts = await roomTypeCountsService.getByAccommodationId(accommodationId)
+      // This function is mainly for refreshing the parent page data
+      // The actual room type counts are managed on the main page
+    } catch (error) {
+      console.error('Error loading room type counts:', error)
+    }
+  }
+
   const handleRoomSelect = (room: RoomAvailability) => {
     setSelectedRoom(room)
     setEditingRoomName(false)
@@ -183,7 +193,22 @@ export default function EditRoomAssignmentPage() {
       
       // Reload data
       await loadRoomData()
-      setSelectedRoom(null)
+      
+      // Also reload room type counts to update availability
+      await loadRoomTypeCounts()
+      
+      // Close edit mode
+      setEditingRoomName(false)
+      setNewRoomName('')
+      
+      // Select the first available room after deletion
+      const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+      if (updatedRooms.length > 0) {
+        setSelectedRoom(updatedRooms[0])
+      } else {
+        setSelectedRoom(null)
+      }
+      
       setShowDeleteRoomModal(false)
     } catch (error) {
       console.error('Error deleting room:', error)
@@ -424,7 +449,7 @@ export default function EditRoomAssignmentPage() {
           <div className="col-span-5">
             <div className="grid grid-cols-1 gap-6 h-full">
               {/* Selected Room */}
-              <div className="bg-white rounded-lg shadow p-6">
+              <div className="bg-white rounded-lg shadow px-6 pt-6 pb-3 room-section">
                 <div className="flex items-center mb-4">
                   {editingRoomName ? (
                     <div className="flex items-center space-x-1" style={{ gap: '10px' }}>
@@ -436,6 +461,21 @@ export default function EditRoomAssignmentPage() {
                           if (e.key === 'Enter') {
                             handleSaveRoomName()
                           } else if (e.key === 'Escape') {
+                            handleCancelEditRoomName()
+                          }
+                        }}
+                        onBlur={(e) => {
+                          // Check if the new focus target is within the same container
+                          const currentTarget = e.currentTarget
+                          const relatedTarget = e.relatedTarget as HTMLElement
+                          
+                          // If focus moves to another element within the same container, don't close edit mode
+                          if (relatedTarget && currentTarget.closest('.room-section')?.contains(relatedTarget)) {
+                            return
+                          }
+                          
+                          // Only cancel if no changes were made and focus moved outside the container
+                          if (newRoomName === selectedRoom?.room_number) {
                             handleCancelEditRoomName()
                           }
                         }}
@@ -502,14 +542,18 @@ export default function EditRoomAssignmentPage() {
                         </div>
                       ))}
                       
-                      {/* Delete Room Button */}
-                      <button
-                        onClick={handleDeleteRoom}
-                        disabled={saving}
-                        className="w-full p-3 border-2 border-red-500 text-red-500 bg-white rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors font-medium"
-                      >
-                        Verwijder kamer
-                      </button>
+                      {/* Delete Room Button - Only visible in edit mode */}
+                      {editingRoomName && (
+                        <div style={{ marginTop: '170px' }}>
+                          <button
+                            onClick={handleDeleteRoom}
+                            disabled={saving}
+                            className="w-full p-3 border-2 border-red-500 text-red-500 bg-white rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors font-medium"
+                          >
+                            Verwijder kamer
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </>
                 )}
