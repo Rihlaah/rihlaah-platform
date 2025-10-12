@@ -194,7 +194,12 @@ export default function RoomManagementPage() {
       console.log('Manual removal log:', removalLog)
       
       // Only update unassigned pilgrims with reasons if we don't already have automatic assignment reasons
-      if (unassignedPilgrimsWithReasons.length === 0) {
+      // Check if we have automatic assignment reasons by looking for the specific reason text
+      const hasAutomaticReasons = unassignedPilgrimsWithReasons.some(up => 
+        up.reason.includes('Geen beschikbare kamer gevonden tijdens automatische kamerindeling')
+      )
+      
+      if (!hasAutomaticReasons) {
         // Create unassigned pilgrims with reasons
         const unassignedWithReasons = unassigned.map(pilgrim => {
           // Check if this pilgrim was manually removed
@@ -350,12 +355,12 @@ export default function RoomManagementPage() {
           sessionStorage.removeItem('roomRemovalLog')
         }
 
-        // Store unassigned pilgrims with reasons
-        setUnassignedPilgrimsWithReasons(result.unassignedPilgrimsWithReasons || [])
-
-        // Reload data to show updated assignments
+        // Reload data to show updated assignments first
         await loadRoomAvailability()
         await loadRoomTypeCounts()
+
+        // Store unassigned pilgrims with reasons AFTER reloading data
+        setUnassignedPilgrimsWithReasons(result.unassignedPilgrimsWithReasons || [])
 
         // Close the confirmation modal
         setShowConfirmationModal(false)
