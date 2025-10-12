@@ -162,6 +162,25 @@ export class AutomaticRoomAssignmentService {
   }
 
   /**
+   * Get all rooms of a specific type for this accommodation
+   */
+  private async getAllRoomsOfType(roomType: string): Promise<RoomAvailability[]> {
+    const { data, error } = await supabase
+      .from('room_availability')
+      .select('*')
+      .eq('accommodation_id', this.accommodationId)
+      .eq('room_type', roomType)
+      .eq('is_available', true)
+      .order('room_number')
+
+    if (error) {
+      throw new Error(`Failed to fetch rooms of type ${roomType}: ${error.message}`)
+    }
+
+    return data || []
+  }
+
+  /**
    * Clear existing room assignments for this accommodation
    */
   private async clearExistingAssignments(): Promise<void> {
@@ -347,16 +366,12 @@ export class AutomaticRoomAssignmentService {
 
     console.log(`🏠 Filling rooms for group: ${group.pilgrims.length} pilgrims, room type: ${group.room_type}, capacity: ${roomCapacity}, allowMixedGender: ${allowMixedGender}`)
 
-    // Find available rooms of this type
-    const suitableRooms = availableRooms.filter(room => 
-      room.room_type === group.room_type && 
-      (!room.gender_type || room.gender_type === 'Gemengd' || allowMixedGender)
-    )
+    // Get ALL rooms of this type (not just available ones)
+    const allRoomsOfType = await this.getAllRoomsOfType(group.room_type)
+    console.log(`🔍 Found ${allRoomsOfType.length} total rooms of type ${group.room_type}`)
 
-    console.log(`🔍 Found ${suitableRooms.length} suitable existing rooms`)
-
-    // Fill existing rooms first
-    for (const room of suitableRooms) {
+    // Fill existing rooms first (both empty and partially filled)
+    for (const room of allRoomsOfType) {
       if (pilgrims.length === 0) break
 
       const currentAssignments = await this.getCurrentRoomAssignments(room.id)
@@ -399,13 +414,17 @@ export class AutomaticRoomAssignmentService {
       }
     }
 
-    // Create new rooms for remaining pilgrims
-    while (pilgrims.length > 0) {
-      const pilgrimsForRoom = pilgrims.splice(0, roomCapacity)
-      console.log(`🏗️ Creating new room for ${pilgrimsForRoom.length} pilgrims`)
-      const newRoom = await this.createNewRoom(group.room_type, pilgrimsForRoom, allowMixedGender)
-      createdRooms.push(newRoom)
-      await this.assignPilgrimsToRoom(newRoom, pilgrimsForRoom)
+    // Only create new rooms if we still have pilgrims and no existing rooms can accommodate them
+    if (pilgrims.length > 0) {
+      console.log(`⚠️ Warning: ${pilgrims.length} pilgrims could not be assigned to existing rooms. Creating new rooms.`)
+      
+      while (pilgrims.length > 0) {
+        const pilgrimsForRoom = pilgrims.splice(0, roomCapacity)
+        console.log(`🏗️ Creating new room for ${pilgrimsForRoom.length} pilgrims`)
+        const newRoom = await this.createNewRoom(group.room_type, pilgrimsForRoom, allowMixedGender)
+        createdRooms.push(newRoom)
+        await this.assignPilgrimsToRoom(newRoom, pilgrimsForRoom)
+      }
     }
 
     return { remaining }
