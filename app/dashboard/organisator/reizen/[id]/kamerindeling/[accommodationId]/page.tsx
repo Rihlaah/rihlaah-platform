@@ -125,30 +125,62 @@ export default function RoomManagementPage() {
       const { unassigned, manualRemovalLog } = await loadRoomAvailability(tripData)
       
       // Calculate default reasons for unassigned pilgrims
-      // Calculate default unassigned pilgrims with reasons (for initial page load)
-      // Only show reasons if there are existing room assignments (meaning automatic assignment has been performed)
+      // Only update reasons if there are no existing automatic assignment reasons
       const hasExistingAssignments = roomAvailability.some(room => room.pilgrims && room.pilgrims.length > 0)
+      const hasAutomaticReasons = unassignedPilgrimsWithReasons.some(up => 
+        up.reason === 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
+      )
       
-      const unassignedWithReasons = unassigned.map(pilgrim => {
-        const manualRemoval = manualRemovalLog.find((log: any) =>
-          log.pilgrimId === pilgrim.id &&
-          (log.reason.includes('Handmatig uit kamer verwijderd') || log.reason.includes('Kamer verwijderd'))
-        )
-        
-        // Only show "Niet toegewezen" if there are existing assignments (automatic assignment has been performed)
-        // Otherwise, don't show any reason until automatic assignment is performed
-        const defaultReason = hasExistingAssignments ? 'Niet toegewezen' : null
-        
-        return {
-          pilgrim,
-          reason: manualRemoval ? manualRemoval.reason : defaultReason
-        }
-      }).filter(up => up.reason !== null) // Only include pilgrims with actual reasons
+      // Only recalculate reasons if there are no automatic assignment reasons present
+      if (!hasAutomaticReasons) {
+        const unassignedWithReasons = unassigned.map(pilgrim => {
+          const manualRemoval = manualRemovalLog.find((log: any) =>
+            log.pilgrimId === pilgrim.id &&
+            (log.reason.includes('Handmatig uit kamer verwijderd') || log.reason.includes('Kamer verwijderd'))
+          )
+          
+          // Only show "Niet toegewezen" if there are existing assignments (automatic assignment has been performed)
+          // Otherwise, don't show any reason until automatic assignment is performed
+          const defaultReason = hasExistingAssignments ? 'Niet toegewezen' : null
+          
+          return {
+            pilgrim,
+            reason: manualRemoval ? manualRemoval.reason : defaultReason
+          }
+        }).filter(up => up.reason !== null) // Only include pilgrims with actual reasons
 
-      console.log('=== LOAD DATA: SETTING DEFAULT UNASSIGNED PILGRIMS WITH REASONS ===')
-      console.log('Has existing assignments:', hasExistingAssignments)
-      console.log('Setting default unassignedPilgrimsWithReasons:', unassignedWithReasons)
-      setUnassignedPilgrimsWithReasons(unassignedWithReasons)
+        console.log('=== LOAD DATA: SETTING DEFAULT UNASSIGNED PILGRIMS WITH REASONS ===')
+        console.log('Has existing assignments:', hasExistingAssignments)
+        console.log('Has automatic reasons:', hasAutomaticReasons)
+        console.log('Setting default unassignedPilgrimsWithReasons:', unassignedWithReasons)
+        setUnassignedPilgrimsWithReasons(unassignedWithReasons)
+      } else {
+        // Preserve existing automatic reasons, but add any new manual removal reasons
+        const updatedReasons = [...unassignedPilgrimsWithReasons]
+        
+        // Add any new manual removal reasons that aren't already in the list
+        unassigned.forEach(pilgrim => {
+          const existingReason = updatedReasons.find(up => up.pilgrim.id === pilgrim.id)
+          if (!existingReason) {
+            const manualRemoval = manualRemovalLog.find((log: any) =>
+              log.pilgrimId === pilgrim.id &&
+              (log.reason.includes('Handmatig uit kamer verwijderd') || log.reason.includes('Kamer verwijderd'))
+            )
+            
+            if (manualRemoval) {
+              updatedReasons.push({
+                pilgrim,
+                reason: manualRemoval.reason
+              })
+            }
+          }
+        })
+        
+        console.log('=== LOAD DATA: PRESERVING EXISTING AUTOMATIC REASONS ===')
+        console.log('Has automatic reasons:', hasAutomaticReasons)
+        console.log('Updated unassignedPilgrimsWithReasons:', updatedReasons)
+        setUnassignedPilgrimsWithReasons(updatedReasons)
+      }
     } catch (error) {
       console.error('Error loading data:', error)
       setError('Er is een fout opgetreden bij het laden van de gegevens')
