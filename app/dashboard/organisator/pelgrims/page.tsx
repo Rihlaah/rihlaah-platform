@@ -71,17 +71,6 @@ export default function PelgrimsPage() {
     }
   }
 
-  const sortedPilgrims = [...filteredPilgrims].sort((a, b) => {
-    const aValue = a[sortField]
-    const bValue = b[sortField]
-    
-    if (sortDirection === 'asc') {
-      return aValue < bValue ? -1 : aValue > bValue ? 1 : 0
-    } else {
-      return aValue > bValue ? -1 : aValue < bValue ? 1 : 0
-    }
-  })
-
   const formatDate = (dateString: string) => {
     if (!dateString) return '-'
     const date = new Date(dateString)
@@ -100,6 +89,17 @@ export default function PelgrimsPage() {
       pilgrim.email.toLowerCase().includes(searchLower) ||
       pilgrim.mobiel?.toLowerCase().includes(searchLower)
     )
+  })
+
+  const sortedPilgrims = [...filteredPilgrims].sort((a, b) => {
+    const aValue = a[sortField]
+    const bValue = b[sortField]
+    
+    if (sortDirection === 'asc') {
+      return aValue < bValue ? -1 : aValue > bValue ? 1 : 0
+    } else {
+      return aValue > bValue ? -1 : aValue < bValue ? 1 : 0
+    }
   })
 
   if (loading) {
