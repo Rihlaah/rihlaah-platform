@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService, roomTypeCountsService, roomAvailabilityService, roomAssignmentService, roomCopyService } from '@/lib/database'
+import { userService, tripService, roomTypeCountsService, roomAvailabilityService, roomAssignmentService, roomCopyService, unassignedPilgrimReasonsService } from '@/lib/database'
 import type { TripWithDetails, RoomTypeCount, RoomAvailability, RoomAssignment } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import InputField from '@/components/ui/InputField'
@@ -144,70 +144,64 @@ export default function RoomManagementPage() {
       const freshRoomAvailability = await roomAvailabilityService.getByAccommodationId(accommodationId)
       setRoomAvailability(freshRoomAvailability)
       
+      // Load persistent reasons from database
+      console.log('=== LOAD DATA: LOADING PERSISTENT REASONS FROM DATABASE ===')
+      const persistentReasons = await unassignedPilgrimReasonsService.getByAccommodationId(accommodationId)
+      console.log('Persistent reasons from database:', persistentReasons)
+      
       // Calculate default reasons for unassigned pilgrims
-      // Only update reasons if there are no existing automatic assignment reasons
       const hasExistingAssignments = freshRoomAvailability.some(room => room.assignments && room.assignments.length > 0)
-      const hasAutomaticReasons = unassignedPilgrimsWithReasons.some(up => 
-        up.reason === 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
-      )
       
       console.log('=== LOAD DATA: DEBUGGING REASON PRESERVATION ===')
       console.log('Current unassignedPilgrimsWithReasons state:', unassignedPilgrimsWithReasons)
       console.log('Has existing assignments:', hasExistingAssignments)
-      console.log('Has automatic reasons:', hasAutomaticReasons)
+      console.log('Persistent reasons from database:', persistentReasons)
       console.log('Unassigned pilgrims from loadRoomAvailability:', unassigned)
       console.log('Manual removal log:', manualRemovalLog)
       
-      // Only recalculate reasons if there are no automatic assignment reasons present
-      if (!hasAutomaticReasons) {
-        const unassignedWithReasons = unassigned.map(pilgrim => {
+      // Combine persistent reasons from database with manual removal reasons
+      const combinedReasons = []
+      
+      // Add persistent reasons from database
+      for (const persistentReason of persistentReasons) {
+        if (persistentReason.pilgrim) {
+          combinedReasons.push({
+            pilgrim: persistentReason.pilgrim,
+            reason: persistentReason.reason
+          })
+        }
+      }
+      
+      // Add manual removal reasons that aren't already in persistent reasons
+      for (const pilgrim of unassigned) {
+        const hasPersistentReason = persistentReasons.some(pr => pr.pilgrim_id === pilgrim.id)
+        if (!hasPersistentReason) {
           const manualRemoval = manualRemovalLog.find((log: any) =>
             log.pilgrimId === pilgrim.id &&
             (log.reason.includes('Handmatig uit kamer verwijderd') || log.reason.includes('Kamer verwijderd'))
           )
           
-          // Only show "Niet toegewezen" if there are existing assignments (automatic assignment has been performed)
-          // Otherwise, don't show any reason until automatic assignment is performed
-          const defaultReason = hasExistingAssignments ? 'Niet toegewezen' : null
-          
-          return {
-            pilgrim,
-            reason: manualRemoval ? manualRemoval.reason : defaultReason
+          if (manualRemoval) {
+            combinedReasons.push({
+              pilgrim,
+              reason: manualRemoval.reason
+            })
+          } else if (hasExistingAssignments) {
+            // Only show "Niet toegewezen" if there are existing assignments and no other reason
+            combinedReasons.push({
+              pilgrim,
+              reason: 'Niet toegewezen'
+            })
           }
-        }).filter(up => up.reason !== null) // Only include pilgrims with actual reasons
-
-        console.log('=== LOAD DATA: SETTING DEFAULT UNASSIGNED PILGRIMS WITH REASONS ===')
-        console.log('Has existing assignments:', hasExistingAssignments)
-        console.log('Has automatic reasons:', hasAutomaticReasons)
-        console.log('Setting default unassignedPilgrimsWithReasons:', unassignedWithReasons)
-        setUnassignedPilgrimsWithReasons(unassignedWithReasons)
-      } else {
-        // Preserve existing automatic reasons, but add any new manual removal reasons
-        const updatedReasons = [...unassignedPilgrimsWithReasons]
-        
-        // Add any new manual removal reasons that aren't already in the list
-        unassigned.forEach(pilgrim => {
-          const existingReason = updatedReasons.find(up => up.pilgrim.id === pilgrim.id)
-          if (!existingReason) {
-            const manualRemoval = manualRemovalLog.find((log: any) =>
-              log.pilgrimId === pilgrim.id &&
-              (log.reason.includes('Handmatig uit kamer verwijderd') || log.reason.includes('Kamer verwijderd'))
-            )
-            
-            if (manualRemoval) {
-              updatedReasons.push({
-                pilgrim,
-                reason: manualRemoval.reason
-              })
-            }
-          }
-        })
-        
-        console.log('=== LOAD DATA: PRESERVING EXISTING AUTOMATIC REASONS ===')
-        console.log('Has automatic reasons:', hasAutomaticReasons)
-        console.log('Updated unassignedPilgrimsWithReasons:', updatedReasons)
-        setUnassignedPilgrimsWithReasons(updatedReasons)
+        }
       }
+      
+      console.log('=== LOAD DATA: SETTING COMBINED UNASSIGNED PILGRIMS WITH REASONS ===')
+      console.log('Has existing assignments:', hasExistingAssignments)
+      console.log('Persistent reasons count:', persistentReasons.length)
+      console.log('Manual removal log count:', manualRemovalLog.length)
+      console.log('Combined reasons:', combinedReasons)
+      setUnassignedPilgrimsWithReasons(combinedReasons)
     } catch (error) {
       console.error('Error loading data:', error)
       setError('Er is een fout opgetreden bij het laden van de gegevens')
@@ -436,6 +430,9 @@ export default function RoomManagementPage() {
         console.log('=== SETTING UNASSIGNED PILGRIMS WITH REASONS ===')
         console.log('Setting unassignedPilgrimsWithReasons to:', result.unassignedPilgrimsWithReasons)
         setUnassignedPilgrimsWithReasons(result.unassignedPilgrimsWithReasons || [])
+        
+        // Clear manual removal log from sessionStorage since we now have persistent reasons
+        sessionStorage.removeItem(`manualRemovalLog_${accommodationId}`)
 
         // Reload data to show updated assignments AFTER setting reasons
         console.log('=== RELOADING DATA ===')

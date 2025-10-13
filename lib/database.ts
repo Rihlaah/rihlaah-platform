@@ -3855,6 +3855,88 @@ export const roomAvailabilityService = {
 // Room Assignment Service
 // ============================================
 
+export const unassignedPilgrimReasonsService = {
+  async create(data: {
+    pilgrim_id: string;
+    accommodation_id: string;
+    reason: string;
+    created_by?: string;
+  }) {
+    const { data: result, error } = await supabase
+      .from('unassigned_pilgrim_reasons')
+      .insert([data])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return result;
+  },
+
+  async getByAccommodationId(accommodationId: string) {
+    const { data, error } = await supabase
+      .from('unassigned_pilgrim_reasons')
+      .select(`
+        *,
+        pilgrim:pilgrims(*)
+      `)
+      .eq('accommodation_id', accommodationId)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  },
+
+  async getByPilgrimId(pilgrimId: string) {
+    const { data, error } = await supabase
+      .from('unassigned_pilgrim_reasons')
+      .select('*')
+      .eq('pilgrim_id', pilgrimId)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  },
+
+  async update(id: string, updates: { reason?: string; updated_at?: string }) {
+    const { data, error } = await supabase
+      .from('unassigned_pilgrim_reasons')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  async delete(id: string) {
+    const { error } = await supabase
+      .from('unassigned_pilgrim_reasons')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+  },
+
+  async deleteByPilgrimId(pilgrimId: string) {
+    const { error } = await supabase
+      .from('unassigned_pilgrim_reasons')
+      .delete()
+      .eq('pilgrim_id', pilgrimId);
+
+    if (error) throw error;
+  },
+
+  async deleteByAccommodationId(accommodationId: string) {
+    const { error } = await supabase
+      .from('unassigned_pilgrim_reasons')
+      .delete()
+      .eq('accommodation_id', accommodationId);
+
+    if (error) throw error;
+  }
+};
+
 export const roomAssignmentService = {
   // Get all room assignments for an accommodation
   async getByAccommodationId(accommodationId: string) {
@@ -3973,10 +4055,15 @@ export const roomAssignmentService = {
   async removePilgrimWithReason(assignmentId: string, reason: string) {
     console.log('Removing pilgrim from room with reason:', assignmentId, reason)
     
-    // First get the assignment to find the pilgrim_id
+    // First get the assignment to find the pilgrim_id and accommodation_id
     const { data: assignment, error: fetchError } = await supabase
       .from('room_assignments')
-      .select('pilgrim_id')
+      .select(`
+        pilgrim_id,
+        room_availability:room_availability_id (
+          accommodation_id
+        )
+      `)
       .eq('id', assignmentId)
       .single()
 
@@ -3997,7 +4084,16 @@ export const roomAssignmentService = {
 
     console.log('Pilgrim removed from room with reason:', assignmentId, reason)
     
-    // Store the reason with pilgrim_id for better tracking
+    // Store the reason in the database
+    if (assignment.room_availability?.accommodation_id) {
+      await unassignedPilgrimReasonsService.create({
+        pilgrim_id: assignment.pilgrim_id,
+        accommodation_id: assignment.room_availability.accommodation_id,
+        reason
+      })
+    }
+    
+    // Also store in sessionStorage for backward compatibility
     if (typeof window !== 'undefined') {
       const removalLog = JSON.parse(sessionStorage.getItem('roomRemovalLog') || '[]')
       removalLog.push({

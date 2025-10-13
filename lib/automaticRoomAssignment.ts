@@ -6,6 +6,7 @@
 
 import { supabase } from './supabaseClient'
 import type { PilgrimForRoomAssignment, RoomAvailability, RoomAssignment } from './types'
+import { unassignedPilgrimReasonsService } from './database'
 
 // Types for internal processing
 interface BookingGroup {
@@ -110,19 +111,40 @@ export class AutomaticRoomAssignmentService {
           .map(rp => rp.pilgrim)
       ]
       
-      // Create unassigned pilgrims with reasons
-      const unassignedPilgrimsWithReasons: UnassignedPilgrim[] = [
-        ...databaseUnassignedPilgrims
-          .filter(p => p !== undefined && p !== null)
-          .map(p => ({ pilgrim: p, reason: 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling' })),
-        ...finalRemainingPilgrims
-          .filter(rp => rp.pilgrim !== undefined && rp.pilgrim !== null)
-          .map(rp => ({ pilgrim: rp.pilgrim, reason: rp.reason || 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling' }))
-      ]
-
+      // Create unassigned pilgrims with reasons and save to database
       console.log('=== BACKEND: CREATING UNASSIGNED PILGRIMS WITH REASONS ===')
       console.log('Database unassigned pilgrims:', databaseUnassignedPilgrims.length)
       console.log('Final remaining pilgrims:', finalRemainingPilgrims.length)
+      
+      // Clear existing reasons for this accommodation
+      await unassignedPilgrimReasonsService.deleteByAccommodationId(accommodationId)
+      
+      const unassignedPilgrimsWithReasons: UnassignedPilgrim[] = []
+      
+      // Process database unassigned pilgrims
+      for (const pilgrim of databaseUnassignedPilgrims.filter(p => p !== undefined && p !== null)) {
+        const reason = 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
+        await unassignedPilgrimReasonsService.create({
+          pilgrim_id: pilgrim.id,
+          accommodation_id,
+          reason,
+          created_by: assignedBy
+        })
+        unassignedPilgrimsWithReasons.push({ pilgrim, reason })
+      }
+      
+      // Process final remaining pilgrims
+      for (const rp of finalRemainingPilgrims.filter(rp => rp.pilgrim !== undefined && rp.pilgrim !== null)) {
+        const reason = rp.reason || 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
+        await unassignedPilgrimReasonsService.create({
+          pilgrim_id: rp.pilgrim.id,
+          accommodation_id,
+          reason,
+          created_by: assignedBy
+        })
+        unassignedPilgrimsWithReasons.push({ pilgrim: rp.pilgrim, reason })
+      }
+      
       console.log('Final unassignedPilgrimsWithReasons:', unassignedPilgrimsWithReasons)
       unassignedPilgrimsWithReasons.forEach((up, index) => {
         console.log(`  ${index + 1}. ${up.pilgrim.voornaam} ${up.pilgrim.achternaam}: "${up.reason}"`)
