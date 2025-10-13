@@ -98,6 +98,22 @@ export default function RoomManagementPage() {
     })
   }, [unassignedPilgrimsWithReasons])
 
+  // Listen for room data changes from the edit page
+  useEffect(() => {
+    const handleRoomDataChanged = () => {
+      console.log('=== ROOM DATA CHANGED EVENT RECEIVED ===')
+      console.log('Reloading data to preserve automatic reasons...')
+      loadData()
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('roomDataChanged', handleRoomDataChanged)
+      return () => {
+        window.removeEventListener('roomDataChanged', handleRoomDataChanged)
+      }
+    }
+  }, [])
+
   const loadData = async () => {
     try {
       setLoading(true)
@@ -134,6 +150,13 @@ export default function RoomManagementPage() {
       const hasAutomaticReasons = unassignedPilgrimsWithReasons.some(up => 
         up.reason === 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
       )
+      
+      console.log('=== LOAD DATA: DEBUGGING REASON PRESERVATION ===')
+      console.log('Current unassignedPilgrimsWithReasons state:', unassignedPilgrimsWithReasons)
+      console.log('Has existing assignments:', hasExistingAssignments)
+      console.log('Has automatic reasons:', hasAutomaticReasons)
+      console.log('Unassigned pilgrims from loadRoomAvailability:', unassigned)
+      console.log('Manual removal log:', manualRemovalLog)
       
       // Only recalculate reasons if there are no automatic assignment reasons present
       if (!hasAutomaticReasons) {

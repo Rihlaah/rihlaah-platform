@@ -326,6 +326,11 @@ export default function EditRoomAssignmentPage() {
       // Reload data
       await loadRoomData()
       
+      // Notify parent page that data has changed
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('roomDataChanged'))
+      }
+      
       // Update selected room with fresh data
       if (selectedRoom) {
         const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
