@@ -117,7 +117,7 @@ export class AutomaticRoomAssignmentService {
       console.log('Final remaining pilgrims:', finalRemainingPilgrims.length)
       
       // Clear existing reasons for this accommodation
-      await unassignedPilgrimReasonsService.deleteByAccommodationId(accommodationId)
+      await unassignedPilgrimReasonsService.deleteByAccommodationId(this.accommodationId)
       
       const unassignedPilgrimsWithReasons: UnassignedPilgrim[] = []
       
@@ -126,9 +126,9 @@ export class AutomaticRoomAssignmentService {
         const reason = 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
         await unassignedPilgrimReasonsService.create({
           pilgrim_id: pilgrim.id,
-          accommodation_id,
+          accommodation_id: this.accommodationId,
           reason,
-          created_by: assignedBy
+          created_by: this.assignedBy
         })
         unassignedPilgrimsWithReasons.push({ pilgrim, reason })
       }
@@ -138,9 +138,9 @@ export class AutomaticRoomAssignmentService {
         const reason = rp.reason || 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
         await unassignedPilgrimReasonsService.create({
           pilgrim_id: rp.pilgrim.id,
-          accommodation_id,
+          accommodation_id: this.accommodationId,
           reason,
-          created_by: assignedBy
+          created_by: this.assignedBy
         })
         unassignedPilgrimsWithReasons.push({ pilgrim: rp.pilgrim, reason })
       }
