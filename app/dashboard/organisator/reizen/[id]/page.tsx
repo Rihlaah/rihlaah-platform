@@ -36,6 +36,10 @@ export default function TripDetailPage() {
   const [saving, setSaving] = useState(false)
   const [refreshingGroups, setRefreshingGroups] = useState(false)
   const [creatingGroup, setCreatingGroup] = useState(false)
+  
+  // Sorting state for pilgrims table
+  const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'group_name'>('voornaam')
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
 
   // Debounce state for trip settings
   const [pendingUpdates, setPendingUpdates] = useState<{[key: string]: number}>({})
@@ -43,6 +47,37 @@ export default function TripDetailPage() {
   
   // Get tripId from params (renamed from id to tripId for consistency)
   const tripId = params.id as string
+
+  // Handle sorting for pilgrims table
+  const handleSort = (field: 'voornaam' | 'achternaam' | 'group_name') => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortField(field)
+      setSortDirection('asc')
+    }
+  }
+
+  // Get sort icon for column headers
+  const getSortIcon = (field: 'voornaam' | 'achternaam' | 'group_name') => {
+    if (sortField !== field) {
+      return (
+        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+        </svg>
+      )
+    }
+    
+    return sortDirection === 'asc' ? (
+      <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+      </svg>
+    ) : (
+      <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+      </svg>
+    )
+  }
 
   useEffect(() => {
     const getUser = async () => {
@@ -1147,16 +1182,58 @@ export default function TripDetailPage() {
                   {/* Header */}
                   <div className="grid grid-cols-6 gap-4 py-4 border-b border-gray-200 text-sm text-gray-700 font-medium">
                     <div className="flex justify-center items-center"></div>
-                    <div className="flex justify-center items-center">Voornaam</div>
-                    <div className="flex justify-center items-center">Achternaam</div>
-                    <div className="flex justify-center items-center">Groep</div>
+                    <div 
+                      className="flex justify-center items-center cursor-pointer hover:text-gray-900 transition-colors select-none"
+                      onClick={() => handleSort('voornaam')}
+                    >
+                      <span className="mr-1">Voornaam</span>
+                      {getSortIcon('voornaam')}
+                    </div>
+                    <div 
+                      className="flex justify-center items-center cursor-pointer hover:text-gray-900 transition-colors select-none"
+                      onClick={() => handleSort('achternaam')}
+                    >
+                      <span className="mr-1">Achternaam</span>
+                      {getSortIcon('achternaam')}
+                    </div>
+                    <div 
+                      className="flex justify-center items-center cursor-pointer hover:text-gray-900 transition-colors select-none"
+                      onClick={() => handleSort('group_name')}
+                    >
+                      <span className="mr-1">Groep</span>
+                      {getSortIcon('group_name')}
+                    </div>
                     <div className="flex justify-center items-center"></div>
                     <div className="flex justify-center items-center"></div>
                   </div>
                   
                   {/* Rows */}
                   {trip.pilgrims
-                    .sort((a, b) => a.voornaam.localeCompare(b.voornaam))
+                    .sort((a, b) => {
+                      let aValue: string
+                      let bValue: string
+                      
+                      switch (sortField) {
+                        case 'voornaam':
+                          aValue = a.voornaam || ''
+                          bValue = b.voornaam || ''
+                          break
+                        case 'achternaam':
+                          aValue = a.achternaam || ''
+                          bValue = b.achternaam || ''
+                          break
+                        case 'group_name':
+                          aValue = a.group_name || ''
+                          bValue = b.group_name || ''
+                          break
+                        default:
+                          aValue = a.voornaam || ''
+                          bValue = b.voornaam || ''
+                      }
+                      
+                      const comparison = aValue.localeCompare(bValue, 'nl', { numeric: true })
+                      return sortDirection === 'asc' ? comparison : -comparison
+                    })
                     .map((pilgrim) => (
                     <div key={pilgrim.id} className="grid grid-cols-6 gap-4 py-4 border-b border-gray-100 items-center">
                       <div className="flex justify-center items-center">
