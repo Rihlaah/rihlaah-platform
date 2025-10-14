@@ -3369,23 +3369,37 @@ export const groupService = {
       let remainingPilgrims = [...pilgrimIdsInBooking]
       
       // First, try to fit the entire booking group in existing groups
+      // BUT ONLY if it doesn't exceed maxPilgrims
       if (pilgrimIdsInBooking.length <= maxPilgrims) {
         // Look for a group that can fit all pilgrims from this booking
         const suitableGroup = groupsWithSpace.find(group => group.availableSpace >= pilgrimIdsInBooking.length)
         
         if (suitableGroup) {
-          // Assign all pilgrims from this booking to the suitable group
-          for (const pilgrimId of pilgrimIdsInBooking) {
-            const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
-            assignments.push(assignment)
+          // Double-check that the group won't exceed maxPilgrims after assignment
+          const { data: currentPilgrims } = await client
+            .from('group_pilgrims')
+            .select('pilgrim_id')
+            .eq('group_id', suitableGroup.id)
+          
+          const currentSize = currentPilgrims?.length || 0
+          const newSize = currentSize + pilgrimIdsInBooking.length
+          
+          if (newSize <= maxPilgrims) {
+            // Assign all pilgrims from this booking to the suitable group
+            for (const pilgrimId of pilgrimIdsInBooking) {
+              const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
+              assignments.push(assignment)
+            }
+            
+            // Update the group's available space
+            suitableGroup.availableSpace -= pilgrimIdsInBooking.length
+            suitableGroup.currentSize += pilgrimIdsInBooking.length
+            
+            console.log(`✅ Assigned all ${pilgrimIdsInBooking.length} pilgrims from booking ${bookingNumber} to ${suitableGroup.group_name} (now ${newSize}/${maxPilgrims})`)
+            remainingPilgrims = []
+          } else {
+            console.log(`⚠️ Cannot fit all ${pilgrimIdsInBooking.length} pilgrims from booking ${bookingNumber} in ${suitableGroup.group_name} (would exceed max ${maxPilgrims})`)
           }
-          
-          // Update the group's available space
-          suitableGroup.availableSpace -= pilgrimIdsInBooking.length
-          suitableGroup.currentSize += pilgrimIdsInBooking.length
-          
-          console.log(`✅ Assigned all ${pilgrimIdsInBooking.length} pilgrims from booking ${bookingNumber} to ${suitableGroup.group_name}`)
-          remainingPilgrims = []
         }
       }
       
@@ -3429,6 +3443,7 @@ export const groupService = {
           
           while (remainingPilgrims.length > 0) {
             const newGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
+            // NEVER assign more than maxPilgrims to a group
             const pilgrimsToAssign = remainingPilgrims.splice(0, maxPilgrims)
             
             for (const pilgrimId of pilgrimsToAssign) {
@@ -3436,7 +3451,7 @@ export const groupService = {
               assignments.push(assignment)
             }
             
-            console.log(`✅ Created new group ${newGroup.group_name} with ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber}`)
+            console.log(`✅ Created new group ${newGroup.group_name} with ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber} (max: ${maxPilgrims})`)
           }
         }
       }
