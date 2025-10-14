@@ -3266,11 +3266,16 @@ export const groupService = {
     const assignments = []
     const client = useAdmin ? getSupabaseAdmin() : supabase
     
-    // Get pilgrims with booking information
-    const { data: pilgrims, error: pilgrimsError } = await client
-      .from('pilgrims')
-      .select('id, voornaam, achternaam, booking_number')
-      .in('id', pilgrimIds)
+    // Get pilgrims with booking information from trip_pilgrims
+    const { data: tripPilgrims, error: pilgrimsError } = await client
+      .from('trip_pilgrims')
+      .select(`
+        pilgrim_id,
+        booking_number,
+        pilgrim:pilgrims(id, voornaam, achternaam)
+      `)
+      .eq('trip_id', tripId)
+      .in('pilgrim_id', pilgrimIds)
     
     if (pilgrimsError) {
       console.error('Error fetching pilgrims:', pilgrimsError)
@@ -3278,25 +3283,25 @@ export const groupService = {
       return this.autoAssignPilgrims(tripId, pilgrimIds, maxPilgrims, useAdmin)
     }
     
-    if (!pilgrims || pilgrims.length === 0) {
+    if (!tripPilgrims || tripPilgrims.length === 0) {
       console.log('No pilgrims found, falling back to regular assignment')
       return this.autoAssignPilgrims(tripId, pilgrimIds, maxPilgrims, useAdmin)
     }
     
-    console.log(`📋 Found ${pilgrims.length} pilgrims with booking data`)
+    console.log(`📋 Found ${tripPilgrims.length} pilgrims with booking data`)
     
     // Group pilgrims by booking_number
     const bookingGroups = new Map<string, string[]>()
     const unassignedPilgrims: string[] = []
     
-    for (const pilgrim of pilgrims) {
-      if (pilgrim.booking_number && pilgrim.booking_number.trim() !== '') {
-        if (!bookingGroups.has(pilgrim.booking_number)) {
-          bookingGroups.set(pilgrim.booking_number, [])
+    for (const tripPilgrim of tripPilgrims) {
+      if (tripPilgrim.booking_number && tripPilgrim.booking_number.trim() !== '') {
+        if (!bookingGroups.has(tripPilgrim.booking_number)) {
+          bookingGroups.set(tripPilgrim.booking_number, [])
         }
-        bookingGroups.get(pilgrim.booking_number)!.push(pilgrim.id)
+        bookingGroups.get(tripPilgrim.booking_number)!.push(tripPilgrim.pilgrim_id)
       } else {
-        unassignedPilgrims.push(pilgrim.id)
+        unassignedPilgrims.push(tripPilgrim.pilgrim_id)
       }
     }
     
