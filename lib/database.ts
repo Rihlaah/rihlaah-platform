@@ -3295,57 +3295,103 @@ export const groupService = {
     console.log(`📦 Created ${bookingGroups.size} booking groups`)
     console.log(`👤 Found ${unassignedPilgrims.length} pilgrims without booking number`)
     
+    // Get all existing groups for this trip
+    const { data: existingGroups } = await client
+      .from('groups')
+      .select('id, group_name, max_pilgrims')
+      .eq('trip_id', tripId)
+    
+    // Calculate available space in each existing group
+    const groupsWithSpace = []
+    for (const group of existingGroups || []) {
+      const { data: currentPilgrims } = await client
+        .from('group_pilgrims')
+        .select('pilgrim_id')
+        .eq('group_id', group.id)
+      
+      const currentSize = currentPilgrims?.length || 0
+      const availableSpace = group.max_pilgrims - currentSize
+      
+      if (availableSpace > 0) {
+        groupsWithSpace.push({
+          ...group,
+          currentSize,
+          availableSpace
+        })
+      }
+    }
+    
+    // Sort groups by available space (ascending) to fill smaller groups first
+    groupsWithSpace.sort((a, b) => a.availableSpace - b.availableSpace)
+    
+    console.log(`🏠 Found ${groupsWithSpace.length} existing groups with available space`)
+    
     // Process each booking group
     for (const [bookingNumber, pilgrimIdsInBooking] of bookingGroups) {
       console.log(`🔄 Processing booking ${bookingNumber} with ${pilgrimIdsInBooking.length} pilgrims`)
       
-      // Check if all pilgrims in this booking can fit in one group
+      let remainingPilgrims = [...pilgrimIdsInBooking]
+      
+      // First, try to fit the entire booking group in existing groups
       if (pilgrimIdsInBooking.length <= maxPilgrims) {
-        // Try to find a group with enough space for all pilgrims in this booking
-        const availableGroup = await this.findGroupWithSpace(tripId, pilgrimIdsInBooking.length, maxPilgrims, useAdmin)
+        // Look for a group that can fit all pilgrims from this booking
+        const suitableGroup = groupsWithSpace.find(group => group.availableSpace >= pilgrimIdsInBooking.length)
         
-        if (availableGroup) {
-          // Assign all pilgrims from this booking to the same group
+        if (suitableGroup) {
+          // Assign all pilgrims from this booking to the suitable group
           for (const pilgrimId of pilgrimIdsInBooking) {
-            const assignment = await this.assignPilgrim(availableGroup.id, pilgrimId, useAdmin)
+            const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
             assignments.push(assignment)
           }
-          console.log(`✅ Assigned all ${pilgrimIdsInBooking.length} pilgrims from booking ${bookingNumber} to ${availableGroup.group_name}`)
-        } else {
-          // No group has enough space, create a new group
-          const newGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
-          for (const pilgrimId of pilgrimIdsInBooking) {
-            const assignment = await this.assignPilgrim(newGroup.id, pilgrimId, useAdmin)
+          
+          // Update the group's available space
+          suitableGroup.availableSpace -= pilgrimIdsInBooking.length
+          suitableGroup.currentSize += pilgrimIdsInBooking.length
+          
+          console.log(`✅ Assigned all ${pilgrimIdsInBooking.length} pilgrims from booking ${bookingNumber} to ${suitableGroup.group_name}`)
+          remainingPilgrims = []
+        }
+      }
+      
+      // If we couldn't fit the entire booking group, or if it's too large, fill existing groups first
+      if (remainingPilgrims.length > 0) {
+        console.log(`🔄 Filling existing groups first for booking ${bookingNumber}`)
+        
+        // Fill existing groups with pilgrims from this booking
+        for (const group of groupsWithSpace) {
+          if (remainingPilgrims.length === 0) break
+          if (group.availableSpace === 0) continue
+          
+          const pilgrimsToAssign = remainingPilgrims.splice(0, group.availableSpace)
+          
+          for (const pilgrimId of pilgrimsToAssign) {
+            const assignment = await this.assignPilgrim(group.id, pilgrimId, useAdmin)
             assignments.push(assignment)
           }
-          console.log(`✅ Created new group ${newGroup.group_name} for booking ${bookingNumber} with ${pilgrimIdsInBooking.length} pilgrims`)
+          
+          // Update the group's available space
+          group.availableSpace -= pilgrimsToAssign.length
+          group.currentSize += pilgrimsToAssign.length
+          
+          console.log(`✅ Assigned ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber} to ${group.group_name}`)
         }
-      } else {
-        // Booking group is too large for one group, split them
-        console.log(`⚠️ Booking ${bookingNumber} has ${pilgrimIdsInBooking.length} pilgrims, which exceeds max group size of ${maxPilgrims}`)
         
-        // Assign pilgrims one by one, trying to keep them together as much as possible
-        let currentGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
-        
-        for (const pilgrimId of pilgrimIdsInBooking) {
-          // Check if current group has space
-          const { data: currentGroupPilgrims } = await client
-            .from('group_pilgrims')
-            .select('pilgrim_id')
-            .eq('group_id', currentGroup.id)
+        // If there are still remaining pilgrims, create new groups
+        if (remainingPilgrims.length > 0) {
+          console.log(`🔄 Creating new groups for remaining ${remainingPilgrims.length} pilgrims from booking ${bookingNumber}`)
           
-          const currentGroupSize = currentGroupPilgrims?.length || 0
-          
-          if (currentGroupSize >= maxPilgrims) {
-            // Current group is full, get a new one
-            currentGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
+          while (remainingPilgrims.length > 0) {
+            const newGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
+            const pilgrimsToAssign = remainingPilgrims.splice(0, maxPilgrims)
+            
+            for (const pilgrimId of pilgrimsToAssign) {
+              const assignment = await this.assignPilgrim(newGroup.id, pilgrimId, useAdmin)
+              assignments.push(assignment)
+            }
+            
+            console.log(`✅ Created new group ${newGroup.group_name} with ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber}`)
           }
-          
-          const assignment = await this.assignPilgrim(currentGroup.id, pilgrimId, useAdmin)
-          assignments.push(assignment)
         }
-        
-        console.log(`✅ Split booking ${bookingNumber} across multiple groups`)
       }
     }
     
