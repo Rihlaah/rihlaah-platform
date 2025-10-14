@@ -3267,15 +3267,23 @@ export const groupService = {
     const client = useAdmin ? getSupabaseAdmin() : supabase
     
     // Get pilgrims with booking information
-    const { data: pilgrims } = await client
+    const { data: pilgrims, error: pilgrimsError } = await client
       .from('pilgrims')
       .select('id, voornaam, achternaam, booking_number')
       .in('id', pilgrimIds)
+    
+    if (pilgrimsError) {
+      console.error('Error fetching pilgrims:', pilgrimsError)
+      console.log('Falling back to regular assignment due to error')
+      return this.autoAssignPilgrims(tripId, pilgrimIds, maxPilgrims, useAdmin)
+    }
     
     if (!pilgrims || pilgrims.length === 0) {
       console.log('No pilgrims found, falling back to regular assignment')
       return this.autoAssignPilgrims(tripId, pilgrimIds, maxPilgrims, useAdmin)
     }
+    
+    console.log(`📋 Found ${pilgrims.length} pilgrims with booking data`)
     
     // Group pilgrims by booking_number
     const bookingGroups = new Map<string, string[]>()
