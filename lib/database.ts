@@ -3143,9 +3143,18 @@ export const groupService = {
 
   // Assign pilgrim to group
   async assignPilgrim(groupId: string, pilgrimId: string, useAdmin: boolean = false) {
-    console.log('Assigning pilgrim to group:', { groupId, pilgrimId, useAdmin })
+    console.log('🔗 Assigning pilgrim to group:', { groupId, pilgrimId, useAdmin })
     
     const client = useAdmin ? getSupabaseAdmin() : supabase
+    
+    // Check current group size before assignment
+    const { data: currentPilgrims } = await client
+      .from('group_pilgrims')
+      .select('pilgrim_id')
+      .eq('group_id', groupId)
+    
+    const currentSize = currentPilgrims?.length || 0
+    console.log(`📊 Group ${groupId} currently has ${currentSize} pilgrims`)
     
     const { data, error } = await client
       .from('group_pilgrims')
@@ -3157,11 +3166,11 @@ export const groupService = {
       .single()
 
     if (error) {
-      console.error('Supabase error assigning pilgrim:', error)
+      console.error('❌ Supabase error assigning pilgrim:', error)
       throw new Error(`Database error: ${error.message}`)
     }
 
-    console.log('Pilgrim assigned to group')
+    console.log(`✅ Pilgrim assigned to group (now ${currentSize + 1} pilgrims)`)
     return data
   },
 
@@ -3203,10 +3212,12 @@ export const groupService = {
 
   // Get next available group for a trip (with space for more pilgrims)
   async getNextAvailableGroup(tripId: string, maxPilgrims: number = 15, useAdmin: boolean = false) {
-    console.log('Getting next available group for trip:', tripId, useAdmin)
+    console.log('🔍 getNextAvailableGroup called with:', { tripId, maxPilgrims, useAdmin })
     
     const groups = await this.getByTripId(tripId, useAdmin)
     const client = useAdmin ? getSupabaseAdmin() : supabase
+    
+    console.log(`📊 Found ${groups.length} existing groups to check`)
     
     // Find a group that has space (use maxPilgrims parameter, not group.max_pilgrims)
     for (const group of groups) {
@@ -3217,10 +3228,13 @@ export const groupService = {
         .eq('group_id', group.id)
       
       const currentSize = currentPilgrims?.length || 0
+      console.log(`🔍 Checking group: ${group.group_name}, Current size: ${currentSize}/${maxPilgrims}`)
       
       if (currentSize < maxPilgrims) {
-        console.log(`Found available group: ${group.group_name} (${currentSize}/${maxPilgrims})`)
+        console.log(`✅ Found available group: ${group.group_name} (${currentSize}/${maxPilgrims})`)
         return group
+      } else {
+        console.log(`❌ Group ${group.group_name} is full (${currentSize}/${maxPilgrims})`)
       }
     }
     
@@ -3384,6 +3398,8 @@ export const groupService = {
           if (remainingPilgrims.length === 0) break
           if (group.availableSpace === 0) continue
           
+          console.log(`🔍 Filling group ${group.group_name} with ${group.availableSpace} available spaces`)
+          
           const pilgrimsToAssign = remainingPilgrims.splice(0, group.availableSpace)
           
           for (const pilgrimId of pilgrimsToAssign) {
@@ -3395,7 +3411,7 @@ export const groupService = {
           group.availableSpace -= pilgrimsToAssign.length
           group.currentSize += pilgrimsToAssign.length
           
-          console.log(`✅ Assigned ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber} to ${group.group_name}`)
+          console.log(`✅ Assigned ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber} to ${group.group_name} (now ${group.currentSize}/${maxPilgrims})`)
         }
         
         // If there are still remaining pilgrims, create new groups
