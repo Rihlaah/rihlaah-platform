@@ -3207,9 +3207,9 @@ export const groupService = {
     
     const groups = await this.getByTripId(tripId, useAdmin)
     
-    // Find a group that has space
+    // Find a group that has space (use maxPilgrims parameter, not group.max_pilgrims)
     for (const group of groups) {
-      if (group.pilgrim_count < group.max_pilgrims) {
+      if (group.pilgrim_count < maxPilgrims) {
         console.log('Found available group:', group.group_name)
         return group
       }
@@ -3323,7 +3323,7 @@ export const groupService = {
         .eq('group_id', group.id)
       
       const currentSize = currentPilgrims?.length || 0
-      const availableSpace = group.max_pilgrims - currentSize
+      const availableSpace = maxPilgrims - currentSize
       
       if (availableSpace > 0) {
         groupsWithSpace.push({
@@ -3439,7 +3439,7 @@ export const groupService = {
         .eq('group_id', group.id)
       
       const currentSize = currentPilgrims?.length || 0
-      const availableSpace = group.max_pilgrims - currentSize
+      const availableSpace = maxPilgrims - currentSize
       
       if (availableSpace >= requiredSpace) {
         console.log(`Found group ${group.group_name} with ${availableSpace} available spaces (needed: ${requiredSpace})`)
