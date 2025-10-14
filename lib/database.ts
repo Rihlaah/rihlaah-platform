@@ -3257,6 +3257,138 @@ export const groupService = {
     
     console.log('Auto-assigned', assignments.length, 'pilgrims to groups')
     return assignments
+  },
+
+  // Auto-assign pilgrims to groups with booking logic
+  async autoAssignPilgrimsWithBookingLogic(tripId: string, pilgrimIds: string[], maxPilgrims: number = 15, useAdmin: boolean = false) {
+    console.log('Auto-assigning pilgrims to groups with booking logic:', { tripId, pilgrimIds: pilgrimIds.length, useAdmin })
+    
+    const assignments = []
+    const client = useAdmin ? getSupabaseAdmin() : supabase
+    
+    // Get pilgrims with booking information
+    const { data: pilgrims } = await client
+      .from('pilgrims')
+      .select('id, voornaam, achternaam, booking_number')
+      .in('id', pilgrimIds)
+    
+    if (!pilgrims || pilgrims.length === 0) {
+      console.log('No pilgrims found, falling back to regular assignment')
+      return this.autoAssignPilgrims(tripId, pilgrimIds, maxPilgrims, useAdmin)
+    }
+    
+    // Group pilgrims by booking_number
+    const bookingGroups = new Map<string, string[]>()
+    const unassignedPilgrims: string[] = []
+    
+    for (const pilgrim of pilgrims) {
+      if (pilgrim.booking_number && pilgrim.booking_number.trim() !== '') {
+        if (!bookingGroups.has(pilgrim.booking_number)) {
+          bookingGroups.set(pilgrim.booking_number, [])
+        }
+        bookingGroups.get(pilgrim.booking_number)!.push(pilgrim.id)
+      } else {
+        unassignedPilgrims.push(pilgrim.id)
+      }
+    }
+    
+    console.log(`📦 Created ${bookingGroups.size} booking groups`)
+    console.log(`👤 Found ${unassignedPilgrims.length} pilgrims without booking number`)
+    
+    // Process each booking group
+    for (const [bookingNumber, pilgrimIdsInBooking] of bookingGroups) {
+      console.log(`🔄 Processing booking ${bookingNumber} with ${pilgrimIdsInBooking.length} pilgrims`)
+      
+      // Check if all pilgrims in this booking can fit in one group
+      if (pilgrimIdsInBooking.length <= maxPilgrims) {
+        // Try to find a group with enough space for all pilgrims in this booking
+        const availableGroup = await this.findGroupWithSpace(tripId, pilgrimIdsInBooking.length, maxPilgrims, useAdmin)
+        
+        if (availableGroup) {
+          // Assign all pilgrims from this booking to the same group
+          for (const pilgrimId of pilgrimIdsInBooking) {
+            const assignment = await this.assignPilgrim(availableGroup.id, pilgrimId, useAdmin)
+            assignments.push(assignment)
+          }
+          console.log(`✅ Assigned all ${pilgrimIdsInBooking.length} pilgrims from booking ${bookingNumber} to ${availableGroup.group_name}`)
+        } else {
+          // No group has enough space, create a new group
+          const newGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
+          for (const pilgrimId of pilgrimIdsInBooking) {
+            const assignment = await this.assignPilgrim(newGroup.id, pilgrimId, useAdmin)
+            assignments.push(assignment)
+          }
+          console.log(`✅ Created new group ${newGroup.group_name} for booking ${bookingNumber} with ${pilgrimIdsInBooking.length} pilgrims`)
+        }
+      } else {
+        // Booking group is too large for one group, split them
+        console.log(`⚠️ Booking ${bookingNumber} has ${pilgrimIdsInBooking.length} pilgrims, which exceeds max group size of ${maxPilgrims}`)
+        
+        // Assign pilgrims one by one, trying to keep them together as much as possible
+        let currentGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
+        
+        for (const pilgrimId of pilgrimIdsInBooking) {
+          // Check if current group has space
+          const { data: currentGroupPilgrims } = await client
+            .from('group_pilgrims')
+            .select('pilgrim_id')
+            .eq('group_id', currentGroup.id)
+          
+          const currentGroupSize = currentGroupPilgrims?.length || 0
+          
+          if (currentGroupSize >= maxPilgrims) {
+            // Current group is full, get a new one
+            currentGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
+          }
+          
+          const assignment = await this.assignPilgrim(currentGroup.id, pilgrimId, useAdmin)
+          assignments.push(assignment)
+        }
+        
+        console.log(`✅ Split booking ${bookingNumber} across multiple groups`)
+      }
+    }
+    
+    // Process pilgrims without booking numbers using regular assignment
+    if (unassignedPilgrims.length > 0) {
+      console.log(`🔄 Processing ${unassignedPilgrims.length} pilgrims without booking numbers`)
+      const regularAssignments = await this.autoAssignPilgrims(tripId, unassignedPilgrims, maxPilgrims, useAdmin)
+      assignments.push(...regularAssignments)
+    }
+    
+    console.log('Auto-assigned', assignments.length, 'pilgrims to groups with booking logic')
+    return assignments
+  },
+
+  // Helper function to find a group with enough space
+  async findGroupWithSpace(tripId: string, requiredSpace: number, maxPilgrims: number, useAdmin: boolean = false) {
+    const client = useAdmin ? getSupabaseAdmin() : supabase
+    
+    // Get all groups for this trip
+    const { data: groups } = await client
+      .from('groups')
+      .select('id, group_name, max_pilgrims')
+      .eq('trip_id', tripId)
+    
+    if (!groups) return null
+    
+    // Check each group for available space
+    for (const group of groups) {
+      const { data: currentPilgrims } = await client
+        .from('group_pilgrims')
+        .select('pilgrim_id')
+        .eq('group_id', group.id)
+      
+      const currentSize = currentPilgrims?.length || 0
+      const availableSpace = group.max_pilgrims - currentSize
+      
+      if (availableSpace >= requiredSpace) {
+        console.log(`Found group ${group.group_name} with ${availableSpace} available spaces (needed: ${requiredSpace})`)
+        return group
+      }
+    }
+    
+    return null
   }
 }
 

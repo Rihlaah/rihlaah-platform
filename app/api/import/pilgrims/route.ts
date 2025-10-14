@@ -559,7 +559,7 @@ export async function POST(request: NextRequest) {
         const allPilgrimIds = allTripPilgrims.map(tp => tp.pilgrim_id)
         console.log(`📊 Found ${allPilgrimIds.length} total pilgrims linked to trip`)
         
-        const groupAssignments = await groupService.autoAssignPilgrims(tripId, allPilgrimIds, maxGroupSize, true)
+        const groupAssignments = await groupService.autoAssignPilgrimsWithBookingLogic(tripId, allPilgrimIds, maxGroupSize, true)
         console.log(`✅ Auto-assigned ${groupAssignments.length} pilgrims to groups`)
       } else {
         console.log(`ℹ️ No pilgrims found linked to this trip`)
