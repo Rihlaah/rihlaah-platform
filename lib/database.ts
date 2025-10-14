@@ -3396,22 +3396,31 @@ export const groupService = {
         // Fill existing groups with pilgrims from this booking
         for (const group of groupsWithSpace) {
           if (remainingPilgrims.length === 0) break
-          if (group.availableSpace === 0) continue
           
-          console.log(`🔍 Filling group ${group.group_name} with ${group.availableSpace} available spaces`)
+          // Get real-time available space for this group
+          const { data: currentPilgrims } = await client
+            .from('group_pilgrims')
+            .select('pilgrim_id')
+            .eq('group_id', group.id)
           
-          const pilgrimsToAssign = remainingPilgrims.splice(0, group.availableSpace)
+          const currentSize = currentPilgrims?.length || 0
+          const availableSpace = maxPilgrims - currentSize
+          
+          if (availableSpace === 0) {
+            console.log(`❌ Group ${group.group_name} is now full (${currentSize}/${maxPilgrims})`)
+            continue
+          }
+          
+          console.log(`🔍 Filling group ${group.group_name} with ${availableSpace} available spaces (current: ${currentSize}/${maxPilgrims})`)
+          
+          const pilgrimsToAssign = remainingPilgrims.splice(0, availableSpace)
           
           for (const pilgrimId of pilgrimsToAssign) {
             const assignment = await this.assignPilgrim(group.id, pilgrimId, useAdmin)
             assignments.push(assignment)
           }
           
-          // Update the group's available space
-          group.availableSpace -= pilgrimsToAssign.length
-          group.currentSize += pilgrimsToAssign.length
-          
-          console.log(`✅ Assigned ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber} to ${group.group_name} (now ${group.currentSize}/${maxPilgrims})`)
+          console.log(`✅ Assigned ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber} to ${group.group_name} (now ${currentSize + pilgrimsToAssign.length}/${maxPilgrims})`)
         }
         
         // If there are still remaining pilgrims, create new groups
