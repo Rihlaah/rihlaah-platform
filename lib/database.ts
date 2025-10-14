@@ -3408,33 +3408,39 @@ export const groupService = {
         console.log(`🔄 Filling existing groups first for booking ${bookingNumber}`)
         
         // Fill existing groups with pilgrims from this booking
-        for (const group of groupsWithSpace) {
-          if (remainingPilgrims.length === 0) break
+        while (remainingPilgrims.length > 0) {
+          // Get the next available group (this will check real-time group sizes)
+          const availableGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
+          
+          if (!availableGroup) {
+            console.log('❌ No available group found, creating new one')
+            break
+          }
           
           // Get real-time available space for this group
           const { data: currentPilgrims } = await client
             .from('group_pilgrims')
             .select('pilgrim_id')
-            .eq('group_id', group.id)
+            .eq('group_id', availableGroup.id)
           
           const currentSize = currentPilgrims?.length || 0
           const availableSpace = maxPilgrims - currentSize
           
           if (availableSpace === 0) {
-            console.log(`❌ Group ${group.group_name} is now full (${currentSize}/${maxPilgrims})`)
+            console.log(`❌ Group ${availableGroup.group_name} is now full (${currentSize}/${maxPilgrims})`)
             continue
           }
           
-          console.log(`🔍 Filling group ${group.group_name} with ${availableSpace} available spaces (current: ${currentSize}/${maxPilgrims})`)
+          console.log(`🔍 Filling group ${availableGroup.group_name} with ${availableSpace} available spaces (current: ${currentSize}/${maxPilgrims})`)
           
           const pilgrimsToAssign = remainingPilgrims.splice(0, availableSpace)
           
           for (const pilgrimId of pilgrimsToAssign) {
-            const assignment = await this.assignPilgrim(group.id, pilgrimId, useAdmin)
+            const assignment = await this.assignPilgrim(availableGroup.id, pilgrimId, useAdmin)
             assignments.push(assignment)
           }
           
-          console.log(`✅ Assigned ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber} to ${group.group_name} (now ${currentSize + pilgrimsToAssign.length}/${maxPilgrims})`)
+          console.log(`✅ Assigned ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber} to ${availableGroup.group_name} (now ${currentSize + pilgrimsToAssign.length}/${maxPilgrims})`)
         }
         
         // If there are still remaining pilgrims, create new groups
