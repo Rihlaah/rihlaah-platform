@@ -3362,15 +3362,17 @@ export const groupService = {
     
     console.log(`🏠 Found ${groupsWithSpace.length} existing groups with available space`)
     
-    // Sort booking groups by size (largest first) to optimize placement
-    const sortedBookingGroups = Array.from(bookingGroups.entries()).sort((a, b) => b[1].length - a[1].length)
-    
-    // Try to combine smaller booking groups first to minimize splits
+    // Use a smarter bin packing algorithm to minimize splits
     const processedBookings = new Set<string>()
-    const combinedAssignments = []
+    const bookingGroupsArray = Array.from(bookingGroups.entries())
     
-    // Process each booking group
-    for (const [bookingNumber, pilgrimIdsInBooking] of sortedBookingGroups) {
+    // Sort booking groups by size (largest first) for better bin packing
+    bookingGroupsArray.sort((a, b) => b[1].length - a[1].length)
+    
+    console.log(`🧠 Using smart bin packing algorithm for ${bookingGroupsArray.length} booking groups`)
+    
+    // Process each booking group with smart combination logic
+    for (const [bookingNumber, pilgrimIdsInBooking] of bookingGroupsArray) {
       if (processedBookings.has(bookingNumber)) continue
       
       console.log(`🔄 Processing booking ${bookingNumber} with ${pilgrimIdsInBooking.length} pilgrims`)
@@ -3379,13 +3381,10 @@ export const groupService = {
       let currentBookingAssignments = []
       
       // First, try to fit the entire booking group in existing groups
-      // BUT ONLY if it doesn't exceed maxPilgrims
       if (pilgrimIdsInBooking.length <= maxPilgrims) {
-        // Look for a group that can fit all pilgrims from this booking
         const suitableGroup = groupsWithSpace.find(group => group.availableSpace >= pilgrimIdsInBooking.length)
         
         if (suitableGroup) {
-          // Double-check that the group won't exceed maxPilgrims after assignment
           const { data: currentPilgrims } = await client
             .from('group_pilgrims')
             .select('pilgrim_id')
@@ -3408,60 +3407,76 @@ export const groupService = {
             console.log(`✅ Assigned all ${pilgrimIdsInBooking.length} pilgrims from booking ${bookingNumber} to ${suitableGroup.group_name} (now ${newSize}/${maxPilgrims})`)
             remainingPilgrims = []
             processedBookings.add(bookingNumber)
-          } else {
-            console.log(`⚠️ Cannot fit all ${pilgrimIdsInBooking.length} pilgrims from booking ${bookingNumber} in ${suitableGroup.group_name} (would exceed max ${maxPilgrims})`)
           }
         }
       }
       
-      // If we couldn't fit the entire booking group, try to combine with smaller booking groups
-      if (remainingPilgrims.length > 0 && pilgrimIdsInBooking.length < maxPilgrims) {
-        console.log(`🔍 Looking for smaller booking groups to combine with ${bookingNumber}`)
+      // If we couldn't fit the entire booking group, try smart combinations
+      if (remainingPilgrims.length > 0) {
+        console.log(`🔍 Looking for smart combinations for ${bookingNumber}`)
         
-        // Find smaller booking groups that could fit together
-        for (const [otherBookingNumber, otherPilgrimIds] of sortedBookingGroups) {
+        // Find the best combination that minimizes splits
+        let bestCombination = null
+        let bestScore = -1
+        
+        // Try combinations with other unprocessed booking groups
+        for (const [otherBookingNumber, otherPilgrimIds] of bookingGroupsArray) {
           if (otherBookingNumber === bookingNumber || processedBookings.has(otherBookingNumber)) continue
-          if (otherPilgrimIds.length >= pilgrimIdsInBooking.length) continue // Only consider smaller groups
           
           const combinedSize = remainingPilgrims.length + otherPilgrimIds.length
           if (combinedSize <= maxPilgrims) {
-            console.log(`🎯 Found combination: ${bookingNumber} (${remainingPilgrims.length}) + ${otherBookingNumber} (${otherPilgrimIds.length}) = ${combinedSize} pilgrims`)
+            // Calculate score: higher is better (fewer splits, better utilization)
+            const utilization = combinedSize / maxPilgrims
+            const score = utilization * 100 + (maxPilgrims - combinedSize) // Prefer better utilization
             
-            // Try to find a group that can fit both
-            const suitableGroup = groupsWithSpace.find(group => group.availableSpace >= combinedSize)
-            
-            if (suitableGroup) {
-              // Double-check that the group won't exceed maxPilgrims after assignment
-              const { data: currentPilgrims } = await client
-                .from('group_pilgrims')
-                .select('pilgrim_id')
-                .eq('group_id', suitableGroup.id)
-              
-              const currentSize = currentPilgrims?.length || 0
-              const newSize = currentSize + combinedSize
-              
-              if (newSize <= maxPilgrims) {
-                // Assign all pilgrims from both bookings to the suitable group
-                for (const pilgrimId of remainingPilgrims) {
-                  const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
-                  currentBookingAssignments.push(assignment)
-                }
-                
-                for (const pilgrimId of otherPilgrimIds) {
-                  const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
-                  currentBookingAssignments.push(assignment)
-                }
-                
-                // Update the group's available space
-                suitableGroup.availableSpace -= combinedSize
-                suitableGroup.currentSize += combinedSize
-                
-                console.log(`✅ Combined ${bookingNumber} + ${otherBookingNumber} in ${suitableGroup.group_name} (now ${newSize}/${maxPilgrims})`)
-                remainingPilgrims = []
-                processedBookings.add(bookingNumber)
-                processedBookings.add(otherBookingNumber)
-                break
+            if (score > bestScore) {
+              bestScore = score
+              bestCombination = {
+                otherBookingNumber,
+                otherPilgrimIds,
+                combinedSize,
+                utilization
               }
+            }
+          }
+        }
+        
+        // If we found a good combination, use it
+        if (bestCombination) {
+          console.log(`🎯 Best combination: ${bookingNumber} (${remainingPilgrims.length}) + ${bestCombination.otherBookingNumber} (${bestCombination.otherPilgrimIds.length}) = ${bestCombination.combinedSize} pilgrims (${Math.round(bestCombination.utilization * 100)}% utilization)`)
+          
+          // Try to find a group that can fit both
+          const suitableGroup = groupsWithSpace.find(group => group.availableSpace >= bestCombination.combinedSize)
+          
+          if (suitableGroup) {
+            const { data: currentPilgrims } = await client
+              .from('group_pilgrims')
+              .select('pilgrim_id')
+              .eq('group_id', suitableGroup.id)
+            
+            const currentSize = currentPilgrims?.length || 0
+            const newSize = currentSize + bestCombination.combinedSize
+            
+            if (newSize <= maxPilgrims) {
+              // Assign all pilgrims from both bookings to the suitable group
+              for (const pilgrimId of remainingPilgrims) {
+                const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
+                currentBookingAssignments.push(assignment)
+              }
+              
+              for (const pilgrimId of bestCombination.otherPilgrimIds) {
+                const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
+                currentBookingAssignments.push(assignment)
+              }
+              
+              // Update the group's available space
+              suitableGroup.availableSpace -= bestCombination.combinedSize
+              suitableGroup.currentSize += bestCombination.combinedSize
+              
+              console.log(`✅ Smart combination: ${bookingNumber} + ${bestCombination.otherBookingNumber} in ${suitableGroup.group_name} (now ${newSize}/${maxPilgrims})`)
+              remainingPilgrims = []
+              processedBookings.add(bookingNumber)
+              processedBookings.add(bestCombination.otherBookingNumber)
             }
           }
         }
