@@ -3206,11 +3206,20 @@ export const groupService = {
     console.log('Getting next available group for trip:', tripId, useAdmin)
     
     const groups = await this.getByTripId(tripId, useAdmin)
+    const client = useAdmin ? getSupabaseAdmin() : supabase
     
     // Find a group that has space (use maxPilgrims parameter, not group.max_pilgrims)
     for (const group of groups) {
-      if (group.pilgrim_count < maxPilgrims) {
-        console.log('Found available group:', group.group_name)
+      // Get real-time pilgrim count for this group
+      const { data: currentPilgrims } = await client
+        .from('group_pilgrims')
+        .select('pilgrim_id')
+        .eq('group_id', group.id)
+      
+      const currentSize = currentPilgrims?.length || 0
+      
+      if (currentSize < maxPilgrims) {
+        console.log(`Found available group: ${group.group_name} (${currentSize}/${maxPilgrims})`)
         return group
       }
     }
