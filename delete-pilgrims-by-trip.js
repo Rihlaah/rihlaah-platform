@@ -76,6 +76,36 @@ async function deletePilgrimsByTrip() {
     
     console.log(`📋 Trip found: ${trip.reisnaam} (${trip.reiscode})`)
     
+    // First, delete all groups for this trip
+    console.log('\n🗑️  Deleting all groups for this trip...')
+    const { data: groups, error: groupsError } = await supabase
+      .from('groups')
+      .select('id, group_name')
+      .eq('trip_id', tripId)
+    
+    if (groupsError) {
+      console.error('❌ Error fetching groups:', groupsError)
+    } else if (groups && groups.length > 0) {
+      console.log(`📊 Found ${groups.length} groups to delete:`)
+      groups.forEach(group => {
+        console.log(`   - ${group.group_name}`)
+      })
+      
+      // Delete all groups (this should cascade to group_pilgrims)
+      const { error: deleteGroupsError } = await supabase
+        .from('groups')
+        .delete()
+        .eq('trip_id', tripId)
+      
+      if (deleteGroupsError) {
+        console.error('❌ Error deleting groups:', deleteGroupsError)
+      } else {
+        console.log(`✅ Successfully deleted ${groups.length} groups`)
+      }
+    } else {
+      console.log('✅ No groups found for this trip')
+    }
+    
     // Get all pilgrims linked to this trip
     const { data: tripPilgrims, error: tripPilgrimsError } = await supabase
       .from('trip_pilgrims')
@@ -108,6 +138,7 @@ async function deletePilgrimsByTrip() {
     
     // Confirmation prompt
     console.log('\n⚠️  WARNING: This will permanently delete:')
+    console.log('   - All groups for this trip')
     console.log('   - Pilgrim records from public.pilgrims')
     console.log('   - User records from public.users')
     console.log('   - Auth users from auth.users')
