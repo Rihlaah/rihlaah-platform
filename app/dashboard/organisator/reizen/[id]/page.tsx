@@ -38,8 +38,12 @@ export default function TripDetailPage() {
   const [creatingGroup, setCreatingGroup] = useState(false)
   
   // Sorting state for pilgrims table
-  const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'group_name'>('voornaam')
+  const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'group_name'>('achternaam')
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+  
+  // Pagination state for pilgrims table
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage] = useState(10)
 
   // Debounce state for trip settings
   const [pendingUpdates, setPendingUpdates] = useState<{[key: string]: number}>({})
@@ -48,15 +52,6 @@ export default function TripDetailPage() {
   // Get tripId from params (renamed from id to tripId for consistency)
   const tripId = params.id as string
 
-  // Handle sorting for pilgrims table
-  const handleSort = (field: 'voornaam' | 'achternaam' | 'group_name') => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
-    } else {
-      setSortField(field)
-      setSortDirection('asc')
-    }
-  }
 
   // Get sort icon for column headers
   const getSortIcon = (field: 'voornaam' | 'achternaam' | 'group_name') => {
@@ -77,6 +72,75 @@ export default function TripDetailPage() {
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
       </svg>
     )
+  }
+
+  // Pagination functions
+  const getTotalPages = () => {
+    if (!trip?.pilgrims) return 0
+    return Math.ceil(trip.pilgrims.length / itemsPerPage)
+  }
+
+  const getCurrentPagePilgrims = () => {
+    if (!trip?.pilgrims) return []
+    
+    // First sort the pilgrims
+    const sortedPilgrims = [...trip.pilgrims].sort((a, b) => {
+      let aValue: string
+      let bValue: string
+      
+      switch (sortField) {
+        case 'voornaam':
+          aValue = a.voornaam || ''
+          bValue = b.voornaam || ''
+          break
+        case 'achternaam':
+          aValue = a.achternaam || ''
+          bValue = b.achternaam || ''
+          break
+        case 'group_name':
+          aValue = a.group_name || ''
+          bValue = b.group_name || ''
+          break
+        default:
+          aValue = a.achternaam || ''
+          bValue = b.achternaam || ''
+      }
+      
+      const comparison = aValue.localeCompare(bValue, 'nl', { numeric: true })
+      return sortDirection === 'asc' ? comparison : -comparison
+    })
+    
+    // Then paginate
+    const startIndex = (currentPage - 1) * itemsPerPage
+    const endIndex = startIndex + itemsPerPage
+    return sortedPilgrims.slice(startIndex, endIndex)
+  }
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+  }
+
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1)
+    }
+  }
+
+  const handleNextPage = () => {
+    if (currentPage < getTotalPages()) {
+      setCurrentPage(currentPage + 1)
+    }
+  }
+
+  // Reset to first page when sorting changes
+  const handleSort = (field: 'voornaam' | 'achternaam' | 'group_name') => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortField(field)
+      setSortDirection('asc')
+    }
+    setCurrentPage(1) // Reset to first page when sorting changes
   }
 
   useEffect(() => {
@@ -110,6 +174,11 @@ export default function TripDetailPage() {
       loadTrip()
     }
   }, [user, tripId])
+
+  // Reset to first page when trip data changes
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [trip?.pilgrims])
 
   // Load room data for accommodations
   useEffect(() => {
@@ -1208,33 +1277,7 @@ export default function TripDetailPage() {
                   </div>
                   
                   {/* Rows */}
-                  {trip.pilgrims
-                    .sort((a, b) => {
-                      let aValue: string
-                      let bValue: string
-                      
-                      switch (sortField) {
-                        case 'voornaam':
-                          aValue = a.voornaam || ''
-                          bValue = b.voornaam || ''
-                          break
-                        case 'achternaam':
-                          aValue = a.achternaam || ''
-                          bValue = b.achternaam || ''
-                          break
-                        case 'group_name':
-                          aValue = a.group_name || ''
-                          bValue = b.group_name || ''
-                          break
-                        default:
-                          aValue = a.voornaam || ''
-                          bValue = b.voornaam || ''
-                      }
-                      
-                      const comparison = aValue.localeCompare(bValue, 'nl', { numeric: true })
-                      return sortDirection === 'asc' ? comparison : -comparison
-                    })
-                    .map((pilgrim) => (
+                  {getCurrentPagePilgrims().map((pilgrim) => (
                     <div key={pilgrim.id} className="grid grid-cols-6 gap-4 py-4 border-b border-gray-100 items-center">
                       <div className="flex justify-center items-center">
                         {pilgrim.profielfoto_url ? (
@@ -1283,6 +1326,44 @@ export default function TripDetailPage() {
                       </div>
                     </div>
                   ))}
+                  
+                  {/* Pagination */}
+                  {getTotalPages() > 1 && (
+                    <div className="flex items-center justify-center mt-6 space-x-2">
+                      {/* Previous button */}
+                      <button
+                        onClick={handlePreviousPage}
+                        disabled={currentPage === 1}
+                        className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Vorige
+                      </button>
+                      
+                      {/* Page numbers */}
+                      {Array.from({ length: getTotalPages() }, (_, i) => i + 1).map((page) => (
+                        <button
+                          key={page}
+                          onClick={() => handlePageChange(page)}
+                          className={`px-3 py-2 text-sm font-medium rounded-md ${
+                            currentPage === page
+                              ? 'bg-yellow-400 text-gray-800'
+                              : 'text-gray-500 bg-white border border-gray-300 hover:bg-gray-50'
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      ))}
+                      
+                      {/* Next button */}
+                      <button
+                        onClick={handleNextPage}
+                        disabled={currentPage === getTotalPages()}
+                        className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Volgende
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <p className="text-gray-500">
