@@ -3378,7 +3378,7 @@ export const groupService = {
     console.log(`📊 Optimal groups needed: ${optimalGroups}`)
     
     // Find the best assignment using advanced bin packing
-    const bestAssignment = await this.findOptimalAssignment(bookingGroupsArray, maxPilgrims, groupsWithSpace, client, useAdmin)
+    const bestAssignment = await this.findOptimalAssignment(bookingGroupsArray, maxPilgrims, groupsWithSpace, client, useAdmin, tripId)
     
     // Execute the best assignment
     for (const assignment of bestAssignment) {
@@ -3404,7 +3404,7 @@ export const groupService = {
   },
 
   // Advanced bin packing algorithm to find optimal assignment
-  async findOptimalAssignment(bookingGroupsArray: [string, string[]][], maxPilgrims: number, groupsWithSpace: any[], client: any, useAdmin: boolean) {
+  async findOptimalAssignment(bookingGroupsArray: [string, string[]][], maxPilgrims: number, groupsWithSpace: any[], client: any, useAdmin: boolean, tripId: string) {
     console.log(`🔍 Finding optimal assignment for ${bookingGroupsArray.length} booking groups`)
     
     // Calculate total pilgrims and optimal groups
@@ -3424,7 +3424,7 @@ export const groupService = {
     for (const strategy of strategies) {
       console.log(`🧪 Testing strategy: ${strategy.name}`)
       
-      const assignment = await this.tryAssignmentStrategy(bookingGroupsArray, maxPilgrims, groupsWithSpace, client, useAdmin, strategy)
+      const assignment = await this.tryAssignmentStrategy(bookingGroupsArray, maxPilgrims, groupsWithSpace, client, useAdmin, strategy, tripId)
       const score = this.calculateAssignmentScore(assignment, strategy)
       
       console.log(`📊 Strategy ${strategy.name} score: ${score}`)
@@ -3440,7 +3440,7 @@ export const groupService = {
   },
 
   // Try a specific assignment strategy
-  async tryAssignmentStrategy(bookingGroupsArray: [string, string[]][], maxPilgrims: number, groupsWithSpace: any[], client: any, useAdmin: boolean, strategy: any) {
+  async tryAssignmentStrategy(bookingGroupsArray: [string, string[]][], maxPilgrims: number, groupsWithSpace: any[], client: any, useAdmin: boolean, strategy: any, tripId: string) {
     const assignments = []
     const processedBookings = new Set<string>()
     const availableGroups = [...groupsWithSpace]
@@ -3450,7 +3450,7 @@ export const groupService = {
     const neededGroups = Math.ceil(totalPilgrims / maxPilgrims)
     
     while (availableGroups.length < neededGroups) {
-      const newGroup = await this.getNextAvailableGroup(availableGroups[0]?.trip_id || '', maxPilgrims, useAdmin)
+      const newGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
       availableGroups.push({
         id: newGroup.id,
         group_name: newGroup.group_name,
@@ -3528,7 +3528,7 @@ export const groupService = {
             suitableGroup.currentSize += pilgrimsToAssign.length
           } else {
             // Create new group if needed
-            const newGroup = await this.getNextAvailableGroup(availableGroups[0]?.trip_id || '', maxPilgrims, useAdmin)
+            const newGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
             availableGroups.push({
               id: newGroup.id,
               group_name: newGroup.group_name,
