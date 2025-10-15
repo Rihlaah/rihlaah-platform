@@ -3362,186 +3362,33 @@ export const groupService = {
     
     console.log(`🏠 Found ${groupsWithSpace.length} existing groups with available space`)
     
-    // Use a smarter bin packing algorithm to minimize splits
-    const processedBookings = new Set<string>()
+    // Use advanced bin packing algorithm to minimize splits
     const bookingGroupsArray = Array.from(bookingGroups.entries())
     
     // Sort booking groups by size (largest first) for better bin packing
     bookingGroupsArray.sort((a, b) => b[1].length - a[1].length)
     
-    console.log(`🧠 Using smart bin packing algorithm for ${bookingGroupsArray.length} booking groups`)
+    console.log(`🧠 Using advanced bin packing algorithm for ${bookingGroupsArray.length} booking groups`)
+    console.log(`📊 Total pilgrims: ${bookingGroupsArray.reduce((sum, [_, pilgrims]) => sum + pilgrims.length, 0)}`)
+    console.log(`📊 Max group size: ${maxPilgrims}`)
     
-    // Process each booking group with smart combination logic
-    for (const [bookingNumber, pilgrimIdsInBooking] of bookingGroupsArray) {
-      if (processedBookings.has(bookingNumber)) continue
+    // Calculate optimal number of groups needed
+    const totalPilgrims = bookingGroupsArray.reduce((sum, [_, pilgrims]) => sum + pilgrims.length, 0)
+    const optimalGroups = Math.ceil(totalPilgrims / maxPilgrims)
+    console.log(`📊 Optimal groups needed: ${optimalGroups}`)
+    
+    // Find the best assignment using advanced bin packing
+    const bestAssignment = await this.findOptimalAssignment(bookingGroupsArray, maxPilgrims, groupsWithSpace, client, useAdmin)
+    
+    // Execute the best assignment
+    for (const assignment of bestAssignment) {
+      const { groupId, pilgrims, bookingNumbers } = assignment
       
-      console.log(`🔄 Processing booking ${bookingNumber} with ${pilgrimIdsInBooking.length} pilgrims`)
+      console.log(`🎯 Assigning ${pilgrims.length} pilgrims from bookings [${bookingNumbers.join(', ')}] to group ${groupId}`)
       
-      let remainingPilgrims = [...pilgrimIdsInBooking]
-      let currentBookingAssignments = []
-      
-      // First, try to fit the entire booking group in existing groups
-      if (pilgrimIdsInBooking.length <= maxPilgrims) {
-        const suitableGroup = groupsWithSpace.find(group => group.availableSpace >= pilgrimIdsInBooking.length)
-        
-        if (suitableGroup) {
-          const { data: currentPilgrims } = await client
-            .from('group_pilgrims')
-            .select('pilgrim_id')
-            .eq('group_id', suitableGroup.id)
-          
-          const currentSize = currentPilgrims?.length || 0
-          const newSize = currentSize + pilgrimIdsInBooking.length
-          
-          if (newSize <= maxPilgrims) {
-            // Assign all pilgrims from this booking to the suitable group
-            for (const pilgrimId of pilgrimIdsInBooking) {
-              const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
-              currentBookingAssignments.push(assignment)
-            }
-            
-            // Update the group's available space
-            suitableGroup.availableSpace -= pilgrimIdsInBooking.length
-            suitableGroup.currentSize += pilgrimIdsInBooking.length
-            
-            console.log(`✅ Assigned all ${pilgrimIdsInBooking.length} pilgrims from booking ${bookingNumber} to ${suitableGroup.group_name} (now ${newSize}/${maxPilgrims})`)
-            remainingPilgrims = []
-            processedBookings.add(bookingNumber)
-          }
-        }
-      }
-      
-      // If we couldn't fit the entire booking group, try smart combinations
-      if (remainingPilgrims.length > 0) {
-        console.log(`🔍 Looking for smart combinations for ${bookingNumber}`)
-        
-        // Find the best combination that minimizes splits
-        let bestCombination = null
-        let bestScore = -1
-        
-        // Try combinations with other unprocessed booking groups
-        for (const [otherBookingNumber, otherPilgrimIds] of bookingGroupsArray) {
-          if (otherBookingNumber === bookingNumber || processedBookings.has(otherBookingNumber)) continue
-          
-          const combinedSize = remainingPilgrims.length + otherPilgrimIds.length
-          if (combinedSize <= maxPilgrims) {
-            // Calculate score: higher is better (fewer splits, better utilization)
-            const utilization = combinedSize / maxPilgrims
-            const score = utilization * 100 + (maxPilgrims - combinedSize) // Prefer better utilization
-            
-            if (score > bestScore) {
-              bestScore = score
-              bestCombination = {
-                otherBookingNumber,
-                otherPilgrimIds,
-                combinedSize,
-                utilization
-              }
-            }
-          }
-        }
-        
-        // If we found a good combination, use it
-        if (bestCombination) {
-          console.log(`🎯 Best combination: ${bookingNumber} (${remainingPilgrims.length}) + ${bestCombination.otherBookingNumber} (${bestCombination.otherPilgrimIds.length}) = ${bestCombination.combinedSize} pilgrims (${Math.round(bestCombination.utilization * 100)}% utilization)`)
-          
-          // Try to find a group that can fit both
-          const suitableGroup = groupsWithSpace.find(group => group.availableSpace >= bestCombination.combinedSize)
-          
-          if (suitableGroup) {
-            const { data: currentPilgrims } = await client
-              .from('group_pilgrims')
-              .select('pilgrim_id')
-              .eq('group_id', suitableGroup.id)
-            
-            const currentSize = currentPilgrims?.length || 0
-            const newSize = currentSize + bestCombination.combinedSize
-            
-            if (newSize <= maxPilgrims) {
-              // Assign all pilgrims from both bookings to the suitable group
-              for (const pilgrimId of remainingPilgrims) {
-                const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
-                currentBookingAssignments.push(assignment)
-              }
-              
-              for (const pilgrimId of bestCombination.otherPilgrimIds) {
-                const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
-                currentBookingAssignments.push(assignment)
-              }
-              
-              // Update the group's available space
-              suitableGroup.availableSpace -= bestCombination.combinedSize
-              suitableGroup.currentSize += bestCombination.combinedSize
-              
-              console.log(`✅ Smart combination: ${bookingNumber} + ${bestCombination.otherBookingNumber} in ${suitableGroup.group_name} (now ${newSize}/${maxPilgrims})`)
-              remainingPilgrims = []
-              processedBookings.add(bookingNumber)
-              processedBookings.add(bestCombination.otherBookingNumber)
-            }
-          }
-        }
-      }
-      
-      // Add current booking assignments to the main assignments array
-      assignments.push(...currentBookingAssignments)
-      
-      // If we couldn't fit the entire booking group, or if it's too large, fill existing groups first
-      if (remainingPilgrims.length > 0) {
-        console.log(`🔄 Filling existing groups first for booking ${bookingNumber}`)
-        
-        // Fill existing groups with pilgrims from this booking
-        while (remainingPilgrims.length > 0) {
-          // Get the next available group (this will check real-time group sizes)
-          const availableGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
-          
-          if (!availableGroup) {
-            console.log('❌ No available group found, creating new one')
-            break
-          }
-          
-          // Get real-time available space for this group
-          const { data: currentPilgrims } = await client
-            .from('group_pilgrims')
-            .select('pilgrim_id')
-            .eq('group_id', availableGroup.id)
-          
-          const currentSize = currentPilgrims?.length || 0
-          const availableSpace = maxPilgrims - currentSize
-          
-          if (availableSpace === 0) {
-            console.log(`❌ Group ${availableGroup.group_name} is now full (${currentSize}/${maxPilgrims})`)
-            continue
-          }
-          
-          console.log(`🔍 Filling group ${availableGroup.group_name} with ${availableSpace} available spaces (current: ${currentSize}/${maxPilgrims})`)
-          
-          const pilgrimsToAssign = remainingPilgrims.splice(0, availableSpace)
-          
-          for (const pilgrimId of pilgrimsToAssign) {
-            const assignment = await this.assignPilgrim(availableGroup.id, pilgrimId, useAdmin)
-            assignments.push(assignment)
-          }
-          
-          console.log(`✅ Assigned ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber} to ${availableGroup.group_name} (now ${currentSize + pilgrimsToAssign.length}/${maxPilgrims})`)
-        }
-        
-        // If there are still remaining pilgrims, create new groups
-        if (remainingPilgrims.length > 0) {
-          console.log(`🔄 Creating new groups for remaining ${remainingPilgrims.length} pilgrims from booking ${bookingNumber}`)
-          
-          while (remainingPilgrims.length > 0) {
-            const newGroup = await this.getNextAvailableGroup(tripId, maxPilgrims, useAdmin)
-            // NEVER assign more than maxPilgrims to a group
-            const pilgrimsToAssign = remainingPilgrims.splice(0, maxPilgrims)
-            
-            for (const pilgrimId of pilgrimsToAssign) {
-              const assignment = await this.assignPilgrim(newGroup.id, pilgrimId, useAdmin)
-              assignments.push(assignment)
-            }
-            
-            console.log(`✅ Created new group ${newGroup.group_name} with ${pilgrimsToAssign.length} pilgrims from booking ${bookingNumber} (max: ${maxPilgrims})`)
-          }
-        }
+      for (const pilgrimId of pilgrims) {
+        const assignmentResult = await this.assignPilgrim(groupId, pilgrimId, useAdmin)
+        assignments.push(assignmentResult)
       }
     }
     
@@ -3555,6 +3402,205 @@ export const groupService = {
     console.log('Auto-assigned', assignments.length, 'pilgrims to groups with booking logic')
     return assignments
   },
+
+  // Advanced bin packing algorithm to find optimal assignment
+  async findOptimalAssignment(bookingGroupsArray: [string, string[]][], maxPilgrims: number, groupsWithSpace: any[], client: any, useAdmin: boolean) {
+    console.log(`🔍 Finding optimal assignment for ${bookingGroupsArray.length} booking groups`)
+    
+    // Calculate total pilgrims and optimal groups
+    const totalPilgrims = bookingGroupsArray.reduce((sum, [_, pilgrims]) => sum + pilgrims.length, 0)
+    const optimalGroups = Math.ceil(totalPilgrims / maxPilgrims)
+    
+    // Try different strategies to find the best assignment
+    const strategies = [
+      { name: 'Minimize Splits', weight: 100, utilization: 50 },
+      { name: 'Maximize Utilization', weight: 50, utilization: 100 },
+      { name: 'Balanced', weight: 75, utilization: 75 }
+    ]
+    
+    let bestAssignment = null
+    let bestScore = -1
+    
+    for (const strategy of strategies) {
+      console.log(`🧪 Testing strategy: ${strategy.name}`)
+      
+      const assignment = await this.tryAssignmentStrategy(bookingGroupsArray, maxPilgrims, groupsWithSpace, client, useAdmin, strategy)
+      const score = this.calculateAssignmentScore(assignment, strategy)
+      
+      console.log(`📊 Strategy ${strategy.name} score: ${score}`)
+      
+      if (score > bestScore) {
+        bestScore = score
+        bestAssignment = assignment
+      }
+    }
+    
+    console.log(`🏆 Best assignment found with score: ${bestScore}`)
+    return bestAssignment || []
+  }
+
+  // Try a specific assignment strategy
+  async tryAssignmentStrategy(bookingGroupsArray: [string, string[]][], maxPilgrims: number, groupsWithSpace: any[], client: any, useAdmin: boolean, strategy: any) {
+    const assignments = []
+    const processedBookings = new Set<string>()
+    const availableGroups = [...groupsWithSpace]
+    
+    // Create additional groups if needed
+    const totalPilgrims = bookingGroupsArray.reduce((sum, [_, pilgrims]) => sum + pilgrims.length, 0)
+    const neededGroups = Math.ceil(totalPilgrims / maxPilgrims)
+    
+    while (availableGroups.length < neededGroups) {
+      const newGroup = await this.getNextAvailableGroup(availableGroups[0]?.trip_id || '', maxPilgrims, useAdmin)
+      availableGroups.push({
+        id: newGroup.id,
+        group_name: newGroup.group_name,
+        availableSpace: maxPilgrims,
+        currentSize: 0
+      })
+    }
+    
+    // Sort groups by available space (ascending for better utilization)
+    availableGroups.sort((a, b) => a.availableSpace - b.availableSpace)
+    
+    // Process booking groups
+    for (const [bookingNumber, pilgrimIds] of bookingGroupsArray) {
+      if (processedBookings.has(bookingNumber)) continue
+      
+      let remainingPilgrims = [...pilgrimIds]
+      
+      // Try to fit the entire booking group first
+      if (remainingPilgrims.length <= maxPilgrims) {
+        const suitableGroup = availableGroups.find(group => group.availableSpace >= remainingPilgrims.length)
+        
+        if (suitableGroup) {
+          // Assign entire booking group
+          assignments.push({
+            groupId: suitableGroup.id,
+            pilgrims: remainingPilgrims,
+            bookingNumbers: [bookingNumber]
+          })
+          
+          suitableGroup.availableSpace -= remainingPilgrims.length
+          suitableGroup.currentSize += remainingPilgrims.length
+          processedBookings.add(bookingNumber)
+          remainingPilgrims = []
+        }
+      }
+      
+      // If we couldn't fit the entire booking group, try combinations
+      if (remainingPilgrims.length > 0) {
+        const bestCombination = this.findBestCombination(remainingPilgrims, bookingGroupsArray, processedBookings, maxPilgrims, strategy)
+        
+        if (bestCombination) {
+          const suitableGroup = availableGroups.find(group => group.availableSpace >= bestCombination.totalSize)
+          
+          if (suitableGroup) {
+            assignments.push({
+              groupId: suitableGroup.id,
+              pilgrims: bestCombination.allPilgrims,
+              bookingNumbers: bestCombination.bookingNumbers
+            })
+            
+            suitableGroup.availableSpace -= bestCombination.totalSize
+            suitableGroup.currentSize += bestCombination.totalSize
+            
+            bestCombination.bookingNumbers.forEach(booking => processedBookings.add(booking))
+            remainingPilgrims = []
+          }
+        }
+      }
+      
+      // If still remaining pilgrims, split them
+      if (remainingPilgrims.length > 0) {
+        while (remainingPilgrims.length > 0) {
+          const suitableGroup = availableGroups.find(group => group.availableSpace > 0)
+          
+          if (suitableGroup) {
+            const pilgrimsToAssign = remainingPilgrims.splice(0, suitableGroup.availableSpace)
+            
+            assignments.push({
+              groupId: suitableGroup.id,
+              pilgrims: pilgrimsToAssign,
+              bookingNumbers: [bookingNumber]
+            })
+            
+            suitableGroup.availableSpace -= pilgrimsToAssign.length
+            suitableGroup.currentSize += pilgrimsToAssign.length
+          } else {
+            // Create new group if needed
+            const newGroup = await this.getNextAvailableGroup(availableGroups[0]?.trip_id || '', maxPilgrims, useAdmin)
+            availableGroups.push({
+              id: newGroup.id,
+              group_name: newGroup.group_name,
+              availableSpace: maxPilgrims,
+              currentSize: 0
+            })
+          }
+        }
+      }
+    }
+    
+    return assignments
+  }
+
+  // Find the best combination of booking groups
+  findBestCombination(remainingPilgrims: string[], bookingGroupsArray: [string, string[]][], processedBookings: Set<string>, maxPilgrims: number, strategy: any) {
+    let bestCombination = null
+    let bestScore = -1
+    
+    // Try combinations with other unprocessed booking groups
+    for (const [otherBookingNumber, otherPilgrimIds] of bookingGroupsArray) {
+      if (processedBookings.has(otherBookingNumber)) continue
+      
+      const combinedSize = remainingPilgrims.length + otherPilgrimIds.length
+      if (combinedSize <= maxPilgrims) {
+        // Calculate score based on strategy
+        const utilization = combinedSize / maxPilgrims
+        const splits = 0 // No splits in this combination
+        
+        const score = (strategy.weight * (1 - splits)) + (strategy.utilization * utilization)
+        
+        if (score > bestScore) {
+          bestScore = score
+          bestCombination = {
+            allPilgrims: [...remainingPilgrims, ...otherPilgrimIds],
+            bookingNumbers: [remainingPilgrims[0] ? 'current' : '', otherBookingNumber].filter(Boolean),
+            totalSize: combinedSize,
+            utilization,
+            splits: 0
+          }
+        }
+      }
+    }
+    
+    return bestCombination
+  }
+
+  // Calculate score for an assignment
+  calculateAssignmentScore(assignments: any[], strategy: any) {
+    if (!assignments || assignments.length === 0) return 0
+    
+    let totalSplits = 0
+    let totalUtilization = 0
+    let totalGroups = assignments.length
+    
+    for (const assignment of assignments) {
+      // Count splits (booking numbers that appear in multiple groups)
+      const bookingNumbers = assignment.bookingNumbers
+      if (bookingNumbers.length > 1) {
+        totalSplits += bookingNumbers.length - 1
+      }
+      
+      // Calculate utilization
+      const utilization = assignment.pilgrims.length / 20 // Assuming max 20
+      totalUtilization += utilization
+    }
+    
+    const avgUtilization = totalUtilization / totalGroups
+    const splitPenalty = totalSplits / totalGroups
+    
+    return (strategy.weight * (1 - splitPenalty)) + (strategy.utilization * avgUtilization)
+  }
 
   // Helper function to find a group with enough space
   async findGroupWithSpace(tripId: string, requiredSpace: number, maxPilgrims: number, useAdmin: boolean = false) {
