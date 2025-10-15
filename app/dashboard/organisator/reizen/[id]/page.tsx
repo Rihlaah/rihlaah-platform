@@ -74,17 +74,33 @@ export default function TripDetailPage() {
     )
   }
 
+  // Helper function to get filtered pilgrims
+  const getFilteredPilgrims = () => {
+    if (!trip?.pilgrims) return []
+    
+    return trip.pilgrims.filter(pilgrim => {
+      if (!searchQuery) return true
+      const searchLower = searchQuery.toLowerCase()
+      return (
+        (pilgrim.voornaam || '').toLowerCase().includes(searchLower) ||
+        (pilgrim.achternaam || '').toLowerCase().includes(searchLower) ||
+        (pilgrim.group_name || '').toLowerCase().includes(searchLower)
+      )
+    })
+  }
+
   // Pagination functions
   const getTotalPages = () => {
-    if (!trip?.pilgrims) return 0
-    return Math.ceil(trip.pilgrims.length / itemsPerPage)
+    const filteredPilgrims = getFilteredPilgrims()
+    return Math.ceil(filteredPilgrims.length / itemsPerPage)
   }
 
   const getCurrentPagePilgrims = () => {
-    if (!trip?.pilgrims) return []
+    // Get filtered pilgrims
+    const filteredPilgrims = getFilteredPilgrims()
     
-    // First sort the pilgrims
-    const sortedPilgrims = [...trip.pilgrims].sort((a, b) => {
+    // Then sort the filtered pilgrims
+    const sortedPilgrims = [...filteredPilgrims].sort((a, b) => {
       let aValue: string
       let bValue: string
       
@@ -179,6 +195,11 @@ export default function TripDetailPage() {
   useEffect(() => {
     setCurrentPage(1)
   }, [trip?.pilgrims])
+
+  // Reset to first page when search query changes
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchQuery])
 
   // Load room data for accommodations
   useEffect(() => {
@@ -1217,7 +1238,14 @@ export default function TripDetailPage() {
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
                   <h2 className="text-xl font-semibold text-gray-800">
-                    Pelgrims {trip?.pilgrims && trip.pilgrims.length > 0 ? `(${trip.pilgrims.length})` : ''}
+                    Pelgrims {(() => {
+                      const filteredPilgrims = getFilteredPilgrims()
+                      const totalPilgrims = trip?.pilgrims?.length || 0
+                      if (searchQuery && filteredPilgrims.length !== totalPilgrims) {
+                        return `(${filteredPilgrims.length} van ${totalPilgrims})`
+                      }
+                      return totalPilgrims > 0 ? `(${totalPilgrims})` : ''
+                    })()}
                   </h2>
                   <button 
                     onClick={() => handleEditClick('pelgrims')}
@@ -1231,6 +1259,8 @@ export default function TripDetailPage() {
                     <input
                       type="text"
                       placeholder="Zoeken"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
                       className="pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                     />
                     <svg className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1247,6 +1277,7 @@ export default function TripDetailPage() {
               </div>
               
               {trip?.pilgrims && trip.pilgrims.length > 0 ? (
+                getFilteredPilgrims().length > 0 ? (
                 <div className="overflow-x-auto">
                   {/* Header */}
                   <div className="grid grid-cols-6 gap-4 py-4 border-b border-gray-200 text-sm text-gray-700 font-medium">
@@ -1365,6 +1396,11 @@ export default function TripDetailPage() {
                     </div>
                   )}
                 </div>
+                ) : (
+                  <p className="text-gray-500 text-center py-8">
+                    Geen pelgrims gevonden die overeenkomen met je zoekopdracht.
+                  </p>
+                )
               ) : (
                 <p className="text-gray-500">
                   Er zijn nog geen pelgrims gekoppeld aan deze reis. Importeer pelgrims, zodat deze automatisch aan een groep worden toegevoegd.
