@@ -3437,7 +3437,7 @@ export const groupService = {
     
     console.log(`🏆 Best assignment found with score: ${bestScore}`)
     return bestAssignment || []
-  }
+  },
 
   // Try a specific assignment strategy
   async tryAssignmentStrategy(bookingGroupsArray: [string, string[]][], maxPilgrims: number, groupsWithSpace: any[], client: any, useAdmin: boolean, strategy: any) {
@@ -3541,7 +3541,7 @@ export const groupService = {
     }
     
     return assignments
-  }
+  },
 
   // Find the best combination of booking groups
   findBestCombination(remainingPilgrims: string[], bookingGroupsArray: [string, string[]][], processedBookings: Set<string>, maxPilgrims: number, strategy: any) {
@@ -3574,7 +3574,7 @@ export const groupService = {
     }
     
     return bestCombination
-  }
+  },
 
   // Calculate score for an assignment
   calculateAssignmentScore(assignments: any[], strategy: any) {
@@ -3600,7 +3600,7 @@ export const groupService = {
     const splitPenalty = totalSplits / totalGroups
     
     return (strategy.weight * (1 - splitPenalty)) + (strategy.utilization * avgUtilization)
-  }
+  },
 
   // Helper function to find a group with enough space
   async findGroupWithSpace(tripId: string, requiredSpace: number, maxPilgrims: number, useAdmin: boolean = false) {
