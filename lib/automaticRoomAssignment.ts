@@ -651,8 +651,10 @@ export class AutomaticRoomAssignmentService {
           const { data: currentPilgrims, error } = await supabase
             .from('room_assignments')
             .select(`
-              pilgrim:pilgrims(geslacht),
-              trip_pilgrim:trip_pilgrims(booking_number, co_bookers_together)
+              pilgrim:pilgrims(
+                geslacht,
+                trip_pilgrims!inner(booking_number, co_bookers_together)
+              )
             `)
             .eq('room_availability_id', room.id)
 
@@ -662,7 +664,7 @@ export class AutomaticRoomAssignmentService {
           }
 
           const currentGenders = new Set((currentPilgrims || []).map((cp: any) => cp.pilgrim?.geslacht).filter(Boolean))
-          const currentBookings = new Set((currentPilgrims || []).map((cp: any) => cp.trip_pilgrim?.booking_number).filter(Boolean))
+          const currentBookings = new Set((currentPilgrims || []).map((cp: any) => cp.pilgrim?.trip_pilgrims?.[0]?.booking_number).filter(Boolean))
           const newGender = pilgrims[0].geslacht
           const newBooking = pilgrims[0].booking_number
 
@@ -676,7 +678,7 @@ export class AutomaticRoomAssignmentService {
           if (currentBookings.size > 0 && !currentBookings.has(newBooking)) {
             // Check if any current pilgrim has co_bookers_together = true
             const hasCoBookersTogether = (currentPilgrims || []).some((cp: any) => 
-              cp.trip_pilgrim?.co_bookers_together === true
+              cp.pilgrim?.trip_pilgrims?.[0]?.co_bookers_together === true
             )
             
             // Check if new pilgrims have co_bookers_together = true
@@ -860,8 +862,10 @@ export class AutomaticRoomAssignmentService {
             const { data: currentPilgrims, error } = await supabase
               .from('room_assignments')
               .select(`
-                pilgrim:pilgrims(geslacht),
-                trip_pilgrim:trip_pilgrims(booking_number, co_bookers_together)
+                pilgrim:pilgrims(
+                  geslacht,
+                  trip_pilgrims!inner(booking_number, co_bookers_together)
+                )
               `)
               .eq('room_availability_id', room.id)
 
@@ -871,7 +875,7 @@ export class AutomaticRoomAssignmentService {
             }
 
             const currentGenders = new Set((currentPilgrims || []).map((cp: any) => cp.pilgrim?.geslacht).filter(Boolean))
-            const currentBookings = new Set((currentPilgrims || []).map((cp: any) => cp.trip_pilgrim?.booking_number).filter(Boolean))
+            const currentBookings = new Set((currentPilgrims || []).map((cp: any) => cp.pilgrim?.trip_pilgrims?.[0]?.booking_number).filter(Boolean))
             const newGender = pilgrims[0].gender
             const newBooking = pilgrims[0].booking_number
 
@@ -885,7 +889,7 @@ export class AutomaticRoomAssignmentService {
             if (currentBookings.size > 0 && !currentBookings.has(newBooking)) {
               // Check if any current pilgrim has co_bookers_together = true
               const hasCoBookersTogether = (currentPilgrims || []).some((cp: any) => 
-                cp.trip_pilgrim?.co_bookers_together === true
+                cp.pilgrim?.trip_pilgrims?.[0]?.co_bookers_together === true
               )
               
               // Check if new pilgrims have co_bookers_together = true
