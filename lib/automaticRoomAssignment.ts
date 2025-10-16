@@ -170,8 +170,9 @@ export class AutomaticRoomAssignmentService {
       console.log(`✅ Room assignment completed. Assigned: ${pilgrims.length - unassignedPilgrims.length}, Unassigned: ${unassignedPilgrims.length}`)
 
       // Step 8: Post-processing optimization to improve family cohesion
-      console.log(`\n🔧 Starting post-processing optimization...`)
-      await this.optimizeRoomAssignments(this.accommodationId)
+      // DISABLED: The optimization is causing more problems than it solves
+      // console.log(`\n🔧 Starting post-processing optimization...`)
+      // await this.optimizeRoomAssignments(this.accommodationId)
 
       const result = {
         success: true,
@@ -695,8 +696,18 @@ export class AutomaticRoomAssignmentService {
           }
         }
 
+        // CRITICAL: Ensure we don't exceed room capacity
         const pilgrimsToAssign = pilgrims.splice(0, Math.min(availableSpots, pilgrims.length))
-        console.log(`📝 Assigning ${pilgrimsToAssign.length} pilgrims to existing room ${room.room_number} (${room.room_type})`)
+        
+        // Double-check capacity before assignment
+        if (pilgrimsToAssign.length > availableSpots) {
+          console.error(`🚨 CRITICAL ERROR: Trying to assign ${pilgrimsToAssign.length} pilgrims to room with only ${availableSpots} available spots!`)
+          // Put pilgrims back and skip this room
+          pilgrims.unshift(...pilgrimsToAssign)
+          continue
+        }
+        
+        console.log(`📝 Assigning ${pilgrimsToAssign.length} pilgrims to existing room ${room.room_number} (${room.room_type}) - Available spots: ${availableSpots}`)
         
         // Log each pilgrim being assigned
         pilgrimsToAssign.forEach((pilgrim, index) => {
@@ -910,9 +921,19 @@ export class AutomaticRoomAssignmentService {
             }
           }
 
+          // CRITICAL: Ensure we don't exceed room capacity
           const pilgrimsToAssign = pilgrims.splice(0, Math.min(availableSpots, pilgrims.length))
+          
+          // Double-check capacity before assignment
+          if (pilgrimsToAssign.length > availableSpots) {
+            console.error(`🚨 CRITICAL ERROR: Trying to assign ${pilgrimsToAssign.length} pilgrims to room ${room.room_number} with only ${availableSpots} available spots!`)
+            // Put pilgrims back and skip this room
+            pilgrims.unshift(...pilgrimsToAssign)
+            continue
+          }
+          
           const validPilgrims = pilgrimsToAssign.map(p => p.pilgrim).filter(p => p !== undefined && p !== null)
-          console.log(`🔍 DEBUG: Assigning ${validPilgrims.length} pilgrims to room ${room.room_number} between bookings`)
+          console.log(`🔍 DEBUG: Assigning ${validPilgrims.length} pilgrims to room ${room.room_number} between bookings - Available spots: ${availableSpots}`)
           await this.assignPilgrimsToRoom(room, validPilgrims)
           
           // Update room gender type
@@ -976,6 +997,18 @@ export class AutomaticRoomAssignmentService {
     pilgrims.forEach((pilgrim, index) => {
       console.log(`🔍 DEBUG: Pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}`)
     })
+    
+    // CRITICAL: Check room capacity before assignment
+    const currentAssignments = await this.getCurrentRoomAssignments(room.id)
+    const currentOccupancy = currentAssignments.length
+    const availableSpots = room.max_occupancy - currentOccupancy
+    
+    console.log(`🔍 DEBUG: Room ${room.room_number} current occupancy: ${currentOccupancy}/${room.max_occupancy}, available spots: ${availableSpots}`)
+    
+    if (pilgrims.length > availableSpots) {
+      console.error(`🚨 CRITICAL ERROR: Cannot assign ${pilgrims.length} pilgrims to room ${room.room_number} - only ${availableSpots} spots available!`)
+      throw new Error(`Room capacity exceeded: trying to assign ${pilgrims.length} pilgrims to room with only ${availableSpots} available spots`)
+    }
     
     for (const pilgrim of pilgrims) {
       console.log(`🔍 DEBUG: Assigning pilgrim ${pilgrim.voornaam} ${pilgrim.achternaam} (ID: ${pilgrim.id}) to room ${room.room_number}`)
