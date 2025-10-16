@@ -1678,27 +1678,23 @@ export default function TripDetailPage() {
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
                   <h2 className="text-xl font-semibold text-gray-800">Reisschema</h2>
-                  <button 
-                    onClick={() => handleEditClick('reisschema')}
-                    className="ml-2"
-                  >
-                    <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
-                  </button>
                 </div>
-                <button 
-                  onClick={handleCreateSchedule}
-                  disabled={loadingSchedule}
-                  className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
-                >
-                  {loadingSchedule ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-800 mr-2"></div>
-                      Schema aanmaken...
-                    </>
-                  ) : (
-                    'Schema aanmaken'
-                  )}
-                </button>
+                {(!scheduleData || scheduleData.length === 0) && (
+                  <button 
+                    onClick={handleCreateSchedule}
+                    disabled={loadingSchedule}
+                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                  >
+                    {loadingSchedule ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-800 mr-2"></div>
+                        Schema aanmaken...
+                      </>
+                    ) : (
+                      'Schema aanmaken'
+                    )}
+                  </button>
+                )}
               </div>
               {scheduleData && scheduleData.length > 0 ? (
                 <TripSchedule 

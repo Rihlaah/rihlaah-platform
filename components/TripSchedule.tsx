@@ -202,7 +202,7 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
                             className={`${index % 2 === 0 ? 'bg-yellow-50' : 'bg-white'} hover:bg-gray-50 transition-colors`}
                           >
                             <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                              {activity.tijd}
+                              {activity.tijd.substring(0, 5)}
                             </td>
                             <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
                               {activity.naam}
