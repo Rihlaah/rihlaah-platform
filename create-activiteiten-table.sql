@@ -32,7 +32,7 @@ CREATE POLICY "Organisators can view activities for their trips" ON public.activ
             WHERE organisatie_id IN (
                 SELECT organisatie_id FROM public.users 
                 WHERE auth_user_id = auth.uid() 
-                AND rol = 'organisator'
+                AND role = 'organisator'
             )
         )
     );
@@ -45,7 +45,7 @@ CREATE POLICY "Organisators can insert activities for their trips" ON public.act
             WHERE organisatie_id IN (
                 SELECT organisatie_id FROM public.users 
                 WHERE auth_user_id = auth.uid() 
-                AND rol = 'organisator'
+                AND role = 'organisator'
             )
         )
     );
@@ -58,7 +58,7 @@ CREATE POLICY "Organisators can update activities for their trips" ON public.act
             WHERE organisatie_id IN (
                 SELECT organisatie_id FROM public.users 
                 WHERE auth_user_id = auth.uid() 
-                AND rol = 'organisator'
+                AND role = 'organisator'
             )
         )
     );
@@ -71,7 +71,7 @@ CREATE POLICY "Organisators can delete activities for their trips" ON public.act
             WHERE organisatie_id IN (
                 SELECT organisatie_id FROM public.users 
                 WHERE auth_user_id = auth.uid() 
-                AND rol = 'organisator'
+                AND role = 'organisator'
             )
         )
     );
@@ -82,7 +82,7 @@ CREATE POLICY "Admin users can view all activities" ON public.activiteiten
         EXISTS (
             SELECT 1 FROM public.users 
             WHERE auth_user_id = auth.uid() 
-            AND rol = 'admin'
+            AND role = 'admin'
         )
     );
 
@@ -92,7 +92,7 @@ CREATE POLICY "Admin users can insert activities for any trip" ON public.activit
         EXISTS (
             SELECT 1 FROM public.users 
             WHERE auth_user_id = auth.uid() 
-            AND rol = 'admin'
+            AND role = 'admin'
         )
     );
 
@@ -102,7 +102,7 @@ CREATE POLICY "Admin users can update activities for any trip" ON public.activit
         EXISTS (
             SELECT 1 FROM public.users 
             WHERE auth_user_id = auth.uid() 
-            AND rol = 'admin'
+            AND role = 'admin'
         )
     );
 
@@ -112,7 +112,7 @@ CREATE POLICY "Admin users can delete activities for any trip" ON public.activit
         EXISTS (
             SELECT 1 FROM public.users 
             WHERE auth_user_id = auth.uid() 
-            AND rol = 'admin'
+            AND role = 'admin'
         )
     );
 
