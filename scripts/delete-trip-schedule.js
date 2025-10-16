@@ -9,15 +9,49 @@
  */
 
 const { createClient } = require('@supabase/supabase-js')
-require('dotenv').config()
+const fs = require('fs')
+const path = require('path')
 
-// Initialize Supabase client with service role key (bypasses RLS)
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+// Load environment variables from .env file
+function loadEnvFile() {
+  const envPath = path.join(__dirname, '..', '.env')
+  if (fs.existsSync(envPath)) {
+    const envContent = fs.readFileSync(envPath, 'utf8')
+    const envVars = {}
+    
+    envContent.split('\n').forEach(line => {
+      const [key, ...valueParts] = line.split('=')
+      if (key && valueParts.length > 0) {
+        const value = valueParts.join('=').trim()
+        envVars[key.trim()] = value.replace(/^["']|["']$/g, '') // Remove quotes
+      }
+    })
+    
+    return envVars
+  }
+  return {}
+}
+
+// Load environment variables
+const envVars = loadEnvFile()
+const supabaseUrl = envVars.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseServiceRoleKey = envVars.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
 
 if (!supabaseUrl || !supabaseServiceRoleKey) {
   console.error('❌ Error: Missing required environment variables')
-  console.error('Please ensure NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set in your .env file')
+  console.error('')
+  console.error('Please create a .env file in the project root with the following variables:')
+  console.error('')
+  console.error('NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url')
+  console.error('SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key')
+  console.error('')
+  console.error('You can find these values in your Supabase project settings:')
+  console.error('- Project URL: Settings > API > Project URL')
+  console.error('- Service Role Key: Settings > API > service_role key (secret)')
+  console.error('')
+  console.error('Example .env file:')
+  console.error('NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co')
+  console.error('SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...')
   process.exit(1)
 }
 
