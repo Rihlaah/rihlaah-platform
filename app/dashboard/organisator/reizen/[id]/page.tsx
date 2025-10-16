@@ -1696,18 +1696,25 @@ export default function TripDetailPage() {
                       {/* Medische aandoeningen */}
                       <div className="flex flex-col items-center">
                         <div className="text-2xl font-bold text-yellow-400 mb-2">
-                          {medicalNeedsData.medicalConditions.reduce((sum: number, condition: any) => sum + condition.count, 0)}
+                          {medicalNeedsData.totalPilgrims}
                         </div>
-                        <div className="text-sm text-gray-600 mb-4">Medische aandoeningen</div>
+                        <div className="text-sm text-gray-600 mb-4">Totaal pelgrims</div>
                         
                         {medicalNeedsData.medicalConditions.length > 0 ? (
                           <div className="w-full">
                             <PieChart
-                              data={medicalNeedsData.medicalConditions.map((condition: any, index: number) => ({
-                                label: condition.condition,
-                                value: condition.count,
-                                color: `hsl(${(index * 60) % 360}, 70%, 50%)`
-                              }))}
+                              data={[
+                                ...medicalNeedsData.medicalConditions.map((condition: any, index: number) => ({
+                                  label: condition.condition,
+                                  value: condition.count,
+                                  color: `hsl(${(index * 60) % 360}, 70%, 50%)`
+                                })),
+                                {
+                                  label: 'Geen medische aandoeningen',
+                                  value: medicalNeedsData.totalPilgrims - medicalNeedsData.medicalConditions.reduce((sum: number, condition: any) => sum + condition.count, 0),
+                                  color: '#e5e7eb'
+                                }
+                              ]}
                               size={150}
                               showLegend={true}
                             />
