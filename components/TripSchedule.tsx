@@ -3,6 +3,10 @@
 import { useState, useEffect } from 'react'
 import dayjs from 'dayjs'
 import 'dayjs/locale/nl'
+import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
+
+// Extend dayjs with plugins
+dayjs.extend(isSameOrAfter)
 
 // Set Dutch locale for dayjs
 dayjs.locale('nl')
@@ -77,7 +81,7 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
     let current = start
     let dayNumber = 1
 
-    while (current.isSameOrBefore(end)) {
+    while (current.isSameOrAfter(end, 'day') === false) {
       const dateStr = current.format('YYYY-MM-DD')
       const dayActivities = activities.filter(activity => activity.datum === dateStr)
       
