@@ -154,7 +154,7 @@ function generateActivitiesFromTripData(trip: any) {
     activities.push({
       reis_id: trip.id,
       datum: firstAccommodation.check_in_date,
-      tijd: '14:00', // Default check-in time
+      tijd: firstAccommodation.check_in_time || '14:00', // Use actual check-in time or default
       naam: `Inchecken hotel ${firstAccommodation.city}`,
       omschrijving: `Inchecken in ${firstAccommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       opmerkingen: null
@@ -170,7 +170,7 @@ function generateActivitiesFromTripData(trip: any) {
     activities.push({
       reis_id: trip.id,
       datum: firstAccommodation.check_out_date,
-      tijd: '13:00', // Default check-out time
+      tijd: firstAccommodation.check_out_time || '13:00', // Use actual check-out time or default
       naam: `Uitchecken hotel ${firstAccommodation.city}`,
       omschrijving: `Uitchecken uit ${firstAccommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       opmerkingen: null
@@ -196,7 +196,7 @@ function generateActivitiesFromTripData(trip: any) {
     activities.push({
       reis_id: trip.id,
       datum: secondAccommodation.check_in_date,
-      tijd: '18:30', // Default check-in time
+      tijd: secondAccommodation.check_in_time || '18:30', // Use actual check-in time or default
       naam: `Inchecken hotel ${secondAccommodation.city}`,
       omschrijving: `Inchecken in ${secondAccommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       opmerkingen: null
@@ -206,7 +206,7 @@ function generateActivitiesFromTripData(trip: any) {
     activities.push({
       reis_id: trip.id,
       datum: secondAccommodation.check_out_date,
-      tijd: '21:45', // Default check-out time
+      tijd: secondAccommodation.check_out_time || '21:45', // Use actual check-out time or default
       naam: `Uitchecken hotel ${secondAccommodation.city}`,
       omschrijving: `Uitchecken uit ${secondAccommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       opmerkingen: null
@@ -234,7 +234,7 @@ function generateActivitiesFromTripData(trip: any) {
     activities.push({
       reis_id: trip.id,
       datum: accommodation.check_out_date,
-      tijd: '21:45',
+      tijd: accommodation.check_out_time || '21:45', // Use actual check-out time or default
       naam: `Uitchecken hotel ${accommodation.city}`,
       omschrijving: `Uitchecken uit ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       opmerkingen: null
