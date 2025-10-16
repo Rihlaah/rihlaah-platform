@@ -138,7 +138,7 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-20">
       {days.map((day) => {
         const isExpanded = expandedDays.has(day.date)
         
