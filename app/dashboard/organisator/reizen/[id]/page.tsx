@@ -373,15 +373,12 @@ export default function TripDetailPage() {
 
       if (data.success) {
         setScheduleData(data.activities)
-        // Show success toast
-        alert('Reisschema succesvol aangemaakt!')
+        console.log('Reisschema succesvol aangemaakt!')
       } else {
         console.error('Failed to create schedule:', data.error)
-        alert('Er is een fout opgetreden bij het aanmaken van het reisschema')
       }
     } catch (error) {
       console.error('Error creating schedule:', error)
-      alert('Er is een fout opgetreden bij het aanmaken van het reisschema')
     } finally {
       setLoadingSchedule(false)
     }
@@ -406,15 +403,12 @@ export default function TripDetailPage() {
 
       if (data.success) {
         setScheduleData(data.activities)
-        // Show success toast
-        alert('Reisschema succesvol overschreven!')
+        console.log('Reisschema succesvol overschreven!')
       } else {
         console.error('Failed to overwrite schedule:', data.error)
-        alert('Er is een fout opgetreden bij het overschrijven van het reisschema')
       }
     } catch (error) {
       console.error('Error overwriting schedule:', error)
-      alert('Er is een fout opgetreden bij het overschrijven van het reisschema')
     } finally {
       setLoadingSchedule(false)
     }
