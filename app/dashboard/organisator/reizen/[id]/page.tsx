@@ -1723,7 +1723,7 @@ export default function TripDetailPage() {
                                 {
                                   label: 'Geen medische aandoeningen',
                                   value: medicalNeedsData.totalPilgrims - medicalNeedsData.medicalConditions.reduce((sum: number, condition: any) => sum + condition.count, 0),
-                                  color: '#fef3c7' // Amber-100 - zachte gele tint
+                                  color: '#e5e7eb' // Gray-200 - grijs zoals "Geen rolstoel"
                                 }
                               ]}
                               size={150}
