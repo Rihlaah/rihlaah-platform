@@ -153,9 +153,11 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
                 Dag {day.dayNumber} - {day.dayName} {day.formattedDate}
               </h3>
               <div className="flex items-center space-x-3">
-                <button className="bg-yellow-400 text-gray-800 px-3 py-1 rounded text-sm hover:bg-yellow-500 transition-colors">
-                  + Activiteit
-                </button>
+                {isExpanded && (
+                  <button className="bg-yellow-400 text-gray-800 px-3 py-1 rounded text-sm hover:bg-yellow-500 transition-colors">
+                    + Activiteit
+                  </button>
+                )}
                 <svg
                   className={`w-5 h-5 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                   fill="none"
