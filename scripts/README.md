@@ -43,6 +43,17 @@ chmod +x scripts/delete-trip-schedule.js
   - `NEXT_PUBLIC_SUPABASE_URL`
   - `SUPABASE_SERVICE_ROLE_KEY`
 
+**Setup:**
+1. Create a `.env` file in the project root
+2. Add your Supabase credentials:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+   ```
+3. Find these values in your Supabase project:
+   - **Project URL**: Settings > API > Project URL
+   - **Service Role Key**: Settings > API > service_role key (secret)
+
 **Finding Trip IDs:**
 Trip IDs can be found in the URL when viewing a trip in the dashboard:
 ```
