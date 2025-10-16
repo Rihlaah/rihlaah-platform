@@ -11,6 +11,7 @@ import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import PilgrimImportModal from '@/components/ui/PilgrimImportModal'
 import StandardModal from '@/components/ui/StandardModal'
 import { calculateTripStatus, getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
+import PieChart from '@/components/PieChart'
 
 export default function TripDetailPage() {
   const params = useParams()
@@ -41,6 +42,8 @@ export default function TripDetailPage() {
   const [roomOccupancyData, setRoomOccupancyData] = useState<any>(null)
   const [selectedAccommodationId, setSelectedAccommodationId] = useState<string | null>(null)
   const [loadingRoomOccupancy, setLoadingRoomOccupancy] = useState(false)
+  const [medicalNeedsData, setMedicalNeedsData] = useState<any>(null)
+  const [loadingMedicalNeeds, setLoadingMedicalNeeds] = useState(false)
   
   // Sorting state for pilgrims table
   const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'group_name'>('achternaam')
@@ -194,6 +197,7 @@ export default function TripDetailPage() {
     if (user && tripId) {
       loadTrip()
       fetchRoomOccupancyData()
+      fetchMedicalNeedsData()
     }
   }, [user, tripId])
 
@@ -292,6 +296,29 @@ export default function TripDetailPage() {
       setRoomOccupancyData({ accommodations: [] })
     } finally {
       setLoadingRoomOccupancy(false)
+    }
+  }
+
+  // Fetch medical needs data
+  const fetchMedicalNeedsData = async () => {
+    if (!tripId) return
+
+    setLoadingMedicalNeeds(true)
+    try {
+      const response = await fetch(`/api/trips/${tripId}/medical-needs`)
+      const data = await response.json()
+
+      if (data.success) {
+        setMedicalNeedsData(data)
+      } else {
+        console.error('Failed to fetch medical needs data:', data.error || 'Unknown error')
+        setMedicalNeedsData(null)
+      }
+    } catch (error) {
+      console.error('Error fetching medical needs data:', error)
+      setMedicalNeedsData(null)
+    } finally {
+      setLoadingMedicalNeeds(false)
     }
   }
 
@@ -1659,63 +1686,71 @@ export default function TripDetailPage() {
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Medische en bijzondere behoeften</h2>
                 
                 <div className="flex-1 flex items-center justify-center">
-                  <div className="grid grid-cols-2 gap-6 w-full">
-                    {/* Medische aandoeningen */}
-                    <div>
-                      <div className="text-2xl font-bold text-yellow-400 mb-2">4</div>
-                      <div className="text-sm text-gray-600 mb-4">Medische aandoeningen</div>
-                      
-                      <div className="space-y-3">
-                        <div>
-                          <div className="flex justify-between items-center mb-1">
-                            <span className="text-sm text-gray-700">Allergieën</span>
-                            <span className="text-xs text-gray-500">1</span>
-                          </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '25%' }}></div>
-                          </div>
-                        </div>
-                        
-                        <div>
-                          <div className="flex justify-between items-center mb-1">
-                            <span className="text-sm text-gray-700">Diabetes</span>
-                            <span className="text-xs text-gray-500">3</span>
-                          </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '75%' }}></div>
-                          </div>
-                        </div>
-                      </div>
+                  {loadingMedicalNeeds ? (
+                    <div className="flex items-center justify-center">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-400"></div>
+                      <span className="ml-2 text-gray-600">Laden...</span>
                     </div>
+                  ) : medicalNeedsData ? (
+                    <div className="grid grid-cols-2 gap-8 w-full">
+                      {/* Medische aandoeningen */}
+                      <div className="flex flex-col items-center">
+                        <div className="text-2xl font-bold text-yellow-400 mb-2">
+                          {medicalNeedsData.medicalConditions.reduce((sum: number, condition: any) => sum + condition.count, 0)}
+                        </div>
+                        <div className="text-sm text-gray-600 mb-4">Medische aandoeningen</div>
+                        
+                        {medicalNeedsData.medicalConditions.length > 0 ? (
+                          <div className="w-full">
+                            <PieChart
+                              data={medicalNeedsData.medicalConditions.map((condition: any, index: number) => ({
+                                label: condition.condition,
+                                value: condition.count,
+                                color: `hsl(${(index * 60) % 360}, 70%, 50%)`
+                              }))}
+                              size={150}
+                              showLegend={true}
+                            />
+                          </div>
+                        ) : (
+                          <div className="text-gray-400 text-sm">Geen medische aandoeningen</div>
+                        )}
+                      </div>
 
-                    {/* Mobiliteitsbehoeften */}
-                    <div className="border-l border-gray-200 pl-6">
-                      <div className="text-2xl font-bold text-yellow-400 mb-2">2</div>
-                      <div className="text-sm text-gray-600 mb-4">Mobiliteitsbehoeften</div>
-                      
-                      <div className="space-y-3">
-                        <div>
-                          <div className="flex justify-between items-center mb-1">
-                            <span className="text-sm text-gray-700">Rolstoel</span>
-                            <span className="text-xs text-gray-500">1</span>
-                          </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '50%' }}></div>
-                          </div>
+                      {/* Mobiliteitsbehoeften */}
+                      <div className="border-l border-gray-200 pl-8 flex flex-col items-center">
+                        <div className="text-2xl font-bold text-yellow-400 mb-2">
+                          {medicalNeedsData.mobilityNeeds.rolstoel}
                         </div>
+                        <div className="text-sm text-gray-600 mb-4">Rolstoelgebruikers</div>
                         
-                        <div>
-                          <div className="flex justify-between items-center mb-1">
-                            <span className="text-sm text-gray-700">Rollator</span>
-                            <span className="text-xs text-gray-500">1</span>
+                        {medicalNeedsData.mobilityNeeds.rolstoel > 0 ? (
+                          <div className="w-full">
+                            <PieChart
+                              data={[
+                                {
+                                  label: 'Rolstoel',
+                                  value: medicalNeedsData.mobilityNeeds.rolstoel,
+                                  color: '#f59e0b'
+                                },
+                                {
+                                  label: 'Geen rolstoel',
+                                  value: medicalNeedsData.totalPilgrims - medicalNeedsData.mobilityNeeds.rolstoel,
+                                  color: '#e5e7eb'
+                                }
+                              ]}
+                              size={150}
+                              showLegend={true}
+                            />
                           </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div className="bg-yellow-400 h-2 rounded-full" style={{ width: '50%' }}></div>
-                          </div>
-                        </div>
+                        ) : (
+                          <div className="text-gray-400 text-sm">Geen rolstoelgebruikers</div>
+                        )}
                       </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="text-gray-400 text-sm">Geen medische gegevens beschikbaar</div>
+                  )}
                 </div>
               </div>
             </div>
