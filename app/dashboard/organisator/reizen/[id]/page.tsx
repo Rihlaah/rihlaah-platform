@@ -1704,15 +1704,26 @@ export default function TripDetailPage() {
                           <div className="w-full">
                             <PieChart
                               data={[
-                                ...medicalNeedsData.medicalConditions.map((condition: any, index: number) => ({
-                                  label: condition.condition,
-                                  value: condition.count,
-                                  color: `hsl(${(index * 60) % 360}, 70%, 50%)`
-                                })),
+                                ...medicalNeedsData.medicalConditions.map((condition: any, index: number) => {
+                                  // Zachte, warme kleuren die passen bij de gele huisstijl
+                                  const colors = [
+                                    '#f59e0b', // Amber-500
+                                    '#d97706', // Amber-600  
+                                    '#b45309', // Amber-700
+                                    '#92400e', // Amber-800
+                                    '#fbbf24', // Amber-400
+                                    '#f59e0b', // Amber-500 (fallback)
+                                  ]
+                                  return {
+                                    label: condition.condition,
+                                    value: condition.count,
+                                    color: colors[index % colors.length]
+                                  }
+                                }),
                                 {
                                   label: 'Geen medische aandoeningen',
                                   value: medicalNeedsData.totalPilgrims - medicalNeedsData.medicalConditions.reduce((sum: number, condition: any) => sum + condition.count, 0),
-                                  color: '#e5e7eb'
+                                  color: '#fef3c7' // Amber-100 - zachte gele tint
                                 }
                               ]}
                               size={150}
