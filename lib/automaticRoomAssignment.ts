@@ -508,28 +508,12 @@ export class AutomaticRoomAssignmentService {
     // Fill exact type rooms first
     await this.fillRoomsFromList(exactTypeRooms, pilgrims, allowMixedGender)
 
-    // If there are still pilgrims remaining, try other available room types
+    // IMPORTANT: Only place pilgrims in their exact room type
+    // If no exact room type is available, pilgrims should remain unassigned
+    // This prevents placing 2-person pilgrims in 3-person rooms, etc.
+    
     if (pilgrims.length > 0) {
-      console.log(`🔍 ${pilgrims.length} pilgrims remaining after exact type rooms, trying other room types`)
-      
-      // Get all available rooms (excluding the exact type we already tried)
-      const otherRooms = availableRooms.filter(room => room.room_type !== group.room_type)
-      console.log(`🔍 Found ${otherRooms.length} rooms of other types`)
-      
-      // Try to fill with other room types
-      await this.fillRoomsFromList(otherRooms, pilgrims, allowMixedGender)
-    }
-
-    // If there are still pilgrims remaining, try created rooms of other types
-    if (pilgrims.length > 0) {
-      console.log(`🔍 ${pilgrims.length} pilgrims remaining after other room types, trying created rooms`)
-      
-      // Get all created rooms (excluding the exact type we already tried)
-      const otherCreatedRooms = createdRooms.filter(room => room.room_type !== group.room_type)
-      console.log(`🔍 Found ${otherCreatedRooms.length} created rooms of other types`)
-      
-      // Try to fill with other created room types
-      await this.fillRoomsFromList(otherCreatedRooms, pilgrims, allowMixedGender)
+      console.log(`⚠️ ${pilgrims.length} pilgrims could not be placed in their exact room type (${group.room_type}) - will be marked as unassigned`)
     }
 
     // Add remaining pilgrims to unassigned list
