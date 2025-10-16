@@ -37,6 +37,11 @@ export default function TripDetailPage() {
   const [refreshingGroups, setRefreshingGroups] = useState(false)
   const [creatingGroup, setCreatingGroup] = useState(false)
   
+  // Room occupancy state
+  const [roomOccupancyData, setRoomOccupancyData] = useState<any>(null)
+  const [selectedAccommodationId, setSelectedAccommodationId] = useState<string | null>(null)
+  const [loadingRoomOccupancy, setLoadingRoomOccupancy] = useState(false)
+  
   // Sorting state for pilgrims table
   const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'group_name'>('achternaam')
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
@@ -188,6 +193,7 @@ export default function TripDetailPage() {
   useEffect(() => {
     if (user && tripId) {
       loadTrip()
+      fetchRoomOccupancyData()
     }
   }, [user, tripId])
 
@@ -257,6 +263,35 @@ export default function TripDetailPage() {
       setError('Er is een fout opgetreden bij het laden van de reis')
     } finally {
       setLoading(false)
+    }
+  }
+
+  // Fetch room occupancy data
+  const fetchRoomOccupancyData = async () => {
+    if (!tripId) return
+
+    setLoadingRoomOccupancy(true)
+    try {
+      const response = await fetch(`/api/trips/${tripId}/room-occupancy`)
+      const data = await response.json()
+
+      if (data.success) {
+        setRoomOccupancyData(data)
+        // Set first accommodation as default if none selected
+        if (!selectedAccommodationId && data.accommodations.length > 0) {
+          setSelectedAccommodationId(data.accommodations[0].id)
+        }
+      } else {
+        console.error('Failed to fetch room occupancy data:', data.error || 'Unknown error')
+        // Set empty data to show "no data available" message
+        setRoomOccupancyData({ accommodations: [] })
+      }
+    } catch (error) {
+      console.error('Error fetching room occupancy data:', error)
+      // Set empty data to show "no data available" message
+      setRoomOccupancyData({ accommodations: [] })
+    } finally {
+      setLoadingRoomOccupancy(false)
     }
   }
 
@@ -1692,56 +1727,107 @@ export default function TripDetailPage() {
                 <h2 className="text-xl font-semibold text-gray-800 mb-6">Kamerbezetting</h2>
                 
                 <div className="flex-1 flex flex-col px-8">
-                  {/* Header with occupancy and legend */}
-                  <div className="flex items-center justify-between mb-6">
-                    <div>
-                      <div className="text-4xl font-bold text-yellow-400">11/11</div>
-                      <div className="text-sm text-gray-600">Bezette kamers</div>
-                    </div>
-                    
-                    {/* Legend */}
-                    <div className="flex space-x-4">
-                      <div className="flex items-center">
-                        <div className="w-4 h-4 bg-gray-300 rounded mr-2"></div>
-                        <span className="text-xs text-gray-600">- Vrij</span>
+                  {/* Accommodation Selector */}
+                  {roomOccupancyData && roomOccupancyData.accommodations.length > 1 && (
+                    <div className="mb-4">
+                      <div className="flex space-x-2">
+                        {roomOccupancyData.accommodations.map((accommodation: any, index: number) => (
+                          <button
+                            key={accommodation.id}
+                            onClick={() => setSelectedAccommodationId(accommodation.id)}
+                            className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                              selectedAccommodationId === accommodation.id
+                                ? 'bg-yellow-400 text-white'
+                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                            }`}
+                          >
+                            {accommodation.city} - {accommodation.hotel_name}
+                          </button>
+                        ))}
                       </div>
-                      <div className="flex items-center">
-                        <div className="w-4 h-4 bg-yellow-400 rounded mr-2"></div>
-                        <span className="text-xs text-gray-600">- Bezet</span>
-                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  {/* Room Types */}
-                  <div className="space-y-4">
-                    <div className="flex items-center">
-                      <div className="text-sm font-medium text-gray-700 mr-4">2-persoonskamer</div>
-                      <div className="flex space-x-1">
-                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      </div>
+                  {loadingRoomOccupancy ? (
+                    <div className="flex-1 flex items-center justify-center">
+                      <div className="text-gray-500">Laden...</div>
                     </div>
-                    
-                    <div className="flex items-center">
-                      <div className="text-sm font-medium text-gray-700 mr-4">3-persoonskamer</div>
-                      <div className="flex space-x-1">
-                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      </div>
+                  ) : roomOccupancyData && selectedAccommodationId ? (
+                    (() => {
+                      const selectedAccommodation = roomOccupancyData.accommodations.find(
+                        (acc: any) => acc.id === selectedAccommodationId
+                      )
+
+                      if (!selectedAccommodation) {
+                        return (
+                          <div className="flex-1 flex items-center justify-center">
+                            <div className="text-gray-500">Geen accommodatie geselecteerd</div>
+                          </div>
+                        )
+                      }
+
+                      return (
+                        <>
+                          {/* Header with occupancy and legend */}
+                          <div className="flex items-center justify-between mb-6">
+                            <div>
+                              <div className="text-4xl font-bold text-yellow-400">
+                                {selectedAccommodation.total_occupied}/{selectedAccommodation.total_rooms}
+                              </div>
+                              <div className="text-sm text-gray-600">Bezette kamers</div>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="flex space-x-4">
+                              <div className="flex items-center">
+                                <div className="w-4 h-4 bg-gray-300 rounded mr-2"></div>
+                                <span className="text-xs text-gray-600">- Vrij</span>
+                              </div>
+                              <div className="flex items-center">
+                                <div className="w-4 h-4 bg-yellow-400 rounded mr-2"></div>
+                                <span className="text-xs text-gray-600">- Bezet</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Room Types */}
+                          <div className="space-y-4">
+                            {selectedAccommodation.room_types.map((roomType: any) => (
+                              <div key={roomType.room_type} className="flex items-center">
+                                <div className="text-sm font-medium text-gray-700 mr-4 w-32">
+                                  {roomType.room_type}
+                                </div>
+                                <div className="flex space-x-1">
+                                  {roomType.rooms
+                                    .sort((a: any, b: any) => {
+                                      // Sort by occupancy status: occupied first, then free
+                                      // Within same status, sort by room number
+                                      if (a.is_fully_occupied !== b.is_fully_occupied) {
+                                        return a.is_fully_occupied ? -1 : 1
+                                      }
+                                      return a.room_number.localeCompare(b.room_number)
+                                    })
+                                    .map((room: any, roomIndex: number) => (
+                                    <div
+                                      key={room.id}
+                                      className={`w-6 h-6 rounded ${
+                                        room.is_fully_occupied ? 'bg-yellow-400' : 'bg-gray-300'
+                                      }`}
+                                      title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
+                                    ></div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </>
+                      )
+                    })()
+                  ) : (
+                    <div className="flex-1 flex items-center justify-center">
+                      <div className="text-gray-500">Geen kamergegevens beschikbaar</div>
                     </div>
-                    
-                    <div className="flex items-center">
-                      <div className="text-sm font-medium text-gray-700 mr-4">4-persoonskamer</div>
-                      <div className="flex space-x-1">
-                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                        <div className="w-6 h-6 bg-yellow-400 rounded"></div>
-                      </div>
-                    </div>
-                  </div>
+                  )}
                 </div>
               </div>
 

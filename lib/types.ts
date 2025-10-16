@@ -287,6 +287,7 @@ export interface Trip {
   reisnaam: string
   reiscode: string
   aantal_dagen: number
+  aantal_steden?: number
   status: 'gepland' | 'op_reis' | 'gearchiveerd'
   startdatum: string
   einddatum: string
