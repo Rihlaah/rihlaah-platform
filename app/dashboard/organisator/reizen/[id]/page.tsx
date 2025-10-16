@@ -12,6 +12,7 @@ import PilgrimImportModal from '@/components/ui/PilgrimImportModal'
 import StandardModal from '@/components/ui/StandardModal'
 import { calculateTripStatus, getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
 import PieChart from '@/components/PieChart'
+import TripSchedule from '@/components/TripSchedule'
 
 export default function TripDetailPage() {
   const params = useParams()
@@ -44,6 +45,11 @@ export default function TripDetailPage() {
   const [loadingRoomOccupancy, setLoadingRoomOccupancy] = useState(false)
   const [medicalNeedsData, setMedicalNeedsData] = useState<any>(null)
   const [loadingMedicalNeeds, setLoadingMedicalNeeds] = useState(false)
+  
+  // Schedule state
+  const [scheduleData, setScheduleData] = useState<any>(null)
+  const [loadingSchedule, setLoadingSchedule] = useState(false)
+  const [showScheduleOverwriteModal, setShowScheduleOverwriteModal] = useState(false)
   
   // Sorting state for pilgrims table
   const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'group_name'>('achternaam')
@@ -198,6 +204,7 @@ export default function TripDetailPage() {
       loadTrip()
       fetchRoomOccupancyData()
       fetchMedicalNeedsData()
+      fetchScheduleData()
     }
   }, [user, tripId])
 
@@ -319,6 +326,97 @@ export default function TripDetailPage() {
       setMedicalNeedsData(null)
     } finally {
       setLoadingMedicalNeeds(false)
+    }
+  }
+
+  const fetchScheduleData = async () => {
+    if (!tripId) return
+
+    setLoadingSchedule(true)
+    try {
+      const response = await fetch(`/api/trips/${tripId}/schedule`)
+      const data = await response.json()
+
+      if (data.activities) {
+        setScheduleData(data.activities)
+      } else {
+        setScheduleData(null)
+      }
+    } catch (error) {
+      console.error('Error fetching schedule data:', error)
+      setScheduleData(null)
+    } finally {
+      setLoadingSchedule(false)
+    }
+  }
+
+  const handleCreateSchedule = async () => {
+    if (!tripId) return
+
+    setLoadingSchedule(true)
+    try {
+      const response = await fetch(`/api/trips/${tripId}/schedule`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ overwrite: false }),
+      })
+
+      const data = await response.json()
+
+      if (response.status === 409 && data.hasExistingActivities) {
+        // Show overwrite confirmation modal
+        setShowScheduleOverwriteModal(true)
+        return
+      }
+
+      if (data.success) {
+        setScheduleData(data.activities)
+        // Show success toast
+        alert('Reisschema succesvol aangemaakt!')
+      } else {
+        console.error('Failed to create schedule:', data.error)
+        alert('Er is een fout opgetreden bij het aanmaken van het reisschema')
+      }
+    } catch (error) {
+      console.error('Error creating schedule:', error)
+      alert('Er is een fout opgetreden bij het aanmaken van het reisschema')
+    } finally {
+      setLoadingSchedule(false)
+    }
+  }
+
+  const handleOverwriteSchedule = async () => {
+    if (!tripId) return
+
+    setLoadingSchedule(true)
+    setShowScheduleOverwriteModal(false)
+    
+    try {
+      const response = await fetch(`/api/trips/${tripId}/schedule`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ overwrite: true }),
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        setScheduleData(data.activities)
+        // Show success toast
+        alert('Reisschema succesvol overschreven!')
+      } else {
+        console.error('Failed to overwrite schedule:', data.error)
+        alert('Er is een fout opgetreden bij het overschrijven van het reisschema')
+      }
+    } catch (error) {
+      console.error('Error overwriting schedule:', error)
+      alert('Er is een fout opgetreden bij het overschrijven van het reisschema')
+    } finally {
+      setLoadingSchedule(false)
     }
   }
 
@@ -1593,11 +1691,30 @@ export default function TripDetailPage() {
                     <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
                   </button>
                 </div>
-                <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors">
-                  Schema aanmaken
+                <button 
+                  onClick={handleCreateSchedule}
+                  disabled={loadingSchedule}
+                  className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                >
+                  {loadingSchedule ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-800 mr-2"></div>
+                      Schema aanmaken...
+                    </>
+                  ) : (
+                    'Schema aanmaken'
+                  )}
                 </button>
               </div>
-              <p className="text-gray-500">Geen reisschema beschikbaar</p>
+              {scheduleData && scheduleData.length > 0 ? (
+                <TripSchedule 
+                  tripId={tripId} 
+                  startDate={trip?.startdatum || ''} 
+                  endDate={trip?.einddatum || ''} 
+                />
+              ) : (
+                <p className="text-gray-500">Geen reisschema beschikbaar</p>
+              )}
             </div>
           </div>
         )}
@@ -2035,6 +2152,19 @@ export default function TripDetailPage() {
         onCancel={handleCancelDelete}
         confirmButtonText="Verwijderen"
         cancelButtonText="Annuleren"
+      />
+
+      {/* Schedule Overwrite Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={showScheduleOverwriteModal}
+        title="Reisschema Overschrijven"
+        message="Er is al een schema aangemaakt voor deze reis. Wil je het overschrijven?"
+        confirmationText=""
+        onConfirm={handleOverwriteSchedule}
+        onCancel={() => setShowScheduleOverwriteModal(false)}
+        confirmButtonText="Overschrijven"
+        cancelButtonText="Annuleren"
+        requireTextInput={false}
       />
 
       {/* Pilgrim Import Modal */}
