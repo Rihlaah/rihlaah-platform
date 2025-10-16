@@ -632,7 +632,7 @@ export class AutomaticRoomAssignmentService {
   ): Promise<void> {
     console.log(`🔍 DEBUG: fillRoomsFromList called with ${pilgrims.length} pilgrims and ${rooms.length} rooms`)
     pilgrims.forEach((pilgrim, index) => {
-      console.log(`🔍 DEBUG: Pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}`)
+      console.log(`🔍 DEBUG: Pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}, Booking: ${pilgrim.booking_number}, Co-bookers: ${pilgrim.co_bookers_together}`)
     })
     rooms.forEach((room, index) => {
       console.log(`🔍 DEBUG: Room ${index + 1}: ${room.room_number} (${room.room_type}), ID: ${room.id}`)
@@ -646,12 +646,13 @@ export class AutomaticRoomAssignmentService {
 
       if (availableSpots > 0) {
         // Check if room is compatible with current pilgrims
-        if (!allowMixedGender && currentAssignments.length > 0) {
-          // Get current pilgrims in this room to check gender compatibility
+        if (currentAssignments.length > 0) {
+          // Get current pilgrims in this room to check compatibility
           const { data: currentPilgrims, error } = await supabase
             .from('room_assignments')
             .select(`
-              pilgrim:pilgrims(geslacht)
+              pilgrim:pilgrims(geslacht),
+              trip_pilgrim:trip_pilgrims(booking_number, co_bookers_together)
             `)
             .eq('room_availability_id', room.id)
 
@@ -661,12 +662,30 @@ export class AutomaticRoomAssignmentService {
           }
 
           const currentGenders = new Set((currentPilgrims || []).map((cp: any) => cp.pilgrim?.geslacht).filter(Boolean))
+          const currentBookings = new Set((currentPilgrims || []).map((cp: any) => cp.trip_pilgrim?.booking_number).filter(Boolean))
           const newGender = pilgrims[0].geslacht
+          const newBooking = pilgrims[0].booking_number
 
-          // If room already has pilgrims of different gender, skip this room
-          if (currentGenders.size > 0 && !currentGenders.has(newGender)) {
+          // Check gender compatibility (only if not allowing mixed gender)
+          if (!allowMixedGender && currentGenders.size > 0 && !currentGenders.has(newGender)) {
             console.log(`🚫 Skipping room ${room.room_number} - gender conflict: existing genders [${Array.from(currentGenders).join(', ')}], new gender: ${newGender}`)
             continue
+          }
+
+          // Check booking compatibility - only allow different bookings if co_bookers_together is false
+          if (currentBookings.size > 0 && !currentBookings.has(newBooking)) {
+            // Check if any current pilgrim has co_bookers_together = true
+            const hasCoBookersTogether = (currentPilgrims || []).some((cp: any) => 
+              cp.trip_pilgrim?.co_bookers_together === true
+            )
+            
+            // Check if new pilgrims have co_bookers_together = true
+            const newPilgrimsCoBookersTogether = pilgrims.some(p => p.co_bookers_together === true)
+
+            if (hasCoBookersTogether || newPilgrimsCoBookersTogether) {
+              console.log(`🚫 Skipping room ${room.room_number} - booking conflict: co_bookers_together prevents mixing different bookings`)
+              continue
+            }
           }
         }
 
@@ -675,7 +694,7 @@ export class AutomaticRoomAssignmentService {
         
         // Log each pilgrim being assigned
         pilgrimsToAssign.forEach((pilgrim, index) => {
-          console.log(`🔍 DEBUG: Assigning pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}`)
+          console.log(`🔍 DEBUG: Assigning pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}, Booking: ${pilgrim.booking_number}`)
         })
         
         await this.assignPilgrimsToRoom(room, pilgrimsToAssign)
@@ -799,34 +818,34 @@ export class AutomaticRoomAssignmentService {
     
     // Log all remaining pilgrims for debugging
     remainingPilgrims.forEach((rp, index) => {
-      console.log(`🔍 DEBUG: Between bookings pilgrim ${index + 1}: ${rp.pilgrim?.voornaam} ${rp.pilgrim?.achternaam}, ID: ${rp.pilgrim?.id}, Gender: ${rp.gender}, Room type: ${rp.room_type}`)
+      console.log(`🔍 DEBUG: Between bookings pilgrim ${index + 1}: ${rp.pilgrim?.voornaam} ${rp.pilgrim?.achternaam}, ID: ${rp.pilgrim?.id}, Gender: ${rp.gender}, Room type: ${rp.room_type}, Booking: ${rp.booking_number}`)
     })
     
-    // Group by gender and room type
-    const genderGroups = new Map<string, RemainingPilgrim[]>()
+    // Group by gender, room type, and booking number
+    const groups = new Map<string, RemainingPilgrim[]>()
     
     for (const pilgrim of remainingPilgrims) {
-      const key = `${pilgrim.gender || 'unknown'}_${pilgrim.room_type}`
-      if (!genderGroups.has(key)) {
-        genderGroups.set(key, [])
+      const key = `${pilgrim.gender || 'unknown'}_${pilgrim.room_type}_${pilgrim.booking_number || 'no-booking'}`
+      if (!groups.has(key)) {
+        groups.set(key, [])
       }
-      genderGroups.get(key)!.push(pilgrim)
+      groups.get(key)!.push(pilgrim)
     }
 
-    console.log(`🔍 DEBUG: Created ${genderGroups.size} gender groups for between bookings fill`)
+    console.log(`🔍 DEBUG: Created ${groups.size} groups for between bookings fill`)
 
-    for (const [key, pilgrims] of genderGroups) {
-      const [gender, roomType] = key.split('_')
+    for (const [key, pilgrims] of groups) {
+      const [gender, roomType, bookingNumber] = key.split('_')
       const roomCapacity = this.getRoomCapacity(roomType as any)
       
-      console.log(`🔍 DEBUG: Processing gender group ${key} with ${pilgrims.length} pilgrims`)
+      console.log(`🔍 DEBUG: Processing group ${key} with ${pilgrims.length} pilgrims`)
       
       const suitableRooms = availableRooms.filter(room => 
         room.room_type === roomType &&
         (room.gender_type === gender || room.gender_type === 'Gemengd')
       )
 
-      console.log(`🔍 DEBUG: Found ${suitableRooms.length} suitable rooms for gender group ${key}`)
+      console.log(`🔍 DEBUG: Found ${suitableRooms.length} suitable rooms for group ${key}`)
 
       for (const room of suitableRooms) {
         if (pilgrims.length === 0) break
@@ -835,13 +854,14 @@ export class AutomaticRoomAssignmentService {
         const availableSpots = room.max_occupancy - currentAssignments.length
 
         if (availableSpots > 0) {
-          // Check if room is compatible with current pilgrims (no mixed gender between bookings)
+          // Check if room is compatible with current pilgrims
           if (currentAssignments.length > 0) {
-            // Get current pilgrims in this room to check gender compatibility
+            // Get current pilgrims in this room to check compatibility
             const { data: currentPilgrims, error } = await supabase
               .from('room_assignments')
               .select(`
-                pilgrim:pilgrims(geslacht)
+                pilgrim:pilgrims(geslacht),
+                trip_pilgrim:trip_pilgrims(booking_number, co_bookers_together)
               `)
               .eq('room_availability_id', room.id)
 
@@ -851,12 +871,34 @@ export class AutomaticRoomAssignmentService {
             }
 
             const currentGenders = new Set((currentPilgrims || []).map((cp: any) => cp.pilgrim?.geslacht).filter(Boolean))
+            const currentBookings = new Set((currentPilgrims || []).map((cp: any) => cp.trip_pilgrim?.booking_number).filter(Boolean))
             const newGender = pilgrims[0].gender
+            const newBooking = pilgrims[0].booking_number
 
-            // If room already has pilgrims of different gender, skip this room
+            // Check gender compatibility
             if (currentGenders.size > 0 && !currentGenders.has(newGender)) {
               console.log(`🚫 Skipping room ${room.room_number} - gender conflict between bookings: existing genders [${Array.from(currentGenders).join(', ')}], new gender: ${newGender}`)
               continue
+            }
+
+            // Check booking compatibility - only allow different bookings if co_bookers_together is false
+            if (currentBookings.size > 0 && !currentBookings.has(newBooking)) {
+              // Check if any current pilgrim has co_bookers_together = true
+              const hasCoBookersTogether = (currentPilgrims || []).some((cp: any) => 
+                cp.trip_pilgrim?.co_bookers_together === true
+              )
+              
+              // Check if new pilgrims have co_bookers_together = true
+              const newPilgrimsCoBookersTogether = pilgrims.some(p => {
+                // We need to get the co_bookers_together value for the new pilgrims
+                // This should be available in the pilgrim data
+                return p.pilgrim?.co_bookers_together === true
+              })
+
+              if (hasCoBookersTogether || newPilgrimsCoBookersTogether) {
+                console.log(`🚫 Skipping room ${room.room_number} - booking conflict: co_bookers_together prevents mixing different bookings`)
+                continue
+              }
             }
           }
 
