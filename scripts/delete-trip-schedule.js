@@ -12,46 +12,36 @@ const { createClient } = require('@supabase/supabase-js')
 const fs = require('fs')
 const path = require('path')
 
-// Load environment variables from .env file
+// Load environment variables from .env.local
 function loadEnvFile() {
-  const envPath = path.join(__dirname, '..', '.env')
-  if (fs.existsSync(envPath)) {
+  try {
+    const envPath = path.join(__dirname, '..', '.env.local')
     const envContent = fs.readFileSync(envPath, 'utf8')
-    const envVars = {}
     
     envContent.split('\n').forEach(line => {
       const [key, ...valueParts] = line.split('=')
       if (key && valueParts.length > 0) {
         const value = valueParts.join('=').trim()
-        envVars[key.trim()] = value.replace(/^["']|["']$/g, '') // Remove quotes
+        if (!process.env[key]) {
+          process.env[key] = value
+        }
       }
     })
-    
-    return envVars
+  } catch (error) {
+    console.error('❌ Could not load .env.local file:', error.message)
+    process.exit(1)
   }
-  return {}
 }
 
-// Load environment variables
-const envVars = loadEnvFile()
-const supabaseUrl = envVars.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseServiceRoleKey = envVars.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+loadEnvFile()
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
 if (!supabaseUrl || !supabaseServiceRoleKey) {
   console.error('❌ Error: Missing required environment variables')
   console.error('')
-  console.error('Please create a .env file in the project root with the following variables:')
-  console.error('')
-  console.error('NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url')
-  console.error('SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key')
-  console.error('')
-  console.error('You can find these values in your Supabase project settings:')
-  console.error('- Project URL: Settings > API > Project URL')
-  console.error('- Service Role Key: Settings > API > service_role key (secret)')
-  console.error('')
-  console.error('Example .env file:')
-  console.error('NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co')
-  console.error('SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...')
+  console.error('Please ensure NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set in .env.local')
   process.exit(1)
 }
 
@@ -69,7 +59,7 @@ async function deleteTripSchedule(tripId) {
     // First, check if the trip exists
     const { data: trip, error: tripError } = await supabase
       .from('trips')
-      .select('id, naam, startdatum, einddatum')
+      .select('id, startdatum, einddatum')
       .eq('id', tripId)
       .single()
 
@@ -83,7 +73,7 @@ async function deleteTripSchedule(tripId) {
       return false
     }
 
-    console.log(`✅ Found trip: "${trip.naam}" (${trip.startdatum} - ${trip.einddatum})`)
+    console.log(`✅ Found trip: ${tripId} (${trip.startdatum} - ${trip.einddatum})`)
 
     // Check existing activities
     const { data: existingActivities, error: activitiesError } = await supabase
