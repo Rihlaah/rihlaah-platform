@@ -1696,7 +1696,7 @@ export default function TripDetailPage() {
                       {/* Medische aandoeningen */}
                       <div className="flex flex-col items-center">
                         <div className="text-2xl font-bold text-yellow-400 mb-2">
-                          {medicalNeedsData.medicalConditions}
+                          {medicalNeedsData.medicalConditions.length}
                         </div>
                         <div className="text-sm text-gray-600 mb-4">Medische aandoeningen</div>
                         
