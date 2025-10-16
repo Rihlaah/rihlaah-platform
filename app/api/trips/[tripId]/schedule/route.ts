@@ -151,6 +151,12 @@ function generateActivitiesFromTripData(trip: any) {
   // 2. Inchecken eerste accommodatie
   if (sortedAccommodations.length > 0) {
     const firstAccommodation = sortedAccommodations[0]
+    console.log('First accommodation data:', {
+      city: firstAccommodation.city,
+      check_in_date: firstAccommodation.check_in_date,
+      check_in_time: firstAccommodation.check_in_time,
+      hotel_name: firstAccommodation.hotel_name
+    })
     activities.push({
       reis_id: trip.id,
       datum: firstAccommodation.check_in_date,
