@@ -51,7 +51,6 @@ export class AutomaticRoomAssignmentService {
   private assignedBy: string
 
   constructor(accommodationId: string, tripId: string, assignedBy: string) {
-    console.log(`🔍 DEBUG: AutomaticRoomAssignmentService constructor called with accommodationId: ${accommodationId}, tripId: ${tripId}, assignedBy: ${assignedBy}`)
     
     this.accommodationId = accommodationId
     this.tripId = tripId
@@ -63,17 +62,12 @@ export class AutomaticRoomAssignmentService {
    */
   async assignRooms(): Promise<RoomAssignmentResult> {
     console.log('🏠 Starting automatic room assignment for accommodation:', this.accommodationId)
-    console.log(`🔍 DEBUG: assignRooms called with accommodationId: ${this.accommodationId}, tripId: ${this.tripId}, assignedBy: ${this.assignedBy}`)
     
     try {
       // Step 1: Get all pilgrims for this trip with room assignment data
       const pilgrims = await this.getPilgrimsForTrip()
       console.log(`📊 Found ${pilgrims.length} pilgrims for room assignment`)
       
-      // Log pilgrim details for debugging
-      pilgrims.forEach(p => {
-        console.log(`👤 ${p.voornaam} ${p.achternaam} - Booking: ${p.booking_number || 'N/A'}, Co-bookers: ${p.co_bookers_together}, Room type: ${p.room_type_booked || 'N/A'}, Gender: ${p.geslacht}`)
-      })
 
       // Step 2: Get available rooms
       const availableRooms = await this.getAvailableRooms()
@@ -86,10 +80,6 @@ export class AutomaticRoomAssignmentService {
       const bookingGroups = this.groupPilgrimsByBooking(pilgrims)
       console.log(`📦 Created ${bookingGroups.length} booking groups`)
       
-      // Log booking group details
-      bookingGroups.forEach(bg => {
-        console.log(`📋 Booking ${bg.booking_number}: ${bg.pilgrims.length} pilgrims, co_bookers_together: ${bg.co_bookers_together}`)
-      })
 
       // Step 5: Process each booking group
       const remainingPilgrims: RemainingPilgrim[] = []
@@ -115,9 +105,6 @@ export class AutomaticRoomAssignmentService {
       ]
       
       // Create unassigned pilgrims with reasons and save to database
-      console.log('=== BACKEND: CREATING UNASSIGNED PILGRIMS WITH REASONS ===')
-      console.log('Database unassigned pilgrims:', databaseUnassignedPilgrims.length)
-      console.log('Final remaining pilgrims:', finalRemainingPilgrims.length)
       
       // Clear existing reasons for this accommodation
       await unassignedPilgrimReasonsService.deleteByAccommodationId(this.accommodationId)
@@ -127,7 +114,6 @@ export class AutomaticRoomAssignmentService {
       // Process database unassigned pilgrims
       for (const pilgrim of databaseUnassignedPilgrims.filter(p => p !== undefined && p !== null)) {
         const reason = 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
-        console.log(`🔍 DEBUG: Processing database unassigned pilgrim: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}`)
         
         if (!pilgrim.id) {
           console.error(`❌ ERROR: Database unassigned pilgrim ${pilgrim.voornaam} ${pilgrim.achternaam} has null/undefined ID. Skipping.`)
@@ -146,7 +132,6 @@ export class AutomaticRoomAssignmentService {
       // Process final remaining pilgrims
       for (const rp of finalRemainingPilgrims.filter(rp => rp.pilgrim !== undefined && rp.pilgrim !== null)) {
         const reason = rp.reason || 'Geen beschikbare kamer gevonden tijdens automatische kamerindeling'
-        console.log(`🔍 DEBUG: Processing final remaining pilgrim: ${rp.pilgrim.voornaam} ${rp.pilgrim.achternaam}, ID: ${rp.pilgrim.id}`)
         
         if (!rp.pilgrim.id) {
           console.error(`❌ ERROR: Final remaining pilgrim ${rp.pilgrim.voornaam} ${rp.pilgrim.achternaam} has null/undefined ID. Skipping.`)
@@ -162,10 +147,6 @@ export class AutomaticRoomAssignmentService {
         unassignedPilgrimsWithReasons.push({ pilgrim: rp.pilgrim, reason })
       }
       
-      console.log('Final unassignedPilgrimsWithReasons:', unassignedPilgrimsWithReasons)
-      unassignedPilgrimsWithReasons.forEach((up, index) => {
-        console.log(`  ${index + 1}. ${up.pilgrim.voornaam} ${up.pilgrim.achternaam}: "${up.reason}"`)
-      })
 
       console.log(`✅ Room assignment completed. Assigned: ${pilgrims.length - unassignedPilgrims.length}, Unassigned: ${unassignedPilgrims.length}`)
 
@@ -183,7 +164,6 @@ export class AutomaticRoomAssignmentService {
         errors: []
       }
       
-      console.log(`🔍 DEBUG: assignRooms returning result:`, result)
       return result
 
     } catch (error) {
@@ -203,7 +183,6 @@ export class AutomaticRoomAssignmentService {
    * Get all pilgrims for this trip with room assignment data
    */
   private async getPilgrimsForTrip(): Promise<PilgrimForRoomAssignment[]> {
-    console.log(`🔍 DEBUG: getPilgrimsForTrip called for trip ${this.tripId}`)
     
     const { data, error } = await supabase
       .from('trip_pilgrims')
@@ -217,11 +196,8 @@ export class AutomaticRoomAssignmentService {
       throw new Error(`Failed to fetch pilgrims: ${error.message}`)
     }
 
-    console.log(`🔍 DEBUG: Raw trip_pilgrims data from getPilgrimsForTrip:`, data)
 
     const pilgrims = (data || []).map(tp => {
-      console.log(`🔍 DEBUG: Processing trip_pilgrim:`, tp)
-      console.log(`🔍 DEBUG: Pilgrim data:`, tp.pilgrim)
       
       const pilgrim = {
         ...tp.pilgrim,
@@ -230,15 +206,11 @@ export class AutomaticRoomAssignmentService {
         room_type_booked: tp.room_type_booked
       }
       
-      console.log(`🔍 DEBUG: Final pilgrim object:`, pilgrim)
-      console.log(`🔍 DEBUG: Pilgrim ID: ${pilgrim.id}`)
       
       return pilgrim
     })
 
-    console.log(`🔍 DEBUG: All pilgrims from getPilgrimsForTrip:`, pilgrims)
     pilgrims.forEach((pilgrim, index) => {
-      console.log(`🔍 DEBUG: Pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}`)
     })
 
     return pilgrims
@@ -248,7 +220,6 @@ export class AutomaticRoomAssignmentService {
    * Get available rooms for this accommodation
    */
   private async getAvailableRooms(): Promise<RoomAvailability[]> {
-    console.log(`🔍 DEBUG: getAvailableRooms called for accommodation ${this.accommodationId}`)
     
     const { data, error } = await supabase
       .from('room_availability')
@@ -261,9 +232,7 @@ export class AutomaticRoomAssignmentService {
       throw new Error(`Failed to fetch rooms: ${error.message}`)
     }
 
-    console.log(`🔍 DEBUG: Available rooms:`, data)
     data?.forEach((room, index) => {
-      console.log(`🔍 DEBUG: Room ${index + 1}: ${room.room_number} (${room.room_type}), ID: ${room.id}`)
     })
 
     return data || []
@@ -273,7 +242,6 @@ export class AutomaticRoomAssignmentService {
    * Get all rooms of a specific type for this accommodation
    */
   private async getAllRoomsOfType(roomType: string): Promise<RoomAvailability[]> {
-    console.log(`🔍 DEBUG: getAllRoomsOfType called for room type ${roomType} in accommodation ${this.accommodationId}`)
     
     const { data, error } = await supabase
       .from('room_availability')
@@ -287,9 +255,7 @@ export class AutomaticRoomAssignmentService {
       throw new Error(`Failed to fetch rooms of type ${roomType}: ${error.message}`)
     }
 
-    console.log(`🔍 DEBUG: Rooms of type ${roomType}:`, data)
     data?.forEach((room, index) => {
-      console.log(`🔍 DEBUG: Room ${index + 1}: ${room.room_number} (${room.room_type}), ID: ${room.id}`)
     })
 
     return data || []
@@ -299,7 +265,6 @@ export class AutomaticRoomAssignmentService {
    * Get all available rooms for this accommodation (regardless of type)
    */
   private async getAllAvailableRooms(): Promise<RoomAvailability[]> {
-    console.log(`🔍 DEBUG: getAllAvailableRooms called for accommodation ${this.accommodationId}`)
     
     const { data, error } = await supabase
       .from('room_availability')
@@ -312,9 +277,7 @@ export class AutomaticRoomAssignmentService {
       throw new Error(`Failed to fetch all available rooms: ${error.message}`)
     }
 
-    console.log(`🔍 DEBUG: All available rooms:`, data)
     data?.forEach((room, index) => {
-      console.log(`🔍 DEBUG: Room ${index + 1}: ${room.room_number} (${room.room_type}), ID: ${room.id}`)
     })
 
     return data || []
@@ -324,7 +287,6 @@ export class AutomaticRoomAssignmentService {
    * Clear existing room assignments for this accommodation
    */
   private async clearExistingAssignments(): Promise<void> {
-    console.log(`🔍 DEBUG: clearExistingAssignments called for accommodation ${this.accommodationId}`)
     
     // Get all room assignments for this accommodation
     const { data: assignments, error: fetchError } = await supabase
@@ -339,11 +301,9 @@ export class AutomaticRoomAssignmentService {
       throw new Error(`Failed to fetch existing assignments: ${fetchError.message}`)
     }
 
-    console.log(`🔍 DEBUG: Existing assignments:`, assignments)
 
     if (assignments && assignments.length > 0) {
       const assignmentIds = assignments.map(a => a.id)
-      console.log(`🔍 DEBUG: Assignment IDs to delete:`, assignmentIds)
       
       const { error: deleteError } = await supabase
         .from('room_assignments')
@@ -362,9 +322,7 @@ export class AutomaticRoomAssignmentService {
    * Group pilgrims by booking number
    */
   private groupPilgrimsByBooking(pilgrims: PilgrimForRoomAssignment[]): BookingGroup[] {
-    console.log(`🔍 DEBUG: groupPilgrimsByBooking called with ${pilgrims.length} pilgrims`)
     pilgrims.forEach((pilgrim, index) => {
-      console.log(`🔍 DEBUG: Pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}, Booking: ${pilgrim.booking_number}`)
     })
     
     const bookingMap = new Map<string, PilgrimForRoomAssignment[]>()
@@ -394,9 +352,7 @@ export class AutomaticRoomAssignmentService {
       }
     })
     
-    console.log(`🔍 DEBUG: Created ${bookingGroups.length} booking groups`)
     bookingGroups.forEach((group, index) => {
-      console.log(`🔍 DEBUG: Booking group ${index + 1}: ${group.booking_number}, ${group.pilgrims.length} pilgrims, co_bookers_together: ${group.co_bookers_together}`)
     })
     
     return bookingGroups
@@ -410,28 +366,20 @@ export class AutomaticRoomAssignmentService {
     availableRooms: RoomAvailability[], 
     createdRooms: RoomAvailability[]
   ): Promise<{ remaining: RemainingPilgrim[] }> {
-    console.log(`🔍 DEBUG: processBookingGroup called for booking ${booking.booking_number} with ${booking.pilgrims.length} pilgrims`)
-    console.log(`📦 Processing booking ${booking.booking_number} with ${booking.pilgrims.length} pilgrims`)
 
     const remaining: RemainingPilgrim[] = []
 
     if (booking.co_bookers_together) {
       // Rule A.1: Co-bookers together = JA
-      console.log(`🔍 DEBUG: Processing co-bookers together for booking ${booking.booking_number}`)
       const result = await this.processCoBookersTogether(booking, availableRooms, createdRooms)
-      console.log(`🔍 DEBUG: Co-bookers together result: ${result.remaining.length} remaining`)
       remaining.push(...result.remaining)
     } else {
       // Rule A.2: Co-bookers together = NEE
-      console.log(`🔍 DEBUG: Processing co-bookers separate for booking ${booking.booking_number}`)
       const result = await this.processCoBookersSeparate(booking, availableRooms, createdRooms)
-      console.log(`🔍 DEBUG: Co-bookers separate result: ${result.remaining.length} remaining`)
       remaining.push(...result.remaining)
     }
 
-    console.log(`🔍 DEBUG: Total remaining for booking ${booking.booking_number}: ${remaining.length}`)
     remaining.forEach((rp, index) => {
-      console.log(`🔍 DEBUG: Remaining pilgrim ${index + 1}: ${rp.pilgrim?.voornaam} ${rp.pilgrim?.achternaam}, ID: ${rp.pilgrim?.id}`)
     })
 
     return { remaining }
@@ -445,19 +393,14 @@ export class AutomaticRoomAssignmentService {
     availableRooms: RoomAvailability[],
     createdRooms: RoomAvailability[]
   ): Promise<{ remaining: RemainingPilgrim[] }> {
-    console.log(`🔍 DEBUG: processCoBookersTogether called for booking ${booking.booking_number} with ${booking.pilgrims.length} pilgrims`)
-    console.log(`🔍 DEBUG: Processing co-bookers together for booking ${booking.booking_number}`)
     
     const remaining: RemainingPilgrim[] = []
 
     // Group by room type booked
     const roomTypeGroups = this.groupByRoomType(booking.pilgrims)
-    console.log(`🔍 DEBUG: Created ${roomTypeGroups.length} room type groups`)
 
     for (const group of roomTypeGroups) {
-      console.log(`🔍 DEBUG: Processing room type group: ${group.room_type} with ${group.pilgrims.length} pilgrims`)
       const result = await this.fillRoomsForGroup(group, availableRooms, createdRooms, true)
-      console.log(`🔍 DEBUG: Room type group result: ${result.remaining.length} remaining`)
       
       const remainingItems = result.remaining.map(p => ({
         pilgrim: p,
@@ -466,11 +409,9 @@ export class AutomaticRoomAssignmentService {
         room_type: group.room_type
       }))
       
-      console.log(`🔍 DEBUG: Remaining items:`, remainingItems)
       remaining.push(...remainingItems)
     }
 
-    console.log(`🔍 DEBUG: Total remaining for co-bookers together: ${remaining.length}`)
     return { remaining }
   }
 
@@ -482,8 +423,6 @@ export class AutomaticRoomAssignmentService {
     availableRooms: RoomAvailability[],
     createdRooms: RoomAvailability[]
   ): Promise<{ remaining: RemainingPilgrim[] }> {
-    console.log(`🔍 DEBUG: processCoBookersSeparate called for booking ${booking.booking_number} with ${booking.pilgrims.length} pilgrims`)
-    console.log(`🔍 DEBUG: Processing co-bookers separate for booking ${booking.booking_number}`)
     
     const remaining: RemainingPilgrim[] = []
 
@@ -491,22 +430,17 @@ export class AutomaticRoomAssignmentService {
     const malePilgrims = booking.pilgrims.filter(p => p.geslacht === 'man')
     const femalePilgrims = booking.pilgrims.filter(p => p.geslacht === 'vrouw')
     
-    console.log(`🔍 DEBUG: Male pilgrims: ${malePilgrims.length}, Female pilgrims: ${femalePilgrims.length}`)
 
     // Process each gender separately
     for (const pilgrims of [malePilgrims, femalePilgrims]) {
       if (pilgrims.length === 0) continue
 
       const gender = pilgrims[0].geslacht
-      console.log(`🔍 DEBUG: Processing gender: ${gender} with ${pilgrims.length} pilgrims`)
       
       const roomTypeGroups = this.groupByRoomType(pilgrims)
-      console.log(`🔍 DEBUG: Created ${roomTypeGroups.length} room type groups for gender ${gender}`)
 
       for (const group of roomTypeGroups) {
-        console.log(`🔍 DEBUG: Processing room type group: ${group.room_type} with ${group.pilgrims.length} pilgrims`)
         const result = await this.fillRoomsForGroup(group, availableRooms, createdRooms, false)
-        console.log(`🔍 DEBUG: Room type group result: ${result.remaining.length} remaining`)
         
         const remainingItems = result.remaining.map(p => ({
           pilgrim: p,
@@ -516,12 +450,10 @@ export class AutomaticRoomAssignmentService {
           room_type: group.room_type
         }))
         
-        console.log(`🔍 DEBUG: Remaining items:`, remainingItems)
         remaining.push(...remainingItems)
       }
     }
 
-    console.log(`🔍 DEBUG: Total remaining for co-bookers separate: ${remaining.length}`)
     return { remaining }
   }
 
@@ -529,10 +461,7 @@ export class AutomaticRoomAssignmentService {
    * Group pilgrims by room type booked
    */
   private groupByRoomType(pilgrims: PilgrimForRoomAssignment[]): RoomTypeGroup[] {
-    console.log(`🔍 DEBUG: groupByRoomType called with ${pilgrims.length} pilgrims`)
-    console.log(`🔍 DEBUG: Grouping ${pilgrims.length} pilgrims by room type`)
     pilgrims.forEach((pilgrim, index) => {
-      console.log(`🔍 DEBUG: Pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}, Room type: ${pilgrim.room_type_booked}`)
     })
     
     const groups = new Map<string, PilgrimForRoomAssignment[]>()
@@ -550,9 +479,7 @@ export class AutomaticRoomAssignmentService {
       pilgrims
     }))
     
-    console.log(`🔍 DEBUG: Created ${roomTypeGroups.length} room type groups`)
     roomTypeGroups.forEach((group, index) => {
-      console.log(`🔍 DEBUG: Room type group ${index + 1}: ${group.room_type} with ${group.pilgrims.length} pilgrims`)
     })
     
     return roomTypeGroups
@@ -567,20 +494,16 @@ export class AutomaticRoomAssignmentService {
     createdRooms: RoomAvailability[],
     allowMixedGender: boolean
   ): Promise<{ remaining: PilgrimForRoomAssignment[] }> {
-    console.log(`🔍 DEBUG: fillRoomsForGroup called with group: ${group.room_type}, ${group.pilgrims.length} pilgrims`)
     group.pilgrims.forEach((pilgrim, index) => {
-      console.log(`🔍 DEBUG: Group pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}`)
     })
     
     const remaining: PilgrimForRoomAssignment[] = []
     const pilgrims = [...group.pilgrims]
     const roomCapacity = this.getRoomCapacity(group.room_type)
 
-    console.log(`🏠 Filling rooms for group: ${group.pilgrims.length} pilgrims, room type: ${group.room_type}, capacity: ${roomCapacity}, allowMixedGender: ${allowMixedGender}`)
 
     // First try to use rooms of the exact booked type
     const exactTypeRooms = await this.getAllRoomsOfType(group.room_type)
-    console.log(`🔍 Found ${exactTypeRooms.length} rooms of exact type ${group.room_type}`)
 
     // Fill exact type rooms first
     await this.fillRoomsFromList(exactTypeRooms, pilgrims, allowMixedGender)
@@ -615,15 +538,12 @@ export class AutomaticRoomAssignmentService {
       
       // Log each pilgrim being added to remaining
       pilgrims.forEach((pilgrim, index) => {
-        console.log(`🔍 DEBUG: Adding pilgrim ${index + 1} to remaining: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}`)
       })
       
       // Add remaining pilgrims to the unassigned list with reason
-      console.log(`🔍 DEBUG: Adding ${pilgrims.length} pilgrims to remaining list`)
       remaining.push(...pilgrims)
     }
 
-    console.log(`🔍 DEBUG: fillRoomsForGroup returning ${remaining.length} remaining pilgrims`)
     return { remaining }
   }
 
@@ -635,12 +555,9 @@ export class AutomaticRoomAssignmentService {
     pilgrims: PilgrimForRoomAssignment[], 
     allowMixedGender: boolean
   ): Promise<void> {
-    console.log(`🔍 DEBUG: fillRoomsFromList called with ${pilgrims.length} pilgrims and ${rooms.length} rooms`)
     pilgrims.forEach((pilgrim, index) => {
-      console.log(`🔍 DEBUG: Pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}, Booking: ${pilgrim.booking_number}, Co-bookers: ${pilgrim.co_bookers_together}`)
     })
     rooms.forEach((room, index) => {
-      console.log(`🔍 DEBUG: Room ${index + 1}: ${room.room_number} (${room.room_type}), ID: ${room.id}`)
     })
     
     for (const room of rooms) {
@@ -711,7 +628,6 @@ export class AutomaticRoomAssignmentService {
         
         // Log each pilgrim being assigned
         pilgrimsToAssign.forEach((pilgrim, index) => {
-          console.log(`🔍 DEBUG: Assigning pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}, Booking: ${pilgrim.booking_number}`)
         })
         
         await this.assignPilgrimsToRoom(room, pilgrimsToAssign)
@@ -723,9 +639,7 @@ export class AutomaticRoomAssignmentService {
       }
     }
     
-    console.log(`🔍 DEBUG: fillRoomsFromList finished with ${pilgrims.length} remaining pilgrims`)
     pilgrims.forEach((pilgrim, index) => {
-      console.log(`🔍 DEBUG: Remaining pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}`)
     })
   }
 
@@ -737,12 +651,10 @@ export class AutomaticRoomAssignmentService {
     availableRooms: RoomAvailability[],
     createdRooms: RoomAvailability[]
   ): Promise<RemainingPilgrim[]> {
-    console.log(`🔍 DEBUG: fillRemainingPilgrims called with ${remainingPilgrims.length} remaining pilgrims`)
     console.log(`🔄 Filling ${remainingPilgrims.length} remaining pilgrims`)
 
     // Log all remaining pilgrims for debugging
     remainingPilgrims.forEach((rp, index) => {
-      console.log(`🔍 DEBUG: Remaining pilgrim ${index + 1}: ${rp.pilgrim?.voornaam} ${rp.pilgrim?.achternaam}, ID: ${rp.pilgrim?.id}, Type: ${rp.type}, Room type: ${rp.room_type}`)
     })
 
     // Group by room type and process in order (4P, 3P, 2P)
@@ -752,7 +664,6 @@ export class AutomaticRoomAssignmentService {
       const typeRemaining = remainingPilgrims.filter(r => r.room_type === roomType)
       if (typeRemaining.length === 0) continue
 
-      console.log(`🔍 DEBUG: Processing room type ${roomType} with ${typeRemaining.length} remaining pilgrims`)
 
       // First try to fill within same booking
       await this.fillWithinSameBooking(typeRemaining, availableRooms, createdRooms)
@@ -764,9 +675,7 @@ export class AutomaticRoomAssignmentService {
     // Return all remaining pilgrims (those that couldn't be assigned)
     const finalRemaining = remainingPilgrims.filter(rp => rp.reason && rp.pilgrim !== undefined && rp.pilgrim !== null)
     
-    console.log(`🔍 DEBUG: Final remaining pilgrims after fill:`, finalRemaining)
     finalRemaining.forEach((rp, index) => {
-      console.log(`🔍 DEBUG: Final remaining pilgrim ${index + 1}: ${rp.pilgrim?.voornaam} ${rp.pilgrim?.achternaam}, ID: ${rp.pilgrim?.id}, Reason: ${rp.reason}`)
     })
     
     return finalRemaining
@@ -780,7 +689,6 @@ export class AutomaticRoomAssignmentService {
     availableRooms: RoomAvailability[],
     createdRooms: RoomAvailability[]
   ): Promise<void> {
-    console.log(`🔍 DEBUG: fillWithinSameBooking called with ${remainingPilgrims.length} remaining pilgrims`)
     
     const bookingGroups = new Map<string, RemainingPilgrim[]>()
     
@@ -793,12 +701,10 @@ export class AutomaticRoomAssignmentService {
       }
     }
 
-    console.log(`🔍 DEBUG: Created ${bookingGroups.size} booking groups for same booking fill`)
 
     for (const [bookingNumber, pilgrims] of bookingGroups) {
       if (pilgrims.length <= 1) continue
 
-      console.log(`🔍 DEBUG: Processing booking ${bookingNumber} with ${pilgrims.length} pilgrims`)
 
       const roomCapacity = this.getRoomCapacity(pilgrims[0].room_type)
       const suitableRooms = availableRooms.filter(room => 
@@ -806,7 +712,6 @@ export class AutomaticRoomAssignmentService {
         room.gender_type === 'Gemengd'
       )
 
-      console.log(`🔍 DEBUG: Found ${suitableRooms.length} suitable rooms for booking ${bookingNumber}`)
 
       for (const room of suitableRooms) {
         if (pilgrims.length === 0) break
@@ -816,7 +721,6 @@ export class AutomaticRoomAssignmentService {
 
         if (availableSpots > 0) {
           const pilgrimsToAssign = pilgrims.splice(0, Math.min(availableSpots, pilgrims.length))
-          console.log(`🔍 DEBUG: Assigning ${pilgrimsToAssign.length} pilgrims to room ${room.room_number} within same booking`)
           await this.assignPilgrimsToRoom(room, pilgrimsToAssign.map(p => p.pilgrim))
         }
       }
@@ -831,11 +735,9 @@ export class AutomaticRoomAssignmentService {
     availableRooms: RoomAvailability[],
     createdRooms: RoomAvailability[]
   ): Promise<void> {
-    console.log(`🔍 DEBUG: fillBetweenBookings called with ${remainingPilgrims.length} remaining pilgrims`)
     
     // Log all remaining pilgrims for debugging
     remainingPilgrims.forEach((rp, index) => {
-      console.log(`🔍 DEBUG: Between bookings pilgrim ${index + 1}: ${rp.pilgrim?.voornaam} ${rp.pilgrim?.achternaam}, ID: ${rp.pilgrim?.id}, Gender: ${rp.gender}, Room type: ${rp.room_type}, Booking: ${rp.booking_number}`)
     })
     
     // Group by gender, room type, and booking number
@@ -849,20 +751,17 @@ export class AutomaticRoomAssignmentService {
       groups.get(key)!.push(pilgrim)
     }
 
-    console.log(`🔍 DEBUG: Created ${groups.size} groups for between bookings fill`)
 
     for (const [key, pilgrims] of groups) {
       const [gender, roomType, bookingNumber] = key.split('_')
       const roomCapacity = this.getRoomCapacity(roomType as any)
       
-      console.log(`🔍 DEBUG: Processing group ${key} with ${pilgrims.length} pilgrims`)
       
       const suitableRooms = availableRooms.filter(room => 
         room.room_type === roomType &&
         (room.gender_type === gender || room.gender_type === 'Gemengd')
       )
 
-      console.log(`🔍 DEBUG: Found ${suitableRooms.length} suitable rooms for group ${key}`)
 
       for (const room of suitableRooms) {
         if (pilgrims.length === 0) break
@@ -933,7 +832,6 @@ export class AutomaticRoomAssignmentService {
           }
           
           const validPilgrims = pilgrimsToAssign.map(p => p.pilgrim).filter(p => p !== undefined && p !== null)
-          console.log(`🔍 DEBUG: Assigning ${validPilgrims.length} pilgrims to room ${room.room_number} between bookings - Available spots: ${availableSpots}`)
           await this.assignPilgrimsToRoom(room, validPilgrims)
           
           // Update room gender type
@@ -949,7 +847,6 @@ export class AutomaticRoomAssignmentService {
         
         // Log each pilgrim being marked as unassigned
         pilgrims.forEach((pilgrim, index) => {
-          console.log(`🔍 DEBUG: Marking pilgrim ${index + 1} as unassigned: ${pilgrim.pilgrim?.voornaam} ${pilgrim.pilgrim?.achternaam}, ID: ${pilgrim.pilgrim?.id}`)
         })
         
         // Update the reason for remaining pilgrims
@@ -973,7 +870,6 @@ export class AutomaticRoomAssignmentService {
       }
     })()
     
-    console.log(`🔍 DEBUG: getRoomCapacity(${roomType}) = ${capacity}`)
     return capacity
   }
 
@@ -988,14 +884,11 @@ export class AutomaticRoomAssignmentService {
       return []
     }
 
-    console.log(`🔍 DEBUG: getCurrentRoomAssignments(${roomId}) returned ${data?.length || 0} assignments`)
     return data || []
   }
 
   private async assignPilgrimsToRoom(room: RoomAvailability, pilgrims: PilgrimForRoomAssignment[]): Promise<void> {
-    console.log(`🔍 DEBUG: assignPilgrimsToRoom called with ${pilgrims.length} pilgrims to room ${room.room_number} (${room.room_type})`)
     pilgrims.forEach((pilgrim, index) => {
-      console.log(`🔍 DEBUG: Pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}`)
     })
     
     // CRITICAL: Check room capacity before assignment
@@ -1003,7 +896,6 @@ export class AutomaticRoomAssignmentService {
     const currentOccupancy = currentAssignments.length
     const availableSpots = room.max_occupancy - currentOccupancy
     
-    console.log(`🔍 DEBUG: Room ${room.room_number} current occupancy: ${currentOccupancy}/${room.max_occupancy}, available spots: ${availableSpots}`)
     
     if (pilgrims.length > availableSpots) {
       console.error(`🚨 CRITICAL ERROR: Cannot assign ${pilgrims.length} pilgrims to room ${room.room_number} - only ${availableSpots} spots available!`)
@@ -1011,7 +903,6 @@ export class AutomaticRoomAssignmentService {
     }
     
     for (const pilgrim of pilgrims) {
-      console.log(`🔍 DEBUG: Assigning pilgrim ${pilgrim.voornaam} ${pilgrim.achternaam} (ID: ${pilgrim.id}) to room ${room.room_number}`)
       
       // Check if pilgrim ID is valid before assignment
       if (!pilgrim.id) {
@@ -1041,9 +932,7 @@ export class AutomaticRoomAssignmentService {
   ): Promise<void> {
     if (pilgrims.length === 0) return
 
-    console.log(`🔍 DEBUG: updateRoomGenderType called for room ${room.room_number} with ${pilgrims.length} pilgrims`)
     pilgrims.forEach((pilgrim, index) => {
-      console.log(`🔍 DEBUG: Pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, Gender: ${pilgrim.geslacht}`)
     })
 
     const genders = new Set(pilgrims.map(p => p.geslacht === 'man' ? 'Man' : 'Vrouw'))
@@ -1057,7 +946,6 @@ export class AutomaticRoomAssignmentService {
       genderType = pilgrims[0].geslacht === 'man' ? 'Man' : 'Vrouw'
     }
 
-    console.log(`🔍 DEBUG: Setting room ${room.room_number} gender type to: ${genderType}`)
 
     const { error } = await supabase
       .from('room_availability')
@@ -1074,14 +962,11 @@ export class AutomaticRoomAssignmentService {
     pilgrims: PilgrimForRoomAssignment[], 
     allowMixedGender: boolean
   ): Promise<RoomAvailability> {
-    console.log(`🔍 DEBUG: createNewRoom called for room type ${roomType} with ${pilgrims.length} pilgrims`)
     pilgrims.forEach((pilgrim, index) => {
-      console.log(`🔍 DEBUG: Pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, Gender: ${pilgrim.geslacht}`)
     })
     
     // Generate room number
     const roomNumber = await this.generateRoomNumber()
-    console.log(`🔍 DEBUG: Generated room number: ${roomNumber}`)
     
     const { data, error } = await supabase
       .from('room_availability')
@@ -1100,12 +985,10 @@ export class AutomaticRoomAssignmentService {
       throw new Error(`Failed to create new room: ${error.message}`)
     }
 
-    console.log(`🔍 DEBUG: Created new room: ${data.room_number} (${data.room_type}), ID: ${data.id}`)
     return data
   }
 
   private async generateRoomNumber(): Promise<string> {
-    console.log(`🔍 DEBUG: generateRoomNumber called for accommodation ${this.accommodationId}`)
     
     // Get existing room numbers for this accommodation
     const { data, error } = await supabase
@@ -1117,7 +1000,6 @@ export class AutomaticRoomAssignmentService {
       throw new Error(`Failed to fetch existing room numbers: ${error.message}`)
     }
 
-    console.log(`🔍 DEBUG: Existing room numbers:`, data)
 
     const existingNumbers = new Set((data || []).map(r => r.room_number))
     let roomNumber = 1
@@ -1127,7 +1009,6 @@ export class AutomaticRoomAssignmentService {
     }
 
     const finalRoomNumber = roomNumber.toString().padStart(3, '0')
-    console.log(`🔍 DEBUG: Generated room number: ${finalRoomNumber}`)
     return finalRoomNumber
   }
 
@@ -1538,7 +1419,6 @@ export class AutomaticRoomAssignmentService {
   }
 
   private async getUnassignedPilgrims(): Promise<PilgrimForRoomAssignment[]> {
-    console.log(`🔍 DEBUG: getUnassignedPilgrims called for trip ${this.tripId}`)
     
     const { data, error } = await supabase
       .from('trip_pilgrims')
@@ -1552,11 +1432,8 @@ export class AutomaticRoomAssignmentService {
       throw new Error(`Failed to fetch pilgrims: ${error.message}`)
     }
 
-    console.log(`🔍 DEBUG: Raw trip_pilgrims data:`, data)
 
     const allPilgrims = (data || []).map(tp => {
-      console.log(`🔍 DEBUG: Processing trip_pilgrim:`, tp)
-      console.log(`🔍 DEBUG: Pilgrim data:`, tp.pilgrim)
       
       const pilgrim = {
         ...tp.pilgrim,
@@ -1565,15 +1442,11 @@ export class AutomaticRoomAssignmentService {
         room_type_booked: tp.room_type_booked
       }
       
-      console.log(`🔍 DEBUG: Final pilgrim object:`, pilgrim)
-      console.log(`🔍 DEBUG: Pilgrim ID: ${pilgrim.id}`)
       
       return pilgrim
     })
 
-    console.log(`🔍 DEBUG: All pilgrims from getUnassignedPilgrims:`, allPilgrims)
     allPilgrims.forEach((pilgrim, index) => {
-      console.log(`🔍 DEBUG: Pilgrim ${index + 1}: ${pilgrim.voornaam} ${pilgrim.achternaam}, ID: ${pilgrim.id}`)
     })
 
     // Get assigned pilgrims
@@ -1589,14 +1462,11 @@ export class AutomaticRoomAssignmentService {
       throw new Error(`Failed to fetch assignments: ${assignmentError.message}`)
     }
 
-    console.log(`🔍 DEBUG: Assignments:`, assignments)
 
     const assignedPilgrimIds = new Set((assignments || []).map(a => a.pilgrim_id))
     const unassignedPilgrims = allPilgrims.filter(p => !assignedPilgrimIds.has(p.id))
     
-    console.log(`🔍 DEBUG: Unassigned pilgrims:`, unassignedPilgrims)
     unassignedPilgrims.forEach((p, index) => {
-      console.log(`🔍 DEBUG: Unassigned pilgrim ${index + 1}: ${p.voornaam} ${p.achternaam}, ID: ${p.id}`)
     })
     
     return unassignedPilgrims
@@ -1609,11 +1479,9 @@ export async function performAutomaticRoomAssignment(
   tripId: string, 
   assignedBy: string
 ): Promise<RoomAssignmentResult> {
-  console.log(`🔍 DEBUG: performAutomaticRoomAssignment called with accommodationId: ${accommodationId}, tripId: ${tripId}, assignedBy: ${assignedBy}`)
   
   const service = new AutomaticRoomAssignmentService(accommodationId, tripId, assignedBy)
   const result = await service.assignRooms()
   
-  console.log(`🔍 DEBUG: performAutomaticRoomAssignment result:`, result)
   return result
 }
