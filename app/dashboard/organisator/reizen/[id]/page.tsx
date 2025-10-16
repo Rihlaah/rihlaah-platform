@@ -1696,9 +1696,9 @@ export default function TripDetailPage() {
                       {/* Medische aandoeningen */}
                       <div className="flex flex-col items-center">
                         <div className="text-2xl font-bold text-yellow-400 mb-2">
-                          {medicalNeedsData.totalPilgrims}
+                          {medicalNeedsData.medicalConditions}
                         </div>
-                        <div className="text-sm text-gray-600 mb-4">Totaal pelgrims</div>
+                        <div className="text-sm text-gray-600 mb-4">Medische aandoeningen</div>
                         
                         {medicalNeedsData.medicalConditions.length > 0 ? (
                           <div className="w-full">
