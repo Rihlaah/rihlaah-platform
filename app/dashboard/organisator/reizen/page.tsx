@@ -216,11 +216,11 @@ export default function ReizenPage() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     Reisnaam
                   </th>
                   <th 
-                    className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
+                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
                     onClick={() => handleSort('startdatum')}
                   >
                     <div className="flex items-center justify-center space-x-1">
@@ -233,7 +233,7 @@ export default function ReizenPage() {
                     </div>
                   </th>
                   <th 
-                    className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
+                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
                     onClick={() => handleSort('einddatum')}
                   >
                     <div className="flex items-center justify-center space-x-1">
@@ -245,17 +245,17 @@ export default function ReizenPage() {
                       )}
                     </div>
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     Groepen
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     Pelgrims
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     Begeleiders
                   </th>
                   <th 
-                    className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
+                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
                     onClick={() => handleSort('status')}
                   >
                     <div className="flex items-center justify-center space-x-1">
@@ -267,7 +267,7 @@ export default function ReizenPage() {
                       )}
                     </div>
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                   </th>
                 </tr>
               </thead>

@@ -203,7 +203,7 @@ export default function GebruikersPage() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                     <button 
                       onClick={() => handleSort('voornaam')}
                       className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
@@ -220,7 +220,7 @@ export default function GebruikersPage() {
                       </svg>
                     </button>
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                     <button 
                       onClick={() => handleSort('achternaam')}
                       className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
@@ -237,7 +237,7 @@ export default function GebruikersPage() {
                       </svg>
                     </button>
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                     <button 
                       onClick={() => handleSort('role')}
                       className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
@@ -254,7 +254,7 @@ export default function GebruikersPage() {
                       </svg>
                     </button>
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                     <button 
                       onClick={() => handleSort('status')}
                       className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
@@ -271,10 +271,10 @@ export default function GebruikersPage() {
                       </svg>
                     </button>
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                     <span>Laatste activiteit</span>
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                     {/* Empty header - no column name */}
                   </th>
                 </tr>

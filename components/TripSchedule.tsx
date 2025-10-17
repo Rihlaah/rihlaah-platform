@@ -181,19 +181,19 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
                     <table className="w-full">
                       <thead className="bg-gray-50">
                         <tr>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                             Tijd
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                             Activiteit
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                             Omschrijving
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                             Opmerkingen
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                           </th>
                         </tr>
                       </thead>

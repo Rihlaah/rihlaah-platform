@@ -655,24 +655,24 @@ export default function BegeleidersPage() {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-16">
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider w-16">
                     </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                       Voornaam
                     </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                       Achternaam
                     </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                       E-mail adres
                     </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                       Mobiel
                     </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                       Groep
                     </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     </th>
                   </tr>
                 </thead>

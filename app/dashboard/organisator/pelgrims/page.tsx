@@ -167,10 +167,10 @@ export default function PelgrimsPage() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-base font-medium text-gray-500 uppercase tracking-wider">
                   </th>
                   <th 
-                    className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                    className="px-6 py-3 text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                     onClick={() => handleSort('voornaam')}
                   >
                     <div className="flex items-center justify-center">
@@ -183,7 +183,7 @@ export default function PelgrimsPage() {
                     </div>
                   </th>
                   <th 
-                    className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                    className="px-6 py-3 text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                     onClick={() => handleSort('achternaam')}
                   >
                     <div className="flex items-center justify-center">
@@ -196,7 +196,7 @@ export default function PelgrimsPage() {
                     </div>
                   </th>
                   <th 
-                    className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                    className="px-6 py-3 text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                     onClick={() => handleSort('email')}
                   >
                     <div className="flex items-center justify-center">
@@ -208,13 +208,13 @@ export default function PelgrimsPage() {
                       )}
                     </div>
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     Mobiel
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     Groep
                   </th>
-                  <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-base font-medium text-gray-500 uppercase tracking-wider">
                   </th>
                 </tr>
               </thead>
