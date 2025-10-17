@@ -293,7 +293,7 @@ export default function ReizenPage() {
                       {trip.begeleiders_info || '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getTripStatusColor(calculateTripStatus(trip.startdatum, trip.einddatum))}`}>
+                      <span className={`inline-flex px-2 py-1 text-sm-custom font-semibold rounded-full ${getTripStatusColor(calculateTripStatus(trip.startdatum, trip.einddatum))}`}>
                         {getTripStatusText(calculateTripStatus(trip.startdatum, trip.einddatum))}
                       </span>
                     </td>

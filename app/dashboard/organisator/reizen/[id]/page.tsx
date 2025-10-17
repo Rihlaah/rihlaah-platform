@@ -935,7 +935,7 @@ export default function TripDetailPage() {
                 </div>
                 <div>
                   <p className="text-lg-custom font-bold text-gray-900">Status</p>
-                  <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getTripStatusColor(calculateTripStatus(trip.startdatum, trip.einddatum))}`}>
+                  <span className={`inline-flex px-2 py-1 text-sm-custom font-semibold rounded-full ${getTripStatusColor(calculateTripStatus(trip.startdatum, trip.einddatum))}`}>
                     {getTripStatusText(calculateTripStatus(trip.startdatum, trip.einddatum))}
                   </span>
                 </div>
