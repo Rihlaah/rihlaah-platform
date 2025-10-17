@@ -274,22 +274,22 @@ export default function ReizenPage() {
               <tbody className="bg-white divide-y divide-gray-200">
                 {sortedTrips.map((trip) => (
                   <tr key={trip.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleTripClick(trip.id)}>
-                    <td className="px-6 py-4 whitespace-nowrap text-xl font-medium text-gray-900 text-center">
+                    <td className="px-6 py-4 whitespace-nowrap text-lg-custom font-medium text-gray-900 text-center">
                       {trip.reisnaam}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-xl text-gray-900 text-center">
+                    <td className="px-6 py-4 whitespace-nowrap text-lg-custom text-gray-900 text-center">
                       {formatDate(trip.startdatum)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-xl text-gray-900 text-center">
+                    <td className="px-6 py-4 whitespace-nowrap text-lg-custom text-gray-900 text-center">
                       {formatDate(trip.einddatum)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-xl text-gray-900 text-center">
+                    <td className="px-6 py-4 whitespace-nowrap text-lg-custom text-gray-900 text-center">
                       {trip.groups_count}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-xl text-gray-900 text-center">
+                    <td className="px-6 py-4 whitespace-nowrap text-lg-custom text-gray-900 text-center">
                       {trip.pelgrims_count}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-xl text-gray-900 text-center">
+                    <td className="px-6 py-4 whitespace-nowrap text-lg-custom text-gray-900 text-center">
                       {trip.begeleiders_info || '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
@@ -297,7 +297,7 @@ export default function ReizenPage() {
                         {getTripStatusText(calculateTripStatus(trip.startdatum, trip.einddatum))}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-xl font-medium text-center">
+                    <td className="px-6 py-4 whitespace-nowrap text-lg-custom font-medium text-center">
                       <button className="text-yellow-400 hover:text-yellow-500">
                         <img 
                           src="/Arrow_icon.png" 
@@ -315,7 +315,7 @@ export default function ReizenPage() {
 
         {sortedTrips.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-gray-500 text-xl">Geen reizen gevonden</p>
+            <p className="text-gray-500 text-lg-custom">Geen reizen gevonden</p>
             {searchTerm && (
               <p className="text-gray-400 mt-2">Probeer een andere zoekterm</p>
             )}

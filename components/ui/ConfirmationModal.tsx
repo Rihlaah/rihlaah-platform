@@ -57,7 +57,7 @@ export default function ConfirmationModal({
       showCloseButton={false}
     >
       <div className="text-center">
-        <p className="text-gray-800 text-xl mb-8">
+        <p className="text-gray-800 text-lg-custom mb-8">
           {message}
         </p>
         
@@ -71,14 +71,14 @@ export default function ConfirmationModal({
                 setShowInputError(false)
               }}
               placeholder={`Typ "${confirmationText}" om te bevestigen`}
-              className={`w-full p-3 border rounded-lg text-center text-xl ${
+              className={`w-full p-3 border rounded-lg text-center text-lg-custom ${
                 showInputError 
                   ? 'border-red-500 bg-red-50' 
                   : 'border-gray-300 focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500'
               }`}
             />
             {showInputError && (
-              <p className="text-red-500 text-xl mt-2">
+              <p className="text-red-500 text-lg-custom mt-2">
                 Voer exact "{confirmationText}" in om te bevestigen
               </p>
             )}

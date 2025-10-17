@@ -149,12 +149,12 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
               className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition-colors"
               onClick={() => toggleDay(day.date)}
             >
-              <h3 className="text-xl font-semibold text-gray-800">
+              <h3 className="text-lg-custom font-semibold text-gray-800">
                 Dag {day.dayNumber} - {day.dayName} {day.formattedDate}
               </h3>
               <div className="flex items-center space-x-3">
                 {isExpanded && (
-                  <button className="bg-yellow-400 text-gray-800 px-3 py-1 rounded text-xl hover:bg-yellow-500 transition-colors">
+                  <button className="bg-yellow-400 text-gray-800 px-3 py-1 rounded text-lg-custom hover:bg-yellow-500 transition-colors">
                     + Activiteit
                   </button>
                 )}
@@ -181,19 +181,19 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
                     <table className="w-full">
                       <thead className="bg-gray-50">
                         <tr>
-                          <th className="px-4 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-base-custom font-medium text-gray-500 uppercase tracking-wider">
                             Tijd
                           </th>
-                          <th className="px-4 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-base-custom font-medium text-gray-500 uppercase tracking-wider">
                             Activiteit
                           </th>
-                          <th className="px-4 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-base-custom font-medium text-gray-500 uppercase tracking-wider">
                             Omschrijving
                           </th>
-                          <th className="px-4 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-base-custom font-medium text-gray-500 uppercase tracking-wider">
                             Opmerkingen
                           </th>
-                          <th className="px-4 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-base-custom font-medium text-gray-500 uppercase tracking-wider">
                           </th>
                         </tr>
                       </thead>
@@ -203,19 +203,19 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
                             key={activity.id} 
                             className={`${index % 2 === 0 ? 'bg-yellow-50' : 'bg-white'} hover:bg-gray-50 transition-colors`}
                           >
-                            <td className="px-4 py-4 whitespace-nowrap text-xl font-medium text-gray-900">
+                            <td className="px-4 py-4 whitespace-nowrap text-lg-custom font-medium text-gray-900">
                               {activity.tijd.substring(0, 5)}
                             </td>
-                            <td className="px-4 py-4 whitespace-nowrap text-xl text-gray-900">
+                            <td className="px-4 py-4 whitespace-nowrap text-lg-custom text-gray-900">
                               {activity.naam}
                             </td>
-                            <td className="px-4 py-4 text-xl text-gray-900">
+                            <td className="px-4 py-4 text-lg-custom text-gray-900">
                               {activity.omschrijving}
                             </td>
-                            <td className="px-4 py-4 text-xl text-gray-500">
+                            <td className="px-4 py-4 text-lg-custom text-gray-500">
                               {activity.opmerkingen || '-'}
                             </td>
-                            <td className="px-4 py-4 whitespace-nowrap text-right text-xl font-medium">
+                            <td className="px-4 py-4 whitespace-nowrap text-right text-lg-custom font-medium">
                               <svg
                                 className="w-4 h-4 text-gray-400 cursor-pointer hover:text-gray-600"
                                 fill="none"

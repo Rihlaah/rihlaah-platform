@@ -817,7 +817,7 @@ export default function TripDetailPage() {
             <nav className="flex w-full">
               <button
                 onClick={() => setActiveTab('reisinformatie')}
-                className={`flex-1 py-2 px-4 text-xl font-medium ${
+                className={`flex-1 py-2 px-4 text-lg-custom font-medium ${
                   activeTab === 'reisinformatie'
                     ? 'border-b-2 border-yellow-400 text-gray-900'
                     : 'text-gray-500 hover:text-gray-700'
@@ -827,7 +827,7 @@ export default function TripDetailPage() {
               </button>
               <button
                 onClick={() => setActiveTab('statistieken')}
-                className={`flex-1 py-2 px-4 text-xl font-medium ${
+                className={`flex-1 py-2 px-4 text-lg-custom font-medium ${
                   activeTab === 'statistieken'
                     ? 'border-b-2 border-yellow-400 text-gray-900'
                     : 'text-gray-500 hover:text-gray-700'
@@ -890,38 +890,38 @@ export default function TripDetailPage() {
               {/* Trip Details Grid */}
               <div className="grid grid-cols-4 gap-6">
                 <div>
-                  <p className="text-xl font-bold text-gray-900">Startdatum</p>
+                  <p className="text-lg-custom font-bold text-gray-900">Startdatum</p>
                   {editingSection === 'trip-basic' ? (
                     <input
                       type="date"
                       value={editData.startdatum || ''}
                       onChange={(e) => setEditData({...editData, startdatum: e.target.value})}
-                      className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                      className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                     />
                   ) : (
-                    <p className="text-xl text-gray-900">{formatDate(trip.startdatum)}</p>
+                    <p className="text-lg-custom text-gray-900">{formatDate(trip.startdatum)}</p>
                   )}
                 </div>
                 <div>
-                  <p className="text-xl font-bold text-gray-900">Einddatum</p>
+                  <p className="text-lg-custom font-bold text-gray-900">Einddatum</p>
                   {editingSection === 'trip-basic' ? (
                     <input
                       type="date"
                       value={editData.einddatum || ''}
                       onChange={(e) => setEditData({...editData, einddatum: e.target.value})}
-                      className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                      className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                     />
                   ) : (
-                    <p className="text-xl text-gray-900">{formatDate(trip.einddatum)}</p>
+                    <p className="text-lg-custom text-gray-900">{formatDate(trip.einddatum)}</p>
                   )}
                 </div>
                 <div>
-                  <p className="text-xl font-bold text-gray-900">Aantal steden</p>
+                  <p className="text-lg-custom font-bold text-gray-900">Aantal steden</p>
                   {editingSection === 'trip-basic' ? (
                     <select
                       value={editData.aantal_steden || 2}
                       onChange={(e) => setEditData({...editData, aantal_steden: parseInt(e.target.value)})}
-                      className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                      className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                     >
                       <option value={1}>1</option>
                       <option value={2}>2</option>
@@ -930,11 +930,11 @@ export default function TripDetailPage() {
                       <option value={5}>5</option>
                     </select>
                   ) : (
-                    <p className="text-xl text-gray-900">{trip.aantal_steden || '2'}</p>
+                    <p className="text-lg-custom text-gray-900">{trip.aantal_steden || '2'}</p>
                   )}
                 </div>
                 <div>
-                  <p className="text-xl font-bold text-gray-900">Status</p>
+                  <p className="text-lg-custom font-bold text-gray-900">Status</p>
                   <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getTripStatusColor(calculateTripStatus(trip.startdatum, trip.einddatum))}`}>
                     {getTripStatusText(calculateTripStatus(trip.startdatum, trip.einddatum))}
                   </span>
@@ -946,7 +946,7 @@ export default function TripDetailPage() {
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
-                  <h2 className="text-xl font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
+                  <h2 className="text-lg-custom font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
                     Vlucht
                   </h2>
                   {editingSection !== 'vlucht' && (
@@ -980,12 +980,12 @@ export default function TripDetailPage() {
                 <div className="space-y-6">
                   {trip.flights.map((flight, index) => (
                     <div key={flight.id} className="border border-gray-200 rounded-lg p-4">
-                      <h3 className="text-xl font-medium text-gray-800 mb-4">
+                      <h3 className="text-lg-custom font-medium text-gray-800 mb-4">
                         {index === 0 ? 'Heenvlucht' : 'Terugvlucht'}
                       </h3>
                       <div className="grid grid-cols-3 gap-6">
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Vluchttype</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Vluchttype</p>
                           {editingSection === 'vlucht' ? (
                             <select
                               value={editData.flights?.[index]?.connection_type || flight.connection_type}
@@ -994,17 +994,17 @@ export default function TripDetailPage() {
                                 newFlights[index] = {...newFlights[index], connection_type: e.target.value}
                                 setEditData({...editData, flights: newFlights})
                               }}
-                              className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             >
                               <option value="direct">Direct</option>
                               <option value="met_overstap">Met overstap</option>
                             </select>
                   ) : (
-                    <p className="text-xl text-gray-900">{flight.connection_type === 'direct' ? 'Direct' : 'Met overstap'}</p>
+                    <p className="text-lg-custom text-gray-900">{flight.connection_type === 'direct' ? 'Direct' : 'Met overstap'}</p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Airline</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Airline</p>
                           {editingSection === 'vlucht' ? (
                             <select
                               value={editData.flights?.[index]?.airline || flight.airline}
@@ -1013,7 +1013,7 @@ export default function TripDetailPage() {
                                 newFlights[index] = {...newFlights[index], airline: e.target.value}
                                 setEditData({...editData, flights: newFlights})
                               }}
-                              className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             >
                               <option value="">Selecteer airline</option>
                               {airlines.map((airline) => (
@@ -1023,11 +1023,11 @@ export default function TripDetailPage() {
                               ))}
                             </select>
                   ) : (
-                    <p className="text-xl text-gray-900">{flight.airline}</p>
+                    <p className="text-lg-custom text-gray-900">{flight.airline}</p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Vluchtnummer</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Vluchtnummer</p>
                           {editingSection === 'vlucht' ? (
          <input
            type="text"
@@ -1040,14 +1040,14 @@ export default function TripDetailPage() {
              newFlights[index] = {...newFlights[index], flight_number: e.target.value}
              setEditData({...editData, flights: newFlights})
            }}
-           className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+           className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
          />
                   ) : (
-                    <p className="text-xl text-gray-900">{flight.flight_number}</p>
+                    <p className="text-lg-custom text-gray-900">{flight.flight_number}</p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Vertrektijd</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Vertrektijd</p>
                           {editingSection === 'vlucht' ? (
                             <input
                               type="time"
@@ -1057,14 +1057,14 @@ export default function TripDetailPage() {
                                 newFlights[index] = {...newFlights[index], departure_time: e.target.value}
                                 setEditData({...editData, flights: newFlights})
                               }}
-                              className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             />
                   ) : (
-                    <p className="text-xl text-gray-900">{formatTime(flight.departure_time)}</p>
+                    <p className="text-lg-custom text-gray-900">{formatTime(flight.departure_time)}</p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Vertrek luchthaven</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Vertrek luchthaven</p>
                           {editingSection === 'vlucht' ? (
                             <select
                               value={editData.flights?.[index]?.departure_airport || flight.departure_airport}
@@ -1073,7 +1073,7 @@ export default function TripDetailPage() {
                                 newFlights[index] = {...newFlights[index], departure_airport: e.target.value}
                                 setEditData({...editData, flights: newFlights})
                               }}
-                              className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             >
                               {airports.map((airport) => (
                                 <option key={airport.value} value={airport.value}>
@@ -1082,11 +1082,11 @@ export default function TripDetailPage() {
                               ))}
                             </select>
                   ) : (
-                    <p className="text-xl text-gray-900">{flight.departure_airport}</p>
+                    <p className="text-lg-custom text-gray-900">{flight.departure_airport}</p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Aankomst luchthaven</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Aankomst luchthaven</p>
                           {editingSection === 'vlucht' ? (
                             <select
                               value={editData.flights?.[index]?.arrival_airport || flight.arrival_airport}
@@ -1095,7 +1095,7 @@ export default function TripDetailPage() {
                                 newFlights[index] = {...newFlights[index], arrival_airport: e.target.value}
                                 setEditData({...editData, flights: newFlights})
                               }}
-                              className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             >
                               {airports.map((airport) => (
                                 <option key={airport.value} value={airport.value}>
@@ -1104,7 +1104,7 @@ export default function TripDetailPage() {
                               ))}
                             </select>
                   ) : (
-                    <p className="text-xl text-gray-900">{flight.arrival_airport}</p>
+                    <p className="text-lg-custom text-gray-900">{flight.arrival_airport}</p>
                           )}
                         </div>
                       </div>
@@ -1120,7 +1120,7 @@ export default function TripDetailPage() {
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
-                  <h2 className="text-xl font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
+                  <h2 className="text-lg-custom font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
                     Verblijf
                   </h2>
                   {editingSection !== 'verblijf' && (
@@ -1154,10 +1154,10 @@ export default function TripDetailPage() {
                 <div className="space-y-6">
                   {trip.accommodations.map((accommodation, index) => (
                     <div key={accommodation.id} className="border border-gray-200 rounded-lg p-4">
-                      <h3 className="text-xl font-medium text-gray-800 mb-4">Stad {index + 1}</h3>
+                      <h3 className="text-lg-custom font-medium text-gray-800 mb-4">Stad {index + 1}</h3>
                       <div className="grid grid-cols-2 gap-6">
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Stad</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Stad</p>
                           {editingSection === 'verblijf' ? (
                             <select
                               value={editData.accommodations?.[index]?.city || accommodation.city}
@@ -1166,7 +1166,7 @@ export default function TripDetailPage() {
                                 newAccommodations[index] = {...newAccommodations[index], city: e.target.value}
                                 setEditData({...editData, accommodations: newAccommodations})
                               }}
-                              className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             >
                               {cities.map((city) => (
                                 <option key={city.value} value={city.value}>
@@ -1175,11 +1175,11 @@ export default function TripDetailPage() {
                               ))}
                             </select>
                   ) : (
-                    <p className="text-xl text-gray-900">{accommodation.city}</p>
+                    <p className="text-lg-custom text-gray-900">{accommodation.city}</p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Hotel</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Hotel</p>
                           {editingSection === 'verblijf' ? (
                             <select
                               value={editData.accommodations?.[index]?.hotel_name || accommodation.hotel_name}
@@ -1188,7 +1188,7 @@ export default function TripDetailPage() {
                                 newAccommodations[index] = {...newAccommodations[index], hotel_name: e.target.value}
                                 setEditData({...editData, accommodations: newAccommodations})
                               }}
-                              className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             >
                               <option value="">Selecteer hotel</option>
                               {getHotelsForCity(editData.accommodations?.[index]?.city || accommodation.city).map((hotel) => (
@@ -1198,11 +1198,11 @@ export default function TripDetailPage() {
                               ))}
                             </select>
                   ) : (
-                    <p className="text-xl text-gray-900">{accommodation.hotel_name}</p>
+                    <p className="text-lg-custom text-gray-900">{accommodation.hotel_name}</p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Check-in</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Check-in</p>
                           {editingSection === 'verblijf' ? (
                             <div className="grid grid-cols-2 gap-2">
                               <input
@@ -1213,7 +1213,7 @@ export default function TripDetailPage() {
                                   newAccommodations[index] = {...newAccommodations[index], check_in_date: e.target.value}
                                   setEditData({...editData, accommodations: newAccommodations})
                                 }}
-                                className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                                className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                               />
                               <input
                                 type="time"
@@ -1223,18 +1223,18 @@ export default function TripDetailPage() {
                                   newAccommodations[index] = {...newAccommodations[index], check_in_time: e.target.value}
                                   setEditData({...editData, accommodations: newAccommodations})
                                 }}
-                                className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                                className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                               />
                             </div>
                   ) : (
-                    <p className="text-xl text-gray-900">
+                    <p className="text-lg-custom text-gray-900">
                               {formatDate(accommodation.check_in_date)}
                               {accommodation.check_in_time && ` ${accommodation.check_in_time.substring(0, 5)}`}
                             </p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Check-out</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Check-out</p>
                           {editingSection === 'verblijf' ? (
                             <div className="grid grid-cols-2 gap-2">
                               <input
@@ -1245,7 +1245,7 @@ export default function TripDetailPage() {
                                   newAccommodations[index] = {...newAccommodations[index], check_out_date: e.target.value}
                                   setEditData({...editData, accommodations: newAccommodations})
                                 }}
-                                className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                                className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                               />
                               <input
                                 type="time"
@@ -1255,11 +1255,11 @@ export default function TripDetailPage() {
                                   newAccommodations[index] = {...newAccommodations[index], check_out_time: e.target.value}
                                   setEditData({...editData, accommodations: newAccommodations})
                                 }}
-                                className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                                className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                               />
                             </div>
                   ) : (
-                    <p className="text-xl text-gray-900">
+                    <p className="text-lg-custom text-gray-900">
                               {formatDate(accommodation.check_out_date)}
                               {accommodation.check_out_time && ` ${accommodation.check_out_time.substring(0, 5)}`}
                             </p>
@@ -1278,7 +1278,7 @@ export default function TripDetailPage() {
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
-                  <h2 className="text-xl font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
+                  <h2 className="text-lg-custom font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
                     Transport
                   </h2>
                   {editingSection !== 'transport' && (
@@ -1314,7 +1314,7 @@ export default function TripDetailPage() {
                     <div key={transport.id} className="border border-gray-200 rounded-lg p-4">
                       <div className="grid grid-cols-3 gap-6">
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Route</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Route</p>
                           {editingSection === 'transport' ? (
                             <input
                               type="text"
@@ -1324,14 +1324,14 @@ export default function TripDetailPage() {
                                 newTransport[index] = {...newTransport[index], route_name: e.target.value}
                                 setEditData({...editData, transport: newTransport})
                               }}
-                              className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             />
                   ) : (
-                    <p className="text-xl text-gray-900">{transport.route_name}</p>
+                    <p className="text-lg-custom text-gray-900">{transport.route_name}</p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Transporttype</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Transporttype</p>
                           {editingSection === 'transport' ? (
                             <input
                               type="text"
@@ -1341,14 +1341,14 @@ export default function TripDetailPage() {
                                 newTransport[index] = {...newTransport[index], transport_type: e.target.value}
                                 setEditData({...editData, transport: newTransport})
                               }}
-                              className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
                             />
                   ) : (
-                    <p className="text-xl text-gray-900">{transport.transport_type}</p>
+                    <p className="text-lg-custom text-gray-900">{transport.transport_type}</p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xl font-bold text-gray-900">Datum & Tijd</p>
+                          <p className="text-lg-custom font-bold text-gray-900">Datum & Tijd</p>
                           {editingSection === 'transport' ? (
                             <div className="flex space-x-2">
                               <input
@@ -1359,7 +1359,7 @@ export default function TripDetailPage() {
                                   newTransport[index] = {...newTransport[index], transport_date: e.target.value}
                                   setEditData({...editData, transport: newTransport})
                                 }}
-                                className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1"
+                                className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1"
                               />
                               <input
                                 type="time"
@@ -1369,11 +1369,11 @@ export default function TripDetailPage() {
                                   newTransport[index] = {...newTransport[index], transport_time: e.target.value}
                                   setEditData({...editData, transport: newTransport})
                                 }}
-                                className="text-xl text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1"
+                                className="text-lg-custom text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1"
                               />
                             </div>
                   ) : (
-                    <p className="text-xl text-gray-900">
+                    <p className="text-lg-custom text-gray-900">
                               {formatDate(transport.transport_date)} - {formatTime(transport.transport_time)}
                             </p>
                           )}
@@ -1391,7 +1391,7 @@ export default function TripDetailPage() {
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
-                  <h2 className="text-xl font-semibold text-gray-800">
+                  <h2 className="text-lg-custom font-semibold text-gray-800">
                     Pelgrims {(() => {
                       const filteredPilgrims = getFilteredPilgrims()
                       const totalPilgrims = trip?.pilgrims?.length || 0
@@ -1434,7 +1434,7 @@ export default function TripDetailPage() {
                 getFilteredPilgrims().length > 0 ? (
                 <div className="overflow-x-auto">
                   {/* Header */}
-                  <div className="grid grid-cols-6 gap-4 py-4 border-b border-gray-200 text-xl text-gray-700 font-medium">
+                  <div className="grid grid-cols-6 gap-4 py-4 border-b border-gray-200 text-lg-custom text-gray-700 font-medium">
                     <div className="flex justify-center items-center"></div>
                     <div 
                       className="flex justify-center items-center cursor-pointer hover:text-gray-900 transition-colors select-none"
@@ -1473,15 +1473,15 @@ export default function TripDetailPage() {
                           />
                         ) : (
                           <div className="h-12 w-12 rounded-full bg-yellow-400 flex items-center justify-center">
-                            <span className="text-gray-800 font-semibold text-xl">
+                            <span className="text-gray-800 font-semibold text-lg-custom">
                               {pilgrim.voornaam.charAt(0).toUpperCase()}
                             </span>
                           </div>
                         )}
                       </div>
-                      <div className="flex justify-center items-center text-xl text-gray-900">{pilgrim.voornaam}</div>
-                      <div className="flex justify-center items-center text-xl text-gray-900">{pilgrim.achternaam}</div>
-                      <div className="flex justify-center items-center text-xl text-gray-600">
+                      <div className="flex justify-center items-center text-lg-custom text-gray-900">{pilgrim.voornaam}</div>
+                      <div className="flex justify-center items-center text-lg-custom text-gray-900">{pilgrim.achternaam}</div>
+                      <div className="flex justify-center items-center text-lg-custom text-gray-600">
                         {pilgrim.group_name ? (
                           <span className="text-gray-800">{pilgrim.group_name}</span>
                         ) : (
@@ -1492,7 +1492,7 @@ export default function TripDetailPage() {
                         <button
                           onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
                           disabled={removingPilgrim === pilgrim.id}
-                          className="px-4 py-1.5 text-xl border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-4 py-1.5 text-lg-custom border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
                         </button>
@@ -1519,7 +1519,7 @@ export default function TripDetailPage() {
                       <button
                         onClick={handlePreviousPage}
                         disabled={currentPage === 1}
-                        className="px-3 py-2 text-xl font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-2 text-lg-custom font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Vorige
                       </button>
@@ -1529,7 +1529,7 @@ export default function TripDetailPage() {
                         <button
                           key={page}
                           onClick={() => handlePageChange(page)}
-                          className={`px-3 py-2 text-xl font-medium rounded-md ${
+                          className={`px-3 py-2 text-lg-custom font-medium rounded-md ${
                             currentPage === page
                               ? 'bg-yellow-400 text-gray-800'
                               : 'text-gray-500 bg-white border border-gray-300 hover:bg-gray-50'
@@ -1543,7 +1543,7 @@ export default function TripDetailPage() {
                       <button
                         onClick={handleNextPage}
                         disabled={currentPage === getTotalPages()}
-                        className="px-3 py-2 text-xl font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-2 text-lg-custom font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Volgende
                       </button>
@@ -1566,7 +1566,7 @@ export default function TripDetailPage() {
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
-                  <h2 className="text-xl font-semibold text-gray-800">Groepen</h2>
+                  <h2 className="text-lg-custom font-semibold text-gray-800">Groepen</h2>
                 </div>
                 <div className="flex items-center space-x-4">
                   <button 
@@ -1594,8 +1594,8 @@ export default function TripDetailPage() {
                   {trip.groups.map((group) => (
                     <div key={group.id} className="border border-gray-200 rounded-lg p-6 flex flex-col justify-between">
                       <div>
-                        <h3 className="text-xl font-semibold text-gray-800 mb-2">{group.group_name}</h3>
-                        <div className="text-xl text-gray-600 mb-4 space-y-1">
+                        <h3 className="text-lg-custom font-semibold text-gray-800 mb-2">{group.group_name}</h3>
+                        <div className="text-lg-custom text-gray-600 mb-4 space-y-1">
                           <p>{group.guide ? `${group.guide.voornaam} ${group.guide.achternaam}` : 'Geen begeleider toegewezen'}</p>
                           <p>{group.pilgrim_count || 0} pelgrims</p>
                         </div>
@@ -1621,29 +1621,29 @@ export default function TripDetailPage() {
             {/* Kamerindeling Section */}
             <div className="bg-white rounded-lg shadow p-6">
               <div className="mb-6">
-                <h2 className="text-xl font-semibold text-gray-800">Kamerindeling</h2>
+                <h2 className="text-lg-custom font-semibold text-gray-800">Kamerindeling</h2>
               </div>
               
               <div className="grid grid-cols-2 gap-6">
                 {trip.accommodations.map((accommodation, index) => (
                   <div key={accommodation.id} className="border border-gray-200 rounded-lg p-4">
-                    <h3 className="text-xl font-medium text-gray-800 mb-4">{accommodation.city}</h3>
+                    <h3 className="text-lg-custom font-medium text-gray-800 mb-4">{accommodation.city}</h3>
                     <div className="grid grid-cols-1 gap-4">
                       <div>
-                        <p className="text-xl font-bold text-gray-900">Hotel</p>
-                        <p className="text-xl text-gray-900">{accommodation.hotel_name}</p>
+                        <p className="text-lg-custom font-bold text-gray-900">Hotel</p>
+                        <p className="text-lg-custom text-gray-900">{accommodation.hotel_name}</p>
                       </div>
                       <div>
-                        <p className="text-xl font-bold text-gray-900">Status</p>
-                        <p className="text-xl text-gray-900">
+                        <p className="text-lg-custom font-bold text-gray-900">Status</p>
+                        <p className="text-lg-custom text-gray-900">
                           {accommodationData[accommodation.id]?.roomTypeCounts?.length > 0 
                             ? "Kamerbeschikbaarheid ingevoerd" 
                             : "Kamerbeschikbaarheid niet ingevoerd"}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xl font-bold text-gray-900">Status</p>
-                        <p className="text-xl text-gray-900">
+                        <p className="text-lg-custom font-bold text-gray-900">Status</p>
+                        <p className="text-lg-custom text-gray-900">
                           {(() => {
                             const roomTypeCounts = accommodationData[accommodation.id]?.roomTypeCounts?.length || 0
                             const roomAssignments = accommodationData[accommodation.id]?.roomAssignments?.length || 0
@@ -1677,7 +1677,7 @@ export default function TripDetailPage() {
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
-                  <h2 className="text-xl font-semibold text-gray-800">Reisschema</h2>
+                  <h2 className="text-lg-custom font-semibold text-gray-800">Reisschema</h2>
                 </div>
                 {(!scheduleData || scheduleData.length === 0) && (
                   <button 
@@ -1715,21 +1715,21 @@ export default function TripDetailPage() {
             <div className="space-y-6">
               {/* Boekingen & Omzet */}
               <div className="bg-white rounded-lg shadow p-6 h-[450px] flex flex-col">
-                <h2 className="text-xl font-semibold text-gray-800 mb-6">Boekingen & Omzet</h2>
+                <h2 className="text-lg-custom font-semibold text-gray-800 mb-6">Boekingen & Omzet</h2>
                 
                 {/* Key Metrics */}
                 <div className="grid grid-cols-3 gap-4 mb-6">
                   <div className="text-center">
                     <div className="text-3xl font-bold text-yellow-400">19</div>
-                    <div className="text-xl text-gray-600">Aantal boekingen</div>
+                    <div className="text-lg-custom text-gray-600">Aantal boekingen</div>
                   </div>
                   <div className="text-center">
                     <div className="text-3xl font-bold text-yellow-400">39</div>
-                    <div className="text-xl text-gray-600">Aantal pelgrims</div>
+                    <div className="text-lg-custom text-gray-600">Aantal pelgrims</div>
                   </div>
                   <div className="text-center">
                     <div className="text-3xl font-bold text-yellow-400">€92.000</div>
-                    <div className="text-xl text-gray-600">Totale omzet</div>
+                    <div className="text-lg-custom text-gray-600">Totale omzet</div>
                   </div>
                 </div>
 
@@ -1741,7 +1741,7 @@ export default function TripDetailPage() {
                         <div className="font-medium text-gray-900">#TT5663</div>
                       </div>
                       <div className="flex-1 text-center">
-                        <div className="text-xl text-gray-600">01-07-2025</div>
+                        <div className="text-lg-custom text-gray-600">01-07-2025</div>
                       </div>
                       <div className="flex-1 text-right">
                         <div className="font-medium text-gray-900">€8.380</div>
@@ -1764,7 +1764,7 @@ export default function TripDetailPage() {
                           <div className="font-medium text-gray-900">{booking.id}</div>
                         </div>
                         <div className="flex-1 text-center">
-                          <div className="text-xl text-gray-600">{booking.date}</div>
+                          <div className="text-lg-custom text-gray-600">{booking.date}</div>
                         </div>
                         <div className="flex-1 text-right">
                           <div className="font-medium text-gray-900">{booking.amount}</div>
@@ -1782,7 +1782,7 @@ export default function TripDetailPage() {
                 </div>
 
                 <div className="mt-4">
-                  <button className="text-yellow-400 hover:text-yellow-500 text-xl font-medium">
+                  <button className="text-yellow-400 hover:text-yellow-500 text-lg-custom font-medium">
                     Bekijk alle boekingen
                   </button>
                 </div>
@@ -1790,7 +1790,7 @@ export default function TripDetailPage() {
 
               {/* Medische en bijzondere behoeften */}
               <div className="bg-white rounded-lg shadow p-6 h-[450px] flex flex-col">
-                <h2 className="text-xl font-semibold text-gray-800 mb-6">Medische en bijzondere behoeften</h2>
+                <h2 className="text-lg-custom font-semibold text-gray-800 mb-6">Medische en bijzondere behoeften</h2>
                 
                 <div className="flex-1 flex items-center justify-center">
                   {loadingMedicalNeeds ? (
@@ -1805,7 +1805,7 @@ export default function TripDetailPage() {
                         <div className="text-2xl font-bold text-yellow-400 mb-2">
                           {medicalNeedsData.medicalConditions.length}
                         </div>
-                        <div className="text-xl text-gray-600 mb-4">Medische aandoeningen</div>
+                        <div className="text-lg-custom text-gray-600 mb-4">Medische aandoeningen</div>
                         
                         {medicalNeedsData.medicalConditions.length > 0 ? (
                           <div className="w-full">
@@ -1838,7 +1838,7 @@ export default function TripDetailPage() {
                             />
                           </div>
                         ) : (
-                          <div className="text-gray-400 text-xl">Geen medische aandoeningen</div>
+                          <div className="text-gray-400 text-lg-custom">Geen medische aandoeningen</div>
                         )}
                       </div>
 
@@ -1847,7 +1847,7 @@ export default function TripDetailPage() {
                         <div className="text-2xl font-bold text-yellow-400 mb-2">
                           {medicalNeedsData.mobilityNeeds.rolstoel}
                         </div>
-                        <div className="text-xl text-gray-600 mb-4">Rolstoelgebruikers</div>
+                        <div className="text-lg-custom text-gray-600 mb-4">Rolstoelgebruikers</div>
                         
                         {medicalNeedsData.mobilityNeeds.rolstoel > 0 ? (
                           <div className="w-full">
@@ -1869,12 +1869,12 @@ export default function TripDetailPage() {
                             />
                           </div>
                         ) : (
-                          <div className="text-gray-400 text-xl">Geen rolstoelgebruikers</div>
+                          <div className="text-gray-400 text-lg-custom">Geen rolstoelgebruikers</div>
                         )}
                       </div>
                     </div>
                   ) : (
-                    <div className="text-gray-400 text-xl">Geen medische gegevens beschikbaar</div>
+                    <div className="text-gray-400 text-lg-custom">Geen medische gegevens beschikbaar</div>
                   )}
                 </div>
               </div>
@@ -1884,7 +1884,7 @@ export default function TripDetailPage() {
             <div className="space-y-6">
               {/* Kamerbezetting */}
               <div className="bg-white rounded-lg shadow p-6 h-[450px] flex flex-col">
-                <h2 className="text-xl font-semibold text-gray-800 mb-6">Kamerbezetting</h2>
+                <h2 className="text-lg-custom font-semibold text-gray-800 mb-6">Kamerbezetting</h2>
                 
                 <div className="flex-1 flex flex-col px-8">
                   {/* Accommodation Selector */}
@@ -1895,7 +1895,7 @@ export default function TripDetailPage() {
                           <button
                             key={accommodation.id}
                             onClick={() => setSelectedAccommodationId(accommodation.id)}
-                            className={`px-3 py-1 text-xl rounded-md transition-colors ${
+                            className={`px-3 py-1 text-lg-custom rounded-md transition-colors ${
                               selectedAccommodationId === accommodation.id
                                 ? 'bg-yellow-400 text-white'
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
@@ -1934,7 +1934,7 @@ export default function TripDetailPage() {
                               <div className="text-4xl font-bold text-yellow-400">
                                 {selectedAccommodation.total_occupied}/{selectedAccommodation.total_rooms}
                               </div>
-                              <div className="text-xl text-gray-600">Bezette kamers</div>
+                              <div className="text-lg-custom text-gray-600">Bezette kamers</div>
                             </div>
 
                             {/* Legend */}
@@ -1954,7 +1954,7 @@ export default function TripDetailPage() {
                           <div className="space-y-4">
                             {selectedAccommodation.room_types.map((roomType: any) => (
                               <div key={roomType.room_type} className="flex items-center">
-                                <div className="text-xl font-medium text-gray-700 mr-4 w-32">
+                                <div className="text-lg-custom font-medium text-gray-700 mr-4 w-32">
                                   {roomType.room_type}
                                 </div>
                                 <div className="flex space-x-1">
@@ -1993,19 +1993,19 @@ export default function TripDetailPage() {
 
               {/* Configuratie */}
               <div className="bg-white rounded-lg shadow p-6 h-[450px] flex flex-col">
-                <h2 className="text-xl font-semibold text-gray-800 mb-6">Configuratie</h2>
+                <h2 className="text-lg-custom font-semibold text-gray-800 mb-6">Configuratie</h2>
                 
                 <div className="flex-1 overflow-y-auto">
                   <div className="space-y-4">
                     {/* Reis-ID */}
                     <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
-                      <label className="text-xl font-medium text-gray-700">Reis-ID</label>
-                      <span className="text-xl text-gray-900 font-mono">{trip.reiscode}</span>
+                      <label className="text-lg-custom font-medium text-gray-700">Reis-ID</label>
+                      <span className="text-lg-custom text-gray-900 font-mono">{trip.reiscode}</span>
                     </div>
 
                   {/* Maximale groepsgrootte */}
                   <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
-                    <label className="text-xl font-medium text-gray-700">Maximale groepsgrootte</label>
+                    <label className="text-lg-custom font-medium text-gray-700">Maximale groepsgrootte</label>
                     <div className="flex items-center space-x-3">
                       <button
                         onClick={() => handleTripSettingChange('max_groepsgrootte', -1)}
@@ -2017,7 +2017,7 @@ export default function TripDetailPage() {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
                         </svg>
                       </button>
-                      <span className="text-xl font-semibold text-gray-800 min-w-[2rem] text-center">
+                      <span className="text-lg-custom font-semibold text-gray-800 min-w-[2rem] text-center">
                         {trip.max_groepsgrootte || 15}
                       </span>
                       <button
@@ -2035,7 +2035,7 @@ export default function TripDetailPage() {
 
                   {/* Reis publiceren op site */}
                   <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
-                    <label className="text-xl font-medium text-gray-700">Reis publiceren op site</label>
+                    <label className="text-lg-custom font-medium text-gray-700">Reis publiceren op site</label>
                     <button
                       onClick={() => handleTripToggleChange('reis_publiceren_op_site')}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
@@ -2053,7 +2053,7 @@ export default function TripDetailPage() {
 
                   {/* Pushbericht bij wijziging in reisschema */}
                   <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
-                    <label className="text-xl font-medium text-gray-700">Pushbericht bij wijziging in reisschema</label>
+                    <label className="text-lg-custom font-medium text-gray-700">Pushbericht bij wijziging in reisschema</label>
                     <button
                       onClick={() => handleTripToggleChange('pushbericht_reisschema_wijziging')}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
@@ -2071,7 +2071,7 @@ export default function TripDetailPage() {
 
                   {/* Toon reisschema vanaf */}
                   <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
-                    <label className="text-xl font-medium text-gray-700">Toon reisschema vanaf (dagen voor vertrek)</label>
+                    <label className="text-lg-custom font-medium text-gray-700">Toon reisschema vanaf (dagen voor vertrek)</label>
                     <div className="flex items-center space-x-3">
                       <button
                         onClick={() => handleTripSettingChange('toon_reisschema_dagen_voor_vertrek', -1)}
@@ -2082,7 +2082,7 @@ export default function TripDetailPage() {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
                         </svg>
                       </button>
-                      <span className="text-xl font-semibold text-gray-800 min-w-[2rem] text-center">
+                      <span className="text-lg-custom font-semibold text-gray-800 min-w-[2rem] text-center">
                         {trip.toon_reisschema_dagen_voor_vertrek || 7}
                       </span>
                       <button
@@ -2099,7 +2099,7 @@ export default function TripDetailPage() {
 
                     {/* Stuur survey aantal dagen na reis */}
                     <div className="flex items-center justify-between">
-                      <label className="text-xl font-medium text-gray-700">Stuur survey aantal dagen na reis</label>
+                      <label className="text-lg-custom font-medium text-gray-700">Stuur survey aantal dagen na reis</label>
                       <div className="flex items-center space-x-3">
                         <button
                           onClick={() => handleTripSettingChange('stuur_survey_dagen_na_reis', -1)}
@@ -2110,7 +2110,7 @@ export default function TripDetailPage() {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
                           </svg>
                         </button>
-                        <span className="text-xl font-semibold text-gray-800 min-w-[2rem] text-center">
+                        <span className="text-lg-custom font-semibold text-gray-800 min-w-[2rem] text-center">
                           {trip.stuur_survey_dagen_na_reis || 1}
                         </span>
                         <button
@@ -2176,7 +2176,7 @@ export default function TripDetailPage() {
         showCloseButton={false}
       >
         <div className="text-center">
-          <p className="text-gray-800 text-xl mb-8">
+          <p className="text-gray-800 text-lg-custom mb-8">
             Hoe wil je pelgrims toevoegen aan deze reis?
           </p>
           
@@ -2205,7 +2205,7 @@ export default function TripDetailPage() {
         showCloseButton={false}
       >
         {availablePilgrims.length === 0 ? (
-          <p className="text-gray-800 text-center text-xl">
+          <p className="text-gray-800 text-center text-lg-custom">
             Alle pelgrims zijn al gekoppeld aan een reis.
           </p>
         ) : (
@@ -2232,7 +2232,7 @@ export default function TripDetailPage() {
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 bg-yellow-400 rounded-full flex items-center justify-center">
-                        <span className="text-gray-800 font-semibold text-xl">
+                        <span className="text-gray-800 font-semibold text-lg-custom">
                           {pilgrim.voornaam.charAt(0).toUpperCase()}
                         </span>
                       </div>
@@ -2240,7 +2240,7 @@ export default function TripDetailPage() {
                         <p className="font-medium text-gray-800">
                           {pilgrim.voornaam} {pilgrim.achternaam}
                         </p>
-                        <p className="text-xl text-gray-500">{pilgrim.email}</p>
+                        <p className="text-lg-custom text-gray-500">{pilgrim.email}</p>
                       </div>
                     </div>
                     <button
@@ -2271,7 +2271,7 @@ export default function TripDetailPage() {
             <h3 className="text-2xl font-semibold text-yellow-500 text-center mb-8">
               Groepen opnieuw indelen
             </h3>
-            <p className="text-gray-800 text-center text-xl mb-12">
+            <p className="text-gray-800 text-center text-lg-custom mb-12">
               Weet je zeker dat je alle groepen opnieuw wilt indelen? Alle bestaande groepen worden verwijderd en pelgrims worden opnieuw ingedeeld op basis van de huidige maximale groepsgrootte.
             </p>
             <div className="flex justify-center space-x-4">
@@ -2311,7 +2311,7 @@ export default function TripDetailPage() {
             </h3>
             
             {/* Message */}
-            <p className="text-gray-800 text-center text-xl mb-12">
+            <p className="text-gray-800 text-center text-lg-custom mb-12">
               Weet je zeker dat je de pelgrim uit deze reis wilt verwijderen?
             </p>
             
