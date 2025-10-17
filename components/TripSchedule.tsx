@@ -154,7 +154,7 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
               </h3>
               <div className="flex items-center space-x-3">
                 {isExpanded && (
-                  <button className="bg-yellow-400 text-gray-800 px-3 py-1 rounded text-lg-custom hover:bg-yellow-500 transition-colors">
+                  <button className="bg-yellow-400 text-gray-800 px-3 py-1 rounded hover:bg-yellow-500 transition-colors">
                     + Activiteit
                   </button>
                 )}
