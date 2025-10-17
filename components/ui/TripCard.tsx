@@ -88,10 +88,10 @@ export default function TripCard({
       <div className="flex items-center justify-between">
         {/* Left Section - Trip Info */}
         <div className="flex-1">
-          <h3 className="text-lg font-semibold text-gray-800 mb-1">
+          <h3 className="text-xl font-semibold text-gray-800 mb-1">
             {trip.reisnaam}
           </h3>
-          <p className="text-sm text-gray-600">
+          <p className="text-xl text-gray-600">
             {formatDate(trip.startdatum)} t/m {formatDate(trip.einddatum)}
           </p>
         </div>
@@ -107,7 +107,7 @@ export default function TripCard({
                 className="w-[66px] h-[56px]"
               />
             </div>
-            <p className="text-base font-medium text-gray-600 text-center leading-tight">
+            <p className="text-xl font-medium text-gray-600 text-center leading-tight">
               {trip.begeleider ? `${trip.begeleider.voornaam} ${trip.begeleider.achternaam}` : 'Geen begeleider'}
             </p>
           </div>
@@ -121,7 +121,7 @@ export default function TripCard({
                 className="w-[67px] h-[63px]"
               />
             </div>
-            <p className="text-base font-medium text-gray-600 text-center">
+            <p className="text-xl font-medium text-gray-600 text-center">
               {trip.trip_pilgrims ? trip.trip_pilgrims.length : 0}
             </p>
           </div>
@@ -135,7 +135,7 @@ export default function TripCard({
                 className="w-[50px] h-[50px]"
               />
             </div>
-            <p className="text-base font-medium text-gray-600 text-center leading-tight">
+            <p className="text-xl font-medium text-gray-600 text-center leading-tight">
               {locationText || getCurrentLocation()}
             </p>
           </div>

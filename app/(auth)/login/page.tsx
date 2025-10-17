@@ -96,7 +96,7 @@ export default function LoginPage() {
         {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-6">
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">
+            <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-xl">
               {error}
             </div>
           )}
@@ -134,7 +134,7 @@ export default function LoginPage() {
           <div className="text-center">
             <Link 
               href="/forgot-password" 
-              className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+              className="text-xl text-gray-500 hover:text-gray-700 transition-colors"
             >
               Wachtwoord vergeten?
             </Link>
@@ -143,7 +143,7 @@ export default function LoginPage() {
 
         {/* Sign up link */}
         <div className="text-center mt-8">
-          <p className="text-sm text-gray-500">
+          <p className="text-xl text-gray-500">
             Nog geen account?{" "}
             <Link 
               href="/signup" 

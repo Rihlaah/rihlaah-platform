@@ -18,7 +18,7 @@ export default function PieChart({ data, size = 200, showLegend = true }: PieCha
   if (total === 0) {
     return (
       <div className="flex flex-col items-center justify-center" style={{ width: size, height: size }}>
-        <div className="text-gray-400 text-sm">Geen data beschikbaar</div>
+        <div className="text-gray-400 text-xl">Geen data beschikbaar</div>
       </div>
     )
   }
@@ -79,7 +79,7 @@ export default function PieChart({ data, size = 200, showLegend = true }: PieCha
                 className="w-3 h-3 rounded-full" 
                 style={{ backgroundColor: item.color }}
               ></div>
-              <span className="text-sm text-gray-700">
+              <span className="text-xl text-gray-700">
                 {item.label}: {item.value}
               </span>
             </div>

@@ -96,7 +96,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                   <div className="py-1">
                     <a
                       href="/dashboard/organisator/begeleiders"
-                      className={`block px-4 py-2 text-sm transition-colors ${
+                      className={`block px-4 py-2 text-xl transition-colors ${
                         currentPage === 'begeleiders' 
                           ? 'text-yellow-400 bg-yellow-50' 
                           : 'text-gray-700 hover:bg-gray-100'
@@ -107,7 +107,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                     </a>
                     <a
                       href="/dashboard/organisator/pelgrims"
-                      className={`block px-4 py-2 text-sm transition-colors ${
+                      className={`block px-4 py-2 text-xl transition-colors ${
                         currentPage === 'pelgrims' 
                           ? 'text-yellow-400 bg-yellow-50' 
                           : 'text-gray-700 hover:bg-gray-100'
@@ -146,7 +146,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                     setShowUserDropdown(false)
                     router.push('/dashboard/organisator/profiel')
                   }}
-                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  className="block w-full text-left px-4 py-2 text-xl text-gray-700 hover:bg-gray-100"
                 >
                   Profiel
                 </button>
@@ -155,7 +155,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                     setShowUserDropdown(false)
                     handleSignOut()
                   }}
-                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  className="block w-full text-left px-4 py-2 text-xl text-gray-700 hover:bg-gray-100"
                 >
                   Uitloggen
                 </button>

@@ -108,7 +108,7 @@ export default function PelgrimsPage() {
         <OrganisatorHeader currentPage="pelgrims" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex justify-center items-center h-64">
-            <div className="text-lg text-gray-600">Laden...</div>
+            <div className="text-xl text-gray-600">Laden...</div>
           </div>
         </div>
       </div>
@@ -146,10 +146,10 @@ export default function PelgrimsPage() {
                 placeholder="Zoeken"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="block w-64 pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-yellow-400 focus:border-yellow-400 sm:text-sm"
+                className="block w-64 pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-yellow-400 focus:border-yellow-400 sm:text-xl"
               />
             </div>
-            <div className="text-sm text-gray-600">
+            <div className="text-xl text-gray-600">
               {filteredPilgrims.length} pelgrim{filteredPilgrims.length !== 1 ? 's' : ''} gevonden
             </div>
           </div>
@@ -231,7 +231,7 @@ export default function PelgrimsPage() {
                           />
                         ) : (
                           <div className="h-10 w-10 rounded-full bg-yellow-400 flex items-center justify-center">
-                            <span className="text-sm font-medium text-gray-800">
+                            <span className="text-xl font-medium text-gray-800">
                               {pilgrim.voornaam.charAt(0)}
                             </span>
                           </div>
@@ -239,19 +239,19 @@ export default function PelgrimsPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center justify-center text-sm text-gray-900">{pilgrim.voornaam}</div>
+                      <div className="flex items-center justify-center text-xl text-gray-900">{pilgrim.voornaam}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center justify-center text-sm text-gray-900">{pilgrim.achternaam}</div>
+                      <div className="flex items-center justify-center text-xl text-gray-900">{pilgrim.achternaam}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center justify-center text-sm text-gray-900">{pilgrim.email}</div>
+                      <div className="flex items-center justify-center text-xl text-gray-900">{pilgrim.email}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div className="text-sm text-gray-900">{pilgrim.mobiel}</div>
+                      <div className="text-xl text-gray-900">{pilgrim.mobiel}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div className="text-sm text-gray-900">
+                      <div className="text-xl text-gray-900">
                         {(pilgrim as any).trip_pilgrims && (pilgrim as any).trip_pilgrims.length > 0
                           ? (pilgrim as any).trip_pilgrims.map((tp: any, idx: number) => (
                               <div key={idx}>{tp.trips?.reisnaam || '-'}</div>
@@ -279,10 +279,10 @@ export default function PelgrimsPage() {
 
           {filteredPilgrims.length === 0 && (
             <div className="text-center py-12">
-              <div className="text-gray-500 text-lg">
+              <div className="text-gray-500 text-xl">
                 {searchTerm ? 'Geen pelgrims gevonden voor deze zoekterm' : 'Geen pelgrims gevonden'}
               </div>
-              <div className="text-gray-400 text-sm mt-2">
+              <div className="text-gray-400 text-xl mt-2">
                 {searchTerm ? 'Probeer een andere zoekterm' : 'Voeg je eerste pelgrim toe om te beginnen'}
               </div>
             </div>
