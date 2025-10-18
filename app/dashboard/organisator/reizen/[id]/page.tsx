@@ -888,7 +888,7 @@ export default function TripDetailPage() {
               </div>
               
               {/* Trip Details Grid */}
-              <div className="grid grid-cols-4 gap-4">
+              <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
                 <div>
                   <p className="text-lg font-bold text-gray-900">Startdatum</p>
                   {editingSection === 'trip-basic' ? (
