@@ -1641,7 +1641,7 @@ export const guideService = {
       
       // Medische en bijzondere behoeften
       medische_aandoeningen: formData.medische_aandoeningen || null,
-      mobiliteitsbehoeften: formData.mobiliteitsbehoeften || null,
+      rolstoel: formData.rolstoel || false,
       
       // Toegang & appgebruik
       documenten_verificatiestatus: 'pending' as 'pending' | 'compleet' | 'afgewezen',
@@ -1736,7 +1736,7 @@ export const guideService = {
       
       // Medische en bijzondere behoeften
       medische_aandoeningen: formData.medische_aandoeningen || null,
-      mobiliteitsbehoeften: formData.mobiliteitsbehoeften || null,
+      rolstoel: formData.rolstoel || false,
       
       // Toegang & appgebruik
       documenten_verificatiestatus: 'pending' as 'pending' | 'compleet' | 'afgewezen',
@@ -1802,7 +1802,7 @@ export const guideService = {
       
       // Medische en bijzondere behoeften
       medische_aandoeningen: formData.medische_aandoeningen || null,
-      mobiliteitsbehoeften: formData.mobiliteitsbehoeften || null,
+      rolstoel: formData.rolstoel || false,
       
       updated_at: new Date().toISOString()
     }
