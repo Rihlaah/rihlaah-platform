@@ -726,7 +726,7 @@ export default function BegeleidersPage() {
                         <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
                           {guide.groep_id ? 'Gekoppeld aan groep' : 'Niet gekoppeld aan een actieve reisgroep'}
                         </td>
-                        <td className="text-right pr-4 align-middle">
+                        <td className="text-right pr-6 align-middle">
                           <img
                             src="/Arrow_icon.png"
                             alt="arrow"

@@ -297,7 +297,7 @@ export default function ReizenPage() {
                         {getTripStatusText(calculateTripStatus(trip.startdatum, trip.einddatum))}
                       </span>
                     </td>
-                    <td className="text-right pr-4 align-middle">
+                    <td className="text-right pr-6 align-middle">
                       <img
                         src="/Arrow_icon.png"
                         alt="arrow"
