@@ -686,7 +686,7 @@ export default function BegeleidersPage() {
                   ) : (
                     filteredGuides.map((guide) => (
                       <tr key={guide.id} className="hover:bg-gray-50 cursor-pointer">
-                        <td className="px-6 py-4 whitespace-nowrap text-center">
+                        <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900 text-center">
                           <div className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden mx-auto">
                             {guide.profielfoto_url ? (
                               <img
