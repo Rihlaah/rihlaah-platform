@@ -10,9 +10,10 @@ interface PieChartProps {
   }>
   size?: number
   showLegend?: boolean
+  hideFromLegend?: string[] // Array of labels to hide from legend
 }
 
-export default function PieChart({ data, size = 200, showLegend = true }: PieChartProps) {
+export default function PieChart({ data, size = 200, showLegend = true, hideFromLegend = [] }: PieChartProps) {
   const total = data.reduce((sum, item) => sum + item.value, 0)
   
   if (total === 0) {
@@ -72,8 +73,10 @@ export default function PieChart({ data, size = 200, showLegend = true }: PieCha
       </svg>
       
       {showLegend && (
-        <div className={`space-y-1 ${data.length > 3 ? 'grid grid-cols-2 gap-x-4 gap-y-1' : ''}`}>
-          {data.map((item, index) => (
+        <div className={`space-y-1 ${data.filter(item => !hideFromLegend.includes(item.label)).length > 3 ? 'grid grid-cols-2 gap-x-4 gap-y-1' : ''}`}>
+          {data
+            .filter(item => !hideFromLegend.includes(item.label))
+            .map((item, index) => (
             <div key={index} className="flex items-center space-x-1">
               <div 
                 className="w-2 h-2 rounded-full flex-shrink-0" 

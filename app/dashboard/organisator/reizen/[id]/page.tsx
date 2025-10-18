@@ -1831,6 +1831,7 @@ export default function TripDetailPage() {
                               ]}
                               size={150}
                               showLegend={true}
+                              hideFromLegend={['Geen medische aandoeningen']}
                             />
                           </div>
                         ) : (
@@ -1862,6 +1863,7 @@ export default function TripDetailPage() {
                               ]}
                               size={150}
                               showLegend={true}
+                              hideFromLegend={['Geen rolstoel']}
                             />
                           </div>
                         ) : (
