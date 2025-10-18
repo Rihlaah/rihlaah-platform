@@ -46,7 +46,7 @@ export default function NieuweBegeleiderPage() {
     
     // Medical and special needs
     medische_aandoeningen: '',
-    mobiliteitsbehoeften: '',
+    rolstoel: false,
     
     // Status
     status: 'actief'
@@ -79,7 +79,7 @@ export default function NieuweBegeleiderPage() {
     getUser()
   }, [router])
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
@@ -176,7 +176,7 @@ export default function NieuweBegeleiderPage() {
         visum_status: formData.visum_status,
         visum_vervaldatum: formData.visum_vervaldatum || undefined,
         medische_aandoeningen: formData.medische_aandoeningen || undefined,
-        mobiliteitsbehoeften: formData.mobiliteitsbehoeften || undefined,
+        rolstoel: formData.rolstoel,
         status: formData.status as 'actief' | 'inactief' | 'pending',
         auth_user_id: userId
       }
@@ -532,13 +532,15 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Mobiliteitsbehoeften</label>
-                  <textarea
-                    value={formData.mobiliteitsbehoeften}
-                    onChange={(e) => handleInputChange('mobiliteitsbehoeften', e.target.value)}
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
+                  <label className="flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={formData.rolstoel}
+                      onChange={(e) => handleInputChange('rolstoel', e.target.checked)}
+                      className="h-4 w-4 text-yellow-400 focus:ring-yellow-400 border-gray-300 rounded"
+                    />
+                    <span className="ml-2 text-sm font-medium text-gray-700">Rolstoelgebruik</span>
+                  </label>
                 </div>
               </div>
             </div>
