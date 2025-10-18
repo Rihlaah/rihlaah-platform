@@ -734,7 +734,7 @@ export default function BegeleidersPage() {
                             <img 
                               src="/Arrow_icon.png" 
                               alt="Navigate" 
-                              className="w-[40px] h-[40px]"
+                              className="w-5 h-5"
                             />
                           </button>
                         </td>
