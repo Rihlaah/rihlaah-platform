@@ -109,10 +109,6 @@ export default function PelgrimsPage() {
         aValue = a.email.toLowerCase()
         bValue = b.email.toLowerCase()
         break
-      case 'accountstatus':
-        aValue = a.accountstatus
-        bValue = b.accountstatus
-        break
       default:
         return 0
     }
@@ -248,19 +244,6 @@ export default function PelgrimsPage() {
                   <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     Reizen
                   </th>
-                  <th 
-                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
-                    onClick={() => handleSort('accountstatus')}
-                  >
-                    <div className="flex items-center justify-center space-x-1">
-                      <span>Status</span>
-                      {sortField === 'accountstatus' && (
-                        <span className="text-yellow-500">
-                          {sortDirection === 'asc' ? '↑' : '↓'}
-                        </span>
-                      )}
-                    </div>
-                  </th>
                   <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                   </th>
                 </tr>
@@ -295,17 +278,6 @@ export default function PelgrimsPage() {
                             <div key={idx}>{tp.trips?.reisnaam || '-'}</div>
                           ))
                         : '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className={`inline-flex px-2 py-1 text-sm font-semibold rounded-full ${
-                        pilgrim.accountstatus === 'actief' 
-                          ? 'bg-green-100 text-green-800' 
-                          : pilgrim.accountstatus === 'inactief'
-                          ? 'bg-red-100 text-red-800'
-                          : 'bg-gray-100 text-gray-800'
-                      }`}>
-                        {pilgrim.accountstatus}
-                      </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center">
                       <button className="text-yellow-400 hover:text-yellow-500">
