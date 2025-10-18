@@ -915,7 +915,7 @@ export default function TripDetailPage() {
                     <p className="text-lg text-gray-900">{formatDate(trip.einddatum)}</p>
                   )}
                 </div>
-                <div className="flex flex-col items-center justify-center">
+                <div>
                   <p className="text-lg font-bold text-gray-900">Aantal steden</p>
                   {editingSection === 'trip-basic' ? (
                     <select
@@ -930,7 +930,7 @@ export default function TripDetailPage() {
                       <option value={5}>5</option>
                     </select>
                   ) : (
-                    <p className="text-lg text-gray-900 text-center">{trip.aantal_steden || '2'}</p>
+                    <p className="text-lg text-gray-900">{trip.aantal_steden || '2'}</p>
                   )}
                 </div>
                 <div>
