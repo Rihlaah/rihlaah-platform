@@ -994,7 +994,7 @@ export default function TripDetailPage() {
                                 newFlights[index] = {...newFlights[index], connection_type: e.target.value}
                                 setEditData({...editData, flights: newFlights})
                               }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-[70%]"
+                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-[70%] h-9"
                             >
                               <option value="direct">Direct</option>
                               <option value="met_overstap">Met overstap</option>
@@ -1013,7 +1013,7 @@ export default function TripDetailPage() {
                                 newFlights[index] = {...newFlights[index], airline: e.target.value}
                                 setEditData({...editData, flights: newFlights})
                               }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                             >
                               <option value="">Selecteer airline</option>
                               {airlines.map((airline) => (
@@ -1040,7 +1040,7 @@ export default function TripDetailPage() {
              newFlights[index] = {...newFlights[index], flight_number: e.target.value}
              setEditData({...editData, flights: newFlights})
            }}
-           className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+           className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
          />
                   ) : (
                     <p className="text-lg text-gray-900">{flight.flight_number}</p>
@@ -1057,7 +1057,7 @@ export default function TripDetailPage() {
                                 newFlights[index] = {...newFlights[index], departure_time: e.target.value}
                                 setEditData({...editData, flights: newFlights})
                               }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-[70%]"
+                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-[70%] h-9"
                             />
                   ) : (
                     <p className="text-lg text-gray-900">{formatTime(flight.departure_time)}</p>
@@ -1073,7 +1073,7 @@ export default function TripDetailPage() {
                                 newFlights[index] = {...newFlights[index], departure_airport: e.target.value}
                                 setEditData({...editData, flights: newFlights})
                               }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                             >
                               {airports.map((airport) => (
                                 <option key={airport.value} value={airport.value}>
@@ -1095,7 +1095,7 @@ export default function TripDetailPage() {
                                 newFlights[index] = {...newFlights[index], arrival_airport: e.target.value}
                                 setEditData({...editData, flights: newFlights})
                               }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                             >
                               {airports.map((airport) => (
                                 <option key={airport.value} value={airport.value}>
