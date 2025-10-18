@@ -727,10 +727,7 @@ export default function BegeleidersPage() {
                           {guide.groep_id ? 'Gekoppeld aan groep' : 'Niet gekoppeld aan een actieve reisgroep'}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center">
-                          <button
-                            onClick={() => handleEditGuide(guide.id)}
-                            className="text-yellow-400 hover:text-yellow-500 transition-colors"
-                          >
+                          <button className="text-yellow-400 hover:text-yellow-500">
                             <img 
                               src="/Arrow_icon.png" 
                               alt="Navigate" 
