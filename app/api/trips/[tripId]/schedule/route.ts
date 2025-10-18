@@ -118,6 +118,13 @@ export async function GET(
 }
 
 function generateActivitiesFromTripData(trip: any) {
+  console.log('Generating activities from trip data:', {
+    tripId: trip.id,
+    accommodations: trip.accommodations,
+    flights: trip.flights,
+    transport: trip.transport
+  })
+  
   const activities: any[] = []
   const startDate = dayjs(trip.startdatum)
   const endDate = dayjs(trip.einddatum)
@@ -157,6 +164,7 @@ function generateActivitiesFromTripData(trip: any) {
       check_in_time: firstAccommodation.check_in_time,
       hotel_name: firstAccommodation.hotel_name
     })
+    console.log('All accommodations data:', sortedAccommodations)
     activities.push({
       reis_id: trip.id,
       datum: firstAccommodation.check_in_date,
