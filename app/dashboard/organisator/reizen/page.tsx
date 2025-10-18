@@ -301,7 +301,7 @@ export default function ReizenPage() {
                       <img
                         src="/Arrow_icon.png"
                         alt="arrow"
-                        className="inline-block w-4 h-4 object-contain"
+                        className="inline-block w-5 h-5 object-contain"
                       />
                     </td>
                   </tr>
