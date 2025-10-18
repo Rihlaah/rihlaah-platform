@@ -109,6 +109,21 @@ export default function PelgrimsPage() {
         aValue = a.email.toLowerCase()
         bValue = b.email.toLowerCase()
         break
+      case 'reizen':
+        // Sort by number of trips, then by trip name
+        const aTrips = (a as any).trip_pilgrims || []
+        const bTrips = (b as any).trip_pilgrims || []
+        if (aTrips.length !== bTrips.length) {
+          aValue = aTrips.length
+          bValue = bTrips.length
+        } else {
+          // If same number of trips, sort by first trip name
+          const aFirstTrip = aTrips[0]?.trips?.reisnaam || ''
+          const bFirstTrip = bTrips[0]?.trips?.reisnaam || ''
+          aValue = aFirstTrip.toLowerCase()
+          bValue = bFirstTrip.toLowerCase()
+        }
+        break
       default:
         return 0
     }
@@ -241,8 +256,18 @@ export default function PelgrimsPage() {
                   <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     Mobiel
                   </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Reizen
+                  <th 
+                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
+                    onClick={() => handleSort('reizen')}
+                  >
+                    <div className="flex items-center justify-center space-x-1">
+                      <span>Reizen</span>
+                      {sortField === 'reizen' && (
+                        <span className="text-yellow-500">
+                          {sortDirection === 'asc' ? '↑' : '↓'}
+                        </span>
+                      )}
+                    </div>
                   </th>
                   <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                   </th>
