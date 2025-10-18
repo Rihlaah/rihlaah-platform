@@ -416,6 +416,34 @@ export default function TripDetailPage() {
     }
   }
 
+  const handleRefreshSchedule = async () => {
+    if (!tripId) return
+
+    setLoadingSchedule(true)
+    try {
+      const response = await fetch(`/api/trips/${tripId}/schedule`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ overwrite: true }),
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        setScheduleData(data.activities)
+        console.log('Reisschema succesvol bijgewerkt!')
+      } else {
+        console.error('Failed to refresh schedule:', data.error)
+      }
+    } catch (error) {
+      console.error('Error refreshing schedule:', error)
+    } finally {
+      setLoadingSchedule(false)
+    }
+  }
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('nl-NL', {
       day: '2-digit',
@@ -1675,22 +1703,46 @@ export default function TripDetailPage() {
                 <div className="flex items-center">
                   <h2 className="text-lg font-semibold text-gray-800">Reisschema</h2>
                 </div>
-                {(!scheduleData || scheduleData.length === 0) && (
-                  <button 
-                    onClick={handleCreateSchedule}
-                    disabled={loadingSchedule}
-                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
-                  >
-                    {loadingSchedule ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-800 mr-2"></div>
-                        Schema aanmaken...
-                      </>
-                    ) : (
-                      'Schema aanmaken'
-                    )}
-                  </button>
-                )}
+                <div className="flex items-center space-x-3">
+                  {scheduleData && scheduleData.length > 0 && (
+                    <button 
+                      onClick={handleRefreshSchedule}
+                      disabled={loadingSchedule}
+                      className="bg-gray-100 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                      title="Reisschema bijwerken met laatste trip gegevens"
+                    >
+                      {loadingSchedule ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-700 mr-2"></div>
+                          Bijwerken...
+                        </>
+                      ) : (
+                        <>
+                          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                          </svg>
+                          Bijwerken
+                        </>
+                      )}
+                    </button>
+                  )}
+                  {(!scheduleData || scheduleData.length === 0) && (
+                    <button 
+                      onClick={handleCreateSchedule}
+                      disabled={loadingSchedule}
+                      className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                    >
+                      {loadingSchedule ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-800 mr-2"></div>
+                          Schema aanmaken...
+                        </>
+                      ) : (
+                        'Schema aanmaken'
+                      )}
+                    </button>
+                  )}
+                </div>
               </div>
               {scheduleData && scheduleData.length > 0 ? (
                 <TripSchedule 

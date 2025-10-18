@@ -38,6 +38,7 @@ interface TripScheduleProps {
 export default function TripSchedule({ tripId, startDate, endDate }: TripScheduleProps) {
   const [activities, setActivities] = useState<Activity[]>([])
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set())
 
@@ -45,9 +46,15 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
     fetchActivities()
   }, [tripId])
 
-  const fetchActivities = async () => {
+  const fetchActivities = async (isRefresh = false) => {
     try {
-      setLoading(true)
+      if (isRefresh) {
+        setRefreshing(true)
+      } else {
+        setLoading(true)
+      }
+      setError(null)
+      
       const response = await fetch(`/api/trips/${tripId}/schedule`)
       
       if (!response.ok) {
@@ -61,7 +68,12 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
       setError('Er is een fout opgetreden bij het ophalen van het reisschema')
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
+  }
+
+  const handleRefresh = () => {
+    fetchActivities(true)
   }
 
   const toggleDay = (date: string) => {
