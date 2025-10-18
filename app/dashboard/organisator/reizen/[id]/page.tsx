@@ -1631,8 +1631,8 @@ export default function TripDetailPage() {
                         <p className="text-lg font-bold text-gray-900">Kamerbeschikbaarheid</p>
                         <p className="text-lg text-gray-900">
                           {accommodationData[accommodation.id]?.roomTypeCounts?.length > 0 
-                            ? "Kamerbeschikbaarheid ingevoerd" 
-                            : "Kamerbeschikbaarheid niet ingevoerd"}
+                            ? "Ingevoerd" 
+                            : "Niet ingevoerd"}
                         </p>
                       </div>
                       <div>
@@ -1644,11 +1644,11 @@ export default function TripDetailPage() {
                             
                             // Kamerindeling is alleen ingevoerd als er kamers zijn EN er assignments zijn
                             if (roomTypeCounts > 0 && roomAssignments > 0) {
-                              return "Kamerindeling ingevoerd"
+                              return "Ingevoerd"
                             } else if (roomTypeCounts > 0) {
-                              return "Kamerindeling niet ingevoerd"
+                              return "Niet ingevoerd"
                             } else {
-                              return "Kamerindeling niet ingevoerd"
+                              return "Niet ingevoerd"
                             }
                           })()}
                         </p>
