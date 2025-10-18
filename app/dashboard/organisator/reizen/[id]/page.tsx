@@ -1923,7 +1923,7 @@ export default function TripDetailPage() {
                       return (
                         <>
                           {/* Header with occupancy */}
-                          <div className="mb-6">
+                          <div className="mb-6 text-center">
                             <div className="text-4xl font-bold text-yellow-400">
                               {selectedAccommodation.total_occupied}/{selectedAccommodation.total_rooms}
                             </div>
