@@ -79,7 +79,7 @@ export default function PieChart({ data, size = 200, showLegend = true }: PieCha
                 className="w-2 h-2 rounded-full flex-shrink-0" 
                 style={{ backgroundColor: item.color }}
               ></div>
-              <span className="text-sm text-gray-700 truncate">
+              <span className="text-xs text-gray-700 truncate">
                 {item.label}: {item.value}
               </span>
             </div>
