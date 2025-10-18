@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { userService, tripService, groupService, pilgrimService, roomAvailabilityService, roomAssignmentService, roomTypeCountsService } from '@/lib/database'
@@ -62,6 +62,10 @@ export default function TripDetailPage() {
   // Debounce state for trip settings
   const [pendingUpdates, setPendingUpdates] = useState<{[key: string]: number}>({})
   const [updateTimeout, setUpdateTimeout] = useState<NodeJS.Timeout | null>(null)
+  
+  // Dynamic block sizing for room occupancy
+  const [blockSize, setBlockSize] = useState(24) // Default 24px (w-6 h-6)
+  const roomOccupancyRef = useRef<HTMLDivElement>(null)
   
   // Get tripId from params (renamed from id to tripId for consistency)
   const tripId = params.id as string
@@ -259,6 +263,59 @@ export default function TripDetailPage() {
       }
     }
   }, [updateTimeout])
+
+  // Dynamic block sizing for room occupancy
+  useEffect(() => {
+    const container = roomOccupancyRef.current
+    if (!container) return
+
+    const checkAndAdjustBlockSize = () => {
+      const roomTypeRows = container.querySelectorAll('.room-type-row')
+      let needsShrinking = false
+      const defaultSize = 24 // 24px (w-6 h-6)
+      const smallSize = 16 // 16px (w-4 h-4)
+      const gap = 4 // space-x-1 = 4px
+
+      roomTypeRows.forEach((row) => {
+        const labelElement = row.querySelector('.room-type-label')
+        const blocksContainer = row.querySelector('.room-blocks-container')
+        
+        if (labelElement && blocksContainer) {
+          const containerWidth = container.offsetWidth
+          const labelWidth = labelElement.getBoundingClientRect().width
+          const availableWidth = containerWidth - labelWidth - 16 // 16px for mr-4
+          const blocksCount = blocksContainer.children.length
+          
+          if (blocksCount > 0) {
+            const totalBlocksWidth = (blocksCount * blockSize) + ((blocksCount - 1) * gap)
+            if (totalBlocksWidth > availableWidth) {
+              needsShrinking = true
+            }
+          }
+        }
+      })
+
+      if (needsShrinking && blockSize !== smallSize) {
+        setBlockSize(smallSize)
+      } else if (!needsShrinking && blockSize !== defaultSize) {
+        setBlockSize(defaultSize)
+      }
+    }
+
+    // Check on mount and when data changes
+    checkAndAdjustBlockSize()
+
+    // Set up ResizeObserver to watch for container size changes
+    const resizeObserver = new ResizeObserver(() => {
+      checkAndAdjustBlockSize()
+    })
+
+    resizeObserver.observe(container)
+
+    return () => {
+      resizeObserver.disconnect()
+    }
+  }, [roomOccupancyData, selectedAccommodationId, blockSize])
 
   const loadTrip = async () => {
     if (!params.id) return
@@ -1931,13 +1988,13 @@ export default function TripDetailPage() {
                           </div>
 
                           {/* Room Types */}
-                          <div className="space-y-4">
+                          <div className="space-y-4" ref={roomOccupancyRef}>
                             {selectedAccommodation.room_types.map((roomType: any) => (
-                              <div key={roomType.room_type} className="flex items-center">
-                                <div className="text-lg font-medium text-gray-700 mr-4 w-32">
+                              <div key={roomType.room_type} className="flex items-center room-type-row">
+                                <div className="text-lg font-medium text-gray-700 mr-4 w-32 flex-shrink-0 room-type-label">
                                   {roomType.room_type}
                                 </div>
-                                <div className="flex space-x-1">
+                                <div className="flex space-x-1 flex-1 overflow-hidden room-blocks-container">
                                   {roomType.rooms
                                     .sort((a: any, b: any) => {
                                       // Sort by occupancy status: occupied first, then free
@@ -1950,9 +2007,13 @@ export default function TripDetailPage() {
                                     .map((room: any, roomIndex: number) => (
                                     <div
                                       key={room.id}
-                                      className={`w-6 h-6 rounded ${
+                                      className={`rounded flex-shrink-0 ${
                                         room.is_fully_occupied ? 'bg-yellow-400' : 'bg-gray-300'
                                       }`}
+                                      style={{ 
+                                        width: `${blockSize}px`, 
+                                        height: `${blockSize}px` 
+                                      }}
                                       title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
                                     ></div>
                                   ))}
