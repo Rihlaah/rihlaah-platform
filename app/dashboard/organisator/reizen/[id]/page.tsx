@@ -1324,7 +1324,7 @@ export default function TripDetailPage() {
                                 newTransport[index] = {...newTransport[index], route_name: e.target.value}
                                 setEditData({...editData, transport: newTransport})
                               }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                             />
                   ) : (
                     <p className="text-lg text-gray-900">{transport.route_name}</p>
@@ -1341,7 +1341,7 @@ export default function TripDetailPage() {
                                 newTransport[index] = {...newTransport[index], transport_type: e.target.value}
                                 setEditData({...editData, transport: newTransport})
                               }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                             />
                   ) : (
                     <p className="text-lg text-gray-900">{transport.transport_type}</p>
@@ -1359,7 +1359,7 @@ export default function TripDetailPage() {
                                   newTransport[index] = {...newTransport[index], transport_date: e.target.value}
                                   setEditData({...editData, transport: newTransport})
                                 }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1"
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1 h-9"
                               />
                               <input
                                 type="time"
@@ -1369,7 +1369,7 @@ export default function TripDetailPage() {
                                   newTransport[index] = {...newTransport[index], transport_time: e.target.value}
                                   setEditData({...editData, transport: newTransport})
                                 }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1"
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1 h-9"
                               />
                             </div>
                   ) : (
