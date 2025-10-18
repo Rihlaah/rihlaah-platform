@@ -52,7 +52,7 @@ export default function PelgrimsPage() {
     try {
       setLoading(true)
       const { data, error } = await supabase
-        .from('pelgrims')
+        .from('pilgrims')
         .select(`
           id,
           voornaam,
