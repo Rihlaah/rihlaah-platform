@@ -896,7 +896,7 @@ export default function TripDetailPage() {
                       type="date"
                       value={editData.startdatum || ''}
                       onChange={(e) => setEditData({...editData, startdatum: e.target.value})}
-                      className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                      className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                     />
                   ) : (
                     <p className="text-lg text-gray-900">{formatDate(trip.startdatum)}</p>
@@ -909,7 +909,7 @@ export default function TripDetailPage() {
                       type="date"
                       value={editData.einddatum || ''}
                       onChange={(e) => setEditData({...editData, einddatum: e.target.value})}
-                      className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                      className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                     />
                   ) : (
                     <p className="text-lg text-gray-900">{formatDate(trip.einddatum)}</p>
@@ -921,7 +921,7 @@ export default function TripDetailPage() {
                     <select
                       value={editData.aantal_steden || 2}
                       onChange={(e) => setEditData({...editData, aantal_steden: parseInt(e.target.value)})}
-                      className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full text-center"
+                      className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full text-center h-9"
                     >
                       <option value={1}>1</option>
                       <option value={2}>2</option>
