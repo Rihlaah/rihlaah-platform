@@ -672,7 +672,7 @@ export default function BegeleidersPage() {
                     <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                       Groep
                     </th>
-                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider w-20">
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider w-25">
                     </th>
                   </tr>
                 </thead>
@@ -726,7 +726,7 @@ export default function BegeleidersPage() {
                         <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
                           {guide.groep_id ? 'Gekoppeld aan groep' : 'Niet gekoppeld aan een actieve reisgroep'}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center w-20">
+                        <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center w-25">
                           <button
                             onClick={() => handleEditGuide(guide.id)}
                             className="text-yellow-400 hover:text-yellow-500 transition-colors"
