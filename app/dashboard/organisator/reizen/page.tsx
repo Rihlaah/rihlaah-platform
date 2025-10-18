@@ -297,14 +297,12 @@ export default function ReizenPage() {
                         {getTripStatusText(calculateTripStatus(trip.startdatum, trip.einddatum))}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center">
-                      <button className="text-yellow-400 hover:text-yellow-500">
-                        <img 
-                          src="/Arrow_icon.png" 
-                          alt="Navigate" 
-                          className="w-[40px] h-[40px]"
-                        />
-                      </button>
+                    <td className="text-right pr-4 align-middle">
+                      <img
+                        src="/Arrow_icon.png"
+                        alt="arrow"
+                        className="inline-block w-4 h-4 object-contain"
+                      />
                     </td>
                   </tr>
                 ))}
