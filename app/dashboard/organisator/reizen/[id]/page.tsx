@@ -1934,28 +1934,29 @@ export default function TripDetailPage() {
 
                           {/* Room Types */}
                           <div className="space-y-4">
-                            {selectedAccommodation.room_types.map((roomType: any) => (
-                              <div key={roomType.room_type} className="w-full">
-                                <div className="flex items-center gap-2">
-                                  <span className="w-24 text-lg font-medium text-gray-700">
-                                    {roomType.room_type}
-                                  </span>
-                                  <div className="flex flex-1 items-center gap-1">
-                                    {roomType.rooms
-                                      .sort((a: any, b: any) => {
-                                        // Sort by occupancy status: occupied first, then free
-                                        // Within same status, sort by room number
-                                        if (a.is_fully_occupied !== b.is_fully_occupied) {
-                                          return a.is_fully_occupied ? -1 : 1
-                                        }
-                                        return a.room_number.localeCompare(b.room_number)
-                                      })
-                                      .map((room: any, roomIndex: number) => {
-                                        const gapSize = 4 // gap-1 = 4px
-                                        const totalGaps = (roomType.rooms.length - 1) * gapSize
-                                        const blockWidth = `calc((100% - ${totalGaps}px) / ${roomType.rooms.length})`
-                                        
-                                        return (
+                            {(() => {
+                              // Calculate maximum rooms across all room types for consistent sizing
+                              const maxRooms = Math.max(...selectedAccommodation.room_types.map((roomType: any) => roomType.rooms.length))
+                              const gap = 4 // px
+                              const blockWidth = `calc((100% - (${maxRooms - 1} * ${gap}px)) / ${maxRooms})`
+                              
+                              return selectedAccommodation.room_types.map((roomType: any) => (
+                                <div key={roomType.room_type} className="w-full">
+                                  <div className="flex items-center gap-2">
+                                    <span className="w-24 text-lg font-medium text-gray-700">
+                                      {roomType.room_type}
+                                    </span>
+                                    <div className="flex flex-1 items-center gap-[4px]">
+                                      {roomType.rooms
+                                        .sort((a: any, b: any) => {
+                                          // Sort by occupancy status: occupied first, then free
+                                          // Within same status, sort by room number
+                                          if (a.is_fully_occupied !== b.is_fully_occupied) {
+                                            return a.is_fully_occupied ? -1 : 1
+                                          }
+                                          return a.room_number.localeCompare(b.room_number)
+                                        })
+                                        .map((room: any, roomIndex: number) => (
                                           <div
                                             key={room.id}
                                             className={`h-5 rounded ${
@@ -1963,17 +1964,16 @@ export default function TripDetailPage() {
                                             }`}
                                             style={{
                                               width: blockWidth,
-                                              height: '20px',
-                                              aspectRatio: '1 / 1'
+                                              height: '20px'
                                             }}
                                             title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
                                           ></div>
-                                        )
-                                      })}
+                                        ))}
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            ))}
+                              ))
+                            })()}
                           </div>
 
                           {/* Legend */}
