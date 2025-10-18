@@ -271,34 +271,38 @@ export default function TripDetailPage() {
 
     const checkAndAdjustBlockSize = () => {
       const roomTypeRows = container.querySelectorAll('.room-type-row')
-      let needsShrinking = false
+      let maxBlocksCount = 0
       const defaultSize = 24 // 24px (w-6 h-6)
-      const smallSize = 16 // 16px (w-4 h-4)
       const gap = 4 // space-x-1 = 4px
 
+      // Find the row with the most blocks
       roomTypeRows.forEach((row) => {
-        const labelElement = row.querySelector('.room-type-label')
         const blocksContainer = row.querySelector('.room-blocks-container')
-        
-        if (labelElement && blocksContainer) {
-          const containerWidth = container.offsetWidth
-          const labelWidth = labelElement.getBoundingClientRect().width
-          const availableWidth = containerWidth - labelWidth - 16 // 16px for mr-4
+        if (blocksContainer) {
           const blocksCount = blocksContainer.children.length
-          
-          if (blocksCount > 0) {
-            const totalBlocksWidth = (blocksCount * blockSize) + ((blocksCount - 1) * gap)
-            if (totalBlocksWidth > availableWidth) {
-              needsShrinking = true
-            }
-          }
+          maxBlocksCount = Math.max(maxBlocksCount, blocksCount)
         }
       })
 
-      if (needsShrinking && blockSize !== smallSize) {
-        setBlockSize(smallSize)
-      } else if (!needsShrinking && blockSize !== defaultSize) {
-        setBlockSize(defaultSize)
+      if (maxBlocksCount === 0) return
+
+      // Calculate optimal block size based on the row with most blocks
+      const labelElement = roomTypeRows[0]?.querySelector('.room-type-label')
+      if (labelElement) {
+        const containerWidth = container.offsetWidth
+        const labelWidth = labelElement.getBoundingClientRect().width
+        const availableWidth = containerWidth - labelWidth - 16 // 16px for mr-4
+        
+        // Calculate maximum block size that fits all blocks
+        const totalGapWidth = (maxBlocksCount - 1) * gap
+        const maxBlockSize = Math.floor((availableWidth - totalGapWidth) / maxBlocksCount)
+        
+        // Use the smaller of default size or calculated size, with a minimum of 12px
+        const optimalSize = Math.max(12, Math.min(defaultSize, maxBlockSize))
+        
+        if (optimalSize !== blockSize) {
+          setBlockSize(optimalSize)
+        }
       }
     }
 
@@ -1994,7 +1998,7 @@ export default function TripDetailPage() {
                                 <div className="text-lg font-medium text-gray-700 mr-4 w-32 flex-shrink-0 room-type-label">
                                   {roomType.room_type}
                                 </div>
-                                <div className="flex space-x-1 flex-1 overflow-hidden room-blocks-container">
+                                <div className="flex space-x-1 flex-1 room-blocks-container">
                                   {roomType.rooms
                                     .sort((a: any, b: any) => {
                                       // Sort by occupancy status: occupied first, then free
