@@ -267,53 +267,47 @@ export default function TripDetailPage() {
   // Dynamic block sizing for room occupancy
   useEffect(() => {
     const container = roomOccupancyRef.current
-    if (!container) return
+    if (!container || !roomOccupancyData || !selectedAccommodationId) return
 
-    const checkAndAdjustBlockSize = () => {
-      const roomTypeRows = container.querySelectorAll('.room-type-row')
-      let maxBlocksCount = 0
-      const defaultSize = 24 // 24px (w-6 h-6)
-      const gap = 4 // space-x-1 = 4px
+    const selectedAccommodation = roomOccupancyData.accommodations.find(
+      (acc: any) => acc.id === selectedAccommodationId
+    )
 
-      // Find the row with the most blocks
-      roomTypeRows.forEach((row) => {
-        const blocksContainer = row.querySelector('.room-blocks-container')
-        if (blocksContainer) {
-          const blocksCount = blocksContainer.children.length
-          maxBlocksCount = Math.max(maxBlocksCount, blocksCount)
-        }
+    if (!selectedAccommodation) return
+
+    const calculateBlockSize = () => {
+      // Find the room type with the most rooms
+      let maxRooms = 0
+      selectedAccommodation.room_types.forEach((roomType: any) => {
+        maxRooms = Math.max(maxRooms, roomType.rooms.length)
       })
 
-      if (maxBlocksCount === 0) return
+      if (maxRooms === 0) return
 
-      // Calculate optimal block size based on the row with most blocks
-      const labelElement = roomTypeRows[0]?.querySelector('.room-type-label')
-      if (labelElement) {
-        const containerWidth = container.offsetWidth
-        const labelWidth = labelElement.getBoundingClientRect().width
-        const availableWidth = containerWidth - labelWidth - 16 // 16px for mr-4
-        
-        // Calculate maximum block size that fits all blocks
-        const totalGapWidth = (maxBlocksCount - 1) * gap
-        const maxBlockSize = Math.floor((availableWidth - totalGapWidth) / maxBlocksCount)
-        
-        // Use the smaller of default size or calculated size, with a minimum of 8px
-        const optimalSize = Math.max(8, Math.min(defaultSize, maxBlockSize))
-        
-        if (optimalSize !== blockSize) {
-          setBlockSize(optimalSize)
-        }
+      // Get container dimensions
+      const containerWidth = container.offsetWidth
+      const labelWidth = 128 // w-32 = 128px
+      const margin = 16 // mr-4 = 16px
+      const gap = 4 // space-x-1 = 4px
+      const availableWidth = containerWidth - labelWidth - margin
+
+      // Calculate block size to fit all blocks
+      const totalGapWidth = (maxRooms - 1) * gap
+      const blockWidth = Math.floor((availableWidth - totalGapWidth) / maxRooms)
+      
+      // Set minimum width of 6px and maximum of 24px
+      const finalWidth = Math.max(6, Math.min(24, blockWidth))
+      
+      if (finalWidth !== blockSize) {
+        setBlockSize(finalWidth)
       }
     }
 
-    // Check on mount and when data changes
-    checkAndAdjustBlockSize()
+    // Calculate immediately
+    calculateBlockSize()
 
-    // Set up ResizeObserver to watch for container size changes
-    const resizeObserver = new ResizeObserver(() => {
-      checkAndAdjustBlockSize()
-    })
-
+    // Set up ResizeObserver
+    const resizeObserver = new ResizeObserver(calculateBlockSize)
     resizeObserver.observe(container)
 
     return () => {
