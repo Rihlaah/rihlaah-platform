@@ -888,8 +888,8 @@ export default function TripDetailPage() {
               </div>
               
               {/* Trip Details Grid */}
-              <div className="flex flex-wrap gap-4">
-                <div className="flex-1 min-w-0">
+              <div className="grid grid-cols-4 gap-4">
+                <div>
                   <p className="text-lg font-bold text-gray-900">Startdatum</p>
                   {editingSection === 'trip-basic' ? (
                     <input
@@ -902,7 +902,7 @@ export default function TripDetailPage() {
                     <p className="text-lg text-gray-900">{formatDate(trip.startdatum)}</p>
                   )}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div>
                   <p className="text-lg font-bold text-gray-900">Einddatum</p>
                   {editingSection === 'trip-basic' ? (
                     <input
@@ -915,7 +915,7 @@ export default function TripDetailPage() {
                     <p className="text-lg text-gray-900">{formatDate(trip.einddatum)}</p>
                   )}
                 </div>
-                <div className="flex-1 min-w-0 flex flex-col items-center justify-center">
+                <div className="flex flex-col items-center justify-center">
                   <p className="text-lg font-bold text-gray-900">Aantal steden</p>
                   {editingSection === 'trip-basic' ? (
                     <select
@@ -933,7 +933,7 @@ export default function TripDetailPage() {
                     <p className="text-lg text-gray-900 text-center">{trip.aantal_steden || '2'}</p>
                   )}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div>
                   <p className="text-lg font-bold text-gray-900">Status</p>
                   <span className={`inline-flex px-2 py-1 text-base font-semibold rounded-full ${getTripStatusColor(calculateTripStatus(trip.startdatum, trip.einddatum))}`}>
                     {getTripStatusText(calculateTripStatus(trip.startdatum, trip.einddatum))}
