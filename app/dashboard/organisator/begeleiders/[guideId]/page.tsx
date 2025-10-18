@@ -88,7 +88,24 @@ export default function GuideProfilePage() {
             profielfoto_url: null,
             organisatie_id: userData.organisatie_id,
             auth_user_id: null,
-            groep_id: null
+            groep_id: null,
+            status: 'actief',
+            geboortedatum: '',
+            nationaliteit: '',
+            geslacht: undefined,
+            voorkeurstaal: 'Nederlands',
+            adres: '',
+            postcode: '',
+            woonplaats: '',
+            noodcontact_relatie: '',
+            noodcontact_naam: '',
+            noodcontact_mobiel: '',
+            paspoortnummer: '',
+            paspoort_vervaldatum: '',
+            visum_status: '',
+            visum_vervaldatum: '',
+            medische_aandoeningen: '',
+            mobiliteitsbehoeften: ''
           } as Guide)
         } else {
           // Load guide data for existing guide
