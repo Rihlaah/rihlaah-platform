@@ -1166,7 +1166,7 @@ export default function TripDetailPage() {
                                 newAccommodations[index] = {...newAccommodations[index], city: e.target.value}
                                 setEditData({...editData, accommodations: newAccommodations})
                               }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                             >
                               {cities.map((city) => (
                                 <option key={city.value} value={city.value}>
@@ -1188,7 +1188,7 @@ export default function TripDetailPage() {
                                 newAccommodations[index] = {...newAccommodations[index], hotel_name: e.target.value}
                                 setEditData({...editData, accommodations: newAccommodations})
                               }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                             >
                               <option value="">Selecteer hotel</option>
                               {getHotelsForCity(editData.accommodations?.[index]?.city || accommodation.city).map((hotel) => (
@@ -1213,7 +1213,7 @@ export default function TripDetailPage() {
                                   newAccommodations[index] = {...newAccommodations[index], check_in_date: e.target.value}
                                   setEditData({...editData, accommodations: newAccommodations})
                                 }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                               />
                               <input
                                 type="time"
@@ -1223,7 +1223,7 @@ export default function TripDetailPage() {
                                   newAccommodations[index] = {...newAccommodations[index], check_in_time: e.target.value}
                                   setEditData({...editData, accommodations: newAccommodations})
                                 }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                               />
                             </div>
                   ) : (
@@ -1245,7 +1245,7 @@ export default function TripDetailPage() {
                                   newAccommodations[index] = {...newAccommodations[index], check_out_date: e.target.value}
                                   setEditData({...editData, accommodations: newAccommodations})
                                 }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                               />
                               <input
                                 type="time"
@@ -1255,7 +1255,7 @@ export default function TripDetailPage() {
                                   newAccommodations[index] = {...newAccommodations[index], check_out_time: e.target.value}
                                   setEditData({...editData, accommodations: newAccommodations})
                                 }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full"
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                               />
                             </div>
                   ) : (
