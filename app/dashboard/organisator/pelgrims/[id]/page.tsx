@@ -1319,9 +1319,11 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         onClose={() => setShowDeleteModal(false)}
         onConfirm={handleDeleteConfirm}
         title="Pelgrim verwijderen"
-        message={`Weet je zeker dat je ${pilgrim.voornaam} ${pilgrim.achternaam} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`}
+        message={`Weet je zeker dat je ${pilgrim.voornaam} ${pilgrim.achternaam} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen.`}
         confirmText="Verwijderen"
         cancelText="Annuleren"
+        requireTextInput={true}
+        confirmationText="verwijder"
       />
     </div>
   )
