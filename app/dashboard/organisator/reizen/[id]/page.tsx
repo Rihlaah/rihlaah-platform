@@ -297,8 +297,8 @@ export default function TripDetailPage() {
         const totalGapWidth = (maxBlocksCount - 1) * gap
         const maxBlockSize = Math.floor((availableWidth - totalGapWidth) / maxBlocksCount)
         
-        // Use the smaller of default size or calculated size, with a minimum of 12px
-        const optimalSize = Math.max(12, Math.min(defaultSize, maxBlockSize))
+        // Use the smaller of default size or calculated size, with a minimum of 8px
+        const optimalSize = Math.max(8, Math.min(defaultSize, maxBlockSize))
         
         if (optimalSize !== blockSize) {
           setBlockSize(optimalSize)
@@ -1998,7 +1998,7 @@ export default function TripDetailPage() {
                                 <div className="text-lg font-medium text-gray-700 mr-4 w-32 flex-shrink-0 room-type-label">
                                   {roomType.room_type}
                                 </div>
-                                <div className="flex space-x-1 flex-1 room-blocks-container">
+                                <div className="flex space-x-1 flex-1 overflow-hidden room-blocks-container">
                                   {roomType.rooms
                                     .sort((a: any, b: any) => {
                                       // Sort by occupancy status: occupied first, then free
@@ -2016,7 +2016,7 @@ export default function TripDetailPage() {
                                       }`}
                                       style={{ 
                                         width: `${blockSize}px`, 
-                                        height: `${blockSize}px` 
+                                        height: '24px' 
                                       }}
                                       title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
                                     ></div>
