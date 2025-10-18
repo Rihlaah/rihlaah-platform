@@ -203,7 +203,6 @@ export default function BegeleidersPage() {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Foto
                   </th>
                   <th 
                     className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
