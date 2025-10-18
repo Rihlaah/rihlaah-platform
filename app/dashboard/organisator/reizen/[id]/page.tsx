@@ -1003,7 +1003,7 @@ export default function TripDetailPage() {
                     <p className="text-lg text-gray-900">{flight.connection_type === 'direct' ? 'Direct' : 'Met overstap'}</p>
                           )}
                         </div>
-                        <div className="ml-[-40px]">
+                        <div className="ml-[-80px]">
                           <p className="text-lg font-bold text-gray-900">Airline</p>
                           {editingSection === 'vlucht' ? (
                             <select
@@ -1063,7 +1063,7 @@ export default function TripDetailPage() {
                     <p className="text-lg text-gray-900">{formatTime(flight.departure_time)}</p>
                           )}
                         </div>
-                        <div className="ml-[-40px]">
+                        <div className="ml-[-80px]">
                           <p className="text-lg font-bold text-gray-900">Vertrek luchthaven</p>
                           {editingSection === 'vlucht' ? (
                             <select
