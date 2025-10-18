@@ -1889,10 +1889,10 @@ export default function TripDetailPage() {
                           <button
                             key={accommodation.id}
                             onClick={() => setSelectedAccommodationId(accommodation.id)}
-                            className={`px-3 py-1 text-lg rounded-md transition-colors ${
+                            className={`px-3 py-1 text-lg transition-colors border-b-2 ${
                               selectedAccommodationId === accommodation.id
-                                ? 'bg-yellow-400 text-white'
-                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                ? 'border-yellow-400 font-bold text-gray-800'
+                                : 'border-transparent text-gray-600 hover:text-gray-800'
                             }`}
                           >
                             {accommodation.city} - {accommodation.hotel_name}
