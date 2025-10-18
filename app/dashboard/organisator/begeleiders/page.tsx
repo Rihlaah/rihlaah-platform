@@ -712,21 +712,21 @@ export default function BegeleidersPage() {
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-center">
-                          <div className="text-sm font-medium text-gray-900">{guide.voornaam}</div>
+                          <div className="text-base font-medium text-gray-900">{guide.voornaam}</div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
+                        <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
                           {guide.achternaam}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
+                        <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
                           {guide.email}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
+                        <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
                           {guide.mobiel || '-'}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
+                        <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
                           {guide.groep_id ? 'Gekoppeld aan groep' : 'Niet gekoppeld aan een actieve reisgroep'}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-center">
+                        <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center">
                           <button
                             onClick={() => handleEditGuide(guide.id)}
                             className="text-yellow-400 hover:text-yellow-500 transition-colors"
