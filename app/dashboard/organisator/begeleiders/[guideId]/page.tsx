@@ -76,58 +76,80 @@ export default function GuideProfilePage() {
           return
         }
         
-        // Load guide data
-        const guideData = await guideService.getById(guideId)
-        
-        // Security check: ensure the guide belongs to the user's organization
-        if (guideData.organisatie_id !== userData.organisatie_id) {
-          setError('Je hebt geen toegang tot deze begeleider')
-          return
+        // Check if this is a new guide creation
+        if (guideId === 'nieuw') {
+          // Initialize empty guide for new creation
+          setGuide({
+            id: '',
+            voornaam: '',
+            achternaam: '',
+            email: '',
+            mobiel: '',
+            profielfoto_url: null,
+            organisatie_id: userData.organisatie_id,
+            auth_user_id: null,
+            groep_id: null
+          } as Guide)
+        } else {
+          // Load guide data for existing guide
+          const guideData = await guideService.getById(guideId)
+          
+          // Security check: ensure the guide belongs to the user's organization
+          if (guideData.organisatie_id !== userData.organisatie_id) {
+            setError('Je hebt geen toegang tot deze begeleider')
+            return
+          }
+          
+          setGuide(guideData)
         }
         
-        setGuide(guideData)
-        
-        // Load guide user data (for last_login)
-        if (guideData.auth_user_id) {
+        // Load guide user data (for last_login) - only for existing guides
+        if (guideId !== 'nieuw' && guide?.auth_user_id) {
           try {
-            const guideUserData = await userService.getById(guideData.auth_user_id)
+            const guideUserData = await userService.getById(guide.auth_user_id)
             setGuideUser(guideUserData)
           } catch (err) {
             console.error('Error loading guide user data:', err)
           }
         }
         setFormData({
-          voornaam: guideData.voornaam,
-          achternaam: guideData.achternaam,
-          email: guideData.email,
-          mobiel: guideData.mobiel || '',
-          status: guideData.status,
-          geboortedatum: guideData.geboortedatum || '',
-          nationaliteit: guideData.nationaliteit || '',
-          geslacht: guideData.geslacht || '',
-          voorkeurstaal: guideData.voorkeurstaal || 'Nederlands',
-          adres: guideData.adres || '',
-          postcode: guideData.postcode || '',
-          woonplaats: guideData.woonplaats || '',
-          noodcontact_relatie: guideData.noodcontact_relatie || '',
-          noodcontact_naam: guideData.noodcontact_naam || '',
-          noodcontact_mobiel: guideData.noodcontact_mobiel || '',
-          paspoortnummer: guideData.paspoortnummer || '',
-          paspoort_vervaldatum: guideData.paspoort_vervaldatum || '',
-          visum_status: guideData.visum_status || '',
-          visum_vervaldatum: guideData.visum_vervaldatum || '',
-          medische_aandoeningen: guideData.medische_aandoeningen || '',
-          mobiliteitsbehoeften: guideData.mobiliteitsbehoeften || ''
+          voornaam: guide?.voornaam || '',
+          achternaam: guide?.achternaam || '',
+          email: guide?.email || '',
+          mobiel: guide?.mobiel || '',
+          status: guide?.status || 'actief',
+          geboortedatum: guide?.geboortedatum || '',
+          nationaliteit: guide?.nationaliteit || '',
+          geslacht: guide?.geslacht || '',
+          voorkeurstaal: guide?.voorkeurstaal || 'Nederlands',
+          adres: guide?.adres || '',
+          postcode: guide?.postcode || '',
+          woonplaats: guide?.woonplaats || '',
+          noodcontact_relatie: guide?.noodcontact_relatie || '',
+          noodcontact_naam: guide?.noodcontact_naam || '',
+          noodcontact_mobiel: guide?.noodcontact_mobiel || '',
+          paspoortnummer: guide?.paspoortnummer || '',
+          paspoort_vervaldatum: guide?.paspoort_vervaldatum || '',
+          visum_status: guide?.visum_status || '',
+          visum_vervaldatum: guide?.visum_vervaldatum || '',
+          medische_aandoeningen: guide?.medische_aandoeningen || '',
+          mobiliteitsbehoeften: guide?.mobiliteitsbehoeften || ''
         })
 
-        // Load travels and documents
-        const [travelsData, documentsData] = await Promise.all([
-          guideService.getTravelsByGuideId(guideId),
-          guideService.getDocumentsByGuideId(guideId)
-        ])
-        
-        setTravels(travelsData)
-        setDocuments(documentsData)
+        // Load travels and documents - only for existing guides
+        if (guideId !== 'nieuw') {
+          const [travelsData, documentsData] = await Promise.all([
+            guideService.getTravelsByGuideId(guideId),
+            guideService.getDocumentsByGuideId(guideId)
+          ])
+          
+          setTravels(travelsData)
+          setDocuments(documentsData)
+        } else {
+          // Initialize empty arrays for new guide
+          setTravels([])
+          setDocuments([])
+        }
         
       } catch (error) {
         console.error('Error loading guide data:', error)
