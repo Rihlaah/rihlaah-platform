@@ -3,19 +3,19 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, pilgrimService } from '@/lib/database'
+import { userService } from '@/lib/database'
 import type { Pilgrim } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 
 export default function PelgrimsPage() {
-  const router = useRouter()
   const [user, setUser] = useState<any>(null)
   const [pilgrims, setPilgrims] = useState<Pilgrim[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
-  const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'email' | 'accountstatus'>('achternaam')
+  const [sortField, setSortField] = useState<string | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+  const router = useRouter()
 
   useEffect(() => {
     const getUser = async () => {
@@ -36,8 +36,6 @@ export default function PelgrimsPage() {
       } catch (error) {
         console.error('Error getting user:', error)
         router.push('/login')
-      } finally {
-        setLoading(false)
       }
     }
 
@@ -46,23 +44,41 @@ export default function PelgrimsPage() {
 
   useEffect(() => {
     if (user) {
-      loadPilgrims()
+      fetchPilgrims()
     }
   }, [user])
 
-  const loadPilgrims = async () => {
-    if (!user?.organisatie_id) return
-
+  const fetchPilgrims = async () => {
     try {
-      const pilgrimsData = await pilgrimService.getByOrganisatieId(user.organisatie_id)
-      setPilgrims(pilgrimsData)
+      setLoading(true)
+      const { data, error } = await supabase
+        .from('pelgrims')
+        .select(`
+          id,
+          voornaam,
+          achternaam,
+          email,
+          mobiel,
+          accountstatus,
+          trip_pilgrims (
+            trips (
+              reisnaam
+            )
+          )
+        `)
+        .eq('organisatie_id', user.organisatie_id)
+
+      if (error) throw error
+      setPilgrims(data || [])
     } catch (error) {
-      console.error('Error loading pilgrims:', error)
-      setError('Er is een fout opgetreden bij het laden van de pelgrims')
+      console.error('Error fetching pilgrims:', error)
+      setError('Er is een fout opgetreden bij het ophalen van de pelgrims.')
+    } finally {
+      setLoading(false)
     }
   }
 
-  const handleSort = (field: 'voornaam' | 'achternaam' | 'email' | 'accountstatus') => {
+  const handleSort = (field: string) => {
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
     } else {
@@ -71,44 +87,72 @@ export default function PelgrimsPage() {
     }
   }
 
-  const formatDate = (dateString: string) => {
-    if (!dateString) return '-'
-    const date = new Date(dateString)
-    return date.toLocaleDateString('nl-NL')
-  }
-
-  const getStatusColor = (status: string) => {
-    return status === 'Actief' ? 'text-green-600 bg-green-100' : 'text-red-600 bg-red-100'
-  }
-
-  const filteredPilgrims = pilgrims.filter(pilgrim => {
-    const searchLower = searchTerm.toLowerCase()
-    return (
-      pilgrim.voornaam.toLowerCase().includes(searchLower) ||
-      pilgrim.achternaam.toLowerCase().includes(searchLower) ||
-      pilgrim.email.toLowerCase().includes(searchLower) ||
-      pilgrim.mobiel?.toLowerCase().includes(searchLower)
-    )
-  })
+  const filteredPilgrims = pilgrims.filter(pilgrim =>
+    pilgrim.voornaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    pilgrim.achternaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    pilgrim.email.toLowerCase().includes(searchTerm.toLowerCase())
+  )
 
   const sortedPilgrims = [...filteredPilgrims].sort((a, b) => {
-    const aValue = a[sortField]
-    const bValue = b[sortField]
-    
-    if (sortDirection === 'asc') {
-      return aValue < bValue ? -1 : aValue > bValue ? 1 : 0
-    } else {
-      return aValue > bValue ? -1 : aValue < bValue ? 1 : 0
+    let aValue: any, bValue: any
+
+    switch (sortField) {
+      case 'voornaam':
+        aValue = a.voornaam.toLowerCase()
+        bValue = b.voornaam.toLowerCase()
+        break
+      case 'achternaam':
+        aValue = a.achternaam.toLowerCase()
+        bValue = b.achternaam.toLowerCase()
+        break
+      case 'email':
+        aValue = a.email.toLowerCase()
+        bValue = b.email.toLowerCase()
+        break
+      case 'accountstatus':
+        aValue = a.accountstatus
+        bValue = b.accountstatus
+        break
+      default:
+        return 0
     }
+
+    if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1
+    if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1
+    return 0
   })
+
+  const handlePilgrimClick = (pilgrimId: string) => {
+    router.push(`/dashboard/organisator/pelgrims/${pilgrimId}`)
+  }
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="pelgrims" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex justify-center items-center h-64">
-            <div className="text-lg-custom text-gray-600">Laden...</div>
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
+            <div className="h-10 bg-gray-200 rounded w-1/3 mb-6"></div>
+            <div className="bg-white rounded-lg shadow">
+              <div className="h-12 bg-gray-200 rounded-t-lg"></div>
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="h-16 bg-gray-100 border-b border-gray-200"></div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <OrganisatorHeader currentPage="pelgrims" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+            <p className="text-red-800">{error}</p>
           </div>
         </div>
       </div>
@@ -121,20 +165,11 @@ export default function PelgrimsPage() {
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
-        <div className="mb-8">
+        <div className="flex justify-between items-center mb-8">
           <h1 className="text-3xl font-bold text-yellow-400">Pelgrims</h1>
-        </div>
-
-        {error && (
-          <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="text-red-800">{error}</p>
-          </div>
-        )}
-
-        {/* Actions */}
-        <div className="mb-6 flex justify-between items-center">
+          
           <div className="flex items-center space-x-4">
-            {/* Search Bar */}
+            {/* Search */}
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -146,19 +181,18 @@ export default function PelgrimsPage() {
                 placeholder="Zoeken"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="block w-64 pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-yellow-400 focus:border-yellow-400 sm:text-lg-custom"
+                className="block w-64 pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
               />
             </div>
-            <div className="text-lg-custom text-gray-600">
-              {filteredPilgrims.length} pelgrim{filteredPilgrims.length !== 1 ? 's' : ''} gevonden
-            </div>
+
+            {/* New Pilgrim Button */}
+            <button
+              onClick={() => router.push('/dashboard/organisator/pelgrims/nieuw')}
+              className="bg-yellow-400 text-white px-6 py-2 rounded-lg hover:bg-yellow-500 transition-colors font-medium"
+            >
+              Nieuwe pelgrim toevoegen
+            </button>
           </div>
-          <button
-            onClick={() => router.push('/dashboard/organisator/pelgrims/nieuw')}
-            className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors font-medium"
-          >
-            Nieuwe pelgrim
-          </button>
         </div>
 
         {/* Pilgrims Table */}
@@ -167,42 +201,42 @@ export default function PelgrimsPage() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-base font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                   </th>
                   <th 
-                    className="px-6 py-3 text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
                     onClick={() => handleSort('voornaam')}
                   >
-                    <div className="flex items-center justify-center">
+                    <div className="flex items-center justify-center space-x-1">
                       <span>Voornaam</span>
                       {sortField === 'voornaam' && (
-                        <span className="ml-1">
+                        <span className="text-yellow-500">
                           {sortDirection === 'asc' ? '↑' : '↓'}
                         </span>
                       )}
                     </div>
                   </th>
                   <th 
-                    className="px-6 py-3 text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
                     onClick={() => handleSort('achternaam')}
                   >
-                    <div className="flex items-center justify-center">
+                    <div className="flex items-center justify-center space-x-1">
                       <span>Achternaam</span>
                       {sortField === 'achternaam' && (
-                        <span className="ml-1">
+                        <span className="text-yellow-500">
                           {sortDirection === 'asc' ? '↑' : '↓'}
                         </span>
                       )}
                     </div>
                   </th>
                   <th 
-                    className="px-6 py-3 text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
                     onClick={() => handleSort('email')}
                   >
-                    <div className="flex items-center justify-center">
+                    <div className="flex items-center justify-center space-x-1">
                       <span>E-mail adres</span>
                       {sortField === 'email' && (
-                        <span className="ml-1">
+                        <span className="text-yellow-500">
                           {sortDirection === 'asc' ? '↑' : '↓'}
                         </span>
                       )}
@@ -212,58 +246,69 @@ export default function PelgrimsPage() {
                     Mobiel
                   </th>
                   <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Groep
+                    Reizen
                   </th>
-                  <th className="px-6 py-3 text-base font-medium text-gray-500 uppercase tracking-wider">
+                  <th 
+                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
+                    onClick={() => handleSort('accountstatus')}
+                  >
+                    <div className="flex items-center justify-center space-x-1">
+                      <span>Status</span>
+                      {sortField === 'accountstatus' && (
+                        <span className="text-yellow-500">
+                          {sortDirection === 'asc' ? '↑' : '↓'}
+                        </span>
+                      )}
+                    </div>
+                  </th>
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {sortedPilgrims.map((pilgrim) => (
-                  <tr key={pilgrim.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex justify-center">
-                        {pilgrim.profielfoto_url ? (
-                          <img
-                            src={pilgrim.profielfoto_url}
-                            alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
-                            className="h-10 w-10 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="h-10 w-10 rounded-full bg-yellow-400 flex items-center justify-center">
-                            <span className="text-lg-custom font-medium text-gray-800">
-                              {pilgrim.voornaam.charAt(0)}
-                            </span>
-                          </div>
-                        )}
+                  <tr key={pilgrim.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handlePilgrimClick(pilgrim.id)}>
+                    <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900 text-center">
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden mx-auto">
+                        <div className="w-full h-full bg-gray-300 flex items-center justify-center">
+                          <span className="text-xs font-medium text-gray-600">
+                            {pilgrim.voornaam.charAt(0).toUpperCase()}
+                          </span>
+                        </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center justify-center text-lg-custom text-gray-900">{pilgrim.voornaam}</div>
+                    <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900 text-center">
+                      {pilgrim.voornaam}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center justify-center text-lg-custom text-gray-900">{pilgrim.achternaam}</div>
+                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
+                      {pilgrim.achternaam}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center justify-center text-lg-custom text-gray-900">{pilgrim.email}</div>
+                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
+                      {pilgrim.email}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div className="text-lg-custom text-gray-900">{pilgrim.mobiel}</div>
+                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
+                      {pilgrim.mobiel || '-'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div className="text-lg-custom text-gray-900">
-                        {(pilgrim as any).trip_pilgrims && (pilgrim as any).trip_pilgrims.length > 0
-                          ? (pilgrim as any).trip_pilgrims.map((tp: any, idx: number) => (
-                              <div key={idx}>{tp.trips?.reisnaam || '-'}</div>
-                            ))
-                          : '-'}
-                      </div>
+                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
+                      {(pilgrim as any).trip_pilgrims && (pilgrim as any).trip_pilgrims.length > 0
+                        ? (pilgrim as any).trip_pilgrims.map((tp: any, idx: number) => (
+                            <div key={idx}>{tp.trips?.reisnaam || '-'}</div>
+                          ))
+                        : '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <button
-                        onClick={() => router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`)}
-                        className="text-yellow-400 hover:text-yellow-500 transition-colors"
-                      >
+                      <span className={`inline-flex px-2 py-1 text-sm font-semibold rounded-full ${
+                        pilgrim.accountstatus === 'actief' 
+                          ? 'bg-green-100 text-green-800' 
+                          : pilgrim.accountstatus === 'inactief'
+                          ? 'bg-red-100 text-red-800'
+                          : 'bg-gray-100 text-gray-800'
+                      }`}>
+                        {pilgrim.accountstatus}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center">
+                      <button className="text-yellow-400 hover:text-yellow-500">
                         <img 
                           src="/Arrow_icon.png" 
                           alt="Navigate" 
@@ -276,18 +321,16 @@ export default function PelgrimsPage() {
               </tbody>
             </table>
           </div>
-
-          {filteredPilgrims.length === 0 && (
-            <div className="text-center py-12">
-              <div className="text-gray-500 text-lg-custom">
-                {searchTerm ? 'Geen pelgrims gevonden voor deze zoekterm' : 'Geen pelgrims gevonden'}
-              </div>
-              <div className="text-gray-400 text-lg-custom mt-2">
-                {searchTerm ? 'Probeer een andere zoekterm' : 'Voeg je eerste pelgrim toe om te beginnen'}
-              </div>
-            </div>
-          )}
         </div>
+
+        {sortedPilgrims.length === 0 && (
+          <div className="text-center py-12">
+            <p className="text-gray-500 text-base">Geen pelgrims gevonden</p>
+            {searchTerm && (
+              <p className="text-gray-400 mt-2">Probeer een andere zoekterm</p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )
