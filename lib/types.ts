@@ -82,7 +82,7 @@ export interface Guide {
   
   // Medische en bijzondere behoeften
   medische_aandoeningen?: string
-  mobiliteitsbehoeften?: string
+  rolstoel?: boolean
   
   // Profielfoto
   profielfoto_url?: string
@@ -195,7 +195,7 @@ export interface GuideFormData {
   
   // Medische en bijzondere behoeften
   medische_aandoeningen?: string
-  mobiliteitsbehoeften?: string
+  rolstoel?: boolean
 }
 
 export interface GuideDocument {
