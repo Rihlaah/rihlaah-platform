@@ -1466,6 +1466,7 @@ export default function GuideProfilePage() {
           title="Begeleider Verwijderen"
           message="Weet je zeker dat je deze begeleider wilt verwijderen? Dit kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen."
           confirmationText="verwijder"
+          requireTextInput={true}
           onConfirm={handleDeleteGuide}
           onCancel={() => setDeleteConfirmation(null)}
           confirmButtonText="Verwijderen"
