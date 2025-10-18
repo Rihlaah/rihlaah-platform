@@ -930,7 +930,7 @@ export default function TripDetailPage() {
                       <option value={5}>5</option>
                     </select>
                   ) : (
-                    <p className="text-lg text-gray-900 ml-16">{trip.aantal_steden || '2'}</p>
+                    <p className="text-lg text-gray-900 ml-14">{trip.aantal_steden || '2'}</p>
                   )}
                 </div>
                 <div>
