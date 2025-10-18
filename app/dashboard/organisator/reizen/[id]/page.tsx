@@ -1628,7 +1628,7 @@ export default function TripDetailPage() {
                         <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>
                       </div>
                       <div>
-                        <p className="text-lg font-bold text-gray-900">Status</p>
+                        <p className="text-lg font-bold text-gray-900">Kamerbeschikbaarheid</p>
                         <p className="text-lg text-gray-900">
                           {accommodationData[accommodation.id]?.roomTypeCounts?.length > 0 
                             ? "Kamerbeschikbaarheid ingevoerd" 
@@ -1636,7 +1636,7 @@ export default function TripDetailPage() {
                         </p>
                       </div>
                       <div>
-                        <p className="text-lg font-bold text-gray-900">Status</p>
+                        <p className="text-lg font-bold text-gray-900">Kamerindeling</p>
                         <p className="text-lg text-gray-900">
                           {(() => {
                             const roomTypeCounts = accommodationData[accommodation.id]?.roomTypeCounts?.length || 0
