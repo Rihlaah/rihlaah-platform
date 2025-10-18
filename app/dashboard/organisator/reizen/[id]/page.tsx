@@ -1401,12 +1401,6 @@ export default function TripDetailPage() {
                       return totalPilgrims > 0 ? `(${totalPilgrims})` : ''
                     })()}
                   </h2>
-                  <button 
-                    onClick={() => handleEditClick('pelgrims')}
-                    className="ml-2"
-                  >
-                    <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
-                  </button>
                 </div>
                 <div className="flex items-center space-x-4">
                   <div className="relative">
