@@ -1874,6 +1874,19 @@ export const guideService = {
   async delete(id: string) {
     console.log('Deleting guide with ID:', id)
     
+    // First, get the guide to find their auth_user_id
+    const { data: guide, error: fetchError } = await supabase
+      .from('guides')
+      .select('auth_user_id')
+      .eq('id', id)
+      .single()
+
+    if (fetchError) {
+      console.error('Error fetching guide:', fetchError)
+      throw new Error(`Failed to find guide: ${fetchError.message}`)
+    }
+
+    // Delete the guide record
     const { error } = await supabase
       .from('guides')
       .delete()
@@ -1882,6 +1895,28 @@ export const guideService = {
     if (error) {
       console.error('Supabase delete error:', error)
       throw new Error(`Database error: ${error.message}`)
+    }
+
+    // Delete the auth user if it exists
+    if (guide?.auth_user_id) {
+      console.log('Deleting auth user:', guide.auth_user_id)
+      
+      try {
+        const response = await fetch('/api/auth/delete-user', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: guide.auth_user_id })
+        })
+
+        if (!response.ok) {
+          const errorData = await response.json()
+          console.error('Error deleting auth user:', errorData)
+          // Don't throw here - guide is already deleted
+        }
+      } catch (error) {
+        console.error('Error calling delete-user API:', error)
+        // Don't throw here - guide is already deleted
+      }
     }
     
     console.log('Guide deleted successfully')
