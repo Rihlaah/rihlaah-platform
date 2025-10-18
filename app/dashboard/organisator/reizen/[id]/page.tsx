@@ -1347,7 +1347,7 @@ export default function TripDetailPage() {
                     <p className="text-lg text-gray-900">{transport.transport_type}</p>
                           )}
                         </div>
-                        <div>
+                        <div className="ml-[100px]">
                           <p className="text-lg font-bold text-gray-900">Datum & Tijd</p>
                           {editingSection === 'transport' ? (
                             <div className="flex space-x-2">
