@@ -72,14 +72,14 @@ export default function PieChart({ data, size = 200, showLegend = true }: PieCha
       </svg>
       
       {showLegend && (
-        <div className="space-y-2">
+        <div className={`space-y-1 ${data.length > 3 ? 'grid grid-cols-2 gap-x-4 gap-y-1' : ''}`}>
           {data.map((item, index) => (
-            <div key={index} className="flex items-center space-x-2">
+            <div key={index} className="flex items-center space-x-1">
               <div 
-                className="w-3 h-3 rounded-full" 
+                className="w-2 h-2 rounded-full flex-shrink-0" 
                 style={{ backgroundColor: item.color }}
               ></div>
-              <span className="text-lg-custom text-gray-700">
+              <span className="text-sm text-gray-700 truncate">
                 {item.label}: {item.value}
               </span>
             </div>
