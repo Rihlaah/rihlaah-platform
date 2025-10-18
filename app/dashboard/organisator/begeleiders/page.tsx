@@ -655,9 +655,9 @@ export default function BegeleidersPage() {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider w-16">
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     </th>
-                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider w-32">
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                       Voornaam
                     </th>
                     <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
@@ -672,7 +672,7 @@ export default function BegeleidersPage() {
                     <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                       Groep
                     </th>
-                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider w-25">
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     </th>
                   </tr>
                 </thead>
@@ -686,7 +686,7 @@ export default function BegeleidersPage() {
                   ) : (
                     filteredGuides.map((guide) => (
                       <tr key={guide.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap w-16 text-center">
+                        <td className="px-6 py-4 whitespace-nowrap text-center">
                           <div className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden mx-auto">
                             {guide.profielfoto_url ? (
                               <img
@@ -711,7 +711,7 @@ export default function BegeleidersPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-center w-32">
+                        <td className="px-6 py-4 whitespace-nowrap text-center">
                           <div className="text-base font-medium text-gray-900">{guide.voornaam}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
@@ -726,7 +726,7 @@ export default function BegeleidersPage() {
                         <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
                           {guide.groep_id ? 'Gekoppeld aan groep' : 'Niet gekoppeld aan een actieve reisgroep'}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center w-25">
+                        <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center">
                           <button
                             onClick={() => handleEditGuide(guide.id)}
                             className="text-yellow-400 hover:text-yellow-500 transition-colors"
