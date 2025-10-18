@@ -63,9 +63,6 @@ export default function TripDetailPage() {
   const [pendingUpdates, setPendingUpdates] = useState<{[key: string]: number}>({})
   const [updateTimeout, setUpdateTimeout] = useState<NodeJS.Timeout | null>(null)
   
-  // Dynamic block sizing for room occupancy
-  const [blockSize, setBlockSize] = useState(24) // Default 24px (w-6 h-6)
-  const roomOccupancyRef = useRef<HTMLDivElement>(null)
   
   // Get tripId from params (renamed from id to tripId for consistency)
   const tripId = params.id as string
@@ -264,56 +261,19 @@ export default function TripDetailPage() {
     }
   }, [updateTimeout])
 
-  // Dynamic block sizing for room occupancy
-  useEffect(() => {
-    const container = roomOccupancyRef.current
-    if (!container || !roomOccupancyData || !selectedAccommodationId) return
-
+  // Calculate maximum rooms across all room types for consistent grid sizing
+  const maxRooms = roomOccupancyData && selectedAccommodationId ? (() => {
     const selectedAccommodation = roomOccupancyData.accommodations.find(
       (acc: any) => acc.id === selectedAccommodationId
     )
-
-    if (!selectedAccommodation) return
-
-    const calculateBlockSize = () => {
-      // Find the room type with the most rooms
-      let maxRooms = 0
-      selectedAccommodation.room_types.forEach((roomType: any) => {
-        maxRooms = Math.max(maxRooms, roomType.rooms.length)
-      })
-
-      if (maxRooms === 0) return
-
-      // Get container dimensions
-      const containerWidth = container.offsetWidth
-      const labelWidth = 128 // w-32 = 128px
-      const margin = 16 // mr-4 = 16px
-      const gap = 4 // space-x-1 = 4px
-      const availableWidth = containerWidth - labelWidth - margin
-
-      // Calculate block size to fit all blocks
-      const totalGapWidth = (maxRooms - 1) * gap
-      const blockWidth = Math.floor((availableWidth - totalGapWidth) / maxRooms)
-      
-      // Set minimum width of 6px and maximum of 24px
-      const finalWidth = Math.max(6, Math.min(24, blockWidth))
-      
-      if (finalWidth !== blockSize) {
-        setBlockSize(finalWidth)
-      }
-    }
-
-    // Calculate immediately
-    calculateBlockSize()
-
-    // Set up ResizeObserver
-    const resizeObserver = new ResizeObserver(calculateBlockSize)
-    resizeObserver.observe(container)
-
-    return () => {
-      resizeObserver.disconnect()
-    }
-  }, [roomOccupancyData, selectedAccommodationId, blockSize])
+    if (!selectedAccommodation) return 0
+    
+    let max = 0
+    selectedAccommodation.room_types.forEach((roomType: any) => {
+      max = Math.max(max, roomType.rooms.length)
+    })
+    return max
+  })() : 0
 
   const loadTrip = async () => {
     if (!params.id) return
@@ -1986,35 +1946,36 @@ export default function TripDetailPage() {
                           </div>
 
                           {/* Room Types */}
-                          <div className="space-y-4" ref={roomOccupancyRef}>
+                          <div className="space-y-4">
                             {selectedAccommodation.room_types.map((roomType: any) => (
-                              <div key={roomType.room_type} className="flex items-center room-type-row">
-                                <div className="text-lg font-medium text-gray-700 mr-4 w-32 flex-shrink-0 room-type-label">
-                                  {roomType.room_type}
-                                </div>
-                                <div className="flex space-x-1 flex-1 overflow-hidden room-blocks-container">
-                                  {roomType.rooms
-                                    .sort((a: any, b: any) => {
-                                      // Sort by occupancy status: occupied first, then free
-                                      // Within same status, sort by room number
-                                      if (a.is_fully_occupied !== b.is_fully_occupied) {
-                                        return a.is_fully_occupied ? -1 : 1
-                                      }
-                                      return a.room_number.localeCompare(b.room_number)
-                                    })
-                                    .map((room: any, roomIndex: number) => (
-                                    <div
-                                      key={room.id}
-                                      className={`rounded flex-shrink-0 ${
-                                        room.is_fully_occupied ? 'bg-yellow-400' : 'bg-gray-300'
-                                      }`}
-                                      style={{ 
-                                        width: `${blockSize}px`, 
-                                        height: '24px' 
-                                      }}
-                                      title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
-                                    ></div>
-                                  ))}
+                              <div key={roomType.room_type} className="w-full">
+                                <div className="flex items-center gap-2">
+                                  <span className="w-24 text-lg font-medium text-gray-700">
+                                    {roomType.room_type}
+                                  </span>
+                                  <div 
+                                    className="grid flex-1 gap-1" 
+                                    style={{ gridTemplateColumns: `repeat(${maxRooms}, 1fr)` }}
+                                  >
+                                    {roomType.rooms
+                                      .sort((a: any, b: any) => {
+                                        // Sort by occupancy status: occupied first, then free
+                                        // Within same status, sort by room number
+                                        if (a.is_fully_occupied !== b.is_fully_occupied) {
+                                          return a.is_fully_occupied ? -1 : 1
+                                        }
+                                        return a.room_number.localeCompare(b.room_number)
+                                      })
+                                      .map((room: any, roomIndex: number) => (
+                                        <div
+                                          key={room.id}
+                                          className={`aspect-square rounded ${
+                                            room.is_fully_occupied ? 'bg-yellow-400' : 'bg-gray-300'
+                                          }`}
+                                          title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
+                                        ></div>
+                                      ))}
+                                  </div>
                                 </div>
                               </div>
                             ))}
