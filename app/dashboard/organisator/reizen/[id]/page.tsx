@@ -1922,26 +1922,12 @@ export default function TripDetailPage() {
 
                       return (
                         <>
-                          {/* Header with occupancy and legend */}
-                          <div className="flex items-center justify-between mb-6">
-                            <div>
-                              <div className="text-4xl font-bold text-yellow-400">
-                                {selectedAccommodation.total_occupied}/{selectedAccommodation.total_rooms}
-                              </div>
-                              <div className="text-lg text-gray-600">Bezette kamers</div>
+                          {/* Header with occupancy */}
+                          <div className="mb-6">
+                            <div className="text-4xl font-bold text-yellow-400">
+                              {selectedAccommodation.total_occupied}/{selectedAccommodation.total_rooms}
                             </div>
-
-                            {/* Legend */}
-                            <div className="flex space-x-4">
-                              <div className="flex items-center">
-                                <div className="w-4 h-4 bg-gray-300 rounded mr-2"></div>
-                                <span className="text-xs text-gray-600">- Vrij</span>
-                              </div>
-                              <div className="flex items-center">
-                                <div className="w-4 h-4 bg-yellow-400 rounded mr-2"></div>
-                                <span className="text-xs text-gray-600">- Bezet</span>
-                              </div>
-                            </div>
+                            <div className="text-lg text-gray-600">Bezette kamers</div>
                           </div>
 
                           {/* Room Types */}
@@ -1973,6 +1959,18 @@ export default function TripDetailPage() {
                                 </div>
                               </div>
                             ))}
+                          </div>
+
+                          {/* Legend */}
+                          <div className="flex space-x-4 mt-6">
+                            <div className="flex items-center">
+                              <div className="w-4 h-4 bg-gray-300 rounded mr-2"></div>
+                              <span className="text-xs text-gray-600">- Vrij</span>
+                            </div>
+                            <div className="flex items-center">
+                              <div className="w-4 h-4 bg-yellow-400 rounded mr-2"></div>
+                              <span className="text-xs text-gray-600">- Bezet</span>
+                            </div>
                           </div>
                         </>
                       )
