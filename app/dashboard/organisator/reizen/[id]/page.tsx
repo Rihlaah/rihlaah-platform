@@ -1938,7 +1938,13 @@ export default function TripDetailPage() {
                               // Calculate maximum rooms across all room types for consistent sizing
                               const maxRooms = Math.max(...selectedAccommodation.room_types.map((roomType: any) => roomType.rooms.length))
                               const gap = 4 // px
-                              const blockWidth = `calc((100% - (${maxRooms - 1} * ${gap}px)) / ${maxRooms})`
+                              const defaultSize = 16 // standaard blokgrootte (zoals in legenda)
+                              
+                              // Bereken hoe breed de blokjes maximaal kunnen zijn
+                              const maxPossibleWidth = `calc((100% - (${maxRooms - 1} * ${gap}px)) / ${maxRooms})`
+                              
+                              // Gebruik CSS min() om nooit groter te worden dan de standaardmaat
+                              const blockWidth = `min(${defaultSize}px, ${maxPossibleWidth})`
                               
                               return selectedAccommodation.room_types.map((roomType: any) => (
                                 <div key={roomType.room_type} className="w-full">
@@ -1959,12 +1965,12 @@ export default function TripDetailPage() {
                                         .map((room: any, roomIndex: number) => (
                                           <div
                                             key={room.id}
-                                            className={`h-5 rounded ${
+                                            className={`h-4 rounded ${
                                               room.is_fully_occupied ? 'bg-yellow-400' : 'bg-gray-300'
                                             }`}
                                             style={{
                                               width: blockWidth,
-                                              height: '20px'
+                                              height: '16px'
                                             }}
                                             title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
                                           ></div>
