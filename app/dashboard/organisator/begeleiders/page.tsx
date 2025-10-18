@@ -61,7 +61,7 @@ export default function BegeleidersPage() {
     try {
       setLoading(true)
       const { data, error } = await supabase
-        .from('begeleiders')
+        .from('guides')
         .select(`
           id,
           voornaam,
