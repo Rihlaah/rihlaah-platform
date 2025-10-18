@@ -2628,6 +2628,31 @@ export const tripService = {
       // Continue with trip removal even if room assignment removal fails
     }
 
+    // Remove pilgrim from all groups in this trip
+    try {
+      const { error: groupError } = await supabase
+        .from('group_pilgrims')
+        .delete()
+        .eq('pilgrim_id', pilgrimId)
+        .in('group_id', 
+          await supabase
+            .from('groups')
+            .select('id')
+            .eq('trip_id', tripId)
+            .then(({ data }) => data?.map(g => g.id) || [])
+        )
+
+      if (groupError) {
+        console.error('Error removing pilgrim from groups:', groupError)
+        // Continue with trip removal even if group removal fails
+      } else {
+        console.log('Successfully removed pilgrim from all groups')
+      }
+    } catch (error) {
+      console.error('Error removing pilgrim from groups:', error)
+      // Continue with trip removal even if group removal fails
+    }
+
     // Remove pilgrim from trip
     const { error } = await supabase
       .from('trip_pilgrims')
@@ -2640,7 +2665,7 @@ export const tripService = {
       throw new Error(`Database error: ${error.message}`)
     }
     
-    console.log('Successfully removed pilgrim from trip and all room assignments')
+    console.log('Successfully removed pilgrim from trip, all room assignments, and all groups')
     return true
   },
 
