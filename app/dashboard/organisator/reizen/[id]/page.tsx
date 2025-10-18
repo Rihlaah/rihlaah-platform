@@ -261,19 +261,6 @@ export default function TripDetailPage() {
     }
   }, [updateTimeout])
 
-  // Calculate maximum rooms across all room types for consistent grid sizing
-  const maxRooms = roomOccupancyData && selectedAccommodationId ? (() => {
-    const selectedAccommodation = roomOccupancyData.accommodations.find(
-      (acc: any) => acc.id === selectedAccommodationId
-    )
-    if (!selectedAccommodation) return 0
-    
-    let max = 0
-    selectedAccommodation.room_types.forEach((roomType: any) => {
-      max = Math.max(max, roomType.rooms.length)
-    })
-    return max
-  })() : 0
 
   const loadTrip = async () => {
     if (!params.id) return
@@ -1953,10 +1940,7 @@ export default function TripDetailPage() {
                                   <span className="w-24 text-lg font-medium text-gray-700">
                                     {roomType.room_type}
                                   </span>
-                                  <div 
-                                    className="grid flex-1 gap-1" 
-                                    style={{ gridTemplateColumns: `repeat(${maxRooms}, 1fr)` }}
-                                  >
+                                  <div className="flex flex-1 gap-1">
                                     {roomType.rooms
                                       .sort((a: any, b: any) => {
                                         // Sort by occupancy status: occupied first, then free
@@ -1966,15 +1950,25 @@ export default function TripDetailPage() {
                                         }
                                         return a.room_number.localeCompare(b.room_number)
                                       })
-                                      .map((room: any, roomIndex: number) => (
-                                        <div
-                                          key={room.id}
-                                          className={`aspect-square rounded ${
-                                            room.is_fully_occupied ? 'bg-yellow-400' : 'bg-gray-300'
-                                          }`}
-                                          title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
-                                        ></div>
-                                      ))}
+                                      .map((room: any, roomIndex: number) => {
+                                        const gapSize = 4 // gap-1 = 4px
+                                        const totalGaps = (roomType.rooms.length - 1) * gapSize
+                                        const blockWidth = `calc((100% - ${totalGaps}px) / ${roomType.rooms.length})`
+                                        
+                                        return (
+                                          <div
+                                            key={room.id}
+                                            className={`h-5 rounded flex-1 ${
+                                              room.is_fully_occupied ? 'bg-yellow-400' : 'bg-gray-300'
+                                            }`}
+                                            style={{ 
+                                              width: blockWidth,
+                                              minWidth: '8px' // Minimum width for very small blocks
+                                            }}
+                                            title={`Kamer ${room.room_number}: ${room.current_occupancy}/${room.max_occupancy} bezet`}
+                                          ></div>
+                                        )
+                                      })}
                                   </div>
                                 </div>
                               </div>
