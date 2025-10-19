@@ -10,6 +10,7 @@ interface StandardModalProps {
   showCloseButton?: boolean
   closeButtonText?: string
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
+  titleAlign?: 'left' | 'center'
 }
 
 export default function StandardModal({
@@ -19,7 +20,8 @@ export default function StandardModal({
   onClose,
   showCloseButton = true,
   closeButtonText = 'Sluiten',
-  maxWidth = '2xl'
+  maxWidth = '2xl',
+  titleAlign = 'center'
 }: StandardModalProps) {
   if (!isOpen) return null
 
@@ -52,7 +54,7 @@ export default function StandardModal({
         </button>
         
         {/* Title */}
-        <h3 className="text-2xl font-semibold text-yellow-500 text-center mb-8">
+        <h3 className={`text-2xl font-semibold text-yellow-500 mb-8 ${titleAlign === 'left' ? 'text-left' : 'text-center'}`}>
           {title}
         </h3>
         

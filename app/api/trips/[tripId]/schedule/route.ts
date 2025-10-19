@@ -12,8 +12,72 @@ export async function POST(
 ) {
   try {
     const { tripId } = await params
-    const { overwrite } = await request.json()
+    const body = await request.json()
+    
+    // Check if this is a single activity creation or bulk generation
+    if (body.datum && body.tijd && body.naam) {
+      // Single activity creation
+      return await createSingleActivity(tripId, body)
+    } else {
+      // Bulk generation (existing functionality)
+      const { overwrite } = body
+      return await generateBulkActivities(tripId, overwrite)
+    }
+  } catch (error) {
+    console.error('Error in schedule POST:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
 
+async function createSingleActivity(tripId: string, activityData: any) {
+  try {
+    // Validate required fields
+    if (!activityData.datum || !activityData.tijd || !activityData.naam) {
+      return NextResponse.json({ error: 'Datum, tijd en naam zijn verplicht' }, { status: 400 })
+    }
+
+    // Create the activity
+    const insertData: any = {
+      reis_id: tripId,
+      datum: activityData.datum,
+      tijd: activityData.tijd,
+      naam: activityData.naam,
+      omschrijving: activityData.omschrijving || '',
+      opmerkingen: activityData.opmerkingen || null
+    }
+    
+    // Try to add is_manual field, but don't fail if it doesn't exist
+    try {
+      insertData.is_manual = true // Mark as manually created
+    } catch (error) {
+      // Field doesn't exist yet, continue without it
+    }
+    
+    const { data, error } = await supabaseAdmin
+      .from('activiteiten')
+      .insert(insertData)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error creating activity:', error)
+      return NextResponse.json({ error: 'Failed to create activity' }, { status: 500 })
+    }
+
+    return NextResponse.json({ 
+      success: true, 
+      activity: data,
+      message: 'Activiteit succesvol aangemaakt'
+    })
+
+  } catch (error) {
+    console.error('Error in single activity creation:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+async function generateBulkActivities(tripId: string, overwrite: boolean) {
+  try {
     // Get trip with all details
     const { data: trip, error: tripError } = await supabaseAdmin
       .from('trips')
@@ -31,31 +95,66 @@ export async function POST(
       return NextResponse.json({ error: 'Trip not found' }, { status: 404 })
     }
 
-    // Check if activities already exist
-    const { data: existingActivities, error: activitiesError } = await supabaseAdmin
-      .from('activiteiten')
-      .select('id')
-      .eq('reis_id', tripId)
+    // Check if system-generated activities already exist
+    // First try with is_manual field, fallback to all activities if field doesn't exist
+    let existingActivities
+    let activitiesError
+    
+    try {
+      const result = await supabaseAdmin
+        .from('activiteiten')
+        .select('id')
+        .eq('reis_id', tripId)
+        .eq('is_manual', false) // Only check system-generated activities
+      
+      existingActivities = result.data
+      activitiesError = result.error
+    } catch (error) {
+      // Fallback: if is_manual field doesn't exist, check all activities
+      const result = await supabaseAdmin
+        .from('activiteiten')
+        .select('id')
+        .eq('reis_id', tripId)
+      
+      existingActivities = result.data
+      activitiesError = result.error
+    }
 
     if (activitiesError) {
       console.error('Error checking existing activities:', activitiesError)
       return NextResponse.json({ error: 'Database error' }, { status: 500 })
     }
 
-    // If activities exist and not overwriting, return conflict
+    // If system activities exist and not overwriting, return conflict
     if (existingActivities && existingActivities.length > 0 && !overwrite) {
       return NextResponse.json({ 
-        error: 'Activities already exist',
+        error: 'System activities already exist',
         hasExistingActivities: true 
       }, { status: 409 })
     }
 
-    // Delete existing activities if overwriting
+    // Delete existing system-generated activities if overwriting
     if (overwrite && existingActivities && existingActivities.length > 0) {
-      const { error: deleteError } = await supabaseAdmin
-        .from('activiteiten')
-        .delete()
-        .eq('reis_id', tripId)
+      let deleteError
+      
+      try {
+        // Try to delete only system-generated activities
+        const result = await supabaseAdmin
+          .from('activiteiten')
+          .delete()
+          .eq('reis_id', tripId)
+          .eq('is_manual', false) // Only delete system-generated activities
+        
+        deleteError = result.error
+      } catch (error) {
+        // Fallback: if is_manual field doesn't exist, delete all activities
+        const result = await supabaseAdmin
+          .from('activiteiten')
+          .delete()
+          .eq('reis_id', tripId)
+        
+        deleteError = result.error
+      }
 
       if (deleteError) {
         console.error('Error deleting existing activities:', deleteError)
@@ -80,7 +179,7 @@ export async function POST(
     return NextResponse.json({ 
       success: true, 
       activities: insertedActivities,
-      message: 'Reisschema succesvol aangemaakt'
+      message: 'Systeem-activiteiten succesvol bijgewerkt'
     })
 
   } catch (error) {
@@ -128,6 +227,20 @@ function generateActivitiesFromTripData(trip: any) {
   const activities: any[] = []
   const startDate = dayjs(trip.startdatum)
   const endDate = dayjs(trip.einddatum)
+  
+  // Helper function to add is_manual: false to all generated activities
+  const addActivity = (activityData: any) => {
+    const activity = { ...activityData }
+    
+    // Try to add is_manual field, but don't fail if it doesn't exist
+    try {
+      activity.is_manual = false
+    } catch (error) {
+      // Field doesn't exist yet, continue without it
+    }
+    
+    activities.push(activity)
+  }
 
   // Sort accommodations by check-in date
   const sortedAccommodations = trip.accommodations?.sort((a: any, b: any) => 
@@ -145,7 +258,7 @@ function generateActivitiesFromTripData(trip: any) {
 
   // 1. Heenvlucht (if exists)
   if (heenvlucht) {
-    activities.push({
+    addActivity({
       reis_id: trip.id,
       datum: startDate.format('YYYY-MM-DD'),
       tijd: heenvlucht.departure_time,
@@ -165,7 +278,7 @@ function generateActivitiesFromTripData(trip: any) {
       hotel_name: firstAccommodation.hotel_name
     })
     console.log('All accommodations data:', sortedAccommodations)
-    activities.push({
+    addActivity({
       reis_id: trip.id,
       datum: firstAccommodation.check_in_date,
       tijd: firstAccommodation.check_in_time || '14:00', // Use actual check-in time or default
@@ -181,7 +294,7 @@ function generateActivitiesFromTripData(trip: any) {
     const secondAccommodation = sortedAccommodations[1]
     
     // Uitchecken eerste accommodatie
-    activities.push({
+    addActivity({
       reis_id: trip.id,
       datum: firstAccommodation.check_out_date,
       tijd: firstAccommodation.check_out_time || '13:00', // Use actual check-out time or default
@@ -196,7 +309,7 @@ function generateActivitiesFromTripData(trip: any) {
     )
 
     if (transportBetweenAccommodations) {
-      activities.push({
+      addActivity({
         reis_id: trip.id,
         datum: transportBetweenAccommodations.transport_date,
         tijd: transportBetweenAccommodations.transport_time,
@@ -207,7 +320,7 @@ function generateActivitiesFromTripData(trip: any) {
     }
 
     // Inchecken tweede accommodatie
-    activities.push({
+    addActivity({
       reis_id: trip.id,
       datum: secondAccommodation.check_in_date,
       tijd: secondAccommodation.check_in_time || '18:30', // Use actual check-in time or default
@@ -217,7 +330,7 @@ function generateActivitiesFromTripData(trip: any) {
     })
 
     // 4. Uitchecken tweede accommodatie en transport naar luchthaven
-    activities.push({
+    addActivity({
       reis_id: trip.id,
       datum: secondAccommodation.check_out_date,
       tijd: secondAccommodation.check_out_time || '21:45', // Use actual check-out time or default
@@ -232,7 +345,7 @@ function generateActivitiesFromTripData(trip: any) {
     )
 
     if (transportToAirport) {
-      activities.push({
+      addActivity({
         reis_id: trip.id,
         datum: transportToAirport.transport_date,
         tijd: transportToAirport.transport_time,
@@ -245,7 +358,7 @@ function generateActivitiesFromTripData(trip: any) {
     // Only one accommodation - uitchecken and transport to airport
     const accommodation = sortedAccommodations[0]
     
-    activities.push({
+    addActivity({
       reis_id: trip.id,
       datum: accommodation.check_out_date,
       tijd: accommodation.check_out_time || '21:45', // Use actual check-out time or default
@@ -260,7 +373,7 @@ function generateActivitiesFromTripData(trip: any) {
     )
 
     if (transportToAirport) {
-      activities.push({
+      addActivity({
         reis_id: trip.id,
         datum: transportToAirport.transport_date,
         tijd: transportToAirport.transport_time,
@@ -273,7 +386,7 @@ function generateActivitiesFromTripData(trip: any) {
 
   // 5. Terugvlucht (if exists)
   if (terugvlucht) {
-    activities.push({
+    addActivity({
       reis_id: trip.id,
       datum: endDate.format('YYYY-MM-DD'),
       tijd: terugvlucht.departure_time,

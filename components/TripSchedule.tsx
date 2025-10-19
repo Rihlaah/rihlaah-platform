@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import dayjs from 'dayjs'
 import 'dayjs/locale/nl'
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
+import ActivityEditModal from './ui/ActivityEditModal'
 
 // Extend dayjs with plugins
 dayjs.extend(isSameOrAfter)
@@ -19,6 +20,7 @@ interface Activity {
   naam: string
   omschrijving: string
   opmerkingen?: string
+  is_manual?: boolean
 }
 
 interface DayActivities {
@@ -41,6 +43,10 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set())
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null)
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [selectedDate, setSelectedDate] = useState<string>('')
 
   useEffect(() => {
     fetchActivities()
@@ -72,8 +78,34 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
     }
   }
 
-  const handleRefresh = () => {
-    fetchActivities(true)
+  const handleRefresh = async () => {
+    setRefreshing(true)
+    try {
+      // Update system-generated activities
+      const response = await fetch(`/api/trips/${tripId}/schedule`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ overwrite: true }),
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        // Fetch all activities (including manual ones) to update the display
+        await fetchActivities(false)
+        console.log('Systeem-activiteiten succesvol bijgewerkt!')
+      } else {
+        console.error('Failed to refresh system activities:', data.error)
+        setError('Er is een fout opgetreden bij het bijwerken van de systeem-activiteiten')
+      }
+    } catch (error) {
+      console.error('Error refreshing system activities:', error)
+      setError('Er is een fout opgetreden bij het bijwerken van de systeem-activiteiten')
+    } finally {
+      setRefreshing(false)
+    }
   }
 
   const toggleDay = (date: string) => {
@@ -84,6 +116,87 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
       newExpandedDays.add(date)
     }
     setExpandedDays(newExpandedDays)
+  }
+
+  const handleEditActivity = (activity: Activity) => {
+    setSelectedActivity(activity)
+    setShowEditModal(true)
+  }
+
+  const handleCreateActivity = (date: string) => {
+    setSelectedDate(date)
+    setShowCreateModal(true)
+  }
+
+  const handleSaveNewActivity = async (newActivity: Omit<Activity, 'id'>) => {
+    try {
+      const response = await fetch(`/api/trips/${tripId}/schedule`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...newActivity,
+          reis_id: tripId
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to create activity')
+      }
+
+      const data = await response.json()
+      
+      // Update local state
+      setActivities(prev => [...prev, data.activity])
+    } catch (error) {
+      console.error('Error creating activity:', error)
+      throw error
+    }
+  }
+
+  const handleSaveActivity = async (updatedActivity: Activity) => {
+    try {
+      const response = await fetch(`/api/trips/${tripId}/schedule/${updatedActivity.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updatedActivity),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to update activity')
+      }
+
+      // Update local state
+      setActivities(prev => 
+        prev.map(activity => 
+          activity.id === updatedActivity.id ? updatedActivity : activity
+        )
+      )
+    } catch (error) {
+      console.error('Error updating activity:', error)
+      throw error
+    }
+  }
+
+  const handleDeleteActivity = async (activityId: string) => {
+    try {
+      const response = await fetch(`/api/trips/${tripId}/schedule/${activityId}`, {
+        method: 'DELETE',
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to delete activity')
+      }
+
+      // Update local state
+      setActivities(prev => prev.filter(activity => activity.id !== activityId))
+    } catch (error) {
+      console.error('Error deleting activity:', error)
+      throw error
+    }
   }
 
   const generateDays = (): DayActivities[] => {
@@ -166,7 +279,13 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
               </h3>
               <div className="flex items-center space-x-3">
                 {isExpanded && (
-                  <button className="bg-yellow-400 text-gray-800 px-3 py-1 rounded hover:bg-yellow-500 transition-colors">
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleCreateActivity(day.date)
+                    }}
+                    className="bg-yellow-400 text-gray-800 px-3 py-1 rounded hover:bg-yellow-500 transition-colors"
+                  >
                     + Activiteit
                   </button>
                 )}
@@ -190,57 +309,49 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-4 py-3 text-left text-base-custom font-medium text-gray-500 uppercase tracking-wider">
-                            Tijd
-                          </th>
-                          <th className="px-4 py-3 text-left text-base-custom font-medium text-gray-500 uppercase tracking-wider">
-                            Activiteit
-                          </th>
-                          <th className="px-4 py-3 text-left text-base-custom font-medium text-gray-500 uppercase tracking-wider">
-                            Omschrijving
-                          </th>
-                          <th className="px-4 py-3 text-left text-base-custom font-medium text-gray-500 uppercase tracking-wider">
-                            Opmerkingen
-                          </th>
-                          <th className="px-4 py-3 text-left text-base-custom font-medium text-gray-500 uppercase tracking-wider">
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
-                        {day.activities.map((activity, index) => (
-                          <tr 
-                            key={activity.id} 
-                            className={`${index % 2 === 0 ? 'bg-yellow-50' : 'bg-white'} hover:bg-gray-50 transition-colors`}
+                    {/* Header */}
+                    <div className="flex py-4 border-b border-gray-200 text-lg text-gray-700 font-medium gap-2">
+                      <div className="w-[100px] flex justify-center items-center">Tijd</div>
+                      <div className="w-[200px] flex justify-center items-center">Activiteit</div>
+                      <div className="w-[10px]"></div>
+                      <div className="w-[500px] flex justify-center items-center">Omschrijving</div>
+                      <div className="w-[475px] flex justify-center items-center">Opmerkingen</div>
+                      <div className="w-[80px] flex justify-center items-center"></div>
+                    </div>
+                    
+                    {/* Rows */}
+                    {day.activities.map((activity, index) => (
+                      <div 
+                        key={activity.id} 
+                        className={`flex py-4 border-b border-gray-100 items-center gap-2 ${index % 2 === 0 ? 'bg-yellow-50' : 'bg-white'} hover:bg-gray-50 transition-colors`}
+                      >
+                        <div className="w-[100px] flex justify-center items-center text-lg text-gray-900 text-center">
+                          {activity.tijd.substring(0, 5)}
+                        </div>
+                        <div className="w-[200px] flex justify-center items-center text-lg text-gray-900 text-center">
+                          {activity.naam}
+                        </div>
+                        <div className="w-[10px]"></div>
+                        <div className="w-[500px] flex justify-center items-center text-lg text-gray-900 text-center">
+                          {activity.omschrijving}
+                        </div>
+                        <div className="w-[475px] flex justify-center items-center text-lg text-gray-900 text-center">
+                          {activity.opmerkingen || '-'}
+                        </div>
+                        <div className="w-[80px] flex justify-center items-center">
+                          <button
+                            onClick={() => handleEditActivity(activity)}
+                            className="text-yellow-400 hover:text-yellow-500"
                           >
-                            <td className="px-4 py-4 whitespace-nowrap text-lg-custom font-medium text-gray-900">
-                              {activity.tijd.substring(0, 5)}
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap text-lg-custom text-gray-900">
-                              {activity.naam}
-                            </td>
-                            <td className="px-4 py-4 text-lg-custom text-gray-900">
-                              {activity.omschrijving}
-                            </td>
-                            <td className="px-4 py-4 text-lg-custom text-gray-500">
-                              {activity.opmerkingen || '-'}
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap text-right text-lg-custom font-medium">
-                              <svg
-                                className="w-4 h-4 text-gray-400 cursor-pointer hover:text-gray-600"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                              </svg>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                            <img 
+                              src="/Arrow_icon.png" 
+                              alt="Bewerk activiteit" 
+                              className="w-[40px] h-[40px]"
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -248,6 +359,33 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
           </div>
         )
       })}
+      
+      {/* Activity Edit Modal */}
+      <ActivityEditModal
+        isOpen={showEditModal}
+        onClose={() => {
+          setShowEditModal(false)
+          setSelectedActivity(null)
+        }}
+        activity={selectedActivity}
+        onSave={handleSaveActivity}
+        onDelete={handleDeleteActivity}
+      />
+      
+      {/* Activity Create Modal */}
+      <ActivityEditModal
+        isOpen={showCreateModal}
+        onClose={() => {
+          setShowCreateModal(false)
+          setSelectedDate('')
+        }}
+        activity={null}
+        onSave={() => {}} // Not used in create mode
+        onDelete={() => {}} // Not used in create mode
+        onCreate={handleSaveNewActivity}
+        isCreateMode={true}
+        selectedDate={selectedDate}
+      />
     </div>
   )
 }
