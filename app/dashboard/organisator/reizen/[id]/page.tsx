@@ -50,6 +50,7 @@ export default function TripDetailPage() {
   const [scheduleData, setScheduleData] = useState<any>(null)
   const [loadingSchedule, setLoadingSchedule] = useState(false)
   const [showScheduleOverwriteModal, setShowScheduleOverwriteModal] = useState(false)
+  const [scheduleRefreshKey, setScheduleRefreshKey] = useState(0)
   
   // Sorting state for pilgrims table
   const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'group_name'>('achternaam')
@@ -434,6 +435,10 @@ export default function TripDetailPage() {
       if (data.success) {
         setScheduleData(data.activities)
         console.log('Reisschema succesvol bijgewerkt!')
+        
+        // Force refresh of the TripSchedule component by updating the key
+        // This will cause the component to re-mount and fetch fresh data
+        setScheduleRefreshKey(prev => prev + 1)
       } else {
         console.error('Failed to refresh schedule:', data.error)
       }
@@ -1740,6 +1745,7 @@ export default function TripDetailPage() {
               </div>
               {scheduleData && scheduleData.length > 0 ? (
                 <TripSchedule 
+                  key={scheduleRefreshKey}
                   tripId={tripId} 
                   startDate={trip?.startdatum || ''} 
                   endDate={trip?.einddatum || ''} 
