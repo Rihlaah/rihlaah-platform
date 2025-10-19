@@ -93,7 +93,7 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
     let current = start
     let dayNumber = 1
 
-    while (current.isSameOrBefore(end, 'day')) {
+    while (current.isSame(end, 'day') || current.isBefore(end, 'day')) {
       const dateStr = current.format('YYYY-MM-DD')
       const dayActivities = activities.filter(activity => activity.datum === dateStr)
       
