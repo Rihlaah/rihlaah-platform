@@ -9,7 +9,8 @@ interface StandardModalProps {
   onClose: () => void
   showCloseButton?: boolean
   closeButtonText?: string
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'custom'
+  customWidth?: string
   titleAlign?: 'left' | 'center'
 }
 
@@ -21,6 +22,7 @@ export default function StandardModal({
   showCloseButton = true,
   closeButtonText = 'Sluiten',
   maxWidth = '2xl',
+  customWidth,
   titleAlign = 'center'
 }: StandardModalProps) {
   if (!isOpen) return null
@@ -30,7 +32,8 @@ export default function StandardModal({
     md: 'max-w-md', 
     lg: 'max-w-lg',
     xl: 'max-w-xl',
-    '2xl': 'max-w-2xl'
+    '2xl': 'max-w-2xl',
+    custom: 'max-w-[800px]' // Fixed width for note modal
   }
 
   return (

@@ -7,6 +7,9 @@ import { userService, pilgrimService } from '@/lib/database'
 import type { Pilgrim } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
+import StandardModal from '@/components/ui/StandardModal'
+import NoteEditModal from '@/components/ui/NoteEditModal'
+import NoteCreateModal from '@/components/ui/NoteCreateModal'
 
 export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
@@ -25,6 +28,27 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [relatedPilgrims, setRelatedPilgrims] = useState<any[]>([])
   const [editingRelationship, setEditingRelationship] = useState<string | null>(null)
   const [relationshipValue, setRelationshipValue] = useState<string>('')
+  const [notes, setNotes] = useState<any[]>([])
+  const [showNoteCreateModal, setShowNoteCreateModal] = useState(false)
+  const [showNoteEditModal, setShowNoteEditModal] = useState(false)
+  const [editingNote, setEditingNote] = useState<any | null>(null)
+  const [openNoteMenu, setOpenNoteMenu] = useState<string | null>(null)
+  const [showNoteDeleteModal, setShowNoteDeleteModal] = useState(false)
+  const [noteToDelete, setNoteToDelete] = useState<string | null>(null)
+  const [showAttachmentModal, setShowAttachmentModal] = useState(false)
+  const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null)
+
+  // Close note action menu on outside click
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      if (!target.closest('[data-note-menu]')) {
+        setOpenNoteMenu(null)
+      }
+    }
+    document.addEventListener('click', handleClickOutside)
+    return () => document.removeEventListener('click', handleClickOutside)
+  }, [])
   const [showDocumentUpload, setShowDocumentUpload] = useState(false)
   const [uploadingDocument, setUploadingDocument] = useState(false)
   const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null)
@@ -113,6 +137,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         console.error('Error loading related pilgrims:', relatedError)
         // Don't fail the whole page if related pilgrims fail to load
       }
+
+      // Load notes
+      try {
+        const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId)
+        setNotes(notesData)
+      } catch (notesError) {
+        console.error('Error loading notes:', notesError)
+        // Don't fail the whole page if notes fail to load
+      }
     } catch (error) {
       console.error('Error loading pilgrim:', error)
       setError('Er is een fout opgetreden bij het laden van de pelgrim')
@@ -178,6 +211,28 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const handleCancelRelationshipEdit = () => {
     setEditingRelationship(null)
     setRelationshipValue('')
+  }
+
+  const handleCreateNote = async (noteData: {
+    contact_method: string
+    contact_reason: string
+    note_text: string
+    attachment_url?: string
+  }) => {
+    if (!pilgrimId || !user) return
+
+    try {
+      await pilgrimService.createNote(pilgrimId, user.id, noteData)
+      
+      // Reload notes
+      const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId)
+      setNotes(notesData)
+      
+      setShowNoteCreateModal(false)
+    } catch (error) {
+      console.error('Error creating note:', error)
+      setError('Er is een fout opgetreden bij het aanmaken van de notitie')
+    }
   }
 
   const handleDeleteClick = () => {
@@ -1243,6 +1298,162 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             </div>
           </div>
 
+          {/* Klantcontact Section */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-gray-800">Klantcontact</h2>
+              <button 
+                onClick={() => setShowNoteCreateModal(true)}
+                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+              >
+                Nieuw
+              </button>
+            </div>
+
+            {/* Information Fields */}
+            <div className="grid grid-cols-3 gap-6 mb-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Registratiedatum</label>
+                <p className="text-gray-900">
+                  {pilgrim?.created_at ? new Date(pilgrim.created_at).toLocaleDateString('nl-NL') : '-'}
+                </p>
+              </div>
+              <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Laatste interactie</label>
+            <p className="text-gray-900">
+              {notes.length > 0
+                ? `${new Date(notes[0].created_at).toLocaleDateString('nl-NL')}, ${new Date(notes[0].created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
+                : 'Geen'}
+            </p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeursmethode contact</label>
+                {editingSection === 'klantcontact' ? (
+                  <select
+                    value={editData.voorkeursmethode_contact || ''}
+                    onChange={(e) => setEditData({...editData, voorkeursmethode_contact: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  >
+                    <option value="">Selecteer voorkeur</option>
+                    <option value="Telefoon">Telefoon</option>
+                    <option value="E-mail">E-mail</option>
+                    <option value="Whatsapp">Whatsapp</option>
+                    <option value="In persoon">In persoon</option>
+                  </select>
+                ) : (
+                  <div className="flex items-center space-x-2">
+                    <p className="text-gray-900">{pilgrim?.voorkeursmethode_contact || 'Geen'}</p>
+                    <button
+                      onClick={() => handleEditSection('klantcontact')}
+                      className="hover:opacity-80 transition-opacity"
+                    >
+                      <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Edit buttons for klantcontact section */}
+            {editingSection === 'klantcontact' && (
+              <div className="flex justify-end space-x-2 mb-6">
+                <button
+                  onClick={handleCancelEdit}
+                  className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                >
+                  Annuleer
+                </button>
+                <button
+                  onClick={() => handleSaveSection('klantcontact')}
+                  className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+                >
+                  Opslaan
+                </button>
+              </div>
+            )}
+
+            {/* Notes Section */}
+            <div>
+              <h3 className="text-lg font-bold text-gray-800 mb-4">Notities / Contactmomenten</h3>
+              
+              {notes.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">
+                    Er zijn geen notities / contactmomenten geregistreerd voor deze pelgrim. Maak een nieuwe notitie / contactmoment aan.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {notes.map((note) => (
+                    <div key={note.id} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="flex-1">
+                          <p className="text-gray-900 mb-2">{note.note_text}</p>
+                          <div className="flex items-center space-x-4 text-sm text-gray-600">
+                            <span>Door: {note.user_name}</span>
+                            <span>•</span>
+                            <span>{new Date(note.created_at).toLocaleDateString('nl-NL')}, {new Date(note.created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</span>
+                            <span>•</span>
+                            <span>{note.contact_method}</span>
+                            {note.contact_reason && (
+                              <>
+                                <span>•</span>
+                                <span>{note.contact_reason}</span>
+                              </>
+                            )}
+                            {(note.attachment_urls && note.attachment_urls.length > 0) && (
+                              <>
+                                <span>•</span>
+                                <button
+                                  onClick={() => { setAttachmentUrl('multiple'); setEditingNote(note); setShowAttachmentModal(true) }}
+                                  className="text-yellow-500 hover:text-yellow-600 underline"
+                                >
+                                  {`Bevat ${note.attachment_urls.length} bijlage${note.attachment_urls.length > 1 ? 'n' : ''}`}
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        <div className="relative" data-note-menu>
+                          <button
+                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpenNoteMenu(openNoteMenu === note.id ? null : note.id) }}
+                            className="text-yellow-400 hover:text-yellow-500 ml-2"
+                          >
+                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                              <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                            </svg>
+                          </button>
+                          {openNoteMenu === note.id && (
+                            <div onClick={(e) => { e.preventDefault(); e.stopPropagation() }} className="absolute right-0 mt-2 w-44 bg-white border border-gray-200 rounded-md shadow-lg z-10" data-note-menu>
+                              <button
+                                onClick={() => { setEditingNote(note); setShowNoteEditModal(true); setOpenNoteMenu(null) }}
+                                className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                              >
+                                Bewerken
+                              </button>
+                              <button
+                                onClick={() => { /* placeholder */ setOpenNoteMenu(null) }}
+                                className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                              >
+                                Actie aanmaken
+                              </button>
+                              <button
+                                onClick={() => { setNoteToDelete(note.id); setShowNoteDeleteModal(true); setOpenNoteMenu(null) }}
+                                className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                              >
+                                Verwijderen
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Documenten Section */}
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
@@ -1474,6 +1685,79 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         cancelButtonText="Annuleren"
         requireTextInput={true}
         confirmationText="verwijder"
+      />
+
+      {/* Note Create Modal */}
+      <NoteCreateModal
+        isOpen={showNoteCreateModal}
+        onClose={() => setShowNoteCreateModal(false)}
+        onSave={handleCreateNote}
+      />
+      <NoteEditModal
+        isOpen={showNoteEditModal}
+        onClose={() => setShowNoteEditModal(false)}
+        onSave={async (noteId, data) => {
+          await pilgrimService.updateNote(noteId, data)
+          if (pilgrimId) {
+            const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId)
+            setNotes(notesData)
+          }
+          setShowNoteEditModal(false)
+        }}
+        note={editingNote}
+      />
+      <StandardModal
+        isOpen={showAttachmentModal}
+        title="Bijlage"
+        onClose={() => { setShowAttachmentModal(false); setAttachmentUrl(null) }}
+        showCloseButton={true}
+        maxWidth="xl"
+      >
+        <div className="space-y-3">
+          {editingNote && Array.isArray(editingNote.attachment_urls) && editingNote.attachment_urls.length > 0 ? (
+            editingNote.attachment_urls.map((url: string, idx: number) => (
+              <div key={idx} className="flex items-center justify-between border rounded-lg px-4 py-3">
+                <div className="flex items-center gap-3">
+                  {/* Klein voorbeeldje voor afbeeldingen */}
+                  {/(\.png|\.jpg|\.jpeg|\.gif)$/i.test(url) ? (
+                    <img src={url} alt={`Bijlage ${idx+1}`} className="h-10 w-10 object-cover rounded" />
+                  ) : (
+                    <div className="h-10 w-10 flex items-center justify-center bg-gray-100 rounded text-gray-500 text-sm">PDF</div>
+                  )}
+                  <a href={url} target="_blank" rel="noreferrer" className="text-yellow-500 underline">Open bijlage</a>
+                </div>
+                <a
+                  href={url}
+                  download
+                  className="px-4 py-2 bg-yellow-400 text-white font-bold rounded-lg hover:bg-yellow-500 transition-colors"
+                >
+                  Downloaden
+                </a>
+              </div>
+            ))
+          ) : (
+            <p className="text-gray-500">Geen bijlagen gevonden.</p>
+          )}
+        </div>
+      </StandardModal>
+      <ConfirmationModal
+        isOpen={showNoteDeleteModal}
+        onCancel={() => setShowNoteDeleteModal(false)}
+        onConfirm={async () => {
+          if (noteToDelete) {
+            await pilgrimService.deleteNote(noteToDelete)
+            if (pilgrimId) {
+              const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId)
+              setNotes(notesData)
+            }
+          }
+          setShowNoteDeleteModal(false)
+          setNoteToDelete(null)
+        }}
+        title="Notitie verwijderen"
+        message="Weet je zeker dat je deze notitie wilt verwijderen?"
+        confirmButtonText="Verwijderen"
+        cancelButtonText="Annuleren"
       />
     </div>
   )

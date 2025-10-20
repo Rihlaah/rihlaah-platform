@@ -2617,6 +2617,130 @@ export const pilgrimService = {
     }
 
     return true
+  },
+
+  // Get notes for a pilgrim
+  async getNotesByPilgrimId(pilgrimId: string) {
+    console.log('Getting notes for pilgrim:', pilgrimId)
+    
+    const { data, error } = await supabase
+      .from('pilgrim_notes')
+      .select(`
+        *,
+        user:users(
+          voornaam,
+          achternaam
+        )
+      `)
+      .eq('pilgrim_id', pilgrimId)
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('Error fetching pilgrim notes:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    return (data || []).map((note: any) => ({
+      ...note,
+      // Zorg dat attachment_urls altijd een array is (fallback op single attachment_url)
+      attachment_urls: Array.isArray(note.attachment_urls)
+        ? note.attachment_urls
+        : (note.attachment_urls?.length ? note.attachment_urls : (note.attachment_url ? [note.attachment_url] : [])),
+      user_name: note.user ? `${note.user.voornaam} ${note.user.achternaam}` : 'Onbekende gebruiker'
+    }))
+  },
+
+  // Create a new note for a pilgrim
+  async createNote(pilgrimId: string, userId: string, noteData: {
+    note_text: string
+    contact_method: string
+    contact_reason?: string
+    attachment_url?: string
+    attachment_urls?: string[]
+  }) {
+    console.log('Creating note for pilgrim:', pilgrimId)
+    
+    const { data, error } = await supabase
+      .from('pilgrim_notes')
+      .insert({
+        pilgrim_id: pilgrimId,
+        user_id: userId,
+        note_text: noteData.note_text,
+        contact_method: noteData.contact_method,
+        contact_reason: noteData.contact_reason || null,
+        attachment_url: noteData.attachment_url || null,
+        attachment_urls: noteData.attachment_urls && noteData.attachment_urls.length > 0 ? noteData.attachment_urls : undefined
+      })
+      .select(`
+        *,
+        user:users(
+          voornaam,
+          achternaam
+        )
+      `)
+      .single()
+
+    if (error) {
+      console.error('Error creating note:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    return {
+      ...data,
+      attachment_urls: Array.isArray((data as any).attachment_urls) ? (data as any).attachment_urls : ((data as any).attachment_url ? [(data as any).attachment_url] : []),
+      user_name: (data as any).user ? `${(data as any).user.voornaam} ${(data as any).user.achternaam}` : 'Onbekende gebruiker'
+    }
+  },
+
+  // Update a note
+  async updateNote(noteId: string, noteData: {
+    note_text?: string
+    contact_method?: string
+    contact_reason?: string
+    attachment_urls?: string[] | null
+  }) {
+    console.log('Updating note:', noteId)
+    
+    const { data, error } = await supabase
+      .from('pilgrim_notes')
+      .update(noteData)
+      .eq('id', noteId)
+      .select(`
+        *,
+        user:users(
+          voornaam,
+          achternaam
+        )
+      `)
+      .single()
+
+    if (error) {
+      console.error('Error updating note:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    return {
+      ...data,
+      attachment_urls: Array.isArray((data as any).attachment_urls) ? (data as any).attachment_urls : ((data as any).attachment_url ? [(data as any).attachment_url] : []),
+      user_name: (data as any).user ? `${(data as any).user.voornaam} ${(data as any).user.achternaam}` : 'Onbekende gebruiker'
+    }
+  },
+
+  // Delete a note
+  async deleteNote(noteId: string) {
+    console.log('Deleting note:', noteId)
+    
+    const { error } = await supabase
+      .from('pilgrim_notes')
+      .delete()
+      .eq('id', noteId)
+
+    if (error) {
+      console.error('Error deleting note:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+
+    return true
   }
 }
 
