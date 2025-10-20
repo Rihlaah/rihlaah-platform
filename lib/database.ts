@@ -2464,6 +2464,159 @@ export const pilgrimService = {
       throw new Error(`Database error: ${error.message}`)
     }
     return true
+  },
+
+  // Get related pilgrims (those who share booking_numbers)
+  async getRelatedPilgrims(pilgrimId: string) {
+    console.log('Getting related pilgrims for:', pilgrimId)
+    
+    // First, get all booking_numbers for this pilgrim
+    const { data: pilgrimBookings, error: bookingsError } = await supabase
+      .from('trip_pilgrims')
+      .select(`
+        booking_number,
+        trips(
+          id,
+          reisnaam,
+          startdatum,
+          einddatum
+        )
+      `)
+      .eq('pilgrim_id', pilgrimId)
+      .not('booking_number', 'is', null)
+
+    if (bookingsError) {
+      console.error('Error fetching pilgrim bookings:', bookingsError)
+      throw new Error(`Database error: ${bookingsError.message}`)
+    }
+
+    if (!pilgrimBookings || pilgrimBookings.length === 0) {
+      return []
+    }
+
+    // Extract unique booking_numbers
+    const bookingNumbers = [...new Set(pilgrimBookings.map(b => b.booking_number).filter(Boolean))]
+    
+    if (bookingNumbers.length === 0) {
+      return []
+    }
+
+    // Get all pilgrims who share any of these booking_numbers
+    const { data: relatedPilgrims, error: relatedError } = await supabase
+      .from('trip_pilgrims')
+      .select(`
+        booking_number,
+        pilgrim:pilgrims(
+          id,
+          voornaam,
+          achternaam
+        ),
+        trips(
+          id,
+          reisnaam,
+          startdatum,
+          einddatum
+        )
+      `)
+      .in('booking_number', bookingNumbers)
+      .neq('pilgrim_id', pilgrimId) // Exclude the current pilgrim
+
+    if (relatedError) {
+      console.error('Error fetching related pilgrims:', relatedError)
+      throw new Error(`Database error: ${relatedError.message}`)
+    }
+
+    // Get stored relationships from pilgrim_relationships table
+    const { data: storedRelationships, error: relationshipsError } = await supabase
+      .from('pilgrim_relationships')
+      .select('*')
+      .eq('pilgrim_id', pilgrimId)
+
+    if (relationshipsError) {
+      console.error('Error fetching stored relationships:', relationshipsError)
+      // Continue without stored relationships
+    }
+
+    // Create a map of stored relationships
+    const relationshipMap = new Map()
+    if (storedRelationships) {
+      storedRelationships.forEach((rel: any) => {
+        relationshipMap.set(`${rel.related_pilgrim_id}-${rel.trip_id}`, rel.relationship_type)
+      })
+    }
+
+    // Transform the data to include relationship info
+    const relationships = (relatedPilgrims || []).map((item: any) => {
+      const relationshipKey = `${item.pilgrim.id}-${item.trips.id}`
+      const storedRelationship = relationshipMap.get(relationshipKey)
+      
+      return {
+        id: item.pilgrim.id,
+        voornaam: item.pilgrim.voornaam,
+        achternaam: item.pilgrim.achternaam,
+        relatie: storedRelationship || 'mede-boeker', // Use stored relationship or default
+        reis: item.trips.reisnaam,
+        reis_id: item.trips.id,
+        booking_number: item.booking_number,
+        startdatum: item.trips.startdatum,
+        einddatum: item.trips.einddatum,
+        relationship_id: storedRelationships?.find((rel: any) => 
+          rel.related_pilgrim_id === item.pilgrim.id && rel.trip_id === item.trips.id
+        )?.id
+      }
+    })
+
+    // Sort by trip name
+    return relationships.sort((a, b) => a.reis.localeCompare(b.reis))
+  },
+
+  // Update relationship between pilgrims
+  async updatePilgrimRelationship(pilgrimId: string, relatedPilgrimId: string, tripId: string, relationshipType: string) {
+    console.log('Updating pilgrim relationship:', { pilgrimId, relatedPilgrimId, tripId, relationshipType })
+    
+    // Check if relationship already exists
+    const { data: existingRelationship, error: checkError } = await supabase
+      .from('pilgrim_relationships')
+      .select('id')
+      .eq('pilgrim_id', pilgrimId)
+      .eq('related_pilgrim_id', relatedPilgrimId)
+      .eq('trip_id', tripId)
+      .single()
+
+    if (checkError && checkError.code !== 'PGRST116') { // PGRST116 = no rows returned
+      console.error('Error checking existing relationship:', checkError)
+      throw new Error(`Database error: ${checkError.message}`)
+    }
+
+    if (existingRelationship) {
+      // Update existing relationship
+      const { error: updateError } = await supabase
+        .from('pilgrim_relationships')
+        .update({ relationship_type: relationshipType })
+        .eq('id', existingRelationship.id)
+
+      if (updateError) {
+        console.error('Error updating relationship:', updateError)
+        throw new Error(`Database error: ${updateError.message}`)
+      }
+    } else {
+      // Create new relationship
+      const { error: insertError } = await supabase
+        .from('pilgrim_relationships')
+        .insert({
+          pilgrim_id: pilgrimId,
+          related_pilgrim_id: relatedPilgrimId,
+          trip_id: tripId,
+          relationship_type: relationshipType
+        })
+
+      if (insertError) {
+        console.error('Error creating relationship:', insertError)
+        throw new Error(`Database error: ${insertError.message}`)
+      }
+    }
+
+    return true
   }
 }
 

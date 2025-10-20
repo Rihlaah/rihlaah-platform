@@ -22,6 +22,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [travels, setTravels] = useState<any[]>([])
   const [documents, setDocuments] = useState<any[]>([])
+  const [relatedPilgrims, setRelatedPilgrims] = useState<any[]>([])
+  const [editingRelationship, setEditingRelationship] = useState<string | null>(null)
+  const [relationshipValue, setRelationshipValue] = useState<string>('')
   const [showDocumentUpload, setShowDocumentUpload] = useState(false)
   const [uploadingDocument, setUploadingDocument] = useState(false)
   const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null)
@@ -101,6 +104,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         console.error('Error loading documents:', docError)
         // Don't fail the whole page if documents fail to load
       }
+
+      // Load related pilgrims
+      try {
+        const relatedPilgrimsData = await pilgrimService.getRelatedPilgrims(pilgrimId)
+        setRelatedPilgrims(relatedPilgrimsData)
+      } catch (relatedError) {
+        console.error('Error loading related pilgrims:', relatedError)
+        // Don't fail the whole page if related pilgrims fail to load
+      }
     } catch (error) {
       console.error('Error loading pilgrim:', error)
       setError('Er is een fout opgetreden bij het laden van de pelgrim')
@@ -130,6 +142,42 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const handleCancelEdit = () => {
     setEditingSection(null)
     setEditData(pilgrim || {})
+  }
+
+  const handleEditRelationship = (relatedPilgrim: any) => {
+    setEditingRelationship(`${relatedPilgrim.id}-${relatedPilgrim.reis_id}`)
+    setRelationshipValue(relatedPilgrim.relatie)
+  }
+
+  const handleSaveRelationship = async (relatedPilgrim: any) => {
+    if (!pilgrimId) return
+
+    try {
+      await pilgrimService.updatePilgrimRelationship(
+        pilgrimId,
+        relatedPilgrim.id,
+        relatedPilgrim.reis_id,
+        relationshipValue
+      )
+
+      // Update local state
+      setRelatedPilgrims(prev => prev.map(p => 
+        p.id === relatedPilgrim.id && p.reis_id === relatedPilgrim.reis_id
+          ? { ...p, relatie: relationshipValue }
+          : p
+      ))
+
+      setEditingRelationship(null)
+      setRelationshipValue('')
+    } catch (error) {
+      console.error('Error updating relationship:', error)
+      setError('Er is een fout opgetreden bij het bijwerken van de relatie')
+    }
+  }
+
+  const handleCancelRelationshipEdit = () => {
+    setEditingRelationship(null)
+    setRelationshipValue('')
   }
 
   const handleDeleteClick = () => {
@@ -1081,6 +1129,108 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                             <img 
                               src="/Arrow_icon.png" 
                               alt="Navigate" 
+                              className="w-[40px] h-[40px]"
+                            />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Relatie tot andere pelgrims Section */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h2 className="text-xl font-semibold text-gray-800 mb-4">Relatie tot andere pelgrims</h2>
+            
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Voornaam
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Achternaam
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Relatie
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Reis
+                    </th>
+                    <th scope="col" className="relative px-6 py-3">
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {relatedPilgrims.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-4 whitespace-nowrap text-gray-500 text-center">
+                        Er zijn geen relaties tot andere pelgrims.
+                      </td>
+                    </tr>
+                  ) : (
+                    relatedPilgrims.map((relatedPilgrim, index) => (
+                      <tr 
+                        key={`${relatedPilgrim.id}-${relatedPilgrim.reis_id}`}
+                        className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}
+                      >
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {relatedPilgrim.voornaam}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {relatedPilgrim.achternaam}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {editingRelationship === `${relatedPilgrim.id}-${relatedPilgrim.reis_id}` ? (
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="text"
+                                value={relationshipValue}
+                                onChange={(e) => setRelationshipValue(e.target.value)}
+                                className="px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                                placeholder="Relatie type"
+                                autoFocus
+                              />
+                              <button
+                                onClick={() => handleSaveRelationship(relatedPilgrim)}
+                                className="text-green-600 hover:text-green-800 text-sm"
+                              >
+                                ✓
+                              </button>
+                              <button
+                                onClick={handleCancelRelationshipEdit}
+                                className="text-red-600 hover:text-red-800 text-sm"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center space-x-2">
+                              <span>{relatedPilgrim.relatie}</span>
+                              <button
+                                onClick={() => handleEditRelationship(relatedPilgrim)}
+                                className="text-yellow-400 hover:text-yellow-600"
+                              >
+                                <img src="/Edit_icon.png" alt="Bewerken" className="w-4 h-4" />
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {relatedPilgrim.reis}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right font-medium">
+                          <button 
+                            onClick={() => router.push(`/dashboard/organisator/pelgrims/${relatedPilgrim.id}`)}
+                            className="text-yellow-400 hover:text-yellow-600"
+                          >
+                            <img 
+                              src="/Arrow_icon.png" 
+                              alt="Bekijk profiel" 
                               className="w-[40px] h-[40px]"
                             />
                           </button>
