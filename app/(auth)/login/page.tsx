@@ -35,7 +35,19 @@ export default function LoginPage() {
         setError(error.message)
       } else if (data.user) {
         console.log('Login successful, user:', data.user)
-        
+
+        // Set organisatie_id in Supabase session for RLS
+        try {
+          const { error: rpcError } = await supabase.rpc('set_current_organisatie')
+          if (rpcError) {
+            console.error('Error setting current organisatie:', rpcError)
+          } else {
+            console.log('Current organisatie set successfully.')
+          }
+        } catch (rpcException) {
+          console.error('RPC execution failed:', rpcException)
+        }
+
         // Check if user is active in database
         try {
           const dbUser = await userService.getById(data.user.id)
