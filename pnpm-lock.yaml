@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@supabase/auth-helpers-nextjs':
+        specifier: ^0.10.0
+        version: 0.10.0(@supabase/supabase-js@2.77.0)
       '@supabase/supabase-js':
         specifier: ^2.58.0
         version: 2.77.0
@@ -930,9 +933,20 @@ snapshots:
       '@supabase/supabase-js': 2.76.1
       set-cookie-parser: 2.7.1
 
+  '@supabase/auth-helpers-nextjs@0.10.0(@supabase/supabase-js@2.77.0)':
+    dependencies:
+      '@supabase/auth-helpers-shared': 0.7.0(@supabase/supabase-js@2.77.0)
+      '@supabase/supabase-js': 2.77.0
+      set-cookie-parser: 2.7.1
+
   '@supabase/auth-helpers-shared@0.7.0(@supabase/supabase-js@2.76.1)':
     dependencies:
       '@supabase/supabase-js': 2.76.1
+      jose: 4.15.9
+
+  '@supabase/auth-helpers-shared@0.7.0(@supabase/supabase-js@2.77.0)':
+    dependencies:
+      '@supabase/supabase-js': 2.77.0
       jose: 4.15.9
 
   '@supabase/auth-js@2.76.1':

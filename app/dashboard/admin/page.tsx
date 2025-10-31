@@ -108,26 +108,32 @@ export default function AdminDashboardPage() {
       try {
         setMetricsLoading(true)
         
-        console.log('Admin Dashboard: Fetching organisaties count...')
-        const organisatiesCount = await organisatieService.getActiveCount()
-        console.log('Admin Dashboard: Organisaties count:', organisatiesCount)
+        // Fetch all metrics from API route (uses admin client, bypasses RLS)
+        console.log('Admin Dashboard: Fetching metrics from API...')
         
-        console.log('Admin Dashboard: Fetching organisatoren count...')
-        const organisatorenCount = await userService.getActiveCountByRole('organisator')
-        console.log('Admin Dashboard: Organisatoren count:', organisatorenCount)
+        // Get access token from Supabase session
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session?.access_token) {
+          throw new Error('No session found')
+        }
         
-        console.log('Admin Dashboard: Fetching pelgrims count...')
-        const pelgrimsCount = await userService.getActiveCountByRole('pilgrim')
-        console.log('Admin Dashboard: Pelgrims count:', pelgrimsCount)
+        const response = await fetch('/api/admin/metrics', {
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`
+          }
+        })
         
-        console.log('Admin Dashboard: Fetching active reizen count...')
-        const reizenCount = await tripService.getActiveCount()
-        console.log('Admin Dashboard: Active reizen count:', reizenCount)
+        if (!response.ok) {
+          throw new Error(`Failed to fetch metrics: ${response.statusText}`)
+        }
         
-        setActiveOrganisatiesCount(organisatiesCount)
-        setActiveOrganisatorenCount(organisatorenCount)
-        setActivePelgrimsCount(pelgrimsCount)
-        setActiveReizenCount(reizenCount)
+        const metrics = await response.json()
+        console.log('Admin Dashboard: Metrics received:', metrics)
+        
+        setActiveOrganisatiesCount(metrics.activeOrganisaties || 0)
+        setActiveOrganisatorenCount(metrics.activeOrganisatoren || 0)
+        setActivePelgrimsCount(metrics.activePelgrims || 0)
+        setActiveReizenCount(metrics.activeReizen || 0)
         
         console.log('Admin Dashboard: All metrics loaded successfully')
       } catch (error) {

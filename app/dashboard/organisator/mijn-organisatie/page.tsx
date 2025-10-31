@@ -309,7 +309,7 @@ export default function MijnOrganisatiePage() {
         mobiel: newOrganisatorData.mobiel,
         status: newOrganisatorData.status,
         organisatie_id: user.organisatie_id
-      }, authUserId)
+      }, authUserId, user.id)
 
       // Reload organisatoren data using simple function
       await reloadOrganisatoren()

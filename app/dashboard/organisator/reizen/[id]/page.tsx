@@ -10,7 +10,7 @@ import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import PilgrimImportModal from '@/components/ui/PilgrimImportModal'
 import StandardModal from '@/components/ui/StandardModal'
-import { calculateTripStatus, getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
+import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
 import PieChart from '@/components/PieChart'
 import TripSchedule from '@/components/TripSchedule'
 
@@ -970,8 +970,8 @@ export default function TripDetailPage() {
                 </div>
                 <div>
                   <p className="text-lg font-bold text-gray-900">Status</p>
-                  <span className={`inline-flex px-2 py-1 text-base font-semibold rounded-full ${getTripStatusColor(calculateTripStatus(trip.startdatum, trip.einddatum))}`}>
-                    {getTripStatusText(calculateTripStatus(trip.startdatum, trip.einddatum))}
+                  <span className={`inline-flex px-2 py-1 text-base font-semibold rounded-full ${getTripStatusColor(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}`}>
+                    {getTripStatusText(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}
                   </span>
                 </div>
               </div>

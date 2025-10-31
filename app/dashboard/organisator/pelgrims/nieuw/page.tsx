@@ -189,7 +189,7 @@ export default function NieuwePelgrimPage() {
         appversie: formData.appversie
       }
 
-      const pilgrimResult = await pilgrimService.createWithUser(pilgrimData, temporaryPassword, userId)
+      const pilgrimResult = await pilgrimService.createWithUser(pilgrimData, temporaryPassword, userId, user.id)
       const newPilgrim = pilgrimResult.pilgrim
 
       // Upload profile photo

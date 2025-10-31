@@ -181,7 +181,7 @@ export default function NieuweBegeleiderPage() {
         auth_user_id: userId
       }
 
-      const guideResult = await guideService.createWithUser(user.organisatie_id, formData, userId)
+      const guideResult = await guideService.createWithUser(user.organisatie_id, formData, userId, user.id)
       const newGuide = guideResult.guide
 
       // Upload profile photo

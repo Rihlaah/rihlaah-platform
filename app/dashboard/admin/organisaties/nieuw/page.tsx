@@ -3,15 +3,17 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
-import { organisatieWithOrganisatorsService, subscriptionPlanService } from "@/lib/database"
+import { organisatieWithOrganisatorsService, subscriptionPlanService, userService } from "@/lib/database"
 import type { User } from "@supabase/supabase-js"
 import type { OrganisatieFormData, OrganisatorFormData, SubscriptionPlan } from "@/lib/types"
 import AdminHeader from "@/components/ui/AdminHeader"
+import Logo from "@/components/ui/Logo"
 
 // Remove the local interface since we're importing from types
 
 export default function NewOrganisatiePage() {
   const [user, setUser] = useState<User | null>(null)
+  const [dbUser, setDbUser] = useState<any>(null) // Database user for created_by
   const [loading, setLoading] = useState(true)
   const router = useRouter()
 
@@ -52,11 +54,22 @@ export default function NewOrganisatiePage() {
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
       setUser(user)
-      setLoading(false)
       
       if (!user) {
         router.push("/login")
+        setLoading(false)
+        return
       }
+      
+      // Get database user for created_by tracking
+      try {
+        const dbUserData = await userService.getById(user.id)
+        setDbUser(dbUserData)
+      } catch (error) {
+        console.error('Error fetching database user:', error)
+      }
+      
+      setLoading(false)
       // TODO: Add role check - redirect if not admin
     }
 
@@ -151,9 +164,11 @@ export default function NewOrganisatiePage() {
       console.log('Validation passed, saving to database...')
 
       // Save organisatie with organisators and create user accounts
+      // Pass dbUser.id as createdBy if admin is creating these organisators
       const result = await organisatieWithOrganisatorsService.createOrganisatieWithOrganisatorsAndUsers(
         formData,
-        organisators
+        organisators,
+        dbUser?.id || null
       )
 
       console.log('Save successful:', result)

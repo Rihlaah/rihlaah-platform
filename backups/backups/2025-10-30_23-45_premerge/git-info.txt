@@ -1,0 +1,5 @@
+Branch: rollback-stable
+Commit: 465866ea232f70b5054061e56b6c3a6b19ddec65
+Tag(s): premerge-stable-20251030-2342
+premerge-stable-20251030-2343
+Backup date: Thu Oct 30 23:53:02 CET 2025

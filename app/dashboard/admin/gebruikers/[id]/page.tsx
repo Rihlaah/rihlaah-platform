@@ -17,6 +17,8 @@ export default function GebruikerProfielPage() {
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [groupName, setGroupName] = useState<string | null>(null)
+  const [guideName, setGuideName] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     voornaam: '',
     achternaam: '',
@@ -38,6 +40,20 @@ export default function GebruikerProfielPage() {
           email: data.email,
           status: data.status
         })
+        
+        // If this is a pilgrim, get their group and guide info via API route
+        if (data.role === 'pilgrim') {
+          try {
+            const response = await fetch(`/api/users/${userId}/group-guide`)
+            if (response.ok) {
+              const result = await response.json()
+              setGroupName(result.groupName || null)
+              setGuideName(result.guideName || null)
+            }
+          } catch (error) {
+            console.error('Error fetching group and guide info:', error)
+          }
+        }
       } catch (error) {
         console.error('Error loading user:', error)
         setError('Er is een fout opgetreden bij het laden van de gebruiker.')
@@ -290,8 +306,15 @@ export default function GebruikerProfielPage() {
                 <label className="block text-sm font-medium text-gray-500 mb-1">Aangemaakt door</label>
                 <p className="text-gray-900">
                   {user.created_by_user 
-                    ? `${user.created_by_user.voornaam || ''} ${user.created_by_user.achternaam || ''}`.trim() || 'Onbekend'
-                    : 'Systeem'
+                    ? (user.created_by_user.role === 'admin'
+                        ? 'Systeem admin'
+                        : (() => {
+                            const name = `${user.created_by_user.voornaam || ''} ${user.created_by_user.achternaam || ''}`.trim()
+                            return name || 'Onbekend'
+                          })())
+                    : (user.created_by 
+                        ? 'Systeem' // created_by is set but join failed or user deleted
+                        : 'Systeem') // created_by is null - system created
                   }
                 </p>
               </div>
@@ -335,11 +358,11 @@ export default function GebruikerProfielPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-500 mb-1">Groep</label>
-                  <p className="text-gray-900">Nog niet gekoppeld</p>
+                  <p className="text-gray-900">{groupName || 'Nog niet gekoppeld'}</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-500 mb-1">Begeleider</label>
-                  <p className="text-gray-900">Nog niet toegekend</p>
+                  <p className="text-gray-900">{guideName || 'Nog niet toegekend'}</p>
                 </div>
               </div>
             </div>

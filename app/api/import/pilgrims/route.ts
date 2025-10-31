@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as XLSX from 'xlsx'
 import { createClient } from '@supabase/supabase-js'
-import { groupService, tripSettingsService } from '@/lib/database'
+import { groupService, tripSettingsService, userService } from '@/lib/database'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string
@@ -253,8 +253,34 @@ export async function POST(request: NextRequest) {
     const file = formData.get('file') as File
     const tripId = formData.get('tripId') as string
     const organisatieId = formData.get('organisatieId') as string
+    const createdByUserId = formData.get('createdByUserId') as string | null
 
-    console.log('Form data:', { hasFile: !!file, fileName: file?.name, tripId, organisatieId })
+    console.log('Form data:', { hasFile: !!file, fileName: file?.name, tripId, organisatieId, createdByUserId })
+    
+    // Get current user ID if not provided
+    let createdBy: string | null = null
+    if (createdByUserId) {
+      createdBy = createdByUserId
+    } else {
+      // Try to get from authorization header
+      const authHeader = request.headers.get('authorization')
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        const accessToken = authHeader.substring(7)
+        const supabase = createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+        )
+        const { data: { user } } = await supabase.auth.getUser(accessToken)
+        if (user) {
+          const dbUser = await userService.getById(user.id)
+          if (dbUser) {
+            createdBy = dbUser.id
+          }
+        }
+      }
+    }
+    
+    console.log('Import created by user ID:', createdBy)
 
     if (!file) {
       return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 })
@@ -379,7 +405,8 @@ export async function POST(request: NextRequest) {
               email: row.email,
               role: 'pilgrim',
               organisatie_id: organisatieId,
-              status: 'actief' // Always lowercase for users table
+              status: 'actief', // Always lowercase for users table
+              created_by: createdBy || null
             })
             .select()
             .single()

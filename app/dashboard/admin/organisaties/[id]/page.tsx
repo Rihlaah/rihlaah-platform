@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useRouter, useParams } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
-import { organisatieService, organisatorService, subscriptionPlanService, organizationSubscriptionService } from "@/lib/database"
+import { organisatieService, organisatorService, subscriptionPlanService, organizationSubscriptionService, userService } from "@/lib/database"
 import { createAuthUser } from "@/lib/authAdmin"
 import type { User } from "@supabase/supabase-js"
 import type { Organisatie, Organisator, OrganisatieFormData, OrganisatorFormData, SubscriptionPlan, OrganizationSubscriptionWithDetails, OrganizationSubscriptionFormData } from "@/lib/types"
@@ -12,6 +12,7 @@ import AdminHeader from "@/components/ui/AdminHeader"
 
 export default function OrganisatieProfilePage() {
   const [user, setUser] = useState<User | null>(null)
+  const [dbUser, setDbUser] = useState<any>(null) // Database user for created_by
   const [loading, setLoading] = useState(true)
   const [organisatie, setOrganisatie] = useState<Organisatie | null>(null)
   const [organisators, setOrganisators] = useState<Organisator[]>([])
@@ -57,11 +58,22 @@ export default function OrganisatieProfilePage() {
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
       setUser(user)
-      setLoading(false)
       
       if (!user) {
         router.push("/login")
+        setLoading(false)
+        return
       }
+      
+      // Get database user for created_by tracking
+      try {
+        const dbUserData = await userService.getById(user.id)
+        setDbUser(dbUserData)
+      } catch (error) {
+        console.error('Error fetching database user:', error)
+      }
+      
+      setLoading(false)
     }
 
     getUser()
@@ -79,75 +91,75 @@ export default function OrganisatieProfilePage() {
   }, [router])
 
   // Load organisatie, organisators, and subscription data
-  useEffect(() => {
-    const loadData = async () => {
-      if (!organisatieId) return
+  const loadData = async () => {
+    if (!organisatieId) return
+    
+    try {
+      setLoading(true)
+      const [organisatieData, organisatorsData, plansData] = await Promise.all([
+        organisatieService.getById(organisatieId),
+        organisatorService.getByOrganisatieId(organisatieId),
+        subscriptionPlanService.getAll()
+      ])
       
+      setOrganisatie(organisatieData)
+      setOrganisators(organisatorsData)
+      setSubscriptionPlans(plansData)
+      
+      // Load organisator limit information
       try {
-        setLoading(true)
-        const [organisatieData, organisatorsData, plansData] = await Promise.all([
-          organisatieService.getById(organisatieId),
-          organisatorService.getByOrganisatieId(organisatieId),
-          subscriptionPlanService.getAll()
-        ])
+        const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId)
+        const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId)
         
-        setOrganisatie(organisatieData)
-        setOrganisators(organisatorsData)
-        setSubscriptionPlans(plansData)
+        console.log('Organisator limit data:', { currentCount, limits })
         
-        // Load organisator limit information
-        try {
-          const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId)
-          const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId)
-          
-          console.log('Organisator limit data:', { currentCount, limits })
-          
-          setOrganisatorLimit({
-            current: currentCount,
-            max: limits?.maxOrganisatoren || null
-          })
-        } catch (limitError) {
-          console.error('Error loading organisator limit:', limitError)
-          // Set fallback limit data
-          const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId)
-          setOrganisatorLimit({
-            current: currentCount,
-            max: null
-          })
-        }
-        
-        // Load subscription data for this organization
-        try {
-          console.log('Loading subscription for organisation ID:', organisatieId)
-          const activeSubscription = await organizationSubscriptionService.getByOrganisatieId(organisatieId)
-          console.log('Active subscription loaded:', activeSubscription)
-          console.log('Active subscription type:', typeof activeSubscription)
-          console.log('Is array:', Array.isArray(activeSubscription))
-          
-          // Fix: Ensure we have a single object, not an array
-          const subscriptionData = Array.isArray(activeSubscription) && activeSubscription.length > 0 
-            ? activeSubscription[0] 
-            : activeSubscription
-          
-          console.log('Setting subscription state to:', subscriptionData)
-          setSubscription(subscriptionData)
-        } catch (subError) {
-          console.error('Error loading subscription:', subError)
-          console.error('Subscription error details:', {
-            message: subError instanceof Error ? subError.message : 'Unknown error',
-            stack: subError instanceof Error ? subError.stack : undefined,
-            error: subError
-          })
-          // Don't set error for subscription loading failure, just log it
-        }
-      } catch (error) {
-        console.error('Error loading data:', error)
-        setError("Er is een fout opgetreden bij het laden van de gegevens.")
-      } finally {
-        setLoading(false)
+        setOrganisatorLimit({
+          current: currentCount,
+          max: limits?.maxOrganisatoren || null
+        })
+      } catch (limitError) {
+        console.error('Error loading organisator limit:', limitError)
+        // Set fallback limit data
+        const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId)
+        setOrganisatorLimit({
+          current: currentCount,
+          max: null
+        })
       }
+      
+      // Load subscription data for this organization
+      try {
+        console.log('Loading subscription for organisation ID:', organisatieId)
+        const activeSubscription = await organizationSubscriptionService.getByOrganisatieId(organisatieId)
+        console.log('Active subscription loaded:', activeSubscription)
+        console.log('Active subscription type:', typeof activeSubscription)
+        console.log('Is array:', Array.isArray(activeSubscription))
+        
+        // Fix: Ensure we have a single object, not an array
+        const subscriptionData = Array.isArray(activeSubscription) && activeSubscription.length > 0 
+          ? activeSubscription[0] 
+          : activeSubscription
+        
+        console.log('Setting subscription state to:', subscriptionData)
+        setSubscription(subscriptionData)
+      } catch (subError) {
+        console.error('Error loading subscription:', subError)
+        console.error('Subscription error details:', {
+          message: subError instanceof Error ? subError.message : 'Unknown error',
+          stack: subError instanceof Error ? subError.stack : undefined,
+          error: subError
+        })
+        // Don't set error for subscription loading failure, just log it
+      }
+    } catch (error) {
+      console.error('Error loading data:', error)
+      setError("Er is een fout opgetreden bij het laden van de gegevens.")
+    } finally {
+      setLoading(false)
     }
+  }
 
+  useEffect(() => {
     if (user) {
       loadData()
     }
@@ -190,9 +202,9 @@ export default function OrganisatieProfilePage() {
         contactMobiel: organisatie.contact_mobiel,
         contactEmail: organisatie.contact_email,
         iban: organisatie.iban,
-        btw_nummer: organisatie.btw_nummer,
-        facturatie_email: organisatie.facturatie_email,
-        kvk_nummer: organisatie.kvk_nummer,
+        btwNummer: organisatie.btw_nummer,
+        facturatieEmail: organisatie.facturatie_email,
+        kvkNummer: organisatie.kvk_nummer,
         abonnementsplan: organisatie.abonnementsplan
       })
 
@@ -218,13 +230,29 @@ export default function OrganisatieProfilePage() {
       setSaving(true)
       setError("")
 
+      // Ensure we have dbUser - if not, fetch it now
+      let creatorId = dbUser?.id
+      if (!creatorId && user) {
+        console.log('[handleAddOrganisator] dbUser not available, fetching now...')
+        try {
+          const dbUserData = await userService.getById(user.id)
+          creatorId = dbUserData?.id || null
+          console.log('[handleAddOrganisator] Fetched dbUser:', { id: creatorId, role: dbUserData?.role })
+        } catch (error) {
+          console.error('[handleAddOrganisator] Error fetching dbUser:', error)
+        }
+      }
+      
+      console.log('[handleAddOrganisator] Creating organisator with createdBy:', creatorId)
+
       // Create auth user first
       const authUserId = await createAuthUser(newOrganisator.email)
       
       // Create organisator with user account (this will check the limit)
-      const result = await organisatorService.createWithUser(organisatie.id, newOrganisator, authUserId)
+      // Pass creatorId as createdBy if admin is creating this user
+      const result = await organisatorService.createWithUser(organisatie.id, newOrganisator, authUserId, creatorId || null)
       
-      console.log('Organisator with user created:', result)
+      console.log('[handleAddOrganisator] Organisator with user created:', result)
       
       // Reload organisators
       const organisatorsData = await organisatorService.getByOrganisatieId(organisatie.id)
@@ -360,13 +388,30 @@ export default function OrganisatieProfilePage() {
       setError("")
       
       console.log('Deleting organization:', organisatie.id)
-      await organisatieService.delete(organisatie.id)
       
-      console.log('Organization deleted successfully, redirecting...')
+      // Call API route to delete organisatie (uses Supabase admin client)
+      const response = await fetch(`/api/organisaties/${organisatie.id}`, {
+        method: 'DELETE',
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to delete organisatie')
+      }
+
+      const result = await response.json()
+      console.log('Organization deleted successfully:', result)
+      
+      // Show warning if some auth users could not be deleted
+      if (result.warning) {
+        console.warn('Warning during deletion:', result.details)
+        // You can optionally show a warning message to the user here
+      }
+      
       router.push('/dashboard/admin/organisaties')
     } catch (error) {
       console.error('Error deleting organization:', error)
-      setError('Er is een fout opgetreden bij het verwijderen van de organisatie.')
+      setError(`Er is een fout opgetreden bij het verwijderen van de organisatie: ${error instanceof Error ? error.message : 'Onbekende fout'}`)
     } finally {
       setDeleting(false)
     }

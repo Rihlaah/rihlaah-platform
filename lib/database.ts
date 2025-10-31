@@ -1,5 +1,4 @@
 import { supabase } from './supabaseClient'
-import { deleteAuthUser } from './authAdmin'
 import { createClient } from '@supabase/supabase-js'
 
 // Create supabaseAdmin for server-side operations (only when needed)
@@ -537,8 +536,8 @@ export const organisatorService = {
   },
 
   // Create new organisator with user account
-  async createWithUser(organisatieId: string, formData: OrganisatorFormData, authUserId: string) {
-    console.log('Creating organisator with user account:', { organisatieId, formData, authUserId })
+  async createWithUser(organisatieId: string, formData: OrganisatorFormData, authUserId: string, createdBy?: string) {
+    console.log('Creating organisator with user account:', { organisatieId, formData, authUserId, createdBy })
     
     // Check if organization can add more organisators
     const limitCheck = await this.canAddOrganisator(organisatieId)
@@ -556,11 +555,13 @@ export const organisatorService = {
       role: 'organisator' as const,
       organisatie_id: organisatieId,
       status: formData.status as 'actief' | 'inactief' | 'pending',
+      created_by: createdBy || null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     }
 
-    console.log('Creating user account with data:', userData)
+    console.log('[organisatorService.createWithUser] Creating user account with data:', JSON.stringify(userData, null, 2))
+    console.log('[organisatorService.createWithUser] created_by value:', createdBy, 'resolved to:', userData.created_by)
     
     const { data: user, error: userError } = await supabase
       .from('users')
@@ -569,11 +570,25 @@ export const organisatorService = {
       .single()
     
     if (userError) {
-      console.error('Error creating user account:', userError)
+      console.error('[organisatorService.createWithUser] Error creating user account:', userError)
       throw new Error(`Failed to create user account: ${userError.message}`)
     }
     
-    console.log('Successfully created organisator with user account:', { user })
+    console.log('[organisatorService.createWithUser] Successfully created organisator with user account:', { 
+      userId: user.id, 
+      email: user.email,
+      created_by: user.created_by,
+      created_by_from_data: userData.created_by
+    })
+    
+    // Verify created_by was set correctly
+    if (createdBy && !user.created_by) {
+      console.warn('[organisatorService.createWithUser] WARNING: createdBy was provided but user.created_by is null!', {
+        providedCreatedBy: createdBy,
+        userCreatedBy: user.created_by
+      })
+    }
+    
     return { organisator: user, user }
   },
 
@@ -761,15 +776,36 @@ export const organisatorService = {
       console.log('Associated user deleted successfully')
     }
     
-    // Delete the auth user from Supabase Auth
+    // Delete the auth user from Supabase Auth using admin client
     try {
-      await deleteAuthUser(organisator.email)
-      console.log('Auth user deleted successfully')
+      const supabaseAdmin = getSupabaseAdmin()
+      
+      // Find the auth user by email
+      const { data: authUsers, error: listError } = await supabaseAdmin.auth.admin.listUsers()
+      
+      if (listError) {
+        throw new Error(`Failed to list auth users: ${listError.message}`)
+      }
+      
+      const authUser = authUsers.users.find(u => u.email === organisator.email)
+      
+      if (authUser) {
+        // Delete using auth_user_id directly (more reliable than email)
+        const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(organisator.auth_user_id)
+        
+        if (deleteAuthError) {
+          throw new Error(`Failed to delete auth user: ${deleteAuthError.message}`)
+        }
+        
+        console.log('Auth user deleted successfully:', organisator.auth_user_id)
+      } else {
+        console.warn('Auth user not found for email:', organisator.email)
+      }
     } catch (authDeleteError) {
       console.error('Error deleting auth user:', authDeleteError)
       // Don't throw error here as the organisator and user are already deleted
       // Just log the error for debugging
-      console.warn('Warning: Organisator and user deleted but auth user could not be deleted')
+      console.warn('Warning: Organisator and user deleted but auth user could not be deleted:', authDeleteError instanceof Error ? authDeleteError.message : authDeleteError)
     }
   }
 }
@@ -794,7 +830,8 @@ export const organisatieWithOrganisatorsService = {
 
   async createOrganisatieWithOrganisatorsAndUsers(
     organisatieData: OrganisatieFormData,
-    organisatorsData: OrganisatorFormData[]
+    organisatorsData: OrganisatorFormData[],
+    createdBy?: string
   ) {
     console.log('Creating organisatie with organisators and users:', { organisatieData, organisatorsData })
     
@@ -868,10 +905,12 @@ export const organisatieWithOrganisatorsService = {
         console.log('Auth user created:', result.userId)
         
         // Create organisator with user account
+        // Pass createdBy if provided (e.g., when admin creates organisators)
         const organisatorResult = await organisatorService.createWithUser(
           organisatie.id, 
           organisatorData, 
-          result.userId
+          result.userId,
+          createdBy
         )
         
         results.push(organisatorResult)
@@ -921,7 +960,7 @@ export const userService = {
         .select(`
           *,
           organisatie:organisaties(id, bedrijfsnaam),
-          created_by_user:users!created_by(id, voornaam, achternaam)
+          created_by_user:users!created_by(id, voornaam, achternaam, role)
         `)
         .order('created_at', { ascending: false })
       
@@ -967,26 +1006,144 @@ export const userService = {
     return data as UserWithOrganisatie
   },
 
+  // Get group and guide info for a pilgrim user
+  async getPilgrimGroupAndGuide(authUserId: string) {
+    console.log('[userService.getPilgrimGroupAndGuide] Getting group and guide for pilgrim:', authUserId)
+    
+    try {
+      // Use admin client to bypass RLS (this is called from admin context)
+      const supabaseAdmin = getSupabaseAdmin()
+      
+      // First, find the pilgrim by auth_user_id
+      const { data: pilgrim, error: pilgrimError } = await supabaseAdmin
+        .from('pilgrims')
+        .select('id')
+        .eq('auth_user_id', authUserId)
+        .single()
+      
+      if (pilgrimError) {
+        console.log('[userService.getPilgrimGroupAndGuide] Error finding pilgrim:', pilgrimError)
+        if (pilgrimError.code === 'PGRST116') {
+          // No rows found - this is expected if not a pilgrim
+          console.log('[userService.getPilgrimGroupAndGuide] No pilgrim found for auth_user_id:', authUserId)
+          return { groupName: null, guideName: null }
+        }
+        // Other error
+        console.error('[userService.getPilgrimGroupAndGuide] Pilgrim query error:', pilgrimError)
+        return { groupName: null, guideName: null }
+      }
+      
+      if (!pilgrim) {
+        console.log('[userService.getPilgrimGroupAndGuide] No pilgrim found for auth_user_id:', authUserId)
+        return { groupName: null, guideName: null }
+      }
+      
+      console.log('[userService.getPilgrimGroupAndGuide] Found pilgrim:', pilgrim.id)
+      
+      // Find the group_pilgrims entry for this pilgrim
+      const { data: groupPilgrim, error: groupPilgrimError } = await supabaseAdmin
+        .from('group_pilgrims')
+        .select(`
+          group:groups(
+            id,
+            group_name,
+            guide:guides(
+              id,
+              voornaam,
+              achternaam
+            )
+          )
+        `)
+        .eq('pilgrim_id', pilgrim.id)
+        .maybeSingle()
+      
+      if (groupPilgrimError) {
+        console.log('[userService.getPilgrimGroupAndGuide] Error finding group:', groupPilgrimError)
+        return { groupName: null, guideName: null }
+      }
+      
+      if (!groupPilgrim || !groupPilgrim.group) {
+        console.log('[userService.getPilgrimGroupAndGuide] No group found for pilgrim:', pilgrim.id)
+        return { groupName: null, guideName: null }
+      }
+      
+      const group = groupPilgrim.group as any
+      const groupName = group.group_name || null
+      const guideName = group.guide 
+        ? `${group.guide.voornaam || ''} ${group.guide.achternaam || ''}`.trim() || null
+        : null
+      
+      console.log('[userService.getPilgrimGroupAndGuide] Found group and guide:', { groupName, guideName })
+      
+      return { groupName, guideName }
+    } catch (error) {
+      console.error('[userService.getPilgrimGroupAndGuide] Exception:', error)
+      return { groupName: null, guideName: null }
+    }
+  },
+
   // Get user by database ID (for user profile pages)
   async getByDatabaseId(databaseId: string) {
-    console.log('Getting user by database ID:', databaseId)
+    console.log('[userService.getByDatabaseId] Getting user by database ID:', databaseId)
     
-    const { data, error } = await supabase
+    // First get the user without the join
+    const { data: userData, error: userError } = await supabase
       .from('users')
       .select(`
         *,
-        organisatie:organisaties(id, bedrijfsnaam),
-        created_by_user:users!created_by(id, voornaam, achternaam)
+        organisatie:organisaties(id, bedrijfsnaam)
       `)
       .eq('id', databaseId)
       .single()
     
-    if (error) {
-      console.error('Supabase error:', error)
-      throw new Error(`Database error: ${error.message}`)
+    if (userError) {
+      console.error('[userService.getByDatabaseId] Supabase error:', userError)
+      throw new Error(`Database error: ${userError.message}`)
     }
     
-    return data as UserWithOrganisatie
+    console.log('[userService.getByDatabaseId] User data retrieved:', {
+      userId: userData?.id,
+      email: userData?.email,
+      created_by: userData?.created_by
+    })
+    
+    // If created_by is set, try to fetch the creator user separately
+    let createdByUser: { id: string; voornaam: string | null; achternaam: string | null; role: string } | null = null
+    if (userData?.created_by) {
+      console.log('[userService.getByDatabaseId] Fetching creator user:', userData.created_by)
+      try {
+        const { data: creatorData, error: creatorError } = await supabase
+          .from('users')
+          .select('id, voornaam, achternaam, role')
+          .eq('id', userData.created_by)
+          .single()
+        
+        if (creatorError) {
+          console.warn('[userService.getByDatabaseId] Could not fetch creator user:', creatorError)
+        } else {
+          createdByUser = creatorData
+          console.log('[userService.getByDatabaseId] Creator user fetched:', createdByUser)
+        }
+      } catch (creatorException) {
+        console.error('[userService.getByDatabaseId] Exception fetching creator user:', creatorException)
+      }
+    }
+    
+    // Combine the data
+    const result = {
+      ...userData,
+      created_by_user: createdByUser
+    } as UserWithOrganisatie
+    
+    console.log('[userService.getByDatabaseId] Final result:', {
+      userId: result?.id,
+      email: result?.email,
+      created_by: result?.created_by,
+      created_by_user: result?.created_by_user,
+      has_created_by_user: !!result?.created_by_user
+    })
+    
+    return result
   },
 
   // Update user
@@ -1049,10 +1206,18 @@ export const userService = {
     
     console.log('User deleted successfully from users table')
     
-    // Delete the auth user from Supabase Auth
+    // Delete the auth user from Supabase Auth using admin client
     try {
-      await deleteAuthUser(user.email)
-      console.log('Auth user deleted successfully')
+      const supabaseAdmin = getSupabaseAdmin()
+      
+      // Delete using auth_user_id directly (more reliable than email)
+      const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(user.auth_user_id)
+      
+      if (deleteAuthError) {
+        throw new Error(`Failed to delete auth user: ${deleteAuthError.message}`)
+      }
+      
+      console.log('Auth user deleted successfully:', user.auth_user_id)
     } catch (authDeleteError) {
       console.error('Error deleting auth user:', authDeleteError)
       // Don't throw error here as the user is already deleted from users table
@@ -1683,6 +1848,7 @@ export const guideService = {
       role: 'guide' as const,
       organisatie_id: organisatieId,
       status: formData.status as 'actief' | 'inactief' | 'pending',
+      created_by: createdBy || null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     }
@@ -2343,8 +2509,8 @@ export const pilgrimService = {
   },
 
   // Create pilgrim with user account
-  async createWithUser(pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>, password: string, authUserId: string) {
-    console.log('Creating pilgrim with user account:', pilgrimData.email, 'Auth User ID:', authUserId)
+  async createWithUser(pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>, password: string, authUserId: string, createdBy?: string) {
+    console.log('Creating pilgrim with user account:', pilgrimData.email, 'Auth User ID:', authUserId, 'Created by:', createdBy)
     
     // Check if user record already exists
     const { data: existingUser } = await supabase
@@ -2368,6 +2534,7 @@ export const pilgrimService = {
           role: 'pilgrim',
           organisatie_id: pilgrimData.organisatie_id,
           status: 'actief',
+          created_by: createdBy || null,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         })

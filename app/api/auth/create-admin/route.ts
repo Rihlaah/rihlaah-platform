@@ -49,6 +49,7 @@ export async function POST(request: Request) {
     console.log('Auth user created successfully:', authData.user.id)
 
     // Create user record in public.users table
+    // Note: created_by is null for admin users created by system/setup
     const { data: userData, error: userError } = await supabaseAdmin
       .from('users')
       .insert({
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
         achternaam: achternaam || 'User',
         role: 'admin',
         status: 'actief',
+        created_by: null, // Admin users are typically created by system, not by other users
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       })
