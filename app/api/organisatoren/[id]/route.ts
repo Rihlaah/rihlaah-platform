@@ -15,10 +15,11 @@ const supabaseAdmin = createClient(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const organisatorId = params.id
+    const { id } = await params;
+    const organisatorId = id
 
     if (!organisatorId) {
       return NextResponse.json(

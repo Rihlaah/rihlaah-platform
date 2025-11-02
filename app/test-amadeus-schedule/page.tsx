@@ -129,8 +129,8 @@ export default function TestAmadeusSchedulePage() {
       const flightPoints = flight.flightPoints ?? []
       
       // Find departure and arrival points
-      const departurePoint = flightPoints.find(point => point.departure?.timings)
-      const arrivalPoint = flightPoints.find(point => point.arrival?.timings)
+      const departurePoint = flightPoints.find((point: any) => point.departure?.timings)
+      const arrivalPoint = flightPoints.find((point: any) => point.arrival?.timings)
       
       console.log('Flight designator:', flightDesignator)
       console.log('Flight points:', flightPoints)

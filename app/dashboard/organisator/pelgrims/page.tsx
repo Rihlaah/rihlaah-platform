@@ -70,7 +70,7 @@ export default function PelgrimsPage() {
         .eq('organisatie_id', user.organisatie_id)
 
       if (error) throw error
-      setPilgrims(data || [])
+      setPilgrims((data || []) as unknown as Pilgrim[])
     } catch (error) {
       console.error('Error fetching pilgrims:', error)
       setError('Er is een fout opgetreden bij het ophalen van de pelgrims.')

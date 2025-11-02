@@ -983,27 +983,46 @@ export const userService = {
   async getById(authUserId: string) {
     console.log('Getting user by auth_user_id:', authUserId)
     
-    const { data, error } = await supabase
+    // First try simple query for speed
+    const { data: simpleData, error: simpleError } = await supabase
       .from('users')
-      .select(`
-        *,
-        organisatie:organisaties(id, bedrijfsnaam),
-        created_by_user:users!created_by(id, voornaam, achternaam)
-      `)
+      .select('*')
       .eq('auth_user_id', authUserId)
       .maybeSingle()
     
-    if (error) {
-      console.error('Supabase error:', error)
-      throw new Error(`Database error: ${error.message}`)
+    if (simpleError) {
+      console.error('Simple query error:', simpleError)
+      throw new Error(`Database error: ${simpleError.message}`)
     }
     
-    if (!data) {
+    if (!simpleData) {
       console.log('No user found for auth_user_id:', authUserId)
       return null
     }
     
-    return data as UserWithOrganisatie
+    // Try to get joins in parallel (non-blocking if fails)
+    try {
+      const [orgResult, creatorResult] = await Promise.allSettled([
+        simpleData.organisatie_id 
+          ? supabase.from('organisaties').select('id, bedrijfsnaam').eq('id', simpleData.organisatie_id).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        simpleData.created_by
+          ? supabase.from('users').select('id, voornaam, achternaam').eq('auth_user_id', simpleData.created_by).maybeSingle()
+          : Promise.resolve({ data: null, error: null })
+      ])
+      
+      const organisatie = orgResult.status === 'fulfilled' && orgResult.value.data ? orgResult.value.data : null
+      const created_by_user = creatorResult.status === 'fulfilled' && creatorResult.value.data ? creatorResult.value.data : null
+      
+      return {
+        ...simpleData,
+        organisatie,
+        created_by_user
+      } as UserWithOrganisatie
+    } catch (joinError) {
+      console.warn('Join query failed, returning simple data:', joinError)
+      return simpleData as UserWithOrganisatie
+    }
   },
 
   // Get group and guide info for a pilgrim user
@@ -1438,9 +1457,12 @@ export const subscriptionPlanService = {
     console.log('Found subscription:', subscription)
     console.log('Subscription plans data:', subscription.subscription_plans)
     
+    const plan = Array.isArray(subscription.subscription_plans) && subscription.subscription_plans.length > 0 
+      ? subscription.subscription_plans[0] 
+      : (subscription.subscription_plans as any)
     return {
-      maxOrganisatoren: subscription.subscription_plans?.organisatoren || 0,
-      maxActieveReizen: subscription.subscription_plans?.actieve_reizen || 0
+      maxOrganisatoren: plan?.organisatoren || 0,
+      maxActieveReizen: plan?.actieve_reizen || 0
     }
   },
 
@@ -3488,7 +3510,7 @@ export const tripService = {
 
     // Create a map of pilgrim_id to group_name
     const pilgrimGroupMap = new Map()
-    groupPilgrims?.forEach(gp => {
+    groupPilgrims?.forEach((gp: any) => {
       pilgrimGroupMap.set(gp.pilgrim_id, gp.group?.group_name || null)
     })
 
@@ -5300,10 +5322,11 @@ export const roomAssignmentService = {
     console.log('Pilgrim removed from room with reason:', assignmentId, reason)
     
     // Store the reason in the database
-    if (assignment.room_availability?.accommodation_id) {
+    const roomAvailability = assignment.room_availability as any
+    if (roomAvailability?.accommodation_id) {
       await unassignedPilgrimReasonsService.create({
         pilgrim_id: assignment.pilgrim_id,
-        accommodation_id: assignment.room_availability.accommodation_id,
+        accommodation_id: roomAvailability.accommodation_id,
         reason
       })
     }
@@ -5417,7 +5440,7 @@ export const roomAssignmentService = {
     // Filter out already assigned pilgrims
     const assignedPilgrimIds = new Set(assignments?.map(a => a.pilgrim_id) || [])
     const availablePilgrims = tripPilgrims
-      ?.map(tp => tp.pilgrim)
+      ?.map((tp: any) => tp.pilgrim)
       .filter(pilgrim => pilgrim && !assignedPilgrimIds.has(pilgrim.id)) || []
 
     console.log('Available pilgrims found:', availablePilgrims.length)

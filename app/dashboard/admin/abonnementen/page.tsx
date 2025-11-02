@@ -107,19 +107,15 @@ export default function AbonnementenPage() {
 
              if (selectedOrganization.subscription) {
                // Update existing subscription
-               const result = await organizationSubscriptionService.update(selectedOrganization.subscription.id, modalFormData)
+               const result = await organizationSubscriptionService.update(selectedOrganization.subscription.id, modalFormData) as any
                enforcementResult = result.enforcementResult
              } else {
                // Check if subscription already exists for this organization and plan
-               const existingSubscriptions = await organizationSubscriptionService.getByOrganisatieId(selectedOrganization.organisatie.id)
-               const existingSubscription = existingSubscriptions.find(sub => 
-                 sub.plan_id === modalFormData.plan_id && 
-                 sub.start_datum === modalFormData.start_datum
-               )
-
-               if (existingSubscription) {
+               const existingSubscription = await organizationSubscriptionService.getByOrganisatieId(selectedOrganization.organisatie.id)
+               
+               if (existingSubscription && existingSubscription.plan_id === modalFormData.plan_id && existingSubscription.start_datum === modalFormData.start_datum) {
                  // Update existing subscription instead of creating new one
-                 const result = await organizationSubscriptionService.update(existingSubscription.id, modalFormData)
+                 const result = await organizationSubscriptionService.update(existingSubscription.id, modalFormData) as any
                  enforcementResult = result.enforcementResult
                } else {
                  // Create new subscription

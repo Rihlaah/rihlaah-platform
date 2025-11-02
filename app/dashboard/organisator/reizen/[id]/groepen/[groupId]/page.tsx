@@ -132,7 +132,7 @@ export default function GroupDetailPage() {
       // Get pilgrims already assigned to groups
       const assignedPilgrimIds = new Set()
       groups.forEach(group => {
-        group.pilgrims?.forEach(pilgrim => {
+        group.pilgrims?.forEach((pilgrim: any) => {
           assignedPilgrimIds.add(pilgrim.id)
         })
       })

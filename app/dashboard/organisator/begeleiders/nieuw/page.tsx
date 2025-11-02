@@ -154,13 +154,13 @@ export default function NieuweBegeleiderPage() {
 
       const { userId } = await response.json()
 
-      const guideData: Omit<Guide, 'id' | 'created_at' | 'updated_at'> = {
+      const guideData: Omit<Guide, 'id' | 'created_at' | 'updated_at'> & { auth_user_id: string } = {
         organisatie_id: user.organisatie_id,
         voornaam: formData.voornaam,
         achternaam: formData.achternaam,
         geboortedatum: formData.geboortedatum,
         nationaliteit: formData.nationaliteit,
-        geslacht: formData.geslacht,
+        geslacht: formData.geslacht as 'man' | 'vrouw' | 'anders' | undefined,
         voorkeurstaal: formData.voorkeurstaal,
         profielfoto_url: formData.profielfoto_url || undefined,
         email: formData.email,

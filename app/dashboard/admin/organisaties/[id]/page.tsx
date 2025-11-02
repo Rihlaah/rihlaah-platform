@@ -205,7 +205,7 @@ export default function OrganisatieProfilePage() {
         btwNummer: organisatie.btw_nummer,
         facturatieEmail: organisatie.facturatie_email,
         kvkNummer: organisatie.kvk_nummer,
-        abonnementsplan: organisatie.abonnementsplan
+        abonnementsplan: organisatie.abonnementsplan ?? undefined
       })
 
       console.log('Save successful:', result)
@@ -323,7 +323,7 @@ export default function OrganisatieProfilePage() {
       
       if (subscription) {
         // Update existing subscription
-        const result = await organizationSubscriptionService.update(subscription.id, subscriptionFormData)
+        const result = await organizationSubscriptionService.update(subscription.id, subscriptionFormData) as any
         enforcementResult = result.enforcementResult
       } else {
         // Create new subscription
@@ -815,9 +815,6 @@ export default function OrganisatieProfilePage() {
               </div>
             )}
 
-            {/* Debug subscription state */}
-            {console.log('Rendering subscription section, subscription state:', subscription)}
-            
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Huidig plan</label>
@@ -956,7 +953,7 @@ export default function OrganisatieProfilePage() {
             </div>
             <button
               onClick={() => setShowAddOrganisator(!showAddOrganisator)}
-              disabled={organisatorLimit && organisatorLimit.max !== -1 && organisatorLimit.max !== null && organisatorLimit.current >= organisatorLimit.max}
+              disabled={!!(organisatorLimit && organisatorLimit.max !== -1 && organisatorLimit.max !== null && organisatorLimit.current >= organisatorLimit.max)}
               className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Toevoegen

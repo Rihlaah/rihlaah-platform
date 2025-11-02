@@ -369,7 +369,7 @@ export default function GebruikerProfielPage() {
                 <label className="block text-sm font-medium text-gray-500 mb-1">Aangemaakt door</label>
                 <p className="text-gray-900">
                   {user.created_by_user 
-                    ? (user.created_by_user.role === 'admin'
+                    ? ((user.created_by_user as any).role === 'admin'
                         ? 'Systeem admin'
                         : (() => {
                             const name = `${user.created_by_user.voornaam || ''} ${user.created_by_user.achternaam || ''}`.trim()

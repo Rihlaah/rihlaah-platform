@@ -25,7 +25,7 @@ export default function GuideHeader() {
           {/* Logo */}
           <div className="flex items-center">
             <button onClick={handleLogoClick} className="flex items-center">
-              <Logo size="medium" />
+              <Logo size="md" />
             </button>
           </div>
 

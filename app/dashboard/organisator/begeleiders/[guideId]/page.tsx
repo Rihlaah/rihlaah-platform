@@ -52,7 +52,7 @@ export default function GuideProfilePage() {
     visum_status: '',
     visum_vervaldatum: '',
     medische_aandoeningen: '',
-    mobiliteitsbehoeften: ''
+    rolstoel: false
   })
 
   useEffect(() => {
@@ -85,10 +85,10 @@ export default function GuideProfilePage() {
             achternaam: '',
             email: '',
             mobiel: '',
-            profielfoto_url: null,
+            profielfoto_url: undefined,
             organisatie_id: userData.organisatie_id,
-            auth_user_id: null,
-            groep_id: null,
+            auth_user_id: undefined,
+            groep_id: undefined,
             status: 'actief',
             geboortedatum: '',
             nationaliteit: '',
@@ -105,7 +105,9 @@ export default function GuideProfilePage() {
             visum_status: '',
             visum_vervaldatum: '',
             medische_aandoeningen: '',
-            mobiliteitsbehoeften: ''
+            rolstoel: false,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
           } as Guide)
         } else {
           // Load guide data for existing guide
@@ -143,13 +145,13 @@ export default function GuideProfilePage() {
             visum_status: guideData.visum_status || '',
             visum_vervaldatum: guideData.visum_vervaldatum || '',
             medische_aandoeningen: guideData.medische_aandoeningen || '',
-            mobiliteitsbehoeften: guideData.mobiliteitsbehoeften || ''
+            rolstoel: guideData.rolstoel || false
           })
           
           // Load guide user data (for last_login) - only for existing guides
-          if (guideData.auth_user_id) {
+          if ((guideData as any).auth_user_id) {
             try {
-              const guideUserData = await userService.getById(guideData.auth_user_id)
+              const guideUserData = await userService.getById((guideData as any).auth_user_id)
               setGuideUser(guideUserData)
             } catch (err) {
               console.error('Error loading guide user data:', err)
@@ -224,7 +226,7 @@ export default function GuideProfilePage() {
       visum_status: guideData.visum_status || '',
       visum_vervaldatum: guideData.visum_vervaldatum || '',
       medische_aandoeningen: guideData.medische_aandoeningen || '',
-      mobiliteitsbehoeften: guideData.mobiliteitsbehoeften || ''
+      rolstoel: guideData.rolstoel || false
     })
   }
 
@@ -236,9 +238,10 @@ export default function GuideProfilePage() {
       setError(null)
       
       // Ensure profielfoto_url is preserved from current guide data
-      const dataToSave = {
+      const dataToSave: Partial<GuideFormData> = {
         ...formData,
-        profielfoto_url: guide.profielfoto_url || formData.profielfoto_url || null
+        profielfoto_url: guide.profielfoto_url || formData.profielfoto_url || undefined,
+        geslacht: formData.geslacht as 'man' | 'vrouw' | 'anders' | undefined || undefined
       }
       
       // Update guide
@@ -1189,7 +1192,7 @@ export default function GuideProfilePage() {
                              travel.travel_status === 'gearchiveerd' ? 'Gearchiveerd' :
                              travel.travel_status === 'voltooid' ? 'Voltooid' :
                              travel.travel_status === 'geannuleerd' ? 'Geannuleerd' :
-                             travel.travel_status.charAt(0).toUpperCase() + travel.travel_status.slice(1)}
+                             'Onbekend'}
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-base font-medium">

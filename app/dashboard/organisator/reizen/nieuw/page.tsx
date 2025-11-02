@@ -316,9 +316,9 @@ export default function NieuweReisPage() {
         aantal_dagen: aantalDagen,
         status: 'gepland',
         startdatum: formData.startdatum,
-        einddatum: formData.einddatum,
-        begeleider_id: formData.begeleider_id,
-        begeleiders_info: begeleiderNaam,
+        einddatum: formData.einddatum ?? undefined,
+        begeleider_id: formData.begeleider_id ?? undefined,
+        begeleiders_info: begeleiderNaam ?? undefined,
         aantal_steden: formData.aantal_steden,
         groups_count: 0,
         pelgrims_count: 0

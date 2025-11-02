@@ -264,7 +264,7 @@ export default function GuideProfilePage() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Mobiliteitsbehoeften</label>
                     <p className="text-gray-900">
-                      {guide.mobiliteitsbehoeften === 'rolstoelgebruik' ? 'Rolstoelgebruik' : 'Geen'}
+                      {guide.rolstoel ? 'Rolstoelgebruik' : 'Geen'}
                     </p>
                   </div>
                 </div>

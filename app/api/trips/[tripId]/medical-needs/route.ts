@@ -47,7 +47,7 @@ export async function GET(
     let rolstoelCount = 0
 
     for (const tripPilgrim of pilgrims) {
-      const pilgrim = tripPilgrim.pilgrim
+      const pilgrim = tripPilgrim.pilgrim as any
       if (!pilgrim) continue
 
       totalPilgrims++
@@ -62,8 +62,8 @@ export async function GET(
         // Split by common delimiters and clean up
         const conditions = pilgrim.medische_aandoeningen
           .split(/[,;.\n\r]+/)
-          .map(condition => condition.trim())
-          .filter(condition => condition.length > 0)
+          .map((condition: string) => condition.trim())
+          .filter((condition: string) => condition.length > 0)
 
         for (const condition of conditions) {
           // Normalize condition name (capitalize first letter)

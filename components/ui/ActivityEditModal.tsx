@@ -99,7 +99,7 @@ export default function ActivityEditModal({
           tijd: formData.starttijd,
           naam: formData.titel,
           omschrijving: formData.omschrijving,
-          opmerkingen: formData.opmerkingen || null
+          opmerkingen: formData.opmerkingen || undefined
         }
         await onCreate(newActivity)
       } else if (activity) {
@@ -109,7 +109,7 @@ export default function ActivityEditModal({
           tijd: formData.starttijd,
           naam: formData.titel,
           omschrijving: formData.omschrijving,
-          opmerkingen: formData.opmerkingen || null
+          opmerkingen: formData.opmerkingen || undefined
         }
         await onSave(updatedActivity)
       }

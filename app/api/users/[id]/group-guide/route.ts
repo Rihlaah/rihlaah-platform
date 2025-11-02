@@ -15,9 +15,10 @@ const supabaseAdmin = createClient(
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const userId = params.id;
+  const { id } = await params;
+  const userId = id;
   console.log(`[API] Getting group and guide for user ID: ${userId}`);
 
   try {

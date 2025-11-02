@@ -84,7 +84,7 @@ export default function NieuwePelgrimPage() {
     getUser()
   }, [router])
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
@@ -136,6 +136,9 @@ export default function NieuwePelgrimPage() {
 
     setSaving(true)
 
+    let userId: string | undefined = undefined
+    let authUserWasNewlyCreated = false
+
     try {
       // Use standard temporary password (same as guides and organisators)
       const temporaryPassword = 'TempPassword123!'
@@ -157,8 +160,9 @@ export default function NieuwePelgrimPage() {
         throw new Error(errorData.error || 'Failed to create auth user')
       }
 
-      const { userId, wasAlreadyCreated } = await response.json()
-      const authUserWasNewlyCreated = !wasAlreadyCreated // Track if auth user was newly created
+      const { userId: responseUserId, wasAlreadyCreated } = await response.json()
+      userId = responseUserId
+      authUserWasNewlyCreated = !wasAlreadyCreated // Track if auth user was newly created
 
       const pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'> = {
         organisatie_id: user.organisatie_id,
@@ -166,7 +170,7 @@ export default function NieuwePelgrimPage() {
         achternaam: formData.achternaam,
         geboortedatum: formData.geboortedatum,
         nationaliteit: formData.nationaliteit,
-        geslacht: formData.geslacht,
+        geslacht: formData.geslacht as 'man' | 'vrouw',
         voorkeurstaal: formData.voorkeurstaal,
         profielfoto_url: formData.profielfoto_url || undefined,
         email: formData.email,
@@ -179,7 +183,7 @@ export default function NieuwePelgrimPage() {
         noodcontact_mobiel: formData.noodcontact_mobiel,
         paspoortnummer: formData.paspoortnummer,
         paspoort_vervaldatum: formData.paspoort_vervaldatum,
-        visum_status: formData.visum_status,
+        visum_status: formData.visum_status as 'Geldig' | 'Verlopen' | 'Aangevraagd' | 'Nog aanvragen',
         visum_vervaldatum: formData.visum_vervaldatum || undefined,
         medische_aandoeningen: formData.medische_aandoeningen || undefined,
         rolstoel: formData.rolstoel,
@@ -190,6 +194,9 @@ export default function NieuwePelgrimPage() {
         appversie: formData.appversie
       }
 
+      if (!userId) {
+        throw new Error('Failed to get user ID from auth creation')
+      }
       const pilgrimResult = await pilgrimService.createWithUser(pilgrimData, temporaryPassword, userId, user.id)
       const newPilgrim = pilgrimResult.pilgrim
 
