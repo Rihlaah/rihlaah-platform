@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Logo from '@/components/ui/Logo'
 import AdminHeader from '@/components/ui/AdminHeader'
-import { userService } from '@/lib/database'
 import type { UserWithOrganisatie } from '@/lib/types'
 
 export default function GebruikersPage() {
@@ -24,7 +23,7 @@ export default function GebruikersPage() {
         
         console.log('=== STARTING USER LOAD ===')
         
-        // First check if we can access the users table at all
+        // Get Supabase client to get access token
         const { supabase } = await import('@/lib/supabaseClient')
         const { data: { user } } = await supabase.auth.getUser()
         
@@ -36,26 +35,28 @@ export default function GebruikersPage() {
         
         console.log('Loading users for authenticated user:', user.id)
         
-        // Try direct supabase query first
-        console.log('Trying direct supabase query...')
-        const { data: directData, error: directError } = await supabase
-          .from('users')
-          .select('*')
-          .limit(5)
-        
-        console.log('Direct query result:', { data: directData, error: directError })
-        
-        if (directError) {
-          console.log('Direct query failed, using fallback data')
-          // Use fallback data if direct query fails
-          setUsers([])
-        } else {
-          // If direct query works, try userService
-          console.log('Trying userService...')
-          const data = await userService.getAll()
-          console.log('Users loaded successfully:', data)
-          setUsers(data)
+        // Get access token from Supabase session
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session?.access_token) {
+          throw new Error('No session found')
         }
+        
+        // Fetch users from API route (uses admin client, bypasses RLS)
+        console.log('Fetching users from API route...')
+        const response = await fetch('/api/admin/users', {
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`
+          }
+        })
+        
+        if (!response.ok) {
+          const errorData = await response.json()
+          throw new Error(errorData.error || `Failed to fetch users: ${response.statusText}`)
+        }
+        
+        const data = await response.json()
+        console.log('Users loaded successfully:', data.length, 'users')
+        setUsers(data)
         
         console.log('=== USER LOAD COMPLETE ===')
       } catch (error) {

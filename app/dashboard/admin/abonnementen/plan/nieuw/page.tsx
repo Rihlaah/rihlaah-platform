@@ -16,6 +16,10 @@ export default function NieuwPlanPage() {
     email_support: '',
     support_24_7: false
   })
+  // Use string values for inputs to allow clearing
+  const [prijsInput, setPrijsInput] = useState<string>('0')
+  const [organisatorenInput, setOrganisatorenInput] = useState<string>('1')
+  const [actieveReizenInput, setActieveReizenInput] = useState<string>('1')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
@@ -25,8 +29,16 @@ export default function NieuwPlanPage() {
     setError("")
 
     try {
-      console.log('Creating new plan:', formData)
-      await subscriptionPlanService.create(formData)
+      // Convert string inputs to numbers for submission
+      const submitData: SubscriptionPlanFormData = {
+        ...formData,
+        prijs: prijsInput === '' ? 0 : parseFloat(prijsInput) || 0,
+        organisatoren: organisatorenInput === '' ? 1 : parseInt(organisatorenInput) || 1,
+        actieve_reizen: actieveReizenInput === '' ? 1 : parseInt(actieveReizenInput) || 1,
+      }
+      
+      console.log('Creating new plan:', submitData)
+      await subscriptionPlanService.create(submitData)
       
       // Redirect to plans list
       router.push('/dashboard/admin/abonnementen')
@@ -48,12 +60,6 @@ export default function NieuwPlanPage() {
       
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <button
-            onClick={() => router.push('/dashboard/admin/abonnementen')}
-            className="text-gray-600 hover:text-gray-800 transition-colors mb-4"
-          >
-            ← Terug naar abonnementen
-          </button>
           <h1 className="text-3xl font-bold text-gray-900">Nieuw abonnementsplan</h1>
         </div>
 
@@ -83,8 +89,8 @@ export default function NieuwPlanPage() {
                   type="number"
                   step="0.01"
                   min="0"
-                  value={formData.prijs}
-                  onChange={(e) => setFormData({ ...formData, prijs: parseFloat(e.target.value) || 0 })}
+                  value={prijsInput}
+                  onChange={(e) => setPrijsInput(e.target.value)}
                   required
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   placeholder="99.00"
@@ -95,11 +101,8 @@ export default function NieuwPlanPage() {
                 <input
                   type="number"
                   min="-1"
-                  value={formData.organisatoren}
-                  onChange={(e) => {
-                    const value = parseInt(e.target.value)
-                    setFormData({ ...formData, organisatoren: isNaN(value) ? -1 : value })
-                  }}
+                  value={organisatorenInput}
+                  onChange={(e) => setOrganisatorenInput(e.target.value)}
                   required
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   placeholder="1 (of -1 voor onbeperkt)"
@@ -111,11 +114,8 @@ export default function NieuwPlanPage() {
                 <input
                   type="number"
                   min="-1"
-                  value={formData.actieve_reizen}
-                  onChange={(e) => {
-                    const value = parseInt(e.target.value)
-                    setFormData({ ...formData, actieve_reizen: isNaN(value) ? -1 : value })
-                  }}
+                  value={actieveReizenInput}
+                  onChange={(e) => setActieveReizenInput(e.target.value)}
                   required
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   placeholder="3 (of -1 voor onbeperkt)"

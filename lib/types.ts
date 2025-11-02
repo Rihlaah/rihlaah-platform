@@ -214,7 +214,7 @@ export interface GuideTravel {
   guide_id: string
   travel_name: string
   travel_date: string
-  travel_status: 'gepland' | 'op_reis' | 'voltooid' | 'geannuleerd'
+  travel_status: 'gepland' | 'op_reis' | 'voltooid' | 'geannuleerd' | 'gearchiveerd'
   created_at: string
   updated_at: string
 }

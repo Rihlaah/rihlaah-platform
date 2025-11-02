@@ -642,7 +642,7 @@ export default function EditRoomAssignmentPage() {
               {/* Unassigned Pilgrims */}
               <div className="bg-white rounded-lg shadow p-6">
                 <h2 className="text-xl font-semibold text-gray-800 mb-4">
-                  Niet geplaatst in kamer
+                  Niet geplaatst in kamer ({unassignedPilgrims.length})
                 </h2>
                 
                 {unassignedPilgrims.length === 0 ? (

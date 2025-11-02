@@ -118,40 +118,44 @@ export default function GuideProfilePage() {
           }
           
           setGuide(guideData)
-        }
-        
-        // Load guide user data (for last_login) - only for existing guides
-        if (guideId !== 'nieuw' && guide?.auth_user_id) {
-          try {
-            const guideUserData = await userService.getById(guide.auth_user_id)
-            setGuideUser(guideUserData)
-          } catch (err) {
-            console.error('Error loading guide user data:', err)
+          
+          // Initialize formData with the loaded guideData immediately
+          // This ensures formData is populated before any edit action
+          setFormData({
+            voornaam: guideData.voornaam,
+            achternaam: guideData.achternaam,
+            email: guideData.email,
+            mobiel: guideData.mobiel || '',
+            status: guideData.status,
+            profielfoto_url: guideData.profielfoto_url || '',
+            geboortedatum: guideData.geboortedatum || '',
+            nationaliteit: guideData.nationaliteit || '',
+            geslacht: guideData.geslacht || '',
+            voorkeurstaal: guideData.voorkeurstaal || 'Nederlands',
+            adres: guideData.adres || '',
+            postcode: guideData.postcode || '',
+            woonplaats: guideData.woonplaats || '',
+            noodcontact_relatie: guideData.noodcontact_relatie || '',
+            noodcontact_naam: guideData.noodcontact_naam || '',
+            noodcontact_mobiel: guideData.noodcontact_mobiel || '',
+            paspoortnummer: guideData.paspoortnummer || '',
+            paspoort_vervaldatum: guideData.paspoort_vervaldatum || '',
+            visum_status: guideData.visum_status || '',
+            visum_vervaldatum: guideData.visum_vervaldatum || '',
+            medische_aandoeningen: guideData.medische_aandoeningen || '',
+            mobiliteitsbehoeften: guideData.mobiliteitsbehoeften || ''
+          })
+          
+          // Load guide user data (for last_login) - only for existing guides
+          if (guideData.auth_user_id) {
+            try {
+              const guideUserData = await userService.getById(guideData.auth_user_id)
+              setGuideUser(guideUserData)
+            } catch (err) {
+              console.error('Error loading guide user data:', err)
+            }
           }
         }
-        setFormData({
-          voornaam: guide?.voornaam || '',
-          achternaam: guide?.achternaam || '',
-          email: guide?.email || '',
-          mobiel: guide?.mobiel || '',
-          status: guide?.status || 'actief',
-          geboortedatum: guide?.geboortedatum || '',
-          nationaliteit: guide?.nationaliteit || '',
-          geslacht: guide?.geslacht || '',
-          voorkeurstaal: guide?.voorkeurstaal || 'Nederlands',
-          adres: guide?.adres || '',
-          postcode: guide?.postcode || '',
-          woonplaats: guide?.woonplaats || '',
-          noodcontact_relatie: guide?.noodcontact_relatie || '',
-          noodcontact_naam: guide?.noodcontact_naam || '',
-          noodcontact_mobiel: guide?.noodcontact_mobiel || '',
-          paspoortnummer: guide?.paspoortnummer || '',
-          paspoort_vervaldatum: guide?.paspoort_vervaldatum || '',
-          visum_status: guide?.visum_status || '',
-          visum_vervaldatum: guide?.visum_vervaldatum || '',
-          medische_aandoeningen: guide?.medische_aandoeningen || '',
-          mobiliteitsbehoeften: guide?.mobiliteitsbehoeften || ''
-        })
 
         // Load travels and documents - only for existing guides
         if (guideId !== 'nieuw') {
@@ -186,6 +190,15 @@ export default function GuideProfilePage() {
       ...prev,
       [field]: value
     }))
+  }
+
+  const handleEditSection = (section: string) => {
+    // Update formData from guide before opening edit mode
+    // This ensures the form fields are populated with current guide data
+    if (guide) {
+      updateFormDataFromGuide(guide)
+    }
+    setEditingSection(section)
   }
 
   const updateFormDataFromGuide = (guideData: Guide) => {
@@ -264,23 +277,17 @@ export default function GuideProfilePage() {
   }
 
   const handleToggleStatus = async () => {
-    if (!guide) return
+    if (!guide || !guideUser) return
 
     try {
       setSaving(true)
       setError(null)
 
-      const newStatus = guide.status === 'actief' ? 'inactief' : 'actief'
+      const newStatus = guideUser.status === 'actief' ? 'inactief' : 'actief'
       
-      // Use the new updateStatus function that ONLY updates the status
-      const updatedGuide = await guideService.updateStatus(guide.id, newStatus)
-      setGuide(updatedGuide)
-      
-      // Only update the status in formData, keep all other data intact
-      setFormData(prev => ({
-        ...prev,
-        status: newStatus
-      }))
+      // Update status only in public.users (not in guides table)
+      const updatedUser = await userService.updateStatus(guideUser.id, newStatus)
+      setGuideUser(updatedUser)
 
     } catch (error) {
       console.error('Error updating guide status:', error)
@@ -623,7 +630,7 @@ export default function GuideProfilePage() {
                 <h2 className="text-lg font-semibold text-gray-900">Persoonsgegevens</h2>
                 {editingSection !== 'persoonsgegevens' && (
                   <button 
-                    onClick={() => setEditingSection('persoonsgegevens')}
+                    onClick={() => handleEditSection('persoonsgegevens')}
                     className="hover:opacity-80 transition-opacity"
                   >
                     <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
@@ -651,7 +658,7 @@ export default function GuideProfilePage() {
             
             <div className="flex gap-8">
               {/* Left side - Personal details */}
-              <div className="flex-1">
+              <div className="flex-1 max-w-4xl">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
@@ -791,7 +798,7 @@ export default function GuideProfilePage() {
                 <h2 className="text-lg font-semibold text-gray-900">Contactgegevens</h2>
                 {editingSection !== 'contactgegevens' && (
                   <button 
-                    onClick={() => setEditingSection('contactgegevens')}
+                    onClick={() => handleEditSection('contactgegevens')}
                     className="hover:opacity-80 transition-opacity"
                   >
                     <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
@@ -817,79 +824,74 @@ export default function GuideProfilePage() {
               )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Left column */}
-              <div className="space-y-4">
+            <div className="max-w-4xl">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
                   {editingSection === 'contactgegevens' ? (
-                    <input
-                      type="email"
-                      value={formData.email}
-                      onChange={(e) => handleInputChange('email', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{guide.email}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
-                  {editingSection === 'contactgegevens' ? (
-                    <input
-                      type="text"
-                      value={formData.adres}
-                      onChange={(e) => handleInputChange('adres', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{guide.adres || '-'}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Woonplaats</label>
-                  {editingSection === 'contactgegevens' ? (
-                    <input
-                      type="text"
-                      value={formData.woonplaats}
-                      onChange={(e) => handleInputChange('woonplaats', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{guide.woonplaats || '-'}</p>
-                  )}
-                </div>
+                  <input
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => handleInputChange('email', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                ) : (
+                  <p className="text-gray-900">{guide.email}</p>
+                )}
               </div>
-              
-              {/* Right column */}
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
-                  {editingSection === 'contactgegevens' ? (
-                    <input
-                      type="tel"
-                      value={formData.mobiel}
-                      onChange={(e) => handleInputChange('mobiel', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{guide.mobiel || '-'}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
-                  {editingSection === 'contactgegevens' ? (
-                    <input
-                      type="text"
-                      value={formData.postcode}
-                      onChange={(e) => handleInputChange('postcode', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{guide.postcode || '-'}</p>
-                  )}
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                {editingSection === 'contactgegevens' ? (
+                  <input
+                    type="tel"
+                    value={formData.mobiel}
+                    onChange={(e) => handleInputChange('mobiel', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                ) : (
+                  <p className="text-gray-900">{guide.mobiel || '-'}</p>
+                )}
               </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
+                {editingSection === 'contactgegevens' ? (
+                  <input
+                    type="text"
+                    value={formData.adres}
+                    onChange={(e) => handleInputChange('adres', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                ) : (
+                  <p className="text-gray-900">{guide.adres || '-'}</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
+                {editingSection === 'contactgegevens' ? (
+                  <input
+                    type="text"
+                    value={formData.postcode}
+                    onChange={(e) => handleInputChange('postcode', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                ) : (
+                  <p className="text-gray-900">{guide.postcode || '-'}</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Woonplaats</label>
+                {editingSection === 'contactgegevens' ? (
+                  <input
+                    type="text"
+                    value={formData.woonplaats}
+                    onChange={(e) => handleInputChange('woonplaats', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                ) : (
+                  <p className="text-gray-900">{guide.woonplaats || '-'}</p>
+                )}
+              </div>
+            </div>
             </div>
 
           </div>
@@ -903,7 +905,7 @@ export default function GuideProfilePage() {
                 <h2 className="text-lg font-semibold text-gray-900">Noodcontact</h2>
                 {editingSection !== 'noodcontact' && (
                   <button 
-                    onClick={() => setEditingSection('noodcontact')}
+                    onClick={() => handleEditSection('noodcontact')}
                     className="hover:opacity-80 transition-opacity"
                   >
                     <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
@@ -929,60 +931,55 @@ export default function GuideProfilePage() {
               )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Left column */}
-              <div className="space-y-4">
+            <div className="max-w-4xl">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Relatie</label>
                   {editingSection === 'noodcontact' ? (
-                    <select
-                      value={formData.noodcontact_relatie}
-                      onChange={(e) => handleInputChange('noodcontact_relatie', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    >
-                      <option value="">Selecteer relatie</option>
-                      <option value="Partner">Partner</option>
-                      <option value="Ouder">Ouder</option>
-                      <option value="Kind">Kind</option>
-                      <option value="Broer/Zus">Broer/Zus</option>
-                      <option value="Vriend/Vriendin">Vriend/Vriendin</option>
-                      <option value="Anders">Anders</option>
-                    </select>
-                  ) : (
-                    <p className="text-gray-900">{guide.noodcontact_relatie || '-'}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Volledige naam</label>
-                  {editingSection === 'noodcontact' ? (
-                    <input
-                      type="text"
-                      value={formData.noodcontact_naam}
-                      onChange={(e) => handleInputChange('noodcontact_naam', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{guide.noodcontact_naam || '-'}</p>
-                  )}
-                </div>
+                  <select
+                    value={formData.noodcontact_relatie}
+                    onChange={(e) => handleInputChange('noodcontact_relatie', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  >
+                    <option value="">Selecteer relatie</option>
+                    <option value="Partner">Partner</option>
+                    <option value="Ouder">Ouder</option>
+                    <option value="Kind">Kind</option>
+                    <option value="Broer/Zus">Broer/Zus</option>
+                    <option value="Vriend/Vriendin">Vriend/Vriendin</option>
+                    <option value="Anders">Anders</option>
+                  </select>
+                ) : (
+                  <p className="text-gray-900">{guide.noodcontact_relatie || '-'}</p>
+                )}
               </div>
-              
-              {/* Right column */}
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
-                  {editingSection === 'noodcontact' ? (
-                    <input
-                      type="tel"
-                      value={formData.noodcontact_mobiel}
-                      onChange={(e) => handleInputChange('noodcontact_mobiel', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{guide.noodcontact_mobiel || '-'}</p>
-                  )}
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                {editingSection === 'noodcontact' ? (
+                  <input
+                    type="tel"
+                    value={formData.noodcontact_mobiel}
+                    onChange={(e) => handleInputChange('noodcontact_mobiel', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                ) : (
+                  <p className="text-gray-900">{guide.noodcontact_mobiel || '-'}</p>
+                )}
               </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Volledige naam</label>
+                {editingSection === 'noodcontact' ? (
+                  <input
+                    type="text"
+                    value={formData.noodcontact_naam}
+                    onChange={(e) => handleInputChange('noodcontact_naam', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                ) : (
+                  <p className="text-gray-900">{guide.noodcontact_naam || '-'}</p>
+                )}
+              </div>
+            </div>
             </div>
 
           </div>
@@ -996,7 +993,7 @@ export default function GuideProfilePage() {
                 <h2 className="text-lg font-semibold text-gray-900">Reis- en documentinformatie</h2>
                 {editingSection !== 'documentinformatie' && (
                   <button 
-                    onClick={() => setEditingSection('documentinformatie')}
+                    onClick={() => handleEditSection('documentinformatie')}
                     className="hover:opacity-80 transition-opacity"
                   >
                     <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
@@ -1022,71 +1019,66 @@ export default function GuideProfilePage() {
               )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Left column */}
-              <div className="space-y-4">
+            <div className="max-w-4xl">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Paspoortnummer</label>
                   {editingSection === 'documentinformatie' ? (
-                    <input
-                      type="text"
-                      value={formData.paspoortnummer}
-                      onChange={(e) => handleInputChange('paspoortnummer', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{guide.paspoortnummer || '-'}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Visum status</label>
-                  {editingSection === 'documentinformatie' ? (
-                    <select
-                      value={formData.visum_status}
-                      onChange={(e) => handleInputChange('visum_status', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    >
-                      <option value="">Selecteer status</option>
-                      <option value="Geldig">Geldig</option>
-                      <option value="Verlopen">Verlopen</option>
-                      <option value="Aangevraagd">Aangevraagd</option>
-                      <option value="Nog aanvragen">Nog aanvragen</option>
-                    </select>
-                  ) : (
-                    <p className="text-gray-900">{guide.visum_status || '-'}</p>
-                  )}
-                </div>
+                  <input
+                    type="text"
+                    value={formData.paspoortnummer}
+                    onChange={(e) => handleInputChange('paspoortnummer', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                ) : (
+                  <p className="text-gray-900">{guide.paspoortnummer || '-'}</p>
+                )}
               </div>
-              
-              {/* Right column */}
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum paspoort</label>
-                  {editingSection === 'documentinformatie' ? (
-                    <input
-                      type="date"
-                      value={formData.paspoort_vervaldatum}
-                      onChange={(e) => handleInputChange('paspoort_vervaldatum', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{formatDate(guide.paspoort_vervaldatum || '')}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum visum</label>
-                  {editingSection === 'documentinformatie' ? (
-                    <input
-                      type="date"
-                      value={formData.visum_vervaldatum}
-                      onChange={(e) => handleInputChange('visum_vervaldatum', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  ) : (
-                    <p className="text-gray-900">{formatDate(guide.visum_vervaldatum || '')}</p>
-                  )}
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum paspoort</label>
+                {editingSection === 'documentinformatie' ? (
+                  <input
+                    type="date"
+                    value={formData.paspoort_vervaldatum}
+                    onChange={(e) => handleInputChange('paspoort_vervaldatum', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                ) : (
+                  <p className="text-gray-900">{formatDate(guide.paspoort_vervaldatum || '')}</p>
+                )}
               </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Visum status</label>
+                {editingSection === 'documentinformatie' ? (
+                  <select
+                    value={formData.visum_status}
+                    onChange={(e) => handleInputChange('visum_status', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  >
+                    <option value="">Selecteer status</option>
+                    <option value="Geldig">Geldig</option>
+                    <option value="Verlopen">Verlopen</option>
+                    <option value="Aangevraagd">Aangevraagd</option>
+                    <option value="Nog aanvragen">Nog aanvragen</option>
+                  </select>
+                ) : (
+                  <p className="text-gray-900">{guide.visum_status || '-'}</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum visum</label>
+                {editingSection === 'documentinformatie' ? (
+                  <input
+                    type="date"
+                    value={formData.visum_vervaldatum}
+                    onChange={(e) => handleInputChange('visum_vervaldatum', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  />
+                ) : (
+                  <p className="text-gray-900">{formatDate(guide.visum_vervaldatum || '')}</p>
+                )}
+              </div>
+            </div>
             </div>
 
           </div>
@@ -1100,7 +1092,7 @@ export default function GuideProfilePage() {
                 <h2 className="text-lg font-semibold text-gray-900">Medische en bijzondere behoeften</h2>
                 {editingSection !== 'medische' && (
                   <button 
-                    onClick={() => setEditingSection('medische')}
+                    onClick={() => handleEditSection('medische')}
                     className="hover:opacity-80 transition-opacity"
                   >
                     <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
@@ -1126,7 +1118,7 @@ export default function GuideProfilePage() {
               )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="max-w-4xl">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Medische aandoeningen</label>
                 {editingSection === 'medische' ? (
@@ -1139,27 +1131,6 @@ export default function GuideProfilePage() {
                   />
                 ) : (
                   <p className="text-gray-900">{guide.medische_aandoeningen || 'Geen'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Mobiliteitsbehoeften</label>
-                {editingSection === 'medische' ? (
-                  <div className="flex items-center">
-                    <input
-                      type="checkbox"
-                      id="rolstoelgebruik"
-                      checked={formData.mobiliteitsbehoeften === 'rolstoelgebruik'}
-                      onChange={(e) => handleInputChange('mobiliteitsbehoeften', e.target.checked ? 'rolstoelgebruik' : '')}
-                      className="h-4 w-4 text-yellow-400 focus:ring-yellow-400 border-gray-300 rounded"
-                    />
-                    <label htmlFor="rolstoelgebruik" className="ml-2 text-sm text-gray-700">
-                      Rolstoelgebruik
-                    </label>
-                  </div>
-                ) : (
-                  <p className="text-gray-900">
-                    {guide.mobiliteitsbehoeften === 'rolstoelgebruik' ? 'Rolstoelgebruik' : 'Geen'}
-                  </p>
                 )}
               </div>
             </div>
@@ -1192,31 +1163,40 @@ export default function GuideProfilePage() {
                 <tbody className="bg-white divide-y divide-gray-200">
                   {travels.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
+                      <td colSpan={4} className="px-6 py-4 whitespace-nowrap text-base text-gray-500 text-center">
                         Geen reizen gevonden.
                       </td>
                     </tr>
                   ) : (
                     travels.map((travel) => (
                       <tr key={travel.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900">
                           {formatDate(travel.travel_date)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900">
                           {travel.travel_name}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                        <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900">
+                          <span className={`px-2 inline-flex text-sm leading-5 font-semibold rounded-full ${
                             travel.travel_status === 'op_reis' ? 'bg-blue-100 text-blue-800' :
                             travel.travel_status === 'voltooid' ? 'bg-green-100 text-green-800' :
+                            travel.travel_status === 'gearchiveerd' ? 'bg-gray-100 text-gray-800' :
                             travel.travel_status === 'geannuleerd' ? 'bg-red-100 text-red-800' :
                             'bg-yellow-100 text-yellow-800'
                           }`}>
-                            {travel.travel_status.charAt(0).toUpperCase() + travel.travel_status.slice(1)}
+                            {travel.travel_status === 'gepland' ? 'Gepland' :
+                             travel.travel_status === 'op_reis' ? 'Op reis' :
+                             travel.travel_status === 'gearchiveerd' ? 'Gearchiveerd' :
+                             travel.travel_status === 'voltooid' ? 'Voltooid' :
+                             travel.travel_status === 'geannuleerd' ? 'Geannuleerd' :
+                             travel.travel_status.charAt(0).toUpperCase() + travel.travel_status.slice(1)}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                          <button className="text-yellow-400 hover:text-yellow-600">
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-base font-medium">
+                          <button 
+                            onClick={() => router.push(`/dashboard/organisator/reizen/${travel.id}`)}
+                            className="text-yellow-400 hover:text-yellow-600"
+                          >
                             <img 
                               src="/Arrow_icon.png" 
                               alt="Navigate" 
@@ -1382,38 +1362,33 @@ export default function GuideProfilePage() {
           <div className="p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Toegang & appgebruik</h2>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Left column */}
-              <div className="space-y-4">
+            <div className="max-w-4xl">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Accountstatus</label>
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(guide.status)}`}>
-                    {guide.status.charAt(0).toUpperCase() + guide.status.slice(1)}
+                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(guideUser?.status || 'pending')}`}>
+                    {(guideUser?.status || 'pending').charAt(0).toUpperCase() + (guideUser?.status || 'pending').slice(1)}
                   </span>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Appversie</label>
-                  <p className="text-gray-900">{guide.app_versie || '1.0.1'}</p>
-                </div>
               </div>
-              
-              {/* Right column */}
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Laatste app login</label>
-                  <p className="text-gray-900">{guideUser?.last_login ? formatDateTime(guideUser.last_login) : 'Geen'}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</label>
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                    guide.documenten_verificatiestatus === 'compleet' ? 'bg-green-100 text-green-800' :
-                    guide.documenten_verificatiestatus === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-red-100 text-red-800'
-                  }`}>
-                    {guide.documenten_verificatiestatus ? guide.documenten_verificatiestatus.charAt(0).toUpperCase() + guide.documenten_verificatiestatus.slice(1) : 'Pending'}
-                  </span>
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Laatste app login</label>
+                <p className="text-gray-900">{guideUser?.last_login ? formatDateTime(guideUser.last_login) : 'Geen'}</p>
               </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Appversie</label>
+                <p className="text-gray-900">{guide.app_versie || '1.0.1'}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</label>
+                <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                  guide.documenten_verificatiestatus === 'compleet' ? 'bg-green-100 text-green-800' :
+                  guide.documenten_verificatiestatus === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                  'bg-red-100 text-red-800'
+                }`}>
+                  {guide.documenten_verificatiestatus ? guide.documenten_verificatiestatus.charAt(0).toUpperCase() + guide.documenten_verificatiestatus.slice(1) : 'Pending'}
+                </span>
+              </div>
+            </div>
             </div>
           </div>
         </div>
@@ -1435,7 +1410,7 @@ export default function GuideProfilePage() {
                 disabled={saving}
                 className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {saving ? 'Bezig...' : guide?.status === 'actief' ? 'Account deactiveren' : 'Account activeren'}
+                {saving ? 'Bezig...' : guideUser?.status === 'actief' ? 'Account deactiveren' : 'Account activeren'}
               </button>
               <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
                 AVG anonimiseren

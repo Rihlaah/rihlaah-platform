@@ -268,7 +268,36 @@ function generateActivitiesFromTripData(trip: any) {
     })
   }
 
-  // 2. Inchecken eerste accommodatie
+  // 2. Transport van luchthaven naar eerste accommodatie
+  if (sortedAccommodations.length > 0) {
+    const firstAccommodation = sortedAccommodations[0]
+    
+    // Look for transport from airport to first accommodation
+    // Transport date should match either:
+    // - The heenvlucht date (startdatum), OR
+    // - The check_in_date of the first accommodation
+    const transportFromAirport = sortedTransport.find((t: any) => {
+      const transportDate = dayjs(t.transport_date)
+      const heenvluchtDate = startDate
+      const checkInDate = dayjs(firstAccommodation.check_in_date)
+      
+      // Match if transport date is same as heenvlucht date or check-in date
+      return transportDate.isSame(heenvluchtDate) || transportDate.isSame(checkInDate)
+    })
+
+    if (transportFromAirport) {
+      addActivity({
+        reis_id: trip.id,
+        datum: transportFromAirport.transport_date,
+        tijd: transportFromAirport.transport_time,
+        naam: `Reis van luchthaven naar ${firstAccommodation.city}`,
+        omschrijving: `${transportFromAirport.transport_type}reis van de luchthaven naar ${firstAccommodation.city}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
+        opmerkingen: null
+      })
+    }
+  }
+
+  // 3. Inchecken eerste accommodatie
   if (sortedAccommodations.length > 0) {
     const firstAccommodation = sortedAccommodations[0]
     console.log('First accommodation data:', {
@@ -288,7 +317,7 @@ function generateActivitiesFromTripData(trip: any) {
     })
   }
 
-  // 3. Uitchecken eerste accommodatie en transport naar tweede accommodatie
+  // 4. Uitchecken eerste accommodatie en transport naar tweede accommodatie
   if (sortedAccommodations.length > 1) {
     const firstAccommodation = sortedAccommodations[0]
     const secondAccommodation = sortedAccommodations[1]
@@ -329,7 +358,7 @@ function generateActivitiesFromTripData(trip: any) {
       opmerkingen: null
     })
 
-    // 4. Uitchecken tweede accommodatie en transport naar luchthaven
+    // 5. Uitchecken tweede accommodatie en transport naar luchthaven
     addActivity({
       reis_id: trip.id,
       datum: secondAccommodation.check_out_date,
@@ -384,7 +413,7 @@ function generateActivitiesFromTripData(trip: any) {
     }
   }
 
-  // 5. Terugvlucht (if exists)
+  // 6. Terugvlucht (if exists)
   if (terugvlucht) {
     addActivity({
       reis_id: trip.id,

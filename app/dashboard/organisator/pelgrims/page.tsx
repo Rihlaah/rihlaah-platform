@@ -59,6 +59,7 @@ export default function PelgrimsPage() {
           achternaam,
           email,
           mobiel,
+          profielfoto_url,
           accountstatus,
           trip_pilgrims (
             trips (
@@ -278,7 +279,23 @@ export default function PelgrimsPage() {
                   <tr key={pilgrim.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handlePilgrimClick(pilgrim.id)}>
                     <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900 text-center">
                       <div className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden mx-auto">
-                        <div className="w-full h-full bg-gray-300 flex items-center justify-center">
+                        {pilgrim.profielfoto_url ? (
+                          <img
+                            src={pilgrim.profielfoto_url}
+                            alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              // Hide the image and show fallback
+                              e.currentTarget.style.display = 'none'
+                              const fallback = e.currentTarget.nextElementSibling as HTMLElement
+                              if (fallback) fallback.style.display = 'flex'
+                            }}
+                          />
+                        ) : null}
+                        <div 
+                          className={`w-full h-full bg-gray-300 flex items-center justify-center ${pilgrim.profielfoto_url ? 'hidden' : ''}`}
+                          style={{ display: pilgrim.profielfoto_url ? 'none' : 'flex' }}
+                        >
                           <span className="text-xs font-medium text-gray-600">
                             {pilgrim.voornaam.charAt(0).toUpperCase()}
                           </span>

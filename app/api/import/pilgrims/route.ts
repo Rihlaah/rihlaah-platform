@@ -127,7 +127,7 @@ export async function GET() {
         visum_vervaldatum: '2026-06-30',
         medische_aandoeningen: 'Geen',
         rolstoel: 'nee',
-        accountstatus: 'Actief',
+        accountstatus: 'active',
         booking_number: 'BOOK001',
         co_bookers_together: 'ja',
         room_type_booked: '2-persoons'
@@ -154,7 +154,7 @@ export async function GET() {
         visum_vervaldatum: '',
         medische_aandoeningen: 'Diabetes type 2',
         rolstoel: 'nee',
-        accountstatus: 'Actief',
+        accountstatus: 'active',
         booking_number: 'BOOK001',
         co_bookers_together: 'ja',
         room_type_booked: '2-persoons'
@@ -181,7 +181,7 @@ export async function GET() {
         visum_vervaldatum: '2025-12-31',
         medische_aandoeningen: 'Geen',
         rolstoel: 'nee',
-        accountstatus: 'Actief',
+        accountstatus: 'active',
         booking_number: 'BOOK002',
         co_bookers_together: 'nee',
         room_type_booked: '3-persoons'
@@ -397,12 +397,16 @@ export async function POST(request: NextRequest) {
 
         if (!existingUser) {
           // Create user record
+          // Note: voornaam and achternaam are synced from pilgrims table via database triggers,
+          // but we set them here as initial values for consistency
           console.log(`👤 Creating user record for: ${row.email}`)
           const { data: newUser, error: userError } = await supabaseAdmin
             .from('users')
             .insert({
               auth_user_id: authUserId,
               email: row.email,
+              voornaam: row.voornaam,
+              achternaam: row.achternaam,
               role: 'pilgrim',
               organisatie_id: organisatieId,
               status: 'actief', // Always lowercase for users table
@@ -459,7 +463,14 @@ export async function POST(request: NextRequest) {
             visum_vervaldatum: excelDateToJSDate(row.visum_vervaldatum),
             medische_aandoeningen: row.medische_aandoeningen || null,
             rolstoel: normalizeBoolean(row.rolstoel),
-            accountstatus: 'Actief', // Must be 'Actief' or 'Inactief' with capital letter per database constraint
+            // Normalize accountstatus from Excel: accept 'active', 'inactive', 'Actief', 'Inactief' and convert to lowercase English
+            accountstatus: (() => {
+              const status = (row.accountstatus || 'active').toString().toLowerCase().trim()
+              if (status === 'actief') return 'active'
+              if (status === 'inactief') return 'inactive'
+              if (status === 'active' || status === 'inactive') return status
+              return 'active' // Default to 'active' if invalid value
+            })(),
             organisatie_id: organisatieId
           }
 

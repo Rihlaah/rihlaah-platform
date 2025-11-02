@@ -832,8 +832,15 @@ export default function TripDetailPage() {
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="reizen" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="text-red-800">{error || 'Reis niet gevonden'}</p>
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-gray-900">Reis niet gevonden</h1>
+            <p className="text-gray-600 mt-2">De gevraagde reis kon niet worden gevonden.</p>
+            <button
+              onClick={() => router.push('/dashboard/organisator/reizen')}
+              className="mt-4 px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
+            >
+              Terug naar reizen
+            </button>
           </div>
         </div>
       </div>
@@ -1368,16 +1375,21 @@ export default function TripDetailPage() {
                         <div className="ml-[75px]">
                           <p className="text-lg font-bold text-gray-900">Transporttype</p>
                           {editingSection === 'transport' ? (
-                            <input
-                              type="text"
-                              value={editData.transport?.[index]?.transport_type || transport.transport_type}
+                            <select
+                              value={editData.transport?.[index]?.transport_type || transport.transport_type || ''}
                               onChange={(e) => {
                                 const newTransport = [...editData.transport]
                                 newTransport[index] = {...newTransport[index], transport_type: e.target.value}
                                 setEditData({...editData, transport: newTransport})
                               }}
                               className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                            />
+                            >
+                              <option value="">Selecteer transporttype</option>
+                              <option value="Bus">Bus</option>
+                              <option value="Trein">Trein</option>
+                              <option value="Taxi">Taxi</option>
+                              <option value="Privé auto">Privé auto</option>
+                            </select>
                   ) : (
                     <p className="text-lg text-gray-900">{transport.transport_type}</p>
                           )}
@@ -2205,6 +2217,7 @@ export default function TripDetailPage() {
         title="Reis Verwijderen"
         message="Weet je zeker dat je deze reis wilt verwijderen? Dit kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen."
         confirmationText="verwijder"
+        requireTextInput={true}
         onConfirm={handleConfirmDelete}
         onCancel={handleCancelDelete}
         confirmButtonText="Verwijderen"
@@ -2292,6 +2305,12 @@ export default function TripDetailPage() {
                   searchQuery === '' || 
                   `${pilgrim.voornaam} ${pilgrim.achternaam}`.toLowerCase().includes(searchQuery.toLowerCase())
                 )
+                .sort((a, b) => {
+                  // Sort by voornaam (first name) A-Z
+                  const nameA = (a.voornaam || '').toLowerCase()
+                  const nameB = (b.voornaam || '').toLowerCase()
+                  return nameA.localeCompare(nameB)
+                })
                 .map((pilgrim) => (
                   <div
                     key={pilgrim.id}

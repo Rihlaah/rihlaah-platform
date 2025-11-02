@@ -1171,6 +1171,29 @@ export const userService = {
     return data as User
   },
 
+  // Update only the status of a user
+  async updateStatus(id: string, status: 'actief' | 'inactief' | 'pending') {
+    console.log('Updating user status:', { id, status })
+    
+    const { data, error } = await supabase
+      .from('users')
+      .update({ 
+        status: status,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Supabase status update error:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    console.log('User status updated successfully')
+    return data as User
+  },
+
   // Delete user
   async delete(id: string) {
     console.log('Deleting user with ID:', id)
@@ -1936,6 +1959,20 @@ export const guideService = {
     console.log('Updating guide with ID:', id)
     console.log('Update data:', formData)
     
+    // Get current guide data to check if email is changing
+    const { data: currentGuide, error: fetchError } = await supabase
+      .from('guides')
+      .select('email, auth_user_id')
+      .eq('id', id)
+      .single()
+    
+    if (fetchError) {
+      console.error('Error fetching current guide:', fetchError)
+      throw new Error(`Database error: ${fetchError.message}`)
+    }
+    
+    const emailChanged = formData.email && currentGuide?.email !== formData.email
+    
     const updateData = {
       voornaam: formData.voornaam,
       achternaam: formData.achternaam,
@@ -1987,30 +2024,82 @@ export const guideService = {
       throw new Error(`Database error: ${error.message}`)
     }
     
+    // If email changed and auth_user_id exists, update auth.users via admin client
+    if (emailChanged && currentGuide?.auth_user_id && formData.email) {
+      try {
+        const supabaseAdmin = getSupabaseAdmin()
+        const { error: authUpdateError } = await supabaseAdmin.auth.admin.updateUserById(
+          currentGuide.auth_user_id,
+          { email: formData.email }
+        )
+        
+        if (authUpdateError) {
+          console.error('Error updating auth.users email:', authUpdateError)
+          // Don't throw error here - the guide update succeeded, we just log the auth.users update failure
+          console.warn('Warning: Guide email updated but auth.users email update failed. User may need to use old email for login.')
+        } else {
+          console.log('Successfully updated auth.users email for guide:', currentGuide.auth_user_id)
+        }
+      } catch (authError) {
+        console.error('Exception updating auth.users email:', authError)
+        // Don't throw - the main update succeeded
+      }
+    }
+    
     return data as Guide
   },
 
-  // Update only the status of a guide
+  // Update only the status of a guide (now only updates public.users, not guides table)
   async updateStatus(id: string, status: 'actief' | 'inactief' | 'pending') {
-    console.log('Updating guide status:', { id, status })
+    console.log('Updating guide status (in public.users only):', { id, status })
     
-    const { data, error } = await supabase
+    // First, get the guide to find auth_user_id
+    const { data: guideData, error: fetchError } = await supabase
       .from('guides')
-      .update({ 
+      .select('auth_user_id')
+      .eq('id', id)
+      .single()
+    
+    if (fetchError) {
+      console.error('Error fetching guide:', fetchError)
+      throw new Error(`Failed to fetch guide: ${fetchError.message}`)
+    }
+    
+    if (!guideData?.auth_user_id) {
+      throw new Error('Guide has no auth_user_id, cannot update user status')
+    }
+    
+    // Update status ONLY in public.users (we ignore guides.status completely)
+    const { data: userData, error: userUpdateError } = await supabase
+      .from('users')
+      .update({
         status: status,
         updated_at: new Date().toISOString()
       })
-      .eq('id', id)
+      .eq('auth_user_id', guideData.auth_user_id)
+      .eq('role', 'guide')
       .select()
       .single()
     
-    if (error) {
-      console.error('Supabase status update error:', error)
-      throw new Error(`Database error: ${error.message}`)
+    if (userUpdateError) {
+      console.error('Error updating user status:', userUpdateError)
+      throw new Error(`Database error: ${userUpdateError.message}`)
     }
     
-    console.log('Guide status updated successfully')
-    return data as Guide
+    // Get the updated guide to return (but status in guides table is ignored)
+    const { data: guideResult, error: guideFetchError } = await supabase
+      .from('guides')
+      .select()
+      .eq('id', id)
+      .single()
+    
+    if (guideFetchError) {
+      console.error('Error fetching updated guide:', guideFetchError)
+      throw new Error(`Failed to fetch guide: ${guideFetchError.message}`)
+    }
+    
+    console.log('Guide user status updated successfully in public.users')
+    return guideResult as Guide
   },
 
   // Update only the profile photo URL of a guide
@@ -2132,17 +2221,83 @@ export const guideService = {
 
   // Fetch travels for a specific guide
   async getTravelsByGuideId(guideId: string) {
-    const { data, error } = await supabase
-      .from('guide_travels')
-      .select('*')
-      .eq('guide_id', guideId)
-      .order('travel_date', { ascending: true })
+    console.log('Fetching trips for guide:', guideId)
+    
+    // Get trips where guide is directly assigned (via trips.begeleider_id)
+    const { data: directTrips, error: directError } = await supabase
+      .from('trips')
+      .select('id, reisnaam, startdatum, einddatum, status, reiscode')
+      .eq('begeleider_id', guideId)
 
-    if (error) {
-      console.error('Error fetching guide travels:', error)
-      throw new Error(`Database error: ${error.message}`)
+    if (directError) {
+      console.error('Error fetching direct trips:', directError)
+      throw new Error(`Database error: ${directError.message}`)
     }
-    return data as GuideTravel[]
+
+    // Get trips where guide is assigned via groups (via groups.guide_id)
+    const { data: groupTrips, error: groupError } = await supabase
+      .from('groups')
+      .select(`
+        trip:trips!inner(
+          id,
+          reisnaam,
+          startdatum,
+          einddatum,
+          status,
+          reiscode
+        )
+      `)
+      .eq('guide_id', guideId)
+
+    if (groupError) {
+      console.error('Error fetching trips via groups:', groupError)
+      throw new Error(`Database error: ${groupError.message}`)
+    }
+
+    // Combine and deduplicate trips
+    const allTripIds = new Set<string>()
+    const trips: any[] = []
+
+    // Add direct trips
+    if (directTrips) {
+      directTrips.forEach(trip => {
+        if (!allTripIds.has(trip.id)) {
+          allTripIds.add(trip.id)
+          trips.push(trip)
+        }
+      })
+    }
+
+    // Add trips from groups
+    if (groupTrips) {
+      groupTrips.forEach((group: any) => {
+        if (group.trip && !allTripIds.has(group.trip.id)) {
+          allTripIds.add(group.trip.id)
+          trips.push(group.trip)
+        }
+      })
+    }
+
+    // Sort by startdatum (newest first - descending)
+    trips.sort((a, b) => {
+      const dateA = new Date(a.startdatum).getTime()
+      const dateB = new Date(b.startdatum).getTime()
+      return dateB - dateA // Descending (newest first)
+    })
+
+    // Transform to GuideTravel format
+    const guideTravels: GuideTravel[] = trips.map(trip => ({
+      id: trip.id,
+      guide_id: guideId,
+      travel_name: trip.reisnaam,
+      travel_date: trip.startdatum,
+      travel_status: trip.status as 'gepland' | 'op_reis' | 'voltooid' | 'geannuleerd' | 'gearchiveerd',
+      created_at: trip.created_at || new Date().toISOString(),
+      updated_at: trip.updated_at || new Date().toISOString()
+    }))
+
+    console.log(`Found ${guideTravels.length} trips for guide ${guideId}`)
+    return guideTravels
   },
 
   // Fetch documents for a specific guide
@@ -2402,6 +2557,8 @@ export const pilgrimService = {
   },
 
   // Update pilgrim
+  // Note: auth.users.email update should be done via API route /api/pilgrims/[id]
+  // This function only updates the pilgrims table
   async update(pilgrimId: string, pilgrimData: Partial<Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>>) {
     console.log('Updating pilgrim:', { pilgrimId, pilgrimData })
     
@@ -2520,17 +2677,22 @@ export const pilgrimService = {
       .maybeSingle()
     
     let userData
+    let userWasCreated = false // Track if we created a new user
     
     if (existingUser) {
       console.log('User record already exists, using existing user:', existingUser.id)
       userData = existingUser
     } else {
       // Create user record in public.users table
+      // Note: voornaam and achternaam are synced from pilgrims table via database triggers,
+      // but we set them here as initial values for consistency
       const { data: newUserData, error: userError } = await supabase
         .from('users')
         .insert({
           auth_user_id: authUserId,
           email: pilgrimData.email,
+          voornaam: pilgrimData.voornaam,
+          achternaam: pilgrimData.achternaam,
           role: 'pilgrim',
           organisatie_id: pilgrimData.organisatie_id,
           status: 'actief',
@@ -2547,28 +2709,68 @@ export const pilgrimService = {
       }
       
       userData = newUserData
+      userWasCreated = true // Mark that we created this user
     }
 
-    // Create pilgrim record
-    const { data: pilgrimRecord, error: pilgrimError } = await supabase
-      .from('pilgrims')
-      .insert({
-        ...pilgrimData,
-        auth_user_id: authUserId,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      })
-      .select()
-      .single()
+    try {
+      // Create pilgrim record
+      // Normalize accountstatus: convert Dutch values to English lowercase
+      const normalizedAccountstatus = (() => {
+        const status = (pilgrimData.accountstatus || 'active').toString().toLowerCase().trim()
+        if (status === 'actief') return 'active'
+        if (status === 'inactief') return 'inactive'
+        if (status === 'active' || status === 'inactive') return status
+        return 'active' // Default to 'active' if invalid value
+      })()
 
-    if (pilgrimError) {
-      console.error('Error creating pilgrim record:', pilgrimError)
-      throw new Error(`Failed to create pilgrim record: ${pilgrimError.message}`)
-    }
+      const { data: pilgrimRecord, error: pilgrimError } = await supabase
+        .from('pilgrims')
+        .insert({
+          ...pilgrimData,
+          accountstatus: normalizedAccountstatus, // Use normalized value
+          auth_user_id: authUserId,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        })
+        .select()
+        .single()
 
-    return {
-      pilgrim: pilgrimRecord as Pilgrim,
-      user: userData
+      if (pilgrimError) {
+        console.error('Error creating pilgrim record:', pilgrimError)
+        
+        // Rollback: If we created a new user and pilgrim creation failed, delete the user records
+        // Note: auth user deletion is handled by the frontend if it was newly created
+        if (userWasCreated) {
+          console.log('Rolling back: Deleting newly created user record from public.users due to pilgrim creation failure')
+          
+          try {
+            // Delete from public.users only (auth user deletion is handled by frontend)
+            const { error: deleteUserError } = await supabase
+              .from('users')
+              .delete()
+              .eq('id', userData.id)
+            
+            if (deleteUserError) {
+              console.error('Error deleting user from public.users during rollback:', deleteUserError)
+            } else {
+              console.log('Successfully deleted user from public.users during rollback')
+            }
+          } catch (rollbackError) {
+            console.error('Error during rollback cleanup:', rollbackError)
+            // Log but don't throw - we want the original error to be thrown
+          }
+        }
+        
+        throw new Error(`Failed to create pilgrim record: ${pilgrimError.message}`)
+      }
+
+      return {
+        pilgrim: pilgrimRecord as Pilgrim,
+        user: userData
+      }
+    } catch (error) {
+      // Re-throw the error (already handled rollback above if needed)
+      throw error
     }
   },
 

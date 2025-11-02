@@ -258,9 +258,9 @@ export default function MijnOrganisatiePage() {
         contactMobiel: editFormData.contact_mobiel,
         contactEmail: editFormData.contact_email,
         iban: editFormData.iban,
-        btw_nummer: editFormData.btw_nummer,
-        facturatie_email: editFormData.facturatie_email,
-        kvk_nummer: editFormData.kvk_nummer,
+        btwNummer: editFormData.btw_nummer,
+        facturatieEmail: editFormData.facturatie_email,
+        kvkNummer: editFormData.kvk_nummer,
         abonnementsplan: editFormData.abonnementsplan
       }
       

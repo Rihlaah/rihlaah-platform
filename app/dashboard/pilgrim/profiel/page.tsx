@@ -55,7 +55,10 @@ export default function PilgrimProfielPage() {
     setError(null)
 
     try {
-      await pilgrimService.update(pilgrim.id, editData)
+      // Remove email from editData - email cannot be changed for pilgrims
+      const { email, ...updateData } = editData
+      
+      await pilgrimService.update(pilgrim.id, updateData)
       await pilgrimService.getByAuthUserId(user.auth_user_id)
       setEditing(false)
     } catch (error: any) {
@@ -240,9 +243,10 @@ export default function PilgrimProfielPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
                   <input
                     type="email"
-                    value={editData.email || ''}
-                    onChange={(e) => setEditData({...editData, email: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    value={pilgrim.email || ''}
+                    disabled
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed"
+                    title="E-mail adres kan niet gewijzigd worden"
                   />
                 </div>
                 <div>

@@ -14,6 +14,10 @@ interface Guide {
   mobiel: string
   profielfoto_url: string | null
   groep_id: string | null
+  activeGroupInfo?: {
+    reisnaam: string
+    group_name: string
+  } | null
 }
 
 export default function BegeleidersPage() {
@@ -74,7 +78,50 @@ export default function BegeleidersPage() {
         .eq('organisatie_id', user.organisatie_id)
 
       if (error) throw error
-      setGuides(data || [])
+      
+      // For each guide, fetch active group info (reis + group)
+      const guidesWithGroupInfo = await Promise.all((data || []).map(async (guide) => {
+        // Find groups where this guide is assigned
+        const { data: groups, error: groupError } = await supabase
+          .from('groups')
+          .select(`
+            group_name,
+            trip_id,
+            trip:trips(
+              reisnaam,
+              status
+            )
+          `)
+          .eq('guide_id', guide.id)
+
+        if (groupError) {
+          console.error('Error fetching groups for guide:', guide.id, groupError)
+          return { ...guide, activeGroupInfo: null }
+        }
+
+        // Filter for active trips (op_reis or gepland) and take the first one
+        if (groups && groups.length > 0) {
+          const activeGroup = groups.find((group: any) => {
+            const trip = group.trip as any
+            return trip && (trip.status === 'op_reis' || trip.status === 'gepland')
+          })
+
+          if (activeGroup) {
+            const trip = activeGroup.trip as any
+            return {
+              ...guide,
+              activeGroupInfo: {
+                reisnaam: trip.reisnaam,
+                group_name: activeGroup.group_name
+              }
+            }
+          }
+        }
+
+        return { ...guide, activeGroupInfo: null }
+      }))
+
+      setGuides(guidesWithGroupInfo)
     } catch (error) {
       console.error('Error fetching guides:', error)
       setError('Er is een fout opgetreden bij het ophalen van de begeleiders.')
@@ -294,8 +341,10 @@ export default function BegeleidersPage() {
                     <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
                       {guide.mobiel || '-'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                      {guide.groep_id ? 'Gekoppeld aan groep' : 'Niet gekoppeld aan een actieve reisgroep'}
+                    <td className="px-6 py-4 whitespace-nowrap text-base text-center">
+                      {guide.activeGroupInfo 
+                        ? <span className="text-gray-900">{`${guide.activeGroupInfo.reisnaam} - ${guide.activeGroupInfo.group_name}`}</span>
+                        : <span style={{ color: '#94a3b8' }}>Niet gekoppeld aan een actieve reisgroep</span>}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center">
                       <button className="text-yellow-400 hover:text-yellow-500">

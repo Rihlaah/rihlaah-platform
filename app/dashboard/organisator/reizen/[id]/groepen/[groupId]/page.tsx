@@ -18,6 +18,8 @@ export default function GroupDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  const [sortField, setSortField] = useState<'voornaam' | 'achternaam'>('voornaam')
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   
   // Edit mode states
   const [isEditing, setIsEditing] = useState(false)
@@ -147,6 +149,57 @@ export default function GroupDetailPage() {
     pilgrim.voornaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
     pilgrim.achternaam.toLowerCase().includes(searchTerm.toLowerCase())
   )
+
+  // Sorting function
+  const handleSort = (field: 'voornaam' | 'achternaam') => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortField(field)
+      setSortDirection('asc')
+    }
+  }
+
+  // Get sort icon for column headers
+  const getSortIcon = (field: 'voornaam' | 'achternaam') => {
+    if (sortField !== field) {
+      return (
+        <svg className="w-4 h-4 text-gray-400 inline-block ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+        </svg>
+      )
+    }
+    
+    return sortDirection === 'asc' ? (
+      <svg className="w-4 h-4 text-gray-600 inline-block ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+      </svg>
+    ) : (
+      <svg className="w-4 h-4 text-gray-600 inline-block ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+      </svg>
+    )
+  }
+
+  // Sort pilgrims
+  const sortedPilgrims = [...filteredPilgrims].sort((a, b) => {
+    let aValue: string
+    let bValue: string
+    
+    if (sortField === 'voornaam') {
+      aValue = a.voornaam.toLowerCase()
+      bValue = b.voornaam.toLowerCase()
+    } else {
+      aValue = a.achternaam.toLowerCase()
+      bValue = b.achternaam.toLowerCase()
+    }
+    
+    if (sortDirection === 'asc') {
+      return aValue.localeCompare(bValue)
+    } else {
+      return bValue.localeCompare(aValue)
+    }
+  })
 
   // Edit functions
   const handleEditClick = () => {
@@ -501,16 +554,26 @@ export default function GroupDetailPage() {
                     <thead>
                       <tr className="border-b border-gray-200">
                         <th className="text-center py-3 px-4 font-semibold text-gray-600"></th>
-                        <th className="text-left py-3 px-4 font-semibold text-gray-600">Voornaam</th>
-                        <th className="text-left py-3 px-4 font-semibold text-gray-600">Achternaam</th>
+                        <th 
+                          className="text-left py-3 px-4 font-semibold text-gray-600 cursor-pointer hover:text-gray-800 select-none"
+                          onClick={() => handleSort('voornaam')}
+                        >
+                          Voornaam
+                          {getSortIcon('voornaam')}
+                        </th>
+                        <th 
+                          className="text-left py-3 px-4 font-semibold text-gray-600 cursor-pointer hover:text-gray-800 select-none"
+                          onClick={() => handleSort('achternaam')}
+                        >
+                          Achternaam
+                          {getSortIcon('achternaam')}
+                        </th>
                         <th className="text-left py-3 px-4 font-semibold text-gray-600">Groep</th>
                         <th className="text-right py-3 px-4 font-semibold text-gray-600"></th>
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredPilgrims
-                        .sort((a, b) => a.voornaam.localeCompare(b.voornaam))
-                        .map((pilgrim) => (
+                      {sortedPilgrims.map((pilgrim) => (
                         <tr key={pilgrim.id} className="border-b border-gray-100 hover:bg-gray-50">
                           <td className="py-4 px-4 text-center">
                             <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto">

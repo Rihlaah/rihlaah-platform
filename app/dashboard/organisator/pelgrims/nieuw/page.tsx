@@ -157,7 +157,8 @@ export default function NieuwePelgrimPage() {
         throw new Error(errorData.error || 'Failed to create auth user')
       }
 
-      const { userId } = await response.json()
+      const { userId, wasAlreadyCreated } = await response.json()
+      const authUserWasNewlyCreated = !wasAlreadyCreated // Track if auth user was newly created
 
       const pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'> = {
         organisatie_id: user.organisatie_id,
@@ -216,6 +217,32 @@ export default function NieuwePelgrimPage() {
       router.push('/dashboard/organisator/pelgrims')
     } catch (error: any) {
       console.error('Error creating pilgrim:', error)
+      
+      // Rollback: If auth user was newly created and pilgrim creation failed, delete the auth user
+      // Note: createWithUser already handles rollback of public.users, but the auth user
+      // is created before createWithUser is called, so we need to handle it here
+      if (authUserWasNewlyCreated && userId) {
+        console.log('Rolling back: Deleting newly created auth user due to pilgrim creation failure')
+        try {
+          const deleteResponse = await fetch('/api/auth/delete-user', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ userId }),
+          })
+          
+          if (!deleteResponse.ok) {
+            console.error('Failed to delete auth user during rollback')
+          } else {
+            console.log('Successfully deleted auth user during rollback')
+          }
+        } catch (rollbackError) {
+          console.error('Error during auth user rollback cleanup:', rollbackError)
+          // Log but don't throw - we want the original error to be shown to the user
+        }
+      }
+      
       setError(error.message || 'Er is een fout opgetreden bij het aanmaken van de pelgrim')
     } finally {
       setSaving(false)
