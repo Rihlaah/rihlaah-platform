@@ -11,6 +11,7 @@ interface NoteEditModalProps {
     contact_reason: string
     note_text: string
     attachment_url?: string | null
+    attachment_urls?: string[] | null
   }) => Promise<void>
   note: {
     id: string
@@ -18,6 +19,7 @@ interface NoteEditModalProps {
     contact_reason?: string | null
     note_text: string
     attachment_url?: string | null
+    attachment_urls?: string[] | null
   } | null
 }
 
@@ -41,7 +43,7 @@ export default function NoteEditModal({ isOpen, onClose, onSave, note }: NoteEdi
         note_text: note.note_text || ''
       })
       const urls = Array.isArray(note.attachment_urls)
-        ? (note.attachment_urls as unknown as string[])
+        ? (note.attachment_urls as string[])
         : (note.attachment_url ? [note.attachment_url] : [])
       setCurrentAttachmentUrls(urls)
       setSelectedFile(null)

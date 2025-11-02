@@ -84,7 +84,7 @@ export default function NieuwePelgrimPage() {
     getUser()
   }, [router])
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
@@ -136,6 +136,9 @@ export default function NieuwePelgrimPage() {
 
     setSaving(true)
 
+    let userId: string | undefined = undefined
+    let authUserWasNewlyCreated = false
+
     try {
       // Use standard temporary password (same as guides and organisators)
       const temporaryPassword = 'TempPassword123!'
@@ -157,7 +160,9 @@ export default function NieuwePelgrimPage() {
         throw new Error(errorData.error || 'Failed to create auth user')
       }
 
-      const { userId } = await response.json()
+      const { userId: responseUserId, wasAlreadyCreated } = await response.json()
+      userId = responseUserId
+      authUserWasNewlyCreated = !wasAlreadyCreated // Track if auth user was newly created
 
       const pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'> = {
         organisatie_id: user.organisatie_id,
@@ -165,7 +170,7 @@ export default function NieuwePelgrimPage() {
         achternaam: formData.achternaam,
         geboortedatum: formData.geboortedatum,
         nationaliteit: formData.nationaliteit,
-        geslacht: formData.geslacht,
+        geslacht: formData.geslacht as 'man' | 'vrouw',
         voorkeurstaal: formData.voorkeurstaal,
         profielfoto_url: formData.profielfoto_url || undefined,
         email: formData.email,
@@ -178,7 +183,7 @@ export default function NieuwePelgrimPage() {
         noodcontact_mobiel: formData.noodcontact_mobiel,
         paspoortnummer: formData.paspoortnummer,
         paspoort_vervaldatum: formData.paspoort_vervaldatum,
-        visum_status: formData.visum_status,
+        visum_status: formData.visum_status as 'Geldig' | 'Verlopen' | 'Aangevraagd' | 'Nog aanvragen',
         visum_vervaldatum: formData.visum_vervaldatum || undefined,
         medische_aandoeningen: formData.medische_aandoeningen || undefined,
         rolstoel: formData.rolstoel,
@@ -189,7 +194,10 @@ export default function NieuwePelgrimPage() {
         appversie: formData.appversie
       }
 
-      const pilgrimResult = await pilgrimService.createWithUser(pilgrimData, temporaryPassword, userId)
+      if (!userId) {
+        throw new Error('Failed to get user ID from auth creation')
+      }
+      const pilgrimResult = await pilgrimService.createWithUser(pilgrimData, temporaryPassword, userId, user.id)
       const newPilgrim = pilgrimResult.pilgrim
 
       // Upload profile photo
@@ -216,6 +224,32 @@ export default function NieuwePelgrimPage() {
       router.push('/dashboard/organisator/pelgrims')
     } catch (error: any) {
       console.error('Error creating pilgrim:', error)
+      
+      // Rollback: If auth user was newly created and pilgrim creation failed, delete the auth user
+      // Note: createWithUser already handles rollback of public.users, but the auth user
+      // is created before createWithUser is called, so we need to handle it here
+      if (authUserWasNewlyCreated && userId) {
+        console.log('Rolling back: Deleting newly created auth user due to pilgrim creation failure')
+        try {
+          const deleteResponse = await fetch('/api/auth/delete-user', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ userId }),
+          })
+          
+          if (!deleteResponse.ok) {
+            console.error('Failed to delete auth user during rollback')
+          } else {
+            console.log('Successfully deleted auth user during rollback')
+          }
+        } catch (rollbackError) {
+          console.error('Error during auth user rollback cleanup:', rollbackError)
+          // Log but don't throw - we want the original error to be shown to the user
+        }
+      }
+      
       setError(error.message || 'Er is een fout opgetreden bij het aanmaken van de pelgrim')
     } finally {
       setSaving(false)

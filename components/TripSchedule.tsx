@@ -242,7 +242,7 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
         <div className="text-center py-8">
           <p className="text-red-600 mb-4">{error}</p>
           <button
-            onClick={fetchActivities}
+            onClick={() => fetchActivities()}
             className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
           >
             Opnieuw proberen

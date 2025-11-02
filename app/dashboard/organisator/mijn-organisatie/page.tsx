@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import { userService, organisatieService, subscriptionPlanService, organizationSubscriptionService, organisatorService } from '@/lib/database'
@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { createAuthUser } from '@/lib/authAdmin'
 import type { Organisatie, UserWithOrganisatie, SubscriptionPlan, OrganizationSubscriptionWithDetails, Organisator } from '@/lib/types'
 
-export default function MijnOrganisatiePage() {
+function MijnOrganisatiePageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [user, setUser] = useState<UserWithOrganisatie | null>(null)
@@ -174,7 +174,7 @@ export default function MijnOrganisatiePage() {
       setOrganisatoren(organisatorenData)
       setOrganisatorLimit({
         current: currentCount,
-        max: limits.maxOrganisatoren
+        max: limits?.maxOrganisatoren ?? -1
       })
       
       console.log('Organisatoren reloaded:', organisatorenData.length, 'items')
@@ -258,9 +258,9 @@ export default function MijnOrganisatiePage() {
         contactMobiel: editFormData.contact_mobiel,
         contactEmail: editFormData.contact_email,
         iban: editFormData.iban,
-        btw_nummer: editFormData.btw_nummer,
-        facturatie_email: editFormData.facturatie_email,
-        kvk_nummer: editFormData.kvk_nummer,
+        btwNummer: editFormData.btw_nummer,
+        facturatieEmail: editFormData.facturatie_email,
+        kvkNummer: editFormData.kvk_nummer,
         abonnementsplan: editFormData.abonnementsplan
       }
       
@@ -307,9 +307,8 @@ export default function MijnOrganisatiePage() {
         achternaam: newOrganisatorData.achternaam,
         email: newOrganisatorData.email,
         mobiel: newOrganisatorData.mobiel,
-        status: newOrganisatorData.status,
-        organisatie_id: user.organisatie_id
-      }, authUserId)
+        status: newOrganisatorData.status
+      }, authUserId, user.id)
 
       // Reload organisatoren data using simple function
       await reloadOrganisatoren()
@@ -874,7 +873,7 @@ export default function MijnOrganisatiePage() {
                 </div>
                 <button
                   onClick={() => setShowAddOrganisator(!showAddOrganisator)}
-                  disabled={organisatorLimit && organisatorLimit.max !== -1 && organisatorLimit.current >= organisatorLimit.max}
+                  disabled={!!(organisatorLimit && organisatorLimit.max !== null && organisatorLimit.max !== -1 && organisatorLimit.current >= organisatorLimit.max)}
                   className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Toevoegen
@@ -1009,5 +1008,25 @@ export default function MijnOrganisatiePage() {
       </div>
 
     </div>
+  )
+}
+
+export default function MijnOrganisatiePage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50">
+        <OrganisatorHeader currentPage="mijn-organisatie" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-48 mb-6"></div>
+            <div className="bg-white rounded-lg shadow p-6">
+              <div className="h-64 bg-gray-200 rounded"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }>
+      <MijnOrganisatiePageContent />
+    </Suspense>
   )
 }

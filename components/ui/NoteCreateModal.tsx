@@ -11,6 +11,7 @@ interface NoteCreateModalProps {
     contact_reason: string
     note_text: string
     attachment_url?: string
+    attachment_urls?: string[]
   }) => Promise<void>
 }
 

@@ -204,5 +204,5 @@ export const getFlightWithFallback = async (flightNumber: string, direction: 'he
 
   // Fallback to local database
   const { getFlightByNumber: getLocalFlight } = await import('./travel-data')
-  return getLocalFlight(flightNumber, direction)
+  return getLocalFlight(flightNumber, direction) as FlightData | null
 }

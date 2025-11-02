@@ -1,5 +1,4 @@
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
-import { cookies } from 'next/headers'
+import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 
 export async function POST(request: Request) {
@@ -10,18 +9,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
   }
 
-  const supabase = createRouteHandlerClient({ cookies })
-
-  // Create admin client with service role key
-  const supabaseAdmin = createRouteHandlerClient({
-    cookies,
-    supabaseKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-  })
-
-  if (!supabaseAdmin.supabaseKey) {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     console.error('SUPABASE_SERVICE_ROLE_KEY is not set. Cannot create admin user.')
     return NextResponse.json({ error: 'Service role key not configured' }, { status: 500 })
   }
+
+  // Create admin client with service role key
+  const supabaseAdmin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    }
+  )
 
   try {
     console.log('Creating admin user with email:', email)
@@ -49,6 +52,7 @@ export async function POST(request: Request) {
     console.log('Auth user created successfully:', authData.user.id)
 
     // Create user record in public.users table
+    // Note: created_by is null for admin users created by system/setup
     const { data: userData, error: userError } = await supabaseAdmin
       .from('users')
       .insert({
@@ -58,6 +62,7 @@ export async function POST(request: Request) {
         achternaam: achternaam || 'User',
         role: 'admin',
         status: 'actief',
+        created_by: null, // Admin users are typically created by system, not by other users
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       })
@@ -88,3 +93,4 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+

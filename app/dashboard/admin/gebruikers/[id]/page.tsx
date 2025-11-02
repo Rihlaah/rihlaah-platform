@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation'
 import Logo from '@/components/ui/Logo'
 import AdminHeader from '@/components/ui/AdminHeader'
 import { userService } from '@/lib/database'
+import { supabase } from '@/lib/supabaseClient'
 import type { UserWithOrganisatie } from '@/lib/types'
 
 export default function GebruikerProfielPage() {
@@ -17,6 +18,9 @@ export default function GebruikerProfielPage() {
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [groupName, setGroupName] = useState<string | null>(null)
+  const [guideName, setGuideName] = useState<string | null>(null)
+  const [guideTrips, setGuideTrips] = useState<string[]>([])
   const [formData, setFormData] = useState({
     voornaam: '',
     achternaam: '',
@@ -38,6 +42,33 @@ export default function GebruikerProfielPage() {
           email: data.email,
           status: data.status
         })
+        
+        // If this is a pilgrim, get their group and guide info via API route
+        if (data.role === 'pilgrim') {
+          try {
+            const response = await fetch(`/api/users/${userId}/group-guide`)
+            if (response.ok) {
+              const result = await response.json()
+              setGroupName(result.groupName || null)
+              setGuideName(result.guideName || null)
+            }
+          } catch (error) {
+            console.error('Error fetching group and guide info:', error)
+          }
+        }
+        
+        // If this is a guide, get their active trips with groups via API route
+        if (data.role === 'guide') {
+          try {
+            const response = await fetch(`/api/users/${userId}/guide-trips`)
+            if (response.ok) {
+              const result = await response.json()
+              setGuideTrips(result.trips || [])
+            }
+          } catch (error) {
+            console.error('Error fetching guide trips:', error)
+          }
+        }
       } catch (error) {
         console.error('Error loading user:', error)
         setError('Er is een fout opgetreden bij het laden van de gebruiker.')
@@ -54,7 +85,36 @@ export default function GebruikerProfielPage() {
 
     try {
       setSaving(true)
-      await userService.update(user.id, formData)
+      setError(null)
+      
+      // Get access token for authorization
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        throw new Error('No session found')
+      }
+      
+      // Use API route which handles updates for all user roles (pilgrims, guides, organisatoren, admins)
+      const response = await fetch(`/api/users/${user.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify(formData),
+      })
+      
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to update user')
+      }
+      
+      const result = await response.json()
+      
+      // Show warning if some updates failed (non-blocking)
+      if (result.warning) {
+        console.warn('[Admin User Update] Warning:', result.warning)
+        // Optionally show a non-blocking warning to the user
+      }
       
       // Reload user data
       const updatedUser = await userService.getByDatabaseId(userId)
@@ -62,7 +122,7 @@ export default function GebruikerProfielPage() {
       setEditing(false)
     } catch (error) {
       console.error('Error saving user:', error)
-      setError('Er is een fout opgetreden bij het opslaan van de gebruiker.')
+      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het opslaan van de gebruiker.')
     } finally {
       setSaving(false)
     }
@@ -85,11 +145,30 @@ export default function GebruikerProfielPage() {
     
     if (confirm('Weet je zeker dat je deze gebruiker wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.')) {
       try {
-        await userService.delete(user.id)
+        // Call API route to delete user (uses Supabase admin client)
+        const response = await fetch(`/api/users/${user.id}`, {
+          method: 'DELETE',
+        })
+
+        if (!response.ok) {
+          const errorData = await response.json()
+          throw new Error(errorData.error || 'Failed to delete user')
+        }
+
+        const result = await response.json()
+        console.log('User deleted successfully:', result)
+        
+        // Show warning if auth user could not be deleted
+        if (result.warning) {
+          console.warn('Warning during deletion:', result.details)
+          setError(`Gebruiker verwijderd, maar auth user kon niet worden verwijderd: ${result.details}`)
+          return
+        }
+        
         router.push('/dashboard/admin/gebruikers')
       } catch (error) {
         console.error('Error deleting user:', error)
-        setError('Er is een fout opgetreden bij het verwijderen van de gebruiker.')
+        setError(`Er is een fout opgetreden bij het verwijderen van de gebruiker: ${error instanceof Error ? error.message : 'Onbekende fout'}`)
       }
     }
   }
@@ -290,8 +369,15 @@ export default function GebruikerProfielPage() {
                 <label className="block text-sm font-medium text-gray-500 mb-1">Aangemaakt door</label>
                 <p className="text-gray-900">
                   {user.created_by_user 
-                    ? `${user.created_by_user.voornaam || ''} ${user.created_by_user.achternaam || ''}`.trim() || 'Onbekend'
-                    : 'Systeem'
+                    ? ((user.created_by_user as any).role === 'admin'
+                        ? 'Systeem admin'
+                        : (() => {
+                            const name = `${user.created_by_user.voornaam || ''} ${user.created_by_user.achternaam || ''}`.trim()
+                            return name || 'Onbekend'
+                          })())
+                    : (user.created_by 
+                        ? 'Systeem' // created_by is set but join failed or user deleted
+                        : 'Systeem') // created_by is null - system created
                   }
                 </p>
               </div>
@@ -333,14 +419,36 @@ export default function GebruikerProfielPage() {
                   <label className="block text-sm font-medium text-gray-500 mb-1">Reisbureau</label>
                   <p className="text-gray-900">{user.organisatie?.bedrijfsnaam || 'Nog niet gekoppeld'}</p>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Groep</label>
-                  <p className="text-gray-900">Nog niet gekoppeld</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Begeleider</label>
-                  <p className="text-gray-900">Nog niet toegekend</p>
-                </div>
+                
+                {/* For guides: show active trips with groups */}
+                {user.role === 'guide' ? (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-500 mb-1">Reizen</label>
+                    {guideTrips.length > 0 ? (
+                      <ul className="space-y-1">
+                        {guideTrips.map((trip, index) => (
+                          <li key={index} className="text-gray-900">
+                            {trip}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-gray-900">Geen actieve reizen</p>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {/* For pilgrims: show group and guide */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-500 mb-1">Groep</label>
+                      <p className="text-gray-900">{groupName || 'Nog niet gekoppeld'}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-500 mb-1">Begeleider</label>
+                      <p className="text-gray-900">{guideName || 'Nog niet toegekend'}</p>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )}

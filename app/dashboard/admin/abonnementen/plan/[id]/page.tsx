@@ -166,12 +166,6 @@ export default function PlanProfielPage() {
       
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <button
-            onClick={() => router.push('/dashboard/admin/abonnementen')}
-            className="text-gray-600 hover:text-gray-800 transition-colors mb-4"
-          >
-            ← Terug naar abonnementen
-          </button>
           <h1 className="text-3xl font-bold text-gray-900">{plan.naam}</h1>
         </div>
 

@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         success: true,
         userId: existingUser.id,
+        wasAlreadyCreated: true, // Flag to indicate user already existed
         message: 'User already exists, returning existing ID'
       })
     }
@@ -73,7 +74,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      userId: data.user.id
+      userId: data.user.id,
+      wasAlreadyCreated: false // Flag to indicate this is a newly created user
     })
 
   } catch (error) {

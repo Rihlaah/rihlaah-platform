@@ -35,7 +35,22 @@ export default function LoginPage() {
         setError(error.message)
       } else if (data.user) {
         console.log('Login successful, user:', data.user)
-        
+
+        // Set organisatie_id in Supabase session for RLS (non-blocking)
+        // Use Promise.race with timeout to prevent blocking login flow
+        Promise.race([
+          supabase.rpc('set_current_organisatie').then(({ error: rpcError }) => {
+            if (rpcError) {
+              console.error('Error setting current organisatie:', rpcError)
+            } else {
+              console.log('Current organisatie set successfully.')
+            }
+          }),
+          new Promise((resolve) => setTimeout(resolve, 2000)) // 2 second timeout
+        ]).catch((rpcException) => {
+          console.error('RPC execution failed or timed out:', rpcException)
+        })
+
         // Check if user is active in database
         try {
           const dbUser = await userService.getById(data.user.id)

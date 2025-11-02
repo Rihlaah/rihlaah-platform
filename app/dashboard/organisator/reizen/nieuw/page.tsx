@@ -316,15 +316,40 @@ export default function NieuweReisPage() {
         aantal_dagen: aantalDagen,
         status: 'gepland',
         startdatum: formData.startdatum,
-        einddatum: formData.einddatum,
-        begeleider_id: formData.begeleider_id,
-        begeleiders_info: begeleiderNaam,
+        einddatum: formData.einddatum ?? undefined,
+        begeleider_id: formData.begeleider_id ?? undefined,
+        begeleiders_info: begeleiderNaam ?? undefined,
         aantal_steden: formData.aantal_steden,
         groups_count: 0,
         pelgrims_count: 0
       }
 
-      const newTrip = await tripService.create(user.organisatie_id, tripData)
+      // Get access token for API call
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        throw new Error('No session found')
+      }
+
+      // Create trip via secure API route
+      const response = await fetch('/api/trips', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          organisatieId: user.organisatie_id,
+          formData: tripData
+        })
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to create trip')
+      }
+
+      const result = await response.json()
+      const newTrip = result.trip
 
       // Create flights
       await tripService.createFlight(newTrip.id, {

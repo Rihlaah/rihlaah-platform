@@ -7,7 +7,7 @@ import { userService, tripService } from '@/lib/database'
 import type { Trip } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import TripSettingsModal from '@/components/ui/TripSettingsModal'
-import { calculateTripStatus, getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
+import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
 
 export default function ReizenPage() {
   const [user, setUser] = useState<any>(null)
@@ -100,12 +100,10 @@ export default function ReizenPage() {
         bValue = new Date(b.einddatum)
         break
       case 'status':
-        aValue = calculateTripStatus(a.startdatum, a.einddatum)
-        bValue = calculateTripStatus(b.startdatum, b.einddatum)
-        // Define status order: 'gepland' < 'op_reis' < 'voltooid'
-        const statusOrder = { 'gepland': 0, 'op_reis': 1, 'voltooid': 2 }
-        aValue = statusOrder[aValue as keyof typeof statusOrder] ?? 3
-        bValue = statusOrder[bValue as keyof typeof statusOrder] ?? 3
+        // Use status from database
+        const statusOrder = { 'gepland': 0, 'op_reis': 1, 'gearchiveerd': 2 }
+        aValue = statusOrder[a.status as keyof typeof statusOrder] ?? 3
+        bValue = statusOrder[b.status as keyof typeof statusOrder] ?? 3
         break
       default:
         return 0
@@ -293,8 +291,8 @@ export default function ReizenPage() {
                       {trip.begeleiders_info || '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className={`inline-flex px-2 py-1 text-sm font-semibold rounded-full ${getTripStatusColor(calculateTripStatus(trip.startdatum, trip.einddatum))}`}>
-                        {getTripStatusText(calculateTripStatus(trip.startdatum, trip.einddatum))}
+                      <span className={`inline-flex px-2 py-1 text-sm font-semibold rounded-full ${getTripStatusColor(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}`}>
+                        {getTripStatusText(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center">

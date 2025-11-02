@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import GuideHeader from '@/components/GuideHeader'
-import { guideService } from '@/lib/database'
+import { guideService, userService } from '@/lib/database'
 
 interface Guide {
   id: string
@@ -18,6 +18,7 @@ interface Guide {
 
 export default function GuideDashboard() {
   const [guide, setGuide] = useState<Guide | null>(null)
+  const [userStatus, setUserStatus] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
@@ -42,6 +43,15 @@ export default function GuideDashboard() {
         }
 
         setGuide(guideData)
+        
+        // Get user status from public.users
+        try {
+          const userData = await userService.getById(user.id)
+          setUserStatus(userData?.status || null)
+        } catch (userError) {
+          console.error('Error fetching user status:', userError)
+          setUserStatus(null)
+        }
       } catch (error) {
         console.error('Error loading guide data:', error)
         setError('Er is een fout opgetreden bij het laden van de gegevens')
@@ -190,7 +200,7 @@ export default function GuideDashboard() {
                         Status
                       </dt>
                       <dd className="text-lg font-medium text-gray-900 capitalize">
-                        {guide.status}
+                        {userStatus || guide.status || '-'}
                       </dd>
                     </dl>
                   </div>

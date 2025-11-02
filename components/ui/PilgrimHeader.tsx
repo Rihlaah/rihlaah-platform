@@ -60,7 +60,7 @@ export default function PilgrimHeader({ currentPage = 'dashboard' }: PilgrimHead
           {/* Logo */}
           <div className="flex items-center">
             <button onClick={() => router.push('/dashboard/pilgrim')} className="hover:opacity-80 transition-opacity">
-              <Logo size="medium" showTagline={false} />
+              <Logo size="md" showTagline={false} />
             </button>
           </div>
 

@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import GuideHeader from '@/components/GuideHeader'
-import { guideService } from '@/lib/database'
+import { guideService, userService } from '@/lib/database'
 import type { Guide } from '@/lib/types'
 
 export default function GuideProfilePage() {
   const [guide, setGuide] = useState<Guide | null>(null)
+  const [userStatus, setUserStatus] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
@@ -33,6 +34,15 @@ export default function GuideProfilePage() {
         }
 
         setGuide(guideData)
+        
+        // Get user status from public.users
+        try {
+          const userData = await userService.getById(user.id)
+          setUserStatus(userData?.status || null)
+        } catch (userError) {
+          console.error('Error fetching user status:', userError)
+          setUserStatus(null)
+        }
       } catch (error) {
         console.error('Error loading guide data:', error)
         setError('Er is een fout opgetreden bij het laden van de gegevens')
@@ -254,7 +264,7 @@ export default function GuideProfilePage() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Mobiliteitsbehoeften</label>
                     <p className="text-gray-900">
-                      {guide.mobiliteitsbehoeften === 'rolstoelgebruik' ? 'Rolstoelgebruik' : 'Geen'}
+                      {guide.rolstoel ? 'Rolstoelgebruik' : 'Geen'}
                     </p>
                   </div>
                 </div>
@@ -270,7 +280,7 @@ export default function GuideProfilePage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                    <p className="text-gray-900 capitalize">{guide.status || '-'}</p>
+                    <p className="text-gray-900 capitalize">{userStatus || guide.status || '-'}</p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Aangemaakt op</label>

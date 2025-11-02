@@ -18,6 +18,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [pilgrimUser, setPilgrimUser] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [editingSection, setEditingSection] = useState<string | null>(null)
   const [editData, setEditData] = useState<Partial<Pilgrim>>({})
@@ -163,7 +164,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     if (!pilgrim) return
 
     try {
-      await pilgrimService.update(pilgrim.id, editData)
+      // Remove email from editData - email cannot be changed for pilgrims
+      const { email, ...updateData } = editData
+      
+      await pilgrimService.update(pilgrim.id, updateData)
       await loadPilgrim()
       setEditingSection(null)
     } catch (error: any) {
@@ -252,15 +256,24 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   }
 
   const handleStatusToggle = async () => {
-    if (!pilgrim) return
+    if (!pilgrimUser) return
 
     try {
-      const newStatus = pilgrim.accountstatus === 'Actief' ? 'Inactief' : 'Actief'
-      await pilgrimService.updateStatus(pilgrim.id, newStatus)
-      await loadPilgrim()
+      setSaving(true)
+      setError(null)
+      
+      // Use status from public.users (lowercase)
+      const currentStatus = pilgrimUser.status || 'actief'
+      const newStatus = currentStatus === 'actief' ? 'inactief' : 'actief'
+      
+      // Update status in public.users table (not in pilgrims table)
+      const updatedUser = await userService.updateStatus(pilgrimUser.id, newStatus)
+      setPilgrimUser(updatedUser)
     } catch (error: any) {
       console.error('Error updating pilgrim status:', error)
       setError(error.message || 'Er is een fout opgetreden bij het bijwerken van de status')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -504,7 +517,18 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   }
 
   const getStatusColor = (status: string) => {
-    return status === 'Actief' ? 'text-green-600 bg-green-100' : 'text-red-600 bg-red-100'
+    // Handle both lowercase (from public.users) and capitalized (from pilgrims) formats
+    const normalizedStatus = status?.toLowerCase()
+    return normalizedStatus === 'actief' ? 'text-green-600 bg-green-100' : 'text-red-600 bg-red-100'
+  }
+
+  const getStatusDisplayText = (status: string | undefined) => {
+    if (!status) return '-'
+    const normalizedStatus = status.toLowerCase()
+    if (normalizedStatus === 'actief') return 'Actief'
+    if (normalizedStatus === 'inactief') return 'Inactief'
+    if (normalizedStatus === 'pending') return 'Pending'
+    return status // Fallback for any other values
   }
 
   if (loading) {
@@ -761,9 +785,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                   {editingSection === 'contactgegevens' ? (
                     <input
                       type="email"
-                      value={editData.email || ''}
-                      onChange={(e) => setEditData({...editData, email: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      value={pilgrim.email || ''}
+                      disabled
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed"
+                      title="E-mail adres kan niet gewijzigd worden"
                     />
                   ) : (
                     <p className="text-gray-900">{pilgrim.email}</p>
@@ -897,20 +922,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   />
                 </div>
-                <div className="col-span-2 flex justify-end space-x-2">
-                  <button
-                    onClick={handleCancelEdit}
-                    className="px-4 py-2 bg-white border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
-                  >
-                    Annuleren
-                  </button>
-                  <button
-                    onClick={() => handleSaveSection('noodcontact')}
-                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
-                  >
-                    Opslaan
-                  </button>
-                </div>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-4">
@@ -1005,20 +1016,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   />
                 </div>
-                <div className="col-span-2 flex justify-end space-x-2">
-                  <button
-                    onClick={handleCancelEdit}
-                    className="px-4 py-2 bg-white border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
-                  >
-                    Annuleren
-                  </button>
-                  <button
-                    onClick={() => handleSaveSection('documenten')}
-                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
-                  >
-                    Opslaan
-                  </button>
-                </div>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-4">
@@ -1095,20 +1092,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     />
                     <span className="ml-2 text-sm font-medium text-gray-700">Rolstoelgebruik</span>
                   </label>
-                </div>
-                <div className="flex justify-end space-x-2">
-                  <button
-                    onClick={handleCancelEdit}
-                    className="px-4 py-2 bg-white border border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
-                  >
-                    Annuleren
-                  </button>
-                  <button
-                    onClick={() => handleSaveSection('medisch')}
-                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
-                  >
-                    Opslaan
-                  </button>
                 </div>
               </div>
             ) : (
@@ -1625,8 +1608,8 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm font-medium text-gray-700 mb-1">Accountstatus</p>
-                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(pilgrim.accountstatus)}`}>
-                  {pilgrim.accountstatus}
+                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(pilgrimUser?.status || '')}`}>
+                  {getStatusDisplayText(pilgrimUser?.status)}
                 </span>
               </div>
               <div>
@@ -1656,9 +1639,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               </button>
               <button
                 onClick={handleStatusToggle}
-                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+                disabled={saving || !pilgrimUser}
+                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {pilgrim.accountstatus === 'Actief' ? 'Account deactiveren' : 'Account activeren'}
+                {saving ? 'Bezig...' : (pilgrimUser?.status === 'actief' ? 'Account deactiveren' : 'Account activeren')}
               </button>
               <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
                 AVG anonimiseren

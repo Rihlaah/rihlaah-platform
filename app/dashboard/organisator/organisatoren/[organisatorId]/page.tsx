@@ -138,7 +138,18 @@ export default function EditOrganisatorPage() {
       setSaving(true)
       setError('')
 
-      await organisatorService.delete(organisator.id)
+      // Call API route to delete organisator (uses Supabase admin client)
+      const response = await fetch(`/api/organisatoren/${organisator.id}`, {
+        method: 'DELETE',
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to delete organisator')
+      }
+
+      const result = await response.json()
+      console.log('Organisator deleted successfully:', result)
       
       setSuccess('Organisator succesvol verwijderd')
       
