@@ -3870,6 +3870,31 @@ export const groupService = {
   },
 
   // Assign pilgrim to group
+  // Batch assign multiple pilgrims to a group (optimized)
+  async batchAssignPilgrims(groupId: string, pilgrimIds: string[], useAdmin: boolean = false) {
+    if (pilgrimIds.length === 0) return []
+    
+    const client = useAdmin ? getSupabaseAdmin() : supabase
+    
+    const assignments = pilgrimIds.map(pilgrimId => ({
+      group_id: groupId,
+      pilgrim_id: pilgrimId
+    }))
+    
+    const { data, error } = await client
+      .from('group_pilgrims')
+      .insert(assignments)
+      .select()
+    
+    if (error) {
+      console.error('Error batch assigning pilgrims:', error)
+      throw error
+    }
+    
+    console.log(`✅ Batch assigned ${pilgrimIds.length} pilgrims to group ${groupId}`)
+    return data || []
+  },
+
   async assignPilgrim(groupId: string, pilgrimId: string, useAdmin: boolean = false) {
     console.log('🔗 Assigning pilgrim to group:', { groupId, pilgrimId, useAdmin })
     
@@ -4059,21 +4084,39 @@ export const groupService = {
     console.log(`📦 Created ${bookingGroups.size} booking groups`)
     console.log(`👤 Found ${unassignedPilgrims.length} pilgrims without booking number`)
     
-    // Get all existing groups for this trip
+    // Get all existing groups for this trip with their current sizes (batch query)
     const { data: existingGroups } = await client
       .from('groups')
       .select('id, group_name, max_pilgrims')
       .eq('trip_id', tripId)
     
+    // Batch query all group sizes at once
+    const groupIds = (existingGroups || []).map(g => g.id)
+    const { data: allGroupPilgrims } = groupIds.length > 0 ? await client
+      .from('group_pilgrims')
+      .select('group_id, pilgrim_id')
+      .in('group_id', groupIds) : { data: [] }
+    
+    // Calculate group sizes in memory
+    const groupSizes = new Map<string, number>()
+    if (allGroupPilgrims) {
+      for (const gp of allGroupPilgrims) {
+        const currentSize = groupSizes.get(gp.group_id) || 0
+        groupSizes.set(gp.group_id, currentSize + 1)
+      }
+    }
+    
     // Calculate available space in each existing group
-    const groupsWithSpace = []
+    interface GroupWithSpace {
+      id: string
+      group_name: string
+      max_pilgrims: number
+      currentSize: number
+      availableSpace: number
+    }
+    const groupsWithSpace: GroupWithSpace[] = []
     for (const group of existingGroups || []) {
-      const { data: currentPilgrims } = await client
-        .from('group_pilgrims')
-        .select('pilgrim_id')
-        .eq('group_id', group.id)
-      
-      const currentSize = currentPilgrims?.length || 0
+      const currentSize = groupSizes.get(group.id) || 0
       const availableSpace = maxPilgrims - currentSize
       
       if (availableSpace > 0) {
@@ -4081,7 +4124,7 @@ export const groupService = {
           ...group,
           currentSize,
           availableSpace
-        })
+        } as GroupWithSpace)
       }
     }
     
@@ -4126,21 +4169,14 @@ export const groupService = {
         const suitableGroup = groupsWithSpace.find(group => group.availableSpace >= remainingPilgrims.length)
         
         if (suitableGroup) {
-          // Get real-time group size
-          const { data: currentPilgrims } = await client
-            .from('group_pilgrims')
-            .select('pilgrim_id')
-            .eq('group_id', suitableGroup.id)
-          
-          const currentSize = currentPilgrims?.length || 0
+          // Use in-memory group size (no query needed)
+          const currentSize = suitableGroup.currentSize
           const newSize = currentSize + remainingPilgrims.length
           
           if (newSize <= maxPilgrims) {
-            // Assign entire booking group
-            for (const pilgrimId of remainingPilgrims) {
-              const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
-              assignments.push(assignment)
-            }
+            // Assign entire booking group (batch operation)
+            const batchAssignments = await this.batchAssignPilgrims(suitableGroup.id, remainingPilgrims, useAdmin)
+            assignments.push(...batchAssignments)
             
             // Update group space
             suitableGroup.availableSpace -= remainingPilgrims.length
@@ -4166,26 +4202,15 @@ export const groupService = {
             const suitableGroup = groupsWithSpace.find(group => group.availableSpace >= combinedSize)
             
             if (suitableGroup) {
-              // Get real-time group size
-              const { data: currentPilgrims } = await client
-                .from('group_pilgrims')
-                .select('pilgrim_id')
-                .eq('group_id', suitableGroup.id)
-              
-              const currentSize = currentPilgrims?.length || 0
+              // Use in-memory group size (no query needed)
+              const currentSize = suitableGroup.currentSize
               const newSize = currentSize + combinedSize
               
               if (newSize <= maxPilgrims) {
-                // Assign both booking groups
-                for (const pilgrimId of remainingPilgrims) {
-                  const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
-                  assignments.push(assignment)
-                }
-                
-                for (const pilgrimId of otherPilgrimIds) {
-                  const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
-                  assignments.push(assignment)
-                }
+                // Assign both booking groups (batch operation)
+                const allPilgrimsToAssign = [...remainingPilgrims, ...otherPilgrimIds]
+                const batchAssignments = await this.batchAssignPilgrims(suitableGroup.id, allPilgrimsToAssign, useAdmin)
+                assignments.push(...batchAssignments)
                 
                 // Update group space
                 suitableGroup.availableSpace -= combinedSize
@@ -4210,22 +4235,16 @@ export const groupService = {
           const suitableGroup = groupsWithSpace.find(group => group.availableSpace > 0)
           
           if (suitableGroup) {
-            // Get real-time group size
-            const { data: currentPilgrims } = await client
-              .from('group_pilgrims')
-              .select('pilgrim_id')
-              .eq('group_id', suitableGroup.id)
-            
-            const currentSize = currentPilgrims?.length || 0
-            const availableSpace = maxPilgrims - currentSize
+            // Use in-memory group size (no query needed)
+            const currentSize = suitableGroup.currentSize
+            const availableSpace = suitableGroup.availableSpace
             
             if (availableSpace > 0) {
               const pilgrimsToAssign = remainingPilgrims.splice(0, availableSpace)
               
-              for (const pilgrimId of pilgrimsToAssign) {
-                const assignment = await this.assignPilgrim(suitableGroup.id, pilgrimId, useAdmin)
-                assignments.push(assignment)
-              }
+              // Batch assign pilgrims
+              const batchAssignments = await this.batchAssignPilgrims(suitableGroup.id, pilgrimsToAssign, useAdmin)
+              assignments.push(...batchAssignments)
               
               // Update group space
               suitableGroup.availableSpace -= pilgrimsToAssign.length
@@ -4245,9 +4264,10 @@ export const groupService = {
             groupsWithSpace.push({
               id: newGroup.id,
               group_name: newGroup.group_name,
+              max_pilgrims: maxPilgrims,
               availableSpace: maxPilgrims,
               currentSize: 0
-            })
+            } as GroupWithSpace)
             
             console.log(`🆕 Created new group: ${newGroup.group_name}`)
           }
