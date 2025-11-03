@@ -244,6 +244,168 @@ export const organisatieService = {
     console.log('Updating organisatie with ID:', id)
     console.log('Update data:', formData)
     
+    // Get current organisation status to check if it's changing to inactive
+    const { data: currentOrg, error: fetchError } = await supabase
+      .from('organisaties')
+      .select('status')
+      .eq('id', id)
+      .single()
+    
+    if (fetchError) {
+      console.error('Error fetching current organisation:', fetchError)
+      throw new Error(`Database error: ${fetchError.message}`)
+    }
+    
+    const currentStatus = currentOrg?.status as 'actief' | 'inactief' | 'pending' | undefined
+    const newStatus = formData.status
+    
+    console.log('🔍 Status check:', { 
+      currentStatus, 
+      newStatus, 
+      isChangingToInactive: newStatus === 'inactief' && currentStatus !== 'inactief'
+    })
+    
+    // Handle status change TO inactive: deactivate all organisators
+    if (newStatus === 'inactief' && currentStatus !== 'inactief') {
+      console.log('🚨 Status wordt gewijzigd van', currentStatus, 'naar inactief - deactiveer alle organisatoren in public.users...')
+      
+      // Get all active organisators for this organisation
+      const { data: activeOrganisators, error: fetchError } = await supabase
+        .from('users')
+        .select('id, voornaam, achternaam, email, status')
+        .eq('organisatie_id', id)
+        .eq('role', 'organisator')
+        .eq('status', 'actief') // Only get currently active ones
+      
+      if (fetchError) {
+        console.error('❌ Error fetching active organisators:', fetchError)
+        // Continue with organisation update even if this fails
+      } else {
+        console.log(`📋 Found ${activeOrganisators?.length || 0} active organisator(s) to deactivate`)
+        
+        if (activeOrganisators && activeOrganisators.length > 0) {
+          // Update all active organisators to inactive in public.users
+          const organisatorIds = activeOrganisators.map(org => org.id)
+          const { error: updateError } = await supabase
+            .from('users')
+            .update({
+              status: 'inactief',
+              updated_at: new Date().toISOString()
+            })
+            .in('id', organisatorIds)
+          
+          if (updateError) {
+            console.error('❌ Error deactivating organisators in public.users:', updateError)
+            // Log error but continue with organisation update
+            // User should be aware that organisators were not deactivated
+            console.warn('⚠️ Warning: Organisation will be set to inactive but organisators could not be deactivated. Please check manually.')
+          } else {
+            console.log(`✅ Successfully deactivated ${activeOrganisators.length} organisator(s) in public.users:`)
+            activeOrganisators.forEach(org => {
+              console.log(`  - ${org.voornaam} ${org.achternaam} (${org.email}) - status gewijzigd naar inactief`)
+            })
+          }
+        } else {
+          console.log('ℹ️ No active organisators found - nothing to deactivate')
+        }
+      }
+    } 
+    // Handle status change TO active: activate organisators up to the limit
+    else if (newStatus === 'actief' && currentStatus === 'inactief') {
+      console.log('🚨 Status wordt gewijzigd van inactief naar actief - activeer organisatoren in public.users (met respect voor limiet)...')
+      
+      // Get subscription plan limits
+      const limits = await subscriptionPlanService.getLimitsForOrganisatie(id)
+      console.log('📊 Subscription plan limits:', limits)
+      
+      if (!limits) {
+        console.warn('⚠️ Geen actief abonnementsplan gevonden - activeer geen organisatoren automatisch')
+      } else {
+        // Get current count of active organisators
+        const currentActiveCount = await organisatorService.getActiveCountByOrganisatieId(id)
+        console.log(`📊 Huidige aantal actieve organisatoren: ${currentActiveCount}`)
+        
+        // Determine max allowed (unlimited = -1 means activate all)
+        const maxAllowed = limits.maxOrganisatoren === -1 
+          ? Infinity 
+          : limits.maxOrganisatoren
+        
+        console.log(`📊 Maximum toegestane organisatoren: ${maxAllowed === Infinity ? 'Onbeperkt' : maxAllowed}`)
+        
+        // Calculate how many we can activate
+        const availableSlots = maxAllowed === Infinity 
+          ? Infinity 
+          : Math.max(0, maxAllowed - currentActiveCount)
+        
+        console.log(`📊 Beschikbare slots voor activering: ${availableSlots === Infinity ? 'Onbeperkt' : availableSlots}`)
+        
+        if (availableSlots > 0 || availableSlots === Infinity) {
+          // Get all inactive organisators, ordered by created_at (oldest first - activate oldest first)
+          const { data: inactiveOrganisators, error: fetchError } = await supabase
+            .from('users')
+            .select('id, voornaam, achternaam, email, created_at')
+            .eq('organisatie_id', id)
+            .eq('role', 'organisator')
+            .eq('status', 'inactief')
+            .order('created_at', { ascending: true }) // Oldest first
+          
+          if (fetchError) {
+            console.error('❌ Error fetching inactive organisators:', fetchError)
+          } else {
+            console.log(`📋 Found ${inactiveOrganisators?.length || 0} inactive organisator(s)`)
+            
+            if (inactiveOrganisators && inactiveOrganisators.length > 0) {
+              // Determine how many to activate
+              const toActivate = availableSlots === Infinity
+                ? inactiveOrganisators
+                : inactiveOrganisators.slice(0, availableSlots)
+              
+              console.log(`✅ Will activate ${toActivate.length} organisator(s) (within limit)`)
+              
+              if (toActivate.length > 0) {
+                const organisatorIds = toActivate.map(org => org.id)
+                const { error: updateError } = await supabase
+                  .from('users')
+                  .update({
+                    status: 'actief',
+                    updated_at: new Date().toISOString()
+                  })
+                  .in('id', organisatorIds)
+                
+                if (updateError) {
+                  console.error('❌ Error activating organisators in public.users:', updateError)
+                  console.warn('⚠️ Warning: Organisation will be set to active but organisators could not be activated. Please check manually.')
+                } else {
+                  console.log(`✅ Successfully activated ${toActivate.length} organisator(s) in public.users:`)
+                  toActivate.forEach(org => {
+                    console.log(`  - ${org.voornaam} ${org.achternaam} (${org.email}) - status gewijzigd naar actief`)
+                  })
+                  
+                  // Check if there are organisators that couldn't be activated due to limit
+                  if (inactiveOrganisators.length > toActivate.length) {
+                    const remainingCount = inactiveOrganisators.length - toActivate.length
+                    console.warn(`⚠️ ${remainingCount} organisator(s) blijft/blijven inactief omdat de limiet van ${maxAllowed} is bereikt`)
+                  }
+                }
+              }
+            } else {
+              console.log('ℹ️ No inactive organisators found - nothing to activate')
+            }
+          }
+        } else {
+          console.log('ℹ️ Limiet is al bereikt - geen organisatoren geactiveerd')
+        }
+      }
+    } else {
+      console.log('ℹ️ Status wijziging vereist geen actie op organisatoren:', {
+        newStatus,
+        currentStatus,
+        reason: newStatus === currentStatus 
+          ? 'Status wordt niet gewijzigd' 
+          : 'Status wijziging vereist geen automatische actie op organisatoren'
+      })
+    }
+    
     // Map form data to database column names
     const updateData = {
       bedrijfsnaam: formData.bedrijfsnaam,
@@ -281,6 +443,75 @@ export const organisatieService = {
     }
     
     return data as Organisatie
+  },
+
+  // Ensure all organisators are inactive when organisation is inactive
+  // This can be called to fix inconsistencies
+  async ensureOrganisatorsInactive(id: string) {
+    console.log('🔧 Ensuring organisators are inactive for organisation:', id)
+    
+    // Get organisation status
+    const { data: org, error: orgError } = await supabase
+      .from('organisaties')
+      .select('status')
+      .eq('id', id)
+      .single()
+    
+    if (orgError || !org) {
+      console.error('❌ Error fetching organisation:', orgError)
+      return { deactivated: 0, message: 'Organisatie niet gevonden' }
+    }
+    
+    if (org.status !== 'inactief') {
+      console.log('ℹ️ Organisation is not inactive, no action needed')
+      return { deactivated: 0, message: 'Organisatie is niet inactief' }
+    }
+    
+    // Organisation is inactive, check organisators
+    const { data: allOrganisators, error: fetchError } = await supabase
+      .from('users')
+      .select('id, voornaam, achternaam, email, status')
+      .eq('organisatie_id', id)
+      .eq('role', 'organisator')
+      .eq('status', 'actief')
+    
+    if (fetchError) {
+      console.error('❌ Error fetching organisators:', fetchError)
+      return { deactivated: 0, message: 'Fout bij ophalen organisatoren' }
+    }
+    
+    if (!allOrganisators || allOrganisators.length === 0) {
+      console.log('✅ No active organisators found - all good')
+      return { deactivated: 0, message: 'Geen actieve organisatoren' }
+    }
+    
+    console.log(`⚠️ Found ${allOrganisators.length} active organisator(s) for inactive organisation - deactivating...`)
+    
+    // Deactivate all active organisators
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({
+        status: 'inactief',
+        updated_at: new Date().toISOString()
+      })
+      .eq('organisatie_id', id)
+      .eq('role', 'organisator')
+      .eq('status', 'actief')
+    
+    if (updateError) {
+      console.error('❌ Error deactivating organisators:', updateError)
+      return { deactivated: 0, message: `Fout bij deactiveren: ${updateError.message}` }
+    }
+    
+    console.log(`✅ Successfully deactivated ${allOrganisators.length} organisator(s):`)
+    allOrganisators.forEach(org => {
+      console.log(`  - ${org.voornaam} ${org.achternaam} (${org.email})`)
+    })
+    
+    return { 
+      deactivated: allOrganisators.length, 
+      message: `${allOrganisators.length} organisator(en) gedeactiveerd` 
+    }
   },
 
   // Delete organisatie

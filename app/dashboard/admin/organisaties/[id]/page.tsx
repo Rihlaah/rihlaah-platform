@@ -106,6 +106,25 @@ export default function OrganisatieProfilePage() {
       setOrganisators(organisatorsData)
       setSubscriptionPlans(plansData)
       
+      // If organisation is inactive, ensure all organisators are also inactive
+      if (organisatieData.status === 'inactief') {
+        const activeCount = organisatorsData.filter(o => o.status === 'actief').length
+        if (activeCount > 0) {
+          console.log(`⚠️ Organisation is inactive but has ${activeCount} active organisator(s) - fixing...`)
+          try {
+            const result = await organisatieService.ensureOrganisatorsInactive(organisatieId)
+            if (result.deactivated > 0) {
+              console.log(`✅ Fixed: ${result.deactivated} organisator(s) deactivated`)
+              // Reload organisators after fix
+              const updatedOrganisators = await organisatorService.getByOrganisatieId(organisatieId)
+              setOrganisators(updatedOrganisators)
+            }
+          } catch (fixError) {
+            console.error('Error ensuring organisators are inactive:', fixError)
+          }
+        }
+      }
+      
       // Load organisator limit information
       try {
         const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId)
@@ -186,6 +205,7 @@ export default function OrganisatieProfilePage() {
 
       console.log('Starting save process...')
       console.log('Organisatie data:', organisatie)
+      console.log('📝 Status in organisatie object:', organisatie.status)
 
       // Update organisatie
       const result = await organisatieService.update(organisatie.id, {
@@ -210,6 +230,9 @@ export default function OrganisatieProfilePage() {
 
       console.log('Save successful:', result)
       setEditing(false)
+      
+      // Reload data to refresh organisators list after status change
+      await loadData()
     } catch (error) {
       console.error('Error saving organisatie:', error)
       console.error('Error details:', {
