@@ -91,6 +91,54 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // Check trip limit before creating
+    try {
+      const { tripService, subscriptionPlanService } = await import('@/lib/database')
+      
+      const activeTripsCount = await tripService.getActiveTripsCount(organisatieId)
+      const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId)
+      
+      if (limits) {
+        // If maxActieveReizen is -1, it means unlimited
+        if (limits.maxActieveReizen !== -1 && activeTripsCount >= limits.maxActieveReizen) {
+          return NextResponse.json(
+            { 
+              error: 'TRIP_LIMIT_REACHED',
+              maxActieveReizen: limits.maxActieveReizen,
+              message: `Het maximum van ${limits.maxActieveReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`
+            },
+            { status: 403 }
+          )
+        }
+      } else {
+        // No active subscription found - should not allow creating trips
+        return NextResponse.json(
+          { 
+            error: 'TRIP_LIMIT_REACHED',
+            maxActieveReizen: 0,
+            message: 'Geen actief abonnementsplan gevonden. Neem contact op met uw accountmanager.'
+          },
+          { status: 403 }
+        )
+      }
+    } catch (error) {
+      // If it's our custom error, re-throw it
+      if (error instanceof Error && error.message.startsWith('TRIP_LIMIT_REACHED')) {
+        const parts = error.message.split(':')
+        const maxReizen = parts.length > 1 ? parts[1] : '0'
+        return NextResponse.json(
+          { 
+            error: 'TRIP_LIMIT_REACHED',
+            maxActieveReizen: parseInt(maxReizen),
+            message: `Het maximum van ${maxReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`
+          },
+          { status: 403 }
+        )
+      }
+      // For other errors, log but continue (don't block trip creation if limit check fails)
+      console.error('[api/trips] Error checking trip limit:', error)
+    }
+
     // Get default trip settings for this organization
     let defaultSettings = {
       max_groepsgrootte: 15,

@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService } from '@/lib/database'
+import { userService, tripService, subscriptionPlanService } from '@/lib/database'
 import type { Trip } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import TripSettingsModal from '@/components/ui/TripSettingsModal'
+import StandardModal from '@/components/ui/StandardModal'
 import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
 
 export default function ReizenPage() {
@@ -17,6 +18,8 @@ export default function ReizenPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [showNewTrip, setShowNewTrip] = useState(false)
   const [showSettingsModal, setShowSettingsModal] = useState(false)
+  const [showLimitModal, setShowLimitModal] = useState(false)
+  const [maxActieveReizen, setMaxActieveReizen] = useState<number | null>(null)
   const [sortField, setSortField] = useState<string | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const router = useRouter()
@@ -128,6 +131,37 @@ export default function ReizenPage() {
     router.push(`/dashboard/organisator/reizen/${tripId}`)
   }
 
+  const handleNewTripClick = async () => {
+    if (!user?.organisatie_id) return
+
+    try {
+      // Check trip limit before navigating
+      const activeTripsCount = await tripService.getActiveTripsCount(user.organisatie_id)
+      const limits = await subscriptionPlanService.getLimitsForOrganisatie(user.organisatie_id)
+      
+      if (limits) {
+        // If maxActieveReizen is -1, it means unlimited
+        if (limits.maxActieveReizen !== -1 && activeTripsCount >= limits.maxActieveReizen) {
+          setMaxActieveReizen(limits.maxActieveReizen)
+          setShowLimitModal(true)
+          return
+        }
+      } else {
+        // No active subscription found - show error
+        setMaxActieveReizen(0)
+        setShowLimitModal(true)
+        return
+      }
+      
+      // Limit not reached, navigate to new trip page
+      router.push('/dashboard/organisator/reizen/nieuw')
+    } catch (error) {
+      console.error('Error checking trip limit:', error)
+      // On error, allow navigation (don't block user if check fails)
+      router.push('/dashboard/organisator/reizen/nieuw')
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -189,7 +223,7 @@ export default function ReizenPage() {
 
             {/* New Trip Button */}
             <button
-              onClick={() => router.push('/dashboard/organisator/reizen/nieuw')}
+              onClick={handleNewTripClick}
               className="bg-yellow-400 text-white px-6 py-2 rounded-lg hover:bg-yellow-500 transition-colors font-medium"
             >
               Nieuwe reis aanmaken
@@ -333,6 +367,19 @@ export default function ReizenPage() {
           }}
         />
       )}
+
+      {/* Trip Limit Modal */}
+      <StandardModal
+        isOpen={showLimitModal}
+        onClose={() => setShowLimitModal(false)}
+        title="Maximum aantal reizen bereikt"
+      >
+        <p className="text-center text-gray-600">
+          {maxActieveReizen !== null && maxActieveReizen > 0 
+            ? `Het maximum van ${maxActieveReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`
+            : 'Geen actief abonnementsplan gevonden. Neem contact op met uw accountmanager.'}
+        </p>
+      </StandardModal>
     </div>
   )
 }
