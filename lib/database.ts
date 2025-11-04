@@ -1737,6 +1737,92 @@ export const subscriptionPlanService = {
   // Update subscription plan
   async update(id: string, formData: Partial<SubscriptionPlanFormData>) {
     console.log('Updating subscription plan:', id, formData)
+    console.log('formData.actieve_reizen type:', typeof formData.actieve_reizen, 'value:', formData.actieve_reizen)
+    
+    // Check if actieve_reizen is being reduced
+    if (formData.actieve_reizen !== undefined && formData.actieve_reizen !== null) {
+      // Get current plan to compare
+      const currentPlan = await this.getById(id)
+      console.log('Current plan actieve_reizen:', currentPlan.actieve_reizen, 'type:', typeof currentPlan.actieve_reizen)
+      console.log('New value:', formData.actieve_reizen, 'type:', typeof formData.actieve_reizen)
+      
+      // Ensure both are numbers for comparison
+      const currentValue = Number(currentPlan.actieve_reizen)
+      const newValue = Number(formData.actieve_reizen)
+      
+      console.log('Comparison: currentValue =', currentValue, 'newValue =', newValue, 'currentValue !== -1 =', currentValue !== -1, 'newValue !== -1 =', newValue !== -1, 'newValue < currentValue =', newValue < currentValue)
+      
+      if (currentValue !== -1 && newValue !== -1 && newValue < currentValue) {
+        console.log(`⚠️ Reducing actieve_reizen from ${currentValue} to ${newValue} - checking for conflicts...`)
+        
+        // Get all active subscriptions with this plan_id
+        const { data: activeSubscriptions, error: subError } = await supabase
+          .from('organization_subscriptions')
+          .select(`
+            organisatie_id,
+            organisatie:organisaties(id, bedrijfsnaam)
+          `)
+          .eq('plan_id', id)
+          .eq('status', 'actief')
+        
+        console.log('Active subscriptions query result:', { data: activeSubscriptions, error: subError })
+        console.log('Active subscriptions found:', activeSubscriptions?.length || 0)
+        
+        if (subError) {
+          console.error('Error fetching active subscriptions:', subError)
+          throw new Error(`Database error: ${subError.message}`)
+        }
+        
+        if (activeSubscriptions && activeSubscriptions.length > 0) {
+          // Check each organization's active trips count
+          const conflictingOrganisations: Array<{ organisatieId: string; bedrijfsnaam: string; actieveReizen: number }> = []
+          
+          for (const subscription of activeSubscriptions) {
+            const organisatieId = subscription.organisatie_id
+            const organisatie = Array.isArray(subscription.organisatie) ? subscription.organisatie[0] : subscription.organisatie
+            
+            try {
+              const activeTripsCount = await tripService.getActiveTripsCount(organisatieId)
+              console.log(`Organisatie ${(organisatie as any)?.bedrijfsnaam || organisatieId}: ${activeTripsCount} actieve reizen`)
+              
+              if (activeTripsCount > newValue) {
+                conflictingOrganisations.push({
+                  organisatieId,
+                  bedrijfsnaam: (organisatie as any)?.bedrijfsnaam || 'Onbekend',
+                  actieveReizen: activeTripsCount
+                })
+                console.log(`❌ Conflict found: ${(organisatie as any)?.bedrijfsnaam} has ${activeTripsCount} actieve reizen (max would be ${newValue})`)
+              }
+            } catch (error) {
+              console.error(`Error checking active trips for organisatie ${organisatieId}:`, error)
+              // Continue with other organisations even if one fails
+            }
+          }
+          
+          if (conflictingOrganisations.length > 0) {
+            console.log(`🚫 BLOCKING update: ${conflictingOrganisations.length} conflicting organisations found`)
+            console.log('Conflicting organisations:', conflictingOrganisations)
+            // Create a custom error with the conflicting organisations
+            const error = new Error('TRIP_LIMIT_REDUCTION_BLOCKED')
+            ;(error as any).conflictingOrganisations = conflictingOrganisations
+            throw error
+          } else {
+            console.log('✅ No conflicts found, update can proceed')
+          }
+        } else {
+          console.log('✅ No active subscriptions found for this plan, update can proceed')
+        }
+      } else {
+        console.log('✅ Not reducing actieve_reizen - conditions not met:')
+        console.log('  - currentValue !== -1:', currentValue !== -1)
+        console.log('  - newValue !== -1:', newValue !== -1)
+        console.log('  - newValue < currentValue:', newValue < currentValue)
+      }
+    } else {
+      console.log('⚠️ actieve_reizen is undefined or null, skipping validation')
+    }
+    
+    // If validation passes, proceed with update
     const { data, error } = await supabase
       .from('subscription_plans')
       .update({
@@ -1752,6 +1838,7 @@ export const subscriptionPlanService = {
       throw new Error(`Database error: ${error.message}`)
     }
     
+    console.log('✅ Subscription plan updated successfully')
     return data as SubscriptionPlan
   },
 
@@ -3557,6 +3644,46 @@ export const tripService = {
     return data.status === 'gearchiveerd'
   },
 
+  // Get count of active trips (status 'op_reis' or 'gepland') for an organization
+  async getActiveTripsCount(organisatieId: string): Promise<number> {
+    console.log('Getting active trips count for organisatie:', organisatieId)
+    
+    // First, get all trips for this organization to see what we're working with
+    const { data: allTrips, error: allTripsError } = await supabase
+      .from('trips')
+      .select('id, status, reisnaam')
+      .eq('organisatie_id', organisatieId)
+    
+    if (allTripsError) {
+      console.error('Error fetching all trips:', allTripsError)
+    } else {
+      console.log(`Total trips for organisatie ${organisatieId}:`, allTrips?.length || 0)
+      if (allTrips && allTrips.length > 0) {
+        const tripsByStatus = allTrips.reduce((acc: any, trip: any) => {
+          acc[trip.status] = (acc[trip.status] || 0) + 1
+          return acc
+        }, {})
+        console.log('Trips by status:', tripsByStatus)
+        console.log('All trips:', allTrips.map((t: any) => `${t.reisnaam} (${t.status})`))
+      }
+    }
+    
+    // Now get the count of active trips
+    const { count, error } = await supabase
+      .from('trips')
+      .select('id', { count: 'exact', head: true })
+      .eq('organisatie_id', organisatieId)
+      .in('status', ['op_reis', 'gepland'])
+    
+    if (error) {
+      console.error('Error counting active trips:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    console.log('Active trips count (op_reis + gepland):', count || 0)
+    return count || 0
+  },
+
   // Get all trips for an organization
   async getByOrganisatieId(organisatieId: string) {
     console.log('Fetching trips for organisation:', organisatieId)
@@ -3620,6 +3747,29 @@ export const tripService = {
   // Create new trip
   async create(organisatieId: string, formData: TripFormData) {
     console.log('Creating trip:', { organisatieId, formData })
+    
+    // Check trip limit before creating
+    try {
+      const activeTripsCount = await this.getActiveTripsCount(organisatieId)
+      const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId)
+      
+      if (limits) {
+        // If maxActieveReizen is -1, it means unlimited
+        if (limits.maxActieveReizen !== -1 && activeTripsCount >= limits.maxActieveReizen) {
+          throw new Error(`TRIP_LIMIT_REACHED:${limits.maxActieveReizen}`)
+        }
+      } else {
+        // No active subscription found - should not allow creating trips
+        throw new Error('TRIP_LIMIT_REACHED:0')
+      }
+    } catch (error) {
+      // If it's already our custom error, re-throw it
+      if (error instanceof Error && error.message.startsWith('TRIP_LIMIT_REACHED')) {
+        throw error
+      }
+      // For other errors, log but continue (don't block trip creation if limit check fails)
+      console.error('Error checking trip limit:', error)
+    }
     
     // Get default trip settings for this organization
     let defaultSettings = {

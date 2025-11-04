@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import AdminHeader from '@/components/ui/AdminHeader'
+import StandardModal from '@/components/ui/StandardModal'
 import { subscriptionPlanService } from '@/lib/database'
 import type { SubscriptionPlan, SubscriptionPlanFormData } from '@/lib/types'
 
@@ -25,6 +26,8 @@ export default function PlanProfielPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
+  const [showLimitModal, setShowLimitModal] = useState(false)
+  const [conflictingOrganisations, setConflictingOrganisations] = useState<Array<{ organisatieId: string; bedrijfsnaam: string; actieveReizen: number }>>([])
 
   useEffect(() => {
     const loadPlan = async () => {
@@ -65,16 +68,48 @@ export default function PlanProfielPage() {
       setSuccess("")
       
       console.log('Saving plan:', formData)
-      await subscriptionPlanService.update(plan.id, formData)
+      
+      // Get access token from Supabase session
+      const { supabase } = await import('@/lib/supabaseClient')
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        throw new Error('No session found')
+      }
+      
+      // Use API route instead of direct service call for proper admin access
+      const response = await fetch(`/api/subscription-plans/${plan.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify(formData),
+      })
+      
+      if (!response.ok) {
+        const errorData = await response.json()
+        
+        // Check if it's the trip limit reduction error
+        if (errorData.error === 'TRIP_LIMIT_REDUCTION_BLOCKED' && errorData.conflictingOrganisations) {
+          setConflictingOrganisations(errorData.conflictingOrganisations)
+          setShowLimitModal(true)
+          setError("")
+          return
+        }
+        
+        throw new Error(errorData.message || 'Er is een fout opgetreden bij het opslaan van het plan.')
+      }
+      
+      const updatedPlan = await response.json()
       
       // Reload plan data
-      const updatedPlan = await subscriptionPlanService.getById(plan.id)
-      setPlan(updatedPlan)
+      const reloadedPlan = await subscriptionPlanService.getById(plan.id)
+      setPlan(reloadedPlan)
       setEditing(false)
       setSuccess("Plan succesvol bijgewerkt.")
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error saving plan:', err)
-      setError('Er is een fout opgetreden bij het opslaan van het plan.')
+      setError(err.message || 'Er is een fout opgetreden bij het opslaan van het plan.')
     } finally {
       setSaving(false)
     }
@@ -328,6 +363,28 @@ export default function PlanProfielPage() {
           )}
         </div>
       </main>
+
+      {/* Trip Limit Reduction Modal */}
+      <StandardModal
+        isOpen={showLimitModal}
+        onClose={() => setShowLimitModal(false)}
+        title="Maximum aantal reizen wijzigen niet mogelijk"
+      >
+        <div className="space-y-4">
+          <p className="text-center text-gray-600">
+            Maximum aantal reizen wijzigen voor dit plan is niet mogelijk. Onderstaande organisaties met dit abonnementsplan hebben meer actieve reizen dan het nieuwe aantal.
+          </p>
+          <div className="mt-6">
+            <ul className="list-disc list-inside space-y-2 text-gray-700">
+              {conflictingOrganisations.map((org) => (
+                <li key={org.organisatieId}>
+                  {org.bedrijfsnaam} ({org.actieveReizen} actieve reizen)
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </StandardModal>
     </div>
   )
 }
