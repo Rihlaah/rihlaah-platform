@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdminClient'
+import { tripService } from '@/lib/database'
 
 export async function PUT(
   request: NextRequest,
@@ -7,6 +8,15 @@ export async function PUT(
 ) {
   try {
     const { tripId, activityId } = await params
+    
+    // Check if trip is archived
+    const isArchived = await tripService.isArchived(tripId)
+    if (isArchived) {
+      return NextResponse.json({ 
+        error: 'Cannot update activity: trip is archived' 
+      }, { status: 403 })
+    }
+    
     const updatedActivity = await request.json()
 
     // Validate required fields
@@ -56,6 +66,14 @@ export async function DELETE(
 ) {
   try {
     const { tripId, activityId } = await params
+
+    // Check if trip is archived
+    const isArchived = await tripService.isArchived(tripId)
+    if (isArchived) {
+      return NextResponse.json({ 
+        error: 'Cannot delete activity: trip is archived' 
+      }, { status: 403 })
+    }
 
     // Delete the activity
     const { error } = await supabaseAdmin

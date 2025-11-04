@@ -70,6 +70,15 @@ export default function EditRoomAssignmentPage() {
       const tripData = await tripService.getWithDetails(tripId)
       setTrip(tripData)
       
+      // Check if trip is archived
+      if (tripData.status === 'gearchiveerd') {
+        setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt')
+        setTimeout(() => {
+          router.push(`/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}`)
+        }, 2000)
+        return
+      }
+      
       // Find the specific accommodation
       const accommodationData = tripData.accommodations.find(acc => acc.id === accommodationId)
       setAccommodation(accommodationData)
@@ -205,6 +214,11 @@ export default function EditRoomAssignmentPage() {
   const handleSaveRoomName = async () => {
     if (!selectedRoom || !newRoomName.trim()) return
 
+    if (trip?.status === 'gearchiveerd') {
+      setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt')
+      return
+    }
+
     try {
       setSaving(true)
       
@@ -243,6 +257,11 @@ export default function EditRoomAssignmentPage() {
 
   const confirmDeleteRoom = async () => {
     if (!selectedRoom) return
+
+    if (trip?.status === 'gearchiveerd') {
+      setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt')
+      return
+    }
 
     try {
       setSaving(true)
@@ -313,6 +332,11 @@ export default function EditRoomAssignmentPage() {
   })
 
   const handleRemovePilgrim = async (assignmentId: string, pilgrimId: string) => {
+    if (trip?.status === 'gearchiveerd') {
+      setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt')
+      return
+    }
+
     try {
       setSaving(true)
       
@@ -350,6 +374,11 @@ export default function EditRoomAssignmentPage() {
 
   const handleAddPilgrim = async (pilgrimId: string) => {
     if (!selectedRoom) return
+
+    if (trip?.status === 'gearchiveerd') {
+      setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt')
+      return
+    }
     
     // Check if room has space
     const currentOccupancy = selectedRoom.assignments?.length || 0

@@ -23,13 +23,18 @@ export async function POST(
     // Get trip details to find the assigned guide and max group size
     const { data: tripData, error: tripError } = await supabase
       .from('trips')
-      .select('begeleider_id, organisatie_id, max_groepsgrootte')
+      .select('begeleider_id, organisatie_id, max_groepsgrootte, status')
       .eq('id', tripId)
       .single()
 
     if (tripError) {
       console.error('Error fetching trip:', tripError)
       return NextResponse.json({ error: 'Trip not found' }, { status: 404 })
+    }
+
+    // Check if trip is archived
+    if (tripData?.status === 'gearchiveerd') {
+      return NextResponse.json({ error: 'Cannot refresh groups for archived trips' }, { status: 403 })
     }
 
     // Get max group size - prioritize trip-specific setting
@@ -70,27 +75,68 @@ export async function POST(
       return NextResponse.json({ message: 'No pilgrims to assign to groups' })
     }
 
-    const pilgrimIds = tripPilgrims.map(tp => tp.pilgrim_id)
+    const pilgrimIds = tripPilgrims.map(tp => tp.pilgrim_id).filter(id => id != null)
     console.log(`📊 Found ${pilgrimIds.length} pilgrims to reassign`)
+    
+    if (pilgrimIds.length === 0) {
+      console.log('ℹ️ No valid pilgrim IDs found')
+      return NextResponse.json({ message: 'No valid pilgrims to assign to groups' })
+    }
+    
+    // Verify that all pilgrim IDs exist in the pilgrims table
+    const { data: validPilgrims, error: validateError } = await supabase
+      .from('pilgrims')
+      .select('id')
+      .in('id', pilgrimIds)
+    
+    if (validateError) {
+      console.error('❌ Error validating pilgrim IDs:', validateError)
+      return NextResponse.json({ error: 'Failed to validate pilgrims' }, { status: 500 })
+    }
+    
+    const validPilgrimIds = validPilgrims?.map(p => p.id) || []
+    const invalidPilgrimIds = pilgrimIds.filter(id => !validPilgrimIds.includes(id))
+    
+    if (invalidPilgrimIds.length > 0) {
+      console.warn(`⚠️ Found ${invalidPilgrimIds.length} invalid pilgrim IDs:`, invalidPilgrimIds)
+    }
+    
+    // Only use valid pilgrim IDs
+    const finalPilgrimIds = pilgrimIds.filter(id => validPilgrimIds.includes(id))
+    
+    if (finalPilgrimIds.length === 0) {
+      console.log('ℹ️ No valid pilgrims found after validation')
+      return NextResponse.json({ message: 'No valid pilgrims to assign to groups' })
+    }
+    
+    console.log(`✅ Validated ${finalPilgrimIds.length} valid pilgrims out of ${pilgrimIds.length} total`)
 
     // Delete all existing groups for this trip
     console.log('🗑️ Deleting existing groups...')
     
-    // First delete all group_pilgrims
-    const { error: deletePilgrimsError } = await supabase
-      .from('group_pilgrims')
-      .delete()
-      .in('group_id', 
-        await supabase
-          .from('groups')
-          .select('id')
-          .eq('trip_id', tripId)
-          .then(({ data }) => data?.map(g => g.id) || [])
-      )
+    // First get all group IDs for this trip
+    const { data: existingGroups, error: groupsFetchError } = await supabase
+      .from('groups')
+      .select('id')
+      .eq('trip_id', tripId)
 
-    if (deletePilgrimsError) {
-      console.error('Error deleting group_pilgrims:', deletePilgrimsError)
-      return NextResponse.json({ error: 'Failed to delete existing group assignments' }, { status: 500 })
+    if (groupsFetchError) {
+      console.error('Error fetching existing groups:', groupsFetchError)
+      return NextResponse.json({ error: 'Failed to fetch existing groups' }, { status: 500 })
+    }
+
+    // Delete all group_pilgrims if there are any groups
+    if (existingGroups && existingGroups.length > 0) {
+      const groupIds = existingGroups.map(g => g.id)
+      const { error: deletePilgrimsError } = await supabase
+        .from('group_pilgrims')
+        .delete()
+        .in('group_id', groupIds)
+
+      if (deletePilgrimsError) {
+        console.error('Error deleting group_pilgrims:', deletePilgrimsError)
+        return NextResponse.json({ error: 'Failed to delete existing group assignments' }, { status: 500 })
+      }
     }
 
     // Then delete all groups
@@ -113,7 +159,7 @@ export async function POST(
     let currentGroupPilgrims = 0
     let currentGroupId: string | null = null
 
-    for (const pilgrimId of pilgrimIds) {
+    for (const pilgrimId of finalPilgrimIds) {
       // Create new group if needed
       if (currentGroupPilgrims === 0) {
         const { data: newGroup, error: createGroupError } = await supabase
@@ -128,15 +174,27 @@ export async function POST(
           .single()
 
         if (createGroupError) {
-          console.error('Error creating group:', createGroupError)
-          return NextResponse.json({ error: 'Failed to create group' }, { status: 500 })
+          console.error('❌ Error creating group:', createGroupError)
+          return NextResponse.json({ error: 'Failed to create group', details: createGroupError.message }, { status: 500 })
+        }
+
+        if (!newGroup || !newGroup.id) {
+          console.error('❌ Group created but no ID returned:', newGroup)
+          return NextResponse.json({ error: 'Failed to create group: no ID returned' }, { status: 500 })
         }
 
         currentGroupId = newGroup.id
-        console.log(`✅ Created ${newGroup.group_name}`)
+        console.log(`✅ Created ${newGroup.group_name} (ID: ${currentGroupId})`)
+      }
+
+      // Validate that we have a valid group ID
+      if (!currentGroupId) {
+        console.error('❌ No current group ID available for pilgrim:', pilgrimId)
+        return NextResponse.json({ error: 'Failed to assign pilgrim: no group ID available' }, { status: 500 })
       }
 
       // Assign pilgrim to current group
+      console.log(`🔗 Assigning pilgrim ${pilgrimId} to group ${currentGroupId}`)
       const { error: assignError } = await supabase
         .from('group_pilgrims')
         .insert({
@@ -145,17 +203,26 @@ export async function POST(
         })
 
       if (assignError) {
-        console.error('Error assigning pilgrim to group:', assignError)
-        return NextResponse.json({ error: 'Failed to assign pilgrim to group' }, { status: 500 })
+        console.error('❌ Error assigning pilgrim to group:', assignError)
+        console.error('   Group ID:', currentGroupId)
+        console.error('   Pilgrim ID:', pilgrimId)
+        return NextResponse.json({ 
+          error: 'Failed to assign pilgrim to group', 
+          details: assignError.message,
+          groupId: currentGroupId,
+          pilgrimId: pilgrimId
+        }, { status: 500 })
       }
 
       currentGroupPilgrims++
+      console.log(`✅ Assigned pilgrim ${pilgrimId} to group ${currentGroupId} (${currentGroupPilgrims}/${maxGroupSize})`)
 
       // Move to next group if current group is full
       if (currentGroupPilgrims >= maxGroupSize) {
         groupNumber++
         currentGroupPilgrims = 0
         currentGroupId = null
+        console.log(`📦 Group full, moving to next group (will be Groep ${groupNumber})`)
       }
     }
 
@@ -164,7 +231,7 @@ export async function POST(
     return NextResponse.json({ 
       message: 'Groups refreshed successfully',
       groupsCreated: groupNumber,
-      pilgrimsAssigned: pilgrimIds.length
+      pilgrimsAssigned: finalPilgrimIds.length
     })
 
   } catch (error) {

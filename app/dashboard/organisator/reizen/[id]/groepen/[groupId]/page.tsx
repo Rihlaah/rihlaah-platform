@@ -203,11 +203,21 @@ export default function GroupDetailPage() {
 
   // Edit functions
   const handleEditClick = () => {
+    if (trip?.status === 'gearchiveerd') {
+      setError('Groepen van gearchiveerde reizen kunnen niet worden bewerkt')
+      return
+    }
     setIsEditing(true)
   }
 
   const handleSaveChanges = async () => {
     if (!group) return
+    
+    if (trip?.status === 'gearchiveerd') {
+      setError('Groepen van gearchiveerde reizen kunnen niet worden bewerkt')
+      setIsEditing(false)
+      return
+    }
     
     try {
       setSaving(true)
@@ -331,6 +341,10 @@ export default function GroupDetailPage() {
 
   // Add pilgrim functions
   const handleAddPilgrimClick = async () => {
+    if (trip?.status === 'gearchiveerd') {
+      setError('Pelgrims kunnen niet worden toegevoegd aan groepen van gearchiveerde reizen')
+      return
+    }
     await loadAvailablePilgrims()
     setShowAddPilgrimModal(true)
   }
@@ -427,7 +441,7 @@ export default function GroupDetailPage() {
               <h1 className="text-3xl font-bold text-gray-800">
                 {isEditing ? 'Groep bewerken' : group.group_name}
               </h1>
-              {!isEditing && (
+              {!isEditing && trip?.status !== 'gearchiveerd' && (
                 <img 
                   src="/Edit_icon.png" 
                   alt="Edit" 
@@ -531,12 +545,14 @@ export default function GroupDetailPage() {
                       </svg>
                     </div>
                   </div>
-                  <button
-                    onClick={handleAddPilgrimClick}
-                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
-                  >
-                    Toevoegen
-                  </button>
+                  {trip?.status !== 'gearchiveerd' && (
+                    <button
+                      onClick={handleAddPilgrimClick}
+                      className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+                    >
+                      Toevoegen
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

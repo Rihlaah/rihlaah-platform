@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdminClient'
+import { tripService } from '@/lib/database'
 import dayjs from 'dayjs'
 import 'dayjs/locale/nl'
 
@@ -12,6 +13,15 @@ export async function POST(
 ) {
   try {
     const { tripId } = await params
+    
+    // Check if trip is archived
+    const isArchived = await tripService.isArchived(tripId)
+    if (isArchived) {
+      return NextResponse.json({ 
+        error: 'Cannot modify activities: trip is archived' 
+      }, { status: 403 })
+    }
+    
     const body = await request.json()
     
     // Check if this is a single activity creation or bulk generation
