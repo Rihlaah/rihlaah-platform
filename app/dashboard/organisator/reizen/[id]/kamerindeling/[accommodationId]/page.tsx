@@ -296,6 +296,11 @@ export default function RoomManagementPage() {
 
 
   const handleEditAvailability = () => {
+    if (trip?.status === 'gearchiveerd') {
+      setError('Kamerbeschikbaarheid van gearchiveerde reizen kan niet worden bewerkt')
+      return
+    }
+    
     console.log('=== STARTING EDIT AVAILABILITY ===')
     console.log('Current roomTypeCounts:', roomTypeCounts)
     
@@ -317,6 +322,12 @@ export default function RoomManagementPage() {
   }
 
   const handleSaveAvailability = async () => {
+    if (trip?.status === 'gearchiveerd') {
+      setError('Kamerbeschikbaarheid van gearchiveerde reizen kan niet worden bewerkt')
+      setEditingAvailability(false)
+      return
+    }
+    
     try {
       console.log('=== SAVING ROOM AVAILABILITY ===')
       console.log('Current roomTypes state:', roomTypes)
@@ -387,6 +398,10 @@ export default function RoomManagementPage() {
   }
 
   const handleStartRoomAssignment = async () => {
+    if (trip?.status === 'gearchiveerd') {
+      setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt')
+      return
+    }
     // Use the automatic room assignment instead of the old simple logic
     await handleAutomaticRoomAssignment()
   }
@@ -397,6 +412,11 @@ export default function RoomManagementPage() {
   }
 
   const handleAutomaticRoomAssignment = async () => {
+    if (trip?.status === 'gearchiveerd') {
+      setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt')
+      return
+    }
+    
     try {
       console.log('=== STARTING AUTOMATIC ROOM ASSIGNMENT ===')
       setError('')
@@ -647,12 +667,14 @@ export default function RoomManagementPage() {
         <div className="bg-white rounded-lg shadow p-6 mb-6">
           <div className="flex items-center mb-6">
             <h2 className="text-xl font-semibold text-gray-800">Kamerbeschikbaarheid</h2>
-            <button
-              onClick={handleEditAvailability}
-              className="ml-2"
-            >
-              <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
-            </button>
+            {trip?.status !== 'gearchiveerd' && (
+              <button
+                onClick={handleEditAvailability}
+                className="ml-2"
+              >
+                <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
+              </button>
+            )}
           </div>
 
           {editingAvailability ? (
@@ -769,7 +791,7 @@ export default function RoomManagementPage() {
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center">
               <h2 className="text-xl font-semibold text-gray-800">Kamerindeling</h2>
-              {roomAvailability.length > 0 && (
+              {roomAvailability.length > 0 && trip?.status !== 'gearchiveerd' && (
                 <button
                   onClick={() => router.push(`/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}/bewerken`)}
                   className="ml-2"
@@ -779,7 +801,7 @@ export default function RoomManagementPage() {
               )}
             </div>
             <div className="flex items-center space-x-4">
-              {showRoomAssignmentButton && (
+              {showRoomAssignmentButton && trip?.status !== 'gearchiveerd' && (
                 <button
                   onClick={handleStartRoomAssignment}
                   className="px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 font-medium transition-colors"

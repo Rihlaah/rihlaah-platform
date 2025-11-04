@@ -3540,6 +3540,23 @@ export const pilgrimService = {
 
 // Trip service
 export const tripService = {
+  // Helper function to check if trip is archived
+  async isArchived(tripId: string): Promise<boolean> {
+    const { data, error } = await supabase
+      .from('trips')
+      .select('status')
+      .eq('id', tripId)
+      .single()
+    
+    if (error || !data) {
+      console.error('Error checking trip status:', error)
+      // If we can't check, assume it's not archived to avoid blocking legitimate operations
+      return false
+    }
+    
+    return data.status === 'gearchiveerd'
+  },
+
   // Get all trips for an organization
   async getByOrganisatieId(organisatieId: string) {
     console.log('Fetching trips for organisation:', organisatieId)
@@ -3685,6 +3702,20 @@ export const tripService = {
   // Update trip
   async update(tripId: string, formData: Partial<TripFormData>) {
     console.log('Updating trip:', { tripId, formData })
+    
+    // Check if trip is archived
+    const isArchived = await this.isArchived(tripId)
+    if (isArchived) {
+      // For archived trips, only allow updating startdatum and einddatum
+      const allowedFields = ['startdatum', 'einddatum']
+      const formDataKeys = Object.keys(formData)
+      const hasOnlyAllowedFields = formDataKeys.every(key => allowedFields.includes(key))
+      
+      if (!hasOnlyAllowedFields) {
+        throw new Error('Cannot update trip: trip is archived. Only startdatum and einddatum can be updated.')
+      }
+    }
+    
     const updateData = {
       ...formData,
       updated_at: new Date().toISOString()
@@ -3707,6 +3738,7 @@ export const tripService = {
   // Delete trip
   async delete(tripId: string) {
     console.log('Deleting trip:', tripId)
+    
     const { error } = await supabase
       .from('trips')
       .delete()
@@ -3722,6 +3754,12 @@ export const tripService = {
   // Remove pilgrim from trip (unlink only, don't delete pilgrim)
   async removePilgrimFromTrip(tripId: string, pilgrimId: string) {
     console.log('Removing pilgrim from trip:', { tripId, pilgrimId })
+    
+    // Check if trip is archived
+    const isArchived = await this.isArchived(tripId)
+    if (isArchived) {
+      throw new Error('Cannot remove pilgrim from trip: trip is archived')
+    }
     
     // First remove pilgrim from all room assignments
     try {
@@ -4003,6 +4041,23 @@ export const tripService = {
   async updateFlight(flightId: string, flightData: Partial<Omit<TripFlight, 'id' | 'trip_id' | 'created_at' | 'updated_at'>>) {
     console.log('Updating flight:', { flightId, flightData })
     
+    // First get the trip_id from the flight
+    const { data: flight, error: flightFetchError } = await supabase
+      .from('trip_flights')
+      .select('trip_id')
+      .eq('id', flightId)
+      .single()
+    
+    if (flightFetchError || !flight) {
+      throw new Error(`Flight not found: ${flightFetchError?.message}`)
+    }
+    
+    // Check if trip is archived
+    const isArchived = await this.isArchived(flight.trip_id)
+    if (isArchived) {
+      throw new Error('Cannot update flight: trip is archived')
+    }
+    
     const { data, error } = await supabase
       .from('trip_flights')
       .update({
@@ -4024,6 +4079,23 @@ export const tripService = {
   async updateAccommodation(accommodationId: string, accommodationData: Partial<Omit<TripAccommodation, 'id' | 'trip_id' | 'created_at' | 'updated_at'>>) {
     console.log('Updating accommodation:', { accommodationId, accommodationData })
     
+    // First get the trip_id from the accommodation
+    const { data: accommodation, error: accommodationFetchError } = await supabase
+      .from('trip_accommodations')
+      .select('trip_id')
+      .eq('id', accommodationId)
+      .single()
+    
+    if (accommodationFetchError || !accommodation) {
+      throw new Error(`Accommodation not found: ${accommodationFetchError?.message}`)
+    }
+    
+    // Check if trip is archived
+    const isArchived = await this.isArchived(accommodation.trip_id)
+    if (isArchived) {
+      throw new Error('Cannot update accommodation: trip is archived')
+    }
+    
     const { data, error } = await supabase
       .from('trip_accommodations')
       .update({
@@ -4044,6 +4116,23 @@ export const tripService = {
   // Update transport
   async updateTransport(transportId: string, transportData: Partial<Omit<TripTransport, 'id' | 'trip_id' | 'created_at' | 'updated_at'>>) {
     console.log('Updating transport:', { transportId, transportData })
+    
+    // First get the trip_id from the transport
+    const { data: transport, error: transportFetchError } = await supabase
+      .from('trip_transport')
+      .select('trip_id')
+      .eq('id', transportId)
+      .single()
+    
+    if (transportFetchError || !transport) {
+      throw new Error(`Transport not found: ${transportFetchError?.message}`)
+    }
+    
+    // Check if trip is archived
+    const isArchived = await this.isArchived(transport.trip_id)
+    if (isArchived) {
+      throw new Error('Cannot update transport: trip is archived')
+    }
     
     const { data, error } = await supabase
       .from('trip_transport')
@@ -4070,6 +4159,12 @@ export const tripService = {
     toon_reisschema_dagen_voor_vertrek?: number
     stuur_survey_dagen_na_reis?: number
   }) {
+    // Check if trip is archived
+    const isArchived = await this.isArchived(tripId)
+    if (isArchived) {
+      throw new Error('Cannot update trip settings: trip is archived')
+    }
+    
     const { data, error } = await supabase
       .from('trips')
       .update({
@@ -5401,6 +5496,43 @@ export const roomTypeCountsService = {
 // Room Availability Service
 // ============================================
 
+// Helper function to check if trip is archived via accommodation_id
+async function checkTripArchivedViaAccommodation(accommodationId: string): Promise<void> {
+  // Get accommodation to find trip_id
+  const { data: accommodation, error: accError } = await supabase
+    .from('trip_accommodations')
+    .select('trip_id')
+    .eq('id', accommodationId)
+    .single()
+
+  if (accError || !accommodation) {
+    throw new Error('Accommodation not found')
+  }
+
+  // Check if trip is archived
+  const isArchived = await tripService.isArchived(accommodation.trip_id)
+  if (isArchived) {
+    throw new Error('Cannot modify room assignments: trip is archived')
+  }
+}
+
+// Helper function to check if trip is archived via room_availability_id
+async function checkTripArchivedViaRoomAvailability(roomAvailabilityId: string): Promise<void> {
+  // Get room availability to find accommodation_id
+  const { data: room, error: roomError } = await supabase
+    .from('room_availability')
+    .select('accommodation_id')
+    .eq('id', roomAvailabilityId)
+    .single()
+
+  if (roomError || !room) {
+    throw new Error('Room not found')
+  }
+
+  // Check via accommodation
+  await checkTripArchivedViaAccommodation(room.accommodation_id)
+}
+
 export const roomAvailabilityService = {
   // Get room availability for an accommodation
   async getByAccommodationId(accommodationId: string) {
@@ -5474,6 +5606,9 @@ export const roomAvailabilityService = {
   }>) {
     console.log('Updating room availability:', { roomId, updates })
     
+    // Check if trip is archived
+    await checkTripArchivedViaRoomAvailability(roomId)
+    
     const { data, error } = await supabase
       .from('room_availability')
       .update({
@@ -5496,6 +5631,9 @@ export const roomAvailabilityService = {
   // Delete room availability
   async delete(roomId: string) {
     console.log('Deleting room availability:', roomId)
+    
+    // Check if trip is archived
+    await checkTripArchivedViaRoomAvailability(roomId)
     
     const { error } = await supabase
       .from('room_availability')
@@ -5670,6 +5808,9 @@ export const roomAssignmentService = {
   }) {
     console.log('Assigning pilgrim to room:', assignmentData)
     
+    // Check if trip is archived
+    await checkTripArchivedViaRoomAvailability(assignmentData.room_availability_id)
+    
     const { data, error } = await supabase
       .from('room_assignments')
       .insert(assignmentData)
@@ -5699,6 +5840,20 @@ export const roomAssignmentService = {
   async removePilgrim(assignmentId: string) {
     console.log('Removing pilgrim from room:', assignmentId)
     
+    // First get the assignment to find the room_availability_id
+    const { data: assignment, error: fetchError } = await supabase
+      .from('room_assignments')
+      .select('room_availability_id')
+      .eq('id', assignmentId)
+      .single()
+
+    if (fetchError || !assignment) {
+      throw new Error('Assignment not found')
+    }
+
+    // Check if trip is archived
+    await checkTripArchivedViaRoomAvailability(assignment.room_availability_id)
+    
     const { error } = await supabase
       .from('room_assignments')
       .delete()
@@ -5727,9 +5882,14 @@ export const roomAssignmentService = {
       .eq('id', assignmentId)
       .single()
 
-    if (fetchError) {
-      console.error('Error fetching assignment:', fetchError)
-      throw new Error(`Database error: ${fetchError.message}`)
+    if (fetchError || !assignment) {
+      throw new Error('Assignment not found')
+    }
+
+    // Check if trip is archived
+    const accommodationId = (assignment.room_availability as any)?.accommodation_id
+    if (accommodationId) {
+      await checkTripArchivedViaAccommodation(accommodationId)
     }
 
     const { error } = await supabase

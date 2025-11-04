@@ -35,9 +35,10 @@ interface TripScheduleProps {
   tripId: string
   startDate: string
   endDate: string
+  tripStatus?: string
 }
 
-export default function TripSchedule({ tripId, startDate, endDate }: TripScheduleProps) {
+export default function TripSchedule({ tripId, startDate, endDate, tripStatus }: TripScheduleProps) {
   const [activities, setActivities] = useState<Activity[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -278,7 +279,7 @@ export default function TripSchedule({ tripId, startDate, endDate }: TripSchedul
                 Dag {day.dayNumber} - {day.dayName} {day.formattedDate}
               </h3>
               <div className="flex items-center space-x-3">
-                {isExpanded && (
+                {isExpanded && tripStatus !== 'gearchiveerd' && (
                   <button 
                     onClick={(e) => {
                       e.stopPropagation()

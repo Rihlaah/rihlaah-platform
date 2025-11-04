@@ -263,18 +263,23 @@ export default function TripDetailPage() {
   }, [updateTimeout])
 
 
-  const loadTrip = async () => {
+  const loadTrip = async (suppressError: boolean = false) => {
     if (!params.id) return
 
     try {
       setLoading(true)
-      setError(null)
+      if (!suppressError) {
+        setError(null)
+      }
 
       const tripData = await tripService.getWithDetails(tripId)
       setTrip(tripData)
     } catch (error) {
       console.error('Error loading trip:', error)
-      setError('Er is een fout opgetreden bij het laden van de reis')
+      if (!suppressError) {
+        setError('Er is een fout opgetreden bij het laden van de reis')
+      }
+      throw error // Re-throw so calling code can handle it
     } finally {
       setLoading(false)
     }
@@ -356,6 +361,11 @@ export default function TripDetailPage() {
   const handleCreateSchedule = async () => {
     if (!tripId) return
 
+    if (trip?.status === 'gearchiveerd') {
+      setError('Reisschema van gearchiveerde reizen kan niet worden aangemaakt of bewerkt')
+      return
+    }
+
     setLoadingSchedule(true)
     try {
       const response = await fetch(`/api/trips/${tripId}/schedule`, {
@@ -390,6 +400,12 @@ export default function TripDetailPage() {
   const handleOverwriteSchedule = async () => {
     if (!tripId) return
 
+    if (trip?.status === 'gearchiveerd') {
+      setError('Reisschema van gearchiveerde reizen kan niet worden aangemaakt of bewerkt')
+      setShowScheduleOverwriteModal(false)
+      return
+    }
+
     setLoadingSchedule(true)
     setShowScheduleOverwriteModal(false)
     
@@ -419,6 +435,11 @@ export default function TripDetailPage() {
 
   const handleRefreshSchedule = async () => {
     if (!tripId) return
+
+    if (trip?.status === 'gearchiveerd') {
+      setError('Reisschema van gearchiveerde reizen kan niet worden aangemaakt of bewerkt')
+      return
+    }
 
     setLoadingSchedule(true)
     try {
@@ -462,6 +483,12 @@ export default function TripDetailPage() {
   }
 
   const handleEditClick = (section: string) => {
+    // Allow trip-basic edit mode for archived trips (so delete button is accessible)
+    // But block other sections
+    if (trip?.status === 'gearchiveerd' && section !== 'trip-basic') {
+      setError('Deze reis is gearchiveerd en kan niet meer worden bewerkt')
+      return
+    }
     setEditingSection(section)
     if (section === 'trip-basic' && trip) {
       setEditData({
@@ -512,7 +539,33 @@ export default function TripDetailPage() {
 
     try {
       if (editingSection === 'trip-basic') {
-        await tripService.update(trip.id, editData)
+        // For archived trips, only allow updating startdatum and einddatum
+        if (trip.status === 'gearchiveerd') {
+          const updateData: any = {}
+          
+          // Only include fields that have actually changed
+          if (editData.startdatum !== trip.startdatum) {
+            updateData.startdatum = editData.startdatum
+          }
+          if (editData.einddatum !== trip.einddatum) {
+            updateData.einddatum = editData.einddatum
+          }
+          
+          // Block any other changes
+          if (editData.reisnaam !== trip.reisnaam || editData.aantal_steden !== trip.aantal_steden) {
+            setError('Voor gearchiveerde reizen kunnen alleen startdatum en einddatum worden gewijzigd')
+            return
+          }
+          
+          if (Object.keys(updateData).length === 0) {
+            setError('Geen wijzigingen om op te slaan')
+            return
+          }
+          
+          await tripService.update(trip.id, updateData)
+        } else {
+          await tripService.update(trip.id, editData)
+        }
       } else if (editingSection === 'vlucht') {
         // Update flights
         for (const flight of editData.flights) {
@@ -529,12 +582,36 @@ export default function TripDetailPage() {
           await tripService.updateTransport(transport.id, transport)
         }
       }
-      await loadTrip() // Reload trip data
+      // Reload trip data after update
+      // For archived trips, manually update state if reload fails
+      try {
+        // For archived trips, suppress error display during reload
+        await loadTrip(editingSection === 'trip-basic' && trip.status === 'gearchiveerd')
+      } catch (reloadError) {
+        console.error('Error reloading trip after update:', reloadError)
+        // For archived trips with basic info changes, manually update state
+        if (editingSection === 'trip-basic' && trip.status === 'gearchiveerd') {
+          const updatedTrip = { ...trip }
+          if (editData.startdatum !== trip.startdatum) {
+            updatedTrip.startdatum = editData.startdatum
+          }
+          if (editData.einddatum !== trip.einddatum) {
+            updatedTrip.einddatum = editData.einddatum
+          }
+          setTrip(updatedTrip)
+          // Error is already suppressed, so no need to clear it
+        } else {
+          // For other cases, show error
+          setError('Reis is bijgewerkt, maar kon niet worden herladen. Ververs de pagina.')
+        }
+      }
       setEditingSection(null)
       setEditData({})
-    } catch (error) {
+      setError(null) // Clear any previous errors
+    } catch (error: any) {
       console.error('Error saving trip:', error)
-      setError('Er is een fout opgetreden bij het opslaan')
+      const errorMessage = error?.message || 'Er is een fout opgetreden bij het opslaan'
+      setError(errorMessage)
     }
   }
 
@@ -565,6 +642,10 @@ export default function TripDetailPage() {
   }
 
   const handleRemovePilgrimClick = (pilgrimId: string, pilgrimName: string) => {
+    if (trip?.status === 'gearchiveerd') {
+      setError('Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis')
+      return
+    }
     setPilgrimToRemove({ id: pilgrimId, name: pilgrimName })
   }
 
@@ -625,6 +706,10 @@ export default function TripDetailPage() {
 
   // Pilgrim management functions
   const handleAddPilgrimClick = () => {
+    if (trip?.status === 'gearchiveerd') {
+      setError('Pelgrims kunnen niet worden toegevoegd aan een gearchiveerde reis')
+      return
+    }
     setShowAddPilgrimChoiceModal(true)
   }
 
@@ -893,7 +978,12 @@ export default function TripDetailPage() {
                       type="text"
                       value={editData.reisnaam || ''}
                       onChange={(e) => setEditData({...editData, reisnaam: e.target.value})}
-                      className="text-2xl font-bold text-gray-800 bg-white border border-gray-300 rounded px-2 py-1 w-[460px]"
+                      disabled={trip?.status === 'gearchiveerd'}
+                      className={`text-2xl font-bold text-gray-800 border border-gray-300 rounded px-2 py-1 w-[460px] ${
+                        trip?.status === 'gearchiveerd' 
+                          ? 'bg-gray-100 text-gray-500 cursor-not-allowed' 
+                          : 'bg-white'
+                      }`}
                     />
                     <div className="flex items-center space-x-2">
                       <button
@@ -910,7 +1000,18 @@ export default function TripDetailPage() {
                       </button>
                       <button
                         onClick={handleSaveEdit}
-                        className="bg-yellow-400 text-white px-4 py-2 rounded hover:bg-yellow-500"
+                        className={`px-4 py-2 rounded ${
+                          trip?.status === 'gearchiveerd' && 
+                          editData.startdatum === trip.startdatum && 
+                          editData.einddatum === trip.einddatum
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                            : 'bg-yellow-400 text-white hover:bg-yellow-500'
+                        }`}
+                        disabled={
+                          trip?.status === 'gearchiveerd' && 
+                          editData.startdatum === trip.startdatum && 
+                          editData.einddatum === trip.einddatum
+                        }
                       >
                         Opslaan
                       </button>
@@ -963,7 +1064,12 @@ export default function TripDetailPage() {
                     <select
                       value={editData.aantal_steden || 2}
                       onChange={(e) => setEditData({...editData, aantal_steden: parseInt(e.target.value)})}
-                      className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full text-center h-9"
+                      disabled={trip?.status === 'gearchiveerd'}
+                      className={`text-lg text-gray-900 border border-gray-300 rounded px-2 py-1 w-full text-center h-9 ${
+                        trip?.status === 'gearchiveerd' 
+                          ? 'bg-gray-100 text-gray-500 cursor-not-allowed' 
+                          : 'bg-white'
+                      }`}
                     >
                       <option value={1}>1</option>
                       <option value={2}>2</option>
@@ -991,7 +1097,7 @@ export default function TripDetailPage() {
                   <h2 className="text-lg font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
                     Vlucht
                   </h2>
-                  {editingSection !== 'vlucht' && (
+                  {editingSection !== 'vlucht' && trip?.status !== 'gearchiveerd' && (
                     <button 
                       onClick={() => handleEditClick('vlucht')}
                       className="ml-2"
@@ -1165,7 +1271,7 @@ export default function TripDetailPage() {
                   <h2 className="text-lg font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
                     Verblijf
                   </h2>
-                  {editingSection !== 'verblijf' && (
+                  {editingSection !== 'verblijf' && trip?.status !== 'gearchiveerd' && (
                     <button 
                       onClick={() => handleEditClick('verblijf')}
                       className="ml-2"
@@ -1323,7 +1429,7 @@ export default function TripDetailPage() {
                   <h2 className="text-lg font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
                     Transport
                   </h2>
-                  {editingSection !== 'transport' && (
+                  {editingSection !== 'transport' && trip?.status !== 'gearchiveerd' && (
                     <button 
                       onClick={() => handleEditClick('transport')}
                       className="ml-2"
@@ -1462,12 +1568,14 @@ export default function TripDetailPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                   </div>
-                  <button 
-                    onClick={handleAddPilgrimClick}
-                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
-                  >
-                    Toevoegen
-                  </button>
+                  {trip?.status !== 'gearchiveerd' && (
+                    <button 
+                      onClick={handleAddPilgrimClick}
+                      className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+                    >
+                      Toevoegen
+                    </button>
+                  )}
                 </div>
               </div>
               
@@ -1530,13 +1638,15 @@ export default function TripDetailPage() {
                         )}
                       </div>
                       <div className="flex justify-center items-center">
-                        <button
-                          onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
-                          disabled={removingPilgrim === pilgrim.id}
-                          className="px-4 py-1.5 text-lg border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
-                        </button>
+                        {trip?.status !== 'gearchiveerd' && (
+                          <button
+                            onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
+                            disabled={removingPilgrim === pilgrim.id}
+                            className="px-4 py-1.5 text-lg border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
+                          </button>
+                        )}
                       </div>
                       <div className="flex justify-center items-center">
                         <button
@@ -1609,25 +1719,27 @@ export default function TripDetailPage() {
                 <div className="flex items-center">
                   <h2 className="text-lg font-semibold text-gray-800">Groepen</h2>
                 </div>
-                <div className="flex items-center space-x-4">
-                  <button 
-                    onClick={handleCreateGroup}
-                    disabled={creatingGroup}
-                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {creatingGroup ? 'Aanmaken...' : 'Toevoegen'}
-                  </button>
-                  <button 
-                    onClick={handleRefreshGroupsClick}
-                    disabled={refreshingGroups}
-                    className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Groepen opnieuw indelen"
-                  >
-                    <svg className="w-[25px] h-[25px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                  </button>
-                </div>
+                {trip?.status !== 'gearchiveerd' && (
+                  <div className="flex items-center space-x-4">
+                    <button 
+                      onClick={handleCreateGroup}
+                      disabled={creatingGroup}
+                      className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {creatingGroup ? 'Aanmaken...' : 'Toevoegen'}
+                    </button>
+                    <button 
+                      onClick={handleRefreshGroupsClick}
+                      disabled={refreshingGroups}
+                      className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                      title="Groepen opnieuw indelen"
+                    >
+                      <svg className="w-[25px] h-[25px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
               </div>
               
               {trip?.groups && trip.groups.length > 0 ? (
@@ -1721,7 +1833,7 @@ export default function TripDetailPage() {
                   <h2 className="text-lg font-semibold text-gray-800">Reisschema</h2>
                 </div>
                 <div className="flex items-center space-x-3">
-                  {scheduleData && scheduleData.length > 0 && (
+                  {scheduleData && scheduleData.length > 0 && trip?.status !== 'gearchiveerd' && (
                     <button 
                       onClick={handleRefreshSchedule}
                       disabled={loadingSchedule}
@@ -1737,7 +1849,7 @@ export default function TripDetailPage() {
                       )}
                     </button>
                   )}
-                  {(!scheduleData || scheduleData.length === 0) && (
+                  {(!scheduleData || scheduleData.length === 0) && trip?.status !== 'gearchiveerd' && (
                     <button 
                       onClick={handleCreateSchedule}
                       disabled={loadingSchedule}
@@ -1760,7 +1872,8 @@ export default function TripDetailPage() {
                   key={scheduleRefreshKey}
                   tripId={tripId} 
                   startDate={trip?.startdatum || ''} 
-                  endDate={trip?.einddatum || ''} 
+                  endDate={trip?.einddatum || ''}
+                  tripStatus={trip?.status}
                 />
               ) : (
                 <p className="text-gray-500">Geen reisschema beschikbaar</p>
