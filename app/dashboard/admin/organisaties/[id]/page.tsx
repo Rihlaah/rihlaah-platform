@@ -9,6 +9,7 @@ import type { User } from "@supabase/supabase-js"
 import type { Organisatie, Organisator, OrganisatieFormData, OrganisatorFormData, SubscriptionPlan, OrganizationSubscriptionWithDetails, OrganizationSubscriptionFormData } from "@/lib/types"
 import Logo from "@/components/ui/Logo"
 import AdminHeader from "@/components/ui/AdminHeader"
+import StandardModal from "@/components/ui/StandardModal"
 
 export default function OrganisatieProfilePage() {
   const [user, setUser] = useState<User | null>(null)
@@ -48,6 +49,9 @@ export default function OrganisatieProfilePage() {
   const [deleting, setDeleting] = useState(false)
   
   // Organisator limit state
+  
+  // Modal state for subscription error
+  const [showSubscriptionErrorModal, setShowSubscriptionErrorModal] = useState(false)
   const [organisatorLimit, setOrganisatorLimit] = useState<{current: number, max: number | null} | null>(null)
   
   const router = useRouter()
@@ -106,6 +110,45 @@ export default function OrganisatieProfilePage() {
       setOrganisators(organisatorsData)
       setSubscriptionPlans(plansData)
       
+      // Check if organisation status is consistent with subscription
+      // If organisation is active but has no active subscription, deactivate it
+      if (organisatieData.status === 'actief') {
+        const hasActiveSubscription = await organizationSubscriptionService.hasActiveSubscription(organisatieId)
+        if (!hasActiveSubscription) {
+          console.log(`⚠️ Organisation is active but has no active subscription - deactivating...`)
+          try {
+            await organisatieService.update(organisatieId, { status: 'inactief' })
+            console.log(`✅ Organisation automatically deactivated due to missing active subscription`)
+            // Reload data after status change
+            const updatedOrganisatie = await organisatieService.getById(organisatieId)
+            setOrganisatie(updatedOrganisatie)
+            const updatedOrganisators = await organisatorService.getByOrganisatieId(organisatieId)
+            setOrganisators(updatedOrganisators)
+          } catch (fixError) {
+            console.error('Error deactivating organisation:', fixError)
+          }
+        }
+      }
+      
+      // If organisation is inactive, ensure all organisators are also inactive
+      if (organisatieData.status === 'inactief') {
+        const activeCount = organisatorsData.filter(o => o.status === 'actief').length
+        if (activeCount > 0) {
+          console.log(`⚠️ Organisation is inactive but has ${activeCount} active organisator(s) - fixing...`)
+          try {
+            const result = await organisatieService.ensureOrganisatorsInactive(organisatieId)
+            if (result.deactivated > 0) {
+              console.log(`✅ Fixed: ${result.deactivated} organisator(s) deactivated`)
+              // Reload organisators after fix
+              const updatedOrganisators = await organisatorService.getByOrganisatieId(organisatieId)
+              setOrganisators(updatedOrganisators)
+            }
+          } catch (fixError) {
+            console.error('Error ensuring organisators are inactive:', fixError)
+          }
+        }
+      }
+      
       // Load organisator limit information
       try {
         const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId)
@@ -142,6 +185,52 @@ export default function OrganisatieProfilePage() {
         
         console.log('Setting subscription state to:', subscriptionData)
         setSubscription(subscriptionData)
+        
+        // Check if loaded subscription is expired (even if status is 'actief')
+        // This check happens AFTER the subscription is loaded, so we can verify the end date
+        if (subscriptionData && subscriptionData.status === 'actief' && subscriptionData.eind_datum) {
+          // Get today's date in YYYY-MM-DD format using local timezone (not UTC)
+          const today = new Date()
+          const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+          const endDate = subscriptionData.eind_datum
+          
+          console.log(`🔍 Checking subscription expiry: eind_datum=${endDate}, today=${todayString}`)
+          
+          // A subscription is expired if eind_datum < today (not inclusive)
+          // So if eind_datum is 2025-11-02 and today is 2025-11-03, it's expired
+          if (endDate < todayString) {
+            console.log(`⚠️ Subscription ${subscriptionData.id} has expired end date (${endDate} < ${todayString}) - deactivating subscription and organisation...`)
+            try {
+              // First, deactivate the subscription itself
+              await organizationSubscriptionService.update(subscriptionData.id, { status: 'inactief' })
+              console.log(`✅ Subscription ${subscriptionData.id} automatically deactivated due to expired end date`)
+              
+              // Then, if organisation is active, deactivate it too
+              if (organisatieData.status === 'actief') {
+                console.log(`🔄 Deactivating organisation ${organisatieId} due to expired subscription`)
+                await organisatieService.update(organisatieId, { status: 'inactief' })
+                console.log(`✅ Organisation automatically deactivated due to expired subscription`)
+              }
+              
+              // Reload data after status changes
+              const updatedOrganisatie = await organisatieService.getById(organisatieId)
+              setOrganisatie(updatedOrganisatie)
+              const updatedOrganisators = await organisatorService.getByOrganisatieId(organisatieId)
+              setOrganisators(updatedOrganisators)
+              
+              // Reload subscription data
+              const updatedSubscription = await organizationSubscriptionService.getByOrganisatieId(organisatieId)
+              const subscriptionDataUpdated = Array.isArray(updatedSubscription) && updatedSubscription.length > 0 
+                ? updatedSubscription[0] 
+                : updatedSubscription
+              setSubscription(subscriptionDataUpdated)
+            } catch (fixError) {
+              console.error('Error deactivating subscription and/or organisation:', fixError)
+            }
+          } else {
+            console.log(`✅ Subscription is still valid (${endDate} >= ${todayString})`)
+          }
+        }
       } catch (subError) {
         console.error('Error loading subscription:', subError)
         console.error('Subscription error details:', {
@@ -186,6 +275,7 @@ export default function OrganisatieProfilePage() {
 
       console.log('Starting save process...')
       console.log('Organisatie data:', organisatie)
+      console.log('📝 Status in organisatie object:', organisatie.status)
 
       // Update organisatie
       const result = await organisatieService.update(organisatie.id, {
@@ -210,6 +300,9 @@ export default function OrganisatieProfilePage() {
 
       console.log('Save successful:', result)
       setEditing(false)
+      
+      // Reload data to refresh organisators list after status change
+      await loadData()
     } catch (error) {
       console.error('Error saving organisatie:', error)
       console.error('Error details:', {
@@ -217,7 +310,14 @@ export default function OrganisatieProfilePage() {
         stack: error instanceof Error ? error.stack : undefined,
         error: error
       })
-      setError(`Er is een fout opgetreden bij het opslaan: ${error instanceof Error ? error.message : 'Onbekende fout'}`)
+      
+      // Check if error is about missing active subscription
+      if (error instanceof Error && error.message === 'NO_ACTIVE_SUBSCRIPTION') {
+        setShowSubscriptionErrorModal(true)
+        setError('') // Clear general error as we show modal
+      } else {
+        setError(`Er is een fout opgetreden bij het opslaan: ${error instanceof Error ? error.message : 'Onbekende fout'}`)
+      }
     } finally {
       setSaving(false)
     }
@@ -1140,6 +1240,19 @@ export default function OrganisatieProfilePage() {
           </div>
         </div>
       )}
+      
+      {/* Subscription Error Modal */}
+      <StandardModal
+        isOpen={showSubscriptionErrorModal}
+        title="Geen actief abonnement"
+        onClose={() => setShowSubscriptionErrorModal(false)}
+      >
+        <div className="text-center">
+          <p className="text-gray-800 text-lg mb-4">
+            Organisatie heeft geen actieve abonnementsplan. Activeer het abonnement voor de organisatie, om de organisatie te kunnen activeren.
+          </p>
+        </div>
+      </StandardModal>
     </div>
   )
 }

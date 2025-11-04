@@ -244,6 +244,181 @@ export const organisatieService = {
     console.log('Updating organisatie with ID:', id)
     console.log('Update data:', formData)
     
+    // Get current organisation status to check if it's changing to inactive
+    const { data: currentOrg, error: fetchError } = await supabase
+      .from('organisaties')
+      .select('status')
+      .eq('id', id)
+      .single()
+    
+    if (fetchError) {
+      console.error('Error fetching current organisation:', fetchError)
+      throw new Error(`Database error: ${fetchError.message}`)
+    }
+    
+    const currentStatus = currentOrg?.status as 'actief' | 'inactief' | 'pending' | undefined
+    const newStatus = formData.status
+    
+    console.log('🔍 Status check:', { 
+      currentStatus, 
+      newStatus, 
+      isChangingToInactive: newStatus === 'inactief' && currentStatus !== 'inactief'
+    })
+    
+    // Handle status change TO inactive: deactivate all organisators
+    if (newStatus === 'inactief' && currentStatus !== 'inactief') {
+      console.log('🚨 Status wordt gewijzigd van', currentStatus, 'naar inactief - deactiveer alle organisatoren in public.users...')
+      
+      // Get all active organisators for this organisation
+      const { data: activeOrganisators, error: fetchError } = await supabase
+        .from('users')
+        .select('id, voornaam, achternaam, email, status')
+        .eq('organisatie_id', id)
+        .eq('role', 'organisator')
+        .eq('status', 'actief') // Only get currently active ones
+      
+      if (fetchError) {
+        console.error('❌ Error fetching active organisators:', fetchError)
+        // Continue with organisation update even if this fails
+      } else {
+        console.log(`📋 Found ${activeOrganisators?.length || 0} active organisator(s) to deactivate`)
+        
+        if (activeOrganisators && activeOrganisators.length > 0) {
+          // Update all active organisators to inactive in public.users
+          const organisatorIds = activeOrganisators.map(org => org.id)
+          const { error: updateError } = await supabase
+            .from('users')
+            .update({
+              status: 'inactief',
+              updated_at: new Date().toISOString()
+            })
+            .in('id', organisatorIds)
+          
+          if (updateError) {
+            console.error('❌ Error deactivating organisators in public.users:', updateError)
+            // Log error but continue with organisation update
+            // User should be aware that organisators were not deactivated
+            console.warn('⚠️ Warning: Organisation will be set to inactive but organisators could not be deactivated. Please check manually.')
+          } else {
+            console.log(`✅ Successfully deactivated ${activeOrganisators.length} organisator(s) in public.users:`)
+            activeOrganisators.forEach(org => {
+              console.log(`  - ${org.voornaam} ${org.achternaam} (${org.email}) - status gewijzigd naar inactief`)
+            })
+          }
+        } else {
+          console.log('ℹ️ No active organisators found - nothing to deactivate')
+        }
+      }
+    } 
+    // Handle status change TO active: check for active subscription first, then activate organisators
+    else if (newStatus === 'actief') {
+      // First check if organisation has an active subscription
+      const hasActiveSubscription = await organizationSubscriptionService.hasActiveSubscription(id)
+      
+      if (!hasActiveSubscription) {
+        console.error('❌ Cannot activate organisation: no active subscription found')
+        throw new Error('NO_ACTIVE_SUBSCRIPTION')
+      }
+      
+      // If status is changing from inactive to active, activate organisators
+      if (currentStatus === 'inactief') {
+        console.log('🚨 Status wordt gewijzigd van inactief naar actief - activeer organisatoren in public.users (met respect voor limiet)...')
+        
+        // Get subscription plan limits
+        const limits = await subscriptionPlanService.getLimitsForOrganisatie(id)
+      console.log('📊 Subscription plan limits:', limits)
+      
+      if (!limits) {
+        console.warn('⚠️ Geen actief abonnementsplan gevonden - activeer geen organisatoren automatisch')
+      } else {
+        // Get current count of active organisators
+        const currentActiveCount = await organisatorService.getActiveCountByOrganisatieId(id)
+        console.log(`📊 Huidige aantal actieve organisatoren: ${currentActiveCount}`)
+        
+        // Determine max allowed (unlimited = -1 means activate all)
+        const maxAllowed = limits.maxOrganisatoren === -1 
+          ? Infinity 
+          : limits.maxOrganisatoren
+        
+        console.log(`📊 Maximum toegestane organisatoren: ${maxAllowed === Infinity ? 'Onbeperkt' : maxAllowed}`)
+        
+        // Calculate how many we can activate
+        const availableSlots = maxAllowed === Infinity 
+          ? Infinity 
+          : Math.max(0, maxAllowed - currentActiveCount)
+        
+        console.log(`📊 Beschikbare slots voor activering: ${availableSlots === Infinity ? 'Onbeperkt' : availableSlots}`)
+        
+        if (availableSlots > 0 || availableSlots === Infinity) {
+          // Get all inactive organisators, ordered by created_at (oldest first - activate oldest first)
+          const { data: inactiveOrganisators, error: fetchError } = await supabase
+            .from('users')
+            .select('id, voornaam, achternaam, email, created_at')
+            .eq('organisatie_id', id)
+            .eq('role', 'organisator')
+            .eq('status', 'inactief')
+            .order('created_at', { ascending: true }) // Oldest first
+          
+          if (fetchError) {
+            console.error('❌ Error fetching inactive organisators:', fetchError)
+          } else {
+            console.log(`📋 Found ${inactiveOrganisators?.length || 0} inactive organisator(s)`)
+            
+            if (inactiveOrganisators && inactiveOrganisators.length > 0) {
+              // Determine how many to activate
+              const toActivate = availableSlots === Infinity
+                ? inactiveOrganisators
+                : inactiveOrganisators.slice(0, availableSlots)
+              
+              console.log(`✅ Will activate ${toActivate.length} organisator(s) (within limit)`)
+              
+              if (toActivate.length > 0) {
+                const organisatorIds = toActivate.map(org => org.id)
+                const { error: updateError } = await supabase
+                  .from('users')
+                  .update({
+                    status: 'actief',
+                    updated_at: new Date().toISOString()
+                  })
+                  .in('id', organisatorIds)
+                
+                if (updateError) {
+                  console.error('❌ Error activating organisators in public.users:', updateError)
+                  console.warn('⚠️ Warning: Organisation will be set to active but organisators could not be activated. Please check manually.')
+                } else {
+                  console.log(`✅ Successfully activated ${toActivate.length} organisator(s) in public.users:`)
+                  toActivate.forEach(org => {
+                    console.log(`  - ${org.voornaam} ${org.achternaam} (${org.email}) - status gewijzigd naar actief`)
+                  })
+                  
+                  // Check if there are organisators that couldn't be activated due to limit
+                  if (inactiveOrganisators.length > toActivate.length) {
+                    const remainingCount = inactiveOrganisators.length - toActivate.length
+                    console.warn(`⚠️ ${remainingCount} organisator(s) blijft/blijven inactief omdat de limiet van ${maxAllowed} is bereikt`)
+                  }
+                }
+              }
+            } else {
+              console.log('ℹ️ No inactive organisators found - nothing to activate')
+            }
+          }
+        } else {
+          console.log('ℹ️ Limiet is al bereikt - geen organisatoren geactiveerd')
+        }
+      }
+      } else {
+        console.log('ℹ️ Organisation is already active, skipping organisator activation')
+      }
+    } else {
+      console.log('ℹ️ Status wijziging vereist geen actie op organisatoren:', {
+        newStatus,
+        currentStatus,
+        reason: newStatus === currentStatus 
+          ? 'Status wordt niet gewijzigd' 
+          : 'Status wijziging vereist geen automatische actie op organisatoren'
+      })
+    }
+    
     // Map form data to database column names
     const updateData = {
       bedrijfsnaam: formData.bedrijfsnaam,
@@ -281,6 +456,75 @@ export const organisatieService = {
     }
     
     return data as Organisatie
+  },
+
+  // Ensure all organisators are inactive when organisation is inactive
+  // This can be called to fix inconsistencies
+  async ensureOrganisatorsInactive(id: string) {
+    console.log('🔧 Ensuring organisators are inactive for organisation:', id)
+    
+    // Get organisation status
+    const { data: org, error: orgError } = await supabase
+      .from('organisaties')
+      .select('status')
+      .eq('id', id)
+      .single()
+    
+    if (orgError || !org) {
+      console.error('❌ Error fetching organisation:', orgError)
+      return { deactivated: 0, message: 'Organisatie niet gevonden' }
+    }
+    
+    if (org.status !== 'inactief') {
+      console.log('ℹ️ Organisation is not inactive, no action needed')
+      return { deactivated: 0, message: 'Organisatie is niet inactief' }
+    }
+    
+    // Organisation is inactive, check organisators
+    const { data: allOrganisators, error: fetchError } = await supabase
+      .from('users')
+      .select('id, voornaam, achternaam, email, status')
+      .eq('organisatie_id', id)
+      .eq('role', 'organisator')
+      .eq('status', 'actief')
+    
+    if (fetchError) {
+      console.error('❌ Error fetching organisators:', fetchError)
+      return { deactivated: 0, message: 'Fout bij ophalen organisatoren' }
+    }
+    
+    if (!allOrganisators || allOrganisators.length === 0) {
+      console.log('✅ No active organisators found - all good')
+      return { deactivated: 0, message: 'Geen actieve organisatoren' }
+    }
+    
+    console.log(`⚠️ Found ${allOrganisators.length} active organisator(s) for inactive organisation - deactivating...`)
+    
+    // Deactivate all active organisators
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({
+        status: 'inactief',
+        updated_at: new Date().toISOString()
+      })
+      .eq('organisatie_id', id)
+      .eq('role', 'organisator')
+      .eq('status', 'actief')
+    
+    if (updateError) {
+      console.error('❌ Error deactivating organisators:', updateError)
+      return { deactivated: 0, message: `Fout bij deactiveren: ${updateError.message}` }
+    }
+    
+    console.log(`✅ Successfully deactivated ${allOrganisators.length} organisator(s):`)
+    allOrganisators.forEach(org => {
+      console.log(`  - ${org.voornaam} ${org.achternaam} (${org.email})`)
+    })
+    
+    return { 
+      deactivated: allOrganisators.length, 
+      message: `${allOrganisators.length} organisator(en) gedeactiveerd` 
+    }
   },
 
   // Delete organisatie
@@ -1563,14 +1807,13 @@ export const organizationSubscriptionService = {
       throw new Error(`Database error: ${orgError.message}`)
     }
     
-    // Then get all active subscriptions
+    // Then get all subscriptions (including inactive ones, so we can show them on the abonnementen page)
     const { data: subscriptions, error: subError } = await supabase
       .from('organization_subscriptions')
       .select(`
         *,
         plan:subscription_plans(id, naam, prijs)
       `)
-      .eq('status', 'actief')
       .order('start_datum', { ascending: false })
     
     if (subError) {
@@ -1612,6 +1855,89 @@ export const organizationSubscriptionService = {
     }
     
     return data as OrganizationSubscriptionWithDetails
+  },
+
+  // Check if organization has an active subscription (status = 'actief' AND eind_datum >= today)
+  async hasActiveSubscription(organisatieId: string): Promise<boolean> {
+    console.log('🔍 Checking for active subscription for organisation:', organisatieId)
+    
+    // Get today's date in YYYY-MM-DD format using local timezone (not UTC)
+    const today = new Date()
+    const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+    console.log(`📅 Today's date (local): ${todayString}`)
+    
+    // First, get all subscriptions with status 'actief' to see what we're working with
+    const { data: allActiveSubs, error: fetchError } = await supabase
+      .from('organization_subscriptions')
+      .select('id, status, eind_datum, start_datum')
+      .eq('organisatie_id', organisatieId)
+      .eq('status', 'actief')
+      .order('start_datum', { ascending: false })
+    
+    if (fetchError) {
+      console.error('❌ Error fetching subscriptions:', fetchError)
+      return false
+    }
+    
+    console.log(`📊 Found ${allActiveSubs?.length || 0} subscription(s) with status 'actief'`)
+    
+    if (!allActiveSubs || allActiveSubs.length === 0) {
+      console.log(`❌ No active subscriptions found for organisation ${organisatieId}`)
+      return false
+    }
+    
+    // Check each subscription to see if any are still valid (end date >= today)
+    // A subscription is valid if eind_datum >= today (inclusive)
+    // Also deactivate any expired subscriptions
+    let hasValidSubscription = false
+    const expiredSubscriptionIds: string[] = []
+    
+    for (const sub of allActiveSubs) {
+      const endDate = sub.eind_datum
+      if (!endDate) {
+        console.log(`  ⚠️ Subscription ${sub.id} has no eind_datum - skipping`)
+        continue
+      }
+      
+      // Compare dates: subscription is valid if end date >= today (inclusive)
+      const isExpired = endDate < todayString
+      const isTodayOrFuture = endDate >= todayString
+      
+      console.log(`  📋 Subscription ${sub.id}: eind_datum=${endDate}, today=${todayString}, expired=${isExpired}, valid=${isTodayOrFuture}`)
+      
+      if (isTodayOrFuture) {
+        console.log(`✅ Found valid active subscription: ${sub.id} (valid until ${endDate}, today is ${todayString})`)
+        hasValidSubscription = true
+      } else {
+        console.log(`❌ Subscription ${sub.id} is expired: ${endDate} < ${todayString}`)
+        expiredSubscriptionIds.push(sub.id)
+      }
+    }
+    
+    // Deactivate all expired subscriptions
+    if (expiredSubscriptionIds.length > 0) {
+      console.log(`🔄 Deactivating ${expiredSubscriptionIds.length} expired subscription(s)...`)
+      try {
+        const { error: deactivateError } = await supabase
+          .from('organization_subscriptions')
+          .update({ status: 'inactief', updated_at: new Date().toISOString() })
+          .in('id', expiredSubscriptionIds)
+        
+        if (deactivateError) {
+          console.error('Error deactivating expired subscriptions:', deactivateError)
+        } else {
+          console.log(`✅ Successfully deactivated ${expiredSubscriptionIds.length} expired subscription(s)`)
+        }
+      } catch (error) {
+        console.error('Error deactivating expired subscriptions:', error)
+      }
+    }
+    
+    if (!hasValidSubscription) {
+      console.log(`❌ All subscriptions are expired for organisation ${organisatieId}`)
+    }
+    
+    return hasValidSubscription
   },
 
   // Get organization subscription by organization ID
@@ -1683,6 +2009,30 @@ export const organizationSubscriptionService = {
     }
     
     console.log('Subscription created successfully:', data)
+    
+    // After creating subscription, check if organisation should be deactivated
+    // (in case subscription was created with expired end date or inactive status)
+    if (data && organisatieId) {
+      const hasActiveSubscription = await this.hasActiveSubscription(organisatieId)
+      if (!hasActiveSubscription) {
+        console.log(`⚠️ Newly created subscription is not active (expired or inactive) - checking organisation ${organisatieId}...`)
+        try {
+          const { data: orgData } = await supabase
+            .from('organisaties')
+            .select('status')
+            .eq('id', organisatieId)
+            .single()
+          
+          if (orgData && orgData.status === 'actief') {
+            await organisatieService.update(organisatieId, { status: 'inactief' })
+            console.log(`✅ Organisation ${organisatieId} automatically deactivated due to inactive/expired subscription`)
+          }
+        } catch (deactivateError) {
+          console.error('Error deactivating organisation after subscription creation:', deactivateError)
+        }
+      }
+    }
+    
     return data as OrganizationSubscription
   },
 
@@ -1702,11 +2052,32 @@ export const organizationSubscriptionService = {
       throw new Error(`Database error: ${fetchError.message}`)
     }
     
+    // Check if the end date is being set to a past date - if so, automatically set status to 'inactief'
+    const today = new Date()
+    const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+    
+    // Get the final end date (either from formData or from current subscription)
+    const { data: currentSubscriptionData } = await supabase
+      .from('organization_subscriptions')
+      .select('eind_datum, status')
+      .eq('id', id)
+      .single()
+    
+    const finalEndDate = formData.eind_datum !== undefined ? formData.eind_datum : (currentSubscriptionData?.eind_datum)
+    const finalStatus = formData.status !== undefined ? formData.status : (currentSubscriptionData?.status)
+    
+    // If end date is in the past and status is or would be 'actief', automatically set status to 'inactief'
+    const updateData: Partial<OrganizationSubscriptionFormData> = { ...formData }
+    if (finalEndDate && finalEndDate < todayString && (finalStatus === 'actief' || (!formData.status && currentSubscriptionData?.status === 'actief'))) {
+      console.log(`⚠️ Subscription ${id} has end date ${finalEndDate} in the past (today is ${todayString}) - automatically setting status to 'inactief'`)
+      updateData.status = 'inactief'
+    }
+    
     // Update the subscription
     const { data, error } = await supabase
       .from('organization_subscriptions')
       .update({
-        ...formData,
+        ...updateData,
         updated_at: new Date().toISOString()
       })
       .eq('id', id)
@@ -1716,6 +2087,38 @@ export const organizationSubscriptionService = {
     if (error) {
       console.error('Supabase error:', error)
       throw new Error(`Database error: ${error.message}`)
+    }
+    
+    const organisatieId = currentSubscription?.organisatie_id
+    if (!organisatieId) {
+      console.warn('No organisatie_id found for subscription')
+      return data as OrganizationSubscription
+    }
+    
+    // After update, check if organisation still has an active subscription
+    // This handles both status changes AND end date changes (expired subscriptions)
+    // Note: hasActiveSubscription will also automatically deactivate any expired subscriptions it finds
+    const hasActiveSubscription = await this.hasActiveSubscription(organisatieId)
+    
+    if (!hasActiveSubscription) {
+      // No active subscription found (either status is not 'actief' OR end date is in the past)
+      console.log(`⚠️ No active subscription found for organisation ${organisatieId} (status may be inactive or end date expired) - checking if organisation needs deactivation...`)
+      try {
+        // Get current organisation status
+        const { data: orgData } = await supabase
+          .from('organisaties')
+          .select('status')
+          .eq('id', organisatieId)
+          .single()
+        
+        if (orgData && orgData.status === 'actief') {
+          await organisatieService.update(organisatieId, { status: 'inactief' })
+          console.log(`✅ Organisation ${organisatieId} automatically deactivated due to no active subscription (may be expired or inactive)`)
+        }
+      } catch (deactivateError) {
+        console.error('Error deactivating organisation:', deactivateError)
+        // Don't fail subscription update if organisation deactivation fails
+      }
     }
     
     // If the plan_id is being changed, enforce organisator limits
