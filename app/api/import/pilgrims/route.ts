@@ -854,16 +854,19 @@ export async function POST(request: NextRequest) {
         .select('pilgrim_id')
         .eq('trip_id', tripId)
 
+      let groupAssignments: any[] = []
       if (allTripPilgrims && allTripPilgrims.length > 0) {
         const allPilgrimIds = allTripPilgrims.map(tp => tp.pilgrim_id)
         console.log(`📊 Found ${allPilgrimIds.length} total pilgrims linked to trip`)
         
-        const groupAssignments = await groupService.autoAssignPilgrimsWithBookingLogic(tripId, allPilgrimIds, maxGroupSize, true)
-        const groupAssignmentTime = Date.now() - groupAssignmentStart
-        console.log(`✅ Auto-assigned ${groupAssignments.length} pilgrims to groups in ${groupAssignmentTime}ms`)
+        groupAssignments = await groupService.autoAssignPilgrimsWithBookingLogic(tripId, allPilgrimIds, maxGroupSize, true)
+        console.log(`✅ Auto-assigned ${groupAssignments.length} pilgrims to groups`)
       } else {
         console.log(`ℹ️ No pilgrims found linked to this trip`)
       }
+
+      // Calculate group assignment time (always, even if no assignment happened)
+      const groupAssignmentTime = Date.now() - groupAssignmentStart
 
       // Assign guide to first group if available
       if (tripData?.begeleider_id) {

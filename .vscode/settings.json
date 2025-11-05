@@ -1,0 +1,12 @@
+{
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.preferences.includePackageJsonAutoImports": "off",
+  "files.exclude": {
+    "**/packages/utils/lib": true,
+    "packages/utils/lib/**": true
+  },
+  "typescript.preferences.importModuleSpecifier": "relative",
+  "typescript.disableAutomaticTypeAcquisition": false,
+  "typescript.enablePromptUseWorkspaceTsdk": true
+}
+
