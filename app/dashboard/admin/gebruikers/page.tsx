@@ -283,11 +283,17 @@ export default function GebruikersPage() {
               <tbody className="bg-white divide-y divide-gray-200">
                 {getSortedUsers()
                   .filter(user => {
-                    const fullName = `${user.voornaam || ''} ${user.achternaam || ''}`.toLowerCase()
-                    const email = user.email.toLowerCase()
-                    const search = searchTerm.toLowerCase()
+                    if (!searchTerm.trim()) {
+                      return true // Show all users if search is empty
+                    }
                     
-                    return fullName.includes(search) || email.includes(search)
+                    const search = searchTerm.toLowerCase().trim()
+                    const voornaam = (user.voornaam || '').toLowerCase().trim()
+                    const achternaam = (user.achternaam || '').toLowerCase().trim()
+                    
+                    // Search only in voornaam and achternaam - must start with search term
+                    return voornaam.startsWith(search) || 
+                           achternaam.startsWith(search)
                   })
                   .map((user) => (
                   <tr key={user.id} className="hover:bg-gray-50">
@@ -328,11 +334,17 @@ export default function GebruikersPage() {
         </div>
 
         {getSortedUsers().filter(user => {
-          const fullName = `${user.voornaam || ''} ${user.achternaam || ''}`.toLowerCase()
-          const email = user.email.toLowerCase()
-          const search = searchTerm.toLowerCase()
+          if (!searchTerm.trim()) {
+            return true // Show all users if search is empty
+          }
           
-          return fullName.includes(search) || email.includes(search)
+          const search = searchTerm.toLowerCase().trim()
+          const voornaam = (user.voornaam || '').toLowerCase().trim()
+          const achternaam = (user.achternaam || '').toLowerCase().trim()
+          
+          // Search only in voornaam and achternaam - must start with search term
+          return voornaam.startsWith(search) || 
+                 achternaam.startsWith(search)
         }).length === 0 && !loading && (
           <div className="text-center py-12">
             <p className="text-gray-500">Geen gebruikers gevonden.</p>

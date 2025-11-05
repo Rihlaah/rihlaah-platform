@@ -95,13 +95,15 @@ export default function TripDetailPage() {
     if (!trip?.pilgrims) return []
     
     return trip.pilgrims.filter(pilgrim => {
-      if (!searchQuery) return true
-      const searchLower = searchQuery.toLowerCase()
-      return (
-        (pilgrim.voornaam || '').toLowerCase().includes(searchLower) ||
-        (pilgrim.achternaam || '').toLowerCase().includes(searchLower) ||
-        (pilgrim.group_name || '').toLowerCase().includes(searchLower)
-      )
+      if (!searchQuery.trim()) return true
+      
+      const search = searchQuery.toLowerCase().trim()
+      const voornaam = (pilgrim.voornaam || '').toLowerCase().trim()
+      const achternaam = (pilgrim.achternaam || '').toLowerCase().trim()
+      
+      // Search only in voornaam and achternaam - must start with search term
+      return voornaam.startsWith(search) || 
+             achternaam.startsWith(search)
     })
   }
 

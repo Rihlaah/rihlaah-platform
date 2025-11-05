@@ -145,10 +145,19 @@ export default function GroupDetailPage() {
     }
   }
 
-  const filteredPilgrims = pilgrims.filter(pilgrim =>
-    pilgrim.voornaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    pilgrim.achternaam.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const filteredPilgrims = pilgrims.filter(pilgrim => {
+    if (!searchTerm.trim()) {
+      return true // Show all pilgrims if search is empty
+    }
+    
+    const search = searchTerm.toLowerCase().trim()
+    const voornaam = (pilgrim.voornaam || '').toLowerCase().trim()
+    const achternaam = (pilgrim.achternaam || '').toLowerCase().trim()
+    
+    // Search only in voornaam and achternaam - must start with search term
+    return voornaam.startsWith(search) || 
+           achternaam.startsWith(search)
+  })
 
   // Sorting function
   const handleSort = (field: 'voornaam' | 'achternaam') => {
@@ -561,7 +570,7 @@ export default function GroupDetailPage() {
               {filteredPilgrims.length === 0 ? (
                 <div className="text-center py-8">
                   <p className="text-gray-500">
-                    {searchTerm ? 'Geen pelgrims gevonden voor deze zoekterm' : 'Geen pelgrims in deze groep'}
+                    {searchTerm.trim() ? `Geen pelgrims gevonden die beginnen met "${searchTerm}"` : 'Geen pelgrims in deze groep'}
                   </p>
                 </div>
               ) : (

@@ -139,11 +139,23 @@ export default function BegeleidersPage() {
     }
   }
 
-  const filteredGuides = guides.filter(guide =>
-    guide.voornaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    guide.achternaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    guide.email.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const filteredGuides = guides.filter(guide => {
+    if (!searchTerm.trim()) {
+      return true // Show all guides if search is empty
+    }
+    
+    const search = searchTerm.toLowerCase().trim()
+    const voornaam = (guide.voornaam || '').toLowerCase().trim()
+    const achternaam = (guide.achternaam || '').toLowerCase().trim()
+    const email = (guide.email || '').toLowerCase().trim()
+    const mobiel = (guide.mobiel || '').toLowerCase().trim()
+    
+    // Search only in voornaam, achternaam, email, and mobiel - must start with search term
+    return voornaam.startsWith(search) || 
+           achternaam.startsWith(search) || 
+           email.startsWith(search) ||
+           mobiel.startsWith(search)
+  })
 
   const sortedGuides = [...filteredGuides].sort((a, b) => {
     let aValue: any, bValue: any
@@ -364,12 +376,13 @@ export default function BegeleidersPage() {
 
         {sortedGuides.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-gray-500 text-base">Geen begeleiders gevonden</p>
-            {searchTerm && (
-              <p className="text-gray-400 mt-2">Probeer een andere zoekterm</p>
-            )}
-              </div>
-            )}
+            {searchTerm.trim() ? (
+              <p className="text-gray-500 text-base">Geen begeleiders gevonden die beginnen met "{searchTerm}"</p>
+            ) : guides.length === 0 ? (
+              <p className="text-gray-500 text-base">Geen begeleiders gevonden</p>
+            ) : null}
+          </div>
+        )}
 
       </div>
     </div>

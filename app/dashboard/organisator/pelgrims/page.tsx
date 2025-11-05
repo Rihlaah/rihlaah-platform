@@ -88,11 +88,23 @@ export default function PelgrimsPage() {
     }
   }
 
-  const filteredPilgrims = pilgrims.filter(pilgrim =>
-    pilgrim.voornaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    pilgrim.achternaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    pilgrim.email.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const filteredPilgrims = pilgrims.filter(pilgrim => {
+    if (!searchTerm.trim()) {
+      return true // Show all pilgrims if search is empty
+    }
+    
+    const search = searchTerm.toLowerCase().trim()
+    const voornaam = (pilgrim.voornaam || '').toLowerCase().trim()
+    const achternaam = (pilgrim.achternaam || '').toLowerCase().trim()
+    const email = (pilgrim.email || '').toLowerCase().trim()
+    const mobiel = (pilgrim.mobiel || '').toLowerCase().trim()
+    
+    // Search only in voornaam, achternaam, email, and mobiel - must start with search term
+    return voornaam.startsWith(search) || 
+           achternaam.startsWith(search) || 
+           email.startsWith(search) ||
+           mobiel.startsWith(search)
+  })
 
   const sortedPilgrims = [...filteredPilgrims].sort((a, b) => {
     let aValue: any, bValue: any
@@ -339,10 +351,11 @@ export default function PelgrimsPage() {
 
         {sortedPilgrims.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-gray-500 text-base">Geen pelgrims gevonden</p>
-            {searchTerm && (
-              <p className="text-gray-400 mt-2">Probeer een andere zoekterm</p>
-            )}
+            {searchTerm.trim() ? (
+              <p className="text-gray-500 text-base">Geen pelgrims gevonden die beginnen met "{searchTerm}"</p>
+            ) : pilgrims.length === 0 ? (
+              <p className="text-gray-500 text-base">Geen pelgrims gevonden</p>
+            ) : null}
           </div>
         )}
       </div>

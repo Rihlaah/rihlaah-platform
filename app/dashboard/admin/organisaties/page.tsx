@@ -268,16 +268,31 @@ export default function OrganisatiesPage() {
                       </div>
                     </td>
                   </tr>
-                ) : (
-                  getSortedOrganisaties()
-                    .filter(org => 
-                      org.bedrijfsnaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                      org.plaats.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                      org.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                      org.contact_voornaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                      org.contact_achternaam.toLowerCase().includes(searchTerm.toLowerCase())
+                ) : (() => {
+                  const filteredOrganisaties = getSortedOrganisaties()
+                    .filter(org => {
+                      if (!searchTerm.trim()) {
+                        return true // Show all organisaties if search is empty
+                      }
+                      
+                      const search = searchTerm.toLowerCase().trim()
+                      const bedrijfsnaam = (org.bedrijfsnaam || '').toLowerCase().trim()
+                      
+                      // Search only in bedrijfsnaam - must start with search term
+                      return bedrijfsnaam.startsWith(search)
+                    })
+                  
+                  if (filteredOrganisaties.length === 0 && searchTerm.trim()) {
+                    return (
+                      <tr>
+                        <td colSpan={6} className="text-center py-12 text-gray-500">
+                          <p>Geen organisaties gevonden die beginnen met "{searchTerm}"</p>
+                        </td>
+                      </tr>
                     )
-                    .map((organisatie) => (
+                  }
+                  
+                  return filteredOrganisaties.map((organisatie) => (
                       <tr key={organisatie.id} className="border-b border-gray-100 hover:bg-gray-50">
                         <td className="py-4 px-6">
                           <div className="font-medium text-gray-900">{organisatie.bedrijfsnaam}</div>
@@ -313,7 +328,7 @@ export default function OrganisatiesPage() {
                         </td>
                       </tr>
                     ))
-                )}
+                })()}
               </tbody>
             </table>
           </div>

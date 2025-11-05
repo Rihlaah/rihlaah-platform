@@ -73,10 +73,17 @@ export default function ReizenPage() {
     }
   }
 
-  const filteredTrips = trips.filter(trip =>
-    trip.reisnaam.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (trip.begeleiders_info && trip.begeleiders_info.toLowerCase().includes(searchTerm.toLowerCase()))
-  )
+  const filteredTrips = trips.filter(trip => {
+    if (!searchTerm.trim()) {
+      return true // Show all trips if search is empty
+    }
+    
+    const search = searchTerm.toLowerCase().trim()
+    const reisnaam = (trip.reisnaam || '').toLowerCase().trim()
+    
+    // Search only in reisnaam using includes()
+    return reisnaam.includes(search)
+  })
 
   const handleSort = (field: string) => {
     if (sortField === field) {
@@ -347,10 +354,11 @@ export default function ReizenPage() {
 
         {sortedTrips.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-gray-500 text-base">Geen reizen gevonden</p>
-            {searchTerm && (
-              <p className="text-gray-400 mt-2">Probeer een andere zoekterm</p>
-            )}
+            {searchTerm.trim() ? (
+              <p className="text-gray-500 text-base">Geen reizen gevonden met "{searchTerm}" in de reisnaam</p>
+            ) : trips.length === 0 ? (
+              <p className="text-gray-500 text-base">Geen reizen gevonden</p>
+            ) : null}
           </div>
         )}
       </div>
