@@ -63,7 +63,8 @@ export default function PelgrimsPage() {
           accountstatus,
           trip_pilgrims (
             trips (
-              reisnaam
+              reisnaam,
+              status
             )
           )
         `)
@@ -327,11 +328,21 @@ export default function PelgrimsPage() {
                       {pilgrim.mobiel || '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                      {(pilgrim as any).trip_pilgrims && (pilgrim as any).trip_pilgrims.length > 0
-                        ? (pilgrim as any).trip_pilgrims.map((tp: any, idx: number) => (
+                      {(() => {
+                        const tripPilgrims = (pilgrim as any).trip_pilgrims || []
+                        // Filter out archived trips
+                        const activeTrips = tripPilgrims.filter((tp: any) => 
+                          tp.trips && tp.trips.status !== 'gearchiveerd'
+                        )
+                        
+                        if (activeTrips.length > 0) {
+                          return activeTrips.map((tp: any, idx: number) => (
                             <div key={idx}>{tp.trips?.reisnaam || '-'}</div>
                           ))
-                        : '-'}
+                        } else {
+                          return '-'
+                        }
+                      })()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center">
                       <button className="text-yellow-400 hover:text-yellow-500">
