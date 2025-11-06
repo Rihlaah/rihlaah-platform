@@ -113,7 +113,7 @@ async function generateBulkActivities(tripId: string, overwrite: boolean) {
     try {
       const result = await supabaseAdmin
         .from('activiteiten')
-        .select('id')
+        .select('*') // Get all fields including opmerkingen
         .eq('reis_id', tripId)
         .eq('is_manual', false) // Only check system-generated activities
       
@@ -123,7 +123,7 @@ async function generateBulkActivities(tripId: string, overwrite: boolean) {
       // Fallback: if is_manual field doesn't exist, check all activities
       const result = await supabaseAdmin
         .from('activiteiten')
-        .select('id')
+        .select('*') // Get all fields including opmerkingen
         .eq('reis_id', tripId)
       
       existingActivities = result.data
@@ -143,39 +143,187 @@ async function generateBulkActivities(tripId: string, overwrite: boolean) {
       }, { status: 409 })
     }
 
-    // Delete existing system-generated activities if overwriting
-    if (overwrite && existingActivities && existingActivities.length > 0) {
-      let deleteError
-      
-      try {
-        // Try to delete only system-generated activities
-        const result = await supabaseAdmin
-          .from('activiteiten')
-          .delete()
-          .eq('reis_id', tripId)
-          .eq('is_manual', false) // Only delete system-generated activities
+    // Create a map of existing activities by unique key (datum, tijd, naam) to preserve opmerkingen
+    const existingActivitiesMap = new Map<string, any>()
+    // Also create a map by datum and naam (without tijd) to find activities when tijd changes
+    const existingActivitiesByDatumNaam = new Map<string, any>()
+    
+    if (existingActivities && existingActivities.length > 0) {
+      existingActivities.forEach((activity: any) => {
+        // Normalize tijd to HH:MM format (remove seconds if present)
+        const normalizedTijd = activity.tijd ? activity.tijd.substring(0, 5) : ''
+        // Normalize naam (trim whitespace)
+        const normalizedNaam = activity.naam ? activity.naam.trim() : ''
+        // Create a unique key based on datum, normalized tijd, and normalized naam
+        const key = `${activity.datum}_${normalizedTijd}_${normalizedNaam}`
+        existingActivitiesMap.set(key, activity)
         
-        deleteError = result.error
-      } catch (error) {
-        // Fallback: if is_manual field doesn't exist, delete all activities
-        const result = await supabaseAdmin
-          .from('activiteiten')
-          .delete()
-          .eq('reis_id', tripId)
+        // Also store by datum and naam only (for matching when tijd changes)
+        const datumNaamKey = `${activity.datum}_${normalizedNaam}`
+        // Store the activity with opmerkingen if it exists, or keep the existing one if it already has opmerkingen
+        if (!existingActivitiesByDatumNaam.has(datumNaamKey) || 
+            (activity.opmerkingen && activity.opmerkingen !== null && activity.opmerkingen !== '')) {
+          existingActivitiesByDatumNaam.set(datumNaamKey, activity)
+        }
         
-        deleteError = result.error
-      }
-
-      if (deleteError) {
-        console.error('Error deleting existing activities:', deleteError)
-        return NextResponse.json({ error: 'Failed to delete existing activities' }, { status: 500 })
-      }
+        console.log('Storing existing activity:', { 
+          key, 
+          datumNaamKey,
+          opmerkingen: activity.opmerkingen,
+          opmerkingenType: typeof activity.opmerkingen,
+          opmerkingenIsNull: activity.opmerkingen === null,
+          opmerkingenIsEmpty: activity.opmerkingen === ''
+        })
+      })
     }
 
     // Generate activities based on trip data
     const activities = generateActivitiesFromTripData(trip)
+    
+    // Preserve opmerkingen from existing activities by matching on datum, tijd, and naam
+    activities.forEach((activity: any) => {
+      // Normalize tijd to HH:MM format (remove seconds if present)
+      const normalizedTijd = activity.tijd ? activity.tijd.substring(0, 5) : ''
+      // Normalize naam (trim whitespace)
+      const normalizedNaam = activity.naam ? activity.naam.trim() : ''
+      const key = `${activity.datum}_${normalizedTijd}_${normalizedNaam}`
+      const existingActivity = existingActivitiesMap.get(key)
+      
+      // Also try to match by datum and naam only (in case tijd has changed)
+      const datumNaamKey = `${activity.datum}_${normalizedNaam}`
+      const existingActivityByDatumNaam = existingActivitiesByDatumNaam.get(datumNaamKey)
+      
+      console.log('Matching activity:', { 
+        key, 
+        datumNaamKey,
+        foundExact: !!existingActivity,
+        foundByDatumNaam: !!existingActivityByDatumNaam,
+        existingOpmerkingen: existingActivity?.opmerkingen || existingActivityByDatumNaam?.opmerkingen,
+        existingOpmerkingenType: typeof (existingActivity?.opmerkingen || existingActivityByDatumNaam?.opmerkingen),
+        existingOpmerkingenIsNull: (existingActivity?.opmerkingen || existingActivityByDatumNaam?.opmerkingen) === null,
+        existingOpmerkingenIsEmpty: (existingActivity?.opmerkingen || existingActivityByDatumNaam?.opmerkingen) === ''
+      })
+      
+      // Preserve opmerkingen if they exist (not null and not empty string)
+      // First try exact match, then try match by datum and naam only
+      const activityWithOpmerkingen = existingActivity || existingActivityByDatumNaam
+      if (activityWithOpmerkingen && 
+          activityWithOpmerkingen.opmerkingen !== null && 
+          activityWithOpmerkingen.opmerkingen !== '') {
+        activity.opmerkingen = activityWithOpmerkingen.opmerkingen
+        console.log('Preserved opmerkingen:', activity.opmerkingen)
+      } else {
+        console.log('No opmerkingen to preserve for activity:', key)
+      }
+    })
 
-    // Insert new activities
+    // If overwriting, update existing activities or insert new ones
+    if (overwrite && existingActivities && existingActivities.length > 0) {
+      const activitiesToUpdate: any[] = []
+      const activitiesToInsert: any[] = []
+      const existingActivityIds = new Set<string>()
+      
+      // Match existing activities with new ones
+      activities.forEach((newActivity: any) => {
+        const normalizedTijd = newActivity.tijd ? newActivity.tijd.substring(0, 5) : ''
+        const normalizedNaam = newActivity.naam ? newActivity.naam.trim() : ''
+        const key = `${newActivity.datum}_${normalizedTijd}_${normalizedNaam}`
+        const existingActivity = existingActivitiesMap.get(key)
+        
+        // Also try to match by datum and naam only (in case tijd has changed)
+        const datumNaamKey = `${newActivity.datum}_${normalizedNaam}`
+        const existingActivityByDatumNaam = existingActivitiesByDatumNaam.get(datumNaamKey)
+        
+        // Prefer exact match, but fall back to datum+naam match if exact match not found
+        const matchedActivity = existingActivity || existingActivityByDatumNaam
+        
+        if (matchedActivity && matchedActivity.id) {
+          // Update existing activity (preserve opmerkingen if new activity doesn't have them)
+          const activityToUpdate = {
+            id: matchedActivity.id,
+            ...newActivity
+          }
+          
+          // If new activity doesn't have opmerkingen but existing one does, preserve it
+          if ((!newActivity.opmerkingen || newActivity.opmerkingen === null || newActivity.opmerkingen === '') &&
+              matchedActivity.opmerkingen && matchedActivity.opmerkingen !== null && matchedActivity.opmerkingen !== '') {
+            activityToUpdate.opmerkingen = matchedActivity.opmerkingen
+          }
+          
+          activitiesToUpdate.push(activityToUpdate)
+          existingActivityIds.add(matchedActivity.id)
+        } else {
+          // Insert new activity
+          activitiesToInsert.push(newActivity)
+        }
+      })
+      
+      // Delete system-generated activities that no longer exist
+      const activitiesToDelete = existingActivities.filter((existing: any) => 
+        !existingActivityIds.has(existing.id)
+      )
+      
+      if (activitiesToDelete.length > 0) {
+        const deleteIds = activitiesToDelete.map((a: any) => a.id)
+        const { error: deleteError } = await supabaseAdmin
+          .from('activiteiten')
+          .delete()
+          .in('id', deleteIds)
+        
+        if (deleteError) {
+          console.error('Error deleting obsolete activities:', deleteError)
+        }
+      }
+      
+      // Update existing activities
+      for (const activityToUpdate of activitiesToUpdate) {
+        const { id, ...updateData } = activityToUpdate
+        const { error: updateError } = await supabaseAdmin
+          .from('activiteiten')
+          .update(updateData)
+          .eq('id', id)
+        
+        if (updateError) {
+          console.error('Error updating activity:', updateError)
+        }
+      }
+      
+      // Insert new activities
+      let insertedActivities: any[] = []
+      if (activitiesToInsert.length > 0) {
+        const { data, error: insertError } = await supabaseAdmin
+          .from('activiteiten')
+          .insert(activitiesToInsert)
+          .select()
+        
+        if (insertError) {
+          console.error('Error inserting new activities:', insertError)
+          return NextResponse.json({ error: 'Failed to create activities' }, { status: 500 })
+        }
+        
+        insertedActivities = data || []
+      }
+      
+      // Fetch all updated activities
+      const { data: allActivities, error: fetchError } = await supabaseAdmin
+        .from('activiteiten')
+        .select('*')
+        .eq('reis_id', tripId)
+        .in('id', [...activitiesToUpdate.map(a => a.id), ...insertedActivities.map(a => a.id)])
+      
+      if (fetchError) {
+        console.error('Error fetching updated activities:', fetchError)
+        return NextResponse.json({ error: 'Failed to fetch updated activities' }, { status: 500 })
+      }
+      
+      return NextResponse.json({ 
+        success: true, 
+        activities: allActivities || [],
+        message: 'Systeem-activiteiten succesvol bijgewerkt'
+      })
+    }
+
+    // Insert new activities (if not overwriting)
     const { data: insertedActivities, error: insertError } = await supabaseAdmin
       .from('activiteiten')
       .insert(activities)
