@@ -52,6 +52,7 @@ export default function RoomManagementPage() {
 
   // Room type options
   const roomTypeOptions = [
+    { value: '1-persoons', label: '1-persoons' },
     { value: '2-persoons', label: '2-persoons' },
     { value: '3-persoons', label: '3-persoons' },
     { value: '4-persoons', label: '4-persoons' }

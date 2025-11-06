@@ -504,7 +504,7 @@ export interface PilgrimForRoomAssignment extends Pilgrim {
   // Room assignment specific fields
   booking_number?: string
   co_bookers_together?: boolean
-  room_type_booked?: '2-persoons' | '3-persoons' | '4-persoons'
+  room_type_booked?: '1-persoons' | '2-persoons' | '3-persoons' | '4-persoons'
 }
 
 // Pilgrim with group information (used in trip context)

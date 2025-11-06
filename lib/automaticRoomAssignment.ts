@@ -847,6 +847,7 @@ export class AutomaticRoomAssignmentService {
   private getRoomCapacity(roomType: string): number {
     const capacity = (() => {
       switch (roomType) {
+        case '1-persoons': return 1
         case '2-persoons': return 2
         case '3-persoons': return 3
         case '4-persoons': return 4

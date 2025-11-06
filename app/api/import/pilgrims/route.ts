@@ -185,6 +185,33 @@ export async function GET() {
         booking_number: 'BOOK002',
         co_bookers_together: 'nee',
         room_type_booked: '3-persoons'
+      },
+      // Example row 4 - Single room
+      {
+        voornaam: 'Fatima',
+        achternaam: 'Al-Rashid',
+        geboortedatum: '1995-03-15',
+        nationaliteit: 'Nederlandse',
+        geslacht: 'vrouw',
+        voorkeurstaal: 'Nederlands',
+        email: 'fatima.alrashid@email.com',
+        mobiel: '0611223344',
+        adres: 'Hoofdstraat 78',
+        postcode: '1234AB',
+        woonplaats: 'Amsterdam',
+        noodcontact_relatie: 'Partner',
+        noodcontact_naam: 'Ahmed Al-Rashid',
+        noodcontact_mobiel: '0655667788',
+        paspoortnummer: 'NL1112223',
+        paspoort_vervaldatum: '2028-08-10',
+        visum_status: 'Geldig',
+        visum_vervaldatum: '2026-06-30',
+        medische_aandoeningen: 'Geen',
+        rolstoel: 'nee',
+        accountstatus: 'active',
+        booking_number: 'BOOK003',
+        co_bookers_together: 'nee',
+        room_type_booked: '1-persoons'
       }
     ]
     
