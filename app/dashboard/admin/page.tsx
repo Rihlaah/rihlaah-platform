@@ -16,6 +16,7 @@ export default function AdminDashboardPage() {
   const [activeOrganisatorenCount, setActiveOrganisatorenCount] = useState(0)
   const [activePelgrimsCount, setActivePelgrimsCount] = useState(0)
   const [activeReizenCount, setActiveReizenCount] = useState(0)
+  const [activeBegeleidersCount, setActiveBegeleidersCount] = useState(0)
   const [metricsLoading, setMetricsLoading] = useState(true)
   const [weeklyData, setWeeklyData] = useState<Array<{week: string, count: number, weekStart: string, weekEnd: string}>>([])
   const [weeklyDataLoading, setWeeklyDataLoading] = useState(true)
@@ -134,6 +135,7 @@ export default function AdminDashboardPage() {
         setActiveOrganisatorenCount(metrics.activeOrganisatoren || 0)
         setActivePelgrimsCount(metrics.activePelgrims || 0)
         setActiveReizenCount(metrics.activeReizen || 0)
+        setActiveBegeleidersCount(metrics.activeBegeleiders || 0)
         
         console.log('Admin Dashboard: All metrics loaded successfully')
       } catch (error) {
@@ -225,10 +227,10 @@ export default function AdminDashboardPage() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Key Metrics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
           {/* Active Travel Organizations */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Actieve reisorganisaties</h3>
+            <h3 className="text-lg font-semibold text-gray-800 mb-2">Reisorganisaties</h3>
             {metricsLoading ? (
               <div className="animate-pulse">
                 <div className="h-12 w-16 bg-gray-200 rounded mx-auto"></div>
@@ -240,7 +242,7 @@ export default function AdminDashboardPage() {
 
           {/* Active Organisatoren */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Actieve organisatoren</h3>
+            <h3 className="text-lg font-semibold text-gray-800 mb-2">Organisatoren</h3>
             {metricsLoading ? (
               <div className="animate-pulse">
                 <div className="h-12 w-16 bg-gray-200 rounded mx-auto"></div>
@@ -250,27 +252,39 @@ export default function AdminDashboardPage() {
             )}
           </div>
 
-          {/* Active Pilgrims */}
+          {/* Active Begeleiders */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Actieve pelgrims</h3>
+            <h3 className="text-lg font-semibold text-gray-800 mb-2">Begeleiders</h3>
             {metricsLoading ? (
               <div className="animate-pulse">
                 <div className="h-12 w-16 bg-gray-200 rounded mx-auto"></div>
               </div>
             ) : (
-              <p className="text-4xl font-bold text-yellow-400">{activePelgrimsCount}</p>
+              <p className="text-4xl font-bold text-yellow-400">{activeBegeleidersCount}</p>
             )}
           </div>
 
           {/* Active Trips */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Actieve reizen</h3>
+            <h3 className="text-lg font-semibold text-gray-800 mb-2">Reizen</h3>
             {metricsLoading ? (
               <div className="animate-pulse">
                 <div className="h-12 w-16 bg-gray-200 rounded mx-auto"></div>
               </div>
             ) : (
               <p className="text-4xl font-bold text-yellow-400">{activeReizenCount}</p>
+            )}
+          </div>
+
+          {/* Active Pilgrims */}
+          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
+            <h3 className="text-lg font-semibold text-gray-800 mb-2">Pelgrims</h3>
+            {metricsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-12 w-16 bg-gray-200 rounded mx-auto"></div>
+              </div>
+            ) : (
+              <p className="text-4xl font-bold text-yellow-400">{activePelgrimsCount}</p>
             )}
           </div>
         </div>

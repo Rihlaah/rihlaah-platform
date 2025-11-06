@@ -82,9 +82,37 @@ export async function GET(req: NextRequest) {
       )
     }
 
+    // For guides: only include users that have a corresponding record in guides table
+    // This ensures consistency - guides table is the source of truth
+    const { data: guides, error: guidesError } = await supabaseAdmin
+      .from('guides')
+      .select('auth_user_id')
+    
+    if (guidesError) {
+      console.error('[admin/users] Error fetching guides:', guidesError)
+      // Continue without filtering if guides fetch fails
+    }
+    
+    const validGuideAuthUserIds = new Set(
+      (guides || [])
+        .map(g => g.auth_user_id)
+        .filter((id): id is string => id !== null && id !== undefined)
+    )
+    
+    console.log('[admin/users] Valid guide auth_user_ids:', validGuideAuthUserIds.size)
+
     // Fetch created_by_user info separately for each user to avoid join RLS issues
+    // Also filter out guides that don't have a record in guides table
     const usersWithCreator = await Promise.all(
       (users || []).map(async (user) => {
+        // For guides: only include if they have a record in guides table
+        if (user.role === 'guide' && user.auth_user_id) {
+          if (!validGuideAuthUserIds.has(user.auth_user_id)) {
+            console.log('[admin/users] Filtering out guide user without guides table record:', user.id, user.auth_user_id)
+            return null // Filter out this user
+          }
+        }
+        
         if (!user.created_by) {
           return { ...user, created_by_user: null }
         }
@@ -107,9 +135,12 @@ export async function GET(req: NextRequest) {
       })
     )
 
-    console.log('[admin/users] Users fetched:', usersWithCreator.length)
+    // Filter out null values (filtered guides)
+    const filteredUsers = usersWithCreator.filter((user): user is NonNullable<typeof user> => user !== null)
 
-    return NextResponse.json(usersWithCreator)
+    console.log('[admin/users] Users fetched:', filteredUsers.length, '(filtered from', usersWithCreator.length, ')')
+
+    return NextResponse.json(filteredUsers)
   } catch (error) {
     console.error('[admin/users] Error:', error)
     return NextResponse.json(

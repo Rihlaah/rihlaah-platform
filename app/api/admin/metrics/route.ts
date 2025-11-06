@@ -69,7 +69,8 @@ export async function GET(req: NextRequest) {
       organisatiesResult,
       organisatorenResult,
       pelgrimsResult,
-      tripsResult
+      tripsResult,
+      guidesResult
     ] = await Promise.all([
       // Active organisaties count
       supabaseAdmin
@@ -95,7 +96,13 @@ export async function GET(req: NextRequest) {
       supabaseAdmin
         .from('trips')
         .select('*', { count: 'exact', head: true })
-        .in('status', ['gepland', 'op_reis'])
+        .in('status', ['gepland', 'op_reis']),
+      
+      // Active guides count
+      supabaseAdmin
+        .from('guides')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'actief')
     ])
 
     // Check for errors
@@ -103,7 +110,8 @@ export async function GET(req: NextRequest) {
       organisatiesResult.error,
       organisatorenResult.error,
       pelgrimsResult.error,
-      tripsResult.error
+      tripsResult.error,
+      guidesResult.error
     ].filter(Boolean)
 
     if (errors.length > 0) {
@@ -118,7 +126,8 @@ export async function GET(req: NextRequest) {
       activeOrganisaties: organisatiesResult.count || 0,
       activeOrganisatoren: organisatorenResult.count || 0,
       activePelgrims: pelgrimsResult.count || 0,
-      activeReizen: tripsResult.count || 0
+      activeReizen: tripsResult.count || 0,
+      activeBegeleiders: guidesResult.count || 0
     }
 
     console.log('[admin/metrics] Metrics fetched:', metrics)
