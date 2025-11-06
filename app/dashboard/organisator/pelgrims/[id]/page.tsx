@@ -247,7 +247,21 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     if (!pilgrim) return
 
     try {
-      await pilgrimService.delete(pilgrim.id)
+      // Call API route for server-side deletion (includes storage cleanup)
+      const response = await fetch(`/api/pilgrims/${pilgrim.id}`, {
+        method: 'DELETE'
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        console.error('[Client] Error response from API:', errorData)
+        console.error('[Client] Error details:', errorData.details)
+        if (errorData.stack) {
+          console.error('[Client] Error stack:', errorData.stack)
+        }
+        throw new Error(errorData.details || errorData.error || 'Er is een fout opgetreden bij het verwijderen van de pelgrim')
+      }
+
       router.push('/dashboard/organisator/pelgrims')
     } catch (error: any) {
       console.error('Error deleting pilgrim:', error)

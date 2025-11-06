@@ -267,12 +267,21 @@ export default function GuideProfilePage() {
       setDeleting(true)
       setError(null)
 
-      await guideService.delete(guide.id)
+      // Call API route for server-side deletion (includes storage cleanup)
+      const response = await fetch(`/api/guides/${guide.id}`, {
+        method: 'DELETE'
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Er is een fout opgetreden bij het verwijderen van de begeleider')
+      }
+
       router.push('/dashboard/organisator/begeleiders')
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting guide:', error)
-      setError('Er is een fout opgetreden bij het verwijderen van de begeleider')
+      setError(error.message || 'Er is een fout opgetreden bij het verwijderen van de begeleider')
     } finally {
       setDeleting(false)
       setDeleteConfirmation(null)

@@ -275,6 +275,27 @@ export async function DELETE(
 
     console.log('[api/users] Found user to delete:', user.email, 'role:', user.role)
 
+    // Delete storage files BEFORE deleting the user
+    // This ensures we can still access the related records (pilgrims/guides)
+    if (user.auth_user_id) {
+      try {
+        // Import userService to use storage cleanup functions
+        const { userService } = await import('@/lib/database')
+        
+        // Check if user is a pilgrim and delete their storage files
+        await userService.deletePilgrimStorageFiles(user.auth_user_id)
+        
+        // Check if user is a guide and delete their storage files
+        await userService.deleteGuideStorageFiles(user.auth_user_id)
+        
+        console.log('[api/users] Storage cleanup completed')
+      } catch (storageError) {
+        console.error('[api/users] Error during storage cleanup:', storageError)
+        // Log but don't fail - we still want to delete the user
+        console.warn('[api/users] Warning: Storage cleanup failed, but continuing with user deletion')
+      }
+    }
+
     // Delete the user from users table
     const { error: deleteError } = await supabaseAdmin
       .from('users')

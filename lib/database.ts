@@ -1457,6 +1457,313 @@ export const userService = {
     return data as User
   },
 
+  // Helper function to extract file path from Supabase storage URL
+  extractFilePathFromUrl(url: string, bucketName: string): string | null {
+    if (!url) {
+      console.log('extractFilePathFromUrl: URL is empty')
+      return null
+    }
+    
+    console.log('extractFilePathFromUrl: Input URL:', url, 'Bucket:', bucketName)
+    
+    try {
+      // Supabase storage URLs can be in different formats:
+      // 1. https://[project].supabase.co/storage/v1/object/public/[bucket]/[path]
+      // 2. https://[project].supabase.co/storage/v1/object/sign/[bucket]/[path]?...
+      // 3. Just the path itself (relative path)
+      
+      // Try format 1: /public/[bucket]/[path]
+      const publicPath = `/public/${bucketName}/`
+      const publicIndex = url.indexOf(publicPath)
+      if (publicIndex !== -1) {
+        const extracted = url.substring(publicIndex + publicPath.length)
+        console.log('extractFilePathFromUrl: Found public path format, extracted:', extracted)
+        return extracted
+      }
+      
+      // Try format 2: /sign/[bucket]/[path] (signed URLs)
+      const signPath = `/sign/${bucketName}/`
+      const signIndex = url.indexOf(signPath)
+      if (signIndex !== -1) {
+        // Extract path before query parameters
+        const pathWithQuery = url.substring(signIndex + signPath.length)
+        const queryIndex = pathWithQuery.indexOf('?')
+        const extracted = queryIndex !== -1 ? pathWithQuery.substring(0, queryIndex) : pathWithQuery
+        console.log('extractFilePathFromUrl: Found sign path format, extracted:', extracted)
+        return extracted
+      }
+      
+      // Try format 3: Direct bucket name in path
+      const bucketPath = `${bucketName}/`
+      const bucketIndex = url.indexOf(bucketPath)
+      if (bucketIndex !== -1) {
+        const pathAfterBucket = url.substring(bucketIndex + bucketPath.length)
+        // Remove query parameters if present
+        const queryIndex = pathAfterBucket.indexOf('?')
+        const extracted = queryIndex !== -1 ? pathAfterBucket.substring(0, queryIndex) : pathAfterBucket
+        console.log('extractFilePathFromUrl: Found bucket path format, extracted:', extracted)
+        return extracted
+      }
+      
+      // If URL doesn't contain bucket name, assume it's already a relative path
+      // Remove query parameters if present
+      const queryIndex = url.indexOf('?')
+      const extracted = queryIndex !== -1 ? url.substring(0, queryIndex) : url
+      console.log('extractFilePathFromUrl: Assuming relative path, extracted:', extracted)
+      return extracted
+    } catch (error) {
+      console.error('Error extracting file path from URL:', error)
+      return null
+    }
+  },
+
+  // Helper function to delete all storage files for a pilgrim
+  async deletePilgrimStorageFiles(authUserId: string) {
+    console.log('Deleting storage files for pilgrim with auth_user_id:', authUserId)
+    const supabaseAdmin = getSupabaseAdmin()
+    const filePathsToDelete: string[] = []
+    
+    try {
+      // Find the pilgrim by auth_user_id
+      const { data: pilgrim, error: pilgrimError } = await supabaseAdmin
+        .from('pilgrims')
+        .select('id, profielfoto_url')
+        .eq('auth_user_id', authUserId)
+        .single()
+      
+      if (pilgrimError || !pilgrim) {
+        console.log('No pilgrim found for auth_user_id:', authUserId)
+        return // Not a pilgrim, nothing to delete
+      }
+      
+      console.log('Found pilgrim:', pilgrim.id)
+      
+      // 1. Delete profile photo
+      if (pilgrim.profielfoto_url) {
+        console.log('Extracting path from photo URL:', pilgrim.profielfoto_url)
+        const photoPath = this.extractFilePathFromUrl(pilgrim.profielfoto_url, 'pilgrim-photos')
+        console.log('Extracted photo path:', photoPath)
+        if (photoPath) {
+          filePathsToDelete.push(photoPath)
+          console.log('Will delete profile photo:', photoPath)
+        } else {
+          console.warn('Could not extract path from photo URL:', pilgrim.profielfoto_url)
+        }
+      }
+      
+      // 2. Get and delete all documents
+      const { data: documents, error: documentsError } = await supabaseAdmin
+        .from('pilgrim_documents')
+        .select('document_url')
+        .eq('pilgrim_id', pilgrim.id)
+      
+      if (!documentsError && documents) {
+        console.log('Found', documents.length, 'documents to delete')
+        for (const doc of documents) {
+          if (doc.document_url) {
+            console.log('Extracting path from document URL:', doc.document_url)
+            const docPath = this.extractFilePathFromUrl(doc.document_url, 'pilgrim-documents')
+            console.log('Extracted document path:', docPath)
+            if (docPath) {
+              filePathsToDelete.push(docPath)
+              console.log('Will delete document:', docPath)
+            } else {
+              console.warn('Could not extract path from document URL:', doc.document_url)
+            }
+          }
+        }
+      }
+      
+      // 3. Get and delete all note attachments
+      const { data: notes, error: notesError } = await supabaseAdmin
+        .from('pilgrim_notes')
+        .select('attachment_urls')
+        .eq('pilgrim_id', pilgrim.id)
+      
+      if (!notesError && notes) {
+        console.log('Found', notes.length, 'notes with attachments')
+        for (const note of notes) {
+          if (note.attachment_urls && Array.isArray(note.attachment_urls)) {
+            for (const attachmentUrl of note.attachment_urls) {
+              if (typeof attachmentUrl === 'string' && attachmentUrl) {
+                console.log('Extracting path from note attachment URL:', attachmentUrl)
+                const attachmentPath = this.extractFilePathFromUrl(attachmentUrl, 'note-attachments')
+                console.log('Extracted note attachment path:', attachmentPath)
+                if (attachmentPath) {
+                  filePathsToDelete.push(attachmentPath)
+                  console.log('Will delete note attachment:', attachmentPath)
+                } else {
+                  console.warn('Could not extract path from note attachment URL:', attachmentUrl)
+                }
+              }
+            }
+          }
+        }
+      } else if (notesError) {
+        console.error('Error fetching notes:', notesError)
+      }
+      
+      // Delete all files from storage
+      console.log('Total file paths to delete:', filePathsToDelete.length)
+      console.log('File paths:', filePathsToDelete)
+      
+      if (filePathsToDelete.length > 0) {
+        // Group files by bucket
+        const pilgrimPhotoPaths = filePathsToDelete.filter(path => path.startsWith('profile-photos/'))
+        const pilgrimDocPaths = filePathsToDelete.filter(path => path.startsWith('pilgrim-documents/'))
+        const noteAttachmentPaths = filePathsToDelete.filter(path => 
+          !path.startsWith('profile-photos/') && !path.startsWith('pilgrim-documents/')
+        )
+        
+        console.log('Grouped paths - Photos:', pilgrimPhotoPaths.length, 'Docs:', pilgrimDocPaths.length, 'Attachments:', noteAttachmentPaths.length)
+        console.log('Photo paths:', pilgrimPhotoPaths)
+        console.log('Document paths:', pilgrimDocPaths)
+        console.log('Attachment paths:', noteAttachmentPaths)
+        
+        // Delete from pilgrim-photos bucket
+        if (pilgrimPhotoPaths.length > 0) {
+          console.log('Attempting to delete from pilgrim-photos bucket:', pilgrimPhotoPaths)
+          const { data: deletedPhotos, error: photoDeleteError } = await supabaseAdmin.storage
+            .from('pilgrim-photos')
+            .remove(pilgrimPhotoPaths)
+          
+          if (photoDeleteError) {
+            console.error('Error deleting pilgrim photos:', photoDeleteError)
+            console.error('Error details:', JSON.stringify(photoDeleteError, null, 2))
+          } else {
+            console.log('Successfully deleted', pilgrimPhotoPaths.length, 'pilgrim photo(s)')
+            console.log('Deleted photos:', deletedPhotos)
+          }
+        }
+        
+        // Delete from pilgrim-documents bucket
+        if (pilgrimDocPaths.length > 0) {
+          console.log('Attempting to delete from pilgrim-documents bucket:', pilgrimDocPaths)
+          const { data: deletedDocs, error: docDeleteError } = await supabaseAdmin.storage
+            .from('pilgrim-documents')
+            .remove(pilgrimDocPaths)
+          
+          if (docDeleteError) {
+            console.error('Error deleting pilgrim documents:', docDeleteError)
+            console.error('Error details:', JSON.stringify(docDeleteError, null, 2))
+          } else {
+            console.log('Successfully deleted', pilgrimDocPaths.length, 'pilgrim document(s)')
+            console.log('Deleted documents:', deletedDocs)
+          }
+        }
+        
+        // Delete from note-attachments bucket
+        if (noteAttachmentPaths.length > 0) {
+          console.log('Attempting to delete from note-attachments bucket:', noteAttachmentPaths)
+          const { data: deletedAttachments, error: attachmentDeleteError } = await supabaseAdmin.storage
+            .from('note-attachments')
+            .remove(noteAttachmentPaths)
+          
+          if (attachmentDeleteError) {
+            console.error('Error deleting note attachments:', attachmentDeleteError)
+            console.error('Error details:', JSON.stringify(attachmentDeleteError, null, 2))
+          } else {
+            console.log('Successfully deleted', noteAttachmentPaths.length, 'note attachment(s)')
+            console.log('Deleted attachments:', deletedAttachments)
+          }
+        }
+      } else {
+        console.log('No storage files found to delete for pilgrim')
+      }
+    } catch (error) {
+      console.error('Error deleting pilgrim storage files:', error)
+      // Don't throw - we still want to delete the user even if storage cleanup fails
+    }
+  },
+
+  // Helper function to delete all storage files for a guide
+  async deleteGuideStorageFiles(authUserId: string) {
+    console.log('Deleting storage files for guide with auth_user_id:', authUserId)
+    const supabaseAdmin = getSupabaseAdmin()
+    const filePathsToDelete: string[] = []
+    
+    try {
+      // Find the guide by auth_user_id
+      const { data: guide, error: guideError } = await supabaseAdmin
+        .from('guides')
+        .select('id, profielfoto_url')
+        .eq('auth_user_id', authUserId)
+        .single()
+      
+      if (guideError || !guide) {
+        console.log('No guide found for auth_user_id:', authUserId)
+        return // Not a guide, nothing to delete
+      }
+      
+      console.log('Found guide:', guide.id)
+      
+      // 1. Delete profile photo
+      if (guide.profielfoto_url) {
+        const photoPath = this.extractFilePathFromUrl(guide.profielfoto_url, 'guide-photos')
+        if (photoPath) {
+          filePathsToDelete.push(photoPath)
+          console.log('Will delete profile photo:', photoPath)
+        }
+      }
+      
+      // 2. Get and delete all documents
+      const { data: documents, error: documentsError } = await supabaseAdmin
+        .from('guide_documents')
+        .select('document_url')
+        .eq('guide_id', guide.id)
+      
+      if (!documentsError && documents) {
+        for (const doc of documents) {
+          if (doc.document_url) {
+            const docPath = this.extractFilePathFromUrl(doc.document_url, 'guide-documents')
+            if (docPath) {
+              filePathsToDelete.push(docPath)
+              console.log('Will delete document:', docPath)
+            }
+          }
+        }
+      }
+      
+      // Delete all files from storage
+      if (filePathsToDelete.length > 0) {
+        // Group files by bucket
+        const guidePhotoPaths = filePathsToDelete.filter(path => path.startsWith('profile-photos/'))
+        const guideDocPaths = filePathsToDelete.filter(path => path.startsWith('guide-documents/'))
+        
+        // Delete from guide-photos bucket
+        if (guidePhotoPaths.length > 0) {
+          const { error: photoDeleteError } = await supabaseAdmin.storage
+            .from('guide-photos')
+            .remove(guidePhotoPaths)
+          
+          if (photoDeleteError) {
+            console.error('Error deleting guide photos:', photoDeleteError)
+          } else {
+            console.log('Successfully deleted', guidePhotoPaths.length, 'guide photo(s)')
+          }
+        }
+        
+        // Delete from guide-documents bucket
+        if (guideDocPaths.length > 0) {
+          const { error: docDeleteError } = await supabaseAdmin.storage
+            .from('guide-documents')
+            .remove(guideDocPaths)
+          
+          if (docDeleteError) {
+            console.error('Error deleting guide documents:', docDeleteError)
+          } else {
+            console.log('Successfully deleted', guideDocPaths.length, 'guide document(s)')
+          }
+        }
+      } else {
+        console.log('No storage files found to delete for guide')
+      }
+    } catch (error) {
+      console.error('Error deleting guide storage files:', error)
+      // Don't throw - we still want to delete the user even if storage cleanup fails
+    }
+  },
+
   // Delete user
   async delete(id: string) {
     console.log('Deleting user with ID:', id)
@@ -1464,7 +1771,7 @@ export const userService = {
     // First get the user to find the email and auth_user_id
     const { data: user, error: fetchError } = await supabase
       .from('users')
-      .select('email, auth_user_id')
+      .select('email, auth_user_id, role')
       .eq('id', id)
       .single()
     
@@ -1477,7 +1784,23 @@ export const userService = {
       throw new Error('User not found')
     }
     
-    console.log('Found user to delete:', user.email)
+    console.log('Found user to delete:', user.email, 'role:', user.role)
+    
+    // Delete storage files BEFORE deleting the user
+    // This ensures we can still access the related records (pilgrims/guides)
+    if (user.auth_user_id) {
+      try {
+        // Check if user is a pilgrim and delete their storage files
+        await this.deletePilgrimStorageFiles(user.auth_user_id)
+        
+        // Check if user is a guide and delete their storage files
+        await this.deleteGuideStorageFiles(user.auth_user_id)
+      } catch (storageError) {
+        console.error('Error during storage cleanup:', storageError)
+        // Log but don't fail - we still want to delete the user
+        console.warn('Warning: Storage cleanup failed, but continuing with user deletion')
+      }
+    }
     
     // Delete the user from users table
     const { error: deleteError } = await supabase
@@ -2653,6 +2976,10 @@ export const guideService = {
       throw new Error(`Failed to find guide: ${fetchError.message}`)
     }
 
+    // Note: Storage cleanup is now handled in the API route (server-side)
+    // This function is called from both client and server, so we skip storage cleanup here
+    // to avoid "Supabase configuration missing" errors on the client
+
     // Delete the guide record
     const { error } = await supabase
       .from('guides')
@@ -3118,7 +3445,7 @@ export const pilgrimService = {
   async delete(pilgrimId: string) {
     console.log('Deleting pilgrim:', pilgrimId)
     
-    // First, get the pilgrim to find their auth_user_id
+    // First, get the pilgrim to find their auth_user_id and other info needed for storage cleanup
     const { data: pilgrim, error: fetchError } = await supabase
       .from('pilgrims')
       .select('auth_user_id')
@@ -3129,6 +3456,10 @@ export const pilgrimService = {
       console.error('Error fetching pilgrim:', fetchError)
       throw new Error(`Failed to find pilgrim: ${fetchError.message}`)
     }
+
+    // Note: Storage cleanup is now handled in the API route (server-side)
+    // This function is called from both client and server, so we skip storage cleanup here
+    // to avoid "Supabase configuration missing" errors on the client
 
     // Remove pilgrim from all room assignments before deleting
     try {
