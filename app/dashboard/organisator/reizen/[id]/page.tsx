@@ -39,6 +39,11 @@ export default function TripDetailPage() {
   const [refreshingGroups, setRefreshingGroups] = useState(false)
   const [creatingGroup, setCreatingGroup] = useState(false)
   
+  // Accommodation deletion modal state
+  const [showDeleteAccommodationModal, setShowDeleteAccommodationModal] = useState(false)
+  const [accommodationsToDelete, setAccommodationsToDelete] = useState<string[]>([])
+  const [deletedAccommodationIds, setDeletedAccommodationIds] = useState<string[]>([])
+  
   // Room occupancy state
   const [roomOccupancyData, setRoomOccupancyData] = useState<any>(null)
   const [selectedAccommodationId, setSelectedAccommodationId] = useState<string | null>(null)
@@ -497,8 +502,19 @@ export default function TripDetailPage() {
         reisnaam: trip.reisnaam,
         startdatum: trip.startdatum,
         einddatum: trip.einddatum,
-        aantal_steden: trip.aantal_steden
+        aantal_steden: trip.aantal_steden,
+        accommodations: trip.accommodations.map(acc => ({
+          id: acc.id,
+          city: acc.city,
+          hotel_name: acc.hotel_name,
+          check_in_date: acc.check_in_date,
+          check_out_date: acc.check_out_date,
+          check_in_time: acc.check_in_time || '',
+          check_out_time: acc.check_out_time || ''
+        }))
       })
+      // Reset deletion state
+      setDeletedAccommodationIds([])
     } else if (section === 'vlucht' && trip) {
       setEditData({
         flights: trip.flights.map(flight => ({
@@ -566,7 +582,52 @@ export default function TripDetailPage() {
           
           await tripService.update(trip.id, updateData)
         } else {
-          await tripService.update(trip.id, editData)
+          // Update trip basic info, but exclude accommodations from the update (handled separately)
+          const { accommodations, ...tripUpdateData } = editData
+          await tripService.update(trip.id, tripUpdateData)
+          
+          // Handle accommodations if aantal_steden was changed
+          if (editData.accommodations) {
+            // First, delete accommodations that were marked for deletion
+            for (const accommodationId of deletedAccommodationIds) {
+              await tripService.deleteAccommodation(accommodationId)
+            }
+            
+            // Then update/create accommodations
+            for (const accommodation of editData.accommodations) {
+              // Check if this is a new accommodation (temporary ID starting with 'new-')
+              if (accommodation.id && accommodation.id.startsWith('new-')) {
+                // Always create new accommodation, even if empty (user can fill it later)
+                // Use trip dates as defaults for date fields (database requires NOT NULL for these fields)
+                const defaultCheckInDate = accommodation.check_in_date || editData.startdatum || trip?.startdatum || new Date().toISOString().split('T')[0]
+                const defaultCheckOutDate = accommodation.check_out_date || editData.einddatum || trip?.einddatum || new Date().toISOString().split('T')[0]
+                
+                const accommodationData: any = {
+                  city: accommodation.city || '',
+                  hotel_name: accommodation.hotel_name || '',
+                  check_in_date: defaultCheckInDate,
+                  check_out_date: defaultCheckOutDate
+                }
+                
+                // Optional fields
+                if (accommodation.check_in_time) accommodationData.check_in_time = accommodation.check_in_time
+                if (accommodation.check_out_time) accommodationData.check_out_time = accommodation.check_out_time
+                
+                await tripService.createAccommodation(trip.id, accommodationData)
+              } else if (accommodation.id) {
+                // Update existing accommodation - filter out empty date strings
+                const updateData: any = {}
+                if (accommodation.city !== undefined) updateData.city = accommodation.city
+                if (accommodation.hotel_name !== undefined) updateData.hotel_name = accommodation.hotel_name
+                if (accommodation.check_in_date) updateData.check_in_date = accommodation.check_in_date
+                if (accommodation.check_out_date) updateData.check_out_date = accommodation.check_out_date
+                if (accommodation.check_in_time !== undefined) updateData.check_in_time = accommodation.check_in_time || null
+                if (accommodation.check_out_time !== undefined) updateData.check_out_time = accommodation.check_out_time || null
+                
+                await tripService.updateAccommodation(accommodation.id, updateData)
+              }
+            }
+          }
         }
       } else if (editingSection === 'vlucht') {
         // Update flights
@@ -576,7 +637,26 @@ export default function TripDetailPage() {
       } else if (editingSection === 'verblijf') {
         // Update accommodations
         for (const accommodation of editData.accommodations) {
-          await tripService.updateAccommodation(accommodation.id, accommodation)
+          // Check if this is a new accommodation (temporary ID starting with 'new-')
+          if (accommodation.id && accommodation.id.startsWith('new-')) {
+            // Create new accommodation
+            await tripService.createAccommodation(trip.id, {
+              city: accommodation.city,
+              hotel_name: accommodation.hotel_name,
+              check_in_date: accommodation.check_in_date,
+              check_out_date: accommodation.check_out_date,
+              check_in_time: accommodation.check_in_time || null,
+              check_out_time: accommodation.check_out_time || null
+            })
+          } else {
+            // Update existing accommodation
+            await tripService.updateAccommodation(accommodation.id, accommodation)
+          }
+        }
+        
+        // Delete accommodations that were marked for deletion
+        for (const accommodationId of deletedAccommodationIds) {
+          await tripService.deleteAccommodation(accommodationId)
         }
       } else if (editingSection === 'transport') {
         // Update transport
@@ -609,6 +689,7 @@ export default function TripDetailPage() {
       }
       setEditingSection(null)
       setEditData({})
+      setDeletedAccommodationIds([])
       setError(null) // Clear any previous errors
     } catch (error: any) {
       console.error('Error saving trip:', error)
@@ -620,6 +701,9 @@ export default function TripDetailPage() {
   const handleCancelEdit = () => {
     setEditingSection(null)
     setEditData({})
+    setDeletedAccommodationIds([])
+    setShowDeleteAccommodationModal(false)
+    setAccommodationsToDelete([])
   }
 
   const handleDeleteTrip = () => {
@@ -1065,7 +1149,57 @@ export default function TripDetailPage() {
                   {editingSection === 'trip-basic' ? (
                     <select
                       value={editData.aantal_steden || 2}
-                      onChange={(e) => setEditData({...editData, aantal_steden: parseInt(e.target.value)})}
+                      onChange={(e) => {
+                        const newAantalSteden = parseInt(e.target.value)
+                        const currentAantalSteden = editData.aantal_steden || trip?.aantal_steden || 2
+                        const currentAccommodations = editData.accommodations || trip?.accommodations || []
+                        const currentAccommodationsCount = currentAccommodations.length
+                        
+                        // If increasing aantal_steden
+                        if (newAantalSteden > currentAccommodationsCount) {
+                          // Automatically add new empty accommodation sections
+                          const newAccommodations = [...currentAccommodations]
+                          const accommodationsToAdd = newAantalSteden - currentAccommodationsCount
+                          
+                          for (let i = 0; i < accommodationsToAdd; i++) {
+                            // Add new empty accommodation (will be created in database when saved)
+                            newAccommodations.push({
+                              id: `new-${Date.now()}-${i}`, // Temporary ID for new accommodations
+                              city: '',
+                              hotel_name: '',
+                              check_in_date: '',
+                              check_out_date: '',
+                              check_in_time: '',
+                              check_out_time: ''
+                            })
+                          }
+                          
+                          setEditData({
+                            ...editData,
+                            aantal_steden: newAantalSteden,
+                            accommodations: newAccommodations
+                          })
+                        } 
+                        // If decreasing aantal_steden
+                        else if (newAantalSteden < currentAccommodationsCount) {
+                          // Show modal to let user select which accommodations to delete
+                          const excessCount = currentAccommodationsCount - newAantalSteden
+                          setAccommodationsToDelete([]) // Start with no accommodations selected
+                          setShowDeleteAccommodationModal(true)
+                          
+                          // Store the new aantal_steden temporarily (will be applied after modal confirmation)
+                          setEditData({
+                            ...editData,
+                            aantal_steden: newAantalSteden,
+                            _pendingAantalSteden: newAantalSteden,
+                            _excessAccommodations: excessCount
+                          })
+                        } 
+                        // If aantal_steden stays the same
+                        else {
+                          setEditData({...editData, aantal_steden: newAantalSteden})
+                        }
+                      }}
                       disabled={trip?.status === 'gearchiveerd'}
                       className={`text-lg text-gray-900 border border-gray-300 rounded px-2 py-1 w-full text-center h-9 ${
                         trip?.status === 'gearchiveerd' 
@@ -1273,7 +1407,7 @@ export default function TripDetailPage() {
                   <h2 className="text-lg font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
                     Verblijf
                   </h2>
-                  {editingSection !== 'verblijf' && trip?.status !== 'gearchiveerd' && (
+                  {editingSection !== 'verblijf' && editingSection !== 'trip-basic' && trip?.status !== 'gearchiveerd' && (
                     <button 
                       onClick={() => handleEditClick('verblijf')}
                       className="ml-2"
@@ -1282,7 +1416,7 @@ export default function TripDetailPage() {
                     </button>
                   )}
                 </div>
-                {editingSection === 'verblijf' && (
+                {(editingSection === 'verblijf' || editingSection === 'trip-basic') && (
                   <div className="flex items-center space-x-2">
                     <button
                       onClick={handleCancelEdit}
@@ -1300,15 +1434,25 @@ export default function TripDetailPage() {
                 )}
               </div>
 
-              {trip.accommodations.length > 0 ? (
-                <div className="space-y-6">
-                  {trip.accommodations.map((accommodation, index) => (
+              {(() => {
+                // Use editData.accommodations if in edit mode and available, otherwise use trip.accommodations
+                const accommodationsToDisplay = (editingSection === 'trip-basic' || editingSection === 'verblijf') && editData.accommodations 
+                  ? editData.accommodations.filter((acc: any) => !deletedAccommodationIds.includes(acc.id))
+                  : trip?.accommodations || []
+                
+                // Show accommodations even if empty when in edit mode and aantal_steden > 0
+                const shouldShowAccommodations = accommodationsToDisplay.length > 0 || 
+                  ((editingSection === 'trip-basic' || editingSection === 'verblijf') && (editData.aantal_steden || trip?.aantal_steden || 0) > 0)
+                
+                return shouldShowAccommodations ? (
+                  <div className="space-y-6">
+                    {accommodationsToDisplay.map((accommodation: any, index: number) => (
                     <div key={accommodation.id} className="border border-gray-200 rounded-lg p-4">
                       <h3 className="text-lg font-medium text-gray-800 mb-4">Stad {index + 1}</h3>
                       <div className="grid grid-cols-2 gap-6">
                         <div>
                           <p className="text-lg font-bold text-gray-900">Stad</p>
-                          {editingSection === 'verblijf' ? (
+                          {(editingSection === 'verblijf' || editingSection === 'trip-basic') ? (
                             <select
                               value={editData.accommodations?.[index]?.city || accommodation.city}
                               onChange={(e) => {
@@ -1330,7 +1474,7 @@ export default function TripDetailPage() {
                         </div>
                         <div>
                           <p className="text-lg font-bold text-gray-900">Hotel</p>
-                          {editingSection === 'verblijf' ? (
+                          {(editingSection === 'verblijf' || editingSection === 'trip-basic') ? (
                             <select
                               value={editData.accommodations?.[index]?.hotel_name || accommodation.hotel_name}
                               onChange={(e) => {
@@ -1341,7 +1485,7 @@ export default function TripDetailPage() {
                               className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                             >
                               <option value="">Selecteer hotel</option>
-                              {getHotelsForCity(editData.accommodations?.[index]?.city || accommodation.city).map((hotel) => (
+                              {getHotelsForCity(editData.accommodations?.[index]?.city || accommodation.city).map((hotel: any) => (
                                 <option key={hotel.value} value={hotel.value}>
                                   {hotel.label}
                                 </option>
@@ -1353,7 +1497,7 @@ export default function TripDetailPage() {
                         </div>
                         <div>
                           <p className="text-lg font-bold text-gray-900">Check-in</p>
-                          {editingSection === 'verblijf' ? (
+                          {(editingSection === 'verblijf' || editingSection === 'trip-basic') ? (
                             <div className="grid grid-cols-2 gap-2">
                               <input
                                 type="date"
@@ -1385,7 +1529,7 @@ export default function TripDetailPage() {
                         </div>
                         <div>
                           <p className="text-lg font-bold text-gray-900">Check-out</p>
-                          {editingSection === 'verblijf' ? (
+                          {(editingSection === 'verblijf' || editingSection === 'trip-basic') ? (
                             <div className="grid grid-cols-2 gap-2">
                               <input
                                 type="date"
@@ -1417,11 +1561,12 @@ export default function TripDetailPage() {
                         </div>
                       </div>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-gray-500">Geen verblijfinformatie beschikbaar</p>
-              )}
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-gray-500">Geen verblijfinformatie beschikbaar</p>
+                )
+              })()}
             </div>
 
             {/* Transport Section */}
@@ -2536,6 +2681,133 @@ export default function TripDetailPage() {
           </div>
         </div>
       )}
+
+      {/* Delete Accommodation Modal */}
+      <StandardModal
+        isOpen={showDeleteAccommodationModal}
+        title="Accommodatie verwijderen"
+        onClose={() => {
+          setShowDeleteAccommodationModal(false)
+          setAccommodationsToDelete([])
+          // Revert aantal_steden if user cancels
+          if (editData._pendingAantalSteden) {
+            setEditData({
+              ...editData,
+              aantal_steden: trip?.aantal_steden || 2,
+              _pendingAantalSteden: undefined,
+              _excessAccommodations: undefined
+            })
+          }
+        }}
+      >
+        <div className="space-y-4">
+          <p className="text-gray-700 mb-4">
+            Selecteer welke accommodatie(s) u wilt verwijderen. U moet {editData._excessAccommodations || 1} accommodatie(s) verwijderen.
+          </p>
+          <div className="space-y-3 max-h-[400px] overflow-y-auto">
+            {(() => {
+              const currentAccommodations = editData.accommodations || trip?.accommodations || []
+              return currentAccommodations.map((accommodation: any, index: number) => (
+                <div
+                  key={accommodation.id}
+                  className={`p-4 border-2 rounded-lg cursor-pointer transition-colors ${
+                    accommodationsToDelete.includes(accommodation.id)
+                      ? 'border-red-500 bg-red-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                  onClick={() => {
+                    if (accommodationsToDelete.includes(accommodation.id)) {
+                      setAccommodationsToDelete(accommodationsToDelete.filter(id => id !== accommodation.id))
+                    } else {
+                      setAccommodationsToDelete([...accommodationsToDelete, accommodation.id])
+                    }
+                  }}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-semibold text-gray-900">
+                        Stad {index + 1}: {accommodation.city || 'Niet ingevuld'}
+                      </p>
+                      <p className="text-sm text-gray-600">
+                        Hotel: {accommodation.hotel_name || 'Niet ingevuld'}
+                      </p>
+                    </div>
+                    <div className="flex-shrink-0 ml-4">
+                      <input
+                        type="checkbox"
+                        checked={accommodationsToDelete.includes(accommodation.id)}
+                        onChange={() => {
+                          if (accommodationsToDelete.includes(accommodation.id)) {
+                            setAccommodationsToDelete(accommodationsToDelete.filter(id => id !== accommodation.id))
+                          } else {
+                            setAccommodationsToDelete([...accommodationsToDelete, accommodation.id])
+                          }
+                        }}
+                        className="w-5 h-5 text-red-600 border-gray-300 rounded focus:ring-red-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))
+            })()}
+          </div>
+          <div className="flex justify-end space-x-3 mt-6 pt-4 border-t border-gray-200">
+            <button
+              onClick={() => {
+                setShowDeleteAccommodationModal(false)
+                setAccommodationsToDelete([])
+                // Revert aantal_steden if user cancels
+                if (editData._pendingAantalSteden) {
+                  setEditData({
+                    ...editData,
+                    aantal_steden: trip?.aantal_steden || 2,
+                    _pendingAantalSteden: undefined,
+                    _excessAccommodations: undefined
+                  })
+                }
+              }}
+              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              Annuleren
+            </button>
+            <button
+              onClick={() => {
+                const excessCount = editData._excessAccommodations || 1
+                if (accommodationsToDelete.length !== excessCount) {
+                  setError(`U moet precies ${excessCount} accommodatie(s) selecteren om te verwijderen`)
+                  return
+                }
+                
+                // Remove selected accommodations from editData
+                const remainingAccommodations = (editData.accommodations || trip?.accommodations || []).filter(
+                  (acc: any) => !accommodationsToDelete.includes(acc.id)
+                )
+                
+                // Mark accommodations for deletion (only if they have real IDs, not temporary ones)
+                const realIdsToDelete = accommodationsToDelete.filter(id => !id.startsWith('new-'))
+                setDeletedAccommodationIds(realIdsToDelete)
+                
+                // Update editData with remaining accommodations and final aantal_steden
+                setEditData({
+                  ...editData,
+                  accommodations: remainingAccommodations,
+                  aantal_steden: editData._pendingAantalSteden || editData.aantal_steden,
+                  _pendingAantalSteden: undefined,
+                  _excessAccommodations: undefined
+                })
+                
+                setShowDeleteAccommodationModal(false)
+                setAccommodationsToDelete([])
+                setError(null)
+              }}
+              disabled={accommodationsToDelete.length !== (editData._excessAccommodations || 1)}
+              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Verwijderen ({accommodationsToDelete.length}/{editData._excessAccommodations || 1})
+            </button>
+          </div>
+        </div>
+      </StandardModal>
     </div>
   )
 }

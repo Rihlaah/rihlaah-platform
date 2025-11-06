@@ -4263,6 +4263,40 @@ export const tripService = {
     return data as TripAccommodation
   },
 
+  // Delete accommodation
+  async deleteAccommodation(accommodationId: string) {
+    console.log('Deleting accommodation:', accommodationId)
+    
+    // First get the trip_id from the accommodation
+    const { data: accommodation, error: accommodationFetchError } = await supabase
+      .from('trip_accommodations')
+      .select('trip_id')
+      .eq('id', accommodationId)
+      .single()
+    
+    if (accommodationFetchError || !accommodation) {
+      throw new Error(`Accommodation not found: ${accommodationFetchError?.message}`)
+    }
+    
+    // Check if trip is archived
+    const isArchived = await this.isArchived(accommodation.trip_id)
+    if (isArchived) {
+      throw new Error('Cannot delete accommodation: trip is archived')
+    }
+    
+    const { error } = await supabase
+      .from('trip_accommodations')
+      .delete()
+      .eq('id', accommodationId)
+
+    if (error) {
+      console.error('Error deleting accommodation:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    console.log('Accommodation deleted successfully:', accommodationId)
+  },
+
   // Update transport
   async updateTransport(transportId: string, transportData: Partial<Omit<TripTransport, 'id' | 'trip_id' | 'created_at' | 'updated_at'>>) {
     console.log('Updating transport:', { transportId, transportData })
