@@ -485,7 +485,8 @@ export default function TripDetailPage() {
     })
   }
 
-  const formatTime = (timeString: string) => {
+  const formatTime = (timeString: string | null | undefined) => {
+    if (!timeString) return '-'
     return timeString.substring(0, 5) // Remove seconds if present
   }
 
@@ -1267,129 +1268,166 @@ export default function TripDetailPage() {
                       <h3 className="text-lg font-medium text-gray-800 mb-4">
                         {index === 0 ? 'Heenvlucht' : 'Terugvlucht'}
                       </h3>
-                      <div className="grid grid-cols-3 gap-6">
-                        <div>
-                          <p className="text-lg font-bold text-gray-900">Vluchttype</p>
-                          {editingSection === 'vlucht' ? (
-                            <select
-                              value={editData.flights?.[index]?.connection_type || flight.connection_type}
-                              onChange={(e) => {
-                                const newFlights = [...editData.flights]
-                                newFlights[index] = {...newFlights[index], connection_type: e.target.value}
-                                setEditData({...editData, flights: newFlights})
-                              }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-[78%] h-9"
-                            >
-                              <option value="direct">Direct</option>
-                              <option value="met_overstap">Met overstap</option>
-                            </select>
-                  ) : (
-                    <p className="text-lg text-gray-900">{flight.connection_type === 'direct' ? 'Direct' : 'Met overstap'}</p>
-                          )}
+                      <div className="grid grid-cols-[minmax(200px,400px)_auto_1fr_auto_1fr] gap-y-6">
+                        {/* Kolom 1: Vluchttype, Vertrektijd, Vertrek luchthaven */}
+                        <div className="space-y-6 max-w-[400px]">
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Vluchttype</p>
+                            {editingSection === 'vlucht' ? (
+                              <select
+                                value={editData.flights?.[index]?.connection_type || flight.connection_type}
+                                onChange={(e) => {
+                                  const newFlights = [...editData.flights]
+                                  newFlights[index] = {...newFlights[index], connection_type: e.target.value}
+                                  setEditData({...editData, flights: newFlights})
+                                }}
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                              >
+                                <option value="direct">Direct</option>
+                                <option value="met_overstap">Met overstap</option>
+                              </select>
+                            ) : (
+                              <p className="text-lg text-gray-900">{flight.connection_type === 'direct' ? 'Direct' : 'Met overstap'}</p>
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Vertrektijd</p>
+                            {editingSection === 'vlucht' ? (
+                              <input
+                                type="time"
+                                value={editData.flights?.[index]?.departure_time || flight.departure_time}
+                                onChange={(e) => {
+                                  const newFlights = [...editData.flights]
+                                  newFlights[index] = {...newFlights[index], departure_time: e.target.value}
+                                  setEditData({...editData, flights: newFlights})
+                                }}
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                              />
+                            ) : (
+                              <p className="text-lg text-gray-900">{formatTime(flight.departure_time)}</p>
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Vertrek luchthaven</p>
+                            {editingSection === 'vlucht' ? (
+                              <select
+                                value={editData.flights?.[index]?.departure_airport || flight.departure_airport}
+                                onChange={(e) => {
+                                  const newFlights = [...editData.flights]
+                                  newFlights[index] = {...newFlights[index], departure_airport: e.target.value}
+                                  setEditData({...editData, flights: newFlights})
+                                }}
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                              >
+                                {airports.map((airport) => (
+                                  <option key={airport.value} value={airport.value}>
+                                    {airport.label}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <p className="text-lg text-gray-900">{flight.departure_airport}</p>
+                            )}
+                          </div>
                         </div>
-                        <div className="ml-[-80px]">
-                          <p className="text-lg font-bold text-gray-900">Airline</p>
-                          {editingSection === 'vlucht' ? (
-                            <select
-                              value={editData.flights?.[index]?.airline || flight.airline}
-                              onChange={(e) => {
-                                const newFlights = [...editData.flights]
-                                newFlights[index] = {...newFlights[index], airline: e.target.value}
-                                setEditData({...editData, flights: newFlights})
-                              }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                            >
-                              <option value="">Selecteer airline</option>
-                              {airlines.map((airline) => (
-                                <option key={airline.value} value={airline.value}>
-                                  {airline.label}
-                                </option>
-                              ))}
-                            </select>
-                  ) : (
-                    <p className="text-lg text-gray-900">{flight.airline}</p>
-                          )}
+                        
+                        {/* Spacer tussen kolom 1 en 2 (2.25x de normale ruimte) */}
+                        <div className="w-27"></div>
+                        
+                        {/* Kolom 2: Airline, Aankomsttijd, Aankomst luchthaven */}
+                        <div className="space-y-6">
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Airline</p>
+                            {editingSection === 'vlucht' ? (
+                              <select
+                                value={editData.flights?.[index]?.airline || flight.airline}
+                                onChange={(e) => {
+                                  const newFlights = [...editData.flights]
+                                  newFlights[index] = {...newFlights[index], airline: e.target.value}
+                                  setEditData({...editData, flights: newFlights})
+                                }}
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                              >
+                                <option value="">Selecteer airline</option>
+                                {airlines.map((airline) => (
+                                  <option key={airline.value} value={airline.value}>
+                                    {airline.label}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <p className="text-lg text-gray-900">{flight.airline}</p>
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Aankomsttijd</p>
+                            {editingSection === 'vlucht' ? (
+                              <input
+                                type="time"
+                                value={editData.flights?.[index]?.arrival_time || flight.arrival_time}
+                                onChange={(e) => {
+                                  const newFlights = [...editData.flights]
+                                  newFlights[index] = {...newFlights[index], arrival_time: e.target.value}
+                                  setEditData({...editData, flights: newFlights})
+                                }}
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                              />
+                            ) : (
+                              <p className="text-lg text-gray-900">{formatTime(flight.arrival_time)}</p>
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Aankomst luchthaven</p>
+                            {editingSection === 'vlucht' ? (
+                              <select
+                                value={editData.flights?.[index]?.arrival_airport || flight.arrival_airport}
+                                onChange={(e) => {
+                                  const newFlights = [...editData.flights]
+                                  newFlights[index] = {...newFlights[index], arrival_airport: e.target.value}
+                                  setEditData({...editData, flights: newFlights})
+                                }}
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                              >
+                                {airports.map((airport) => (
+                                  <option key={airport.value} value={airport.value}>
+                                    {airport.label}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <p className="text-lg text-gray-900">{flight.arrival_airport}</p>
+                            )}
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-lg font-bold text-gray-900">Vluchtnummer</p>
-                          {editingSection === 'vlucht' ? (
-         <input
-           type="text"
-           value={editData.flights?.[index]?.flight_number ?? ''}
-           onChange={(e) => {
-             const newFlights = [...(editData.flights || [])]
-             if (!newFlights[index]) {
-               newFlights[index] = {...flight}
-             }
-             newFlights[index] = {...newFlights[index], flight_number: e.target.value}
-             setEditData({...editData, flights: newFlights})
-           }}
-           className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-         />
-                  ) : (
-                    <p className="text-lg text-gray-900">{flight.flight_number}</p>
-                          )}
-                        </div>
-                        <div>
-                          <p className="text-lg font-bold text-gray-900">Vertrektijd</p>
-                          {editingSection === 'vlucht' ? (
-                            <input
-                              type="time"
-                              value={editData.flights?.[index]?.departure_time || flight.departure_time}
-                              onChange={(e) => {
-                                const newFlights = [...editData.flights]
-                                newFlights[index] = {...newFlights[index], departure_time: e.target.value}
-                                setEditData({...editData, flights: newFlights})
-                              }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-[78%] h-9"
-                            />
-                  ) : (
-                    <p className="text-lg text-gray-900">{formatTime(flight.departure_time)}</p>
-                          )}
-                        </div>
-                        <div className="ml-[-80px]">
-                          <p className="text-lg font-bold text-gray-900">Vertrek luchthaven</p>
-                          {editingSection === 'vlucht' ? (
-                            <select
-                              value={editData.flights?.[index]?.departure_airport || flight.departure_airport}
-                              onChange={(e) => {
-                                const newFlights = [...editData.flights]
-                                newFlights[index] = {...newFlights[index], departure_airport: e.target.value}
-                                setEditData({...editData, flights: newFlights})
-                              }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                            >
-                              {airports.map((airport) => (
-                                <option key={airport.value} value={airport.value}>
-                                  {airport.label}
-                                </option>
-                              ))}
-                            </select>
-                  ) : (
-                    <p className="text-lg text-gray-900">{flight.departure_airport}</p>
-                          )}
-                        </div>
-                        <div>
-                          <p className="text-lg font-bold text-gray-900">Aankomst luchthaven</p>
-                          {editingSection === 'vlucht' ? (
-                            <select
-                              value={editData.flights?.[index]?.arrival_airport || flight.arrival_airport}
-                              onChange={(e) => {
-                                const newFlights = [...editData.flights]
-                                newFlights[index] = {...newFlights[index], arrival_airport: e.target.value}
-                                setEditData({...editData, flights: newFlights})
-                              }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                            >
-                              {airports.map((airport) => (
-                                <option key={airport.value} value={airport.value}>
-                                  {airport.label}
-                                </option>
-                              ))}
-                            </select>
-                  ) : (
-                    <p className="text-lg text-gray-900">{flight.arrival_airport}</p>
-                          )}
+                        
+                        {/* Spacer tussen kolom 2 en 3 (normale ruimte) */}
+                        <div className="w-12"></div>
+                        
+                        {/* Kolom 3: Vluchtnummer */}
+                        <div className="space-y-6">
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Vluchtnummer</p>
+                            {editingSection === 'vlucht' ? (
+                              <input
+                                type="text"
+                                value={editData.flights?.[index]?.flight_number ?? ''}
+                                onChange={(e) => {
+                                  const newFlights = [...(editData.flights || [])]
+                                  if (!newFlights[index]) {
+                                    newFlights[index] = {...flight}
+                                  }
+                                  newFlights[index] = {...newFlights[index], flight_number: e.target.value}
+                                  setEditData({...editData, flights: newFlights})
+                                }}
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                              />
+                            ) : (
+                              <p className="text-lg text-gray-900">{flight.flight_number}</p>
+                            )}
+                          </div>
+                          {/* Lege ruimte om alignment te behouden */}
+                          <div></div>
+                          <div></div>
                         </div>
                       </div>
                     </div>
@@ -1449,9 +1487,10 @@ export default function TripDetailPage() {
                     {accommodationsToDisplay.map((accommodation: any, index: number) => (
                     <div key={accommodation.id} className="border border-gray-200 rounded-lg p-4">
                       <h3 className="text-lg font-medium text-gray-800 mb-4">Stad {index + 1}</h3>
-                      <div className="grid grid-cols-2 gap-6">
-                        <div>
-                          <p className="text-lg font-bold text-gray-900">Stad</p>
+                      <div className="grid grid-cols-[minmax(200px,400px)_auto_1fr] gap-y-6">
+                        <div className="space-y-6 max-w-[400px]">
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Stad</p>
                           {(editingSection === 'verblijf' || editingSection === 'trip-basic') ? (
                             <select
                               value={editData.accommodations?.[index]?.city || accommodation.city}
@@ -1471,93 +1510,101 @@ export default function TripDetailPage() {
                   ) : (
                     <p className="text-lg text-gray-900">{accommodation.city}</p>
                           )}
+                          </div>
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Check-in</p>
+                            {(editingSection === 'verblijf' || editingSection === 'trip-basic') ? (
+                              <div className="grid grid-cols-2 gap-2">
+                                <input
+                                  type="date"
+                                  value={editData.accommodations?.[index]?.check_in_date || accommodation.check_in_date}
+                                  onChange={(e) => {
+                                    const newAccommodations = [...editData.accommodations]
+                                    newAccommodations[index] = {...newAccommodations[index], check_in_date: e.target.value}
+                                    setEditData({...editData, accommodations: newAccommodations})
+                                  }}
+                                  className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                                />
+                                <input
+                                  type="time"
+                                  value={editData.accommodations?.[index]?.check_in_time || accommodation.check_in_time || ''}
+                                  onChange={(e) => {
+                                    const newAccommodations = [...editData.accommodations]
+                                    newAccommodations[index] = {...newAccommodations[index], check_in_time: e.target.value}
+                                    setEditData({...editData, accommodations: newAccommodations})
+                                  }}
+                                  className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                                />
+                              </div>
+                            ) : (
+                              <p className="text-lg text-gray-900">
+                                {formatDate(accommodation.check_in_date)}
+                                {accommodation.check_in_time && ` ${accommodation.check_in_time.substring(0, 5)}`}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-lg font-bold text-gray-900">Hotel</p>
-                          {(editingSection === 'verblijf' || editingSection === 'trip-basic') ? (
-                            <select
-                              value={editData.accommodations?.[index]?.hotel_name || accommodation.hotel_name}
-                              onChange={(e) => {
-                                const newAccommodations = [...editData.accommodations]
-                                newAccommodations[index] = {...newAccommodations[index], hotel_name: e.target.value}
-                                setEditData({...editData, accommodations: newAccommodations})
-                              }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                            >
-                              <option value="">Selecteer hotel</option>
-                              {getHotelsForCity(editData.accommodations?.[index]?.city || accommodation.city).map((hotel: any) => (
-                                <option key={hotel.value} value={hotel.value}>
-                                  {hotel.label}
-                                </option>
-                              ))}
-                            </select>
-                  ) : (
-                    <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>
-                          )}
-                        </div>
-                        <div>
-                          <p className="text-lg font-bold text-gray-900">Check-in</p>
-                          {(editingSection === 'verblijf' || editingSection === 'trip-basic') ? (
-                            <div className="grid grid-cols-2 gap-2">
-                              <input
-                                type="date"
-                                value={editData.accommodations?.[index]?.check_in_date || accommodation.check_in_date}
+                        
+                        {/* Spacer tussen kolom 1 en 2 (zelfde als Vlucht sectie) */}
+                        <div className="w-27"></div>
+                        
+                        {/* Kolom 2: Hotel, Check-out */}
+                        <div className="space-y-6">
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Hotel</p>
+                            {(editingSection === 'verblijf' || editingSection === 'trip-basic') ? (
+                              <select
+                                value={editData.accommodations?.[index]?.hotel_name || accommodation.hotel_name}
                                 onChange={(e) => {
                                   const newAccommodations = [...editData.accommodations]
-                                  newAccommodations[index] = {...newAccommodations[index], check_in_date: e.target.value}
+                                  newAccommodations[index] = {...newAccommodations[index], hotel_name: e.target.value}
                                   setEditData({...editData, accommodations: newAccommodations})
                                 }}
                                 className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                              />
-                              <input
-                                type="time"
-                                value={editData.accommodations?.[index]?.check_in_time || accommodation.check_in_time || ''}
-                                onChange={(e) => {
-                                  const newAccommodations = [...editData.accommodations]
-                                  newAccommodations[index] = {...newAccommodations[index], check_in_time: e.target.value}
-                                  setEditData({...editData, accommodations: newAccommodations})
-                                }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                              />
-                            </div>
-                  ) : (
-                    <p className="text-lg text-gray-900">
-                              {formatDate(accommodation.check_in_date)}
-                              {accommodation.check_in_time && ` ${accommodation.check_in_time.substring(0, 5)}`}
-                            </p>
-                          )}
-                        </div>
-                        <div>
-                          <p className="text-lg font-bold text-gray-900">Check-out</p>
-                          {(editingSection === 'verblijf' || editingSection === 'trip-basic') ? (
-                            <div className="grid grid-cols-2 gap-2">
-                              <input
-                                type="date"
-                                value={editData.accommodations?.[index]?.check_out_date || accommodation.check_out_date}
-                                onChange={(e) => {
-                                  const newAccommodations = [...editData.accommodations]
-                                  newAccommodations[index] = {...newAccommodations[index], check_out_date: e.target.value}
-                                  setEditData({...editData, accommodations: newAccommodations})
-                                }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                              />
-                              <input
-                                type="time"
-                                value={editData.accommodations?.[index]?.check_out_time || accommodation.check_out_time || ''}
-                                onChange={(e) => {
-                                  const newAccommodations = [...editData.accommodations]
-                                  newAccommodations[index] = {...newAccommodations[index], check_out_time: e.target.value}
-                                  setEditData({...editData, accommodations: newAccommodations})
-                                }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                              />
-                            </div>
-                  ) : (
-                    <p className="text-lg text-gray-900">
-                              {formatDate(accommodation.check_out_date)}
-                              {accommodation.check_out_time && ` ${accommodation.check_out_time.substring(0, 5)}`}
-                            </p>
-                          )}
+                              >
+                                <option value="">Selecteer hotel</option>
+                                {getHotelsForCity(editData.accommodations?.[index]?.city || accommodation.city).map((hotel: any) => (
+                                  <option key={hotel.value} value={hotel.value}>
+                                    {hotel.label}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <p className="text-lg text-gray-900">{accommodation.hotel_name}</p>
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Check-out</p>
+                            {(editingSection === 'verblijf' || editingSection === 'trip-basic') ? (
+                              <div className="grid grid-cols-2 gap-2">
+                                <input
+                                  type="date"
+                                  value={editData.accommodations?.[index]?.check_out_date || accommodation.check_out_date}
+                                  onChange={(e) => {
+                                    const newAccommodations = [...editData.accommodations]
+                                    newAccommodations[index] = {...newAccommodations[index], check_out_date: e.target.value}
+                                    setEditData({...editData, accommodations: newAccommodations})
+                                  }}
+                                  className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                                />
+                                <input
+                                  type="time"
+                                  value={editData.accommodations?.[index]?.check_out_time || accommodation.check_out_time || ''}
+                                  onChange={(e) => {
+                                    const newAccommodations = [...editData.accommodations]
+                                    newAccommodations[index] = {...newAccommodations[index], check_out_time: e.target.value}
+                                    setEditData({...editData, accommodations: newAccommodations})
+                                  }}
+                                  className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                                />
+                              </div>
+                            ) : (
+                              <p className="text-lg text-gray-900">
+                                {formatDate(accommodation.check_out_date)}
+                                {accommodation.check_out_time && ` ${accommodation.check_out_time.substring(0, 5)}`}
+                              </p>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1607,76 +1654,93 @@ export default function TripDetailPage() {
                 <div className="space-y-4">
                   {trip.transport.map((transport, index) => (
                     <div key={transport.id} className="border border-gray-200 rounded-lg p-4">
-                      <div className="grid grid-cols-3 gap-6">
-                        <div>
-                          <p className="text-lg font-bold text-gray-900">Route</p>
-                          {editingSection === 'transport' ? (
-                            <input
-                              type="text"
-                              value={editData.transport?.[index]?.route_name || transport.route_name}
-                              onChange={(e) => {
-                                const newTransport = [...editData.transport]
-                                newTransport[index] = {...newTransport[index], route_name: e.target.value}
-                                setEditData({...editData, transport: newTransport})
-                              }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                            />
-                  ) : (
-                    <p className="text-lg text-gray-900">{transport.route_name}</p>
-                          )}
-                        </div>
-                        <div className="ml-[75px]">
-                          <p className="text-lg font-bold text-gray-900">Transporttype</p>
-                          {editingSection === 'transport' ? (
-                            <select
-                              value={editData.transport?.[index]?.transport_type || transport.transport_type || ''}
-                              onChange={(e) => {
-                                const newTransport = [...editData.transport]
-                                newTransport[index] = {...newTransport[index], transport_type: e.target.value}
-                                setEditData({...editData, transport: newTransport})
-                              }}
-                              className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                            >
-                              <option value="">Selecteer transporttype</option>
-                              <option value="Bus">Bus</option>
-                              <option value="Trein">Trein</option>
-                              <option value="Taxi">Taxi</option>
-                              <option value="Privé auto">Privé auto</option>
-                            </select>
-                  ) : (
-                    <p className="text-lg text-gray-900">{transport.transport_type}</p>
-                          )}
-                        </div>
-                        <div className="ml-[50px]">
-                          <p className="text-lg font-bold text-gray-900">Datum & Tijd</p>
-                          {editingSection === 'transport' ? (
-                            <div className="flex space-x-2">
+                      <div className="grid grid-cols-[minmax(200px,400px)_auto_1fr_auto_1fr] gap-y-6">
+                        {/* Kolom 1: Route */}
+                        <div className="space-y-6 max-w-[400px]">
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Route</p>
+                            {editingSection === 'transport' ? (
                               <input
-                                type="date"
-                                value={editData.transport?.[index]?.transport_date || transport.transport_date}
+                                type="text"
+                                value={editData.transport?.[index]?.route_name || transport.route_name}
                                 onChange={(e) => {
                                   const newTransport = [...editData.transport]
-                                  newTransport[index] = {...newTransport[index], transport_date: e.target.value}
+                                  newTransport[index] = {...newTransport[index], route_name: e.target.value}
                                   setEditData({...editData, transport: newTransport})
                                 }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1 h-9"
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
                               />
-                              <input
-                                type="time"
-                                value={editData.transport?.[index]?.transport_time || transport.transport_time}
+                            ) : (
+                              <p className="text-lg text-gray-900">{transport.route_name}</p>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Spacer tussen kolom 1 en 2 (zelfde als Vlucht en Verblijf secties) */}
+                        <div className="w-27"></div>
+                        
+                        {/* Kolom 2: Transporttype */}
+                        <div className="space-y-6">
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Transporttype</p>
+                            {editingSection === 'transport' ? (
+                              <select
+                                value={editData.transport?.[index]?.transport_type || transport.transport_type || ''}
                                 onChange={(e) => {
                                   const newTransport = [...editData.transport]
-                                  newTransport[index] = {...newTransport[index], transport_time: e.target.value}
+                                  newTransport[index] = {...newTransport[index], transport_type: e.target.value}
                                   setEditData({...editData, transport: newTransport})
                                 }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1 h-9"
-                              />
-                            </div>
-                  ) : (
-                    <p className="text-lg text-gray-900">
-                              {formatDate(transport.transport_date)} - {formatTime(transport.transport_time)}
-                            </p>
-                          )}
+                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                              >
+                                <option value="">Selecteer transporttype</option>
+                                <option value="Bus">Bus</option>
+                                <option value="Trein">Trein</option>
+                                <option value="Taxi">Taxi</option>
+                                <option value="Privé auto">Privé auto</option>
+                              </select>
+                            ) : (
+                              <p className="text-lg text-gray-900">{transport.transport_type}</p>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Spacer tussen kolom 2 en 3 (normale ruimte) */}
+                        <div className="w-12"></div>
+                        
+                        {/* Kolom 3: Datum & Tijd */}
+                        <div className="space-y-6">
+                          <div>
+                            <p className="text-lg font-bold text-gray-900">Datum & Tijd</p>
+                            {editingSection === 'transport' ? (
+                              <div className="flex space-x-2">
+                                <input
+                                  type="date"
+                                  value={editData.transport?.[index]?.transport_date || transport.transport_date}
+                                  onChange={(e) => {
+                                    const newTransport = [...editData.transport]
+                                    newTransport[index] = {...newTransport[index], transport_date: e.target.value}
+                                    setEditData({...editData, transport: newTransport})
+                                  }}
+                                  className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1 h-9"
+                                />
+                                <input
+                                  type="time"
+                                  value={editData.transport?.[index]?.transport_time || transport.transport_time}
+                                  onChange={(e) => {
+                                    const newTransport = [...editData.transport]
+                                    newTransport[index] = {...newTransport[index], transport_time: e.target.value}
+                                    setEditData({...editData, transport: newTransport})
+                                  }}
+                                  className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 flex-1 h-9"
+                                />
+                              </div>
+                            ) : (
+                              <p className="text-lg text-gray-900">
+                                {formatDate(transport.transport_date)} - {formatTime(transport.transport_time)}
+                              </p>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
