@@ -100,7 +100,6 @@ export async function GET() {
         visum_vervaldatum: 'Visum Vervaldatum',
         medische_aandoeningen: 'Medische Aandoeningen',
         rolstoel: 'Rolstoel',
-        accountstatus: 'Accountstatus',
         booking_number: 'Booking Number',
         co_bookers_together: 'Co-bookers Together',
         room_type_booked: 'Room Type Booked'
@@ -127,7 +126,6 @@ export async function GET() {
         visum_vervaldatum: '2026-06-30',
         medische_aandoeningen: 'Geen',
         rolstoel: 'nee',
-        accountstatus: 'active',
         booking_number: 'BOOK001',
         co_bookers_together: 'ja',
         room_type_booked: '2-persoons'
@@ -154,7 +152,6 @@ export async function GET() {
         visum_vervaldatum: '',
         medische_aandoeningen: 'Diabetes type 2',
         rolstoel: 'nee',
-        accountstatus: 'active',
         booking_number: 'BOOK001',
         co_bookers_together: 'ja',
         room_type_booked: '2-persoons'
@@ -181,7 +178,6 @@ export async function GET() {
         visum_vervaldatum: '2025-12-31',
         medische_aandoeningen: 'Geen',
         rolstoel: 'nee',
-        accountstatus: 'active',
         booking_number: 'BOOK002',
         co_bookers_together: 'nee',
         room_type_booked: '3-persoons'
@@ -208,7 +204,6 @@ export async function GET() {
         visum_vervaldatum: '2026-06-30',
         medische_aandoeningen: 'Geen',
         rolstoel: 'nee',
-        accountstatus: 'active',
         booking_number: 'BOOK003',
         co_bookers_together: 'nee',
         room_type_booked: '1-persoons'
@@ -241,7 +236,6 @@ export async function GET() {
       { wch: 15 }, // visum_vervaldatum
       { wch: 20 }, // medische_aandoeningen
       { wch: 8 },  // rolstoel
-      { wch: 12 }, // accountstatus
       { wch: 15 }, // booking_number
       { wch: 18 }, // co_bookers_together
       { wch: 15 }  // room_type_booked
@@ -569,13 +563,13 @@ export async function POST(request: NextRequest) {
         
         const authUserPromises = batch.map(async ({ email, rowNumber }) => {
           try {
-            const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.createUser({
+          const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.createUser({
               email,
-              password: 'TempPassword123!',
-              email_confirm: true
-            })
-            
-            if (authError) {
+            password: 'TempPassword123!',
+            email_confirm: true
+          })
+
+          if (authError) {
               // Check if user already exists (duplicate email error)
               if (authError.message.includes('already exists') || authError.message.includes('already registered')) {
                 // User exists, we need to find their ID
@@ -638,14 +632,14 @@ export async function POST(request: NextRequest) {
       
       if (authUserIdsNeedingUserRecords.length > 0) {
         const userRecordsToCreate = authUserIdsNeedingUserRecords.map(({ authUserId, email, row }) => ({
-          auth_user_id: authUserId,
+              auth_user_id: authUserId,
           email,
-          voornaam: row.voornaam,
-          achternaam: row.achternaam,
-          role: 'pilgrim',
-          organisatie_id: organisatieId,
+              voornaam: row.voornaam,
+              achternaam: row.achternaam,
+              role: 'pilgrim',
+              organisatie_id: organisatieId,
           status: 'actief',
-          created_by: createdBy || null
+              created_by: createdBy || null
         }))
         
         const { data: newUsers, error: userBatchError } = await supabaseAdmin
@@ -687,34 +681,27 @@ export async function POST(request: NextRequest) {
       
       if (authUserIdsNeedingPilgrimRecords.length > 0) {
         const pilgrimRecordsToCreate = authUserIdsNeedingPilgrimRecords.map(({ authUserId, row }) => ({
-          auth_user_id: authUserId,
-          voornaam: row.voornaam,
-          achternaam: row.achternaam,
-          geboortedatum: excelDateToJSDate(row.geboortedatum),
-          nationaliteit: row.nationaliteit || null,
-          geslacht: row.geslacht ? row.geslacht.toLowerCase() : null,
-          voorkeurstaal: row.voorkeurstaal || null,
-          email: row.email,
-          mobiel: row.mobiel || null,
-          adres: row.adres || null,
-          postcode: row.postcode || null,
-          woonplaats: row.woonplaats || null,
-          noodcontact_relatie: row.noodcontact_relatie || null,
-          noodcontact_naam: row.noodcontact_naam || null,
-          noodcontact_mobiel: row.noodcontact_mobiel || null,
-          paspoortnummer: row.paspoortnummer || null,
-          paspoort_vervaldatum: excelDateToJSDate(row.paspoort_vervaldatum),
-          visum_status: row.visum_status || null,
-          visum_vervaldatum: excelDateToJSDate(row.visum_vervaldatum),
+            auth_user_id: authUserId,
+            voornaam: row.voornaam,
+            achternaam: row.achternaam,
+            geboortedatum: excelDateToJSDate(row.geboortedatum),
+            nationaliteit: row.nationaliteit || null,
+            geslacht: row.geslacht ? row.geslacht.toLowerCase() : null,
+            voorkeurstaal: row.voorkeurstaal || null,
+            email: row.email,
+            mobiel: row.mobiel || null,
+            adres: row.adres || null,
+            postcode: row.postcode || null,
+            woonplaats: row.woonplaats || null,
+            noodcontact_relatie: row.noodcontact_relatie || null,
+            noodcontact_naam: row.noodcontact_naam || null,
+            noodcontact_mobiel: row.noodcontact_mobiel || null,
+            paspoortnummer: row.paspoortnummer || null,
+            paspoort_vervaldatum: excelDateToJSDate(row.paspoort_vervaldatum),
+            visum_status: row.visum_status || null,
+            visum_vervaldatum: excelDateToJSDate(row.visum_vervaldatum),
           medische_aandoeningen: row.medische_aandoeningen || null,
           rolstoel: normalizeBoolean(row.rolstoel),
-          accountstatus: (() => {
-            const status = (row.accountstatus || 'active').toString().toLowerCase().trim()
-            if (status === 'actief') return 'active'
-            if (status === 'inactief') return 'inactive'
-            if (status === 'active' || status === 'inactive') return status
-            return 'active'
-          })(),
           organisatie_id: organisatieId
         }))
         
@@ -764,11 +751,11 @@ export async function POST(request: NextRequest) {
       
       if (pilgrimIdsForLinks.length > 0) {
         const linksToCreate = pilgrimIdsForLinks.map(({ pilgrimId, row }) => ({
-          trip_id: tripId,
-          pilgrim_id: pilgrimId,
-          booking_number: row.booking_number || null,
-          co_bookers_together: normalizeBoolean(row.co_bookers_together),
-          room_type_booked: row.room_type_booked || null
+              trip_id: tripId,
+              pilgrim_id: pilgrimId,
+              booking_number: row.booking_number || null,
+              co_bookers_together: normalizeBoolean(row.co_bookers_together),
+              room_type_booked: row.room_type_booked || null
         }))
         
         const { data: newLinks, error: linkBatchError } = await supabaseAdmin
@@ -798,17 +785,17 @@ export async function POST(request: NextRequest) {
       const updatesStart = Date.now()
       console.log('🔄 Step 8: Updating existing trip links...')
       for (const { linkId, row } of tripLinksNeedingUpdates) {
-        const updateData: any = {}
-        if (row.booking_number) updateData.booking_number = row.booking_number
-        if (row.co_bookers_together !== undefined) updateData.co_bookers_together = normalizeBoolean(row.co_bookers_together)
-        if (row.room_type_booked) updateData.room_type_booked = row.room_type_booked
-        
-        const { error: updateError } = await supabaseAdmin
-          .from('trip_pilgrims')
-          .update(updateData)
+            const updateData: any = {}
+            if (row.booking_number) updateData.booking_number = row.booking_number
+            if (row.co_bookers_together !== undefined) updateData.co_bookers_together = normalizeBoolean(row.co_bookers_together)
+            if (row.room_type_booked) updateData.room_type_booked = row.room_type_booked
+            
+            const { error: updateError } = await supabaseAdmin
+              .from('trip_pilgrims')
+              .update(updateData)
           .eq('id', linkId)
-        
-        if (updateError) {
+            
+            if (updateError) {
           console.warn(`⚠️ Warning: Could not update trip link ${linkId}: ${updateError.message}`)
         }
       }
@@ -906,7 +893,7 @@ export async function POST(request: NextRequest) {
 
       const totalTime = Date.now() - startTime
       console.log(`\n⏱️ TOTAL IMPORT TIME: ${totalTime}ms (${(totalTime / 1000).toFixed(2)}s)`)
-      
+
       return NextResponse.json({
         success: true,
         results,

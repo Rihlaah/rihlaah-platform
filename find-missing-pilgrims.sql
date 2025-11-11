@@ -26,7 +26,6 @@ SELECT
     COALESCE(p.voornaam, u.voornaam, 'Geen voornaam') as voornaam,
     COALESCE(p.achternaam, u.achternaam, 'Geen achternaam') as achternaam,
     u.status as user_status,
-    p.accountstatus as pilgrim_status,
     o.bedrijfsnaam as organisatie_naam
 FROM public.users u
 INNER JOIN public.pilgrims p ON u.auth_user_id = p.auth_user_id

@@ -3419,22 +3419,21 @@ export const pilgrimService = {
     return data as Pilgrim
   },
 
-  // Update pilgrim status
+  // Update pilgrim status - DEPRECATED: Use userService.updateStatus() instead
+  // This function is kept for backwards compatibility but does nothing
+  // Status is now managed via users.status, not pilgrims.accountstatus
   async updateStatus(pilgrimId: string, status: 'Actief' | 'Inactief') {
-    console.log('Updating pilgrim status:', { pilgrimId, status })
-    
+    console.warn('pilgrimService.updateStatus() is deprecated. Use userService.updateStatus() instead.')
+    // This function is no longer used - status is managed via users.status
+    // Return the pilgrim record without updating anything
     const { data, error } = await supabase
       .from('pilgrims')
-      .update({
-        accountstatus: status,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', pilgrimId)
       .select()
+      .eq('id', pilgrimId)
       .single()
 
     if (error) {
-      console.error('Error updating pilgrim status:', error)
+      console.error('Error fetching pilgrim:', error)
       throw new Error(`Database error: ${error.message}`)
     }
 
@@ -3509,7 +3508,7 @@ export const pilgrimService = {
   },
 
   // Create pilgrim with user account
-  async createWithUser(pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>, password: string, authUserId: string, createdBy?: string) {
+  async createWithUser(pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>, password: string, authUserId: string, createdBy?: string, status?: 'actief' | 'inactief') {
     console.log('Creating pilgrim with user account:', pilgrimData.email, 'Auth User ID:', authUserId, 'Created by:', createdBy)
     
     // Check if user record already exists
@@ -3538,7 +3537,7 @@ export const pilgrimService = {
           achternaam: pilgrimData.achternaam,
           role: 'pilgrim',
           organisatie_id: pilgrimData.organisatie_id,
-          status: 'actief',
+          status: status || 'actief',
           created_by: createdBy || null,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
@@ -3557,20 +3556,12 @@ export const pilgrimService = {
 
     try {
       // Create pilgrim record
-      // Normalize accountstatus: convert Dutch values to English lowercase
-      const normalizedAccountstatus = (() => {
-        const status = (pilgrimData.accountstatus || 'active').toString().toLowerCase().trim()
-        if (status === 'actief') return 'active'
-        if (status === 'inactief') return 'inactive'
-        if (status === 'active' || status === 'inactive') return status
-        return 'active' // Default to 'active' if invalid value
-      })()
-
+      // Note: accountstatus is removed from code - status is now managed via users.status
+      // The accountstatus column still exists in database with DEFAULT value until Fase 3
       const { data: pilgrimRecord, error: pilgrimError } = await supabase
         .from('pilgrims')
         .insert({
           ...pilgrimData,
-          accountstatus: normalizedAccountstatus, // Use normalized value
           auth_user_id: authUserId,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()

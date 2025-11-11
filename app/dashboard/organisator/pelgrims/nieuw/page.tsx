@@ -52,7 +52,7 @@ export default function NieuwePelgrimPage() {
     voorkeursmethode_contact: '',
     
     // Account and app usage
-    accountstatus: 'Actief' as 'Actief' | 'Inactief',
+    status: 'actief' as 'actief' | 'inactief',
     verificatiestatus_documenten: 'Incompleet' as 'Compleet' | 'Incompleet',
     appversie: '1.0.1'
   })
@@ -189,7 +189,6 @@ export default function NieuwePelgrimPage() {
         rolstoel: formData.rolstoel,
         registratiedatum: new Date().toISOString().split('T')[0],
         voorkeursmethode_contact: formData.voorkeursmethode_contact || undefined,
-        accountstatus: formData.accountstatus,
         verificatiestatus_documenten: formData.verificatiestatus_documenten,
         appversie: formData.appversie
       }
@@ -197,7 +196,7 @@ export default function NieuwePelgrimPage() {
       if (!userId) {
         throw new Error('Failed to get user ID from auth creation')
       }
-      const pilgrimResult = await pilgrimService.createWithUser(pilgrimData, temporaryPassword, userId, user.id)
+      const pilgrimResult = await pilgrimService.createWithUser(pilgrimData, temporaryPassword, userId, user.id, formData.status)
       const newPilgrim = pilgrimResult.pilgrim
 
       // Upload profile photo
@@ -397,12 +396,12 @@ export default function NieuwePelgrimPage() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
                   <select
-                    value={formData.accountstatus}
-                    onChange={(e) => handleInputChange('accountstatus', e.target.value)}
+                    value={formData.status}
+                    onChange={(e) => handleInputChange('status', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
-                    <option value="Actief">Actief</option>
-                    <option value="Inactief">Inactief</option>
+                    <option value="actief">Actief</option>
+                    <option value="inactief">Inactief</option>
                   </select>
                 </div>
               </div>

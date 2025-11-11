@@ -491,7 +491,6 @@ export interface Pilgrim {
   voorkeursmethode_contact?: string
   
   // Account and app usage
-  accountstatus: 'Actief' | 'Inactief'
   verificatiestatus_documenten: 'Compleet' | 'Incompleet'
   appversie: string
   

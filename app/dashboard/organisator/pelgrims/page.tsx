@@ -60,7 +60,6 @@ export default function PelgrimsPage() {
           email,
           mobiel,
           profielfoto_url,
-          accountstatus,
           trip_pilgrims (
             trips (
               reisnaam,
