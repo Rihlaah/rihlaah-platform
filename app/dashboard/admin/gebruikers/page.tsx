@@ -83,13 +83,20 @@ export default function GebruikersPage() {
     })
   }
 
-  const getRoleDisplayName = (role: string) => {
-    switch (role) {
+  const getRoleDisplayName = (role: string[] | string) => {
+    // Handle both array (new) and string (old) formats for backward compatibility
+    const roles = Array.isArray(role) ? role : [role]
+    
+    // Return primary role (first role) for display
+    if (roles.length === 0) return 'Onbekend'
+    
+    const primaryRole = roles[0]
+    switch (primaryRole) {
       case 'admin': return 'Admin'
       case 'organisator': return 'Organisator'
       case 'guide': return 'Begeleider'
       case 'pilgrim': return 'Pelgrim'
-      default: return role
+      default: return primaryRole
     }
   }
 

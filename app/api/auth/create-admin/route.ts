@@ -60,7 +60,7 @@ export async function POST(request: Request) {
         email: email,
         voornaam: voornaam || 'Admin',
         achternaam: achternaam || 'User',
-        role: 'admin',
+        role: ['admin'],
         status: 'actief',
         created_by: null, // Admin users are typically created by system, not by other users
         created_at: new Date().toISOString(),

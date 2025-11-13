@@ -61,7 +61,8 @@ export async function PATCH(
     
     console.log('[subscription-plans] DB user check:', { userData, userError })
     
-    if (userError || !userData || userData.role !== 'admin') {
+    const { hasRole } = await import('@/lib/roleUtils')
+    if (userError || !userData || !hasRole(userData.role, 'admin')) {
       console.log('[subscription-plans] User is not admin:', userData?.role)
       return NextResponse.json(
         { error: 'Forbidden' },

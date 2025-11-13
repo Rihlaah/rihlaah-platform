@@ -51,7 +51,10 @@ export default function AdminDashboardPage() {
           // Redirect to appropriate dashboard based on role
           const dbUser = await userService.getById(user.id)
           if (dbUser) {
-            switch (dbUser.role) {
+            const { getPrimaryRole } = await import('@/lib/roleUtils')
+            const primaryRole = getPrimaryRole(dbUser.role)
+            
+            switch (primaryRole) {
               case 'organisator':
                 router.push("/dashboard/organisator")
                 break

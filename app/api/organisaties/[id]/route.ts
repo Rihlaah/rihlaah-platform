@@ -28,7 +28,7 @@ export async function DELETE(
       .from('users')
       .select('id, email, auth_user_id')
       .eq('organisatie_id', organisatieId)
-      .eq('role', 'organisator');
+      .contains('role', ['organisator']);
 
     if (fetchError) {
       console.error(`[API] Error fetching organisatoren for organisatie ${organisatieId}:`, fetchError);

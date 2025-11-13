@@ -78,7 +78,8 @@ export async function PATCH(
     }
     
     // Handle role-specific updates
-    if (role === 'pilgrim') {
+    const { hasRole } = await import('@/lib/roleUtils')
+    if (hasRole(role, 'pilgrim')) {
       // Find the pilgrim by auth_user_id
       const { data: pilgrim, error: pilgrimFetchError } = await supabaseAdmin
         .from('pilgrims')
@@ -148,7 +149,7 @@ export async function PATCH(
       console.log('[api/users] Pilgrim updated successfully in all tables')
       return NextResponse.json({ user: updatedUser })
       
-    } else if (role === 'guide') {
+    } else if (hasRole(role, 'guide')) {
       // Find the guide by auth_user_id
       const { data: guide, error: guideFetchError } = await supabaseAdmin
         .from('guides')

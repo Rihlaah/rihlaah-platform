@@ -636,7 +636,7 @@ export async function POST(request: NextRequest) {
           email,
               voornaam: row.voornaam,
               achternaam: row.achternaam,
-              role: 'pilgrim',
+              role: ['pilgrim'],
               organisatie_id: organisatieId,
           status: 'actief',
               created_by: createdBy || null

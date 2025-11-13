@@ -6,6 +6,7 @@ import Logo from '@/components/ui/Logo'
 import AdminHeader from '@/components/ui/AdminHeader'
 import { userService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
+import { hasRole } from '@/lib/roleUtils'
 import type { UserWithOrganisatie } from '@/lib/types'
 
 export default function GebruikerProfielPage() {
@@ -44,7 +45,7 @@ export default function GebruikerProfielPage() {
         })
         
         // If this is a pilgrim, get their group and guide info via API route
-        if (data.role === 'pilgrim') {
+        if (hasRole(data.role, 'pilgrim')) {
           try {
             const response = await fetch(`/api/users/${userId}/group-guide`)
             if (response.ok) {
@@ -58,7 +59,7 @@ export default function GebruikerProfielPage() {
         }
         
         // If this is a guide, get their active trips with groups via API route
-        if (data.role === 'guide') {
+        if (hasRole(data.role, 'guide')) {
           try {
             const response = await fetch(`/api/users/${userId}/guide-trips`)
             if (response.ok) {
@@ -369,7 +370,7 @@ export default function GebruikerProfielPage() {
                 <label className="block text-sm font-medium text-gray-500 mb-1">Aangemaakt door</label>
                 <p className="text-gray-900">
                   {user.created_by_user 
-                    ? ((user.created_by_user as any).role === 'admin'
+                    ? (hasRole((user.created_by_user as any).role, 'admin')
                         ? 'Systeem admin'
                         : (() => {
                             const name = `${user.created_by_user.voornaam || ''} ${user.created_by_user.achternaam || ''}`.trim()
@@ -389,7 +390,7 @@ export default function GebruikerProfielPage() {
           </div>
 
           {/* Organisatiegegevens - Only show for organisators */}
-          {user.role === 'organisator' && (
+          {hasRole(user.role, 'organisator') && (
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
               <h2 className="text-xl font-semibold text-gray-900 mb-6">Organisatiegegevens</h2>
               <div className="space-y-4">
@@ -411,7 +412,7 @@ export default function GebruikerProfielPage() {
           )}
 
           {/* Reisgegevens - Only show for non-admin, non-organisator users */}
-          {user.role !== 'admin' && user.role !== 'organisator' && (
+          {!hasRole(user.role, 'admin') && !hasRole(user.role, 'organisator') && (
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
               <h2 className="text-xl font-semibold text-gray-900 mb-6">Reisgegevens</h2>
               <div className="space-y-4">
@@ -421,7 +422,7 @@ export default function GebruikerProfielPage() {
                 </div>
                 
                 {/* For guides: show active trips with groups */}
-                {user.role === 'guide' ? (
+                {hasRole(user.role, 'guide') ? (
                   <div>
                     <label className="block text-sm font-medium text-gray-500 mb-1">Reizen</label>
                     {guideTrips.length > 0 ? (

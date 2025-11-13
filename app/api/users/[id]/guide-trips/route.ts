@@ -33,7 +33,8 @@ export async function GET(
       return NextResponse.json({ trips: [] }, { status: 200 });
     }
 
-    if (user.role !== 'guide') {
+    const { hasRole } = await import('@/lib/roleUtils')
+    if (!hasRole(user.role, 'guide')) {
       console.log(`[API] User is not a guide: ${user.role}`);
       return NextResponse.json({ trips: [] }, { status: 200 });
     }

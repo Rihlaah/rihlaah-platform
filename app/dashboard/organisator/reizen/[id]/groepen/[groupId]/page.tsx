@@ -57,7 +57,8 @@ export default function GroupDetailPage() {
         }
 
         const userData = await userService.getById(authUser.id)
-        if (!userData || userData.role !== 'organisator') {
+        const { hasRole } = await import('@/lib/roleUtils')
+        if (!userData || !hasRole(userData.role, 'organisator')) {
           router.push('/login')
           return
         }

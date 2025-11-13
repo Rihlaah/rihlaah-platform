@@ -55,7 +55,8 @@ export async function GET(req: NextRequest) {
 
     console.log('[admin/metrics] DB user check:', { dbUser, dbError })
 
-    if (dbError || !dbUser || dbUser.role !== 'admin') {
+    const { hasRole } = await import('@/lib/roleUtils')
+    if (dbError || !dbUser || !hasRole(dbUser.role, 'admin')) {
       return NextResponse.json(
         { error: 'Unauthorized - Admin access required' },
         { status: 403 }
@@ -82,14 +83,14 @@ export async function GET(req: NextRequest) {
       supabaseAdmin
         .from('users')
         .select('*', { count: 'exact', head: true })
-        .eq('role', 'organisator')
+        .contains('role', ['organisator'])
         .eq('status', 'actief'),
       
       // Active pelgrims count
       supabaseAdmin
         .from('users')
         .select('*', { count: 'exact', head: true })
-        .eq('role', 'pilgrim')
+        .contains('role', ['pilgrim'])
         .eq('status', 'actief'),
       
       // Active trips count (status 'gepland' or 'op_reis')
@@ -102,7 +103,7 @@ export async function GET(req: NextRequest) {
       supabaseAdmin
         .from('users')
         .select('*', { count: 'exact', head: true })
-        .eq('role', 'guide')
+        .contains('role', ['guide'])
         .eq('status', 'actief')
     ])
 

@@ -35,7 +35,7 @@ export async function DELETE(
       .from('users')
       .select('email, auth_user_id')
       .eq('id', organisatorId)
-      .eq('role', 'organisator')
+      .contains('role', ['organisator'])
       .single()
 
     if (fetchError) {
@@ -60,7 +60,7 @@ export async function DELETE(
       .from('users')
       .delete()
       .eq('id', organisatorId)
-      .eq('role', 'organisator')
+      .contains('role', ['organisator'])
 
     if (deleteError) {
       console.error('[api/organisatoren] Error deleting organisator from users table:', deleteError)

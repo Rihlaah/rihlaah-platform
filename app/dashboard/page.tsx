@@ -56,10 +56,13 @@ export default function DashboardPage() {
             return
           }
           
-          // Route based on user role
+          // Route based on user role (use primary role for routing)
           console.log('Dashboard: Routing user with role:', dbUser.role)
           
-          switch (dbUser.role) {
+          const { getPrimaryRole } = await import('@/lib/roleUtils')
+          const primaryRole = getPrimaryRole(dbUser.role)
+          
+          switch (primaryRole) {
             case 'admin':
               console.log('Dashboard: Redirecting admin to admin dashboard')
               router.push("/dashboard/admin")

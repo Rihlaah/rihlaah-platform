@@ -63,7 +63,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Only organisators and admins can create trips
-    if (dbUser.role !== 'organisator' && dbUser.role !== 'admin') {
+    const { hasAnyRole } = await import('@/lib/roleUtils')
+    if (!hasAnyRole(dbUser.role, ['organisator', 'admin'])) {
       return NextResponse.json(
         { error: 'Unauthorized - Organisator or admin access required' },
         { status: 403 }
@@ -77,7 +78,8 @@ export async function POST(req: NextRequest) {
     console.log('[api/trips] Creating trip:', { organisatieId, formData })
 
     // Verify organisatie_id matches user's organisation (unless admin)
-    if (dbUser.role === 'organisator' && dbUser.organisatie_id !== organisatieId) {
+    const { hasRole } = await import('@/lib/roleUtils')
+    if (hasRole(dbUser.role, 'organisator') && dbUser.organisatie_id !== organisatieId) {
       return NextResponse.json(
         { error: 'Forbidden - Cannot create trips for other organisations' },
         { status: 403 }

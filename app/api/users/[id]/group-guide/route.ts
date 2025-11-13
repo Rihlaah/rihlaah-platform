@@ -34,7 +34,8 @@ export async function GET(
       return NextResponse.json({ groupName: null, guideName: null }, { status: 200 });
     }
 
-    if (user.role !== 'pilgrim') {
+    const { hasRole } = await import('@/lib/roleUtils')
+    if (!hasRole(user.role, 'pilgrim')) {
       console.log(`[API] User is not a pilgrim: ${user.role}`);
       return NextResponse.json({ groupName: null, guideName: null }, { status: 200 });
     }

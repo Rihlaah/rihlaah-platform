@@ -55,7 +55,8 @@ export async function GET(req: NextRequest) {
 
     console.log('[admin/users] DB user check:', { dbUser, dbError })
 
-    if (dbError || !dbUser || dbUser.role !== 'admin') {
+    const { hasRole } = await import('@/lib/roleUtils')
+    if (dbError || !dbUser || !hasRole(dbUser.role, 'admin')) {
       return NextResponse.json(
         { error: 'Unauthorized - Admin access required' },
         { status: 403 }
@@ -106,7 +107,7 @@ export async function GET(req: NextRequest) {
     const usersWithCreator = await Promise.all(
       (users || []).map(async (user) => {
         // For guides: only include if they have a record in guides table
-        if (user.role === 'guide' && user.auth_user_id) {
+        if (hasRole(user.role, 'guide') && user.auth_user_id) {
           if (!validGuideAuthUserIds.has(user.auth_user_id)) {
             console.log('[admin/users] Filtering out guide user without guides table record:', user.id, user.auth_user_id)
             return null // Filter out this user

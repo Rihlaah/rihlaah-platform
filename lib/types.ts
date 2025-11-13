@@ -103,7 +103,7 @@ export interface User {
   voornaam?: string
   achternaam?: string
   mobiel?: string
-  role: 'admin' | 'organisator' | 'guide' | 'pilgrim'
+  role: ('admin' | 'organisator' | 'guide' | 'pilgrim')[]
   organisatie_id?: string // Only for organisator, guide, pilgrim
   status: 'actief' | 'inactief' | 'pending'
   created_by?: string

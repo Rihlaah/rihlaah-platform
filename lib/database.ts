@@ -274,7 +274,7 @@ export const organisatieService = {
         .from('users')
         .select('id, voornaam, achternaam, email, status')
         .eq('organisatie_id', id)
-        .eq('role', 'organisator')
+        .contains('role', ['organisator'])
         .eq('status', 'actief') // Only get currently active ones
       
       if (fetchError) {
@@ -355,7 +355,7 @@ export const organisatieService = {
             .from('users')
             .select('id, voornaam, achternaam, email, created_at')
             .eq('organisatie_id', id)
-            .eq('role', 'organisator')
+            .contains('role', ['organisator'])
             .eq('status', 'inactief')
             .order('created_at', { ascending: true }) // Oldest first
           
@@ -485,7 +485,7 @@ export const organisatieService = {
       .from('users')
       .select('id, voornaam, achternaam, email, status')
       .eq('organisatie_id', id)
-      .eq('role', 'organisator')
+      .contains('role', ['organisator'])
       .eq('status', 'actief')
     
     if (fetchError) {
@@ -508,7 +508,7 @@ export const organisatieService = {
         updated_at: new Date().toISOString()
       })
       .eq('organisatie_id', id)
-      .eq('role', 'organisator')
+      .contains('role', ['organisator'])
       .eq('status', 'actief')
     
     if (updateError) {
@@ -556,12 +556,12 @@ export const organisatorService = {
   async getByOrganisatieId(organisatieId: string) {
     console.log('Getting organisators for organisatie:', organisatieId)
     
-    // Get organisators from users table where role = 'organisator'
+    // Get organisators from users table where role contains 'organisator'
     const { data: usersData, error: usersError } = await supabase
       .from('users')
       .select('*')
       .eq('organisatie_id', organisatieId)
-      .eq('role', 'organisator')
+      .contains('role', ['organisator'])
       .order('created_at', { ascending: false })
     
     if (usersError) {
@@ -581,7 +581,7 @@ export const organisatorService = {
       .from('users')
       .select('*')
       .eq('id', id)
-      .eq('role', 'organisator')
+      .contains('role', ['organisator'])
       .single()
     
     if (error) {
@@ -601,7 +601,7 @@ export const organisatorService = {
       .from('users')
       .select('*', { count: 'exact', head: true })
       .eq('organisatie_id', organisatieId)
-      .eq('role', 'organisator')
+      .contains('role', ['organisator'])
       .eq('status', 'actief')
     
     if (usersError) {
@@ -694,7 +694,7 @@ export const organisatorService = {
         .from('users')
         .select('id, voornaam, achternaam, email, created_at')
         .eq('organisatie_id', organisatieId)
-        .eq('role', 'organisator')
+        .contains('role', ['organisator'])
         .eq('status', 'actief')
         .order('created_at', { ascending: false }) // Newest first
       
@@ -725,7 +725,7 @@ export const organisatorService = {
               updated_at: new Date().toISOString()
             })
             .eq('id', organisator.id)
-            .eq('role', 'organisator')
+            .contains('role', ['organisator'])
           
           if (userError) {
             console.error(`Error deactivating user for ${organisator.email}:`, userError)
@@ -796,7 +796,7 @@ export const organisatorService = {
       voornaam: formData.voornaam,
       achternaam: formData.achternaam,
       mobiel: formData.mobiel,
-      role: 'organisator' as const,
+      role: ['organisator'] as const,
       organisatie_id: organisatieId,
       status: formData.status as 'actief' | 'inactief' | 'pending',
       created_by: createdBy || null,
@@ -907,7 +907,7 @@ export const organisatorService = {
         .from('users')
         .select('organisatie_id, status')
         .eq('id', id)
-        .eq('role', 'organisator')
+        .contains('role', ['organisator'])
         .single()
       
       if (fetchError) {
@@ -939,7 +939,7 @@ export const organisatorService = {
         updated_at: new Date().toISOString()
       })
       .eq('id', id)
-      .eq('role', 'organisator')
+      .contains('role', ['organisator'])
       .select()
       .single()
     
@@ -986,7 +986,7 @@ export const organisatorService = {
       .from('users')
       .select('email, auth_user_id')
       .eq('id', id)
-      .eq('role', 'organisator')
+      .contains('role', ['organisator'])
       .single()
     
     if (fetchError) {
@@ -1005,7 +1005,7 @@ export const organisatorService = {
       .from('users')
       .delete()
       .eq('id', id)
-      .eq('role', 'organisator')
+      .contains('role', ['organisator'])
     
     if (deleteError) {
       console.error('Error deleting organisator from users table:', deleteError)
@@ -1850,7 +1850,7 @@ export const userService = {
     const { count, error } = await supabase
       .from('users')
       .select('*', { count: 'exact', head: true })
-      .eq('role', role)
+      .contains('role', [role])
       .eq('status', 'actief')
     
     console.log(`Active ${role} count:`, { count, error })
@@ -1870,7 +1870,7 @@ export const userService = {
     const { data, error } = await supabase
       .from('users')
       .select('created_at, status')
-      .eq('role', 'pilgrim')
+      .contains('role', ['pilgrim'])
       .eq('status', 'actief')
       .order('created_at', { ascending: true })
     
@@ -2712,7 +2712,7 @@ export const guideService = {
       voornaam: formData.voornaam,
       achternaam: formData.achternaam,
       mobiel: formData.mobiel,
-      role: 'guide' as const,
+      role: ['guide'] as const,
       organisatie_id: organisatieId,
       status: formData.status as 'actief' | 'inactief' | 'pending',
       created_by: createdBy || null,
@@ -2941,7 +2941,7 @@ export const guideService = {
         updated_at: new Date().toISOString()
       })
       .eq('auth_user_id', guideData.auth_user_id)
-      .eq('role', 'guide')
+      .contains('role', ['guide'])
       .select()
       .single()
     
@@ -3566,7 +3566,7 @@ export const pilgrimService = {
           email: pilgrimData.email,
           voornaam: pilgrimData.voornaam,
           achternaam: pilgrimData.achternaam,
-          role: 'pilgrim',
+          role: ['pilgrim'],
           organisatie_id: pilgrimData.organisatie_id,
           status: status || 'actief',
           created_by: createdBy || null,

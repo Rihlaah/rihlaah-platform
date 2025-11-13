@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient'
 import { userService } from './database'
+import { hasRole, getPrimaryRole } from './roleUtils'
 
 /**
  * Update the last_login timestamp for the current user
@@ -51,7 +52,7 @@ export async function checkUserRole(requiredRole: string): Promise<any | null> {
       return null
     }
 
-    if (dbUser.role !== requiredRole) {
+    if (!hasRole(dbUser.role, requiredRole)) {
       console.warn(`User role '${dbUser.role}' does not match required role '${requiredRole}'`)
       return null
     }
@@ -82,7 +83,10 @@ export async function redirectToRoleDashboard(router: any): Promise<void> {
       return
     }
 
-    switch (dbUser.role) {
+    // Use primary role (first role in array) for routing
+    const primaryRole = getPrimaryRole(dbUser.role)
+    
+    switch (primaryRole) {
       case 'admin':
         router.push("/dashboard/admin")
         break

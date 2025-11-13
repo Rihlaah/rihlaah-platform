@@ -8,6 +8,7 @@ import type { User } from "@supabase/supabase-js"
 import type { Organisatie } from "@/lib/types"
 import Logo from "@/components/ui/Logo"
 import AdminHeader from "@/components/ui/AdminHeader"
+import { hasRole } from "@/lib/roleUtils"
 
 export default function OrganisatiesPage() {
   const [user, setUser] = useState<User | null>(null)
@@ -70,7 +71,7 @@ export default function OrganisatiesPage() {
           throw new Error('User not found in database. Please make sure you are added as an admin user.')
         }
         
-        if (userData?.role !== 'admin') {
+        if (!hasRole(userData?.role, 'admin')) {
           throw new Error('User does not have admin role')
         }
         
