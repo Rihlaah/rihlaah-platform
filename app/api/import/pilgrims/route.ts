@@ -648,6 +648,14 @@ export async function POST(request: NextRequest) {
           .select('id, auth_user_id, email')
         
         if (userBatchError) {
+          // Check for duplicate email error and provide user-friendly message
+          if (userBatchError.code === '23505' || 
+              userBatchError.message.includes('unique_user_email_per_org') ||
+              userBatchError.message.includes('duplicate key') ||
+              userBatchError.message.includes('unique constraint')) {
+            throw new Error(`Een of meer e-mailadressen zijn al in gebruik binnen jouw organisatie. Controleer de Excel file en gebruik unieke e-mailadressen.`)
+          }
+          
           throw new Error(`Batch user creation error: ${userBatchError.message}`)
         }
         
@@ -711,6 +719,14 @@ export async function POST(request: NextRequest) {
           .select('id, auth_user_id, email')
         
         if (pilgrimBatchError) {
+          // Check for duplicate email error and provide user-friendly message
+          if (pilgrimBatchError.code === '23505' || 
+              pilgrimBatchError.message.includes('unique_pilgrim_email_per_org') ||
+              pilgrimBatchError.message.includes('duplicate key') ||
+              pilgrimBatchError.message.includes('unique constraint')) {
+            throw new Error(`Een of meer e-mailadressen zijn al in gebruik binnen jouw organisatie. Controleer de Excel file en gebruik unieke e-mailadressen.`)
+          }
+          
           throw new Error(`Batch pilgrim creation error: ${pilgrimBatchError.message}`)
         }
         

@@ -815,6 +815,15 @@ export const organisatorService = {
     
     if (userError) {
       console.error('[organisatorService.createWithUser] Error creating user account:', userError)
+      
+      // Check for duplicate email error and provide user-friendly message
+      if (userError.code === '23505' || 
+          userError.message.includes('unique_user_email_per_org') ||
+          userError.message.includes('duplicate key') ||
+          userError.message.includes('unique constraint')) {
+        throw new Error(`Er bestaat al een organisator met dit e-mailadres. Update het profiel van de huidige organisator, of gebruik een nieuw e-mailadres.`)
+      }
+      
       throw new Error(`Failed to create user account: ${userError.message}`)
     }
     
@@ -2721,6 +2730,15 @@ export const guideService = {
     
     if (userError) {
       console.error('Error creating user account:', userError)
+      
+      // Check for duplicate email error and provide user-friendly message
+      if (userError.code === '23505' || 
+          userError.message.includes('unique_user_email_per_org') ||
+          userError.message.includes('duplicate key') ||
+          userError.message.includes('unique constraint')) {
+        throw new Error(`Er bestaat al een begeleider met dit e-mailadres. Update het profiel van de huidige begeleider, of gebruik een nieuw e-mailadres.`)
+      }
+      
       throw new Error(`Failed to create user account: ${userError.message}`)
     }
     
@@ -2782,6 +2800,15 @@ export const guideService = {
       console.error('Error creating guide record:', guideError)
       // Clean up the user account if guide creation fails
       await supabase.from('users').delete().eq('id', user.id)
+      
+      // Check for duplicate email error and provide user-friendly message
+      if (guideError.code === '23505' || 
+          guideError.message.includes('unique_guide_email_per_org') ||
+          guideError.message.includes('duplicate key') ||
+          guideError.message.includes('unique constraint')) {
+        throw new Error(`Er bestaat al een begeleider met dit e-mailadres. Update het profiel van de huidige begeleider, of gebruik een nieuw e-mailadres.`)
+      }
+      
       throw new Error(`Failed to create guide record: ${guideError.message}`)
     }
     
@@ -3513,18 +3540,20 @@ export const pilgrimService = {
   async createWithUser(pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>, password: string, authUserId: string, createdBy?: string, status?: 'actief' | 'inactief') {
     console.log('Creating pilgrim with user account:', pilgrimData.email, 'Auth User ID:', authUserId, 'Created by:', createdBy)
     
-    // Check if user record already exists
+    // Check if user record already exists for this organisation
+    // In multi-org model, each organisation should have its own user record, even with same auth_user_id
     const { data: existingUser } = await supabase
       .from('users')
       .select('*')
       .eq('auth_user_id', authUserId)
+      .eq('organisatie_id', pilgrimData.organisatie_id)
       .maybeSingle()
     
     let userData
     let userWasCreated = false // Track if we created a new user
     
     if (existingUser) {
-      console.log('User record already exists, using existing user:', existingUser.id)
+      console.log('User record already exists for this organisation, using existing user:', existingUser.id)
       userData = existingUser
     } else {
       // Create user record in public.users table
@@ -3549,6 +3578,15 @@ export const pilgrimService = {
 
       if (userError) {
         console.error('Error creating user record:', userError)
+        
+        // Check for duplicate email error and provide user-friendly message
+        if (userError.code === '23505' || 
+            userError.message.includes('unique_user_email_per_org') ||
+            userError.message.includes('duplicate key') ||
+            userError.message.includes('unique constraint')) {
+          throw new Error(`Er bestaat al een pelgrim met dit e-mailadres. Update het profiel van de huidige pelgrim, of gebruik een nieuw e-mailadres.`)
+        }
+        
         throw new Error(`Failed to create user record: ${userError.message}`)
       }
       
@@ -3595,6 +3633,14 @@ export const pilgrimService = {
             console.error('Error during rollback cleanup:', rollbackError)
             // Log but don't throw - we want the original error to be thrown
           }
+        }
+        
+        // Check for duplicate email error and provide user-friendly message
+        if (pilgrimError.code === '23505' || 
+            pilgrimError.message.includes('unique_pilgrim_email_per_org') ||
+            pilgrimError.message.includes('duplicate key') ||
+            pilgrimError.message.includes('unique constraint')) {
+          throw new Error(`Er bestaat al een pelgrim met dit e-mailadres. Update het profiel van de huidige pelgrim, of gebruik een nieuw e-mailadres.`)
         }
         
         throw new Error(`Failed to create pilgrim record: ${pilgrimError.message}`)

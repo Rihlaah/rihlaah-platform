@@ -103,10 +103,22 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       setEditData(pilgrimData)
 
       // Load pilgrim user data (for last_login)
-      if (pilgrimData.auth_user_id) {
+      // In multi-org model, we need to get the user for this specific organisation
+      if (pilgrimData.auth_user_id && pilgrimData.organisatie_id) {
         try {
-          const pilgrimUserData = await userService.getById(pilgrimData.auth_user_id)
-          setPilgrimUser(pilgrimUserData)
+          // Get user by auth_user_id AND organisatie_id (multi-org support)
+          const { data: pilgrimUserData, error: userError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('auth_user_id', pilgrimData.auth_user_id)
+            .eq('organisatie_id', pilgrimData.organisatie_id)
+            .maybeSingle()
+          
+          if (userError) {
+            console.error('Error loading pilgrim user data:', userError)
+          } else {
+            setPilgrimUser(pilgrimUserData)
+          }
         } catch (err) {
           console.error('Error loading pilgrim user data:', err)
         }

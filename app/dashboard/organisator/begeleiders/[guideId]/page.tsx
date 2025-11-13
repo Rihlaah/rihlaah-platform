@@ -149,10 +149,22 @@ export default function GuideProfilePage() {
           })
           
           // Load guide user data (for last_login) - only for existing guides
-          if ((guideData as any).auth_user_id) {
+          // In multi-org model, we need to get the user for this specific organisation
+          if ((guideData as any).auth_user_id && guideData.organisatie_id) {
             try {
-              const guideUserData = await userService.getById((guideData as any).auth_user_id)
-              setGuideUser(guideUserData)
+              // Get user by auth_user_id AND organisatie_id (multi-org support)
+              const { data: guideUserData, error: userError } = await supabase
+                .from('users')
+                .select('*')
+                .eq('auth_user_id', (guideData as any).auth_user_id)
+                .eq('organisatie_id', guideData.organisatie_id)
+                .maybeSingle()
+              
+              if (userError) {
+                console.error('Error loading guide user data:', userError)
+              } else {
+                setGuideUser(guideUserData)
+              }
             } catch (err) {
               console.error('Error loading guide user data:', err)
             }
