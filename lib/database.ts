@@ -2638,7 +2638,7 @@ export const guideService = {
       achternaam: formData.achternaam,
       email: formData.email,
       mobiel: formData.mobiel,
-      status: formData.status as 'actief' | 'inactief' | 'pending',
+      // status verwijderd - gebruik users.status in plaats daarvan
       
       // Persoonsgegevens
       geboortedatum: formData.geboortedatum || null,
@@ -2734,7 +2734,7 @@ export const guideService = {
       achternaam: formData.achternaam,
       email: formData.email,
       mobiel: formData.mobiel,
-      status: formData.status as 'actief' | 'inactief' | 'pending',
+      // status verwijderd - gebruik users.status in plaats daarvan (status wordt al opgeslagen in users insert hierboven)
       
       // Persoonsgegevens
       geboortedatum: formData.geboortedatum || null,
@@ -2813,7 +2813,8 @@ export const guideService = {
       achternaam: formData.achternaam,
       email: formData.email,
       mobiel: formData.mobiel,
-      status: formData.status as 'actief' | 'inactief' | 'pending',
+      // status verwijderd - gebruik users.status in plaats daarvan
+      // Als status moet worden geupdate, gebruik guideService.updateStatus() of userService.updateStatus()
       profielfoto_url: formData.profielfoto_url || null,
       
       // Persoonsgegevens
@@ -2884,7 +2885,8 @@ export const guideService = {
     return data as Guide
   },
 
-  // Update only the status of a guide (now only updates public.users, not guides table)
+  // Update only the status of a guide (only updates public.users, not guides table)
+  // Note: guides.status column has been removed - status is now only stored in users.status
   async updateStatus(id: string, status: 'actief' | 'inactief' | 'pending') {
     console.log('Updating guide status (in public.users only):', { id, status })
     
@@ -2904,7 +2906,7 @@ export const guideService = {
       throw new Error('Guide has no auth_user_id, cannot update user status')
     }
     
-    // Update status ONLY in public.users (we ignore guides.status completely)
+    // Update status ONLY in public.users (guides.status column no longer exists)
     const { data: userData, error: userUpdateError } = await supabase
       .from('users')
       .update({

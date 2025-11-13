@@ -280,7 +280,7 @@ export default function GuideProfilePage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                    <p className="text-gray-900 capitalize">{userStatus || guide.status || '-'}</p>
+                    <p className="text-gray-900 capitalize">{userStatus || '-'}</p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Aangemaakt op</label>

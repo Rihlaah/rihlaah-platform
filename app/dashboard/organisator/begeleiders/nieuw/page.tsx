@@ -177,7 +177,7 @@ export default function NieuweBegeleiderPage() {
         visum_vervaldatum: formData.visum_vervaldatum || undefined,
         medische_aandoeningen: formData.medische_aandoeningen || undefined,
         rolstoel: formData.rolstoel,
-        status: formData.status as 'actief' | 'inactief' | 'pending',
+        // status verwijderd - wordt opgeslagen in users tabel via createWithUser
         auth_user_id: userId
       }
 

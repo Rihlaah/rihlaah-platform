@@ -128,7 +128,7 @@ export default function GuideProfilePage() {
             achternaam: guideData.achternaam,
             email: guideData.email,
             mobiel: guideData.mobiel || '',
-            status: guideData.status,
+            status: guideUser?.status || 'actief', // status uit users tabel, niet guides tabel
             profielfoto_url: guideData.profielfoto_url || '',
             geboortedatum: guideData.geboortedatum || '',
             nationaliteit: guideData.nationaliteit || '',
@@ -209,7 +209,7 @@ export default function GuideProfilePage() {
       achternaam: guideData.achternaam,
       email: guideData.email,
       mobiel: guideData.mobiel || '',
-      status: guideData.status,
+      status: guideUser?.status || 'actief', // status uit users tabel, niet guides tabel
       profielfoto_url: guideData.profielfoto_url || '',
       geboortedatum: guideData.geboortedatum || '',
       nationaliteit: guideData.nationaliteit || '',

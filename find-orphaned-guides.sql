@@ -6,7 +6,6 @@ SELECT
     achternaam,
     email,
     organisatie_id,
-    status,
     created_at,
     auth_user_id
 FROM public.guides
@@ -21,7 +20,6 @@ SELECT
     g.achternaam AS guide_achternaam,
     g.email AS guide_email,
     g.organisatie_id,
-    g.status AS guide_status,
     g.auth_user_id,
     g.created_at AS guide_created_at,
     CASE 
@@ -65,7 +63,6 @@ SELECT
     g.achternaam AS guide_achternaam,
     g.email AS guide_email,
     g.organisatie_id,
-    g.status AS guide_status,
     g.auth_user_id,
     g.created_at AS guide_created_at,
     CASE 

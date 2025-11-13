@@ -98,10 +98,11 @@ export async function GET(req: NextRequest) {
         .select('*', { count: 'exact', head: true })
         .in('status', ['gepland', 'op_reis']),
       
-      // Active guides count
+      // Active guides count - count via users table (not guides table)
       supabaseAdmin
-        .from('guides')
+        .from('users')
         .select('*', { count: 'exact', head: true })
+        .eq('role', 'guide')
         .eq('status', 'actief')
     ])
 

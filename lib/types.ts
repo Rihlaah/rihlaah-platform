@@ -55,7 +55,6 @@ export interface Guide {
   achternaam: string
   email: string
   mobiel: string
-  status: 'actief' | 'inactief' | 'pending'
   groep_id?: string // Will reference travel groups when implemented
   
   // Persoonsgegevens

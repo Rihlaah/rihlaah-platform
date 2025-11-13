@@ -5,16 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import GuideHeader from '@/components/GuideHeader'
 import { guideService, userService } from '@/lib/database'
-
-interface Guide {
-  id: string
-  voornaam: string
-  achternaam: string
-  email: string
-  status: string
-  organisatie_id: string
-  created_at: string
-}
+import type { Guide } from '@/lib/types'
 
 export default function GuideDashboard() {
   const [guide, setGuide] = useState<Guide | null>(null)
@@ -200,7 +191,7 @@ export default function GuideDashboard() {
                         Status
                       </dt>
                       <dd className="text-lg font-medium text-gray-900 capitalize">
-                        {userStatus || guide.status || '-'}
+                        {userStatus || '-'}
                       </dd>
                     </dl>
                   </div>
