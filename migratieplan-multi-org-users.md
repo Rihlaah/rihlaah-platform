@@ -816,98 +816,106 @@ WHERE trigger_schema = 'public'
 
 ---
 
-### Stap E.2: Maak Cleanup Functie
+### Stap E.2: Maak Per-User Cleanup Functie
 
-**Actie**: Maak functie die orphaned auth.users veilig verwijdert
+**Actie**: Maak functie die voor één specifieke auth_user_id checkt of deze nog ergens wordt gebruikt, en alleen dan verwijdert
+
+**Waarom per-user?**
+- Efficiënter: checkt alleen de specifieke auth_user_id die wordt verwijderd
+- Sneller: geen scan van alle auth.users records
+- Real-time: cleanup gebeurt direct bij elke delete
 
 ```sql
--- Functie om orphaned auth.users te verwijderen
-CREATE OR REPLACE FUNCTION public.cleanup_orphan_auth_users()
-RETURNS TABLE(deleted_count INTEGER, deleted_ids UUID[])
+-- Functie om één specifieke orphaned auth.user veilig te verwijderen
+CREATE OR REPLACE FUNCTION public.cleanup_specific_orphan_auth_user(
+    p_auth_user_id UUID
+)
+RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
-    auth_user_ids_to_delete UUID[];
-    deleted_count_var INTEGER := 0;
+    still_in_use BOOLEAN := FALSE;
+    is_admin BOOLEAN := FALSE;
 BEGIN
-    -- Vind auth_user_ids die nergens meer worden gebruikt
-    -- (behoud admin accounts)
-    SELECT ARRAY_AGG(DISTINCT au.id)
-    INTO auth_user_ids_to_delete
-    FROM auth.users au
-    WHERE au.id NOT IN (
-        -- Exclude users die nog in public.users zitten
-        SELECT DISTINCT auth_user_id 
-        FROM public.users 
-        WHERE auth_user_id IS NOT NULL
-    )
-    AND au.id NOT IN (
-        -- Exclude users die nog in public.pilgrims zitten
-        SELECT DISTINCT auth_user_id 
-        FROM public.pilgrims 
-        WHERE auth_user_id IS NOT NULL
-    )
-    AND au.id NOT IN (
-        -- Exclude users die nog in public.guides zitten
-        SELECT DISTINCT auth_user_id 
-        FROM public.guides 
-        WHERE auth_user_id IS NOT NULL
-    )
-    AND au.id NOT IN (
-        -- Exclude admin accounts (check op admin email pattern of andere methode)
-        SELECT id 
-        FROM auth.users 
-        WHERE raw_user_meta_data->>'role' = 'admin'
-           OR email LIKE '%@admin.%'
-    );
+    -- Check of deze specifieke auth_user_id nog ergens wordt gebruikt
+    SELECT EXISTS(
+        SELECT 1 FROM public.users WHERE auth_user_id = p_auth_user_id
+        UNION ALL
+        SELECT 1 FROM public.pilgrims WHERE auth_user_id = p_auth_user_id
+        UNION ALL
+        SELECT 1 FROM public.guides WHERE auth_user_id = p_auth_user_id
+    ) INTO still_in_use;
     
-    -- Verwijder orphaned auth.users
-    IF auth_user_ids_to_delete IS NOT NULL AND array_length(auth_user_ids_to_delete, 1) > 0 THEN
-        DELETE FROM auth.users
-        WHERE id = ANY(auth_user_ids_to_delete);
-        
-        GET DIAGNOSTICS deleted_count_var = ROW_COUNT;
+    -- Als nog in gebruik, niet verwijderen
+    IF still_in_use THEN
+        RETURN FALSE; -- Nog in gebruik, niet verwijderd
     END IF;
     
-    RETURN QUERY SELECT deleted_count_var, auth_user_ids_to_delete;
+    -- Check of het geen admin account is (admin accounts behouden)
+    SELECT EXISTS(
+        SELECT 1 FROM auth.users 
+        WHERE id = p_auth_user_id 
+        AND (
+            raw_user_meta_data->>'role' = 'admin' 
+            OR email LIKE '%@admin.%'
+            OR EXISTS(
+                SELECT 1 FROM public.users 
+                WHERE auth_user_id = p_auth_user_id 
+                AND role && ARRAY['admin']::text[]
+            )
+        )
+    ) INTO is_admin;
+    
+    -- Alleen verwijderen als niet in gebruik EN geen admin
+    IF NOT is_admin THEN
+        DELETE FROM auth.users WHERE id = p_auth_user_id;
+        RETURN TRUE; -- Verwijderd
+    END IF;
+    
+    RETURN FALSE; -- Niet verwijderd (admin account)
 END;
 $$;
 ```
 
 **Controle**:
 ```sql
--- Test functie (moet eerst orphaned users hebben)
--- SELECT * FROM public.cleanup_orphan_auth_users();
+-- Test functie met specifieke auth_user_id
+-- SELECT public.cleanup_specific_orphan_auth_user('test-auth-user-id');
+-- Moet TRUE teruggeven als verwijderd, FALSE als nog in gebruik of admin
 ```
 
-**Acceptatie**: ✅ Functie verwijdert alleen auth.users die nergens meer worden gebruikt
+**Acceptatie**: ✅ Functie checkt alleen de specifieke auth_user_id en verwijdert deze alleen als nergens meer gebruikt
 
 ---
 
-### Stap E.3: Maak Trigger voor Automatische Cleanup
+### Stap E.3: Maak Trigger voor Automatische Per-User Cleanup
 
-**Actie**: Trigger die cleanup aanroept na delete op public.users
+**Actie**: Trigger die cleanup aanroept voor alleen de specifieke auth_user_id van de verwijderde user
 
 ```sql
--- Trigger functie die cleanup aanroept
-CREATE OR REPLACE FUNCTION public.trigger_cleanup_orphan_auth_users()
+-- Trigger functie die cleanup aanroept voor alleen deze specifieke auth_user_id
+CREATE OR REPLACE FUNCTION public.trigger_cleanup_specific_auth_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 BEGIN
-    -- Roep cleanup functie aan na delete
-    PERFORM public.cleanup_orphan_auth_users();
+    -- Roep cleanup aan voor ALLEEN deze specifieke auth_user_id
+    IF OLD.auth_user_id IS NOT NULL THEN
+        PERFORM public.cleanup_specific_orphan_auth_user(OLD.auth_user_id);
+    END IF;
     RETURN OLD;
 END;
 $$;
 
 -- Maak trigger
-CREATE TRIGGER after_delete_cleanup_auth_users
+CREATE TRIGGER after_delete_cleanup_specific_auth_user
 AFTER DELETE ON public.users
 FOR EACH ROW
-EXECUTE FUNCTION public.trigger_cleanup_orphan_auth_users();
+EXECUTE FUNCTION public.trigger_cleanup_specific_auth_user();
 ```
 
 **Controle**:
@@ -915,26 +923,78 @@ EXECUTE FUNCTION public.trigger_cleanup_orphan_auth_users();
 -- Test trigger (verwijder test user en check of cleanup wordt aangeroepen)
 -- DELETE FROM public.users WHERE id = 'test-user-id';
 -- Check of auth.users record is verwijderd (indien orphaned)
+-- Check logs om te zien of cleanup_specific_orphan_auth_user() is aangeroepen
 ```
 
-**Acceptatie**: ✅ Trigger roept cleanup aan na delete op public.users
+**Acceptatie**: ✅ Trigger roept cleanup aan voor alleen de specifieke auth_user_id na delete op public.users
 
 ---
 
 ### Stap E.4: (Optioneel) Cronjob voor Periodieke Cleanup
 
-**Actie**: Maak cronjob voor dagelijkse cleanup
+**Status**: ⏸️ **Niet nodig voor nu** - Per-user cleanup is voldoende voor normale operaties
 
+**Reden**: 
+- Per-user cleanup gebeurt real-time bij elke delete
+- Veel efficiënter dan periodieke scans
+- Geen vertraging in delete operaties
+
+**Wanneer wel nodig?**
+- Als er handmatige SQL deletes worden gedaan (zonder trigger)
+- Als er bulk data migraties zijn die triggers overslaan
+- Als extra safety net voor edge cases
+
+**Implementatie (later, indien nodig)**:
 ```sql
+-- Maak eerst een batch cleanup functie (voor alle orphaned users)
+CREATE OR REPLACE FUNCTION public.cleanup_all_orphan_auth_users()
+RETURNS TABLE(deleted_count INTEGER, deleted_ids UUID[])
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    auth_user_ids_to_delete UUID[];
+    deleted_count_var INTEGER := 0;
+    auth_user_id UUID;
+BEGIN
+    -- Vind alle orphaned auth_user_ids
+    FOR auth_user_id IN (
+        SELECT DISTINCT au.id
+        FROM auth.users au
+        WHERE au.id NOT IN (
+            SELECT DISTINCT auth_user_id FROM public.users WHERE auth_user_id IS NOT NULL
+            UNION
+            SELECT DISTINCT auth_user_id FROM public.pilgrims WHERE auth_user_id IS NOT NULL
+            UNION
+            SELECT DISTINCT auth_user_id FROM public.guides WHERE auth_user_id IS NOT NULL
+        )
+        AND NOT EXISTS(
+            SELECT 1 FROM auth.users 
+            WHERE id = au.id 
+            AND (raw_user_meta_data->>'role' = 'admin' OR email LIKE '%@admin.%')
+        )
+    ) LOOP
+        -- Gebruik de per-user functie voor elke orphaned user
+        IF public.cleanup_specific_orphan_auth_user(auth_user_id) THEN
+            deleted_count_var := deleted_count_var + 1;
+            auth_user_ids_to_delete := array_append(auth_user_ids_to_delete, auth_user_id);
+        END IF;
+    END LOOP;
+    
+    RETURN QUERY SELECT deleted_count_var, auth_user_ids_to_delete;
+END;
+$$;
+
 -- Maak cronjob (vereist pg_cron extensie)
 -- SELECT cron.schedule(
 --     'cleanup-orphan-auth-users',
 --     '0 3 * * *', -- Dagelijks om 03:00
---     $$SELECT public.cleanup_orphan_auth_users()$$
+--     $$SELECT public.cleanup_all_orphan_auth_users()$$
 -- );
 ```
 
-**Acceptatie**: ✅ Cronjob is ingesteld (indien pg_cron beschikbaar is)
+**Acceptatie**: ⏸️ Niet nodig voor nu - kan later worden toegevoegd indien nodig
 
 ---
 
@@ -953,12 +1013,13 @@ EXECUTE FUNCTION public.trigger_cleanup_orphan_auth_users();
 // VOOR (verwijder auth.users direct):
 await supabaseAdmin.auth.admin.deleteUser(authUserId);
 
-// NA (verwijder alleen public record, cleanup functie handelt auth.users af):
+// NA (verwijder alleen public record, trigger handelt auth.users af):
 await supabaseAdmin
   .from('public.users')
   .delete()
   .eq('id', userId);
-// Trigger roept automatisch cleanup_orphan_auth_users() aan
+// Trigger roept automatisch cleanup_specific_orphan_auth_user(OLD.auth_user_id) aan
+// Dit checkt alleen of DEZE specifieke auth_user_id nog ergens wordt gebruikt
 ```
 
 **Acceptatie**: ✅ Backend verwijdert niet langer direct auth.users

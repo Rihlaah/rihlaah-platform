@@ -59,54 +59,18 @@ export async function DELETE(
     }
     console.log(`[API] Organisatie ${organisatieId} deleted from organisaties table.`);
 
-    // Step 3: Delete all organisatoren from auth.users
-    const deletionResults = {
-      successful: 0,
-      failed: 0,
-      errors: [] as string[]
-    };
-
-    for (const authUserId of organisatorAuthUserIds) {
-      try {
-        const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(authUserId);
-
-        if (deleteAuthError) {
-          console.error(`[API] Error deleting auth user ${authUserId}:`, deleteAuthError);
-          deletionResults.failed++;
-          deletionResults.errors.push(`${authUserId}: ${deleteAuthError.message}`);
-        } else {
-          console.log(`[API] Auth user ${authUserId} deleted successfully.`);
-          deletionResults.successful++;
-        }
-      } catch (error) {
-        console.error(`[API] Exception deleting auth user ${authUserId}:`, error);
-        deletionResults.failed++;
-        deletionResults.errors.push(`${authUserId}: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      }
-    }
-
-    console.log(`[API] Auth user deletion summary:`, deletionResults);
-
-    // If some deletions failed, return a warning but don't fail the entire request
-    if (deletionResults.failed > 0) {
-      return NextResponse.json({
-        success: true,
-        message: 'Organisatie deleted successfully, but some auth users could not be deleted',
-        details: {
-          successful: deletionResults.successful,
-          failed: deletionResults.failed,
-          errors: deletionResults.errors
-        },
-        warning: true
-      }, { status: 200 });
-    }
+    // Note: auth.users cleanup is now handled automatically by database trigger
+    // When public.users records are deleted (via cascade from organisaties deletion),
+    // the trigger cleanup_specific_orphan_auth_user() will check for each auth_user_id
+    // if it's still used in other organizations, and only delete auth.users if it's orphaned
+    console.log(`[API] Organisatie deleted. Auth user cleanup for ${organisatorAuthUserIds.length} organisatoren will be handled automatically by database trigger.`);
 
     return NextResponse.json({
       success: true,
-      message: 'Organisatie and all organisatoren deleted successfully',
+      message: 'Organisatie deleted successfully. Auth user cleanup handled automatically by database trigger.',
       details: {
         organisatieId,
-        organisatorenDeleted: deletionResults.successful
+        organisatorenCount: organisatorAuthUserIds.length
       }
     }, { status: 200 });
 

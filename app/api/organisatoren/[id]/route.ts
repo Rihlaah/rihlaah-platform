@@ -72,41 +72,13 @@ export async function DELETE(
 
     console.log('[api/organisatoren] Organisator deleted successfully from users table')
 
-    // Delete the auth user from Supabase Auth using admin client
-    try {
-      // Delete using auth_user_id directly (more reliable than email)
-      const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(organisator.auth_user_id)
-
-      if (deleteAuthError) {
-        console.error('[api/organisatoren] Error deleting auth user:', deleteAuthError)
-        // Don't fail the entire request, but log the error
-        return NextResponse.json(
-          { 
-            error: 'Organisator deleted from database but auth user deletion failed',
-            details: deleteAuthError.message,
-            warning: true
-          },
-          { status: 500 }
-        )
-      }
-
-      console.log('[api/organisatoren] Auth user deleted successfully:', organisator.auth_user_id)
-    } catch (authDeleteError) {
-      console.error('[api/organisatoren] Exception deleting auth user:', authDeleteError)
-      // Return error but organisator is already deleted from users table
-      return NextResponse.json(
-        { 
-          error: 'Organisator deleted from database but auth user deletion failed',
-          details: authDeleteError instanceof Error ? authDeleteError.message : 'Unknown error',
-          warning: true
-        },
-        { status: 500 }
-      )
-    }
+    // Note: auth.users cleanup is now handled automatically by database trigger
+    // The trigger cleanup_specific_orphan_auth_user() will check if this auth_user_id
+    // is still used in other organizations, and only delete auth.users if it's orphaned
 
     return NextResponse.json({ 
       success: true,
-      message: 'Organisator and auth user deleted successfully'
+      message: 'Organisator deleted successfully. Auth user cleanup handled automatically by database trigger.'
     })
   } catch (error) {
     console.error('[api/organisatoren] Unexpected error:', error)

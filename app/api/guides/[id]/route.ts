@@ -30,10 +30,10 @@ export async function DELETE(
 
     console.log('[api/guides] Deleting guide with ID:', id)
 
-    // First, get the guide to find their auth_user_id and photo URL for storage cleanup
+    // First, get the guide to find their auth_user_id, organisatie_id and photo URL for storage cleanup
     const { data: guide, error: fetchError } = await supabaseAdmin
       .from('guides')
-      .select('id, auth_user_id, profielfoto_url')
+      .select('id, auth_user_id, organisatie_id, profielfoto_url')
       .eq('id', id)
       .single()
 
@@ -172,23 +172,30 @@ export async function DELETE(
       )
     }
 
-    // Delete the auth user if it exists
+    // Delete the corresponding user record from public.users
+    // Note: There is no FK cascade between guides and users, so we must delete explicitly
     if (guide.auth_user_id) {
-      console.log('[api/guides] Deleting auth user:', guide.auth_user_id)
-      try {
-        const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(guide.auth_user_id)
-        
-        if (deleteAuthError) {
-          console.error('[api/guides] Error deleting auth user:', deleteAuthError)
-          // Don't fail - guide is already deleted
-        } else {
-          console.log('[api/guides] Successfully deleted auth user')
-        }
-      } catch (authError) {
-        console.error('[api/guides] Exception deleting auth user:', authError)
+      console.log('[api/guides] Deleting user record from public.users')
+      const { error: deleteUserError } = await supabaseAdmin
+        .from('users')
+        .delete()
+        .eq('auth_user_id', guide.auth_user_id)
+        .eq('organisatie_id', guide.organisatie_id) // Important: only delete for this specific organisation
+
+      if (deleteUserError) {
+        console.error('[api/guides] Error deleting user from public.users:', deleteUserError)
         // Don't fail - guide is already deleted
+        console.warn('[api/guides] Warning: Guide deleted but user record could not be deleted')
+      } else {
+        console.log('[api/guides] User record deleted from public.users')
       }
     }
+
+    // Note: auth.users cleanup is now handled automatically by database trigger
+    // When public.users is deleted above, the trigger cleanup_specific_orphan_auth_user()
+    // will check if this auth_user_id is still used in other organizations,
+    // and only delete auth.users if it's orphaned
+    console.log('[api/guides] Guide and user deleted. Auth user cleanup will be handled automatically by database trigger.')
 
     return NextResponse.json({ 
       success: true,

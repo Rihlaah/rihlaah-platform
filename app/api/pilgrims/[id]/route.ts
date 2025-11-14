@@ -58,10 +58,10 @@ export async function DELETE(
 
     console.log('[api/pilgrims] Deleting pilgrim with ID:', id)
 
-    // First, get the pilgrim to find their auth_user_id and photo URL for storage cleanup
+    // First, get the pilgrim to find their auth_user_id, organisatie_id and photo URL for storage cleanup
     const { data: pilgrim, error: fetchError } = await supabaseAdmin
       .from('pilgrims')
-      .select('id, auth_user_id, profielfoto_url')
+      .select('id, auth_user_id, organisatie_id, profielfoto_url')
       .eq('id', id)
       .single()
 
@@ -247,7 +247,7 @@ export async function DELETE(
       // Continue with deletion even if room assignment removal fails
     }
 
-    // Delete the pilgrim record (this will cascade to users table via FK)
+    // Delete the pilgrim record
     console.log('[api/pilgrims] Deleting pilgrim record from database')
     const { error: deleteError } = await supabaseAdmin
       .from('pilgrims')
@@ -265,23 +265,30 @@ export async function DELETE(
       )
     }
 
-    // Delete the auth user if it exists
+    // Delete the corresponding user record from public.users
+    // Note: There is no FK cascade between pilgrims and users, so we must delete explicitly
     if (pilgrim.auth_user_id) {
-      console.log('[api/pilgrims] Deleting auth user:', pilgrim.auth_user_id)
-      try {
-        const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(pilgrim.auth_user_id)
-        
-        if (deleteAuthError) {
-          console.error('[api/pilgrims] Error deleting auth user:', deleteAuthError)
-          // Don't fail - pilgrim is already deleted
-        } else {
-          console.log('[api/pilgrims] Successfully deleted auth user')
-        }
-      } catch (authError) {
-        console.error('[api/pilgrims] Exception deleting auth user:', authError)
+      console.log('[api/pilgrims] Deleting user record from public.users')
+      const { error: deleteUserError } = await supabaseAdmin
+        .from('users')
+        .delete()
+        .eq('auth_user_id', pilgrim.auth_user_id)
+        .eq('organisatie_id', pilgrim.organisatie_id) // Important: only delete for this specific organisation
+
+      if (deleteUserError) {
+        console.error('[api/pilgrims] Error deleting user from public.users:', deleteUserError)
         // Don't fail - pilgrim is already deleted
+        console.warn('[api/pilgrims] Warning: Pilgrim deleted but user record could not be deleted')
+      } else {
+        console.log('[api/pilgrims] User record deleted from public.users')
       }
     }
+
+    // Note: auth.users cleanup is now handled automatically by database trigger
+    // When public.users is deleted above, the trigger cleanup_specific_orphan_auth_user()
+    // will check if this auth_user_id is still used in other organizations,
+    // and only delete auth.users if it's orphaned
+    console.log('[api/pilgrims] Pilgrim and user deleted. Auth user cleanup will be handled automatically by database trigger.')
 
     return NextResponse.json({ 
       success: true,

@@ -313,41 +313,13 @@ export async function DELETE(
 
     console.log('[api/users] User deleted successfully from users table')
 
-    // Delete the auth user from Supabase Auth using admin client
-    try {
-      // Delete using auth_user_id directly (more reliable than email)
-      const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(user.auth_user_id)
-
-      if (deleteAuthError) {
-        console.error('[api/users] Error deleting auth user:', deleteAuthError)
-        // Don't fail the entire request, but log the error
-        return NextResponse.json(
-          { 
-            error: 'User deleted from database but auth user deletion failed',
-            details: deleteAuthError.message,
-            warning: true
-          },
-          { status: 500 }
-        )
-      }
-
-      console.log('[api/users] Auth user deleted successfully:', user.auth_user_id)
-    } catch (authDeleteError) {
-      console.error('[api/users] Exception deleting auth user:', authDeleteError)
-      // Return error but user is already deleted from users table
-      return NextResponse.json(
-        { 
-          error: 'User deleted from database but auth user deletion failed',
-          details: authDeleteError instanceof Error ? authDeleteError.message : 'Unknown error',
-          warning: true
-        },
-        { status: 500 }
-      )
-    }
+    // Note: auth.users cleanup is now handled automatically by database trigger
+    // The trigger cleanup_specific_orphan_auth_user() will check if this auth_user_id
+    // is still used in other organizations, and only delete auth.users if it's orphaned
 
     return NextResponse.json({ 
       success: true,
-      message: 'User and auth user deleted successfully'
+      message: 'User deleted successfully. Auth user cleanup handled automatically by database trigger.'
     })
   } catch (error) {
     console.error('[api/users] Unexpected error:', error)
