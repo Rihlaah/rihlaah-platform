@@ -27,28 +27,44 @@ export async function POST(request: NextRequest) {
     console.log('Creating auth user for:', email)
 
     // First check if user already exists in auth.users
-    const { data: existingUsers, error: listError } = await supabaseAdmin.auth.admin.listUsers()
+    // Note: listUsers() has pagination, so we need to handle that
+    let existingUser = null
+    let page = 0
+    const perPage = 1000 // Max per page
     
-    if (listError) {
-      console.error('Error listing users:', listError)
-      return NextResponse.json(
-        { error: `Failed to check existing users: ${listError.message}` },
-        { status: 500 }
-      )
-    }
-
-    // Check if email already exists
-    const existingUser = existingUsers.users.find(user => user.email === email)
-    if (existingUser) {
-      console.log('User already exists in auth.users:', existingUser.id)
-      return NextResponse.json({
-        success: true,
-        userId: existingUser.id,
-        wasAlreadyCreated: true, // Flag to indicate user already existed
-        message: 'User already exists, returning existing ID'
+    while (true) {
+      const { data: existingUsers, error: listError } = await supabaseAdmin.auth.admin.listUsers({
+        page,
+        perPage
       })
+      
+      if (listError) {
+        console.error('Error listing users:', listError)
+        // If listing fails, we'll try to create and handle the error
+        break
+      }
+
+      // Check if email already exists in this page
+      existingUser = existingUsers.users.find(user => user.email === email)
+      if (existingUser) {
+        console.log('User already exists in auth.users:', existingUser.id)
+        return NextResponse.json({
+          success: true,
+          userId: existingUser.id,
+          wasAlreadyCreated: true, // Flag to indicate user already existed
+          message: 'User already exists, returning existing ID'
+        })
+      }
+
+      // If we got fewer users than perPage, we've reached the end
+      if (existingUsers.users.length < perPage) {
+        break
+      }
+
+      page++
     }
 
+    // User doesn't exist, try to create
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email,
       password,
@@ -57,6 +73,45 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error('Error creating auth user:', error)
+      
+      // If user already exists error, try to find the user
+      if (error.message.includes('already exists') || 
+          error.message.includes('already registered') ||
+          error.message.includes('User already registered')) {
+        console.log('User creation failed because user already exists, looking up user...')
+        
+        // Try to find the user by email (with pagination)
+        page = 0
+        while (true) {
+          const { data: searchUsers, error: searchError } = await supabaseAdmin.auth.admin.listUsers({
+            page,
+            perPage
+          })
+          
+          if (searchError) {
+            console.error('Error searching for existing user:', searchError)
+            break
+          }
+
+          const foundUser = searchUsers.users.find(user => user.email === email)
+          if (foundUser) {
+            console.log('Found existing user:', foundUser.id)
+            return NextResponse.json({
+              success: true,
+              userId: foundUser.id,
+              wasAlreadyCreated: true,
+              message: 'User already exists, returning existing ID'
+            })
+          }
+
+          if (searchUsers.users.length < perPage) {
+            break
+          }
+
+          page++
+        }
+      }
+      
       return NextResponse.json(
         { error: `Failed to create auth user: ${error.message}` },
         { status: 400 }

@@ -789,49 +789,93 @@ export const organisatorService = {
       throw new Error(limitCheck.reason || 'Organisator limiet bereikt')
     }
     
-    // Create the user account directly (no need for organisators table)
-    const userData = {
-      auth_user_id: authUserId,
-      email: formData.email,
-      voornaam: formData.voornaam,
-      achternaam: formData.achternaam,
-      mobiel: formData.mobiel,
-      role: ['organisator'] as const,
-      organisatie_id: organisatieId,
-      status: formData.status as 'actief' | 'inactief' | 'pending',
-      created_by: createdBy || null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }
-
-    console.log('[organisatorService.createWithUser] Creating user account with data:', JSON.stringify(userData, null, 2))
-    console.log('[organisatorService.createWithUser] created_by value:', createdBy, 'resolved to:', userData.created_by)
-    
-    const { data: user, error: userError } = await supabase
+    // Check if user already exists for this organisation
+    const { data: existingUser } = await supabase
       .from('users')
-      .insert(userData)
-      .select()
-      .single()
+      .select('*')
+      .eq('auth_user_id', authUserId)
+      .eq('organisatie_id', organisatieId)
+      .maybeSingle()
     
-    if (userError) {
-      console.error('[organisatorService.createWithUser] Error creating user account:', userError)
+    let user
+    if (existingUser) {
+      console.log('[organisatorService.createWithUser] User record already exists for this organisation, updating role...')
       
-      // Check for duplicate email error and provide user-friendly message
-      if (userError.code === '23505' || 
-          userError.message.includes('unique_user_email_per_org') ||
-          userError.message.includes('duplicate key') ||
-          userError.message.includes('unique constraint')) {
-        throw new Error(`Er bestaat al een organisator met dit e-mailadres. Update het profiel van de huidige organisator, of gebruik een nieuw e-mailadres.`)
+      // User exists, update role to include 'organisator' if not already present
+      const currentRoles = Array.isArray(existingUser.role) ? existingUser.role : [existingUser.role]
+      const updatedRoles = currentRoles.includes('organisator') 
+        ? currentRoles 
+        : [...currentRoles, 'organisator']
+      
+      // Update user record with new role and any other changes
+      const { data: updatedUser, error: updateError } = await supabase
+        .from('users')
+        .update({
+          role: updatedRoles,
+          voornaam: formData.voornaam,
+          achternaam: formData.achternaam,
+          mobiel: formData.mobiel,
+          status: formData.status as 'actief' | 'inactief' | 'pending',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', existingUser.id)
+        .select()
+        .single()
+      
+      if (updateError) {
+        console.error('[organisatorService.createWithUser] Error updating user account:', updateError)
+        throw new Error(`Failed to update user account: ${updateError.message}`)
       }
       
-      throw new Error(`Failed to create user account: ${userError.message}`)
+      user = updatedUser
+      console.log('[organisatorService.createWithUser] User record updated with organisator role:', user.id)
+    } else {
+      // Create the user account directly (no need for organisators table)
+      const userData = {
+        auth_user_id: authUserId,
+        email: formData.email,
+        voornaam: formData.voornaam,
+        achternaam: formData.achternaam,
+        mobiel: formData.mobiel,
+        role: ['organisator'] as const,
+        organisatie_id: organisatieId,
+        status: formData.status as 'actief' | 'inactief' | 'pending',
+        created_by: createdBy || null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }
+
+      console.log('[organisatorService.createWithUser] Creating user account with data:', JSON.stringify(userData, null, 2))
+      console.log('[organisatorService.createWithUser] created_by value:', createdBy, 'resolved to:', userData.created_by)
+      
+      const { data: newUser, error: userError } = await supabase
+        .from('users')
+        .insert(userData)
+        .select()
+        .single()
+      
+      if (userError) {
+        console.error('[organisatorService.createWithUser] Error creating user account:', userError)
+        
+        // Check for duplicate email error and provide user-friendly message
+        if (userError.code === '23505' || 
+            userError.message.includes('unique_user_email_per_org') ||
+            userError.message.includes('duplicate key') ||
+            userError.message.includes('unique constraint')) {
+          throw new Error(`Er bestaat al een organisator met dit e-mailadres. Update het profiel van de huidige organisator, of gebruik een nieuw e-mailadres.`)
+        }
+        
+        throw new Error(`Failed to create user account: ${userError.message}`)
+      }
+      
+      user = newUser
     }
     
     console.log('[organisatorService.createWithUser] Successfully created organisator with user account:', { 
       userId: user.id, 
       email: user.email,
       created_by: user.created_by,
-      created_by_from_data: userData.created_by
+      role: user.role
     })
     
     // Verify created_by was set correctly
@@ -981,10 +1025,10 @@ export const organisatorService = {
   async delete(id: string) {
     console.log('Deleting organisator with ID:', id)
     
-    // First get the organisator to find the associated user
-    const { data: organisator, error: fetchError } = await supabase
+    // First get the full user record to check all roles
+    const { data: user, error: fetchError } = await supabase
       .from('users')
-      .select('email, auth_user_id')
+      .select('id, email, auth_user_id, role, organisatie_id')
       .eq('id', id)
       .contains('role', ['organisator'])
       .single()
@@ -994,46 +1038,58 @@ export const organisatorService = {
       throw new Error(`Database error: ${fetchError.message}`)
     }
     
-    if (!organisator) {
+    if (!user) {
       throw new Error('Organisator not found')
     }
     
-    console.log('Found organisator to delete:', organisator.email)
+    console.log('Found organisator to delete:', user.email, 'with roles:', user.role)
     
-    // Delete the organisator from users table
-    const { error: deleteError } = await supabase
-      .from('users')
-      .delete()
-      .eq('id', id)
-      .contains('role', ['organisator'])
+    // Check if user has multiple roles
+    const currentRoles = Array.isArray(user.role) ? user.role : [user.role]
+    const hasMultipleRoles = currentRoles.length > 1
     
-    if (deleteError) {
-      console.error('Error deleting organisator from users table:', deleteError)
-      throw new Error(`Database error: ${deleteError.message}`)
-    }
-    
-    console.log('Organisator deleted successfully')
-    
-    // Delete the associated user from users table
-    const { error: userDeleteError } = await supabase
-      .from('users')
-      .delete()
-      .eq('email', organisator.email)
-    
-    if (userDeleteError) {
-      console.error('Error deleting associated user:', userDeleteError)
-      // Don't throw error here as the organisator is already deleted
-      // Just log the error for debugging
-      console.warn('Warning: Organisator deleted but associated user could not be deleted')
+    if (hasMultipleRoles) {
+      // User has multiple roles, remove only 'organisator' role
+      const updatedRoles = currentRoles.filter(role => role !== 'organisator')
+      
+      console.log(`[organisatorService.delete] User has multiple roles, removing 'organisator' role. Remaining roles:`, updatedRoles)
+      
+      const { error: updateError } = await supabase
+        .from('users')
+        .update({
+          role: updatedRoles,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', id)
+      
+      if (updateError) {
+        console.error('Error updating user roles:', updateError)
+        throw new Error(`Database error: ${updateError.message}`)
+      }
+      
+      console.log('Organisator role removed successfully, user still has other roles')
     } else {
-      console.log('Associated user deleted successfully')
+      // User only has 'organisator' role, delete the entire user record
+      console.log(`[organisatorService.delete] User only has 'organisator' role, deleting entire user record`)
+      
+      const { error: deleteError } = await supabase
+        .from('users')
+        .delete()
+        .eq('id', id)
+      
+      if (deleteError) {
+        console.error('Error deleting organisator from users table:', deleteError)
+        throw new Error(`Database error: ${deleteError.message}`)
+      }
+      
+      console.log('Organisator deleted successfully')
+      
+      // Note: auth.users cleanup is now handled automatically by database trigger
+      // When public.users is deleted above, the trigger cleanup_specific_orphan_auth_user()
+      // will check if this auth_user_id is still used in other organizations,
+      // and only delete auth.users if it's orphaned
+      console.log('Auth user cleanup will be handled automatically by database trigger')
     }
-    
-    // Note: auth.users cleanup is now handled automatically by database trigger
-    // When public.users is deleted above, the trigger cleanup_specific_orphan_auth_user()
-    // will check if this auth_user_id is still used in other organizations,
-    // and only delete auth.users if it's orphaned
-    console.log('Auth user cleanup will be handled automatically by database trigger')
   }
 }
 

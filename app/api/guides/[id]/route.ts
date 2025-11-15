@@ -172,22 +172,68 @@ export async function DELETE(
       )
     }
 
-    // Delete the corresponding user record from public.users
-    // Note: There is no FK cascade between guides and users, so we must delete explicitly
+    // Update or delete the corresponding user record from public.users
+    // Note: Check if user has multiple roles - if so, only remove 'guide' role
     if (guide.auth_user_id) {
-      console.log('[api/guides] Deleting user record from public.users')
-      const { error: deleteUserError } = await supabaseAdmin
+      console.log('[api/guides] Checking user record for role update/deletion')
+      
+      // First get the full user record to check all roles
+      const { data: user, error: userFetchError } = await supabaseAdmin
         .from('users')
-        .delete()
+        .select('id, email, auth_user_id, role, organisatie_id')
         .eq('auth_user_id', guide.auth_user_id)
-        .eq('organisatie_id', guide.organisatie_id) // Important: only delete for this specific organisation
+        .eq('organisatie_id', guide.organisatie_id)
+        .maybeSingle()
 
-      if (deleteUserError) {
-        console.error('[api/guides] Error deleting user from public.users:', deleteUserError)
+      if (userFetchError) {
+        console.error('[api/guides] Error fetching user record:', userFetchError)
         // Don't fail - guide is already deleted
-        console.warn('[api/guides] Warning: Guide deleted but user record could not be deleted')
+        console.warn('[api/guides] Warning: Guide deleted but could not fetch user record')
+      } else if (user) {
+        // Check if user has multiple roles
+        const currentRoles = Array.isArray(user.role) ? user.role : [user.role]
+        const hasMultipleRoles = currentRoles.length > 1
+
+        if (hasMultipleRoles) {
+          // User has multiple roles, remove only 'guide' role
+          const updatedRoles = currentRoles.filter(role => role !== 'guide')
+          
+          console.log(`[api/guides] User has multiple roles, removing 'guide' role. Remaining roles:`, updatedRoles)
+          
+          const { error: updateError } = await supabaseAdmin
+            .from('users')
+            .update({
+              role: updatedRoles,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', user.id)
+
+          if (updateError) {
+            console.error('[api/guides] Error updating user roles:', updateError)
+            // Don't fail - guide is already deleted
+            console.warn('[api/guides] Warning: Guide deleted but user roles could not be updated')
+          } else {
+            console.log('[api/guides] Guide role removed successfully, user still has other roles')
+          }
+        } else {
+          // User only has 'guide' role, delete the entire user record
+          console.log(`[api/guides] User only has 'guide' role, deleting entire user record`)
+          
+          const { error: deleteUserError } = await supabaseAdmin
+            .from('users')
+            .delete()
+            .eq('id', user.id)
+
+          if (deleteUserError) {
+            console.error('[api/guides] Error deleting user from public.users:', deleteUserError)
+            // Don't fail - guide is already deleted
+            console.warn('[api/guides] Warning: Guide deleted but user record could not be deleted')
+          } else {
+            console.log('[api/guides] User record deleted from public.users')
+          }
+        }
       } else {
-        console.log('[api/guides] User record deleted from public.users')
+        console.log('[api/guides] No user record found for this guide (may have been deleted already)')
       }
     }
 
