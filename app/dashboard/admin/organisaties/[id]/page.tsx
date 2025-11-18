@@ -366,7 +366,8 @@ export default function OrganisatieProfilePage() {
       
       // Create organisator with user account (this will check the limit)
       // Pass creatorId as createdBy if admin is creating this user
-      const result = await organisatorService.createWithUser(organisatie.id, newOrganisator, authUserId, creatorId || null)
+      // Admin can skip limit check (they have full access)
+      const result = await organisatorService.createWithUser(organisatie.id, newOrganisator, authUserId, creatorId || null, true)
       
       console.log('[handleAddOrganisator] Organisator with user created:', result)
       

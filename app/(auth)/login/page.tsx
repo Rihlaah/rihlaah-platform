@@ -7,7 +7,9 @@ import { supabase } from "@/lib/supabaseClient"
 import { updateLastLogin } from "@/lib/authUtils"
 import { userService } from "@/lib/database"
 import { setCurrentOrganisatieId, getCurrentOrganisatieId } from "@/lib/organisationStorage"
+import { setCurrentRole } from "@/lib/roleStorage"
 import OrganisationSelectModal from "@/components/ui/OrganisationSelectModal"
+import RoleSelectModal from "@/components/ui/RoleSelectModal"
 import type { UserOrganisation } from "@/lib/types"
 import Logo from "@/components/ui/Logo"
 
@@ -17,7 +19,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [showOrganisationModal, setShowOrganisationModal] = useState(false)
+  const [showRoleModal, setShowRoleModal] = useState(false)
   const [userOrganisations, setUserOrganisations] = useState<UserOrganisation[]>([])
+  const [userRoles, setUserRoles] = useState<string[]>([])
+  const [selectedOrganisatieId, setSelectedOrganisatieId] = useState<string | null>(null)
   const [authUserId, setAuthUserId] = useState<string | null>(null)
   const router = useRouter()
 
@@ -127,6 +132,27 @@ export default function LoginPage() {
               setError("Uw account is niet actief. Neem contact op met de beheerder.")
               await supabase.auth.signOut()
               return
+            }
+            
+            // Check if user has multiple roles (exclude admin)
+            const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role]
+            const nonAdminRoles = roles.filter(r => r !== 'admin')
+            
+            if (nonAdminRoles.length > 1) {
+              // User has multiple roles, show role selection modal
+              setAuthUserId(data.user.id)
+              setSelectedOrganisatieId(organisatie.organisatie_id)
+              setUserRoles(nonAdminRoles)
+              setShowRoleModal(true)
+              setLoading(false)
+              return
+            }
+            
+            // User has single role (or only admin), proceed with login
+            // If only admin role, use that. Otherwise use the single non-admin role
+            const roleToUse = roles.includes('admin') ? 'admin' : nonAdminRoles[0]
+            if (roleToUse) {
+              setCurrentRole(roleToUse)
             }
             
             // Update last_login timestamp
@@ -257,6 +283,26 @@ export default function LoginPage() {
               return
             }
             
+            // Check if user has multiple roles (exclude admin)
+            const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role]
+            const nonAdminRoles = roles.filter(r => r !== 'admin')
+            
+            if (nonAdminRoles.length > 1) {
+              // User has multiple roles, show role selection modal
+              setSelectedOrganisatieId(organisatieId)
+              setUserRoles(nonAdminRoles)
+              setShowRoleModal(true)
+              setLoading(false)
+              return
+            }
+            
+            // User has single role (or only admin), proceed with login
+            // If only admin role, use that. Otherwise use the single non-admin role
+            const roleToUse = roles.includes('admin') ? 'admin' : nonAdminRoles[0]
+            if (roleToUse) {
+              setCurrentRole(roleToUse)
+            }
+            
             // Update last_login timestamp
             await updateLastLogin()
             
@@ -275,6 +321,44 @@ export default function LoginPage() {
           setShowOrganisationModal(false)
           // Sign out user if they cancel organisation selection
           supabase.auth.signOut()
+        }}
+      />
+
+      <RoleSelectModal
+        isOpen={showRoleModal}
+        roles={userRoles}
+        onSelect={async (role) => {
+          if (!authUserId || !selectedOrganisatieId) return
+          
+          setShowRoleModal(false)
+          setLoading(true)
+          
+          try {
+            // Save selected role
+            setCurrentRole(role)
+            
+            // Update last_login timestamp
+            await updateLastLogin()
+            
+            console.log('Redirecting to dashboard with role:', role)
+            router.push("/dashboard")
+          } catch (error) {
+            console.error('Error after role selection:', error)
+            setError("Er is een fout opgetreden. Probeer het opnieuw.")
+            // Don't sign out - let user try again or select different role
+            setShowRoleModal(true)
+          } finally {
+            setLoading(false)
+          }
+        }}
+        onClose={() => {
+          setShowRoleModal(false)
+          // Go back to organisation selection if applicable, otherwise sign out
+          if (userOrganisations.length > 1) {
+            setShowOrganisationModal(true)
+          } else {
+            supabase.auth.signOut()
+          }
         }}
       />
     </div>

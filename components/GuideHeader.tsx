@@ -4,16 +4,22 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { userService } from '@/lib/database'
-import { setCurrentOrganisatieId } from '@/lib/organisationStorage'
+import { setCurrentOrganisatieId, getCurrentOrganisatieId } from '@/lib/organisationStorage'
+import { setCurrentRole } from '@/lib/roleStorage'
+import { getUserData } from '@/lib/authUtils'
 import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal'
+import RoleSelectModal from '@/components/ui/RoleSelectModal'
 import type { UserOrganisation } from '@/lib/types'
 import Logo from '@/components/ui/Logo'
 
 export default function GuideHeader() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [showOrganisationModal, setShowOrganisationModal] = useState(false)
+  const [showRoleModal, setShowRoleModal] = useState(false)
   const [userOrganisations, setUserOrganisations] = useState<UserOrganisation[]>([])
+  const [userRoles, setUserRoles] = useState<string[]>([])
   const [hasMultipleOrganisations, setHasMultipleOrganisations] = useState(false)
+  const [hasMultipleRoles, setHasMultipleRoles] = useState(false)
   const [user, setUser] = useState<any>(null)
   const router = useRouter()
 
@@ -22,7 +28,7 @@ export default function GuideHeader() {
       const { data: { user } } = await supabase.auth.getUser()
       setUser(user)
       
-      // Check if user has multiple organisations
+      // Check if user has multiple organisations and roles
       if (user) {
         try {
           const organisations = await userService.getUserOrganisations(user.id)
@@ -30,8 +36,33 @@ export default function GuideHeader() {
           if (organisations.length > 1) {
             setUserOrganisations(organisations)
           }
+          
+          // Check if user has multiple roles within current organisation
+          const currentOrganisatieId = getCurrentOrganisatieId()
+          if (currentOrganisatieId) {
+            const userData = await getUserData(user.id)
+            if (userData) {
+              const roles = Array.isArray(userData.role) ? userData.role : [userData.role]
+              const nonAdminRoles = roles.filter(r => r !== 'admin')
+              setHasMultipleRoles(nonAdminRoles.length > 1)
+              if (nonAdminRoles.length > 1) {
+                setUserRoles(nonAdminRoles)
+              }
+            }
+          } else if (organisations.length === 1) {
+            // Single organisation, check roles
+            const userData = await getUserData(user.id)
+            if (userData) {
+              const roles = Array.isArray(userData.role) ? userData.role : [userData.role]
+              const nonAdminRoles = roles.filter(r => r !== 'admin')
+              setHasMultipleRoles(nonAdminRoles.length > 1)
+              if (nonAdminRoles.length > 1) {
+                setUserRoles(nonAdminRoles)
+              }
+            }
+          }
         } catch (error) {
-          console.error('Error fetching user organisations:', error)
+          console.error('Error fetching user organisations/roles:', error)
         }
       }
     }
@@ -61,10 +92,60 @@ export default function GuideHeader() {
       // Save selected organisation
       setCurrentOrganisatieId(organisatieId)
       
+      // Check if user has multiple roles in this organisation
+      const userData = await getUserData(user.id)
+      if (userData) {
+        const roles = Array.isArray(userData.role) ? userData.role : [userData.role]
+        const nonAdminRoles = roles.filter(r => r !== 'admin')
+        
+        if (nonAdminRoles.length > 1) {
+          // Show role selection modal
+          setUserRoles(nonAdminRoles)
+          setShowRoleModal(true)
+          return
+        } else {
+          // Single role, set it and reload
+          const roleToUse = roles.includes('admin') ? 'admin' : nonAdminRoles[0]
+          if (roleToUse) {
+            setCurrentRole(roleToUse)
+          }
+        }
+      }
+      
       // Reload page to refresh data with new organisation context
       window.location.reload()
     } catch (error) {
       console.error('Error switching organisation:', error)
+    }
+  }
+
+  const handleSwitchRole = () => {
+    setIsDropdownOpen(false)
+    setShowRoleModal(true)
+  }
+
+  const handleRoleSelect = async (role: string) => {
+    if (!user) return
+    
+    setShowRoleModal(false)
+    
+    try {
+      // Save selected role
+      setCurrentRole(role)
+      
+      // Redirect to appropriate dashboard
+      if (role === 'organisator') {
+        router.push('/dashboard/organisator')
+      } else if (role === 'guide') {
+        router.push('/dashboard/guide')
+      } else if (role === 'pilgrim') {
+        router.push('/dashboard/pilgrim')
+      } else {
+        // Reload page
+        window.location.reload()
+      }
+    } catch (error) {
+      console.error('Error switching role:', error)
     }
   }
 
@@ -132,6 +213,14 @@ export default function GuideHeader() {
                       Organisatie wisselen
                     </button>
                   )}
+                  {hasMultipleRoles && (
+                    <button
+                      onClick={handleSwitchRole}
+                      className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      Rol wisselen
+                    </button>
+                  )}
                   <button
                     onClick={handleSignOut}
                     className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
@@ -150,6 +239,13 @@ export default function GuideHeader() {
         organisations={userOrganisations}
         onSelect={handleOrganisationSelect}
         onClose={() => setShowOrganisationModal(false)}
+      />
+
+      <RoleSelectModal
+        isOpen={showRoleModal}
+        roles={userRoles}
+        onSelect={handleRoleSelect}
+        onClose={() => setShowRoleModal(false)}
       />
     </header>
   )

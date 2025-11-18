@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient'
 import { hasRole, getPrimaryRole } from './roleUtils'
 import { getCurrentOrganisatieId } from './organisationStorage'
+import { getCurrentRole } from './roleStorage'
 import type { UserWithOrganisatie } from './types'
 
 /**
@@ -115,10 +116,14 @@ export async function redirectToRoleDashboard(router: any): Promise<void> {
       return
     }
 
-    // Use primary role (first role in array) for routing
-    const primaryRole = getPrimaryRole(dbUser.role)
+    // Use selected role (from sessionStorage) or primary role (fallback) for routing
+    const selectedRole = getCurrentRole()
+    const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role]
+    const roleToUse = selectedRole && roles.includes(selectedRole) 
+      ? selectedRole 
+      : getPrimaryRole(dbUser.role)
     
-    switch (primaryRole) {
+    switch (roleToUse) {
       case 'admin':
         router.push("/dashboard/admin")
         break

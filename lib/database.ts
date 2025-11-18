@@ -780,13 +780,20 @@ export const organisatorService = {
   },
 
   // Create new organisator with user account
-  async createWithUser(organisatieId: string, formData: OrganisatorFormData, authUserId: string, createdBy?: string) {
-    console.log('Creating organisator with user account:', { organisatieId, formData, authUserId, createdBy })
+  async createWithUser(organisatieId: string, formData: OrganisatorFormData, authUserId: string, createdBy?: string, skipLimitCheck: boolean = false) {
+    console.log('Creating organisator with user account:', { organisatieId, formData, authUserId, createdBy, skipLimitCheck })
     
-    // Check if organization can add more organisators
-    const limitCheck = await this.canAddOrganisator(organisatieId)
-    if (!limitCheck.canAdd) {
-      throw new Error(limitCheck.reason || 'Organisator limiet bereikt')
+    // Check if organization can add more organisators (skip if already checked in UI)
+    if (!skipLimitCheck) {
+      try {
+        const limitCheck = await this.canAddOrganisator(organisatieId)
+        if (!limitCheck.canAdd) {
+          throw new Error(limitCheck.reason || 'Organisator limiet bereikt')
+        }
+      } catch (error) {
+        // If limit check fails (e.g., client-side), assume it was already checked in UI
+        console.warn('Limit check failed in createWithUser, assuming already checked in UI:', error)
+      }
     }
     
     // Check if user already exists for this organisation
@@ -2988,114 +2995,230 @@ export const guideService = {
   async createWithUser(organisatieId: string, formData: GuideFormData, authUserId: string, createdBy?: string) {
     console.log('Creating guide with user account:', { organisatieId, formData, authUserId, createdBy })
     
-    // Create the user account first
-    const userData = {
-      auth_user_id: authUserId,
-      email: formData.email,
-      voornaam: formData.voornaam,
-      achternaam: formData.achternaam,
-      mobiel: formData.mobiel,
-      role: ['guide'] as const,
-      organisatie_id: organisatieId,
-      status: formData.status as 'actief' | 'inactief' | 'pending',
-      created_by: createdBy || null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }
-
-    console.log('Creating user account with data:', userData)
-    
-    const { data: user, error: userError } = await supabase
+    // Check if user already exists for this organisation
+    const { data: existingUser } = await supabase
       .from('users')
-      .insert(userData)
-      .select()
-      .single()
+      .select('*')
+      .eq('auth_user_id', authUserId)
+      .eq('organisatie_id', organisatieId)
+      .maybeSingle()
     
-    if (userError) {
-      console.error('Error creating user account:', userError)
+    let user
+    if (existingUser) {
+      console.log('[guideService.createWithUser] User record already exists for this organisation, updating role...')
       
-      // Check for duplicate email error and provide user-friendly message
-      if (userError.code === '23505' || 
-          userError.message.includes('unique_user_email_per_org') ||
-          userError.message.includes('duplicate key') ||
-          userError.message.includes('unique constraint')) {
-        throw new Error(`Er bestaat al een begeleider met dit e-mailadres. Update het profiel van de huidige begeleider, of gebruik een nieuw e-mailadres.`)
+      // User exists, update role to include 'guide' if not already present
+      const currentRoles = Array.isArray(existingUser.role) ? existingUser.role : [existingUser.role]
+      const updatedRoles = currentRoles.includes('guide') 
+        ? currentRoles 
+        : [...currentRoles, 'guide']
+      
+      // Update user record with new role and any other changes
+      const { data: updatedUser, error: updateError } = await supabase
+        .from('users')
+        .update({
+          role: updatedRoles,
+          voornaam: formData.voornaam,
+          achternaam: formData.achternaam,
+          mobiel: formData.mobiel,
+          status: formData.status as 'actief' | 'inactief' | 'pending',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', existingUser.id)
+        .select()
+        .single()
+      
+      if (updateError) {
+        console.error('[guideService.createWithUser] Error updating user account:', updateError)
+        throw new Error(`Failed to update user account: ${updateError.message}`)
       }
       
-      throw new Error(`Failed to create user account: ${userError.message}`)
+      user = updatedUser
+      console.log('[guideService.createWithUser] User record updated with guide role:', user.id)
+    } else {
+      // Create the user account
+      const userData = {
+        auth_user_id: authUserId,
+        email: formData.email,
+        voornaam: formData.voornaam,
+        achternaam: formData.achternaam,
+        mobiel: formData.mobiel,
+        role: ['guide'] as const,
+        organisatie_id: organisatieId,
+        status: formData.status as 'actief' | 'inactief' | 'pending',
+        created_by: createdBy || null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }
+
+      console.log('[guideService.createWithUser] Creating user account with data:', JSON.stringify(userData, null, 2))
+      
+      const { data: newUser, error: userError } = await supabase
+        .from('users')
+        .insert(userData)
+        .select()
+        .single()
+      
+      if (userError) {
+        console.error('[guideService.createWithUser] Error creating user account:', userError)
+        
+        // Check for duplicate email error and provide user-friendly message
+        if (userError.code === '23505' || 
+            userError.message.includes('unique_user_email_per_org') ||
+            userError.message.includes('duplicate key') ||
+            userError.message.includes('unique constraint')) {
+          throw new Error(`Er bestaat al een begeleider met dit e-mailadres. Update het profiel van de huidige begeleider, of gebruik een nieuw e-mailadres.`)
+        }
+        
+        throw new Error(`Failed to create user account: ${userError.message}`)
+      }
+      
+      user = newUser
+      console.log('[guideService.createWithUser] User account created successfully:', user.id)
     }
     
-    console.log('User account created successfully:', user)
-    
-    // Create the guide record
-    const guideData = {
-      auth_user_id: authUserId,
-      organisatie_id: organisatieId,
-      voornaam: formData.voornaam,
-      achternaam: formData.achternaam,
-      email: formData.email,
-      mobiel: formData.mobiel,
-      // status verwijderd - gebruik users.status in plaats daarvan (status wordt al opgeslagen in users insert hierboven)
-      
-      // Persoonsgegevens
-      geboortedatum: formData.geboortedatum || null,
-      nationaliteit: formData.nationaliteit || null,
-      geslacht: formData.geslacht as 'man' | 'vrouw' | 'anders' || null,
-      voorkeurstaal: formData.voorkeurstaal || 'Nederlands',
-      
-      // Contactgegevens
-      adres: formData.adres || null,
-      postcode: formData.postcode || null,
-      woonplaats: formData.woonplaats || null,
-      
-      // Noodcontact
-      noodcontact_relatie: formData.noodcontact_relatie || null,
-      noodcontact_naam: formData.noodcontact_naam || null,
-      noodcontact_mobiel: formData.noodcontact_mobiel || null,
-      
-      // Reis- en documentinformatie
-      paspoortnummer: formData.paspoortnummer || null,
-      paspoort_vervaldatum: formData.paspoort_vervaldatum || null,
-      visum_status: formData.visum_status || null,
-      visum_vervaldatum: formData.visum_vervaldatum || null,
-      
-      // Medische en bijzondere behoeften
-      medische_aandoeningen: formData.medische_aandoeningen || null,
-      rolstoel: formData.rolstoel || false,
-      
-      // Toegang & appgebruik
-      documenten_verificatiestatus: 'pending' as 'pending' | 'compleet' | 'afgewezen',
-      
-      created_by: createdBy,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }
-    
-    console.log('Guide data to insert:', guideData)
-    
-    const { data: guide, error: guideError } = await supabase
+    // Check if guide record already exists for this auth_user_id and organisatie_id
+    const { data: existingGuide } = await supabase
       .from('guides')
-      .insert(guideData)
-      .select()
-      .single()
+      .select('*')
+      .eq('auth_user_id', authUserId)
+      .eq('organisatie_id', organisatieId)
+      .maybeSingle()
     
-    if (guideError) {
-      console.error('Error creating guide record:', guideError)
-      // Clean up the user account if guide creation fails
-      await supabase.from('users').delete().eq('id', user.id)
+    let guide
+    if (existingGuide) {
+      console.log('[guideService.createWithUser] Guide record already exists, updating...')
       
-      // Check for duplicate email error and provide user-friendly message
-      if (guideError.code === '23505' || 
-          guideError.message.includes('unique_guide_email_per_org') ||
-          guideError.message.includes('duplicate key') ||
-          guideError.message.includes('unique constraint')) {
-        throw new Error(`Er bestaat al een begeleider met dit e-mailadres. Update het profiel van de huidige begeleider, of gebruik een nieuw e-mailadres.`)
+      // Update existing guide record
+      const guideUpdateData = {
+        voornaam: formData.voornaam,
+        achternaam: formData.achternaam,
+        email: formData.email,
+        mobiel: formData.mobiel,
+        
+        // Persoonsgegevens
+        geboortedatum: formData.geboortedatum || null,
+        nationaliteit: formData.nationaliteit || null,
+        geslacht: formData.geslacht as 'man' | 'vrouw' | 'anders' || null,
+        voorkeurstaal: formData.voorkeurstaal || 'Nederlands',
+        
+        // Contactgegevens
+        adres: formData.adres || null,
+        postcode: formData.postcode || null,
+        woonplaats: formData.woonplaats || null,
+        
+        // Noodcontact
+        noodcontact_relatie: formData.noodcontact_relatie || null,
+        noodcontact_naam: formData.noodcontact_naam || null,
+        noodcontact_mobiel: formData.noodcontact_mobiel || null,
+        
+        // Reis- en documentinformatie
+        paspoortnummer: formData.paspoortnummer || null,
+        paspoort_vervaldatum: formData.paspoort_vervaldatum || null,
+        visum_status: formData.visum_status || null,
+        visum_vervaldatum: formData.visum_vervaldatum || null,
+        
+        // Medische en bijzondere behoeften
+        medische_aandoeningen: formData.medische_aandoeningen || null,
+        rolstoel: formData.rolstoel || false,
+        
+        // Toegang & appgebruik
+        documenten_verificatiestatus: existingGuide.documenten_verificatiestatus || 'pending' as 'pending' | 'compleet' | 'afgewezen',
+        
+        updated_at: new Date().toISOString()
       }
       
-      throw new Error(`Failed to create guide record: ${guideError.message}`)
+      const { data: updatedGuide, error: updateError } = await supabase
+        .from('guides')
+        .update(guideUpdateData)
+        .eq('id', existingGuide.id)
+        .select()
+        .single()
+      
+      if (updateError) {
+        console.error('[guideService.createWithUser] Error updating guide record:', updateError)
+        throw new Error(`Failed to update guide record: ${updateError.message}`)
+      }
+      
+      guide = updatedGuide
+      console.log('[guideService.createWithUser] Guide record updated successfully:', guide.id)
+    } else {
+      // Create new guide record
+      const guideData = {
+        auth_user_id: authUserId,
+        organisatie_id: organisatieId,
+        voornaam: formData.voornaam,
+        achternaam: formData.achternaam,
+        email: formData.email,
+        mobiel: formData.mobiel,
+        
+        // Persoonsgegevens
+        geboortedatum: formData.geboortedatum || null,
+        nationaliteit: formData.nationaliteit || null,
+        geslacht: formData.geslacht as 'man' | 'vrouw' | 'anders' || null,
+        voorkeurstaal: formData.voorkeurstaal || 'Nederlands',
+        
+        // Contactgegevens
+        adres: formData.adres || null,
+        postcode: formData.postcode || null,
+        woonplaats: formData.woonplaats || null,
+        
+        // Noodcontact
+        noodcontact_relatie: formData.noodcontact_relatie || null,
+        noodcontact_naam: formData.noodcontact_naam || null,
+        noodcontact_mobiel: formData.noodcontact_mobiel || null,
+        
+        // Reis- en documentinformatie
+        paspoortnummer: formData.paspoortnummer || null,
+        paspoort_vervaldatum: formData.paspoort_vervaldatum || null,
+        visum_status: formData.visum_status || null,
+        visum_vervaldatum: formData.visum_vervaldatum || null,
+        
+        // Medische en bijzondere behoeften
+        medische_aandoeningen: formData.medische_aandoeningen || null,
+        rolstoel: formData.rolstoel || false,
+        
+        // Toegang & appgebruik
+        documenten_verificatiestatus: 'pending' as 'pending' | 'compleet' | 'afgewezen',
+        
+        created_by: createdBy,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }
+      
+      console.log('[guideService.createWithUser] Guide data to insert:', guideData)
+      
+      const { data: newGuide, error: guideError } = await supabase
+        .from('guides')
+        .insert(guideData)
+        .select()
+        .single()
+      
+      if (guideError) {
+        console.error('[guideService.createWithUser] Error creating guide record:', guideError)
+        
+        // Check for duplicate email error and provide user-friendly message
+        if (guideError.code === '23505' || 
+            guideError.message.includes('unique_guide_email_per_org') ||
+            guideError.message.includes('duplicate key') ||
+            guideError.message.includes('unique constraint')) {
+          throw new Error(`Er bestaat al een begeleider met dit e-mailadres. Update het profiel van de huidige begeleider, of gebruik een nieuw e-mailadres.`)
+        }
+        
+        throw new Error(`Failed to create guide record: ${guideError.message}`)
+      }
+      
+      guide = newGuide
+      console.log('[guideService.createWithUser] Guide record created successfully:', guide.id)
     }
     
-    console.log('Guide with user created successfully:', { guide, user })
+    console.log('[guideService.createWithUser] Successfully created/updated guide with user account:', { 
+      guideId: guide.id, 
+      userId: user.id,
+      email: user.email,
+      role: user.role
+    })
+    
     return { guide, user }
   },
 

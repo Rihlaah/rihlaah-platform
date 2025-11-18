@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient"
 import { updateLastLogin } from "@/lib/authUtils"
 import { userService } from "@/lib/database"
 import { getCurrentOrganisatieId, setCurrentOrganisatieId } from "@/lib/organisationStorage"
+import { getCurrentRole } from "@/lib/roleStorage"
 import OrganisationSelectModal from "@/components/ui/OrganisationSelectModal"
 import type { User } from "@supabase/supabase-js"
 import type { UserWithOrganisatie, UserOrganisation } from "@/lib/types"
@@ -79,20 +80,28 @@ export default function DashboardPage() {
           // Update last_login timestamp
           await updateLastLogin()
           
-          // Route based on role
+          // Route based on selected role (from sessionStorage) or primary role (fallback)
           const { getPrimaryRole } = await import('@/lib/roleUtils')
-          const primaryRole = getPrimaryRole(dbUser.role)
+          const selectedRole = getCurrentRole()
+          const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role]
           
-          if (primaryRole === 'admin') {
+          // Use selected role if available and valid, otherwise use primary role
+          const roleToUse = selectedRole && roles.includes(selectedRole) 
+            ? selectedRole 
+            : getPrimaryRole(dbUser.role)
+          
+          console.log('Dashboard: Routing with role:', roleToUse, '(selected:', selectedRole, ', available:', roles, ')')
+          
+          if (roleToUse === 'admin') {
             router.push("/dashboard/admin")
-          } else if (primaryRole === 'organisator') {
+          } else if (roleToUse === 'organisator') {
             router.push("/dashboard/organisator")
-          } else if (primaryRole === 'guide') {
+          } else if (roleToUse === 'guide') {
             router.push("/dashboard/guide")
-          } else if (primaryRole === 'pilgrim') {
+          } else if (roleToUse === 'pilgrim') {
             router.push("/dashboard/pilgrim")
           } else {
-            console.error('Dashboard: Unknown role:', dbUser.role)
+            console.error('Dashboard: Unknown role:', roleToUse)
             router.push("/login")
           }
           return
@@ -122,13 +131,21 @@ export default function DashboardPage() {
             return
           }
           
-          // Route based on user role (use primary role for routing)
+          // Route based on selected role (from sessionStorage) or primary role (fallback)
           console.log('Dashboard: Routing user with role:', dbUser.role)
           
           const { getPrimaryRole } = await import('@/lib/roleUtils')
-          const primaryRole = getPrimaryRole(dbUser.role)
+          const selectedRole = getCurrentRole()
+          const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role]
           
-          switch (primaryRole) {
+          // Use selected role if available and valid, otherwise use primary role
+          const roleToUse = selectedRole && roles.includes(selectedRole) 
+            ? selectedRole 
+            : getPrimaryRole(dbUser.role)
+          
+          console.log('Dashboard: Routing with role:', roleToUse, '(selected:', selectedRole, ', available:', roles, ')')
+          
+          switch (roleToUse) {
             case 'admin':
               console.log('Dashboard: Redirecting admin to admin dashboard')
               router.push("/dashboard/admin")
@@ -146,7 +163,7 @@ export default function DashboardPage() {
               router.push("/dashboard/pilgrim")
               break
             default:
-              console.error('Dashboard: Unknown user role:', dbUser.role)
+              console.error('Dashboard: Unknown user role:', roleToUse)
               router.push("/login")
           }
         } catch (dbError) {

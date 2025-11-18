@@ -308,8 +308,28 @@ function MijnOrganisatiePageContent() {
     
     setAddingOrganisator(true)
     try {
-      // Check if we can add more organisatoren
-      const canAdd = await organisatorService.canAddOrganisator(user.organisatie_id)
+      // Check if we can add more organisatoren via API
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) {
+        setError('Niet ingelogd')
+        return
+      }
+
+      const response = await fetch(`/api/organisatoren/can-add?organisatie_id=${user.organisatie_id}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        setError(errorData.error || 'Fout bij controleren van limiet')
+        return
+      }
+
+      const canAdd = await response.json()
       if (!canAdd.canAdd) {
         setError(canAdd.reason || 'Het maximum aantal organisatoren voor dit abonnement is bereikt.')
         return
@@ -318,14 +338,20 @@ function MijnOrganisatiePageContent() {
       // Create auth user first
       const authUserId = await createAuthUser(newOrganisatorData.email)
       
-      // Create the new organisator
-      const newOrganisator = await organisatorService.createWithUser(user.organisatie_id, {
-        voornaam: newOrganisatorData.voornaam,
-        achternaam: newOrganisatorData.achternaam,
-        email: newOrganisatorData.email,
-        mobiel: newOrganisatorData.mobiel,
-        status: newOrganisatorData.status
-      }, authUserId, user.id)
+      // Create the new organisator (skip limit check since we already checked via API)
+      const newOrganisator = await organisatorService.createWithUser(
+        user.organisatie_id,
+        {
+          voornaam: newOrganisatorData.voornaam,
+          achternaam: newOrganisatorData.achternaam,
+          email: newOrganisatorData.email,
+          mobiel: newOrganisatorData.mobiel,
+          status: newOrganisatorData.status
+        },
+        authUserId,
+        user.id,
+        true // true = skipLimitCheck
+      )
 
       // Reload organisatoren data using simple function
       await reloadOrganisatoren()
