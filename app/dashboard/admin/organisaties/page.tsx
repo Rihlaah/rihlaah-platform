@@ -163,7 +163,10 @@ export default function OrganisatiesPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Title and Actions */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-800">Organisaties</h1>
+          <div>
+            <h1 className="text-3xl font-bold text-gray-800">Organisaties</h1>
+            <p className="text-gray-600 mt-1">{organisaties.length} organisaties</p>
+          </div>
           <div className="flex items-center space-x-4">
             {/* Search Bar */}
             <div className="relative">
