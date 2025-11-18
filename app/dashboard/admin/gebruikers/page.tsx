@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Logo from '@/components/ui/Logo'
 import AdminHeader from '@/components/ui/AdminHeader'
+import { hasRole } from '@/lib/roleUtils'
 import type { UserWithOrganisatie } from '@/lib/types'
 
 export default function GebruikersPage() {
@@ -280,6 +281,9 @@ export default function GebruikersPage() {
                     </button>
                   </th>
                   <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                    <span>Reisorganisatie</span>
+                  </th>
+                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                     <span>Laatste activiteit</span>
                   </th>
                   <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
@@ -317,6 +321,13 @@ export default function GebruikersPage() {
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(user.status)}`}>
                         {user.status}
                       </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {hasRole(user.role, 'admin') ? (
+                        <span className="text-gray-400">-</span>
+                      ) : (
+                        user.organisatie?.bedrijfsnaam || '-'
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {user.last_login ? formatDate(user.last_login) : 'Nog nooit ingelogd'}
