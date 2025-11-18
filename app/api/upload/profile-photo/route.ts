@@ -54,6 +54,67 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
+    // First, get the current guide to check for existing photo
+    const { data: guide, error: guideFetchError } = await supabaseAdmin
+      .from('guides')
+      .select('profielfoto_url')
+      .eq('id', guideId)
+      .single()
+
+    if (guideFetchError) {
+      console.error('Error fetching guide:', guideFetchError)
+      return NextResponse.json({ 
+        error: `Fout bij het ophalen van begeleider: ${guideFetchError.message}` 
+      }, { status: 500 })
+    }
+
+    // Delete old photo from storage if it exists
+    if (guide?.profielfoto_url) {
+      try {
+        // Helper function to extract file path from URL
+        const extractFilePathFromUrl = (url: string, bucketName: string): string | null => {
+          if (!url) return null
+          try {
+            const publicPath = `/public/${bucketName}/`
+            const publicIndex = url.indexOf(publicPath)
+            if (publicIndex !== -1) {
+              return url.substring(publicIndex + publicPath.length)
+            }
+            const bucketPath = `${bucketName}/`
+            const bucketIndex = url.indexOf(bucketPath)
+            if (bucketIndex !== -1) {
+              const pathAfterBucket = url.substring(bucketIndex + bucketPath.length)
+              const queryIndex = pathAfterBucket.indexOf('?')
+              return queryIndex !== -1 ? pathAfterBucket.substring(0, queryIndex) : pathAfterBucket
+            }
+            const queryIndex = url.indexOf('?')
+            return queryIndex !== -1 ? url.substring(0, queryIndex) : url
+          } catch (error) {
+            console.error('Error extracting file path from URL:', error)
+            return null
+          }
+        }
+
+        const oldPhotoPath = extractFilePathFromUrl(guide.profielfoto_url, 'guide-photos')
+        if (oldPhotoPath) {
+          console.log('Deleting old guide photo from storage:', oldPhotoPath)
+          const { error: deleteError } = await supabaseAdmin.storage
+            .from('guide-photos')
+            .remove([oldPhotoPath])
+          
+          if (deleteError) {
+            console.error('Error deleting old guide photo:', deleteError)
+            // Log but continue - we'll still upload the new photo
+          } else {
+            console.log('Successfully deleted old guide photo from storage')
+          }
+        }
+      } catch (error) {
+        console.error('Error during old photo cleanup:', error)
+        // Log but continue - we'll still upload the new photo
+      }
+    }
+
     // Generate unique filename
     const fileExt = file.name.split('.').pop()
     const fileName = `${guideId}_${Date.now()}.${fileExt}`

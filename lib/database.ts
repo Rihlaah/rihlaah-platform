@@ -3671,6 +3671,8 @@ export const guideService = {
   },
 
   // Delete a document for a guide
+  // Note: Storage cleanup is now handled via API route /api/guides/documents/[documentId]
+  // This function only deletes from database for backwards compatibility
   async deleteDocument(documentId: string) {
     const { error } = await supabase
       .from('guide_documents')
@@ -4162,6 +4164,8 @@ export const pilgrimService = {
   },
 
   // Delete a document
+  // Note: Storage cleanup is now handled via API route /api/pilgrims/documents/[documentId]
+  // This function only deletes from database for backwards compatibility
   async deleteDocument(documentId: string) {
     const { error } = await supabase
       .from('pilgrim_documents')
@@ -4402,6 +4406,8 @@ export const pilgrimService = {
   },
 
   // Update a note
+  // Note: Storage cleanup is now handled via API route /api/pilgrims/notes/[noteId]
+  // This function only updates the database for backwards compatibility
   async updateNote(noteId: string, noteData: {
     note_text?: string
     contact_method?: string

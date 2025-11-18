@@ -510,8 +510,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       setDeletingDocument(documentId)
       setError(null)
 
-      // Delete document from database
-      await pilgrimService.deleteDocument(documentId)
+      // Delete document via API (handles both database and storage cleanup)
+      const response = await fetch(`/api/pilgrims/documents/${documentId}`, {
+        method: 'DELETE'
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Fout bij het verwijderen van het document')
+      }
 
       // Remove document from the documents list
       setDocuments(prev => prev.filter(doc => doc.id !== documentId))
@@ -1707,7 +1714,20 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         isOpen={showNoteEditModal}
         onClose={() => setShowNoteEditModal(false)}
         onSave={async (noteId, data) => {
-          await pilgrimService.updateNote(noteId, data)
+          // Update note via API (handles both database and storage cleanup)
+          const response = await fetch(`/api/pilgrims/notes/${noteId}`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+          })
+
+          if (!response.ok) {
+            const errorData = await response.json()
+            throw new Error(errorData.error || 'Fout bij het bijwerken van de notitie')
+          }
+
           if (pilgrimId) {
             const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId)
             setNotes(notesData)
@@ -1755,10 +1775,24 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         onCancel={() => setShowNoteDeleteModal(false)}
         onConfirm={async () => {
           if (noteToDelete) {
-            await pilgrimService.deleteNote(noteToDelete)
-            if (pilgrimId) {
-              const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId)
-              setNotes(notesData)
+            try {
+              // Delete note via API (handles both database and storage cleanup)
+              const response = await fetch(`/api/pilgrims/notes/${noteToDelete}`, {
+                method: 'DELETE'
+              })
+
+              if (!response.ok) {
+                const errorData = await response.json()
+                throw new Error(errorData.error || 'Fout bij het verwijderen van de notitie')
+              }
+
+              if (pilgrimId) {
+                const notesData = await pilgrimService.getNotesByPilgrimId(pilgrimId)
+                setNotes(notesData)
+              }
+            } catch (error) {
+              console.error('Error deleting note:', error)
+              setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het verwijderen van de notitie')
             }
           }
           setShowNoteDeleteModal(false)

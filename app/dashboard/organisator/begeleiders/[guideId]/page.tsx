@@ -544,8 +544,15 @@ export default function GuideProfilePage() {
       setDeletingDocument(documentId)
       setError(null)
 
-      // Delete document from database
-      await guideService.deleteDocument(documentId)
+      // Delete document via API (handles both database and storage cleanup)
+      const response = await fetch(`/api/guides/documents/${documentId}`, {
+        method: 'DELETE'
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Fout bij het verwijderen van het document')
+      }
 
       // Remove document from the documents list
       setDocuments(prev => prev.filter(doc => doc.id !== documentId))

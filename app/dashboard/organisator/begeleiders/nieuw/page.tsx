@@ -531,17 +531,6 @@ export default function NieuweBegeleiderPage() {
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   />
                 </div>
-                <div>
-                  <label className="flex items-center">
-                    <input
-                      type="checkbox"
-                      checked={formData.rolstoel}
-                      onChange={(e) => handleInputChange('rolstoel', e.target.checked)}
-                      className="h-4 w-4 text-yellow-400 focus:ring-yellow-400 border-gray-300 rounded"
-                    />
-                    <span className="ml-2 text-sm font-medium text-gray-700">Rolstoelgebruik</span>
-                  </label>
-                </div>
               </div>
             </div>
 
