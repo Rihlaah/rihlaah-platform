@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Logo from '@/components/ui/Logo'
 import AdminHeader from '@/components/ui/AdminHeader'
+import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import { userService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
 import { hasRole } from '@/lib/roleUtils'
@@ -22,6 +23,8 @@ export default function GebruikerProfielPage() {
   const [groupName, setGroupName] = useState<string | null>(null)
   const [guideName, setGuideName] = useState<string | null>(null)
   const [guideTrips, setGuideTrips] = useState<string[]>([])
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [formData, setFormData] = useState({
     voornaam: '',
     achternaam: '',
@@ -141,36 +144,45 @@ export default function GebruikerProfielPage() {
     setEditing(false)
   }
 
-  const handleDelete = async () => {
+  const handleDeleteClick = () => {
+    setShowDeleteModal(true)
+  }
+
+  const handleDeleteConfirm = async () => {
     if (!user) return
     
-    if (confirm('Weet je zeker dat je deze gebruiker wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.')) {
-      try {
-        // Call API route to delete user (uses Supabase admin client)
-        const response = await fetch(`/api/users/${user.id}`, {
-          method: 'DELETE',
-        })
+    setShowDeleteModal(false)
+    setDeleting(true)
+    setError(null)
+    
+    try {
+      // Call API route to delete user (uses Supabase admin client)
+      // For admin users, the API will check if there are other admins
+      const response = await fetch(`/api/users/${user.id}`, {
+        method: 'DELETE',
+      })
 
-        if (!response.ok) {
-          const errorData = await response.json()
-          throw new Error(errorData.error || 'Failed to delete user')
-        }
-
-        const result = await response.json()
-        console.log('User deleted successfully:', result)
-        
-        // Show warning if auth user could not be deleted
-        if (result.warning) {
-          console.warn('Warning during deletion:', result.details)
-          setError(`Gebruiker verwijderd, maar auth user kon niet worden verwijderd: ${result.details}`)
-          return
-        }
-        
-        router.push('/dashboard/admin/gebruikers')
-      } catch (error) {
-        console.error('Error deleting user:', error)
-        setError(`Er is een fout opgetreden bij het verwijderen van de gebruiker: ${error instanceof Error ? error.message : 'Onbekende fout'}`)
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to delete user')
       }
+
+      const result = await response.json()
+      console.log('User deleted successfully:', result)
+      
+      // Show warning if auth user could not be deleted
+      if (result.warning) {
+        console.warn('Warning during deletion:', result.details)
+        setError(`Gebruiker verwijderd, maar auth user kon niet worden verwijderd: ${result.details}`)
+        setDeleting(false)
+        return
+      }
+      
+      router.push('/dashboard/admin/gebruikers')
+    } catch (error) {
+      console.error('Error deleting user:', error)
+      setError(`Er is een fout opgetreden bij het verwijderen van de gebruiker: ${error instanceof Error ? error.message : 'Onbekende fout'}`)
+      setDeleting(false)
     }
   }
 
@@ -465,14 +477,32 @@ export default function GebruikerProfielPage() {
                 Wachtwoord resetten
               </button>
               <button 
-                onClick={handleDelete}
-                className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors"
+                onClick={handleDeleteClick}
+                disabled={deleting}
+                className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50"
               >
-                Verwijder
+                {deleting ? 'Verwijderen...' : 'Verwijder'}
               </button>
             </div>
           </div>
         </div>
+
+        <ConfirmationModal
+          isOpen={showDeleteModal}
+          title="Gebruiker Verwijderen"
+          message={
+            hasRole(user.role, 'admin')
+              ? "Weet je zeker dat je deze admin wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen."
+              : "Weet je zeker dat je deze gebruiker wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen."
+          }
+          confirmButtonText="Verwijderen"
+          cancelButtonText="Annuleren"
+          requireTextInput={true}
+          confirmationText="verwijder"
+          onConfirm={handleDeleteConfirm}
+          onCancel={() => setShowDeleteModal(false)}
+          isLoading={deleting}
+        />
       </main>
     </div>
   )

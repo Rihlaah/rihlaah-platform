@@ -276,6 +276,41 @@ export async function DELETE(
 
     console.log('[api/users] Found user to delete:', user.email, 'role:', user.role)
 
+    // Check if user is admin and if there are other admins
+    const { hasRole } = await import('@/lib/roleUtils')
+    if (hasRole(user.role, 'admin')) {
+      const { count, error: countError } = await supabaseAdmin
+        .from('users')
+        .select('*', { count: 'exact', head: true })
+        .contains('role', ['admin'])
+      
+      if (countError) {
+        console.error('[api/users] Error checking admin count:', countError)
+        return NextResponse.json(
+          { error: 'Failed to check admin count', details: countError.message },
+          { status: 500 }
+        )
+      }
+      
+      if (count === null || count === undefined) {
+        console.error('[api/users] Admin count is null or undefined')
+        return NextResponse.json(
+          { error: 'Failed to check admin count' },
+          { status: 500 }
+        )
+      }
+      
+      if (count <= 1) {
+        console.log('[api/users] Cannot delete last admin. Total admins:', count)
+        return NextResponse.json(
+          { error: 'Admin verwijderen niet mogelijk, omdat er geen andere admins bestaan.' },
+          { status: 400 }
+        )
+      }
+      
+      console.log('[api/users] Admin count check passed. Total admins:', count)
+    }
+
     // Delete storage files BEFORE deleting the user
     // This ensures we can still access the related records (pilgrims/guides)
     if (user.auth_user_id) {
