@@ -4,6 +4,10 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Logo from './Logo'
 import { supabase } from '@/lib/supabaseClient'
+import { userService } from '@/lib/database'
+import { setCurrentOrganisatieId } from '@/lib/organisationStorage'
+import OrganisationSelectModal from './OrganisationSelectModal'
+import type { UserOrganisation } from '@/lib/types'
 
 interface PilgrimHeaderProps {
   currentPage?: string
@@ -13,11 +17,27 @@ export default function PilgrimHeader({ currentPage = 'dashboard' }: PilgrimHead
   const router = useRouter()
   const [user, setUser] = useState<any>(null)
   const [showUserDropdown, setShowUserDropdown] = useState(false)
+  const [showOrganisationModal, setShowOrganisationModal] = useState(false)
+  const [userOrganisations, setUserOrganisations] = useState<UserOrganisation[]>([])
+  const [hasMultipleOrganisations, setHasMultipleOrganisations] = useState(false)
 
   useEffect(() => {
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
       setUser(user)
+      
+      // Check if user has multiple organisations
+      if (user) {
+        try {
+          const organisations = await userService.getUserOrganisations(user.id)
+          setHasMultipleOrganisations(organisations.length > 1)
+          if (organisations.length > 1) {
+            setUserOrganisations(organisations)
+          }
+        } catch (error) {
+          console.error('Error fetching user organisations:', error)
+        }
+      }
     }
     getUser()
   }, [])
@@ -40,6 +60,27 @@ export default function PilgrimHeader({ currentPage = 'dashboard' }: PilgrimHead
   const handleSignOut = async () => {
     await supabase.auth.signOut()
     router.push('/login')
+  }
+
+  const handleSwitchOrganisation = () => {
+    setShowUserDropdown(false)
+    setShowOrganisationModal(true)
+  }
+
+  const handleOrganisationSelect = async (organisatieId: string) => {
+    if (!user) return
+    
+    setShowOrganisationModal(false)
+    
+    try {
+      // Save selected organisation
+      setCurrentOrganisatieId(organisatieId)
+      
+      // Reload page to refresh data with new organisation context
+      window.location.reload()
+    } catch (error) {
+      console.error('Error switching organisation:', error)
+    }
   }
 
   const getNavLinkClass = (page: string) => {
@@ -102,6 +143,14 @@ export default function PilgrimHeader({ currentPage = 'dashboard' }: PilgrimHead
                 >
                   Profiel
                 </button>
+                {hasMultipleOrganisations && (
+                  <button
+                    onClick={handleSwitchOrganisation}
+                    className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  >
+                    Organisatie wisselen
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setShowUserDropdown(false)
@@ -116,6 +165,13 @@ export default function PilgrimHeader({ currentPage = 'dashboard' }: PilgrimHead
           </div>
         </div>
       </div>
+
+      <OrganisationSelectModal
+        isOpen={showOrganisationModal}
+        organisations={userOrganisations}
+        onSelect={handleOrganisationSelect}
+        onClose={() => setShowOrganisationModal(false)}
+      />
     </header>
   )
 }

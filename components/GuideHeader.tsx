@@ -1,13 +1,42 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
+import { userService } from '@/lib/database'
+import { setCurrentOrganisatieId } from '@/lib/organisationStorage'
+import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal'
+import type { UserOrganisation } from '@/lib/types'
 import Logo from '@/components/ui/Logo'
 
 export default function GuideHeader() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+  const [showOrganisationModal, setShowOrganisationModal] = useState(false)
+  const [userOrganisations, setUserOrganisations] = useState<UserOrganisation[]>([])
+  const [hasMultipleOrganisations, setHasMultipleOrganisations] = useState(false)
+  const [user, setUser] = useState<any>(null)
   const router = useRouter()
+
+  useEffect(() => {
+    const getUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      setUser(user)
+      
+      // Check if user has multiple organisations
+      if (user) {
+        try {
+          const organisations = await userService.getUserOrganisations(user.id)
+          setHasMultipleOrganisations(organisations.length > 1)
+          if (organisations.length > 1) {
+            setUserOrganisations(organisations)
+          }
+        } catch (error) {
+          console.error('Error fetching user organisations:', error)
+        }
+      }
+    }
+    getUser()
+  }, [])
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
@@ -16,6 +45,27 @@ export default function GuideHeader() {
 
   const handleLogoClick = () => {
     router.push('/dashboard/guide')
+  }
+
+  const handleSwitchOrganisation = () => {
+    setIsDropdownOpen(false)
+    setShowOrganisationModal(true)
+  }
+
+  const handleOrganisationSelect = async (organisatieId: string) => {
+    if (!user) return
+    
+    setShowOrganisationModal(false)
+    
+    try {
+      // Save selected organisation
+      setCurrentOrganisatieId(organisatieId)
+      
+      // Reload page to refresh data with new organisation context
+      window.location.reload()
+    } catch (error) {
+      console.error('Error switching organisation:', error)
+    }
   }
 
   return (
@@ -66,6 +116,23 @@ export default function GuideHeader() {
               <div className="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none">
                 <div className="py-1">
                   <button
+                    onClick={() => {
+                      setIsDropdownOpen(false)
+                      router.push('/dashboard/guide/profiel')
+                    }}
+                    className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  >
+                    Profiel
+                  </button>
+                  {hasMultipleOrganisations && (
+                    <button
+                      onClick={handleSwitchOrganisation}
+                      className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      Organisatie wisselen
+                    </button>
+                  )}
+                  <button
                     onClick={handleSignOut}
                     className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                   >
@@ -77,6 +144,13 @@ export default function GuideHeader() {
           </div>
         </div>
       </div>
+
+      <OrganisationSelectModal
+        isOpen={showOrganisationModal}
+        organisations={userOrganisations}
+        onSelect={handleOrganisationSelect}
+        onClose={() => setShowOrganisationModal(false)}
+      />
     </header>
   )
 }

@@ -125,6 +125,16 @@ export interface UserWithOrganisatie extends User {
   }
 }
 
+export interface UserOrganisation {
+  organisatie_id: string
+  role: ('admin' | 'organisator' | 'guide' | 'pilgrim')[]
+  status: 'actief' | 'inactief' | 'pending'
+  organisatie: {
+    id: string
+    bedrijfsnaam: string
+  } | null
+}
+
 // Form data types
 export interface OrganisatieFormData {
   // Organisatiegegevens

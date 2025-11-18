@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import GuideHeader from '@/components/GuideHeader'
 import { guideService } from '@/lib/database'
+import { getUserData } from '@/lib/authUtils'
 import type { Guide } from '@/lib/types'
 
 export default function GuideTravelsPage() {
@@ -25,8 +26,16 @@ export default function GuideTravelsPage() {
           return
         }
 
-        // Get guide data
-        const guideData = await guideService.getByAuthUserId(user.id)
+        // Get user data from public.users first (includes organisation info)
+        const userData = await getUserData(user.id)
+        if (!userData) {
+          router.push('/login')
+          return
+        }
+
+        // Get guide data (use organisatie_id if available for multi-org support)
+        const organisatieId = userData.organisatie_id
+        const guideData = await guideService.getByAuthUserId(user.id, organisatieId || undefined)
         if (!guideData) {
           setError('Begeleider niet gevonden')
           return

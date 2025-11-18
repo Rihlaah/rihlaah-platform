@@ -2,7 +2,7 @@ import { supabase } from './supabaseClient'
 import { createClient } from '@supabase/supabase-js'
 
 // Create supabaseAdmin for server-side operations (only when needed)
-function getSupabaseAdmin() {
+export function getSupabaseAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string
   
@@ -1263,10 +1263,80 @@ export const userService = {
   },
 
   // Get user by auth_user_id (for role-based routing)
+  // Note: This will fail if user has multiple organisations - use getUserByAuthIdAndOrganisatie instead
   async getById(authUserId: string) {
     console.log('Getting user by auth_user_id:', authUserId)
     
-    // First try simple query for speed
+    // Try query with join first
+    const { data: dataWithJoin, error: joinError } = await supabase
+      .from('users')
+      .select(`
+        *,
+        organisatie:organisaties(id, bedrijfsnaam),
+        created_by_user:users!created_by(id, voornaam, achternaam)
+      `)
+      .eq('auth_user_id', authUserId)
+      .maybeSingle()
+    
+    if (!joinError && dataWithJoin) {
+      console.log('getById - dataWithJoin:', JSON.stringify(dataWithJoin, null, 2))
+      console.log('getById - dataWithJoin.organisatie:', dataWithJoin.organisatie)
+      console.log('getById - dataWithJoin.organisatie_id:', dataWithJoin.organisatie_id)
+      
+      // Transform the organisatie from array to object if needed
+      let organisatie = null
+      if (dataWithJoin.organisatie) {
+        if (Array.isArray(dataWithJoin.organisatie)) {
+          organisatie = dataWithJoin.organisatie.length > 0 ? dataWithJoin.organisatie[0] : null
+        } else {
+          organisatie = dataWithJoin.organisatie
+        }
+      }
+      
+      // If organisatie is still null but organisatie_id exists, fetch it manually
+      if (!organisatie && dataWithJoin.organisatie_id) {
+        console.log('getById - Organisatie not in join, fetching manually for ID:', dataWithJoin.organisatie_id)
+        
+        // Use Promise.allSettled to handle potential RLS issues gracefully
+        const orgResult = await Promise.allSettled([
+          supabase.from('organisaties').select('id, bedrijfsnaam').eq('id', dataWithJoin.organisatie_id).maybeSingle()
+        ])
+        
+        console.log('getById - Manual fetch result:', orgResult)
+        
+        if (orgResult[0].status === 'fulfilled') {
+          const { data: orgData, error: orgError } = orgResult[0].value
+          console.log('getById - Manual fetch data/error:', { orgData, orgError })
+          
+          if (orgError) {
+            console.error('getById - Error fetching organisatie manually:', orgError)
+          } else if (orgData) {
+            console.log('getById - Manually fetched organisatie:', orgData)
+            organisatie = orgData
+          } else {
+            console.warn('getById - No organisatie data returned (might be RLS issue or organisatie does not exist)')
+          }
+        } else {
+          console.error('getById - Promise rejected:', orgResult[0].reason)
+        }
+      }
+      
+      const result = {
+        ...dataWithJoin,
+        organisatie,
+        created_by_user: dataWithJoin.created_by_user && !Array.isArray(dataWithJoin.created_by_user)
+          ? dataWithJoin.created_by_user
+          : Array.isArray(dataWithJoin.created_by_user) && dataWithJoin.created_by_user.length > 0
+          ? dataWithJoin.created_by_user[0]
+          : null
+      } as UserWithOrganisatie
+      
+      console.log('getById - final result with join:', JSON.stringify(result, null, 2))
+      return result
+    }
+    
+    // Fallback to simple query if join fails
+    console.warn('Join query failed, trying simple query:', joinError)
     const { data: simpleData, error: simpleError } = await supabase
       .from('users')
       .select('*')
@@ -1283,6 +1353,9 @@ export const userService = {
       return null
     }
     
+    console.log('getById - simpleData:', simpleData)
+    console.log('getById - organisatie_id:', simpleData.organisatie_id)
+    
     // Try to get joins in parallel (non-blocking if fails)
     try {
       const [orgResult, creatorResult] = await Promise.allSettled([
@@ -1290,7 +1363,73 @@ export const userService = {
           ? supabase.from('organisaties').select('id, bedrijfsnaam').eq('id', simpleData.organisatie_id).maybeSingle()
           : Promise.resolve({ data: null, error: null }),
         simpleData.created_by
-          ? supabase.from('users').select('id, voornaam, achternaam').eq('auth_user_id', simpleData.created_by).maybeSingle()
+          ? supabase.from('users').select('id, voornaam, achternaam').eq('id', simpleData.created_by).maybeSingle()
+          : Promise.resolve({ data: null, error: null })
+      ])
+      
+      console.log('getById - orgResult:', orgResult)
+      console.log('getById - creatorResult:', creatorResult)
+      
+      let organisatie = null
+      if (orgResult.status === 'fulfilled') {
+        const { data: orgData, error: orgError } = orgResult.value
+        console.log('getById - orgData/orgError:', { orgData, orgError })
+        if (!orgError && orgData) {
+          organisatie = orgData
+        } else if (orgError) {
+          console.error('getById - Error fetching organisatie:', orgError)
+        }
+      }
+      
+      const created_by_user = creatorResult.status === 'fulfilled' && creatorResult.value.data ? creatorResult.value.data : null
+      
+      console.log('getById - organisatie:', organisatie)
+      console.log('getById - created_by_user:', created_by_user)
+      
+      const result = {
+        ...simpleData,
+        organisatie,
+        created_by_user
+      } as UserWithOrganisatie
+      
+      console.log('getById - final result:', result)
+      
+      return result
+    } catch (joinError) {
+      console.warn('Join query failed, returning simple data:', joinError)
+      return simpleData as UserWithOrganisatie
+    }
+  },
+
+  // Get user by auth_user_id and organisatie_id (for multi-org users)
+  async getUserByAuthIdAndOrganisatie(authUserId: string, organisatieId: string) {
+    console.log('Getting user by auth_user_id and organisatie_id:', { authUserId, organisatieId })
+    
+    const { data: simpleData, error: simpleError } = await supabase
+      .from('users')
+      .select('*')
+      .eq('auth_user_id', authUserId)
+      .eq('organisatie_id', organisatieId)
+      .maybeSingle()
+    
+    if (simpleError) {
+      console.error('Query error:', simpleError)
+      throw new Error(`Database error: ${simpleError.message}`)
+    }
+    
+    if (!simpleData) {
+      console.log('No user found for auth_user_id and organisatie_id:', { authUserId, organisatieId })
+      return null
+    }
+    
+    // Try to get joins in parallel (non-blocking if fails)
+    try {
+      const [orgResult, creatorResult] = await Promise.allSettled([
+        simpleData.organisatie_id 
+          ? supabase.from('organisaties').select('id, bedrijfsnaam').eq('id', simpleData.organisatie_id).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        simpleData.created_by
+          ? supabase.from('users').select('id, voornaam, achternaam').eq('id', simpleData.created_by).maybeSingle()
           : Promise.resolve({ data: null, error: null })
       ])
       
@@ -1306,6 +1445,112 @@ export const userService = {
       console.warn('Join query failed, returning simple data:', joinError)
       return simpleData as UserWithOrganisatie
     }
+  },
+
+  // Get all organisations for a user (for multi-org users)
+  async getUserOrganisations(authUserId: string) {
+    console.log('Getting organisations for auth_user_id:', authUserId)
+    
+    // First get all user records for this auth_user_id
+    const { data, error } = await supabase
+      .from('users')
+      .select('organisatie_id, role, status')
+      .eq('auth_user_id', authUserId)
+      .eq('status', 'actief')
+      .not('organisatie_id', 'is', null)
+    
+    if (error) {
+      console.error('Error fetching user organisations:', error)
+      throw new Error(`Database error: ${error.message}`)
+    }
+    
+    if (!data || data.length === 0) {
+      return []
+    }
+    
+    // Fetch organisatie details separately for each organisatie_id
+    // Try direct query first, then fallback to admin client (server-side) or API (client-side)
+    const organisatiePromises = data.map(async (user) => {
+      try {
+        // First try direct query
+        const { data: orgData, error: orgError } = await supabase
+          .from('organisaties')
+          .select('id, bedrijfsnaam')
+          .eq('id', user.organisatie_id)
+          .maybeSingle()
+        
+        if (!orgError && orgData) {
+          return {
+            organisatie_id: user.organisatie_id,
+            role: user.role,
+            status: user.status,
+            organisatie: orgData
+          }
+        }
+        
+        // If direct query fails, try fallback methods
+        console.warn(`Could not fetch organisatie ${user.organisatie_id} directly, trying fallback`)
+        
+        // Server-side: use admin client
+        if (typeof window === 'undefined') {
+          try {
+            const supabaseAdmin = getSupabaseAdmin()
+            const { data: orgDataAdmin, error: orgErrorAdmin } = await supabaseAdmin
+              .from('organisaties')
+              .select('id, bedrijfsnaam')
+              .eq('id', user.organisatie_id)
+              .maybeSingle()
+            
+            if (!orgErrorAdmin && orgDataAdmin) {
+              return {
+                organisatie_id: user.organisatie_id,
+                role: user.role,
+                status: user.status,
+                organisatie: orgDataAdmin
+              }
+            }
+          } catch (adminError) {
+            console.error('Error using admin client:', adminError)
+          }
+        } else {
+          // Client-side: use API route
+          try {
+            const response = await fetch(`/api/organisaties/${user.organisatie_id}`)
+            if (response.ok) {
+              const orgDataFromApi = await response.json()
+              return {
+                organisatie_id: user.organisatie_id,
+                role: user.role,
+                status: user.status,
+                organisatie: orgDataFromApi
+              }
+            }
+          } catch (apiError) {
+            console.error('Error fetching organisatie via API:', apiError)
+          }
+        }
+        
+        // Return without organisatie if all methods fail
+        return {
+          organisatie_id: user.organisatie_id,
+          role: user.role,
+          status: user.status,
+          organisatie: null
+        }
+      } catch (error) {
+        console.error(`Error processing organisatie ${user.organisatie_id}:`, error)
+        return {
+          organisatie_id: user.organisatie_id,
+          role: user.role,
+          status: user.status,
+          organisatie: null
+        }
+      }
+    })
+    
+    const results = await Promise.all(organisatiePromises)
+    console.log('getUserOrganisations - results:', results)
+    return results
   },
 
   // Get group and guide info for a pilgrim user
@@ -3103,26 +3348,54 @@ export const guideService = {
     return count || 0
   },
 
-  // Get guide by auth user ID
-  async getByAuthUserId(authUserId: string) {
-    console.log('Fetching guide by auth user ID:', authUserId)
+  // Get guide by auth user ID (optionally filtered by organisatie_id for multi-org support)
+  async getByAuthUserId(authUserId: string, organisatieId?: string) {
+    console.log('Fetching guide by auth user ID:', authUserId, 'organisatie_id:', organisatieId)
     
-    const { data, error } = await supabase
+    let query = supabase
       .from('guides')
       .select('*')
       .eq('auth_user_id', authUserId)
-      .single()
     
-    if (error) {
-      console.error('Error fetching guide by auth user ID:', error)
-      if (error.code === 'PGRST116') {
-        // No rows returned
-        return null
-      }
-      throw new Error(`Database error: ${error.message}`)
+    // If organisatie_id is provided, filter by it (multi-org support)
+    if (organisatieId) {
+      query = query.eq('organisatie_id', organisatieId)
     }
     
-    return data as Guide
+    // Use single() if organisatie_id is provided, otherwise use limit(1) to get first record
+    if (organisatieId) {
+      const { data, error } = await query.single()
+      
+      if (error) {
+        console.error('Error fetching guide by auth user ID:', error)
+        if (error.code === 'PGRST116') {
+          // No rows returned
+          return null
+        }
+        throw new Error(`Database error: ${error.message}`)
+      }
+      
+      return data as Guide
+    } else {
+      // No organisatie_id: get first record (for backward compatibility)
+      const { data, error } = await query.limit(1).maybeSingle()
+      
+      if (error) {
+        // Check if error is due to multiple records
+        if (error.code === 'PGRST116' || error.message?.includes('multiple')) {
+          console.error('Error: Multiple guide records found for auth_user_id. Please provide organisatie_id.')
+          throw new Error(`Multiple guide records found. Please provide organisatie_id.`)
+        }
+        console.error('Error fetching guide by auth user ID:', error)
+        if (error.code === 'PGRST116') {
+          // No rows returned
+          return null
+        }
+        throw new Error(`Database error: ${error.message}`)
+      }
+      
+      return data as Guide | null
+    }
   },
 
   // Fetch travels for a specific guide
@@ -3353,22 +3626,46 @@ export const pilgrimService = {
     return data
   },
 
-  // Get pilgrim by auth user ID
-  async getByAuthUserId(authUserId: string) {
-    console.log('Getting pilgrim by auth user ID:', authUserId)
+  // Get pilgrim by auth user ID (optionally filtered by organisatie_id for multi-org support)
+  async getByAuthUserId(authUserId: string, organisatieId?: string) {
+    console.log('Getting pilgrim by auth user ID:', authUserId, 'organisatie_id:', organisatieId)
     
-    const { data, error } = await supabase
+    let query = supabase
       .from('pilgrims')
       .select('*')
       .eq('auth_user_id', authUserId)
-      .single()
-
-    if (error) {
-      console.error('Error fetching pilgrim:', error)
-      throw new Error(`Database error: ${error.message}`)
+    
+    // If organisatie_id is provided, filter by it (multi-org support)
+    if (organisatieId) {
+      query = query.eq('organisatie_id', organisatieId)
     }
-
-    return data
+    
+    // Use single() if organisatie_id is provided, otherwise use limit(1) to get first record
+    if (organisatieId) {
+      const { data, error } = await query.single()
+      
+      if (error) {
+        console.error('Error fetching pilgrim:', error)
+        throw new Error(`Database error: ${error.message}`)
+      }
+      
+      return data
+    } else {
+      // No organisatie_id: get first record (for backward compatibility)
+      const { data, error } = await query.limit(1).maybeSingle()
+      
+      if (error) {
+        // Check if error is due to multiple records
+        if (error.code === 'PGRST116' || error.message?.includes('multiple')) {
+          console.error('Error: Multiple pilgrim records found for auth_user_id. Please provide organisatie_id.')
+          throw new Error(`Multiple pilgrim records found. Please provide organisatie_id.`)
+        }
+        console.error('Error fetching pilgrim:', error)
+        throw new Error(`Database error: ${error.message}`)
+      }
+      
+      return data
+    }
   },
 
   // Get pilgrims available for a specific trip (not linked to any active trip)

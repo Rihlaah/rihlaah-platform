@@ -4,12 +4,14 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { userService, pilgrimService } from '@/lib/database'
+import { getUserData } from '@/lib/authUtils'
 import PilgrimHeader from '@/components/ui/PilgrimHeader'
 
 export default function PilgrimDashboard() {
   const router = useRouter()
   const [user, setUser] = useState<any>(null)
   const [pilgrim, setPilgrim] = useState<any>(null)
+  const [organisatie, setOrganisatie] = useState<any>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -21,7 +23,7 @@ export default function PilgrimDashboard() {
           return
         }
 
-        const userData = await userService.getById(authUser.id)
+        const userData = await getUserData(authUser.id)
         if (!userData) {
           router.push('/login')
           return
@@ -29,8 +31,26 @@ export default function PilgrimDashboard() {
 
         setUser(userData)
 
-        // Get pilgrim data
-        const pilgrimData = await pilgrimService.getByAuthUserId(authUser.id)
+        // If organisatie is not in userData but organisatie_id exists, fetch it via API
+        if (!userData.organisatie && userData.organisatie_id) {
+          try {
+            const response = await fetch(`/api/organisaties/${userData.organisatie_id}`)
+            if (response.ok) {
+              const orgData = await response.json()
+              setOrganisatie(orgData)
+            } else {
+              console.error('Pilgrim Dashboard - Error fetching organisatie via API:', response.statusText)
+            }
+          } catch (error) {
+            console.error('Pilgrim Dashboard - Exception fetching organisatie via API:', error)
+          }
+        } else if (userData.organisatie) {
+          setOrganisatie(userData.organisatie)
+        }
+
+        // Get pilgrim data (use organisatie_id if available for multi-org support)
+        const organisatieId = userData.organisatie_id || (organisatie?.id)
+        const pilgrimData = await pilgrimService.getByAuthUserId(authUser.id, organisatieId || undefined)
         setPilgrim(pilgrimData)
       } catch (error) {
         console.error('Error getting user:', error)
@@ -66,6 +86,11 @@ export default function PilgrimDashboard() {
           <h1 className="text-3xl font-bold text-yellow-400">
             Welkom, {pilgrim?.voornaam} {pilgrim?.achternaam}
           </h1>
+          {(user?.organisatie || organisatie) && (
+            <p className="text-lg text-gray-600 mt-2">
+              Jij bent pelgrim bij organisatie {(user?.organisatie || organisatie)?.bedrijfsnaam}.
+            </p>
+          )}
           <p className="text-lg text-gray-600 mt-2">Jouw persoonlijke pelgrim dashboard</p>
         </div>
 

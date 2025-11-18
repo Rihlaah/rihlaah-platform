@@ -5,13 +5,17 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
 import { updateLastLogin } from "@/lib/authUtils"
 import { userService } from "@/lib/database"
+import { getCurrentOrganisatieId, setCurrentOrganisatieId } from "@/lib/organisationStorage"
+import OrganisationSelectModal from "@/components/ui/OrganisationSelectModal"
 import type { User } from "@supabase/supabase-js"
-import type { UserWithOrganisatie } from "@/lib/types"
+import type { UserWithOrganisatie, UserOrganisation } from "@/lib/types"
 import Logo from "@/components/ui/Logo"
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+  const [showOrganisationModal, setShowOrganisationModal] = useState(false)
+  const [userOrganisations, setUserOrganisations] = useState<UserOrganisation[]>([])
   const router = useRouter()
 
   useEffect(() => {
@@ -33,6 +37,68 @@ export default function DashboardPage() {
 
         console.log('Dashboard: User found, getting user role from database...')
         
+        // Check if user has multiple organisations
+        const organisations = await userService.getUserOrganisations(user.id)
+        console.log('Dashboard: User organisations:', organisations)
+        
+        // If user has multiple organisations, check if one is selected
+        if (organisations.length > 1) {
+          const currentOrganisatieId = getCurrentOrganisatieId()
+          
+          if (!currentOrganisatieId) {
+            // No organisation selected - show modal
+            console.log('Dashboard: No organisation selected, showing selection modal')
+            setUserOrganisations(organisations)
+            setShowOrganisationModal(true)
+            setLoading(false)
+            return
+          }
+          
+          // Verify selected organisation still exists and user has access
+          const selectedOrg = organisations.find(org => org.organisatie_id === currentOrganisatieId)
+          if (!selectedOrg) {
+            // Selected organisation no longer available - show modal
+            console.log('Dashboard: Selected organisation no longer available, showing selection modal')
+            setUserOrganisations(organisations)
+            setShowOrganisationModal(true)
+            setLoading(false)
+            return
+          }
+          
+          // Get user data for selected organisation
+          const dbUser = await userService.getUserByAuthIdAndOrganisatie(user.id, currentOrganisatieId)
+          
+          if (!dbUser) {
+            console.error('Dashboard: User not found for selected organisation')
+            setUserOrganisations(organisations)
+            setShowOrganisationModal(true)
+            setLoading(false)
+            return
+          }
+          
+          // Update last_login timestamp
+          await updateLastLogin()
+          
+          // Route based on role
+          const { getPrimaryRole } = await import('@/lib/roleUtils')
+          const primaryRole = getPrimaryRole(dbUser.role)
+          
+          if (primaryRole === 'admin') {
+            router.push("/dashboard/admin")
+          } else if (primaryRole === 'organisator') {
+            router.push("/dashboard/organisator")
+          } else if (primaryRole === 'guide') {
+            router.push("/dashboard/guide")
+          } else if (primaryRole === 'pilgrim') {
+            router.push("/dashboard/pilgrim")
+          } else {
+            console.error('Dashboard: Unknown role:', dbUser.role)
+            router.push("/login")
+          }
+          return
+        }
+        
+        // User has 0 or 1 organisation - use existing flow
         // Update last_login timestamp (in case user accessed dashboard directly)
         await updateLastLogin()
         
@@ -123,12 +189,79 @@ export default function DashboardPage() {
     )
   }
 
+  const handleOrganisationSelect = async (organisatieId: string) => {
+    if (!user) return
+    
+    setShowOrganisationModal(false)
+    setLoading(true)
+    
+    try {
+      // Save selected organisation
+      setCurrentOrganisatieId(organisatieId)
+      
+      // Get user data for selected organisation
+      const dbUser = await userService.getUserByAuthIdAndOrganisatie(user.id, organisatieId)
+      
+      if (!dbUser) {
+        console.error('Dashboard: User not found for selected organisation')
+        setUserOrganisations(userOrganisations)
+        setShowOrganisationModal(true)
+        setLoading(false)
+        return
+      }
+      
+      if (dbUser.status !== 'actief') {
+        console.error('Dashboard: User is not active:', dbUser.status)
+        await supabase.auth.signOut()
+        router.push("/login")
+        return
+      }
+      
+      // Update last_login timestamp
+      await updateLastLogin()
+      
+      // Route based on role
+      const { getPrimaryRole } = await import('@/lib/roleUtils')
+      const primaryRole = getPrimaryRole(dbUser.role)
+      
+      if (primaryRole === 'admin') {
+        router.push("/dashboard/admin")
+      } else if (primaryRole === 'organisator') {
+        router.push("/dashboard/organisator")
+      } else if (primaryRole === 'guide') {
+        router.push("/dashboard/guide")
+      } else if (primaryRole === 'pilgrim') {
+        router.push("/dashboard/pilgrim")
+      } else {
+        console.error('Dashboard: Unknown role:', dbUser.role)
+        router.push("/login")
+      }
+    } catch (error) {
+      console.error('Dashboard: Error after organisation selection:', error)
+      setUserOrganisations(userOrganisations)
+      setShowOrganisationModal(true)
+      setLoading(false)
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center">
-      <div className="text-center">
-        <Logo size="2xl" showTagline={true} className="mb-4" />
-        <p className="text-gray-500">Doorsturen naar dashboard...</p>
+    <>
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <Logo size="2xl" showTagline={true} className="mb-4" />
+          <p className="text-gray-500">Doorsturen naar dashboard...</p>
+        </div>
       </div>
-    </div>
+
+      <OrganisationSelectModal
+        isOpen={showOrganisationModal}
+        organisations={userOrganisations}
+        onSelect={handleOrganisationSelect}
+        onClose={() => {
+          // Don't allow closing - user must select an organisation
+          // Or redirect to login if they really want to cancel
+        }}
+      />
+    </>
   )
 }

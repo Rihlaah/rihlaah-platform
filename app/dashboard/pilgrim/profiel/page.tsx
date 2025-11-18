@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { userService, pilgrimService } from '@/lib/database'
+import { getUserData } from '@/lib/authUtils'
 import PilgrimHeader from '@/components/ui/PilgrimHeader'
 
 export default function PilgrimProfielPage() {
@@ -25,7 +26,7 @@ export default function PilgrimProfielPage() {
           return
         }
 
-        const userData = await userService.getById(authUser.id)
+        const userData = await getUserData(authUser.id)
         if (!userData) {
           router.push('/login')
           return
@@ -33,8 +34,9 @@ export default function PilgrimProfielPage() {
 
         setUser(userData)
 
-        // Get pilgrim data
-        const pilgrimData = await pilgrimService.getByAuthUserId(authUser.id)
+        // Get pilgrim data (use organisatie_id if available for multi-org support)
+        const organisatieId = userData.organisatie_id
+        const pilgrimData = await pilgrimService.getByAuthUserId(authUser.id, organisatieId || undefined)
         setPilgrim(pilgrimData)
         setEditData(pilgrimData)
       } catch (error) {
@@ -59,7 +61,10 @@ export default function PilgrimProfielPage() {
       const { email, ...updateData } = editData
       
       await pilgrimService.update(pilgrim.id, updateData)
-      await pilgrimService.getByAuthUserId(user.auth_user_id)
+      const organisatieId = user.organisatie_id
+      const updatedPilgrimData = await pilgrimService.getByAuthUserId(user.auth_user_id, organisatieId || undefined)
+      setPilgrim(updatedPilgrimData)
+      setEditData(updatedPilgrimData)
       setEditing(false)
     } catch (error: any) {
       console.error('Error updating pilgrim:', error)

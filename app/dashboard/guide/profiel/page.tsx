@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import GuideHeader from '@/components/GuideHeader'
 import { guideService, userService } from '@/lib/database'
+import { getUserData } from '@/lib/authUtils'
 import type { Guide } from '@/lib/types'
 
 export default function GuideProfilePage() {
@@ -26,23 +27,24 @@ export default function GuideProfilePage() {
           return
         }
 
-        // Get guide data
-        const guideData = await guideService.getByAuthUserId(user.id)
+        // Get user data from public.users first (includes organisation info)
+        const userData = await getUserData(user.id)
+        if (!userData) {
+          router.push('/login')
+          return
+        }
+        
+        setUserStatus(userData?.status || null)
+
+        // Get guide data (use organisatie_id if available for multi-org support)
+        const organisatieId = userData.organisatie_id
+        const guideData = await guideService.getByAuthUserId(user.id, organisatieId || undefined)
         if (!guideData) {
           setError('Begeleider niet gevonden')
           return
         }
 
         setGuide(guideData)
-        
-        // Get user status from public.users
-        try {
-          const userData = await userService.getById(user.id)
-          setUserStatus(userData?.status || null)
-        } catch (userError) {
-          console.error('Error fetching user status:', userError)
-          setUserStatus(null)
-        }
       } catch (error) {
         console.error('Error loading guide data:', error)
         setError('Er is een fout opgetreden bij het laden van de gegevens')

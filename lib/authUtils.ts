@@ -1,11 +1,43 @@
 import { supabase } from './supabaseClient'
-import { userService } from './database'
 import { hasRole, getPrimaryRole } from './roleUtils'
+import { getCurrentOrganisatieId } from './organisationStorage'
+import type { UserWithOrganisatie } from './types'
 
 /**
- * Update the last_login timestamp for the current user
- * This is called after successful authentication
+ * Get user data, automatically handling multi-org users
+ * If user has multiple organisations and one is selected in storage, use that
+ * Otherwise, use the standard getById (which will work for single-org users or admins)
  */
+export async function getUserData(authUserId: string): Promise<UserWithOrganisatie | null> {
+  try {
+    // Dynamic import to avoid circular dependencies
+    const { userService } = await import('./database')
+    
+    // First check if user has multiple organisations
+    const organisations = await userService.getUserOrganisations(authUserId)
+    
+    // If user has multiple organisations, check if one is selected
+    if (organisations.length > 1) {
+      const currentOrganisatieId = getCurrentOrganisatieId()
+      
+      if (currentOrganisatieId) {
+        // Use selected organisation
+        return await userService.getUserByAuthIdAndOrganisatie(authUserId, currentOrganisatieId)
+      } else {
+        // No organisation selected - this should have been handled in login/dashboard
+        // But for safety, try getById (might fail, but that's expected)
+        return await userService.getById(authUserId)
+      }
+    }
+    
+    // User has 0 or 1 organisation - use standard getById
+    return await userService.getById(authUserId)
+  } catch (error) {
+    console.error('Error in getUserData:', error)
+    throw error
+  }
+}
+
 export async function updateLastLogin(): Promise<void> {
   try {
     const { data: { user } } = await supabase.auth.getUser()
@@ -45,7 +77,7 @@ export async function checkUserRole(requiredRole: string): Promise<any | null> {
       return null
     }
 
-    const dbUser = await userService.getById(user.id)
+    const dbUser = await getUserData(user.id)
     
     if (!dbUser) {
       console.warn('User not found in database')
@@ -76,7 +108,7 @@ export async function redirectToRoleDashboard(router: any): Promise<void> {
       return
     }
 
-    const dbUser = await userService.getById(user.id)
+    const dbUser = await getUserData(user.id)
     
     if (!dbUser) {
       router.push("/login")

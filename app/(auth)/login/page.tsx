@@ -6,6 +6,9 @@ import Link from "next/link"
 import { supabase } from "@/lib/supabaseClient"
 import { updateLastLogin } from "@/lib/authUtils"
 import { userService } from "@/lib/database"
+import { setCurrentOrganisatieId, getCurrentOrganisatieId } from "@/lib/organisationStorage"
+import OrganisationSelectModal from "@/components/ui/OrganisationSelectModal"
+import type { UserOrganisation } from "@/lib/types"
 import Logo from "@/components/ui/Logo"
 
 export default function LoginPage() {
@@ -13,6 +16,9 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [showOrganisationModal, setShowOrganisationModal] = useState(false)
+  const [userOrganisations, setUserOrganisations] = useState<UserOrganisation[]>([])
+  const [authUserId, setAuthUserId] = useState<string | null>(null)
   const router = useRouter()
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -51,34 +57,85 @@ export default function LoginPage() {
           console.error('RPC execution failed or timed out:', rpcException)
         })
 
-        // Check if user is active in database
+        // Check if user has multiple organisations
         try {
-          const dbUser = await userService.getById(data.user.id)
-          console.log('Database user status:', dbUser?.status)
+          const organisations = await userService.getUserOrganisations(data.user.id)
+          console.log('User organisations:', organisations)
           
-          if (!dbUser) {
-            console.error('User not found in database for auth_user_id:', data.user.id)
-            setError("Gebruiker niet gevonden in het systeem. Neem contact op met de beheerder.")
-            // Sign out the user since they shouldn't be authenticated
-            await supabase.auth.signOut()
+          if (organisations.length === 0) {
+            // User has no organisations (might be admin or orphaned)
+            // Try to get user with getById (for admins or single org users)
+            try {
+              const dbUser = await userService.getById(data.user.id)
+              
+              if (!dbUser) {
+                console.error('User not found in database for auth_user_id:', data.user.id)
+                setError("Gebruiker niet gevonden in het systeem. Neem contact op met de beheerder.")
+                await supabase.auth.signOut()
+                return
+              }
+              
+              if (dbUser.status !== 'actief') {
+                console.error('User is not active:', dbUser.status)
+                setError("Uw account is niet actief. Neem contact op met de beheerder.")
+                await supabase.auth.signOut()
+                return
+              }
+              
+              // Update last_login timestamp
+              await updateLastLogin()
+              
+              console.log('Redirecting to dashboard...')
+              router.push("/dashboard")
+              return
+            } catch (getByIdError: any) {
+              // If getById fails with "multiple rows" error, user has multiple orgs
+              if (getByIdError.message?.includes('multiple') || getByIdError.message?.includes('JSON object requested')) {
+                // This will be handled below
+              } else {
+                throw getByIdError
+              }
+            }
+          }
+          
+          // User has multiple organisations - show selection modal
+          if (organisations.length > 1) {
+            console.log('User has multiple organisations, showing selection modal')
+            setAuthUserId(data.user.id)
+            setUserOrganisations(organisations)
+            setShowOrganisationModal(true)
+            setLoading(false)
             return
           }
           
-          if (dbUser.status !== 'actief') {
-            console.error('User is not active:', dbUser.status)
-            setError("Uw account is niet actief. Neem contact op met de beheerder.")
-            // Sign out the user since they shouldn't be authenticated
-            await supabase.auth.signOut()
+          // User has exactly one organisation
+          if (organisations.length === 1) {
+            const organisatie = organisations[0]
+            setCurrentOrganisatieId(organisatie.organisatie_id)
+            
+            const dbUser = await userService.getUserByAuthIdAndOrganisatie(data.user.id, organisatie.organisatie_id)
+            
+            if (!dbUser) {
+              console.error('User not found for auth_user_id and organisatie_id:', { authUserId: data.user.id, organisatieId: organisatie.organisatie_id })
+              setError("Gebruiker niet gevonden in het systeem. Neem contact op met de beheerder.")
+              await supabase.auth.signOut()
+              return
+            }
+            
+            if (dbUser.status !== 'actief') {
+              console.error('User is not active:', dbUser.status)
+              setError("Uw account is niet actief. Neem contact op met de beheerder.")
+              await supabase.auth.signOut()
+              return
+            }
+            
+            // Update last_login timestamp
+            await updateLastLogin()
+            
+            console.log('Redirecting to dashboard...')
+            router.push("/dashboard")
             return
           }
-          
-          console.log('User is active, proceeding with login')
-          
-          // Update last_login timestamp
-          await updateLastLogin()
-          
-          console.log('Redirecting to dashboard...')
-          router.push("/dashboard")
           
         } catch (dbError) {
           console.error('Error checking user status:', dbError)
@@ -169,6 +226,57 @@ export default function LoginPage() {
           </p>
         </div>
       </div>
+
+      <OrganisationSelectModal
+        isOpen={showOrganisationModal}
+        organisations={userOrganisations}
+        onSelect={async (organisatieId) => {
+          if (!authUserId) return
+          
+          setShowOrganisationModal(false)
+          setLoading(true)
+          
+          try {
+            // Save selected organisation
+            setCurrentOrganisatieId(organisatieId)
+            
+            // Get user data for selected organisation
+            const dbUser = await userService.getUserByAuthIdAndOrganisatie(authUserId, organisatieId)
+            
+            if (!dbUser) {
+              console.error('User not found for auth_user_id and organisatie_id:', { authUserId, organisatieId })
+              setError("Gebruiker niet gevonden in het systeem. Neem contact op met de beheerder.")
+              await supabase.auth.signOut()
+              return
+            }
+            
+            if (dbUser.status !== 'actief') {
+              console.error('User is not active:', dbUser.status)
+              setError("Uw account is niet actief. Neem contact op met de beheerder.")
+              await supabase.auth.signOut()
+              return
+            }
+            
+            // Update last_login timestamp
+            await updateLastLogin()
+            
+            console.log('Redirecting to dashboard...')
+            router.push("/dashboard")
+          } catch (error) {
+            console.error('Error after organisation selection:', error)
+            setError("Er is een fout opgetreden. Probeer het opnieuw.")
+            // Don't sign out - let user try again or select different organisation
+            setShowOrganisationModal(true)
+          } finally {
+            setLoading(false)
+          }
+        }}
+        onClose={() => {
+          setShowOrganisationModal(false)
+          // Sign out user if they cancel organisation selection
+          supabase.auth.signOut()
+        }}
+      />
     </div>
   )
 }

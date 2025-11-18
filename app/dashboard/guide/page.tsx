@@ -5,11 +5,13 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import GuideHeader from '@/components/GuideHeader'
 import { guideService, userService } from '@/lib/database'
+import { getUserData } from '@/lib/authUtils'
 import type { Guide } from '@/lib/types'
 
 export default function GuideDashboard() {
   const [guide, setGuide] = useState<Guide | null>(null)
   const [userStatus, setUserStatus] = useState<string | null>(null)
+  const [userData, setUserData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
@@ -26,8 +28,19 @@ export default function GuideDashboard() {
           return
         }
 
-        // Get guide data
-        const guideData = await guideService.getByAuthUserId(user.id)
+        // Get user data from public.users first (includes organisation info)
+        const userDataResult = await getUserData(user.id)
+        if (!userDataResult) {
+          router.push('/login')
+          return
+        }
+        
+        setUserData(userDataResult)
+        setUserStatus(userDataResult?.status || null)
+
+        // Get guide data (use organisatie_id if available for multi-org support)
+        const organisatieId = userDataResult.organisatie_id
+        const guideData = await guideService.getByAuthUserId(user.id, organisatieId || undefined)
         if (!guideData) {
           setError('Begeleider niet gevonden')
           return
@@ -35,13 +48,19 @@ export default function GuideDashboard() {
 
         setGuide(guideData)
         
-        // Get user status from public.users
-        try {
-          const userData = await userService.getById(user.id)
-          setUserStatus(userData?.status || null)
-        } catch (userError) {
-          console.error('Error fetching user status:', userError)
-          setUserStatus(null)
+        // If organisatie is not in userData but organisatie_id exists, fetch it via API
+        if (!userDataResult?.organisatie && userDataResult?.organisatie_id) {
+          try {
+            const response = await fetch(`/api/organisaties/${userDataResult.organisatie_id}`)
+            if (response.ok) {
+              const orgData = await response.json()
+              setUserData({ ...userDataResult, organisatie: orgData })
+            } else {
+              console.error('Guide Dashboard - Error fetching organisatie via API:', response.statusText)
+            }
+          } catch (error) {
+            console.error('Guide Dashboard - Exception fetching organisatie via API:', error)
+          }
         }
       } catch (error) {
         console.error('Error loading guide data:', error)
@@ -126,6 +145,11 @@ export default function GuideDashboard() {
             <h1 className="text-3xl font-bold text-gray-900">
               Welkom, {guide.voornaam} {guide.achternaam}
             </h1>
+            {userData?.organisatie && (
+              <p className="mt-2 text-gray-600">
+                Jij bent begeleider bij organisatie {userData.organisatie.bedrijfsnaam}.
+              </p>
+            )}
             <p className="mt-2 text-gray-600">
               Begeleider Dashboard - Overzicht van je activiteiten
             </p>
