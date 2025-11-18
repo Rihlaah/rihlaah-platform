@@ -55,7 +55,8 @@ export default function TripSettingsModal({
         max_groepsgrootte: settings.max_groepsgrootte,
         pushbericht_reisschema_wijziging: settings.pushbericht_reisschema_wijziging,
         toon_reisschema_dagen_voor_vertrek: settings.toon_reisschema_dagen_voor_vertrek,
-        stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis
+        stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis,
+        auto_deactiveer_pelgrims_dagen_na_reis: settings.auto_deactiveer_pelgrims_dagen_na_reis
       })
 
       onSettingsUpdated?.()
@@ -215,7 +216,7 @@ export default function TripSettingsModal({
             </div>
 
             {/* Stuur survey aantal dagen na reis */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
               <label className="text-sm font-medium text-gray-700">
                 Stuur survey aantal dagen na reis
               </label>
@@ -234,6 +235,36 @@ export default function TripSettingsModal({
                 </span>
                 <button
                   onClick={() => handleDaysChange('stuur_survey_dagen_na_reis', 1)}
+                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  disabled={saving}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Auto deactiveer pelgrims aantal dagen na reis */}
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-700">
+                Auto deactiveer pelgrims (dagen na reis)
+              </label>
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={() => handleDaysChange('auto_deactiveer_pelgrims_dagen_na_reis', -1)}
+                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  disabled={saving}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                  </svg>
+                </button>
+                <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                  {settings.auto_deactiveer_pelgrims_dagen_na_reis ?? 14}
+                </span>
+                <button
+                  onClick={() => handleDaysChange('auto_deactiveer_pelgrims_dagen_na_reis', 1)}
                   className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
                   disabled={saving}
                 >

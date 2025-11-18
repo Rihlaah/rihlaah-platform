@@ -830,8 +830,26 @@ export default function TripDetailPage() {
     try {
       setAddingPilgrim(pilgrimId)
       
-      // Add pilgrim to trip
-      await tripService.addPilgrimToTrip(trip.id, pilgrimId)
+      // Get access token
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        throw new Error('No access token found')
+      }
+
+      // Add pilgrim to trip via API route (server-side for status update)
+      const response = await fetch(`/api/trips/${trip.id}/pilgrims`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({ pilgrimId })
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to add pilgrim to trip')
+      }
       
       // Reload trip data
       await loadTrip()
@@ -2501,7 +2519,7 @@ export default function TripDetailPage() {
                   </div>
 
                     {/* Stuur survey aantal dagen na reis */}
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
                       <label className="text-lg font-medium text-gray-700">Stuur survey aantal dagen na reis</label>
                       <div className="flex items-center space-x-3">
                         <button
@@ -2518,6 +2536,34 @@ export default function TripDetailPage() {
                         </span>
                         <button
                           onClick={() => handleTripSettingChange('stuur_survey_dagen_na_reis', 1)}
+                          className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
+                          disabled={saving}
+                        >
+                          <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Auto deactiveer pelgrims aantal dagen na reis */}
+                    <div className="flex items-center justify-between">
+                      <label className="text-lg font-medium text-gray-700">Auto deactiveer pelgrims (dagen na reis)</label>
+                      <div className="flex items-center space-x-3">
+                        <button
+                          onClick={() => handleTripSettingChange('auto_deactiveer_pelgrims_dagen_na_reis', -1)}
+                          className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
+                          disabled={saving}
+                        >
+                          <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                          </svg>
+                        </button>
+                        <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                          {trip.auto_deactiveer_pelgrims_dagen_na_reis ?? 14}
+                        </span>
+                        <button
+                          onClick={() => handleTripSettingChange('auto_deactiveer_pelgrims_dagen_na_reis', 1)}
                           className="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors"
                           disabled={saving}
                         >

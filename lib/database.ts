@@ -2018,7 +2018,10 @@ export const subscriptionPlanService = {
   async getLimitsForOrganisatie(organisatieId: string) {
     console.log('Fetching subscription plan limits for organisatie:', organisatieId)
     
-    const { data, error } = await supabase
+    // Use admin client to bypass RLS (this is called from server-side API routes)
+    const supabaseAdmin = getSupabaseAdmin()
+    
+    const { data, error } = await supabaseAdmin
       .from('organization_subscriptions')
       .select(`
         plan_id,
@@ -2048,14 +2051,33 @@ export const subscriptionPlanService = {
     const subscription = data[0]
     console.log('Found subscription:', subscription)
     console.log('Subscription plans data:', subscription.subscription_plans)
+    console.log('Subscription plans type:', typeof subscription.subscription_plans)
+    console.log('Is array?', Array.isArray(subscription.subscription_plans))
     
-    const plan = Array.isArray(subscription.subscription_plans) && subscription.subscription_plans.length > 0 
-      ? subscription.subscription_plans[0] 
-      : (subscription.subscription_plans as any)
-    return {
-      maxOrganisatoren: plan?.organisatoren || 0,
-      maxActieveReizen: plan?.actieve_reizen || 0
+    // Handle different data structures from Supabase join
+    // Supabase can return either an array or a single object depending on the query
+    let plan
+    if (Array.isArray(subscription.subscription_plans)) {
+      plan = subscription.subscription_plans.length > 0 ? subscription.subscription_plans[0] : null
+    } else if (subscription.subscription_plans && typeof subscription.subscription_plans === 'object') {
+      plan = subscription.subscription_plans
+    } else {
+      plan = null
     }
+    
+    console.log('Plan object:', plan)
+    console.log('plan?.actieve_reizen:', plan?.actieve_reizen)
+    console.log('plan?.actieve_reizen type:', typeof plan?.actieve_reizen)
+    
+    // Use nullish coalescing (??) instead of || to preserve -1 values (unlimited)
+    // -1 is truthy but we want to keep it, not fallback to 0
+    const result = {
+      maxOrganisatoren: plan?.organisatoren ?? 0,
+      maxActieveReizen: plan?.actieve_reizen ?? 0
+    }
+    
+    console.log('Returning limits:', result)
+    return result
   },
 
   // Create new subscription plan
@@ -4163,7 +4185,8 @@ export const tripService = {
       reis_publiceren_op_site: true, // Default value (not in trip_settings)
       pushbericht_reisschema_wijziging: true,
       toon_reisschema_dagen_voor_vertrek: 7,
-      stuur_survey_dagen_na_reis: 1
+      stuur_survey_dagen_na_reis: 1,
+      auto_deactiveer_pelgrims_dagen_na_reis: 14
     }
     
     try {
@@ -4173,7 +4196,8 @@ export const tripService = {
         reis_publiceren_op_site: true, // Default value (not in trip_settings)
         pushbericht_reisschema_wijziging: settings.pushbericht_reisschema_wijziging,
         toon_reisschema_dagen_voor_vertrek: settings.toon_reisschema_dagen_voor_vertrek,
-        stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis
+        stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis,
+        auto_deactiveer_pelgrims_dagen_na_reis: settings.auto_deactiveer_pelgrims_dagen_na_reis ?? 14
       }
       console.log('Using trip settings:', defaultSettings)
     } catch (error) {
@@ -4202,6 +4226,7 @@ export const tripService = {
         pushbericht_reisschema_wijziging: defaultSettings.pushbericht_reisschema_wijziging,
         toon_reisschema_dagen_voor_vertrek: defaultSettings.toon_reisschema_dagen_voor_vertrek,
         stuur_survey_dagen_na_reis: defaultSettings.stuur_survey_dagen_na_reis,
+        auto_deactiveer_pelgrims_dagen_na_reis: defaultSettings.auto_deactiveer_pelgrims_dagen_na_reis,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       }
@@ -4728,6 +4753,7 @@ export const tripService = {
     pushbericht_reisschema_wijziging?: boolean
     toon_reisschema_dagen_voor_vertrek?: number
     stuur_survey_dagen_na_reis?: number
+    auto_deactiveer_pelgrims_dagen_na_reis?: number
   }) {
     // Check if trip is archived
     const isArchived = await this.isArchived(tripId)
@@ -4756,6 +4782,18 @@ export const tripService = {
   async addPilgrimToTrip(tripId: string, pilgrimId: string) {
     console.log('Adding pilgrim to trip:', { tripId, pilgrimId })
     
+    // First, get trip to find organisatie_id
+    const { data: tripData, error: tripError } = await supabase
+      .from('trips')
+      .select('organisatie_id')
+      .eq('id', tripId)
+      .single()
+
+    if (tripError || !tripData) {
+      console.error('Error fetching trip:', tripError)
+      throw new Error(`Database error: Could not find trip`)
+    }
+
     const { data, error } = await supabase
       .from('trip_pilgrims')
       .insert({
@@ -4768,6 +4806,51 @@ export const tripService = {
     if (error) {
       console.error('Error adding pilgrim to trip:', error)
       throw new Error(`Database error: ${error.message}`)
+    }
+    
+    // Update pilgrim status based on trip window
+    try {
+      // Get user_id for this pilgrim
+      const { data: pilgrimData, error: pilgrimError } = await supabase
+        .from('pilgrims')
+        .select('auth_user_id')
+        .eq('id', pilgrimId)
+        .single()
+      
+      if (!pilgrimError && pilgrimData?.auth_user_id) {
+        // Get user record to find user_id
+        const { data: userRecord, error: userError } = await supabase
+          .from('users')
+          .select('id')
+          .eq('auth_user_id', pilgrimData.auth_user_id)
+          .eq('organisatie_id', tripData.organisatie_id)
+          .single()
+        
+        if (!userError && userRecord?.id) {
+          // Call database function to update status
+          // Use client-side supabase (function is SECURITY DEFINER, so it will work)
+          const { error: statusError } = await supabase.rpc(
+            'update_pilgrim_status_for_user',
+            {
+              p_user_id: userRecord.id,
+              p_organisatie_id: tripData.organisatie_id
+            }
+          )
+          
+          if (statusError) {
+            console.warn(`⚠️ Warning: Could not update status for pilgrim ${pilgrimId}:`, statusError)
+            console.warn('Status error details:', JSON.stringify(statusError, null, 2))
+          } else {
+            console.log('✅ Updated pilgrim status based on trip window')
+          }
+        } else {
+          console.warn(`⚠️ Warning: Could not find user record for pilgrim ${pilgrimId}:`, userError)
+        }
+      } else {
+        console.warn(`⚠️ Warning: Could not find pilgrim data for ${pilgrimId}:`, pilgrimError)
+      }
+    } catch (error) {
+      console.warn(`⚠️ Warning: Error updating status for pilgrim ${pilgrimId}:`, error)
     }
     
     console.log('Pilgrim added to trip successfully')
@@ -5620,7 +5703,8 @@ export const tripSettingsService = {
         max_groepsgrootte: 15,
         pushbericht_reisschema_wijziging: true,
         toon_reisschema_dagen_voor_vertrek: 7,
-        stuur_survey_dagen_na_reis: 1
+        stuur_survey_dagen_na_reis: 1,
+        auto_deactiveer_pelgrims_dagen_na_reis: 14
       })
       .select()
       .single()
@@ -5650,6 +5734,7 @@ export const tripSettingsService = {
     pushbericht_reisschema_wijziging: boolean
     toon_reisschema_dagen_voor_vertrek: number
     stuur_survey_dagen_na_reis: number
+    auto_deactiveer_pelgrims_dagen_na_reis: number
   }>) {
     console.log('Updating trip settings:', { settingsId, settingsData })
     

@@ -794,6 +794,49 @@ export async function POST(request: NextRequest) {
           }
           const tripLinksTime = Date.now() - tripLinksStart
           console.log(`✅ Created ${newLinks.length} trip links in ${tripLinksTime}ms`)
+          
+          // Update pilgrim status based on trip window
+          console.log('🔄 Updating pilgrim status based on trip windows...')
+          const statusUpdateStart = Date.now()
+          for (const link of newLinks) {
+            try {
+              // Get user_id for this pilgrim via pilgrims table
+              const { data: pilgrimData } = await supabaseAdmin
+                .from('pilgrims')
+                .select('auth_user_id')
+                .eq('id', link.pilgrim_id)
+                .single()
+              
+              if (pilgrimData?.auth_user_id) {
+                // Get user record to find user_id
+                const { data: userRecord } = await supabaseAdmin
+                  .from('users')
+                  .select('id')
+                  .eq('auth_user_id', pilgrimData.auth_user_id)
+                  .eq('organisatie_id', organisatieId)
+                  .single()
+                
+                if (userRecord?.id) {
+                  // Call database function to update status
+                  const { error: statusError } = await supabaseAdmin.rpc(
+                    'update_pilgrim_status_for_user',
+                    {
+                      p_user_id: userRecord.id,
+                      p_organisatie_id: organisatieId
+                    }
+                  )
+                  
+                  if (statusError) {
+                    console.warn(`⚠️ Warning: Could not update status for pilgrim ${link.pilgrim_id}: ${statusError.message}`)
+                  }
+                }
+              }
+            } catch (error) {
+              console.warn(`⚠️ Warning: Error updating status for pilgrim ${link.pilgrim_id}:`, error)
+            }
+          }
+          const statusUpdateTime = Date.now() - statusUpdateStart
+          console.log(`✅ Updated status for ${newLinks.length} pilgrims in ${statusUpdateTime}ms`)
         }
       }
       

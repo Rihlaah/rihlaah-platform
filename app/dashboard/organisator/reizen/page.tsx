@@ -142,9 +142,31 @@ export default function ReizenPage() {
     if (!user?.organisatie_id) return
 
     try {
-      // Check trip limit before navigating
+      // Get access token for API call
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        // On error, allow navigation (don't block user if check fails)
+        router.push('/dashboard/organisator/reizen/nieuw')
+        return
+      }
+
+      // Check trip limit before navigating via API route
       const activeTripsCount = await tripService.getActiveTripsCount(user.organisatie_id)
-      const limits = await subscriptionPlanService.getLimitsForOrganisatie(user.organisatie_id)
+      
+      // Get limits via API route (server-side)
+      const limitsResponse = await fetch(`/api/subscription-plans/limits?organisatie_id=${user.organisatie_id}`, {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`
+        }
+      })
+
+      if (!limitsResponse.ok) {
+        // On error, allow navigation (don't block user if check fails)
+        router.push('/dashboard/organisator/reizen/nieuw')
+        return
+      }
+
+      const { limits } = await limitsResponse.json()
       
       if (limits) {
         // If maxActieveReizen is -1, it means unlimited

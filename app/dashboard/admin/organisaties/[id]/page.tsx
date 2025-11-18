@@ -152,14 +152,30 @@ export default function OrganisatieProfilePage() {
       // Load organisator limit information
       try {
         const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId)
-        const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId)
         
-        console.log('Organisator limit data:', { currentCount, limits })
-        
-        setOrganisatorLimit({
-          current: currentCount,
-          max: limits?.maxOrganisatoren || null
-        })
+        // Get limits via API route (server-side)
+        const { data: { session } } = await supabase.auth.getSession()
+        if (session?.access_token) {
+          const limitsResponse = await fetch(`/api/subscription-plans/limits?organisatie_id=${organisatieId}`, {
+            headers: {
+              'Authorization': `Bearer ${session.access_token}`
+            }
+          })
+          
+          if (limitsResponse.ok) {
+            const { limits } = await limitsResponse.json()
+            console.log('Organisator limit data:', { currentCount, limits })
+            
+            setOrganisatorLimit({
+              current: currentCount,
+              max: limits?.maxOrganisatoren || null
+            })
+          } else {
+            throw new Error('Failed to fetch limits')
+          }
+        } else {
+          throw new Error('No session found')
+        }
       } catch (limitError) {
         console.error('Error loading organisator limit:', limitError)
         // Set fallback limit data

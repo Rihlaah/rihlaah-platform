@@ -1,0 +1,11 @@
+# Supabase Edge Function Configuration
+# Deze configuratie definieert het cron schedule voor de Edge Function
+
+[crons.update-pilgrim-status-daily]
+# Schedule: Dagelijks om 00:01 Europe/Amsterdam
+# Cron syntax: minuut uur dag maand dag-van-week
+# 00:01 CET (winter) = 23:01 UTC (vorige dag)
+# 00:01 CEST (zomer) = 22:01 UTC (vorige dag)
+# We gebruiken 23:01 UTC (werkt voor beide, 1 uur verschil in zomer is acceptabel)
+schedule = "1 23 * * *"
+

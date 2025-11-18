@@ -165,11 +165,28 @@ function MijnOrganisatiePageContent() {
     
     try {
       console.log('Reloading organisatoren for organisatie:', user.organisatie_id)
-      const [organisatorenData, currentCount, limits] = await Promise.all([
+      
+      // Get access token for API call
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        throw new Error('No session found')
+      }
+      
+      const [organisatorenData, currentCount, limitsResponse] = await Promise.all([
         organisatorService.getByOrganisatieId(user.organisatie_id),
         organisatorService.getActiveCountByOrganisatieId(user.organisatie_id),
-        subscriptionPlanService.getLimitsForOrganisatie(user.organisatie_id)
+        fetch(`/api/subscription-plans/limits?organisatie_id=${user.organisatie_id}`, {
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`
+          }
+        })
       ])
+      
+      let limits = null
+      if (limitsResponse.ok) {
+        const data = await limitsResponse.json()
+        limits = data.limits
+      }
       
       setOrganisatoren(organisatorenData)
       setOrganisatorLimit({

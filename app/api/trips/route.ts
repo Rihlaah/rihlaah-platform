@@ -98,11 +98,24 @@ export async function POST(req: NextRequest) {
       const { tripService, subscriptionPlanService } = await import('@/lib/database')
       
       const activeTripsCount = await tripService.getActiveTripsCount(organisatieId)
+      console.log('[api/trips] Active trips count:', activeTripsCount)
+      
       const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId)
+      console.log('[api/trips] Limits from subscription:', limits)
+      console.log('[api/trips] maxActieveReizen value:', limits?.maxActieveReizen)
+      console.log('[api/trips] maxActieveReizen type:', typeof limits?.maxActieveReizen)
+      console.log('[api/trips] Comparison check:', {
+        maxActieveReizen: limits?.maxActieveReizen,
+        isUnlimited: limits?.maxActieveReizen === -1,
+        isNotUnlimited: limits?.maxActieveReizen !== -1,
+        activeTripsCount,
+        shouldBlock: limits?.maxActieveReizen !== -1 && activeTripsCount >= (limits?.maxActieveReizen || 0)
+      })
       
       if (limits) {
         // If maxActieveReizen is -1, it means unlimited
         if (limits.maxActieveReizen !== -1 && activeTripsCount >= limits.maxActieveReizen) {
+          console.log('[api/trips] BLOCKING: Trip limit reached')
           return NextResponse.json(
             { 
               error: 'TRIP_LIMIT_REACHED',
@@ -147,7 +160,8 @@ export async function POST(req: NextRequest) {
       reis_publiceren_op_site: true,
       pushbericht_reisschema_wijziging: true,
       toon_reisschema_dagen_voor_vertrek: 7,
-      stuur_survey_dagen_na_reis: 1
+      stuur_survey_dagen_na_reis: 1,
+      auto_deactiveer_pelgrims_dagen_na_reis: 14
     }
     
     try {
@@ -163,7 +177,8 @@ export async function POST(req: NextRequest) {
           reis_publiceren_op_site: true, // Default value (not in trip_settings)
           pushbericht_reisschema_wijziging: settings.pushbericht_reisschema_wijziging,
           toon_reisschema_dagen_voor_vertrek: settings.toon_reisschema_dagen_voor_vertrek,
-          stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis
+          stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis,
+          auto_deactiveer_pelgrims_dagen_na_reis: settings.auto_deactiveer_pelgrims_dagen_na_reis ?? 14
         }
         console.log('[api/trips] Using trip settings:', defaultSettings)
       } else {
@@ -176,7 +191,8 @@ export async function POST(req: NextRequest) {
               max_groepsgrootte: 15,
               pushbericht_reisschema_wijziging: true,
               toon_reisschema_dagen_voor_vertrek: 7,
-              stuur_survey_dagen_na_reis: 1
+              stuur_survey_dagen_na_reis: 1,
+              auto_deactiveer_pelgrims_dagen_na_reis: 14
             })
             .select()
             .single()
@@ -186,6 +202,7 @@ export async function POST(req: NextRequest) {
             defaultSettings.pushbericht_reisschema_wijziging = newSettings.pushbericht_reisschema_wijziging
             defaultSettings.toon_reisschema_dagen_voor_vertrek = newSettings.toon_reisschema_dagen_voor_vertrek
             defaultSettings.stuur_survey_dagen_na_reis = newSettings.stuur_survey_dagen_na_reis
+            defaultSettings.auto_deactiveer_pelgrims_dagen_na_reis = newSettings.auto_deactiveer_pelgrims_dagen_na_reis ?? 14
           }
         }
       }
@@ -215,6 +232,7 @@ export async function POST(req: NextRequest) {
         pushbericht_reisschema_wijziging: defaultSettings.pushbericht_reisschema_wijziging,
         toon_reisschema_dagen_voor_vertrek: defaultSettings.toon_reisschema_dagen_voor_vertrek,
         stuur_survey_dagen_na_reis: defaultSettings.stuur_survey_dagen_na_reis,
+        auto_deactiveer_pelgrims_dagen_na_reis: defaultSettings.auto_deactiveer_pelgrims_dagen_na_reis,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       }

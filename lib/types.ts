@@ -302,6 +302,7 @@ export interface Trip {
   pushbericht_reisschema_wijziging?: boolean
   toon_reisschema_dagen_voor_vertrek?: number
   stuur_survey_dagen_na_reis?: number
+  auto_deactiveer_pelgrims_dagen_na_reis?: number
   
   created_at: string
   updated_at: string
@@ -431,6 +432,7 @@ export interface TripSettings {
   pushbericht_reisschema_wijziging: boolean
   toon_reisschema_dagen_voor_vertrek: number
   stuur_survey_dagen_na_reis: number
+  auto_deactiveer_pelgrims_dagen_na_reis: number
   created_at: string
   updated_at: string
 }
