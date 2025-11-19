@@ -2,8 +2,9 @@ name: Update Pilgrim Status Daily Cronjob
 
 on:
   schedule:
-    # Dagelijks om 23:01 UTC (= 00:01 CET winter, 01:01 CEST zomer)
-    - cron: '1 23 * * *'
+    # TEST MODE: 18:33 UTC (tijdelijk voor testdoeleinden)
+    # ⚠️ BELANGRIJK: Zet dit terug naar '1 23 * * *' na de test!
+    - cron: '33 18 * * *'
   workflow_dispatch: # Optioneel: handmatig triggeren
 
 jobs:
