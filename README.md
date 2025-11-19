@@ -1,5 +1,13 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Automated Tasks
+
+![Update Pilgrim Status](https://github.com/rihlaah/rihlaah-mvp/workflows/Update%20Pilgrim%20Status%20Daily%20Cronjob/badge.svg)
+
+- **Daily Pilgrim Status Update**: Automatically updates pilgrim statuses based on trip windows. Runs daily at 00:01 Europe/Amsterdam (23:01 UTC).
+  - See [GitHub Actions workflow](.github/workflows/update-pilgrim-status-cronjob.yml)
+  - Documentation: [GITHUB-ACTIONS-CRONJOB-PLAN.md](GITHUB-ACTIONS-CRONJOB-PLAN.md)
+
 ## Getting Started
 
 First, run the development server:
