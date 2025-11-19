@@ -1,11 +1,46 @@
+# ============================================
+# ⚠️ ARCHIEF - NIET ACTIEF ⚠️
+# ============================================
+# 
+# Deze configuratie is GEARCHIVEERD en wordt momenteel NIET gebruikt.
+# 
+# REDEN: Supabase Edge Function Scheduler via config.toml werkt niet op Free Tier.
+#        De "Crons" tab is niet beschikbaar in het Supabase Dashboard.
+# 
+# HUIDIGE OPLOSSING: GitHub Actions workflow
+# - Locatie: .github/workflows/update-pilgrim-status-cronjob.yml
+# - Schedule: Dagelijks om 23:01 UTC (= 00:01 CET winter, 01:01 CEST zomer)
+# - Status: ✅ Actief en werkend
+# 
+# TOEKOMSTIG GEBRUIK: Deze configuratie kan worden hergebruikt als:
+# - Je upgrade naar een Supabase tier die Edge Function Scheduler ondersteunt
+# - Supabase Edge Function Scheduler beschikbaar wordt op Free Tier
+# - Je een andere Supabase project setup hebt die dit wel ondersteunt
+# 
+# ============================================
+# Originele configuratie (niet actief):
+# ============================================
+# 
 # Supabase Edge Function Configuration
 # Deze configuratie definieert het cron schedule voor de Edge Function
-
-[crons.update-pilgrim-status-daily]
+#
+# [crons.update-pilgrim-status-daily]
 # Schedule: Dagelijks om 00:01 Europe/Amsterdam
 # Cron syntax: minuut uur dag maand dag-van-week
 # 00:01 CET (winter) = 23:01 UTC (vorige dag)
 # 00:01 CEST (zomer) = 22:01 UTC (vorige dag)
 # We gebruiken 23:01 UTC (werkt voor beide, 1 uur verschil in zomer is acceptabel)
-schedule = "1 23 * * *"
+# schedule = "1 23 * * *"
+#
+# ============================================
+# Om deze configuratie te reactiveren:
+# ============================================
+# 1. Verwijder de archive header (alles boven deze regel)
+# 2. Uncomment de [crons] sectie hieronder
+# 3. Deploy de Edge Function: supabase functions deploy update-pilgrim-status
+# 4. Verifieer in Supabase Dashboard → Edge Functions → Crons tab
+# 5. Verwijder of archiveer de GitHub Actions workflow als alternatief
+
+# [crons.update-pilgrim-status-daily]
+# schedule = "1 23 * * *"
 
