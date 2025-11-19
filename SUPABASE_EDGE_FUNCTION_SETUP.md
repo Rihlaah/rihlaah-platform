@@ -1,10 +1,27 @@
 # Supabase Edge Function Setup voor Cronjob
 
-## 📋 Overzicht
+## ⚠️ BELANGRIJKE UPDATE
 
-We gebruiken Supabase Edge Functions met de ingebouwde **Edge Function Scheduler** voor de cronjob. Dit heeft de volgende voordelen:
+**Supabase Edge Function Scheduler via `config.toml` werkt NIET op Free Tier.**
+
+De "Crons" tab is niet beschikbaar in het Supabase Dashboard op Free Tier, waardoor de `config.toml` cron scheduler niet wordt geactiveerd.
+
+**HUIDIGE OPLOSSING**: We gebruiken **GitHub Actions** als scheduler.
+- Zie: `.github/workflows/update-pilgrim-status-cronjob.yml`
+- Zie ook: `GITHUB-ACTIONS-CRONJOB-PLAN.md` voor volledige setup instructies
+
+**Deze documentatie blijft behouden voor:**
+- Referentie voor toekomstige upgrades naar betaalde tiers
+- Documentatie van de originele aanpak
+- Als Supabase Edge Function Scheduler beschikbaar wordt op Free Tier
+
+---
+
+## 📋 Overzicht (Originele Aanpak - Niet Actief op Free Tier)
+
+De originele aanpak gebruikte Supabase Edge Functions met de ingebouwde **Edge Function Scheduler** voor de cronjob. Dit heeft de volgende voordelen:
 - ✅ Volledig binnen Supabase ecosysteem
-- ✅ Werkt op alle tiers (inclusief Free Tier)
+- ❌ Werkt **NIET** op Free Tier (alleen op betaalde tiers)
 - ✅ Geen pg_cron of externe services nodig
 - ✅ Eenvoudige configuratie via `config.toml`
 - ✅ Directe toegang tot Supabase database
@@ -44,8 +61,12 @@ De Edge Function staat al in: `supabase/functions/update-pilgrim-status/`
 
 ### Stap 5: Configureer het Cron Schedule
 
-Het `config.toml` bestand is al aangemaakt met het juiste schedule:
+⚠️ **LET OP**: Het `config.toml` bestand is **GEARCHIVEERD** en wordt momenteel **NIET gebruikt** op Free Tier.
+
+Het originele schedule was:
 - **Schedule**: `"1 23 * * *"` (dagelijks om 23:01 UTC = 00:01 CET winter, 01:01 CEST zomer)
+
+Zie `supabase/functions/update-pilgrim-status/config.toml` voor de gearchiveerde configuratie.
 
 ### Stap 6: Deploy Edge Function
 
@@ -53,7 +74,9 @@ Het `config.toml` bestand is al aangemaakt met het juiste schedule:
 supabase functions deploy update-pilgrim-status
 ```
 
-**Dat is alles!** Supabase zorgt automatisch dat de functie dagelijks wordt uitgevoerd volgens het schedule in `config.toml`.
+⚠️ **BELANGRIJK**: Na deployment zal de cron scheduler **NIET automatisch** worden geactiveerd op Free Tier. Je zult de "Crons" tab niet zien in het Supabase Dashboard.
+
+**Huidige Oplossing**: Gebruik GitHub Actions workflow (zie `GITHUB-ACTIONS-CRONJOB-PLAN.md`)
 
 ---
 

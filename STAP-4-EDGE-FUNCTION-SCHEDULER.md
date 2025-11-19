@@ -1,8 +1,26 @@
 # Stap 4: Supabase Edge Function Scheduler Setup
 
-## 📋 Overzicht
+## ⚠️ BELANGRIJKE UPDATE
 
-We gebruiken de **Supabase Edge Function Scheduler** (niet pg_cron!). Dit is de officiële, moderne manier om scheduled tasks te draaien en werkt op alle tiers, inclusief Free Tier.
+**Supabase Edge Function Scheduler via `config.toml` werkt NIET op Free Tier.**
+
+De "Crons" tab is niet beschikbaar in het Supabase Dashboard op Free Tier, waardoor de `config.toml` cron scheduler niet wordt geactiveerd.
+
+**HUIDIGE OPLOSSING**: We gebruiken **GitHub Actions** als scheduler.
+- ✅ Zie: `.github/workflows/update-pilgrim-status-cronjob.yml`
+- ✅ Zie ook: `GITHUB-ACTIONS-CRONJOB-PLAN.md` voor volledige setup instructies
+- ✅ Status: Actief en werkend
+
+**Deze documentatie blijft behouden voor:**
+- Referentie voor toekomstige upgrades naar betaalde tiers
+- Documentatie van de originele aanpak
+- Als Supabase Edge Function Scheduler beschikbaar wordt op Free Tier
+
+---
+
+## 📋 Overzicht (Originele Aanpak - Niet Actief op Free Tier)
+
+De originele aanpak gebruikte de **Supabase Edge Function Scheduler** (niet pg_cron!). Dit is de officiële, moderne manier om scheduled tasks te draaien, maar werkt **NIET op Free Tier** (alleen op betaalde tiers).
 
 ---
 
@@ -109,9 +127,9 @@ Deploying function update-pilgrim-status...
 ```
 
 **Belangrijk**:
-- De `config.toml` wordt automatisch meegedeployed
-- Supabase configureert automatisch het cron schedule
-- Je hoeft geen extra SQL of database configuratie te doen!
+- ⚠️ De `config.toml` wordt automatisch meegedeployed, maar de cron scheduler wordt **NIET geactiveerd op Free Tier**
+- ⚠️ Je zult de "Crons" tab **NIET zien** in het Supabase Dashboard op Free Tier
+- ✅ **Huidige Oplossing**: Gebruik GitHub Actions workflow (zie `GITHUB-ACTIONS-CRONJOB-PLAN.md`)
 
 ---
 
