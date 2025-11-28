@@ -14,6 +14,8 @@ import InputField from '@/components/ui/InputField'
 import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
 import PieChart from '@/components/PieChart'
 import TripSchedule from '@/components/TripSchedule'
+import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar'
+import { resolveTripTemplate } from '@/utils/template.utils'
 
 export default function TripDetailPage() {
   const params = useParams()
@@ -81,6 +83,7 @@ export default function TripDetailPage() {
   const [uploadingTripHeaderImage, setUploadingTripHeaderImage] = useState(false)
   const [uploadingRoomTypeImages, setUploadingRoomTypeImages] = useState<Record<string, boolean>>({})
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({})
+  const reisinformatieTextareaRef = useRef<HTMLTextAreaElement>(null)
   
   // Get tripId from params (renamed from id to tripId for consistency)
   const tripId = params.id as string
@@ -235,6 +238,15 @@ export default function TripDetailPage() {
       loadBookingSettings()
     }
   }, [activeTab, tripId, user])
+
+  // Smart prefill reisinformatie when booking settings are loaded
+  useEffect(() => {
+    if (bookingSettings && trip && !bookingSettingsLoading && editingBookingSection !== 'reisinformatie') {
+      // Only prefill if not in edit mode (to avoid overwriting user input)
+      performSmartPrefill(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookingSettings, trip, bookingSettingsLoading, editingBookingSection])
 
   // Reset to first page when trip data changes
   useEffect(() => {
@@ -598,11 +610,17 @@ export default function TripDetailPage() {
       // Store the full list for reference (needed for saving)
       const allRoomTypesList = allRoomTypes
 
+      // Fetch flights and accommodations for template resolution
+      const flights = trip?.flights || []
+      const accommodations = trip?.accommodations || []
+
       setBookingSettings({
         trip_settings: tripSettings || {},
         org_settings: orgSettings || {},
         room_types: groupedRoomTypes,
-        all_room_types: allRoomTypesList // Store full list for saving
+        all_room_types: allRoomTypesList, // Store full list for saving
+        flights: flights, // For template resolution
+        accommodations: accommodations // For template resolution
       })
     } catch (error: any) {
       console.error('Error loading booking settings:', error)
@@ -621,6 +639,112 @@ export default function TripDetailPage() {
       : (orgSettings[orgKey] !== undefined && orgSettings[orgKey] !== null
           ? orgSettings[orgKey]
           : defaultValue)
+  }
+
+  // Smart prefill function for reisinformatie
+  const performSmartPrefill = (force: boolean = false) => {
+    if (!trip || !bookingSettings) {
+      console.log('Smart Prefill: Missing trip or bookingSettings', { trip: !!trip, bookingSettings: !!bookingSettings })
+      return
+    }
+
+    const tripSettings = bookingSettings.trip_settings || {}
+    const orgSettings = bookingSettings.org_settings || {}
+    const currentLonginfo = tripSettings.longinfo_override
+
+    // Only prefill if current value is empty/null, or if forced
+    if (!force && currentLonginfo && currentLonginfo.trim() !== '') {
+      console.log('Smart Prefill: Skipping - override already exists', { currentLonginfo })
+      return
+    }
+
+    // Get template from organization settings
+    const template = orgSettings.longinfo_default || ''
+    console.log('Template Raw:', template)
+    
+    if (!template || template.trim() === '') {
+      console.log('Smart Prefill: No template found in organization settings')
+      return
+    }
+
+    // Resolve template with trip data
+    const flights = bookingSettings.flights || trip.flights || []
+    const accommodations = bookingSettings.accommodations || trip.accommodations || []
+    
+    // Get extras config (trip override or org default)
+    const extras = getMergedSetting('extras_config_override', 'extras_config', [])
+    const extrasArray = Array.isArray(extras) ? extras : []
+
+    console.log('Trip Data:', {
+      reisnaam: trip.reisnaam,
+      startdatum: trip.startdatum,
+      einddatum: trip.einddatum,
+      aantal_dagen: trip.aantal_dagen
+    })
+    console.log('Flights:', flights)
+    console.log('Accommodations:', accommodations)
+    console.log('Extras (raw):', extras)
+    console.log('Extras (array):', extrasArray)
+    console.log('Extras details:', extrasArray.map((e: any) => ({
+      name: e?.name,
+      unit_price: e?.unit_price,
+      code: e?.code,
+      keys: e ? Object.keys(e) : []
+    })))
+
+    const resolvedText = resolveTripTemplate(
+      template,
+      trip, // Pass full trip object
+      accommodations, // Accommodations array (second parameter)
+      flights, // Flights array (third parameter)
+      extrasArray // Extras array (fourth parameter)
+    )
+
+    console.log('Resolved Result:', resolvedText)
+
+    // Always update bookingEditData with resolved text
+    setBookingEditData((prev: any) => ({
+      ...prev,
+      longinfo_override: resolvedText
+    }))
+  }
+
+  // Reset to template function
+  const handleResetToTemplate = () => {
+    performSmartPrefill(true)
+  }
+
+  // Insert template variable handler
+  const handleInsertTemplateVariable = (variable: string) => {
+    const textarea = reisinformatieTextareaRef.current
+    if (!textarea) {
+      // Fallback: append to end of text
+      const currentValue = bookingEditData.longinfo_override || ''
+      setBookingEditData({
+        ...bookingEditData,
+        longinfo_override: currentValue + variable
+      })
+      return
+    }
+
+    // Get current cursor position
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    const currentValue = bookingEditData.longinfo_override || ''
+    
+    // Insert variable at cursor position
+    const newValue = currentValue.substring(0, start) + variable + currentValue.substring(end)
+    setBookingEditData({
+      ...bookingEditData,
+      longinfo_override: newValue
+    })
+    
+    // Set cursor position after inserted variable
+    setTimeout(() => {
+      textarea.focus()
+      const newCursorPos = start + variable.length
+      textarea.setSelectionRange(newCursorPos, newCursorPos)
+    }, 0)
   }
 
   // Handle trip header image upload
@@ -4496,9 +4620,37 @@ export default function TripDetailPage() {
                         <button 
                           onClick={() => {
                             setEditingBookingSection('reisinformatie')
-                            setBookingEditData({
-                              longinfo_override: getMergedSetting('longinfo_override', 'longinfo_default', '')
-                            })
+                            // Always check if we need to resolve the template
+                            const tripSettings = bookingSettings?.trip_settings || {}
+                            const orgSettings = bookingSettings?.org_settings || {}
+                            const currentOverride = tripSettings.longinfo_override
+                            
+                            // If no override exists, resolve template from organization settings
+                            if (!currentOverride || currentOverride.trim() === '') {
+                              // Trigger smart prefill to resolve template
+                              performSmartPrefill(false)
+                            } else {
+                              // Use existing override (but check if it needs resolving)
+                              // If it contains template variables, resolve it
+                              if (currentOverride.includes('{{')) {
+                                const template = currentOverride
+                                const flights = bookingSettings?.flights || trip?.flights || []
+                                const accommodations = bookingSettings?.accommodations || trip?.accommodations || []
+                                const extras = getMergedSetting('extras_config_override', 'extras_config', [])
+                                const extrasArray = Array.isArray(extras) ? extras : []
+                                
+                                console.log('Resolving existing override with template variables')
+                                const resolvedText = resolveTripTemplate(template, trip, accommodations, flights, extrasArray)
+                                setBookingEditData({
+                                  longinfo_override: resolvedText
+                                })
+                              } else {
+                                // Already resolved, use as is
+                                setBookingEditData({
+                                  longinfo_override: currentOverride
+                                })
+                              }
+                            }
                           }}
                           className="hover:opacity-80 transition-opacity"
                         >
@@ -4529,18 +4681,59 @@ export default function TripDetailPage() {
                   </div>
 
                   {editingBookingSection === 'reisinformatie' ? (
-                    <textarea
-                      value={bookingEditData.longinfo_override || ''}
-                      onChange={(e) => setBookingEditData({
-                        ...bookingEditData,
-                        longinfo_override: e.target.value
-                      })}
-                      className="w-full border border-yellow-400 rounded-lg p-3 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 min-h-[200px]"
-                      placeholder="Reisinformatie tekst..."
-                    />
+                    <div>
+                      <div className="mb-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <label className="block text-sm font-medium text-gray-700">
+                            Variabelen invoegen:
+                          </label>
+                          <button
+                            type="button"
+                            onClick={handleResetToTemplate}
+                            className="flex items-center space-x-1 text-xs text-gray-600 hover:text-gray-800 transition-colors"
+                            title="Reset naar sjabloon"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            <span>Reset naar sjabloon</span>
+                          </button>
+                        </div>
+                        <TemplateVariableToolbar onInsert={handleInsertTemplateVariable} />
+                        <p className="text-xs text-gray-500 mt-2">
+                          Klik op een variabele om deze in te voegen op de cursor positie in het tekstveld hieronder.
+                        </p>
+                      </div>
+                      <textarea
+                        ref={reisinformatieTextareaRef}
+                        value={bookingEditData.longinfo_override || ''}
+                        onChange={(e) => setBookingEditData({
+                          ...bookingEditData,
+                          longinfo_override: e.target.value
+                        })}
+                        className="w-full border border-yellow-400 rounded-lg p-3 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 min-h-[200px]"
+                        placeholder="Reisinformatie tekst..."
+                      />
+                    </div>
                   ) : (
                     <div className="text-gray-600 whitespace-pre-line border-b border-dashed border-yellow-400 pb-1">
-                      {getMergedSetting('longinfo_override', 'longinfo_default', '') || '-'}
+                      {(() => {
+                        // Get the value to display
+                        const tripSettings = bookingSettings?.trip_settings || {}
+                        const orgSettings = bookingSettings?.org_settings || {}
+                        const displayValue = tripSettings.longinfo_override || orgSettings.longinfo_default || ''
+                        
+                        // If it contains template variables and we have trip data, resolve it
+                        if (displayValue && displayValue.includes('{{') && trip) {
+                          const flights = bookingSettings?.flights || trip?.flights || []
+                          const accommodations = bookingSettings?.accommodations || trip?.accommodations || []
+                          const extras = getMergedSetting('extras_config_override', 'extras_config', [])
+                          const extrasArray = Array.isArray(extras) ? extras : []
+                          return resolveTripTemplate(displayValue, trip, accommodations, flights, extrasArray) || '-'
+                        }
+                        
+                        return displayValue || '-'
+                      })()}
                     </div>
                   )}
                 </div>

@@ -1,12 +1,13 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { userService } from '@/lib/database'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import InputField from '@/components/ui/InputField'
 import StandardModal from '@/components/ui/StandardModal'
+import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar'
 
 interface DefaultRoomConfigItem {
   name: string
@@ -56,6 +57,7 @@ export default function BoekingenInstellingenPage() {
   const [uploadingHeaderImage, setUploadingHeaderImage] = useState(false)
   const [uploadingRoomTypeImages, setUploadingRoomTypeImages] = useState<Record<string, boolean>>({})
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({})
+  const reisinformatieTextareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     const getUser = async () => {
@@ -286,6 +288,32 @@ export default function BoekingenInstellingenPage() {
 
   const handleToggleChange = (field: string, value: boolean) => {
     handleInputChange(field, value)
+  }
+
+  const handleInsertTemplateVariable = (variable: string) => {
+    const textarea = reisinformatieTextareaRef.current
+    if (!textarea) {
+      // Fallback: append to end of text
+      const currentValue = editFormData.longinfo_default || ''
+      handleInputChange('longinfo_default', currentValue + variable)
+      return
+    }
+
+    // Get current cursor position
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    const currentValue = editFormData.longinfo_default || ''
+    
+    // Insert variable at cursor position
+    const newValue = currentValue.substring(0, start) + variable + currentValue.substring(end)
+    handleInputChange('longinfo_default', newValue)
+    
+    // Set cursor position after inserted variable
+    setTimeout(() => {
+      textarea.focus()
+      const newCursorPos = start + variable.length
+      textarea.setSelectionRange(newCursorPos, newCursorPos)
+    }, 0)
   }
 
   const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1871,12 +1899,24 @@ export default function BoekingenInstellingenPage() {
               </div>
 
               {editingSection === 'reisinformatie' ? (
-                <textarea
-                  value={editFormData.longinfo_default || ''}
-                  onChange={(e) => handleInputChange('longinfo_default', e.target.value)}
-                  className="w-full border border-yellow-400 rounded-lg p-3 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 min-h-[200px]"
-                  placeholder="Reisinformatie tekst..."
-                />
+                <div>
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Variabelen invoegen:
+                    </label>
+                    <TemplateVariableToolbar onInsert={handleInsertTemplateVariable} />
+                    <p className="text-xs text-gray-500 mt-2">
+                      Klik op een variabele om deze in te voegen op de cursor positie in het tekstveld hieronder.
+                    </p>
+                  </div>
+                  <textarea
+                    ref={reisinformatieTextareaRef}
+                    value={editFormData.longinfo_default || ''}
+                    onChange={(e) => handleInputChange('longinfo_default', e.target.value)}
+                    className="w-full border border-yellow-400 rounded-lg p-3 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 min-h-[200px]"
+                    placeholder="Reisinformatie tekst..."
+                  />
+                </div>
               ) : (
                 <div className="text-gray-600 whitespace-pre-line border-b border-dashed border-yellow-400 pb-1">
                   {settings?.longinfo_default || '-'}
