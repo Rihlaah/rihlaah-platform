@@ -6276,7 +6276,8 @@ export const roomTypeCountsService = {
     
     console.log('No confirmation needed, applying changes')
     // Proceed with changes (no pilgrims affected)
-    await this.applyRoomChanges(accommodationId, changes)
+    // Pass roomTypeCounts to preserve remarks
+    await this.applyRoomChanges(accommodationId, changes, roomTypeCounts)
     
     // Return updated room type counts
     const result = await this.getByAccommodationId(accommodationId)
@@ -6352,7 +6353,11 @@ export const roomTypeCountsService = {
   },
 
   // Apply room changes after confirmation
-  async applyRoomChanges(accommodationId: string, changes: any) {
+  async applyRoomChanges(accommodationId: string, changes: any, roomTypeCounts?: Array<{
+    room_type: string
+    count: number
+    remarks?: string
+  }>) {
     console.log('=== APPLYING ROOM CHANGES ===')
     console.log('Changes to apply:', changes)
     
@@ -6427,51 +6432,68 @@ export const roomTypeCountsService = {
     }
 
     // Insert new counts - we need to calculate the final counts, not just additions
-    const finalCounts = new Map()
+    // Also preserve remarks from the input data
+    const finalCounts = new Map<string, { count: number; remarks: string | null }>()
     
-    // Start with existing counts
-    console.log('Starting with existing counts:', existingCountsData)
-    for (const existingCount of existingCountsData) {
-      finalCounts.set(existingCount.room_type, existingCount.count)
+    // Create a map of new counts with remarks from the input
+    const newCountsWithRemarks = new Map<string, { count: number; remarks: string | null }>()
+    if (roomTypeCounts) {
+      for (const newCount of roomTypeCounts) {
+        newCountsWithRemarks.set(newCount.room_type, {
+          count: newCount.count,
+          remarks: newCount.remarks || null
+        })
+      }
     }
-    console.log('Initial finalCounts:', Array.from(finalCounts.entries()))
     
-    // Apply additions
-    console.log('Applying additions:', changes.additions || [])
-    for (const addition of changes.additions || []) {
-      const currentCount = finalCounts.get(addition.room_type) || 0
-      const newCount = currentCount + addition.count
-      console.log(`Adding ${addition.count} to ${addition.room_type}: ${currentCount} + ${addition.count} = ${newCount}`)
-      finalCounts.set(addition.room_type, newCount)
+    // Build final counts map - prioritize new data from roomTypeCounts input
+    // This ensures that all new values (count and remarks) are applied correctly
+    console.log('Building final counts from new data:', newCountsWithRemarks)
+    
+    // First, add all room types from the new input data (this is the source of truth)
+    for (const [roomType, newData] of newCountsWithRemarks) {
+      finalCounts.set(roomType, { 
+        count: newData.count, 
+        remarks: newData.remarks 
+      })
     }
+    
+    // Note: We don't need to apply additions/removals to the count here because
+    // the newData already contains the final desired count.
+    // The additions/removals are only used to modify the actual room_availability records.
+    // However, we still need to handle the case where there are no changes (count stays same)
+    // but remarks might have changed - this is already handled above by setting from newData.
     console.log('After additions finalCounts:', Array.from(finalCounts.entries()))
     
-    // Apply updates
+    // Apply updates - use the new count and remarks from input
     console.log('Applying updates:', changes.updates || [])
     for (const update of changes.updates || []) {
-      finalCounts.set(update.room_type, update.count)
+      const remarks = newCountsWithRemarks.get(update.room_type)?.remarks ?? null
+      finalCounts.set(update.room_type, { count: update.count, remarks })
     }
     console.log('After updates finalCounts:', Array.from(finalCounts.entries()))
     
     // Apply removals - subtract from existing counts instead of deleting
     console.log('Applying removals:', changes.removals || [])
     for (const removal of changes.removals || []) {
-      const currentCount = finalCounts.get(removal.room_type) || 0
-      const newCount = Math.max(0, currentCount - 1) // Subtract 1 room, but don't go below 0
-      console.log(`Removing 1 from ${removal.room_type}: ${currentCount} - 1 = ${newCount}`)
+      const current = finalCounts.get(removal.room_type) || { count: 0, remarks: null }
+      const newCount = Math.max(0, current.count - 1) // Subtract 1 room, but don't go below 0
+      console.log(`Removing 1 from ${removal.room_type}: ${current.count} - 1 = ${newCount}`)
       if (newCount > 0) {
-        finalCounts.set(removal.room_type, newCount)
+        // Preserve remarks when removing
+        const remarks = newCountsWithRemarks.get(removal.room_type)?.remarks ?? current.remarks
+        finalCounts.set(removal.room_type, { count: newCount, remarks })
       } else {
         finalCounts.delete(removal.room_type)
       }
     }
-    console.log('Final finalCounts:', Array.from(finalCounts.entries()))
+    console.log('Final finalCounts after all changes:', Array.from(finalCounts.entries()))
     
-    const countsToInsert = Array.from(finalCounts.entries()).map(([roomType, count]) => ({
+    const countsToInsert = Array.from(finalCounts.entries()).map(([roomType, data]) => ({
       accommodation_id: accommodationId,
       room_type: roomType,
-      count: count,
-      remarks: null
+      count: data.count,
+      remarks: data.remarks
     }))
 
     console.log('Counts to insert:', countsToInsert)

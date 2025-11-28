@@ -21,6 +21,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
   const [user, setUser] = useState<any>(null)
   const [showUserDropdown, setShowUserDropdown] = useState(false)
   const [showBeheerDropdown, setShowBeheerDropdown] = useState(false)
+  const [showBoekingenDropdown, setShowBoekingenDropdown] = useState(false)
   const [showOrganisationModal, setShowOrganisationModal] = useState(false)
   const [showRoleModal, setShowRoleModal] = useState(false)
   const [userOrganisations, setUserOrganisations] = useState<UserOrganisation[]>([])
@@ -81,6 +82,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
       if (!target.closest('.relative')) {
         setShowBeheerDropdown(false)
         setShowUserDropdown(false)
+        setShowBoekingenDropdown(false)
       }
     }
 
@@ -172,8 +174,10 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
     
     // Check if current page is a beheer sub-page
     const isBeheerActive = currentPage === 'beheer' || currentPage === 'begeleiders' || currentPage === 'pelgrims'
+    // Check if current page is a boekingen sub-page
+    const isBoekingenActive = currentPage === 'boekingen' || currentPage === 'boekingen-instellingen'
     
-    if (currentPage === page || (page === 'beheer' && isBeheerActive)) {
+    if (currentPage === page || (page === 'beheer' && isBeheerActive) || (page === 'boekingen' && isBoekingenActive)) {
       return `${baseClass} ${activeClass}`
     }
     
@@ -199,9 +203,35 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
             <a href="/dashboard/organisator/reizen" className={getNavLinkClass('reizen')}>
               Reizen
             </a>
-            <a href="/dashboard/organisator/boekingen" className={getNavLinkClass('boekingen')}>
-              Boekingen
-            </a>
+            <div className="relative">
+              <button
+                onClick={() => setShowBoekingenDropdown(!showBoekingenDropdown)}
+                className={`${getNavLinkClass('boekingen')} flex items-center space-x-1`}
+              >
+                <span>Boekingen</span>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              
+              {showBoekingenDropdown && (
+                <div className="absolute top-full left-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 z-50">
+                  <div className="py-1">
+                    <a
+                      href="/dashboard/organisator/boekingen/instellingen"
+                      className={`block px-4 py-2 text-lg-custom transition-colors ${
+                        currentPage === 'boekingen-instellingen' 
+                          ? 'text-yellow-400 bg-yellow-50' 
+                          : 'text-gray-700 hover:bg-gray-100'
+                      }`}
+                      onClick={() => setShowBoekingenDropdown(false)}
+                    >
+                      Instellingen
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="relative">
               <button
                 onClick={() => setShowBeheerDropdown(!showBeheerDropdown)}

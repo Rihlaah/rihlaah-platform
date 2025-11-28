@@ -10,6 +10,7 @@ import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import PilgrimImportModal from '@/components/ui/PilgrimImportModal'
 import StandardModal from '@/components/ui/StandardModal'
+import InputField from '@/components/ui/InputField'
 import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
 import PieChart from '@/components/PieChart'
 import TripSchedule from '@/components/TripSchedule'
@@ -21,7 +22,7 @@ export default function TripDetailPage() {
   const [trip, setTrip] = useState<TripWithDetails | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'reisinformatie' | 'statistieken'>('reisinformatie')
+  const [activeTab, setActiveTab] = useState<'reisinformatie' | 'statistieken' | 'boekingen'>('reisinformatie')
   const [accommodationData, setAccommodationData] = useState<{[key: string]: {roomTypeCounts: any[], roomAssignments: any[]}}>({})
   const [editingSection, setEditingSection] = useState<string | null>(null)
   const [editData, setEditData] = useState<any>({})
@@ -69,6 +70,17 @@ export default function TripDetailPage() {
   const [pendingUpdates, setPendingUpdates] = useState<{[key: string]: number}>({})
   const [updateTimeout, setUpdateTimeout] = useState<NodeJS.Timeout | null>(null)
   
+  // Booking settings state
+  const [bookingSettings, setBookingSettings] = useState<any>(null)
+  const [bookingSettingsLoading, setBookingSettingsLoading] = useState(false)
+  const [bookingSettingsSaving, setBookingSettingsSaving] = useState(false)
+  const [bookingSettingsError, setBookingSettingsError] = useState<string | null>(null)
+  const [bookingSettingsSuccess, setBookingSettingsSuccess] = useState<string | null>(null)
+  const [editingBookingSection, setEditingBookingSection] = useState<string | null>(null)
+  const [bookingEditData, setBookingEditData] = useState<any>({})
+  const [uploadingTripHeaderImage, setUploadingTripHeaderImage] = useState(false)
+  const [uploadingRoomTypeImages, setUploadingRoomTypeImages] = useState<Record<string, boolean>>({})
+  const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({})
   
   // Get tripId from params (renamed from id to tripId for consistency)
   const tripId = params.id as string
@@ -216,6 +228,13 @@ export default function TripDetailPage() {
       fetchScheduleData()
     }
   }, [user, tripId])
+
+  // Load booking settings when booking tab is active
+  useEffect(() => {
+    if (activeTab === 'boekingen' && tripId && user) {
+      loadBookingSettings()
+    }
+  }, [activeTab, tripId, user])
 
   // Reset to first page when trip data changes
   useEffect(() => {
@@ -437,6 +456,617 @@ export default function TripDetailPage() {
       console.error('Error overwriting schedule:', error)
     } finally {
       setLoadingSchedule(false)
+    }
+  }
+
+  // Load booking settings
+  const loadBookingSettings = async () => {
+    if (!tripId || !user) return
+
+    try {
+      setBookingSettingsLoading(true)
+      setBookingSettingsError(null)
+
+      // Get access token
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        throw new Error('No session found')
+      }
+
+      // Get Supabase URL
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+      if (!supabaseUrl) {
+        throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured')
+      }
+      const cleanUrl = supabaseUrl.replace(/\/$/, '')
+
+      // Fetch trip booking settings
+      const { data: tripSettings } = await supabase
+        .from('trip_booking_settings')
+        .select('*')
+        .eq('trip_id', tripId)
+        .maybeSingle()
+
+      // Fetch organization booking settings for defaults
+      const { data: orgSettings } = await supabase
+        .from('organization_booking_settings')
+        .select('*')
+        .eq('organisatie_id', user.organisatie_id)
+        .maybeSingle()
+
+      // Fetch room types for this trip
+      const allRoomTypes: any[] = []
+      if (trip?.accommodations) {
+        for (const accommodation of trip.accommodations) {
+          const roomTypes = await roomTypeCountsService.getByAccommodationId(accommodation.id)
+          if (roomTypes) {
+            allRoomTypes.push(...roomTypes.map((rt: any) => ({
+              ...rt,
+              accommodation_id: accommodation.id,
+              city: accommodation.city
+            })))
+          }
+        }
+      }
+      
+      // Group room types by room_type name (Master row approach)
+      // If multiple rows have the same room_type name, we only show one row in the UI
+      const roomTypeMap = new Map<string, any[]>()
+      allRoomTypes.forEach((rt: any) => {
+        const key = rt.room_type || ''
+        if (!roomTypeMap.has(key)) {
+          roomTypeMap.set(key, [])
+        }
+        roomTypeMap.get(key)!.push(rt)
+      })
+      
+      // Get default_room_config from organization settings for pre-fill
+      const defaultRoomConfig = orgSettings?.default_room_config || []
+      
+      // Helper function to find matching template by name (case-insensitive)
+      const findDefaultRoomTemplate = (roomTypeName: string) => {
+        if (!Array.isArray(defaultRoomConfig) || defaultRoomConfig.length === 0) {
+          return null
+        }
+        return defaultRoomConfig.find((template: any) => 
+          template.name && 
+          roomTypeName && 
+          template.name.toLowerCase().trim() === roomTypeName.toLowerCase().trim()
+        ) || null
+      }
+      
+      // Create grouped room types (one per unique room_type name)
+      // Store all IDs for each room_type so we can update them all when saving
+      const groupedRoomTypes: any[] = []
+      roomTypeMap.forEach((roomTypes, roomTypeName) => {
+        // Use the first room type as the "master" row
+        const masterRoomType = roomTypes[0]
+        
+        // Get description values from database (first non-null value from any room of this type)
+        let description_1 = roomTypes.find((rt: any) => rt.description_1 != null && rt.description_1 !== '')?.description_1 || masterRoomType.description_1 || ''
+        let description_2 = roomTypes.find((rt: any) => rt.description_2 != null && rt.description_2 !== '')?.description_2 || masterRoomType.description_2 || ''
+        let description_3 = roomTypes.find((rt: any) => rt.description_3 != null && rt.description_3 !== '')?.description_3 || masterRoomType.description_3 || ''
+        
+        // Get image_url from database (first non-null value from any room of this type)
+        let image_url = roomTypes.find((rt: any) => rt.image_url != null && rt.image_url !== '')?.image_url || masterRoomType.image_url || null
+        
+        // Pre-fill from default_room_config if fields are empty
+        if ((!description_1 || description_1.trim() === '') || 
+            (!description_2 || description_2.trim() === '') || 
+            (!description_3 || description_3.trim() === '') ||
+            (!image_url || image_url.trim() === '')) {
+          const template = findDefaultRoomTemplate(roomTypeName)
+          if (template) {
+            // Only fill empty fields, don't overwrite existing values
+            if (!description_1 || description_1.trim() === '') {
+              description_1 = template.description_1 || ''
+            }
+            if (!description_2 || description_2.trim() === '') {
+              description_2 = template.description_2 || ''
+            }
+            if (!description_3 || description_3.trim() === '') {
+              description_3 = template.description_3 || ''
+            }
+            // Pre-fill image_url from default_room_config if empty
+            if (!image_url || image_url.trim() === '') {
+              image_url = template.image_url || null
+            }
+          }
+        }
+        
+        groupedRoomTypes.push({
+          ...masterRoomType,
+          // Store all IDs that share this room_type name
+          all_ids: roomTypes.map((rt: any) => rt.id),
+          // Use the first non-null price_per_person if available
+          price_per_person: roomTypes.find((rt: any) => rt.price_per_person != null)?.price_per_person || masterRoomType.price_per_person || 0,
+          // Use pre-filled description values and image_url
+          description_1: description_1,
+          description_2: description_2,
+          description_3: description_3,
+          image_url: image_url
+        })
+      })
+      
+      // Sort grouped room types by room_type name for consistent display
+      groupedRoomTypes.sort((a, b) => {
+        const typeA = (a.room_type || '').toLowerCase()
+        const typeB = (b.room_type || '').toLowerCase()
+        return typeA.localeCompare(typeB)
+      })
+      
+      // Store the full list for reference (needed for saving)
+      const allRoomTypesList = allRoomTypes
+
+      setBookingSettings({
+        trip_settings: tripSettings || {},
+        org_settings: orgSettings || {},
+        room_types: groupedRoomTypes,
+        all_room_types: allRoomTypesList // Store full list for saving
+      })
+    } catch (error: any) {
+      console.error('Error loading booking settings:', error)
+      setBookingSettingsError(error.message || 'Er is een fout opgetreden bij het laden van de instellingen')
+    } finally {
+      setBookingSettingsLoading(false)
+    }
+  }
+
+  // Helper function to get merged settings (trip override or org default)
+  const getMergedSetting = (tripKey: string, orgKey: string, defaultValue: any = null) => {
+    const tripSettings = bookingSettings?.trip_settings || {}
+    const orgSettings = bookingSettings?.org_settings || {}
+    return tripSettings[tripKey] !== undefined && tripSettings[tripKey] !== null
+      ? tripSettings[tripKey]
+      : (orgSettings[orgKey] !== undefined && orgSettings[orgKey] !== null
+          ? orgSettings[orgKey]
+          : defaultValue)
+  }
+
+  // Handle trip header image upload
+  const handleTripHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file || !tripId) return
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml']
+    if (!allowedTypes.includes(file.type)) {
+      setBookingSettingsError('Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan')
+      return
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setBookingSettingsError('Bestand is te groot. Maximum 5MB toegestaan')
+      return
+    }
+
+    try {
+      setUploadingTripHeaderImage(true)
+      setBookingSettingsError(null)
+
+      // Create form data
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('tripId', tripId)
+
+      // Upload to API
+      const response = await fetch('/api/upload/trip-header-image', {
+        method: 'POST',
+        body: formData
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Upload mislukt')
+      }
+
+      const { url: headerImageUrl } = await response.json()
+
+      // Update bookingEditData with new header image URL
+      setBookingEditData(prev => ({
+        ...prev,
+        modal_config_override: {
+          ...(prev.modal_config_override || {}),
+          header_image_url: headerImageUrl
+        }
+      }))
+
+    } catch (error) {
+      console.error('Error uploading trip header image:', error)
+      setBookingSettingsError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het uploaden van de omslagfoto')
+    } finally {
+      setUploadingTripHeaderImage(false)
+    }
+  }
+
+  // Handle trip room type image upload
+  const handleTripRoomTypeImageUpload = async (event: React.ChangeEvent<HTMLInputElement>, index: number) => {
+    console.log('handleTripRoomTypeImageUpload called', { index, hasFile: !!event.target.files?.[0] })
+    const file = event.target.files?.[0]
+    if (!file) {
+      console.log('No file selected')
+      return
+    }
+    if (!tripId) {
+      console.log('No trip ID')
+      setBookingSettingsError('Reis ID ontbreekt')
+      return
+    }
+    if (!user?.organisatie_id) {
+      console.log('No organisation ID')
+      setBookingSettingsError('Organisatie ID ontbreekt')
+      return
+    }
+
+    const roomType = bookingEditData.room_types?.[index]
+    console.log('Room type data:', roomType)
+    if (!roomType) {
+      console.log('No room type found at index', index)
+      setBookingSettingsError('Kamertype niet gevonden')
+      return
+    }
+    // Room type name should always be available from the database, but if not, use a fallback
+    const roomTypeName = roomType.room_type && roomType.room_type.trim() !== ''
+      ? roomType.room_type.trim()
+      : `kamertype_${index}_${Date.now()}`
+    
+    if (!roomType.room_type || roomType.room_type.trim() === '') {
+      console.log('Room type name is empty, using fallback:', roomTypeName)
+      // This shouldn't happen for trip booking settings as room types come from the database
+      // But we'll handle it gracefully
+    }
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml']
+    if (!allowedTypes.includes(file.type)) {
+      setBookingSettingsError('Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan')
+      return
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setBookingSettingsError('Bestand is te groot. Maximum 5MB toegestaan')
+      return
+    }
+
+    try {
+      console.log('Starting upload for room type:', roomType.room_type)
+      setUploadingRoomTypeImages(prev => ({ ...prev, [roomType.room_type || index]: true }))
+      setBookingSettingsError(null)
+
+      // Create form data
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('organisationId', user.organisatie_id)
+      // Use the room type name (with fallback)
+      const currentRoomType = bookingEditData.room_types?.[index]
+      const roomTypeName = currentRoomType?.room_type || roomType.room_type || `kamertype_${index}_${Date.now()}`
+      formData.append('roomTypeName', roomTypeName)
+      formData.append('tripId', tripId)
+
+      console.log('Uploading to API:', { fileName: file.name, fileSize: file.size, roomTypeName: roomType.room_type, tripId })
+
+      // Upload to API
+      const response = await fetch('/api/upload/room-type-image', {
+        method: 'POST',
+        body: formData
+      })
+
+      console.log('API response status:', response.status, response.ok)
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
+        console.error('API error:', errorData)
+        throw new Error(errorData.error || 'Upload mislukt')
+      }
+
+      const data = await response.json()
+      console.log('Upload successful, received URL:', data.url)
+
+      const { url: imageUrl } = data
+
+      // Update bookingEditData with new image URL
+      const updated = [...(bookingEditData.room_types || [])]
+      updated[index] = { ...updated[index], image_url: imageUrl }
+      setBookingEditData({ ...bookingEditData, room_types: updated })
+      
+      console.log('Image URL updated in state')
+
+    } catch (error) {
+      console.error('Error uploading trip room type image:', error)
+      setBookingSettingsError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het uploaden van de kamertype foto')
+    } finally {
+      setUploadingRoomTypeImages(prev => ({ ...prev, [roomType.room_type || index]: false }))
+    }
+  }
+
+  // Handle trip extra image upload
+  const handleTripExtraImageUpload = async (event: React.ChangeEvent<HTMLInputElement>, index: number) => {
+    console.log('handleTripExtraImageUpload called', { index, hasFile: !!event.target.files?.[0] })
+    const file = event.target.files?.[0]
+    if (!file) {
+      console.log('No file selected')
+      return
+    }
+    if (!tripId) {
+      console.log('No trip ID')
+      setBookingSettingsError('Reis ID ontbreekt')
+      return
+    }
+    if (!user?.organisatie_id) {
+      console.log('No organisation ID')
+      setBookingSettingsError('Organisatie ID ontbreekt')
+      return
+    }
+
+    const extra = bookingEditData.extras_config_override?.[index]
+    console.log('Extra data:', extra)
+    if (!extra) {
+      console.log('No extra found at index', index)
+      setBookingSettingsError('Extra niet gevonden')
+      return
+    }
+    // Use extra name if available, otherwise use a temporary name based on index
+    const extraName = extra.name && extra.name.trim() !== '' 
+      ? extra.name.trim() 
+      : `extra_${index}_${Date.now()}`
+    
+    if (!extra.name || extra.name.trim() === '') {
+      console.log('Extra name is empty, using temporary name:', extraName)
+      // Update the extra with the temporary name so it can be used for the upload
+      const updated = [...(bookingEditData.extras_config_override || [])]
+      updated[index] = { ...updated[index], name: extraName }
+      setBookingEditData({ ...bookingEditData, extras_config_override: updated })
+    }
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml']
+    if (!allowedTypes.includes(file.type)) {
+      setBookingSettingsError('Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan')
+      return
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setBookingSettingsError('Bestand is te groot. Maximum 5MB toegestaan')
+      return
+    }
+
+    try {
+      console.log('Starting upload for extra:', extraName)
+      setUploadingExtraImages(prev => ({ ...prev, [extra.id || index]: true }))
+      setBookingSettingsError(null)
+
+      // Create form data
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('organisationId', user.organisatie_id)
+      // Use the extra name (which might be the temporary name we just set)
+      const currentExtra = bookingEditData.extras_config_override?.[index]
+      const finalExtraName = currentExtra?.name || extra.name || `extra_${index}_${Date.now()}`
+      formData.append('extraName', finalExtraName)
+      formData.append('tripId', tripId)
+
+      console.log('Uploading to API:', { fileName: file.name, fileSize: file.size, extraName: finalExtraName, tripId })
+
+      // Upload to API
+      const response = await fetch('/api/upload/extra-image', {
+        method: 'POST',
+        body: formData
+      })
+
+      console.log('API response status:', response.status, response.ok)
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
+        console.error('API error:', errorData)
+        throw new Error(errorData.error || 'Upload mislukt')
+      }
+
+      const data = await response.json()
+      console.log('Upload successful, received URL:', data.url)
+
+      const { url: imageUrl } = data
+
+      // Update bookingEditData with new image URL
+      const updated = [...(bookingEditData.extras_config_override || [])]
+      updated[index] = { ...updated[index], image_url: imageUrl }
+      setBookingEditData({ ...bookingEditData, extras_config_override: updated })
+      
+      console.log('Image URL updated in state')
+      
+      // Small delay to ensure database transaction is committed
+      await new Promise(resolve => setTimeout(resolve, 300))
+      
+      // Reload settings to get fresh data from database (including the uploaded image)
+      await loadBookingSettings()
+
+    } catch (error) {
+      console.error('Error uploading extra image:', error)
+      setBookingSettingsError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het uploaden van de extra foto')
+    } finally {
+      setUploadingExtraImages(prev => ({ ...prev, [extra.id || index]: false }))
+    }
+  }
+
+  // Save booking settings
+  const saveBookingSettings = async () => {
+    if (!tripId || !user) return
+
+    try {
+      setBookingSettingsSaving(true)
+      setBookingSettingsError(null)
+      setBookingSettingsSuccess(null)
+
+      // Get access token
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        throw new Error('No session found')
+      }
+
+      // Get Supabase URL
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+      if (!supabaseUrl) {
+        throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured')
+      }
+      const cleanUrl = supabaseUrl.replace(/\/$/, '')
+
+      // Prepare payload
+      const payload: any = {
+        ...bookingEditData
+      }
+
+      // If room_types are being edited, split into room_types (for price updates) and roomtypes_config_override (for display config)
+      if (payload.room_types && Array.isArray(payload.room_types)) {
+        // CRUCIAL: Expand each grouped room type to include ALL IDs with the same room_type name
+        // This ensures that when a user sets a price for "2-persoonskamer", ALL room_type_counts
+        // with that name (across all accommodations) get updated
+        const expandedRoomTypes: any[] = []
+        
+        payload.room_types.forEach((rt: any) => {
+          // Get all IDs that share this room_type name
+          const allIds = rt.all_ids || [rt.id]
+          
+          // Create an entry for EACH ID with the same price/description fields
+          allIds.forEach((id: string) => {
+            // Parse price_per_person - handle empty strings and null values
+            let priceValue: number | undefined = undefined
+            if (rt.price_per_person !== undefined && rt.price_per_person !== null && rt.price_per_person !== '') {
+              const parsed = parseFloat(String(rt.price_per_person))
+              if (!isNaN(parsed)) {
+                priceValue = parsed
+              }
+            }
+            
+            // Always include description fields - even if empty, we want to save them
+            // This ensures pre-filled values are saved even if user didn't explicitly edit them
+            const description1 = rt.description_1 !== undefined && rt.description_1 !== null 
+              ? (String(rt.description_1).trim() || null) 
+              : null
+            const description2 = rt.description_2 !== undefined && rt.description_2 !== null 
+              ? (String(rt.description_2).trim() || null) 
+              : null
+            const description3 = rt.description_3 !== undefined && rt.description_3 !== null 
+              ? (String(rt.description_3).trim() || null) 
+              : null
+            
+            expandedRoomTypes.push({
+              id: id,
+              price_per_person: priceValue,
+              is_bookable: rt.is_bookable !== undefined ? rt.is_bookable : true,
+              // Always include description fields - they will be updated in the database
+              description_1: description1,
+              description_2: description2,
+              description_3: description3,
+              image_url: rt.image_url || null // Preserve image_url
+            })
+          })
+        })
+        
+        // Set the expanded list for price updates (room_type_counts)
+        payload.room_types = expandedRoomTypes
+        
+        // Extract roomtypes_config_override for display config
+        if (!payload.roomtypes_config_override) {
+          payload.roomtypes_config_override = bookingEditData.room_types.map((rt: any) => ({
+            order: rt.order || 1,
+            name: rt.name || rt.room_type,
+            text_field_1: rt.text_field_1 || '',
+            text_field_2: rt.text_field_2 || '',
+            text_field_3: rt.text_field_3 || '',
+            price_per_person: rt.price_per_person || 0,
+            image_url: rt.image_url || null // Include image_url
+          }))
+        }
+      }
+
+      // Filter out temporary 'id' fields from persons_config_override before sending to API
+      if (payload.persons_config_override && Array.isArray(payload.persons_config_override)) {
+        payload.persons_config_override = payload.persons_config_override.map((person: any) => {
+          const { id, ...rest } = person;
+          return rest;
+        });
+      }
+
+      // Filter out temporary 'id' fields from extras_config_override before sending to API
+      if (payload.extras_config_override && Array.isArray(payload.extras_config_override)) {
+        payload.extras_config_override = payload.extras_config_override.map((extra: any) => {
+          const { id, ...rest } = extra;
+          return rest;
+        });
+      }
+
+      // Debug: Log payload before sending
+      console.log('Saving booking settings - payload:', JSON.stringify(payload, null, 2))
+      console.log('Room types in payload:', payload.room_types)
+      console.log('Room types with descriptions:', payload.room_types?.map((rt: any) => ({
+        id: rt.id,
+        description_1: rt.description_1,
+        description_2: rt.description_2,
+        description_3: rt.description_3
+      })))
+
+      // Call Edge Function
+      // Note: The Edge Function name must match the folder name exactly
+      const edgeFunctionUrl = `${cleanUrl}/functions/v1/organizer-trip-booking-settings?trip_id=${tripId}`
+      console.log('Calling Edge Function:', edgeFunctionUrl)
+      console.log('Payload being sent:', JSON.stringify(payload, null, 2))
+      
+      const response = await fetch(edgeFunctionUrl, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      })
+
+      // Parse response once
+      const responseText = await response.text()
+      console.log('Raw response text:', responseText)
+      console.log('Response status:', response.status)
+      console.log('Response ok:', response.ok)
+      
+      let data: any
+      try {
+        data = JSON.parse(responseText)
+      } catch (e) {
+        console.error('Failed to parse response as JSON:', e)
+        throw new Error(`Invalid JSON response: ${responseText.substring(0, 200)}`)
+      }
+      
+      if (!response.ok) {
+        let errorMessage = 'Failed to save settings'
+        let errorDetails: any = null
+        errorMessage = data.error?.message || errorMessage
+        errorDetails = data.error
+        console.error('Error response from API:', data)
+        throw new Error(errorMessage + (errorDetails?.details ? `: ${errorDetails.details}` : ''))
+      }
+      
+      console.log('Success response from API (full):', JSON.stringify(data, null, 2))
+      console.log('Response data:', data.data)
+      console.log('Response data.room_types:', data.data?.room_types)
+      console.log('Response ok:', data.ok)
+      
+      setEditingBookingSection(null)
+      setBookingEditData({})
+      setBookingSettingsSuccess('Instellingen succesvol opgeslagen')
+      
+      // Small delay to ensure database transaction is committed
+      await new Promise(resolve => setTimeout(resolve, 500))
+      
+      // Reload settings to get fresh data from database
+      await loadBookingSettings()
+      
+      // Clear success message after 3 seconds
+      setTimeout(() => setBookingSettingsSuccess(null), 3000)
+    } catch (error: any) {
+      console.error('Error saving booking settings:', error)
+      setBookingSettingsError(error.message || 'Er is een fout opgetreden bij het opslaan van de instellingen')
+    } finally {
+      setBookingSettingsSaving(false)
     }
   }
 
@@ -1066,6 +1696,16 @@ export default function TripDetailPage() {
                 }`}
               >
                 Statistieken & Configuratie
+              </button>
+              <button
+                onClick={() => setActiveTab('boekingen')}
+                className={`flex-1 py-2 px-4 text-lg font-medium ${
+                  activeTab === 'boekingen'
+                    ? 'border-b-2 border-yellow-400 text-gray-900'
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                Boeking-instellingen
               </button>
             </nav>
           </div>
@@ -2577,6 +3217,1455 @@ export default function TripDetailPage() {
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {activeTab === 'boekingen' && (
+          <div className="space-y-6">
+            {/* Success/Error Messages */}
+            {bookingSettingsSuccess && (
+              <div className="bg-green-50 border border-green-200 rounded-md p-4">
+                <div className="text-green-700">{bookingSettingsSuccess}</div>
+              </div>
+            )}
+            {bookingSettingsError && (
+              <div className="bg-red-50 border border-red-200 rounded-md p-4">
+                <div className="text-red-700">{bookingSettingsError}</div>
+              </div>
+            )}
+
+            {bookingSettingsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
+                <div className="space-y-6">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="bg-white rounded-lg shadow p-6">
+                      <div className="h-6 bg-gray-200 rounded w-1/3 mb-4"></div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Reis online boekbaar Toggle */}
+                <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <h2 className="text-xl font-bold text-gray-800">Reis online boekbaar</h2>
+                      {editingBookingSection !== 'bookable' && (
+                        <button 
+                          onClick={() => {
+                            setEditingBookingSection('bookable')
+                            setBookingEditData({
+                              enable_booking_url: bookingSettings?.trip_settings?.enable_booking_url || false,
+                              trip_is_bookable: bookingSettings?.trip_settings?.trip_is_bookable || false
+                            })
+                          }}
+                          className="hover:opacity-80 transition-opacity"
+                        >
+                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
+                        </button>
+                      )}
+                    </div>
+                    {editingBookingSection === 'bookable' && (
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingBookingSection(null)
+                            setBookingEditData({})
+                          }}
+                          className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                        >
+                          Annuleer
+                        </button>
+                        <button
+                          onClick={saveBookingSettings}
+                          disabled={bookingSettingsSaving}
+                          className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                        >
+                          {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="font-bold text-gray-800">Reis online boekbaar</p>
+                      {editingBookingSection === 'bookable' ? (
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={bookingEditData.trip_is_bookable || false}
+                            onChange={(e) => setBookingEditData({
+                              ...bookingEditData,
+                              trip_is_bookable: e.target.checked,
+                              enable_booking_url: e.target.checked
+                            })}
+                            className="sr-only peer"
+                          />
+                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-yellow-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-400"></div>
+                        </label>
+                      ) : (
+                        <div className="flex items-center">
+                          <div className={`w-11 h-6 rounded-full ${bookingSettings?.trip_settings?.trip_is_bookable ? 'bg-yellow-400' : 'bg-gray-200'}`}>
+                            <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${bookingSettings?.trip_settings?.trip_is_bookable ? 'translate-x-5' : ''}`}></div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Reisinformatie-modal Section */}
+                <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <h2 className="text-xl font-bold text-gray-800">Reisinformatie-modal</h2>
+                      {editingBookingSection !== 'modal' && (
+                        <button 
+                          onClick={() => {
+                            setEditingBookingSection('modal')
+                            const modalConfig = getMergedSetting('modal_config_override', 'modal_config', {})
+                            setBookingEditData({
+                              modal_config_override: modalConfig
+                            })
+                          }}
+                          className="hover:opacity-80 transition-opacity"
+                        >
+                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
+                        </button>
+                      )}
+                    </div>
+                    {editingBookingSection === 'modal' && (
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingBookingSection(null)
+                            setBookingEditData({})
+                          }}
+                          className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                        >
+                          Annuleer
+                        </button>
+                        <button
+                          onClick={saveBookingSettings}
+                          disabled={bookingSettingsSaving}
+                          className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                        >
+                          {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <p className="font-bold text-gray-800 mb-1">Omslagfoto</p>
+                      {editingBookingSection === 'modal' ? (
+                        <div className="space-y-3">
+                          {/* Current header image preview */}
+                          {(bookingEditData.modal_config_override?.header_image_url || getMergedSetting('modal_config_override', 'modal_config', {})?.header_image_url || getMergedSetting('branding_header_image_url', 'branding_header_image_url')) ? (
+                            <div className="mb-3">
+                              <img 
+                                src={bookingEditData.modal_config_override?.header_image_url || getMergedSetting('modal_config_override', 'modal_config', {})?.header_image_url || getMergedSetting('branding_header_image_url', 'branding_header_image_url') || ''} 
+                                alt="Huidige omslagfoto" 
+                                className="max-w-[300px] max-h-[150px] object-cover border border-gray-200 rounded p-2 bg-white"
+                              />
+                            </div>
+                          ) : null}
+                          
+                          {/* File input */}
+                          <div className="relative">
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/jpg,image/png,image/webp,image/svg+xml"
+                              onChange={handleTripHeaderImageUpload}
+                              disabled={uploadingTripHeaderImage}
+                              className="hidden"
+                              id="trip-header-image-upload-input"
+                            />
+                            <label
+                              htmlFor="trip-header-image-upload-input"
+                              className={`inline-flex items-center px-4 py-2 rounded text-sm transition-colors cursor-pointer ${
+                                uploadingTripHeaderImage
+                                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                  : 'bg-yellow-400 text-gray-800 hover:bg-yellow-500'
+                              }`}
+                            >
+                              {uploadingTripHeaderImage ? (
+                                <>
+                                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-800" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                  </svg>
+                                  Uploaden...
+                                </>
+                              ) : (
+                                <>
+                                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                  </svg>
+                                  {(bookingEditData.modal_config_override?.header_image_url || getMergedSetting('modal_config_override', 'modal_config', {})?.header_image_url || getMergedSetting('branding_header_image_url', 'branding_header_image_url')) ? 'Omslagfoto vervangen' : 'Omslagfoto uploaden'}
+                                </>
+                              )}
+                            </label>
+                          </div>
+                          {(bookingEditData.modal_config_override?.header_image_url || getMergedSetting('modal_config_override', 'modal_config', {})?.header_image_url || getMergedSetting('branding_header_image_url', 'branding_header_image_url')) ? (
+                            <p className="text-xs text-gray-500">Klik op "Omslagfoto vervangen" om een nieuwe omslagfoto te uploaden</p>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <div>
+                          {(() => {
+                            const headerImageUrl = getMergedSetting('modal_config_override', 'modal_config', {})?.header_image_url || getMergedSetting('branding_header_image_url', 'branding_header_image_url')
+                            return headerImageUrl ? (
+                              <div className="mb-2">
+                                <img 
+                                  src={headerImageUrl} 
+                                  alt="Omslagfoto" 
+                                  className="max-w-[300px] max-h-[150px] object-cover border border-gray-200 rounded p-2 bg-white"
+                                />
+                              </div>
+                            ) : (
+                              <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">Geen omslagfoto geüpload</p>
+                            )
+                          })()}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-800 mb-1">Promotielabel</p>
+                      {editingBookingSection === 'modal' ? (
+                        <InputField
+                          type="text"
+                          value={bookingEditData.modal_config_override?.promotion_label || ''}
+                          onChange={(value) => setBookingEditData({
+                            ...bookingEditData,
+                            modal_config_override: {
+                              ...(bookingEditData.modal_config_override || {}),
+                              promotion_label: value
+                            }
+                          })}
+                          placeholder="Mega deal!"
+                        />
+                      ) : (
+                        <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                          {getMergedSetting('modal_config_override', 'modal_config', {})?.promotion_label || '-'}
+                        </p>
+                      )}
+                    </div>
+                    {[1, 2, 3, 4, 5].map((num) => (
+                      <div key={num}>
+                        <p className="font-bold text-gray-800 mb-1">Tekstveld {num}</p>
+                        {editingBookingSection === 'modal' ? (
+                          <InputField
+                            type="text"
+                            value={bookingEditData.modal_config_override?.[`text_field_${num}`] || ''}
+                            onChange={(value) => setBookingEditData({
+                              ...bookingEditData,
+                              modal_config_override: {
+                                ...(bookingEditData.modal_config_override || {}),
+                                [`text_field_${num}`]: value
+                              }
+                            })}
+                            placeholder={`Tekstveld ${num}`}
+                          />
+                        ) : (
+                          <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                            {getMergedSetting('modal_config_override', 'modal_config', {})?.[`text_field_${num}`] || '-'}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Personen Section */}
+                <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <h2 className="text-xl font-bold text-gray-800">Personen</h2>
+                      {editingBookingSection !== 'personen' && (
+                        <button 
+                          onClick={() => {
+                            setEditingBookingSection('personen')
+                            // Start with trip override if it exists, otherwise use merged (org default) as starting point
+                            const tripOverride = bookingSettings?.trip_settings?.persons_config_override
+                            const personsConfig = tripOverride !== undefined && tripOverride !== null 
+                              ? tripOverride 
+                              : getMergedSetting('persons_config_override', 'persons_config', [])
+                            // Ensure each person has an id for proper tracking
+                            const normalizedPersons = Array.isArray(personsConfig) ? personsConfig.map((person: any, index: number) => ({
+                              id: person.id || `person_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
+                              name: person.name || '',
+                              description: person.description || '',
+                              active: person.active !== undefined ? person.active : true,
+                              sortOrder: person.sortOrder !== undefined ? person.sortOrder : (person.order !== undefined ? person.order : index),
+                              order: person.order !== undefined ? person.order : index // Keep for backward compatibility
+                            })) : []
+                            setBookingEditData({
+                              persons_config_override: normalizedPersons
+                            })
+                          }}
+                          className="hover:opacity-80 transition-opacity"
+                        >
+                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
+                        </button>
+                      )}
+                    </div>
+                    {editingBookingSection === 'personen' && (
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingBookingSection(null)
+                            setBookingEditData({})
+                          }}
+                          className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                        >
+                          Annuleer
+                        </button>
+                        <button
+                          onClick={saveBookingSettings}
+                          disabled={bookingSettingsSaving}
+                          className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                        >
+                          {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {editingBookingSection === 'personen' ? (
+                    <div className="space-y-4">
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full">
+                          <thead>
+                            <tr className="border-b border-gray-200">
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Volgorde</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Naam</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Omschrijving</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Acties</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {bookingEditData.persons_config_override && Array.isArray(bookingEditData.persons_config_override) && bookingEditData.persons_config_override.length > 0 ? (
+                              bookingEditData.persons_config_override.map((person: any, index: number) => (
+                                <tr key={person.id || index} className="border-b border-gray-100">
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="number"
+                                      value={person.sortOrder !== undefined ? person.sortOrder : (person.order !== undefined ? person.order : index + 1)}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.persons_config_override || [])]
+                                        updated[index] = { 
+                                          ...updated[index], 
+                                          sortOrder: parseInt(value) || index + 1,
+                                          order: parseInt(value) || index + 1 // Keep backward compatibility
+                                        }
+                                        setBookingEditData({ ...bookingEditData, persons_config_override: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="text"
+                                      value={person.name || ''}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.persons_config_override || [])]
+                                        updated[index] = { ...updated[index], name: value }
+                                        setBookingEditData({ ...bookingEditData, persons_config_override: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="text"
+                                      value={person.description || ''}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.persons_config_override || [])]
+                                        updated[index] = { ...updated[index], description: value }
+                                        setBookingEditData({ ...bookingEditData, persons_config_override: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <button
+                                      onClick={() => {
+                                        const updated = [...(bookingEditData.persons_config_override || [])]
+                                        updated.splice(index, 1)
+                                        setBookingEditData({ ...bookingEditData, persons_config_override: updated })
+                                      }}
+                                      className="text-red-500 hover:text-red-700 transition-colors"
+                                      title="Verwijderen"
+                                    >
+                                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                      </svg>
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td colSpan={4} className="py-4 px-4 text-gray-500 text-center">Geen personen geconfigureerd</td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                      <button
+                        onClick={() => {
+                          const currentConfig = bookingEditData.persons_config_override || []
+                          const newPerson = {
+                            id: `person_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                            name: '',
+                            description: '',
+                            active: true,
+                            sortOrder: currentConfig.length,
+                            order: currentConfig.length // Backward compatibility
+                          }
+                          setBookingEditData({ 
+                            ...bookingEditData, 
+                            persons_config_override: [...currentConfig, newPerson] 
+                          })
+                        }}
+                        className="mt-4 bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors flex items-center space-x-2"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>+ Type toevoegen</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full">
+                        <thead>
+                          <tr className="border-b border-gray-200">
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Volgorde</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Naam</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Omschrijving</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(() => {
+                            const personsConfig = getMergedSetting('persons_config_override', 'persons_config', [])
+                            return Array.isArray(personsConfig) && personsConfig.length > 0 ? (
+                              personsConfig.map((person: any, index: number) => (
+                                <tr key={person.id || index} className="border-b border-gray-100">
+                                  <td className="py-2 px-4 text-gray-600">{person.sortOrder !== undefined ? person.sortOrder : (person.order !== undefined ? person.order : index + 1)}</td>
+                                  <td className="py-2 px-4 text-gray-600">{person.name || '-'}</td>
+                                  <td className="py-2 px-4 text-gray-600">{person.description || '-'}</td>
+                                </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td colSpan={3} className="py-4 px-4 text-gray-500 text-center">Geen personen geconfigureerd</td>
+                              </tr>
+                            )
+                          })()}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Kamertypes Section */}
+                <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <h2 className="text-xl font-bold text-gray-800">Kamertypes</h2>
+                      {editingBookingSection !== 'kamertypes' && (
+                        <button 
+                          onClick={() => {
+                            setEditingBookingSection('kamertypes')
+                            const roomtypesConfig = getMergedSetting('roomtypes_config_override', 'roomtypes_config', [])
+                            
+                            // Get default_room_config from organization settings for pre-fill
+                            const orgSettings = bookingSettings?.org_settings || {}
+                            const defaultRoomConfig = orgSettings?.default_room_config || []
+                            
+                            // Helper function to find matching template by name (case-insensitive)
+                            const findDefaultRoomTemplate = (roomTypeName: string) => {
+                              if (!Array.isArray(defaultRoomConfig) || defaultRoomConfig.length === 0) {
+                                return null
+                              }
+                              return defaultRoomConfig.find((template: any) => 
+                                template.name && 
+                                roomTypeName && 
+                                template.name.toLowerCase().trim() === roomTypeName.toLowerCase().trim()
+                              ) || null
+                            }
+                            
+                            // Merge with actual room types from room_type_counts (grouped)
+                            const merged = bookingSettings?.room_types?.map((rt: any) => {
+                              const configItem = Array.isArray(roomtypesConfig) 
+                                ? roomtypesConfig.find((c: any) => c.name === rt.room_type || c.room_type === rt.room_type)
+                                : null
+                              
+                              // Get description values from room type
+                              let description_1 = rt.description_1 || ''
+                              let description_2 = rt.description_2 || ''
+                              let description_3 = rt.description_3 || ''
+                              let image_url = rt.image_url || null
+                              
+                              // Pre-fill from default_room_config if fields are empty
+                              if ((!description_1 || description_1.trim() === '') || 
+                                  (!description_2 || description_2.trim() === '') || 
+                                  (!description_3 || description_3.trim() === '') ||
+                                  (!image_url || image_url.trim() === '')) {
+                                const template = findDefaultRoomTemplate(rt.room_type)
+                                if (template) {
+                                  // Only fill empty fields, don't overwrite existing values
+                                  if (!description_1 || description_1.trim() === '') {
+                                    description_1 = template.description_1 || ''
+                                  }
+                                  if (!description_2 || description_2.trim() === '') {
+                                    description_2 = template.description_2 || ''
+                                  }
+                                  if (!description_3 || description_3.trim() === '') {
+                                    description_3 = template.description_3 || ''
+                                  }
+                                  // Pre-fill image_url from default_room_config if empty
+                                  if (!image_url || image_url.trim() === '') {
+                                    image_url = template.image_url || null
+                                  }
+                                }
+                              }
+                              
+                              // Handle is_bookable: treat null/undefined as true (default visible)
+                              const isBookable = rt.is_bookable !== undefined && rt.is_bookable !== null 
+                                ? rt.is_bookable 
+                                : true
+                              
+                              return {
+                                // Store all IDs that share this room_type name
+                                all_ids: rt.all_ids || [rt.id],
+                                image_url: image_url, // Use pre-filled image_url
+                                room_type: rt.room_type,
+                                price_per_person: rt.price_per_person || 0,
+                                is_bookable: isBookable,
+                                order: configItem?.order || 1,
+                                name: configItem?.name || rt.room_type,
+                                // Use pre-filled description fields
+                                description_1: description_1,
+                                description_2: description_2,
+                                description_3: description_3
+                              }
+                            }) || []
+                            setBookingEditData({
+                              room_types: merged,
+                              roomtypes_config_override: roomtypesConfig
+                            })
+                          }}
+                          className="hover:opacity-80 transition-opacity"
+                        >
+                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
+                        </button>
+                      )}
+                    </div>
+                    {editingBookingSection === 'kamertypes' && (
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingBookingSection(null)
+                            setBookingEditData({})
+                          }}
+                          className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                        >
+                          Annuleer
+                        </button>
+                        <button
+                          onClick={saveBookingSettings}
+                          disabled={bookingSettingsSaving}
+                          className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                        >
+                          {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {editingBookingSection === 'kamertypes' ? (
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full">
+                        <thead>
+                          <tr className="border-b border-gray-200">
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Naam</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Foto</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 1</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 2</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 3</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Prijs per persoon</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Zichtbaar</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {bookingEditData.room_types && bookingEditData.room_types.length > 0 ? (
+                            bookingEditData.room_types.map((roomType: any, index: number) => (
+                              <tr key={roomType.room_type || index} className="border-b border-gray-100">
+                                <td className="py-2 px-4">
+                                  <p className="text-gray-800 font-medium">{roomType.room_type || '-'}</p>
+                                </td>
+                                <td className="py-2 px-4">
+                                  <div className="space-y-2">
+                                    {roomType.image_url ? (
+                                      <div className="mb-2">
+                                        <img 
+                                          src={roomType.image_url} 
+                                          alt={`Foto voor ${roomType.room_type || 'kamertype'}`} 
+                                          className="max-w-[100px] max-h-[100px] object-cover border border-gray-200 rounded p-1 bg-white"
+                                        />
+                                      </div>
+                                    ) : null}
+                                    <div className="relative">
+                                      <input
+                                        type="file"
+                                        accept="image/jpeg,image/jpg,image/png,image/webp,image/svg+xml"
+                                        onChange={(e) => handleTripRoomTypeImageUpload(e, index)}
+                                        disabled={uploadingRoomTypeImages[roomType.room_type || index] || false}
+                                        className="hidden"
+                                        id={`trip-room-type-image-upload-${roomType.room_type || index}`}
+                                      />
+                                      <label
+                                        htmlFor={`trip-room-type-image-upload-${roomType.room_type || index}`}
+                                        className={`inline-flex items-center px-3 py-1.5 rounded text-xs transition-colors cursor-pointer ${
+                                          uploadingRoomTypeImages[roomType.room_type || index]
+                                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                            : 'bg-yellow-400 text-gray-800 hover:bg-yellow-500'
+                                        }`}
+                                      >
+                                        {uploadingRoomTypeImages[roomType.room_type || index] ? (
+                                          <>
+                                            <svg className="animate-spin -ml-1 mr-1 h-3 w-3 text-gray-800" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                            Uploaden...
+                                          </>
+                                        ) : (
+                                          <>
+                                            <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                            </svg>
+                                            {roomType.image_url ? 'Vervangen' : 'Uploaden'}
+                                          </>
+                                        )}
+                                      </label>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="py-2 px-4">
+                                  <InputField
+                                    type="text"
+                                    value={roomType.description_1 || ''}
+                                    onChange={(value) => {
+                                      const updated = [...bookingEditData.room_types]
+                                      updated[index] = { ...updated[index], description_1: value }
+                                      setBookingEditData({ ...bookingEditData, room_types: updated })
+                                    }}
+                                  />
+                                </td>
+                                <td className="py-2 px-4">
+                                  <InputField
+                                    type="text"
+                                    value={roomType.description_2 || ''}
+                                    onChange={(value) => {
+                                      const updated = [...bookingEditData.room_types]
+                                      updated[index] = { ...updated[index], description_2: value }
+                                      setBookingEditData({ ...bookingEditData, room_types: updated })
+                                    }}
+                                  />
+                                </td>
+                                <td className="py-2 px-4">
+                                  <InputField
+                                    type="text"
+                                    value={roomType.description_3 || ''}
+                                    onChange={(value) => {
+                                      const updated = [...bookingEditData.room_types]
+                                      updated[index] = { ...updated[index], description_3: value }
+                                      setBookingEditData({ ...bookingEditData, room_types: updated })
+                                    }}
+                                  />
+                                </td>
+                                <td className="py-2 px-4">
+                                  <InputField
+                                    type="number"
+                                    value={roomType.price_per_person || ''}
+                                    onChange={(value) => {
+                                      const updated = [...bookingEditData.room_types]
+                                      updated[index] = { ...updated[index], price_per_person: parseFloat(value) || 0 }
+                                      setBookingEditData({ ...bookingEditData, room_types: updated })
+                                    }}
+                                    placeholder="0.00"
+                                    min={0}
+                                    step="0.01"
+                                  />
+                                </td>
+                                <td className="py-2 px-4">
+                                  <label className="relative inline-flex items-center cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked={roomType.is_bookable !== undefined && roomType.is_bookable !== null ? roomType.is_bookable : true}
+                                      onChange={(e) => {
+                                        const updated = [...bookingEditData.room_types]
+                                        updated[index] = { ...updated[index], is_bookable: e.target.checked }
+                                        setBookingEditData({ ...bookingEditData, room_types: updated })
+                                      }}
+                                      className="sr-only peer"
+                                    />
+                                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-yellow-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-400"></div>
+                                  </label>
+                                </td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr>
+                              <td colSpan={7} className="py-4 px-4 text-gray-500 text-center">Geen kamertypes beschikbaar</td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full">
+                        <thead>
+                          <tr className="border-b border-gray-200">
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Naam</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Foto</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 1</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 2</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 3</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Prijs per persoon</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Zichtbaar</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(() => {
+                            const roomtypesConfig = getMergedSetting('roomtypes_config_override', 'roomtypes_config', [])
+                            const roomTypes = bookingSettings?.room_types || []
+                            
+                            if (roomTypes.length === 0) {
+                              return (
+                                <tr>
+                                  <td colSpan={7} className="py-4 px-4 text-gray-500 text-center">Geen kamertypes beschikbaar. Voeg eerst accommodaties toe aan deze reis.</td>
+                                </tr>
+                              )
+                            }
+                            
+                            return roomTypes.map((rt: any, index: number) => {
+                              const configItem = Array.isArray(roomtypesConfig) 
+                                ? roomtypesConfig.find((c: any) => c.name === rt.room_type || c.room_type === rt.room_type)
+                                : null
+                              // Handle is_bookable: treat null/undefined as true (default visible)
+                              const isBookable = rt.is_bookable !== undefined && rt.is_bookable !== null 
+                                ? rt.is_bookable 
+                                : true
+                              return (
+                                <tr key={rt.room_type || index} className="border-b border-gray-100">
+                                  <td className="py-2 px-4 text-gray-600">
+                                    <p className="font-medium">{configItem?.name || rt.room_type || '-'}</p>
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    {rt.image_url ? (
+                                      <img 
+                                        src={rt.image_url} 
+                                        alt={`Foto voor ${rt.room_type || 'kamertype'}`} 
+                                        className="max-w-[100px] max-h-[100px] object-cover border border-gray-200 rounded p-1 bg-white"
+                                      />
+                                    ) : (
+                                      <span className="text-gray-400 text-sm">Geen foto</span>
+                                    )}
+                                  </td>
+                                  <td className="py-2 px-4 text-gray-600">{rt.description_1 || '-'}</td>
+                                  <td className="py-2 px-4 text-gray-600">{rt.description_2 || '-'}</td>
+                                  <td className="py-2 px-4 text-gray-600">{rt.description_3 || '-'}</td>
+                                  <td className="py-2 px-4 text-gray-600">€{rt.price_per_person ? parseFloat(rt.price_per_person).toFixed(2) : '0.00'}</td>
+                                  <td className="py-2 px-4 text-gray-600">
+                                    <div className={`w-11 h-6 rounded-full ${isBookable ? 'bg-yellow-400' : 'bg-gray-200'}`}>
+                                      <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${isBookable ? 'translate-x-5' : ''}`}></div>
+                                    </div>
+                                  </td>
+                                </tr>
+                              )
+                            })
+                          })()}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Extra's Section */}
+                <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <h2 className="text-xl font-bold text-gray-800">Extra's</h2>
+                      {editingBookingSection !== 'extras' && (
+                        <button 
+                          onClick={() => {
+                            setEditingBookingSection('extras')
+                            // Start with trip override if it exists, otherwise use merged (org default) as starting point
+                            const tripOverride = bookingSettings?.trip_settings?.extras_config_override
+                            const extrasConfig = tripOverride !== undefined && tripOverride !== null 
+                              ? tripOverride 
+                              : getMergedSetting('extras_config_override', 'extras_config', [])
+                            // Get default extras_config from organization settings for pre-fill
+                            const orgSettings = bookingSettings?.org_settings || {}
+                            const defaultExtrasConfig = orgSettings?.extras_config || []
+                            
+                            // Helper function to find matching template by name (case-insensitive)
+                            const findDefaultExtraTemplate = (extraName: string) => {
+                              if (!Array.isArray(defaultExtrasConfig) || defaultExtrasConfig.length === 0) {
+                                return null
+                              }
+                              return defaultExtrasConfig.find((template: any) => 
+                                template.name && 
+                                extraName && 
+                                template.name.toLowerCase().trim() === extraName.toLowerCase().trim()
+                              ) || null
+                            }
+                            
+                            // Ensure each extra has an id for proper tracking and pre-fill image_url
+                            const normalizedExtras = Array.isArray(extrasConfig) ? extrasConfig.map((extra: any, index: number) => {
+                              let image_url = extra.image_url || null
+                              
+                              // Pre-fill from default_extras_config if image_url is empty
+                              if (!image_url || image_url.trim() === '') {
+                                const template = findDefaultExtraTemplate(extra.name || '')
+                                if (template) {
+                                  image_url = template.image_url || null
+                                }
+                              }
+                              
+                              return {
+                                id: extra.id || `extra_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
+                                name: extra.name || '',
+                                text_field_1: extra.text_field_1 || '',
+                                text_field_2: extra.text_field_2 || '',
+                                text_field_3: extra.text_field_3 || '',
+                                price_per_person: extra.price_per_person || 0,
+                                order: extra.order !== undefined ? extra.order : index,
+                                image_url: image_url
+                              }
+                            }) : []
+                            setBookingEditData({
+                              extras_config_override: normalizedExtras
+                            })
+                          }}
+                          className="hover:opacity-80 transition-opacity"
+                        >
+                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
+                        </button>
+                      )}
+                    </div>
+                    {editingBookingSection === 'extras' && (
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingBookingSection(null)
+                            setBookingEditData({})
+                          }}
+                          className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                        >
+                          Annuleer
+                        </button>
+                        <button
+                          onClick={saveBookingSettings}
+                          disabled={bookingSettingsSaving}
+                          className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                        >
+                          {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {editingBookingSection === 'extras' ? (
+                    <div className="space-y-4">
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full">
+                          <thead>
+                            <tr className="border-b border-gray-200">
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Volgorde</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Naam</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Foto</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 1</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 2</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 3</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Prijs per persoon</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Acties</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {bookingEditData.extras_config_override && Array.isArray(bookingEditData.extras_config_override) && bookingEditData.extras_config_override.length > 0 ? (
+                              bookingEditData.extras_config_override.map((extra: any, index: number) => (
+                                <tr key={extra.id || index} className="border-b border-gray-100">
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="number"
+                                      value={extra.order !== undefined ? extra.order : index + 1}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.extras_config_override || [])]
+                                        updated[index] = { ...updated[index], order: parseInt(value) || index + 1 }
+                                        setBookingEditData({ ...bookingEditData, extras_config_override: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="text"
+                                      value={extra.name || ''}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.extras_config_override || [])]
+                                        updated[index] = { ...updated[index], name: value }
+                                        setBookingEditData({ ...bookingEditData, extras_config_override: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <div className="space-y-2">
+                                      {extra.image_url ? (
+                                        <div className="mb-2">
+                                          <img 
+                                            src={extra.image_url} 
+                                            alt={`Foto voor ${extra.name || 'extra'}`} 
+                                            className="max-w-[100px] max-h-[100px] object-cover border border-gray-200 rounded p-1 bg-white"
+                                          />
+                                        </div>
+                                      ) : null}
+                                      <div className="relative">
+                                        <input
+                                          type="file"
+                                          accept="image/jpeg,image/jpg,image/png,image/webp,image/svg+xml"
+                                          onChange={(e) => handleTripExtraImageUpload(e, index)}
+                                          disabled={uploadingExtraImages[extra.id || index] || false}
+                                          className="hidden"
+                                          id={`trip-extra-image-upload-${extra.id || index}`}
+                                        />
+                                        <label
+                                          htmlFor={`trip-extra-image-upload-${extra.id || index}`}
+                                          className={`inline-flex items-center px-3 py-1.5 rounded text-xs transition-colors cursor-pointer ${
+                                            uploadingExtraImages[extra.id || index]
+                                              ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                              : 'bg-yellow-400 text-gray-800 hover:bg-yellow-500'
+                                          }`}
+                                        >
+                                          {uploadingExtraImages[extra.id || index] ? (
+                                            <>
+                                              <svg className="animate-spin -ml-1 mr-1 h-3 w-3 text-gray-800" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                              </svg>
+                                              Uploaden...
+                                            </>
+                                          ) : (
+                                            <>
+                                              <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                              </svg>
+                                              {extra.image_url ? 'Vervangen' : 'Uploaden'}
+                                            </>
+                                          )}
+                                        </label>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="text"
+                                      value={extra.text_field_1 || ''}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.extras_config_override || [])]
+                                        updated[index] = { ...updated[index], text_field_1: value }
+                                        setBookingEditData({ ...bookingEditData, extras_config_override: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="text"
+                                      value={extra.text_field_2 || ''}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.extras_config_override || [])]
+                                        updated[index] = { ...updated[index], text_field_2: value }
+                                        setBookingEditData({ ...bookingEditData, extras_config_override: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="text"
+                                      value={extra.text_field_3 || ''}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.extras_config_override || [])]
+                                        updated[index] = { ...updated[index], text_field_3: value }
+                                        setBookingEditData({ ...bookingEditData, extras_config_override: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="number"
+                                      value={extra.price_per_person || ''}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.extras_config_override || [])]
+                                        updated[index] = { ...updated[index], price_per_person: parseFloat(value) || 0 }
+                                        setBookingEditData({ ...bookingEditData, extras_config_override: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <button
+                                      onClick={() => {
+                                        const updated = [...(bookingEditData.extras_config_override || [])]
+                                        updated.splice(index, 1)
+                                        setBookingEditData({ ...bookingEditData, extras_config_override: updated })
+                                      }}
+                                      className="text-red-500 hover:text-red-700 transition-colors"
+                                      title="Verwijderen"
+                                    >
+                                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                      </svg>
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td colSpan={8} className="py-4 px-4 text-gray-500 text-center">Geen extra's geconfigureerd</td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                      <button
+                        onClick={() => {
+                          const currentConfig = bookingEditData.extras_config_override || []
+                          const newExtra = {
+                            id: `extra_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                            name: '',
+                            text_field_1: '',
+                            text_field_2: '',
+                            text_field_3: '',
+                            price_per_person: 0,
+                            order: currentConfig.length,
+                            image_url: null
+                          }
+                          setBookingEditData({ 
+                            ...bookingEditData, 
+                            extras_config_override: [...currentConfig, newExtra] 
+                          })
+                        }}
+                        className="mt-4 bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors flex items-center space-x-2"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>+ Extra toevoegen</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full">
+                        <thead>
+                          <tr className="border-b border-gray-200">
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Volgorde</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Naam</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Foto</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 1</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 2</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Tekstveld 3</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Prijs per persoon</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(() => {
+                            const extrasConfig = getMergedSetting('extras_config_override', 'extras_config', [])
+                            return Array.isArray(extrasConfig) && extrasConfig.length > 0 ? (
+                              extrasConfig.map((extra: any, index: number) => (
+                                <tr key={index} className="border-b border-gray-100">
+                                  <td className="py-2 px-4 text-gray-600">{extra.order || index + 1}</td>
+                                  <td className="py-2 px-4 text-gray-600">{extra.name || '-'}</td>
+                                  <td className="py-2 px-4">
+                                    {extra.image_url ? (
+                                      <img 
+                                        src={extra.image_url} 
+                                        alt={`Foto voor ${extra.name || 'extra'}`} 
+                                        className="max-w-[100px] max-h-[100px] object-cover border border-gray-200 rounded p-1 bg-white"
+                                      />
+                                    ) : (
+                                      <span className="text-gray-400 text-sm">Geen foto</span>
+                                    )}
+                                  </td>
+                                  <td className="py-2 px-4 text-gray-600">{extra.text_field_1 || '-'}</td>
+                                  <td className="py-2 px-4 text-gray-600">{extra.text_field_2 || '-'}</td>
+                                  <td className="py-2 px-4 text-gray-600">{extra.text_field_3 || '-'}</td>
+                                  <td className="py-2 px-4 text-gray-600">€{extra.price_per_person || '0'}</td>
+                                </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td colSpan={7} className="py-4 px-4 text-gray-500 text-center">Geen extra's geconfigureerd</td>
+                              </tr>
+                            )
+                          })()}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Aanbetaling Section */}
+                <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <h2 className="text-xl font-bold text-gray-800">Aanbetaling</h2>
+                      {editingBookingSection !== 'aanbetaling' && (
+                        <button 
+                          onClick={() => {
+                            setEditingBookingSection('aanbetaling')
+                            setBookingEditData({
+                              deposit_enabled: getMergedSetting('deposit_enabled', 'deposit_enabled_default', false),
+                              deposit_percentage: getMergedSetting('deposit_percentage', 'deposit_percentage_default', null)
+                            })
+                          }}
+                          className="hover:opacity-80 transition-opacity"
+                        >
+                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
+                        </button>
+                      )}
+                    </div>
+                    {editingBookingSection === 'aanbetaling' && (
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingBookingSection(null)
+                            setBookingEditData({})
+                          }}
+                          className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                        >
+                          Annuleer
+                        </button>
+                        <button
+                          onClick={saveBookingSettings}
+                          disabled={bookingSettingsSaving}
+                          className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                        >
+                          {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-4">
+                      <p className="font-bold text-gray-800">Actief</p>
+                      {editingBookingSection === 'aanbetaling' ? (
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={bookingEditData.deposit_enabled || false}
+                            onChange={(e) => setBookingEditData({
+                              ...bookingEditData,
+                              deposit_enabled: e.target.checked
+                            })}
+                            className="sr-only peer"
+                          />
+                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-yellow-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-400"></div>
+                        </label>
+                      ) : (
+                        <div className="flex items-center">
+                          <div className={`w-11 h-6 rounded-full ${getMergedSetting('deposit_enabled', 'deposit_enabled_default', false) ? 'bg-yellow-400' : 'bg-gray-200'}`}>
+                            <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${getMergedSetting('deposit_enabled', 'deposit_enabled_default', false) ? 'translate-x-5' : ''}`}></div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-800 mb-1">Percentage</p>
+                      {editingBookingSection === 'aanbetaling' ? (
+                        <InputField
+                          type="number"
+                          value={bookingEditData.deposit_percentage || ''}
+                          onChange={(value) => setBookingEditData({
+                            ...bookingEditData,
+                            deposit_percentage: value ? parseInt(value) : null
+                          })}
+                          placeholder="25"
+                          min={0}
+                          max={100}
+                        />
+                      ) : (
+                        <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                          {getMergedSetting('deposit_percentage', 'deposit_percentage_default', null) || '-'}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Betaalmethoden Section */}
+                <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <h2 className="text-xl font-bold text-gray-800">Betaalmethoden</h2>
+                      {editingBookingSection !== 'betaalmethoden' && (
+                        <button 
+                          onClick={() => {
+                            setEditingBookingSection('betaalmethoden')
+                            const paymentMethods = getMergedSetting('payment_methods', 'payment_methods_default', {})
+                            setBookingEditData({
+                              payment_methods: paymentMethods
+                            })
+                          }}
+                          className="hover:opacity-80 transition-opacity"
+                        >
+                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
+                        </button>
+                      )}
+                    </div>
+                    {editingBookingSection === 'betaalmethoden' && (
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingBookingSection(null)
+                            setBookingEditData({})
+                          }}
+                          className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                        >
+                          Annuleer
+                        </button>
+                        <button
+                          onClick={saveBookingSettings}
+                          disabled={bookingSettingsSaving}
+                          className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                        >
+                          {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    {['IDEAL', 'Bancontact', 'Credit-/Debetkaarten (EER)', 'Contante betaling'].map((method) => {
+                      const methodKey = method.toLowerCase().replace(/[^a-z0-9]/g, '_')
+                      return (
+                        <div key={method} className="flex items-center justify-between">
+                          <p className="font-bold text-gray-800">{method}</p>
+                          {editingBookingSection === 'betaalmethoden' ? (
+                            <label className="relative inline-flex items-center cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={bookingEditData.payment_methods?.[methodKey] || false}
+                                onChange={(e) => {
+                                  setBookingEditData({
+                                    ...bookingEditData,
+                                    payment_methods: {
+                                      ...(bookingEditData.payment_methods || {}),
+                                      [methodKey]: e.target.checked
+                                    }
+                                  })
+                                }}
+                                className="sr-only peer"
+                              />
+                              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-yellow-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-400"></div>
+                            </label>
+                          ) : (
+                            <div className="flex items-center">
+                              <div className={`w-11 h-6 rounded-full ${getMergedSetting('payment_methods', 'payment_methods_default', {})?.[methodKey] ? 'bg-yellow-400' : 'bg-gray-200'}`}>
+                                <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${getMergedSetting('payment_methods', 'payment_methods_default', {})?.[methodKey] ? 'translate-x-5' : ''}`}></div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Reisinformatie Section */}
+                <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <h2 className="text-xl font-bold text-gray-800">Reisinformatie</h2>
+                      {editingBookingSection !== 'reisinformatie' && (
+                        <button 
+                          onClick={() => {
+                            setEditingBookingSection('reisinformatie')
+                            setBookingEditData({
+                              longinfo_override: getMergedSetting('longinfo_override', 'longinfo_default', '')
+                            })
+                          }}
+                          className="hover:opacity-80 transition-opacity"
+                        >
+                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
+                        </button>
+                      )}
+                    </div>
+                    {editingBookingSection === 'reisinformatie' && (
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingBookingSection(null)
+                            setBookingEditData({})
+                          }}
+                          className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                        >
+                          Annuleer
+                        </button>
+                        <button
+                          onClick={saveBookingSettings}
+                          disabled={bookingSettingsSaving}
+                          className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                        >
+                          {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {editingBookingSection === 'reisinformatie' ? (
+                    <textarea
+                      value={bookingEditData.longinfo_override || ''}
+                      onChange={(e) => setBookingEditData({
+                        ...bookingEditData,
+                        longinfo_override: e.target.value
+                      })}
+                      className="w-full border border-yellow-400 rounded-lg p-3 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 min-h-[200px]"
+                      placeholder="Reisinformatie tekst..."
+                    />
+                  ) : (
+                    <div className="text-gray-600 whitespace-pre-line border-b border-dashed border-yellow-400 pb-1">
+                      {getMergedSetting('longinfo_override', 'longinfo_default', '') || '-'}
+                    </div>
+                  )}
+                </div>
+
+                {/* Veelgestelde vragen Section */}
+                <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <h2 className="text-xl font-bold text-gray-800">Veelgestelde vragen</h2>
+                      {editingBookingSection !== 'faq' && (
+                        <button 
+                          onClick={() => {
+                            setEditingBookingSection('faq')
+                            const faq = getMergedSetting('faq', 'faq_default', [])
+                            setBookingEditData({
+                              faq: faq
+                            })
+                          }}
+                          className="hover:opacity-80 transition-opacity"
+                        >
+                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
+                        </button>
+                      )}
+                    </div>
+                    {editingBookingSection === 'faq' && (
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setEditingBookingSection(null)
+                            setBookingEditData({})
+                          }}
+                          className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                        >
+                          Annuleer
+                        </button>
+                        <button
+                          onClick={saveBookingSettings}
+                          disabled={bookingSettingsSaving}
+                          className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                        >
+                          {bookingSettingsSaving ? 'Opslaan...' : 'Opslaan'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {editingBookingSection === 'faq' ? (
+                    <div className="space-y-4">
+                      {bookingEditData.faq && Array.isArray(bookingEditData.faq) && bookingEditData.faq.map((faq: any, index: number) => (
+                        <div key={index} className="border border-gray-200 rounded p-4">
+                          <div className="grid grid-cols-3 gap-4">
+                            <div>
+                              <p className="font-bold text-gray-800 mb-1">Volgorde</p>
+                              <InputField
+                                type="number"
+                                value={faq.order || index + 1}
+                                onChange={(value) => {
+                                  const updated = [...(bookingEditData.faq || [])]
+                                  updated[index] = { ...updated[index], order: parseInt(value) || index + 1 }
+                                  setBookingEditData({ ...bookingEditData, faq: updated })
+                                }}
+                              />
+                            </div>
+                            <div>
+                              <p className="font-bold text-gray-800 mb-1">Vraag</p>
+                              <InputField
+                                type="text"
+                                value={faq.question || ''}
+                                onChange={(value) => {
+                                  const updated = [...(bookingEditData.faq || [])]
+                                  updated[index] = { ...updated[index], question: value }
+                                  setBookingEditData({ ...bookingEditData, faq: updated })
+                                }}
+                              />
+                            </div>
+                            <div>
+                              <p className="font-bold text-gray-800 mb-1">Antwoord</p>
+                              <InputField
+                                type="text"
+                                value={faq.answer || ''}
+                                onChange={(value) => {
+                                  const updated = [...(bookingEditData.faq || [])]
+                                  updated[index] = { ...updated[index], answer: value }
+                                  setBookingEditData({ ...bookingEditData, faq: updated })
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full">
+                        <thead>
+                          <tr className="border-b border-gray-200">
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Volgorde</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Vraag</th>
+                            <th className="text-left py-2 px-4 font-bold text-gray-800">Antwoord</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(() => {
+                            const faq = getMergedSetting('faq', 'faq_default', [])
+                            return Array.isArray(faq) && faq.length > 0 ? (
+                              faq.map((faqItem: any, index: number) => (
+                                <tr key={index} className="border-b border-gray-100">
+                                  <td className="py-2 px-4 text-gray-600">{faqItem.order || index + 1}</td>
+                                  <td className="py-2 px-4 text-gray-600">{faqItem.question || '-'}</td>
+                                  <td className="py-2 px-4 text-gray-600">{faqItem.answer || '-'}</td>
+                                </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td colSpan={3} className="py-4 px-4 text-gray-500 text-center">Geen FAQ's geconfigureerd</td>
+                              </tr>
+                            )
+                          })()}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>

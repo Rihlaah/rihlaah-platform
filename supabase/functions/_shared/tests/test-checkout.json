@@ -1,0 +1,29 @@
+{
+  "description": "Test payload for booking-checkout endpoint",
+  "request": {
+    "method": "POST",
+    "url": "/api/booking/checkout",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "booking_id": "123e4567-e89b-12d3-a456-426614174000",
+      "payment_method": "full"
+    }
+  },
+  "expected_response": {
+    "ok": true,
+    "url": "https://checkout.stripe.com/c/pay/cs_test_..."
+  },
+  "notes": [
+    "booking_id must be a valid UUID of an existing booking",
+    "payment_method must be 'full' or 'deposit'",
+    "Booking must be in 'pending' status",
+    "Booking payment_status must be 'unpaid'",
+    "Trip must have enable_booking_url = true",
+    "Trip must have trip_is_bookable = true",
+    "Trip must have is_sold_out = false",
+    "Organisation must have stripe_account_id configured"
+  ]
+}
+

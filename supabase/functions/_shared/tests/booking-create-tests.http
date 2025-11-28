@@ -1,0 +1,369 @@
+### Booking Create - Test Cases
+### Base URL (adjust as needed)
+@baseUrl = http://localhost:54321/functions/v1
+@apiKey = your-service-role-key-here
+
+### =====================================================
+### Test 1: Base-case - 1 pelgrim + 1 kamer
+### =====================================================
+POST {{baseUrl}}/booking-create
+apikey: {{apiKey}}
+Content-Type: application/json
+
+{
+  "trip_id": "00000000-0000-0000-0000-000000000001",
+  "organisation_id": "00000000-0000-0000-0000-000000000001",
+  "room_selection": [
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000001",
+      "room_type_label": "2-persoons",
+      "quantity": 1,
+      "occupancy": 2
+    }
+  ],
+  "extras_selection": [],
+  "pilgrims_count": 1,
+  "payment_method": "full",
+  "main_booker": {
+    "gender": "man",
+    "first_name": "Ahmed",
+    "last_name": "Ali",
+    "email": "ahmed.ali@example.com",
+    "phone": "+31612345678",
+    "birthdate": "1990-01-01"
+  }
+}
+
+### =====================================================
+### Test 2: Meerdere kamers (2x 1p + 1x 2p)
+### =====================================================
+POST {{baseUrl}}/booking-create
+apikey: {{apiKey}}
+Content-Type: application/json
+
+{
+  "trip_id": "00000000-0000-0000-0000-000000000001",
+  "organisation_id": "00000000-0000-0000-0000-000000000001",
+  "room_selection": [
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000002",
+      "room_type_label": "1-persoons",
+      "quantity": 2,
+      "occupancy": 1
+    },
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000001",
+      "room_type_label": "2-persoons",
+      "quantity": 1,
+      "occupancy": 2
+    }
+  ],
+  "extras_selection": [],
+  "pilgrims_count": 3,
+  "payment_method": "full",
+  "main_booker": {
+    "gender": "vrouw",
+    "first_name": "Fatima",
+    "last_name": "Hassan",
+    "email": "fatima.hassan@example.com",
+    "phone": "+31612345679",
+    "birthdate": "1985-05-15"
+  }
+}
+
+### =====================================================
+### Test 3: Met extra's
+### =====================================================
+POST {{baseUrl}}/booking-create
+apikey: {{apiKey}}
+Content-Type: application/json
+
+{
+  "trip_id": "00000000-0000-0000-0000-000000000001",
+  "organisation_id": "00000000-0000-0000-0000-000000000001",
+  "room_selection": [
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000001",
+      "room_type_label": "2-persoons",
+      "quantity": 2,
+      "occupancy": 2
+    }
+  ],
+  "extras_selection": [
+    {
+      "extra_code": "bus",
+      "name": "Bus transfer",
+      "unit_price": 50,
+      "price_type": "per_person",
+      "quantity": 2,
+      "total_price": 100
+    },
+    {
+      "extra_code": "vip",
+      "name": "VIP service",
+      "unit_price": 200,
+      "price_type": "per_booking",
+      "quantity": 1,
+      "total_price": 200
+    }
+  ],
+  "pilgrims_count": 2,
+  "payment_method": "full",
+  "main_booker": {
+    "gender": "man",
+    "first_name": "Mohammed",
+    "last_name": "Ibrahim",
+    "email": "mohammed.ibrahim@example.com",
+    "phone": "+31612345680",
+    "birthdate": "1988-03-20"
+  }
+}
+
+### =====================================================
+### Test 4: Met deposit
+### =====================================================
+POST {{baseUrl}}/booking-create
+apikey: {{apiKey}}
+Content-Type: application/json
+
+{
+  "trip_id": "00000000-0000-0000-0000-000000000001",
+  "organisation_id": "00000000-0000-0000-0000-000000000001",
+  "room_selection": [
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000001",
+      "room_type_label": "2-persoons",
+      "quantity": 1,
+      "occupancy": 2
+    }
+  ],
+  "extras_selection": [],
+  "pilgrims_count": 1,
+  "payment_method": "deposit",
+  "main_booker": {
+    "gender": "vrouw",
+    "first_name": "Aisha",
+    "last_name": "Omar",
+    "email": "aisha.omar@example.com",
+    "phone": "+31612345681",
+    "birthdate": "1992-07-10"
+  }
+}
+
+### =====================================================
+### Test 5: is_sold_out = true → fout (403)
+### =====================================================
+# NOTE: This test requires trip_booking_settings.is_sold_out = true
+# Expected: 403 Forbidden with message "This trip is sold out"
+POST {{baseUrl}}/booking-create
+apikey: {{apiKey}}
+Content-Type: application/json
+
+{
+  "trip_id": "00000000-0000-0000-0000-000000000002",
+  "organisation_id": "00000000-0000-0000-0000-000000000001",
+  "room_selection": [
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000001",
+      "room_type_label": "2-persoons",
+      "quantity": 1,
+      "occupancy": 2
+    }
+  ],
+  "extras_selection": [],
+  "pilgrims_count": 1,
+  "payment_method": "full",
+  "main_booker": {
+    "gender": "man",
+    "first_name": "Test",
+    "last_name": "SoldOut",
+    "email": "test.soldout@example.com",
+    "phone": "+31612345682",
+    "birthdate": "1990-01-01"
+  }
+}
+
+### =====================================================
+### Test 6: enable_booking_url = false → fout (403)
+### =====================================================
+# NOTE: This test requires trip_booking_settings.enable_booking_url = false
+# Expected: 403 Forbidden with message "Booking is not enabled for this trip"
+POST {{baseUrl}}/booking-create
+apikey: {{apiKey}}
+Content-Type: application/json
+
+{
+  "trip_id": "00000000-0000-0000-0000-000000000003",
+  "organisation_id": "00000000-0000-0000-0000-000000000001",
+  "room_selection": [
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000001",
+      "room_type_label": "2-persoons",
+      "quantity": 1,
+      "occupancy": 2
+    }
+  ],
+  "extras_selection": [],
+  "pilgrims_count": 1,
+  "payment_method": "full",
+  "main_booker": {
+    "gender": "man",
+    "first_name": "Test",
+    "last_name": "Disabled",
+    "email": "test.disabled@example.com",
+    "phone": "+31612345683",
+    "birthdate": "1990-01-01"
+  }
+}
+
+### =====================================================
+### Test 7: trip_is_bookable = false → fout (403)
+### =====================================================
+# NOTE: This test requires trip_booking_settings.trip_is_bookable = false
+# Expected: 403 Forbidden with message "This trip is not currently bookable"
+POST {{baseUrl}}/booking-create
+apikey: {{apiKey}}
+Content-Type: application/json
+
+{
+  "trip_id": "00000000-0000-0000-0000-000000000004",
+  "organisation_id": "00000000-0000-0000-0000-000000000001",
+  "room_selection": [
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000001",
+      "room_type_label": "2-persoons",
+      "quantity": 1,
+      "occupancy": 2
+    }
+  ],
+  "extras_selection": [],
+  "pilgrims_count": 1,
+  "payment_method": "full",
+  "main_booker": {
+    "gender": "man",
+    "first_name": "Test",
+    "last_name": "NotBookable",
+    "email": "test.notbookable@example.com",
+    "phone": "+31612345684",
+    "birthdate": "1990-01-01"
+  }
+}
+
+### =====================================================
+### Test 8: Invalid room selection (quantity > count) → fout (400)
+### =====================================================
+# Expected: 400 Bad Request with validation errors
+POST {{baseUrl}}/booking-create
+apikey: {{apiKey}}
+Content-Type: application/json
+
+{
+  "trip_id": "00000000-0000-0000-0000-000000000001",
+  "organisation_id": "00000000-0000-0000-0000-000000000001",
+  "room_selection": [
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000001",
+      "room_type_label": "2-persoons",
+      "quantity": 999,
+      "occupancy": 2
+    }
+  ],
+  "extras_selection": [],
+  "pilgrims_count": 999,
+  "payment_method": "full",
+  "main_booker": {
+    "gender": "man",
+    "first_name": "Test",
+    "last_name": "Invalid",
+    "email": "test.invalid@example.com",
+    "phone": "+31612345685",
+    "birthdate": "1990-01-01"
+  }
+}
+
+### =====================================================
+### Test 9: Pilgrims count mismatch → fout (400)
+### =====================================================
+# Expected: 400 Bad Request with message about pilgrims count mismatch
+POST {{baseUrl}}/booking-create
+apikey: {{apiKey}}
+Content-Type: application/json
+
+{
+  "trip_id": "00000000-0000-0000-0000-000000000001",
+  "organisation_id": "00000000-0000-0000-0000-000000000001",
+  "room_selection": [
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000001",
+      "room_type_label": "2-persoons",
+      "quantity": 2,
+      "occupancy": 2
+    }
+  ],
+  "extras_selection": [],
+  "pilgrims_count": 1,
+  "payment_method": "full",
+  "main_booker": {
+    "gender": "man",
+    "first_name": "Test",
+    "last_name": "Mismatch",
+    "email": "test.mismatch@example.com",
+    "phone": "+31612345686",
+    "birthdate": "1990-01-01"
+  }
+}
+
+### =====================================================
+### Test 10: Complex booking (multiple rooms + extras + deposit)
+### =====================================================
+POST {{baseUrl}}/booking-create
+apikey: {{apiKey}}
+Content-Type: application/json
+
+{
+  "trip_id": "00000000-0000-0000-0000-000000000001",
+  "organisation_id": "00000000-0000-0000-0000-000000000001",
+  "room_selection": [
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000001",
+      "room_type_label": "2-persoons",
+      "quantity": 2,
+      "occupancy": 2
+    },
+    {
+      "room_type_count_id": "00000000-0000-0000-0000-000000000003",
+      "room_type_label": "3-persoons",
+      "quantity": 1,
+      "occupancy": 3
+    }
+  ],
+  "extras_selection": [
+    {
+      "extra_code": "bus",
+      "name": "Bus transfer",
+      "unit_price": 50,
+      "price_type": "per_person",
+      "quantity": 5,
+      "total_price": 250
+    },
+    {
+      "extra_code": "guide",
+      "name": "Private guide",
+      "unit_price": 300,
+      "price_type": "per_booking",
+      "quantity": 1,
+      "total_price": 300
+    }
+  ],
+  "pilgrims_count": 5,
+  "payment_method": "deposit",
+  "main_booker": {
+    "gender": "man",
+    "first_name": "Hassan",
+    "last_name": "Mahmoud",
+    "email": "hassan.mahmoud@example.com",
+    "phone": "+31612345687",
+    "birthdate": "1980-12-25"
+  }
+}
+
