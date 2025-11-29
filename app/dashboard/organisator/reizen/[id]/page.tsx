@@ -16,6 +16,7 @@ import PieChart from '@/components/PieChart'
 import TripSchedule from '@/components/TripSchedule'
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar'
 import { resolveTripTemplate } from '@/utils/template.utils'
+import RichTextEditor, { RichTextEditorRef } from '@/components/ui/RichTextEditor'
 
 export default function TripDetailPage() {
   const params = useParams()
@@ -83,7 +84,7 @@ export default function TripDetailPage() {
   const [uploadingTripHeaderImage, setUploadingTripHeaderImage] = useState(false)
   const [uploadingRoomTypeImages, setUploadingRoomTypeImages] = useState<Record<string, boolean>>({})
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({})
-  const reisinformatieTextareaRef = useRef<HTMLTextAreaElement>(null)
+  const reisinformatieEditorRef = useRef<RichTextEditorRef>(null)
   
   // Get tripId from params (renamed from id to tripId for consistency)
   const tripId = params.id as string
@@ -737,35 +738,16 @@ export default function TripDetailPage() {
 
   // Insert template variable handler
   const handleInsertTemplateVariable = (variable: string) => {
-    const textarea = reisinformatieTextareaRef.current
-    if (!textarea) {
+    if (reisinformatieEditorRef.current) {
+      reisinformatieEditorRef.current.insertContent(variable)
+    } else {
       // Fallback: append to end of text
       const currentValue = bookingEditData.longinfo_override || ''
       setBookingEditData({
         ...bookingEditData,
         longinfo_override: currentValue + variable
       })
-      return
     }
-
-    // Get current cursor position
-    const start = textarea.selectionStart
-    const end = textarea.selectionEnd
-    const currentValue = bookingEditData.longinfo_override || ''
-    
-    // Insert variable at cursor position
-    const newValue = currentValue.substring(0, start) + variable + currentValue.substring(end)
-    setBookingEditData({
-      ...bookingEditData,
-      longinfo_override: newValue
-    })
-    
-    // Set cursor position after inserted variable
-    setTimeout(() => {
-      textarea.focus()
-      const newCursorPos = start + variable.length
-      textarea.setSelectionRange(newCursorPos, newCursorPos)
-    }, 0)
   }
 
   // Handle trip header image upload
@@ -809,7 +791,7 @@ export default function TripDetailPage() {
       const { url: headerImageUrl } = await response.json()
 
       // Update bookingEditData with new header image URL
-      setBookingEditData(prev => ({
+      setBookingEditData((prev: any) => ({
         ...prev,
         modal_config_override: {
           ...(prev.modal_config_override || {}),
@@ -4053,7 +4035,6 @@ export default function TripDetailPage() {
                                     }}
                                     placeholder="0.00"
                                     min={0}
-                                    step="0.01"
                                   />
                                 </td>
                                 <td className="py-2 px-4">
@@ -4710,8 +4691,15 @@ export default function TripDetailPage() {
                   </div>
 
                   {editingBookingSection === 'reisinformatie' ? (
-                    <div>
-                      <div className="mb-4">
+                    <RichTextEditor
+                      ref={reisinformatieEditorRef}
+                      content={bookingEditData.longinfo_override || ''}
+                      onChange={(html) => setBookingEditData({
+                        ...bookingEditData,
+                        longinfo_override: html
+                      })}
+                    >
+                      <div className="mb-2">
                         <div className="flex items-center justify-between mb-2">
                           <label className="block text-sm font-medium text-gray-700">
                             Variabelen invoegen:
@@ -4730,40 +4718,33 @@ export default function TripDetailPage() {
                         </div>
                         <TemplateVariableToolbar onInsert={handleInsertTemplateVariable} />
                         <p className="text-xs text-gray-500 mt-2">
-                          Klik op een variabele om deze in te voegen op de cursor positie in het tekstveld hieronder.
+                          Klik op een variabele om deze in te voegen op de cursor positie in de editor hierboven.
                         </p>
                       </div>
-                      <textarea
-                        ref={reisinformatieTextareaRef}
-                        value={bookingEditData.longinfo_override || ''}
-                        onChange={(e) => setBookingEditData({
-                          ...bookingEditData,
-                          longinfo_override: e.target.value
-                        })}
-                        className="w-full border border-yellow-400 rounded-lg p-3 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 min-h-[200px]"
-                        placeholder="Reisinformatie tekst..."
-                      />
-                    </div>
+                    </RichTextEditor>
                   ) : (
-                    <div className="text-gray-600 whitespace-pre-line border-b border-dashed border-yellow-400 pb-1">
-                      {(() => {
-                        // Get the value to display
-                        const tripSettings = bookingSettings?.trip_settings || {}
-                        const orgSettings = bookingSettings?.org_settings || {}
-                        const displayValue = tripSettings.longinfo_override || orgSettings.longinfo_default || ''
-                        
-                        // If it contains template variables and we have trip data, resolve it
-                        if (displayValue && displayValue.includes('{{') && trip) {
-                          const flights = bookingSettings?.flights || trip?.flights || []
-                          const accommodations = bookingSettings?.accommodations || trip?.accommodations || []
-                          const extras = getMergedSetting('extras_config_override', 'extras_config', [])
-                          const extrasArray = Array.isArray(extras) ? extras : []
-                          return resolveTripTemplate(displayValue, trip, accommodations, flights, extrasArray) || '-'
-                        }
-                        
-                        return displayValue || '-'
-                      })()}
-                    </div>
+                    <div 
+                      className="text-gray-600 border-b border-dashed border-yellow-400 pb-1"
+                      dangerouslySetInnerHTML={{ 
+                        __html: (() => {
+                          // Get the value to display
+                          const tripSettings = bookingSettings?.trip_settings || {}
+                          const orgSettings = bookingSettings?.org_settings || {}
+                          const displayValue = tripSettings.longinfo_override || orgSettings.longinfo_default || ''
+                          
+                          // If it contains template variables and we have trip data, resolve it
+                          if (displayValue && displayValue.includes('{{') && trip) {
+                            const flights = bookingSettings?.flights || trip?.flights || []
+                            const accommodations = bookingSettings?.accommodations || trip?.accommodations || []
+                            const extras = getMergedSetting('extras_config_override', 'extras_config', [])
+                            const extrasArray = Array.isArray(extras) ? extras : []
+                            return resolveTripTemplate(displayValue, trip, accommodations, flights, extrasArray) || '-'
+                          }
+                          
+                          return displayValue || '-'
+                        })()
+                      }}
+                    />
                   )}
                 </div>
 

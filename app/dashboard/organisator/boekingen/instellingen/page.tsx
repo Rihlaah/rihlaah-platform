@@ -8,6 +8,7 @@ import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import InputField from '@/components/ui/InputField'
 import StandardModal from '@/components/ui/StandardModal'
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar'
+import RichTextEditor, { RichTextEditorRef } from '@/components/ui/RichTextEditor'
 
 interface DefaultRoomConfigItem {
   name: string
@@ -57,7 +58,7 @@ export default function BoekingenInstellingenPage() {
   const [uploadingHeaderImage, setUploadingHeaderImage] = useState(false)
   const [uploadingRoomTypeImages, setUploadingRoomTypeImages] = useState<Record<string, boolean>>({})
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({})
-  const reisinformatieTextareaRef = useRef<HTMLTextAreaElement>(null)
+  const reisinformatieEditorRef = useRef<RichTextEditorRef>(null)
 
   useEffect(() => {
     const getUser = async () => {
@@ -75,7 +76,9 @@ export default function BoekingenInstellingenPage() {
         }
 
         setUser(userData)
-        await loadSettings(userData.organisatie_id)
+        if (userData?.organisatie_id) {
+          await loadSettings(userData.organisatie_id)
+        }
       } catch (error) {
         console.error('Error getting user:', error)
         router.push('/login')
@@ -306,29 +309,13 @@ export default function BoekingenInstellingenPage() {
   }
 
   const handleInsertTemplateVariable = (variable: string) => {
-    const textarea = reisinformatieTextareaRef.current
-    if (!textarea) {
+    if (reisinformatieEditorRef.current) {
+      reisinformatieEditorRef.current.insertContent(variable)
+    } else {
       // Fallback: append to end of text
       const currentValue = editFormData.longinfo_default || ''
       handleInputChange('longinfo_default', currentValue + variable)
-      return
     }
-
-    // Get current cursor position
-    const start = textarea.selectionStart
-    const end = textarea.selectionEnd
-    const currentValue = editFormData.longinfo_default || ''
-    
-    // Insert variable at cursor position
-    const newValue = currentValue.substring(0, start) + variable + currentValue.substring(end)
-    handleInputChange('longinfo_default', newValue)
-    
-    // Set cursor position after inserted variable
-    setTimeout(() => {
-      textarea.focus()
-      const newCursorPos = start + variable.length
-      textarea.setSelectionRange(newCursorPos, newCursorPos)
-    }, 0)
   }
 
   const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -374,13 +361,15 @@ export default function BoekingenInstellingenPage() {
       setSettings(prev => prev ? { ...prev, branding_logo_url: logoUrl } : null)
       
       // Also update the editFormData state with the new logo URL
-      setEditFormData(prev => ({
+      setEditFormData((prev: any) => ({
         ...prev,
         branding_logo_url: logoUrl
       }))
 
       // Reload settings to ensure everything is in sync
-      await loadSettings()
+      if (user?.organisatie_id) {
+        await loadSettings(user.organisatie_id)
+      }
 
     } catch (error) {
       console.error('Error uploading logo:', error)
@@ -433,13 +422,15 @@ export default function BoekingenInstellingenPage() {
       setSettings(prev => prev ? { ...prev, branding_header_image_url: headerImageUrl } : null)
       
       // Also update the editFormData state with the new header image URL
-      setEditFormData(prev => ({
+      setEditFormData((prev: any) => ({
         ...prev,
         branding_header_image_url: headerImageUrl
       }))
 
       // Reload settings to ensure everything is in sync
-      await loadSettings()
+      if (user?.organisatie_id) {
+        await loadSettings(user.organisatie_id)
+      }
 
     } catch (error) {
       console.error('Error uploading header image:', error)
@@ -1914,28 +1905,26 @@ export default function BoekingenInstellingenPage() {
               </div>
 
               {editingSection === 'reisinformatie' ? (
-                <div>
-                  <div className="mb-4">
+                <RichTextEditor
+                  ref={reisinformatieEditorRef}
+                  content={editFormData.longinfo_default || ''}
+                  onChange={(html) => handleInputChange('longinfo_default', html)}
+                >
+                  <div className="mb-2">
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Variabelen invoegen:
                     </label>
                     <TemplateVariableToolbar onInsert={handleInsertTemplateVariable} />
                     <p className="text-xs text-gray-500 mt-2">
-                      Klik op een variabele om deze in te voegen op de cursor positie in het tekstveld hieronder.
+                      Klik op een variabele om deze in te voegen op de cursor positie in de editor hierboven.
                     </p>
                   </div>
-                  <textarea
-                    ref={reisinformatieTextareaRef}
-                    value={editFormData.longinfo_default || ''}
-                    onChange={(e) => handleInputChange('longinfo_default', e.target.value)}
-                    className="w-full border border-yellow-400 rounded-lg p-3 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 min-h-[200px]"
-                    placeholder="Reisinformatie tekst..."
-                  />
-                </div>
+                </RichTextEditor>
               ) : (
-                <div className="text-gray-600 whitespace-pre-line border-b border-dashed border-yellow-400 pb-1">
-                  {settings?.longinfo_default || '-'}
-                </div>
+                <div 
+                  className="text-gray-600 border-b border-dashed border-yellow-400 pb-1"
+                  dangerouslySetInnerHTML={{ __html: settings?.longinfo_default || '-' }}
+                />
               )}
             </div>
 
