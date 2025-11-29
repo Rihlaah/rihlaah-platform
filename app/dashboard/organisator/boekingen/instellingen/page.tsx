@@ -28,6 +28,7 @@ interface OrganizationBookingSettings {
   branding_background_color?: string | null
   branding_header_background_color?: string | null
   branding_button_color?: string | null
+  branding_text_color?: string | null
   welcome_text?: string | null
   persons_config?: any
   roomtypes_config?: any
@@ -889,6 +890,21 @@ export default function BoekingenInstellingenPage() {
                   ) : (
                     <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
                       {settings?.branding_button_color || '-'}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <p className="font-bold text-gray-800 mb-1">Algemene Tekstkleur</p>
+                  {editingSection === 'branding' ? (
+                    <InputField
+                      type="text"
+                      value={editFormData.branding_text_color || ''}
+                      onChange={(value) => handleInputChange('branding_text_color', value)}
+                      placeholder="#000000"
+                    />
+                  ) : (
+                    <p className="text-gray-600 border-b border-dashed border-yellow-400 pb-1">
+                      {settings?.branding_text_color || '-'}
                     </p>
                   )}
                 </div>

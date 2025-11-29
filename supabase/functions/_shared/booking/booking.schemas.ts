@@ -163,6 +163,7 @@ export const OrganizationBookingSettingsInputSchema = z.object({
   branding_background_color: z.string().optional().nullable(),
   branding_header_background_color: z.string().optional().nullable(),
   branding_button_color: z.string().optional().nullable(),
+  branding_text_color: z.string().optional().nullable(),
   welcome_text: z.string().optional().nullable(),
   persons_config: z.any().optional().nullable(), // JSONB
   roomtypes_config: z.any().optional().nullable(), // JSONB

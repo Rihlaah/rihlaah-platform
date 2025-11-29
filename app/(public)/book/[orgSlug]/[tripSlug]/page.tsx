@@ -1,6 +1,13 @@
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import { createClient } from '@supabase/supabase-js'
+import { Roboto } from 'next/font/google'
+
+const roboto = Roboto({ 
+  subsets: ['latin'], 
+  weight: ['300', '400', '500', '700'],
+  variable: '--font-roboto',
+})
 
 interface PageProps {
   params: Promise<{
@@ -101,7 +108,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
   // 3. Get organization booking settings
   const { data: orgSettings } = await supabase
     .from('organization_booking_settings')
-    .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url')
+    .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config')
     .eq('organisatie_id', organisation.id)
     .maybeSingle()
 
@@ -110,6 +117,9 @@ export default async function PublicBookingPage({ params }: PageProps) {
   const logoUrl = orgSettings?.branding_logo_url || null
   const secondaryColor = orgSettings?.branding_secondary_color || '#1a1a1a'
   const headerImageUrl = orgSettings?.branding_header_image_url || null
+  const textColor = orgSettings?.branding_text_color || '#000000'
+  const buttonColor = orgSettings?.branding_button_color || null
+  const modalConfig = orgSettings?.modal_config || null
 
   // Get organisation name for footer
   const { data: organisationData } = await supabase
@@ -139,9 +149,45 @@ export default async function PublicBookingPage({ params }: PageProps) {
   const formattedStartDate = formatDate(trip.startdatum)
   const formattedEndDate = formatDate(trip.einddatum)
 
+  // Calculate trip duration in days
+  const startDate = new Date(trip.startdatum)
+  const endDate = new Date(trip.einddatum)
+  const diffTime = Math.abs(endDate.getTime() - startDate.getTime())
+  const durationDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1 // +1 want inclusief startdag
+
+  // Get roomtypes for price calculation
+  const { data: accommodations } = await supabase
+    .from('trip_accommodations')
+    .select('id')
+    .eq('trip_id', trip.id)
+
+  const accommodationIds = (accommodations || []).map((acc: any) => acc.id)
+  let roomtypes: any[] = []
+
+  if (accommodationIds.length > 0) {
+    const { data: roomTypesData } = await supabase
+      .from('room_type_counts')
+      .select('price_per_person, is_bookable')
+      .in('accommodation_id', accommodationIds)
+      .eq('is_bookable', true)
+
+    roomtypes = roomTypesData || []
+  }
+
+  // Zoek de goedkoopste kamer
+  const minPrice = roomtypes.length > 0 
+    ? Math.min(...roomtypes.map((r: any) => r.price_per_person || 0)) 
+    : 0
+
+  // Format price (bijv. 1.250,-)
+  const formattedPrice = new Intl.NumberFormat('nl-NL', { 
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(minPrice)
+
   return (
     <div 
-      className="min-h-screen flex flex-col w-full"
+      className={`min-h-screen flex flex-col w-full ${roboto.className}`}
       style={{ backgroundColor }}
     >
       {/* 1. HEADER */}
@@ -207,38 +253,68 @@ export default async function PublicBookingPage({ params }: PageProps) {
             </div>
 
             {/* 2. Reisinformatie Modal (RECHTS) - 40% breedte */}
+            {/* AANGEPAST: 'justify-between' verwijderd, nu 'justify-start' zodat alles bovenaan aansluit */}
             <div 
-              className="lg:col-span-2 h-[720px] rounded-[32px] shadow-2xl p-10 flex flex-col justify-end items-start transition-transform hover:scale-[1.01]"
-              style={{ backgroundColor: secondaryColor }}
+              className="lg:col-span-2 h-[720px] rounded-[32px] shadow-2xl p-8 flex flex-col justify-start items-start text-left transition-transform hover:scale-[1.01] relative overflow-hidden"
+              style={{ backgroundColor: secondaryColor || '#fff' }}
             >
-              <div className="space-y-4">
-                {/* Reiscode badge */}
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/20 backdrop-blur-md border border-white/10 text-sm font-medium text-white shadow-sm">
-                  <span>Code: {trip.reiscode}</span>
-                </div>
-                
-                {/* Titel */}
-                <h1 className="text-3xl md:text-4xl font-bold text-white leading-tight drop-shadow-md">
-                  {trip.reisnaam}
-                </h1>
-                
-                {/* Divider line */}
-                <div className="w-12 h-1 bg-white/30 rounded-full my-2"></div>
+              {/* BOVEN: Informatie (Titel, Datum, Dagen) */}
+              <div className="flex flex-col gap-2 w-full mt-4 relative z-10">
+                 <h1 
+                   className="text-3xl font-bold leading-tight"
+                   style={{ color: textColor }}
+                 >
+                   {trip.reisnaam}
+                 </h1>
+                 
+                 <p 
+                   className="text-lg font-medium"
+                   style={{ color: textColor }}
+                 >
+                   {formattedStartDate} t/m {formattedEndDate}
+                 </p>
+                 
+                 <p 
+                   className="text-base opacity-80"
+                   style={{ color: textColor }}
+                 >
+                   ({durationDays} dagen)
+                 </p>
+              </div>
 
-                {/* Datum Info */}
-                <div className="text-white/95 text-lg flex flex-col gap-1">
-                  <div className="flex items-center gap-3">
-                    {/* Calendar Icon */}
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
-                      <line x1="16" x2="16" y1="2" y2="6"/>
-                      <line x1="8" x2="8" y1="2" y2="6"/>
-                      <line x1="3" x2="21" y1="10" y2="10"/>
-                    </svg>
-                    <span className="font-medium">{formattedStartDate} t/m {formattedEndDate}</span>
+              {/* ONDER: Prijs Label (Breed Blok) */}
+              {/* AANGEPAST: 'mt-auto' vervangen door 'mt-12'. Hierdoor staat hij vast onder de tekst, niet op de bodem. */}
+              {minPrice > 0 && (
+                <div 
+                  className="w-full rounded-2xl p-6 flex justify-between items-start mt-12 shadow-sm relative z-10"
+                  style={{ backgroundColor: backgroundColor }}
+                >
+                  {/* LINKS: Promotie Label */}
+                  {/* AANGEPAST: color is nu settings.branding_button_color */}
+                  <div 
+                    className="font-bold text-2xl leading-tight max-w-[55%]"
+                    style={{ color: buttonColor || textColor }}
+                  >
+                    {(modalConfig as any)?.promotion_label || "Unieke reis"}
+                  </div>
+
+                  {/* RECHTS: Prijs Info (NU OOK ACCENTKLEUR) */}
+                  <div className="text-right flex flex-col items-end shrink-0">
+                     <span 
+                       className="text-lg font-bold opacity-80 mb-0"
+                       style={{ color: buttonColor || textColor }}
+                     >
+                       vanaf p.p.
+                     </span>
+                     <span 
+                       className="text-4xl font-bold"
+                       style={{ color: buttonColor || textColor }}
+                     >
+                       € {formattedPrice}
+                     </span>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
 
           </div>
