@@ -180,6 +180,12 @@ export default function BoekingenInstellingenPage() {
               const { id, ...rest } = person;
               return rest;
             })
+          } else if (key === 'faq_default' && Array.isArray(editFormData[key])) {
+            // For faq_default, remove the 'id' field as it's only for frontend tracking
+            payload[key] = editFormData[key].map((faq: any) => {
+              const { id, ...rest } = faq;
+              return rest;
+            })
           } else {
             payload[key] = editFormData[key]
           }
@@ -268,6 +274,15 @@ export default function BoekingenInstellingenPage() {
           image_url: room.image_url || null
         }))
         setEditFormData({ ...settings, default_room_config: normalizedRooms })
+      } else if (section === 'faq' && settings.faq_default && Array.isArray(settings.faq_default)) {
+        // For faq_default, ensure each item has an id and proper structure
+        const normalizedFaqs = settings.faq_default.map((faq: any, index: number) => ({
+          id: faq.id || `faq_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
+          order: faq.order !== undefined ? faq.order : index + 1,
+          question: faq.question || '',
+          answer: faq.answer || ''
+        }))
+        setEditFormData({ ...settings, faq_default: normalizedFaqs })
       } else {
         setEditFormData({ ...settings })
       }
@@ -1959,48 +1974,98 @@ export default function BoekingenInstellingenPage() {
 
               {editingSection === 'faq' ? (
                 <div className="space-y-4">
-                  {editFormData.faq_default && Array.isArray(editFormData.faq_default) && editFormData.faq_default.map((faq: any, index: number) => (
-                    <div key={index} className="border border-gray-200 rounded p-4">
-                      <div className="grid grid-cols-3 gap-4">
-                        <div>
-                          <p className="font-bold text-gray-800 mb-1">Volgorde</p>
-                          <InputField
-                            type="number"
-                            value={faq.order || index + 1}
-                            onChange={(value) => {
-                              const updated = [...(editFormData.faq_default || [])]
-                              updated[index] = { ...updated[index], order: parseInt(value) || index + 1 }
-                              handleInputChange('faq_default', updated)
-                            }}
-                          />
-                        </div>
-                        <div>
-                          <p className="font-bold text-gray-800 mb-1">Vraag</p>
-                          <InputField
-                            type="text"
-                            value={faq.question || ''}
-                            onChange={(value) => {
-                              const updated = [...(editFormData.faq_default || [])]
-                              updated[index] = { ...updated[index], question: value }
-                              handleInputChange('faq_default', updated)
-                            }}
-                          />
-                        </div>
-                        <div>
-                          <p className="font-bold text-gray-800 mb-1">Antwoord</p>
-                          <InputField
-                            type="text"
-                            value={faq.answer || ''}
-                            onChange={(value) => {
-                              const updated = [...(editFormData.faq_default || [])]
-                              updated[index] = { ...updated[index], answer: value }
-                              handleInputChange('faq_default', updated)
-                            }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full">
+                      <thead>
+                        <tr className="border-b border-gray-200">
+                          <th className="text-left py-2 px-4 font-bold text-gray-800">Volgorde</th>
+                          <th className="text-left py-2 px-4 font-bold text-gray-800">Vraag</th>
+                          <th className="text-left py-2 px-4 font-bold text-gray-800">Antwoord</th>
+                          <th className="text-left py-2 px-4 font-bold text-gray-800">Acties</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {editFormData.faq_default && Array.isArray(editFormData.faq_default) && editFormData.faq_default.length > 0 ? (
+                          editFormData.faq_default.map((faq: any, index: number) => (
+                            <tr key={faq.id || index} className="border-b border-gray-100">
+                              <td className="py-2 px-4">
+                                <InputField
+                                  type="number"
+                                  value={faq.order !== undefined ? faq.order : (index + 1)}
+                                  onChange={(value) => {
+                                    const updated = [...(editFormData.faq_default || [])]
+                                    updated[index] = { ...updated[index], order: parseInt(value) || index + 1 }
+                                    handleInputChange('faq_default', updated)
+                                  }}
+                                />
+                              </td>
+                              <td className="py-2 px-4">
+                                <InputField
+                                  type="text"
+                                  value={faq.question || ''}
+                                  onChange={(value) => {
+                                    const updated = [...(editFormData.faq_default || [])]
+                                    updated[index] = { ...updated[index], question: value }
+                                    handleInputChange('faq_default', updated)
+                                  }}
+                                />
+                              </td>
+                              <td className="py-2 px-4">
+                                <InputField
+                                  type="text"
+                                  value={faq.answer || ''}
+                                  onChange={(value) => {
+                                    const updated = [...(editFormData.faq_default || [])]
+                                    updated[index] = { ...updated[index], answer: value }
+                                    handleInputChange('faq_default', updated)
+                                  }}
+                                />
+                              </td>
+                              <td className="py-2 px-4">
+                                <button
+                                  onClick={() => {
+                                    const updated = [...(editFormData.faq_default || [])]
+                                    updated.splice(index, 1)
+                                    handleInputChange('faq_default', updated)
+                                  }}
+                                  className="text-red-500 hover:text-red-700 transition-colors"
+                                  title="Verwijderen"
+                                >
+                                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                  </svg>
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={4} className="py-4 px-4 text-gray-500 text-center">Geen FAQ's geconfigureerd</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                  <button
+                    onClick={() => {
+                      const currentConfig = editFormData.faq_default || []
+                      const newFaq = {
+                        id: `faq_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                        order: currentConfig.length > 0 
+                          ? Math.max(...currentConfig.map((f: any) => f.order || 0)) + 1 
+                          : currentConfig.length + 1,
+                        question: '',
+                        answer: ''
+                      }
+                      handleInputChange('faq_default', [...currentConfig, newFaq])
+                    }}
+                    className="mt-4 bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors flex items-center space-x-2"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>+ Vraag toevoegen</span>
+                  </button>
                 </div>
               ) : (
                 <div className="overflow-x-auto">

@@ -714,6 +714,27 @@ export default function TripDetailPage() {
     performSmartPrefill(true)
   }
 
+  // Reset FAQ to organization default template
+  const handleResetFaqToTemplate = () => {
+    if (!bookingSettings) return
+    
+    const orgSettings = bookingSettings.org_settings || {}
+    const orgFaq = orgSettings.faq_default || []
+    
+    // Normalize FAQ items: ensure each has an id for frontend tracking
+    const normalizedFaq = Array.isArray(orgFaq) ? orgFaq.map((item: any, index: number) => ({
+      id: item.id || `faq_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
+      order: item.order !== undefined ? item.order : index + 1,
+      question: item.question || '',
+      answer: item.answer || ''
+    })) : []
+    
+    setBookingEditData((prev: any) => ({
+      ...prev,
+      faq: normalizedFaq
+    }))
+  }
+
   // Insert template variable handler
   const handleInsertTemplateVariable = (variable: string) => {
     const textarea = reisinformatieTextareaRef.current
@@ -1117,6 +1138,14 @@ export default function TripDetailPage() {
       if (payload.extras_config_override && Array.isArray(payload.extras_config_override)) {
         payload.extras_config_override = payload.extras_config_override.map((extra: any) => {
           const { id, ...rest } = extra;
+          return rest;
+        });
+      }
+
+      // Filter out temporary 'id' fields from faq before sending to API
+      if (payload.faq && Array.isArray(payload.faq)) {
+        payload.faq = payload.faq.map((faq: any) => {
+          const { id, ...rest } = faq;
           return rest;
         });
       }
@@ -4748,8 +4777,15 @@ export default function TripDetailPage() {
                           onClick={() => {
                             setEditingBookingSection('faq')
                             const faq = getMergedSetting('faq', 'faq_default', [])
+                            // Normalize FAQ items: ensure each has an id for frontend tracking
+                            const normalizedFaq = Array.isArray(faq) ? faq.map((item: any, index: number) => ({
+                              id: item.id || `faq_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
+                              order: item.order !== undefined ? item.order : index + 1,
+                              question: item.question || '',
+                              answer: item.answer || ''
+                            })) : []
                             setBookingEditData({
-                              faq: faq
+                              faq: normalizedFaq
                             })
                           }}
                           className="hover:opacity-80 transition-opacity"
@@ -4782,48 +4818,111 @@ export default function TripDetailPage() {
 
                   {editingBookingSection === 'faq' ? (
                     <div className="space-y-4">
-                      {bookingEditData.faq && Array.isArray(bookingEditData.faq) && bookingEditData.faq.map((faq: any, index: number) => (
-                        <div key={index} className="border border-gray-200 rounded p-4">
-                          <div className="grid grid-cols-3 gap-4">
-                            <div>
-                              <p className="font-bold text-gray-800 mb-1">Volgorde</p>
-                              <InputField
-                                type="number"
-                                value={faq.order || index + 1}
-                                onChange={(value) => {
-                                  const updated = [...(bookingEditData.faq || [])]
-                                  updated[index] = { ...updated[index], order: parseInt(value) || index + 1 }
-                                  setBookingEditData({ ...bookingEditData, faq: updated })
-                                }}
-                              />
-                            </div>
-                            <div>
-                              <p className="font-bold text-gray-800 mb-1">Vraag</p>
-                              <InputField
-                                type="text"
-                                value={faq.question || ''}
-                                onChange={(value) => {
-                                  const updated = [...(bookingEditData.faq || [])]
-                                  updated[index] = { ...updated[index], question: value }
-                                  setBookingEditData({ ...bookingEditData, faq: updated })
-                                }}
-                              />
-                            </div>
-                            <div>
-                              <p className="font-bold text-gray-800 mb-1">Antwoord</p>
-                              <InputField
-                                type="text"
-                                value={faq.answer || ''}
-                                onChange={(value) => {
-                                  const updated = [...(bookingEditData.faq || [])]
-                                  updated[index] = { ...updated[index], answer: value }
-                                  setBookingEditData({ ...bookingEditData, faq: updated })
-                                }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      ))}
+                      <div className="flex items-center justify-end mb-2">
+                        <button
+                          type="button"
+                          onClick={handleResetFaqToTemplate}
+                          className="flex items-center space-x-1 text-xs text-gray-600 hover:text-gray-800 transition-colors"
+                          title="Reset naar sjabloon"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                          </svg>
+                          <span>Reset naar sjabloon</span>
+                        </button>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full">
+                          <thead>
+                            <tr className="border-b border-gray-200">
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Volgorde</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Vraag</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Antwoord</th>
+                              <th className="text-left py-2 px-4 font-bold text-gray-800">Acties</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {bookingEditData.faq && Array.isArray(bookingEditData.faq) && bookingEditData.faq.length > 0 ? (
+                              bookingEditData.faq.map((faq: any, index: number) => (
+                                <tr key={faq.id || index} className="border-b border-gray-100">
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="number"
+                                      value={faq.order !== undefined ? faq.order : (index + 1)}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.faq || [])]
+                                        updated[index] = { ...updated[index], order: parseInt(value) || index + 1 }
+                                        setBookingEditData({ ...bookingEditData, faq: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="text"
+                                      value={faq.question || ''}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.faq || [])]
+                                        updated[index] = { ...updated[index], question: value }
+                                        setBookingEditData({ ...bookingEditData, faq: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <InputField
+                                      type="text"
+                                      value={faq.answer || ''}
+                                      onChange={(value) => {
+                                        const updated = [...(bookingEditData.faq || [])]
+                                        updated[index] = { ...updated[index], answer: value }
+                                        setBookingEditData({ ...bookingEditData, faq: updated })
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="py-2 px-4">
+                                    <button
+                                      onClick={() => {
+                                        const updated = [...(bookingEditData.faq || [])]
+                                        updated.splice(index, 1)
+                                        setBookingEditData({ ...bookingEditData, faq: updated })
+                                      }}
+                                      className="text-red-500 hover:text-red-700 transition-colors"
+                                      title="Verwijderen"
+                                    >
+                                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                      </svg>
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td colSpan={4} className="py-4 px-4 text-gray-500 text-center">Geen FAQ's geconfigureerd</td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                      <button
+                        onClick={() => {
+                          const currentConfig = bookingEditData.faq || []
+                          const newFaq = {
+                            id: `faq_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                            order: currentConfig.length > 0 
+                              ? Math.max(...currentConfig.map((f: any) => f.order || 0)) + 1 
+                              : currentConfig.length + 1,
+                            question: '',
+                            answer: ''
+                          }
+                          setBookingEditData({ ...bookingEditData, faq: [...currentConfig, newFaq] })
+                        }}
+                        className="mt-4 bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors flex items-center space-x-2"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>+ Vraag toevoegen</span>
+                      </button>
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
