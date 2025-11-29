@@ -17,6 +17,7 @@ import TripSchedule from '@/components/TripSchedule'
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar'
 import { resolveTripTemplate } from '@/utils/template.utils'
 import RichTextEditor, { RichTextEditorRef } from '@/components/ui/RichTextEditor'
+import { Copy } from 'lucide-react'
 
 export default function TripDetailPage() {
   const params = useParams()
@@ -84,6 +85,8 @@ export default function TripDetailPage() {
   const [uploadingTripHeaderImage, setUploadingTripHeaderImage] = useState(false)
   const [uploadingRoomTypeImages, setUploadingRoomTypeImages] = useState<Record<string, boolean>>({})
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({})
+  const [organisationSlug, setOrganisationSlug] = useState<string | null>(null)
+  const [copiedUrl, setCopiedUrl] = useState(false)
   const reisinformatieEditorRef = useRef<RichTextEditorRef>(null)
   
   // Get tripId from params (renamed from id to tripId for consistency)
@@ -214,6 +217,19 @@ export default function TripDetailPage() {
         }
 
         setUser(userData)
+
+        // Load organisation slug
+        if (userData.organisatie_id) {
+          const { data: orgData } = await supabase
+            .from('organisaties')
+            .select('slug')
+            .eq('id', userData.organisatie_id)
+            .single()
+          
+          if (orgData?.slug) {
+            setOrganisationSlug(orgData.slug)
+          }
+        }
       } catch (error) {
         console.error('Error getting user:', error)
         router.push('/login')
@@ -3449,6 +3465,37 @@ export default function TripDetailPage() {
                         </div>
                       )}
                     </div>
+
+                    {/* Boekings-URL */}
+                    {organisationSlug && trip?.slug && (
+                      <div className="flex items-center justify-between pt-2 border-t border-gray-200">
+                        <p className="font-bold text-gray-800">Boekings-url</p>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={`${typeof window !== 'undefined' ? window.location.origin : ''}/book/${organisationSlug}/${trip.slug}`}
+                            readOnly
+                            className="px-3 py-2 bg-gray-50 border border-gray-300 rounded text-sm text-gray-700 min-w-[900px] max-w-[1500px]"
+                          />
+                          <button
+                            onClick={async () => {
+                              const url = `${window.location.origin}/book/${organisationSlug}/${trip.slug}`
+                              try {
+                                await navigator.clipboard.writeText(url)
+                                setCopiedUrl(true)
+                                setTimeout(() => setCopiedUrl(false), 2000)
+                              } catch (error) {
+                                console.error('Failed to copy URL:', error)
+                              }
+                            }}
+                            className="p-2 hover:bg-gray-100 rounded transition-colors"
+                            title="Kopieer URL"
+                          >
+                            <Copy className={`w-5 h-5 ${copiedUrl ? 'text-green-600' : 'text-gray-600'}`} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 

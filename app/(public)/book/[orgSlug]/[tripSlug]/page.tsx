@@ -1,0 +1,272 @@
+import { notFound } from 'next/navigation'
+import Image from 'next/image'
+import { createClient } from '@supabase/supabase-js'
+
+interface PageProps {
+  params: Promise<{
+    orgSlug: string
+    tripSlug: string
+  }>
+}
+
+export default async function PublicBookingPage({ params }: PageProps) {
+  const { orgSlug, tripSlug } = await params
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  
+  if (!supabaseUrl || !supabaseServiceKey) {
+    throw new Error('Supabase configuration missing')
+  }
+
+  const supabase = createClient(supabaseUrl, supabaseServiceKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false
+    }
+  })
+
+  // 1. Get organisation by slug
+  let organisation: any = null
+  
+  const { data: orgBySlug, error: slugError } = await supabase
+    .from('organisaties')
+    .select('id')
+    .eq('slug', orgSlug)
+    .eq('status', 'actief')
+    .maybeSingle()
+
+  if (orgBySlug && !slugError) {
+    organisation = orgBySlug
+  } else {
+    // Fallback: try bedrijfsnaam
+    const { data: orgByName, error: nameError } = await supabase
+      .from('organisaties')
+      .select('id')
+      .ilike('bedrijfsnaam', orgSlug)
+      .eq('status', 'actief')
+      .maybeSingle()
+
+    if (orgByName && !nameError) {
+      organisation = orgByName
+    }
+  }
+
+  if (!organisation) {
+    notFound()
+  }
+
+  // 2. Get trip by slug
+  let trip: any = null
+
+  const { data: tripBySlug, error: tripSlugError } = await supabase
+    .from('trips')
+    .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving')
+    .eq('slug', tripSlug)
+    .eq('organisatie_id', organisation.id)
+    .maybeSingle()
+
+  if (tripBySlug && !tripSlugError) {
+    trip = tripBySlug
+  } else {
+    // Fallback: try reiscode
+    const { data: tripByCode, error: codeError } = await supabase
+      .from('trips')
+      .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving')
+      .eq('reiscode', tripSlug)
+      .eq('organisatie_id', organisation.id)
+      .maybeSingle()
+
+    if (tripByCode && !codeError) {
+      trip = tripByCode
+    } else {
+      // Last resort: try reisnaam
+      const { data: tripByName, error: nameError } = await supabase
+        .from('trips')
+        .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving')
+        .ilike('reisnaam', `%${tripSlug}%`)
+        .eq('organisatie_id', organisation.id)
+        .maybeSingle()
+
+      if (tripByName && !nameError) {
+        trip = tripByName
+      }
+    }
+  }
+
+  if (!trip) {
+    notFound()
+  }
+
+  // 3. Get organization booking settings
+  const { data: orgSettings } = await supabase
+    .from('organization_booking_settings')
+    .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url')
+    .eq('organisatie_id', organisation.id)
+    .maybeSingle()
+
+  const backgroundColor = orgSettings?.branding_background_color || '#f3f4f6'
+  const headerBackgroundColor = orgSettings?.branding_header_background_color || '#000000'
+  const logoUrl = orgSettings?.branding_logo_url || null
+  const secondaryColor = orgSettings?.branding_secondary_color || '#1a1a1a'
+  const headerImageUrl = orgSettings?.branding_header_image_url || null
+
+  // Get organisation name for footer
+  const { data: organisationData } = await supabase
+    .from('organisaties')
+    .select('bedrijfsnaam')
+    .eq('id', organisation.id)
+    .single()
+
+  const organisationName = organisationData?.bedrijfsnaam || ''
+
+  // Format dates
+  function formatDate(dateString: string | null): string {
+    if (!dateString) return ''
+    
+    try {
+      const date = new Date(dateString)
+      return date.toLocaleDateString('nl-NL', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      })
+    } catch {
+      return dateString
+    }
+  }
+
+  const formattedStartDate = formatDate(trip.startdatum)
+  const formattedEndDate = formatDate(trip.einddatum)
+
+  return (
+    <div 
+      className="min-h-screen flex flex-col w-full"
+      style={{ backgroundColor }}
+    >
+      {/* 1. HEADER */}
+      <header className="relative w-full z-0">
+        {/* 1. Main Header Area - Nu VEEL hoger */}
+        <div 
+          className="w-full h-[600px] flex items-start justify-start pl-8 pt-12 md:pl-20 md:pt-16"
+          style={{ backgroundColor: headerBackgroundColor }}
+        >
+          {/* Logo */}
+          {logoUrl && (
+            <div className="relative w-52 h-20 md:w-64 md:h-[104px]">
+              <Image 
+                src={logoUrl}
+                alt="Organisation Logo"
+                fill
+                className="object-contain object-left"
+                priority
+              />
+            </div>
+          )}
+        </div>
+
+        {/* 2. De SVG Curve - Iets dieper voor balans */}
+        <div className="w-full overflow-hidden leading-[0] -mt-[1px]">
+          <svg
+            className="relative block w-[calc(100%+1.3px)] h-[150px]" 
+            data-name="Layer 1"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 1200 150"
+            preserveAspectRatio="none"
+          >
+            {/* Diepere curve: Q600,150 betekent dat het diepste punt op 150px ligt */}
+            <path
+              d="M0,0 L1200,0 L1200,20 Q600,150 0,20 Z"
+              style={{ fill: headerBackgroundColor }}
+            ></path>
+          </svg>
+        </div>
+      </header>
+
+      {/* 2. MAIN CONTENT */}
+      <main className="flex-grow w-full relative z-10">
+        {/* OVERLAPPING SECTIE */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-30 -mt-[570px] mb-12">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-stretch">
+            
+            {/* 1. Omslagfoto (LINKS) - 60% breedte */}
+            <div className="lg:col-span-3 h-[720px] rounded-[32px] shadow-2xl overflow-hidden relative group bg-white">
+              {headerImageUrl ? (
+                <Image 
+                  src={headerImageUrl}
+                  alt="Omslagfoto"
+                  fill
+                  className="object-cover transition-transform duration-700 group-hover:scale-105"
+                  priority
+                />
+              ) : (
+                <div className="w-full h-full bg-gray-200 flex items-center justify-center text-gray-400">
+                  Geen afbeelding
+                </div>
+              )}
+            </div>
+
+            {/* 2. Reisinformatie Modal (RECHTS) - 40% breedte */}
+            <div 
+              className="lg:col-span-2 h-[720px] rounded-[32px] shadow-2xl p-10 flex flex-col justify-end items-start transition-transform hover:scale-[1.01]"
+              style={{ backgroundColor: secondaryColor }}
+            >
+              <div className="space-y-4">
+                {/* Reiscode badge */}
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/20 backdrop-blur-md border border-white/10 text-sm font-medium text-white shadow-sm">
+                  <span>Code: {trip.reiscode}</span>
+                </div>
+                
+                {/* Titel */}
+                <h1 className="text-3xl md:text-4xl font-bold text-white leading-tight drop-shadow-md">
+                  {trip.reisnaam}
+                </h1>
+                
+                {/* Divider line */}
+                <div className="w-12 h-1 bg-white/30 rounded-full my-2"></div>
+
+                {/* Datum Info */}
+                <div className="text-white/95 text-lg flex flex-col gap-1">
+                  <div className="flex items-center gap-3">
+                    {/* Calendar Icon */}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+                      <line x1="16" x2="16" y1="2" y2="6"/>
+                      <line x1="8" x2="8" y1="2" y2="6"/>
+                      <line x1="3" x2="21" y1="10" y2="10"/>
+                    </svg>
+                    <span className="font-medium">{formattedStartDate} t/m {formattedEndDate}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        {/* Rest van de content */}
+        <div className="max-w-7xl mx-auto px-4 py-12">
+          {/* Tijdelijke placeholder */}
+          <p className="text-gray-500 text-center mt-10">Hier komt straks de boekingsmodule...</p>
+        </div>
+      </main>
+
+      {/* 3. FOOTER (Rechthoekig) */}
+      <footer 
+        className="w-full h-[200px] flex flex-col items-center justify-center text-white relative z-10 mt-auto"
+        style={{ backgroundColor: headerBackgroundColor }}
+      >
+        <div className="text-center opacity-90">
+          <p className="font-medium mb-4 text-lg">&copy; {new Date().getFullYear()} {organisationName}</p>
+          <div className="flex gap-6 text-sm opacity-70 justify-center">
+            <span className="hover:underline cursor-pointer">Algemene Voorwaarden</span>
+            <span>•</span>
+            <span className="hover:underline cursor-pointer">Privacybeleid</span>
+            <span>•</span>
+            <span className="hover:underline cursor-pointer">Contact</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  )
+}
