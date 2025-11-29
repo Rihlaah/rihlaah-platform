@@ -112,6 +112,13 @@ export default async function PublicBookingPage({ params }: PageProps) {
     .eq('organisatie_id', organisation.id)
     .maybeSingle()
 
+  // 4. Get trip booking settings (for modal_config_override)
+  const { data: tripSettings } = await supabase
+    .from('trip_booking_settings')
+    .select('modal_config_override')
+    .eq('trip_id', trip.id)
+    .maybeSingle()
+
   const backgroundColor = orgSettings?.branding_background_color || '#f3f4f6'
   const headerBackgroundColor = orgSettings?.branding_header_background_color || '#000000'
   const logoUrl = orgSettings?.branding_logo_url || null
@@ -119,7 +126,8 @@ export default async function PublicBookingPage({ params }: PageProps) {
   const headerImageUrl = orgSettings?.branding_header_image_url || null
   const textColor = orgSettings?.branding_text_color || '#000000'
   const buttonColor = orgSettings?.branding_button_color || null
-  const modalConfig = orgSettings?.modal_config || null
+  // Use trip override if available, otherwise fallback to organization default
+  const modalConfig = tripSettings?.modal_config_override || orgSettings?.modal_config || null
 
   // Get organisation name for footer
   const { data: organisationData } = await supabase
