@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import { createClient } from '@supabase/supabase-js'
 import { Roboto } from 'next/font/google'
+import TabNavigation from './TabNavigation'
+import { resolveTripTemplate } from '@/utils/template.utils'
 
 const roboto = Roboto({ 
   subsets: ['latin'], 
@@ -108,14 +110,14 @@ export default async function PublicBookingPage({ params }: PageProps) {
   // 3. Get organization booking settings
   const { data: orgSettings } = await supabase
     .from('organization_booking_settings')
-    .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config')
+    .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config')
     .eq('organisatie_id', organisation.id)
     .maybeSingle()
 
-  // 4. Get trip booking settings (for modal_config_override)
+  // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override)
   const { data: tripSettings } = await supabase
     .from('trip_booking_settings')
-    .select('modal_config_override')
+    .select('modal_config_override, longinfo_override, faq, persons_config_override')
     .eq('trip_id', trip.id)
     .maybeSingle()
 
@@ -128,6 +130,12 @@ export default async function PublicBookingPage({ params }: PageProps) {
   const buttonColor = orgSettings?.branding_button_color || null
   // Use trip override if available, otherwise fallback to organization default
   const modalConfig = tripSettings?.modal_config_override || orgSettings?.modal_config || null
+  // Merge longInfo: trip override OR org default
+  const longInfo = tripSettings?.longinfo_override || orgSettings?.longinfo_default || null
+  // Merge faq: trip override OR org default
+  const faq = tripSettings?.faq || orgSettings?.faq_default || null
+  // Merge personsConfig: trip override OR org default
+  const personsConfig = tripSettings?.persons_config_override || orgSettings?.persons_config || null
 
   // Get organisation name for footer
   const { data: organisationData } = await supabase
@@ -163,10 +171,10 @@ export default async function PublicBookingPage({ params }: PageProps) {
   const diffTime = Math.abs(endDate.getTime() - startDate.getTime())
   const durationDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1 // +1 want inclusief startdag
 
-  // Get roomtypes for price calculation
+  // Get roomtypes for price calculation and accommodations for timeline
   const { data: accommodations } = await supabase
     .from('trip_accommodations')
-    .select('id')
+    .select('id, city, hotel_name, check_in_date, check_out_date')
     .eq('trip_id', trip.id)
 
   const accommodationIds = (accommodations || []).map((acc: any) => acc.id)
@@ -181,6 +189,34 @@ export default async function PublicBookingPage({ params }: PageProps) {
 
     roomtypes = roomTypesData || []
   }
+
+  // Get flights, transport, and activities for timeline
+  const [flightsResult, transportResult, activitiesResult] = await Promise.all([
+    supabase
+      .from('trip_flights')
+      .select('*')
+      .eq('trip_id', trip.id)
+      .order('departure_time', { ascending: true }),
+    supabase
+      .from('trip_transport')
+      .select('*')
+      .eq('trip_id', trip.id)
+      .order('transport_date', { ascending: true }),
+    supabase
+      .from('activiteiten')
+      .select('*')
+      .eq('reis_id', trip.id)
+      .order('datum', { ascending: true }),
+  ])
+
+  const flights = flightsResult.data || []
+  const transport = transportResult.data || []
+  const activities = activitiesResult.data || []
+
+  // Resolve template placeholders in longInfo
+  const resolvedLongInfo = longInfo 
+    ? resolveTripTemplate(longInfo, trip, accommodations || [], flights, [])
+    : null
 
   // Zoek de goedkoopste kamer
   const minPrice = roomtypes.length > 0 
@@ -261,13 +297,12 @@ export default async function PublicBookingPage({ params }: PageProps) {
             </div>
 
             {/* 2. Reisinformatie Modal (RECHTS) - 40% breedte */}
-            {/* AANGEPAST: 'justify-between' verwijderd, nu 'justify-start' zodat alles bovenaan aansluit */}
             <div 
               className="lg:col-span-2 h-[720px] rounded-[32px] shadow-2xl p-8 flex flex-col justify-start items-start text-left transition-transform hover:scale-[1.01] relative overflow-hidden"
               style={{ backgroundColor: secondaryColor || '#fff' }}
             >
-              {/* BOVEN: Informatie (Titel, Datum, Dagen) */}
-              <div className="flex flex-col gap-2 w-full mt-4 relative z-10">
+              {/* 1. HEADER INFO (Titel, Datum, Dagen) */}
+              <div className="flex flex-col gap-2 w-full mt-4 relative z-10 shrink-0">
                  <h1 
                    className="text-3xl font-bold leading-tight"
                    style={{ color: textColor }}
@@ -290,15 +325,13 @@ export default async function PublicBookingPage({ params }: PageProps) {
                  </p>
               </div>
 
-              {/* ONDER: Prijs Label (Breed Blok) */}
-              {/* AANGEPAST: 'mt-auto' vervangen door 'mt-12'. Hierdoor staat hij vast onder de tekst, niet op de bodem. */}
+              {/* 2. PRIJS LABEL BLOK (Promotie & Prijs) */}
               {minPrice > 0 && (
                 <div 
-                  className="w-full rounded-2xl p-6 flex justify-between items-start mt-12 shadow-sm relative z-10"
+                  className="w-full rounded-2xl p-6 flex justify-between items-start mt-12 shadow-sm relative z-10 shrink-0"
                   style={{ backgroundColor: backgroundColor }}
                 >
                   {/* LINKS: Promotie Label */}
-                  {/* AANGEPAST: color is nu settings.branding_button_color */}
                   <div 
                     className="font-bold text-2xl leading-tight max-w-[55%]"
                     style={{ color: buttonColor || textColor }}
@@ -306,7 +339,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
                     {(modalConfig as any)?.promotion_label || "Unieke reis"}
                   </div>
 
-                  {/* RECHTS: Prijs Info (NU OOK ACCENTKLEUR) */}
+                  {/* RECHTS: Prijs Info */}
                   <div className="text-right flex flex-col items-end shrink-0">
                      <span 
                        className="text-lg font-bold opacity-80 mb-0"
@@ -323,16 +356,67 @@ export default async function PublicBookingPage({ params }: PageProps) {
                   </div>
                 </div>
               )}
+
+              {/* 3. FEATURES LIJST (Onderaan) */}
+              <div className="flex flex-col gap-3 mt-8 w-full relative z-10 overflow-y-auto">
+                {[1, 2, 3, 4, 5].map((num) => {
+                  // Data ophalen uit modalConfig
+                  const text = (modalConfig as any)?.[`text_field_${num}`];
+                  
+                  // Alleen tonen als er tekst is
+                  if (!text) return null;
+
+                  return (
+                    <div key={num} className="flex items-start gap-3">
+                       {/* Check Icon */}
+                       <div className="mt-1 shrink-0">
+                         <svg 
+                           xmlns="http://www.w3.org/2000/svg" 
+                           viewBox="0 0 24 24" 
+                           fill="none" 
+                           stroke="currentColor" 
+                           strokeWidth="3" 
+                           strokeLinecap="round" 
+                           strokeLinejoin="round" 
+                           className="w-6 h-6"
+                           style={{ color: buttonColor || '#000' }}
+                         >
+                           <polyline points="20 6 9 17 4 12" />
+                         </svg>
+                       </div>
+                       {/* Tekst Veld */}
+                       <span 
+                         className="text-xl leading-snug"
+                         style={{ color: textColor }}
+                       >
+                         {text}
+                       </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
           </div>
         </div>
 
-        {/* Rest van de content */}
-        <div className="max-w-7xl mx-auto px-4 py-12">
-          {/* Tijdelijke placeholder */}
-          <p className="text-gray-500 text-center mt-10">Hier komt straks de boekingsmodule...</p>
-        </div>
+        {/* Tab Navigatie en Content */}
+        <TabNavigation 
+          buttonColor={buttonColor}
+          longInfo={resolvedLongInfo}
+          faq={faq}
+          textColor={textColor}
+          startDate={trip.startdatum}
+          endDate={trip.einddatum}
+          headerBackgroundColor={headerBackgroundColor}
+          backgroundColor={backgroundColor}
+          secondaryColor={secondaryColor}
+          flights={flights}
+          accommodations={accommodations || []}
+          transport={transport}
+          activities={activities}
+          personsConfig={personsConfig}
+        />
       </main>
 
       {/* 3. FOOTER (Rechthoekig) */}

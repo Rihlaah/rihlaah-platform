@@ -195,7 +195,7 @@ serve(async (req) => {
     // First get accommodations for this trip
     const { data: accommodations, error: accommodationsError } = await supabase
       .from("trip_accommodations")
-      .select("id")
+      .select("id, city, hotel_name, check_in_date, check_out_date")
       .eq("trip_id", trip.id);
 
     if (accommodationsError) {
@@ -269,6 +269,47 @@ serve(async (req) => {
     // 3.5 Extras come from merged settings
     const extras = mergedSettings.extrasConfig || [];
 
+    // 3.6 Get flights, transport, and activities for timeline
+    // Execute queries in parallel for efficiency
+    const [flightsResult, transportResult, activitiesResult] = await Promise.all([
+      // Get flights for this trip
+      supabase
+        .from("trip_flights")
+        .select("*")
+        .eq("trip_id", trip.id)
+        .order("departure_time", { ascending: true }),
+      
+      // Get transport for this trip
+      supabase
+        .from("trip_transport")
+        .select("*")
+        .eq("trip_id", trip.id)
+        .order("transport_date", { ascending: true }),
+      
+      // Get activities for this trip
+      supabase
+        .from("activiteiten")
+        .select("*")
+        .eq("reis_id", trip.id)
+        .order("datum", { ascending: true }),
+    ]);
+
+    // Extract data from results (handle errors gracefully)
+    const flights = flightsResult.data || [];
+    const transport = transportResult.data || [];
+    const activities = activitiesResult.data || [];
+
+    // Log errors if any (but don't fail the request)
+    if (flightsResult.error) {
+      console.error("Error fetching flights:", flightsResult.error);
+    }
+    if (transportResult.error) {
+      console.error("Error fetching transport:", transportResult.error);
+    }
+    if (activitiesResult.error) {
+      console.error("Error fetching activities:", activitiesResult.error);
+    }
+
     // Build response
     const response = {
       ok: true,
@@ -291,6 +332,10 @@ serve(async (req) => {
       roomtypes,
       extras,
       settings: mergedSettings,
+      flights,
+      transport,
+      activities,
+      accommodations: accommodations || [],
     };
 
     return new Response(JSON.stringify(response), {
