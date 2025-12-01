@@ -1,17 +1,17 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { ChevronUp, ChevronDown } from 'lucide-react'
 
 interface PersonsSectionProps {
   personsConfig: any
   textColor?: string | null
   secondaryColor?: string | null
   backgroundColor?: string | null
+  travelers: Record<string, number>
+  updateTraveler: (name: string, delta: number) => void
 }
 
-export default function PersonsSection({ personsConfig, textColor, secondaryColor, backgroundColor }: PersonsSectionProps) {
-  const [travelers, setTravelers] = useState<Record<string, number>>({})
-
+export default function PersonsSection({ personsConfig, textColor, secondaryColor, backgroundColor, travelers, updateTraveler }: PersonsSectionProps) {
   // Parse personsConfig and create default list if needed
   const getPersonsList = () => {
     if (!personsConfig) {
@@ -50,28 +50,8 @@ export default function PersonsSection({ personsConfig, textColor, secondaryColo
 
   const personsList = getPersonsList()
 
-  // Initialize travelers state with 0 for each person type
-  useEffect(() => {
-    const initial: Record<string, number> = {}
-    personsList.forEach((person: any) => {
-      initial[person.name] = 0
-    })
-    setTravelers(initial)
-  }, [personsConfig])
-
-  // Update traveler count
-  const updateTraveler = (name: string, delta: number) => {
-    setTravelers((prev) => {
-      const current = prev[name] || 0
-      const newValue = Math.max(0, current + delta)
-      return { ...prev, [name]: newValue }
-    })
-  }
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12">
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-        <div className="lg:col-span-3">
+    <div>
           {/* Header */}
           <h2 
             className="text-2xl font-bold mb-6"
@@ -95,14 +75,14 @@ export default function PersonsSection({ personsConfig, textColor, secondaryColo
                   {/* LINKS: Tekst */}
                   <div>
                     <div 
-                      className="font-bold text-lg"
+                      className="font-bold text-2xl"
                       style={{ color: textColor || '#000' }}
                     >
                       {person.name}
                     </div>
                     {person.description && (
                       <div 
-                        className="text-sm opacity-70 mt-1"
+                        className="text-lg opacity-70 mt-1"
                         style={{ color: textColor || '#000' }}
                       >
                         {person.description}
@@ -112,12 +92,12 @@ export default function PersonsSection({ personsConfig, textColor, secondaryColo
 
                   {/* RECHTS: Counter (Custom Style) */}
                   <div 
-                    className="rounded-xl px-5 py-2 flex items-center gap-4 select-none"
+                    className="rounded-2xl px-5 py-3 flex items-center gap-4 select-none"
                     style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
                   >
                     {/* Het Getal */}
                     <span 
-                      className="text-xl font-bold min-w-[20px] text-center"
+                      className="text-2xl font-bold min-w-[20px] text-center"
                       style={{ color: textColor || '#000' }}
                     >
                       {currentValue}
@@ -128,24 +108,26 @@ export default function PersonsSection({ personsConfig, textColor, secondaryColo
                       {/* Omhoog */}
                       <button 
                         onClick={() => updateTraveler(person.name, 1)}
-                        className="hover:opacity-70 active:scale-95 transition-transform"
+                        className="hover:opacity-60 transition-opacity"
                         type="button"
                       >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ color: textColor || '#000' }}>
-                          <path d="m18 15-6-6-6 6"/>
-                        </svg>
+                        <ChevronUp className="w-5 h-5" style={{ color: textColor || '#000' }} />
                       </button>
                       
                       {/* Omlaag */}
                       <button 
                         onClick={() => updateTraveler(person.name, -1)}
-                        className="hover:opacity-70 active:scale-95 transition-transform"
+                        className="hover:opacity-60 transition-opacity"
                         type="button"
                         disabled={currentValue <= 0}
                       >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ color: textColor || '#000', opacity: currentValue <= 0 ? 0.3 : 1 }}>
-                          <path d="m6 9 6 6 6-6"/>
-                        </svg>
+                        <ChevronDown 
+                          className="w-5 h-5" 
+                          style={{ 
+                            color: textColor || '#000', 
+                            opacity: currentValue <= 0 ? 0.3 : 1 
+                          }} 
+                        />
                       </button>
                     </div>
                   </div>
@@ -153,9 +135,6 @@ export default function PersonsSection({ personsConfig, textColor, secondaryColo
               )
             })}
           </div>
-        </div>
-        {/* De rechterkant (col-span-2) laten we voor nu leeg (komt later de 'Uw boeking' widget) */}
-      </div>
     </div>
   )
 }

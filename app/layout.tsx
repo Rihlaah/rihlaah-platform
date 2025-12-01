@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { Toaster } from "sonner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -31,6 +32,23 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         {children}
+        <Toaster 
+          position="bottom-center"
+          visibleToasts={1}
+          expand={true}
+          toastOptions={{
+            unstyled: true, // Zorgt dat we volledige controle hebben
+            classNames: {
+              // Dit is de wrapper om jouw ErrorToast heen (de <li> tag)
+              // We forceren hier dat hij de breedte van het scherm pakt
+              toast: 'w-full flex justify-center !bg-transparent !border-none !shadow-none', 
+            },
+            style: {
+              width: '100%', // Forceer container breedte
+              maxWidth: '100vw', // Geen restrictie van de library
+            },
+          }}
+        />
       </body>
     </html>
   );

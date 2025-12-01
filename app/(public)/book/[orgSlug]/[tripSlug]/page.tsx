@@ -110,14 +110,14 @@ export default async function PublicBookingPage({ params }: PageProps) {
   // 3. Get organization booking settings
   const { data: orgSettings } = await supabase
     .from('organization_booking_settings')
-    .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config')
+    .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config')
     .eq('organisatie_id', organisation.id)
     .maybeSingle()
 
-  // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override)
+  // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override, deposit settings, roomtypes, extras)
   const { data: tripSettings } = await supabase
     .from('trip_booking_settings')
-    .select('modal_config_override, longinfo_override, faq, persons_config_override')
+    .select('modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override')
     .eq('trip_id', trip.id)
     .maybeSingle()
 
@@ -136,6 +136,9 @@ export default async function PublicBookingPage({ params }: PageProps) {
   const faq = tripSettings?.faq || orgSettings?.faq_default || null
   // Merge personsConfig: trip override OR org default
   const personsConfig = tripSettings?.persons_config_override || orgSettings?.persons_config || null
+  // Merge deposit settings: trip override OR org default
+  const depositEnabled = tripSettings?.deposit_enabled ?? orgSettings?.deposit_enabled_default ?? false
+  const depositPercentage = tripSettings?.deposit_percentage ?? orgSettings?.deposit_percentage_default ?? null
 
   // Get organisation name for footer
   const { data: organisationData } = await supabase
@@ -183,11 +186,50 @@ export default async function PublicBookingPage({ params }: PageProps) {
   if (accommodationIds.length > 0) {
     const { data: roomTypesData } = await supabase
       .from('room_type_counts')
-      .select('price_per_person, is_bookable')
+      .select('*')
       .in('accommodation_id', accommodationIds)
-      .eq('is_bookable', true)
 
-    roomtypes = roomTypesData || []
+    // Merge roomtypes: trip override OR org default OR direct from DB
+    const tripRoomtypesConfig = tripSettings?.roomtypes_config_override || null
+    const orgRoomtypesConfig = orgSettings?.roomtypes_config || null
+    const defaultRoomConfig = orgSettings?.default_room_config || null
+
+    // Merge roomtypes with config data
+    roomtypes = (roomTypesData || []).map((rt: any) => {
+      // Find matching config from trip override, org config, or default template
+      const tripConfig = tripRoomtypesConfig?.find((c: any) => c.name === rt.room_type || c.room_type === rt.room_type)
+      const orgConfig = orgRoomtypesConfig?.find((c: any) => c.name === rt.room_type || c.room_type === rt.room_type)
+      const defaultConfig = defaultRoomConfig?.find((c: any) => c.name === rt.room_type || c.room_type === rt.room_type)
+      
+      const config = tripConfig || orgConfig || defaultConfig
+
+      return {
+        id: rt.id,
+        room_type: rt.room_type,
+        price_per_person: rt.price_per_person || 0,
+        is_bookable: rt.is_bookable !== false, // null/undefined treated as true
+        description_1: config?.text_field_1 || config?.description_1 || null,
+        description_2: config?.text_field_2 || config?.description_2 || null,
+        description_3: config?.text_field_3 || config?.description_3 || null,
+        image_url: config?.image_url || null,
+      }
+    }).filter((rt: any) => rt.is_bookable !== false)
+  }
+
+  // Merge extrasConfig: trip override OR org default
+  let extrasConfig = tripSettings?.extras_config_override || orgSettings?.extras_config || []
+  
+  // Remove duplicates from extrasConfig if it's an array
+  if (Array.isArray(extrasConfig)) {
+    const seen = new Map<string, any>()
+    extrasConfig = extrasConfig.filter((extra: any) => {
+      const identifier = extra.code || extra.id || extra.name
+      if (!identifier || seen.has(identifier)) {
+        return false
+      }
+      seen.set(identifier, extra)
+      return true
+    })
   }
 
   // Get flights, transport, and activities for timeline
@@ -416,6 +458,12 @@ export default async function PublicBookingPage({ params }: PageProps) {
           transport={transport}
           activities={activities}
           personsConfig={personsConfig}
+          tripName={trip.reisnaam}
+          durationDays={durationDays}
+          depositEnabled={depositEnabled}
+          depositPercentage={depositPercentage}
+          roomtypes={roomtypes}
+          extras={extrasConfig}
         />
       </main>
 

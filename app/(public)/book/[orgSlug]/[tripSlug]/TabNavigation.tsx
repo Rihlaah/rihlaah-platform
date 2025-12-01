@@ -1,8 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Image from 'next/image'
+import { toast } from 'sonner'
+import { ErrorToast } from '@/components/ui/ErrorToast'
 import PersonsSection from './PersonsSection'
+import BookingSummary from './BookingSummary'
+import RoomSelectionSection from './RoomSelectionSection'
+import ExtrasSection from './ExtrasSection'
 
 type Tab = 'booking' | 'info' | 'faq'
 
@@ -21,6 +26,12 @@ interface TabNavigationProps {
   activities?: any[]
   personsConfig?: any
   secondaryColor?: string | null
+  tripName?: string
+  durationDays?: number
+  depositEnabled?: boolean
+  depositPercentage?: number | null
+  roomtypes?: any[]
+  extras?: any[]
 }
 
 // Helper function to get array of days between start and end date
@@ -73,7 +84,121 @@ function getGridPosition(tripStartStr: string, itemDateStr: string, itemEndDateS
   return { colStart: Math.max(1, startDay), colSpan: span }
 }
 
-export default function TabNavigation({ buttonColor, longInfo, faq, textColor, startDate, endDate, headerBackgroundColor, backgroundColor, flights = [], accommodations = [], transport = [], activities = [], personsConfig, secondaryColor }: TabNavigationProps) {
+export default function TabNavigation({ buttonColor, longInfo, faq, textColor, startDate, endDate, headerBackgroundColor, backgroundColor, flights = [], accommodations = [], transport = [], activities = [], personsConfig, secondaryColor, tripName = '', durationDays = 0, depositEnabled = false, depositPercentage = null, roomtypes = [], extras = [] }: TabNavigationProps) {
+  const [travelers, setTravelers] = useState<Record<string, number>>({})
+  const [selectedRooms, setSelectedRooms] = useState<Record<string, number>>({})
+  const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>({})
+
+  // Initialize travelers state based on personsConfig
+  useEffect(() => {
+    if (!personsConfig) {
+      const defaultPersons = ['Volwassenen', 'Kinderen', "Baby's"]
+      const initial: Record<string, number> = {}
+      defaultPersons.forEach((name) => {
+        initial[name] = 0
+      })
+      setTravelers(initial)
+      return
+    }
+
+    let parsed: any = personsConfig
+    if (typeof personsConfig === 'string') {
+      try {
+        parsed = JSON.parse(personsConfig)
+      } catch (e) {
+        return
+      }
+    }
+
+    if (Array.isArray(parsed)) {
+      const filtered = parsed
+        .filter((person: any) => person.active !== false)
+        .sort((a: any, b: any) => {
+          const orderA = a.sortOrder ?? a.order ?? 999
+          const orderB = b.sortOrder ?? b.order ?? 999
+          return orderA - orderB
+        })
+      
+      const initial: Record<string, number> = {}
+      filtered.forEach((person: any) => {
+        initial[person.name] = 0
+      })
+      setTravelers(initial)
+    }
+  }, [personsConfig])
+
+  // Helper om traveler count te updaten
+  const updateTraveler = (name: string, delta: number) => {
+    setTravelers((prev) => {
+      const current = prev[name] || 0
+      const newValue = Math.max(0, current + delta)
+      return { ...prev, [name]: newValue }
+    })
+  }
+
+  // Helper om room count te updaten
+  const updateRoom = (roomTypeCountId: string, delta: number) => {
+    setSelectedRooms((prev) => {
+      const current = prev[roomTypeCountId] || 0
+      const newValue = Math.max(0, current + delta)
+      return { ...prev, [roomTypeCountId]: newValue }
+    })
+  }
+
+  // Bereken totalen voor validatie
+  const getTotalTravelers = () => {
+    // Baby's tellen niet mee voor bedden
+    return (travelers['Volwassenen'] || 0) + (travelers['Kinderen'] || 0)
+  }
+
+  // Bereken totaal aantal geselecteerde plekken (gewoon de som van alle values)
+  const getTotalSelectedSpots = () => {
+    return Object.values(selectedRooms).reduce((a, b) => a + b, 0)
+  }
+
+  // Validatie functie voor room changes
+  const handleRoomChange = (roomId: string, delta: number) => {
+    // Verlagen mag altijd
+    if (delta < 0) {
+      updateRoom(roomId, delta)
+      return
+    }
+
+    // Bereken hoeveel plekken er NU al verdeeld zijn (gewoon de som van de values)
+    const currentAssignedSpots = Object.values(selectedRooms).reduce((a, b) => a + b, 0)
+    
+    // Bereken totaal aantal reizigers (excl baby)
+    const totalTravelers = (travelers['Volwassenen'] || 0) + (travelers['Kinderen'] || 0)
+
+    // Check 1: Eerst personen invullen
+    if (totalTravelers === 0) {
+      toast.custom(() => (
+        <ErrorToast message="Selecteer eerst het aantal personen waarvoor u wilt boeken." />
+      ), { duration: 4000 })
+      return
+    }
+
+    // Check 2: Limiet bereikt?
+    // Als we er 1 bij doen, mag het totaal niet hoger zijn dan het aantal reizigers
+    if (currentAssignedSpots + 1 > totalTravelers) {
+      toast.custom(() => (
+        <ErrorToast message="Aantal personen komt niet overeen met uw keuze. Pas eerst het aantal personen aan." />
+      ), { duration: 4000 })
+      return
+    }
+
+    // Update toegestaan
+    updateRoom(roomId, delta)
+  }
+
+  // Helper om extra count te updaten
+  const updateExtra = (code: string, delta: number) => {
+    setSelectedExtras((prev) => {
+      const current = prev[code] || 0
+      const newValue = Math.max(0, current + delta)
+      return { ...prev, [code]: newValue }
+    })
+  }
   const [activeTab, setActiveTab] = useState<Tab>('booking')
   
   // Calculate days array and total days
@@ -143,12 +268,15 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
           <button
             onClick={() => setActiveTab('booking')}
             className={`
-              whitespace-nowrap py-4 px-1 border-b-4 font-medium text-lg transition-colors
+              whitespace-nowrap py-4 px-1 border-b-4 font-medium transition-colors
               ${activeTab === 'booking' 
                 ? 'text-gray-900 font-bold' 
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}
             `}
-            style={activeTab === 'booking' ? { borderColor: buttonColor || '#000' } : { borderColor: 'transparent' }}
+            style={{
+              fontSize: '20px',
+              ...(activeTab === 'booking' ? { borderColor: buttonColor || '#000' } : { borderColor: 'transparent' })
+            }}
           >
             Prijzen en boeken
           </button>
@@ -157,12 +285,15 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
           <button
             onClick={() => setActiveTab('info')}
             className={`
-              whitespace-nowrap py-4 px-1 border-b-4 font-medium text-lg transition-colors
+              whitespace-nowrap py-4 px-1 border-b-4 font-medium transition-colors
               ${activeTab === 'info' 
                 ? 'text-gray-900 font-bold' 
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}
             `}
-            style={activeTab === 'info' ? { borderColor: buttonColor || '#000' } : { borderColor: 'transparent' }}
+            style={{
+              fontSize: '20px',
+              ...(activeTab === 'info' ? { borderColor: buttonColor || '#000' } : { borderColor: 'transparent' })
+            }}
           >
             Reisinformatie
           </button>
@@ -171,12 +302,15 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
           <button
             onClick={() => setActiveTab('faq')}
             className={`
-              whitespace-nowrap py-4 px-1 border-b-4 font-medium text-lg transition-colors
+              whitespace-nowrap py-4 px-1 border-b-4 font-medium transition-colors
               ${activeTab === 'faq' 
                 ? 'text-gray-900 font-bold' 
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}
             `}
-            style={activeTab === 'faq' ? { borderColor: buttonColor || '#000' } : { borderColor: 'transparent' }}
+            style={{
+              fontSize: '20px',
+              ...(activeTab === 'faq' ? { borderColor: buttonColor || '#000' } : { borderColor: 'transparent' })
+            }}
           >
             Veelgestelde vragen
           </button>
@@ -451,13 +585,66 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
 
             </div>
 
-            {/* Aantal personen sectie - Direct onder de tijdlijn */}
-            <PersonsSection 
-              personsConfig={personsConfig}
-              textColor={textColor}
-              secondaryColor={secondaryColor}
-              backgroundColor={backgroundColor}
-            />
+            {/* Grid Layout voor Personen/Kamers/Extra's en Sidebar */}
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start w-full mb-24">
+                {/* LINKER KOLOM (60% - col-span-3) */}
+                <div className="lg:col-span-3 space-y-12">
+                  {/* 1. Aantal personen component */}
+                  <PersonsSection 
+                    personsConfig={personsConfig}
+                    textColor={textColor}
+                    secondaryColor={secondaryColor}
+                    backgroundColor={backgroundColor}
+                    travelers={travelers}
+                    updateTraveler={updateTraveler}
+                  />
+                  
+                  {/* 2. Kamerkeuze component */}
+                  <RoomSelectionSection 
+                    roomtypes={roomtypes}
+                    textColor={textColor}
+                    secondaryColor={secondaryColor}
+                    backgroundColor={backgroundColor}
+                    buttonColor={buttonColor}
+                    selectedRooms={selectedRooms}
+                    updateRoom={handleRoomChange}
+                  />
+                  
+                  {/* 3. Extra's component */}
+                  <ExtrasSection 
+                    extras={extras}
+                    textColor={textColor}
+                    secondaryColor={secondaryColor}
+                    backgroundColor={backgroundColor}
+                    buttonColor={buttonColor}
+                    selectedExtras={selectedExtras}
+                    updateExtra={updateExtra}
+                  />
+                </div>
+
+                {/* RECHTER KOLOM (40% - col-span-2) */}
+                <div className="lg:col-span-2">
+                  <BookingSummary
+                    tripName={tripName}
+                    startDate={startDate}
+                    endDate={endDate}
+                    durationDays={durationDays}
+                    personsConfig={personsConfig}
+                    travelers={travelers}
+                    roomtypes={roomtypes}
+                    selectedRooms={selectedRooms}
+                    extras={extras}
+                    selectedExtras={selectedExtras}
+                    backgroundColor={backgroundColor}
+                    buttonColor={buttonColor}
+                    textColor={textColor}
+                    depositEnabled={depositEnabled}
+                    depositPercentage={depositPercentage}
+                    totalTravelers={getTotalTravelers()}
+                    totalSelectedSpots={getTotalSelectedSpots()}
+                  />
+                </div>
+            </div>
           </div>
         )}
 
@@ -465,10 +652,14 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
         {activeTab === 'info' && (
           <div>
             <h2 className="text-2xl font-bold mb-4">Reisinformatie</h2>
-            <div className="prose max-w-none text-gray-600">
+            <div className="prose max-w-none text-gray-600" style={{ fontSize: '20px' }}>
               {/* Render HTML content from longInfo if available */}
               {longInfo ? (
-                <div dangerouslySetInnerHTML={{ __html: longInfo }} />
+                <div 
+                  dangerouslySetInnerHTML={{ __html: longInfo }}
+                  style={{ fontSize: '20px' }}
+                  className="[&_*]:text-[20px]"
+                />
               ) : (
                 <p>Geen extra informatie beschikbaar.</p>
               )}
@@ -482,16 +673,16 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
             <h2 className="text-2xl font-bold mb-4">Veelgestelde vragen</h2>
             {/* Placeholder voor FAQ lijst */}
             {faq && Array.isArray(faq) && faq.length > 0 ? (
-              <div className="space-y-6">
+              <div className="space-y-6" style={{ fontSize: '20px' }}>
                 {faq.map((item: any, index: number) => (
                   <div key={index} className="border-b border-gray-200 pb-4">
-                    <h3 className="text-lg font-semibold mb-2">{item.question || `Vraag ${index + 1}`}</h3>
+                    <h3 className="font-semibold mb-2" style={{ fontSize: '20px' }}>{item.question || `Vraag ${index + 1}`}</h3>
                     <p className="text-gray-600">{item.answer || 'Geen antwoord beschikbaar.'}</p>
                   </div>
                 ))}
               </div>
             ) : (
-              <p>Geen veelgestelde vragen beschikbaar.</p>
+              <p style={{ fontSize: '20px' }}>Geen veelgestelde vragen beschikbaar.</p>
             )}
           </div>
         )}
