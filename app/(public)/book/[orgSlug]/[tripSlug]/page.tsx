@@ -110,14 +110,14 @@ export default async function PublicBookingPage({ params }: PageProps) {
   // 3. Get organization booking settings
   const { data: orgSettings } = await supabase
     .from('organization_booking_settings')
-    .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config')
+    .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_methods_default')
     .eq('organisatie_id', organisation.id)
     .maybeSingle()
 
-  // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override, deposit settings, roomtypes, extras)
+  // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override, deposit settings, roomtypes, extras, payment_methods)
   const { data: tripSettings } = await supabase
     .from('trip_booking_settings')
-    .select('modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override')
+    .select('modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override, payment_methods')
     .eq('trip_id', trip.id)
     .maybeSingle()
 
@@ -139,6 +139,8 @@ export default async function PublicBookingPage({ params }: PageProps) {
   // Merge deposit settings: trip override OR org default
   const depositEnabled = tripSettings?.deposit_enabled ?? orgSettings?.deposit_enabled_default ?? false
   const depositPercentage = tripSettings?.deposit_percentage ?? orgSettings?.deposit_percentage_default ?? null
+  // Merge payment methods: trip override OR org default OR empty object
+  const paymentMethods = tripSettings?.payment_methods ?? orgSettings?.payment_methods_default ?? {}
 
   // Get organisation name for footer
   const { data: organisationData } = await supabase
@@ -462,6 +464,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
           durationDays={durationDays}
           depositEnabled={depositEnabled}
           depositPercentage={depositPercentage}
+          paymentMethods={paymentMethods}
           roomtypes={roomtypes}
           extras={extrasConfig}
         />

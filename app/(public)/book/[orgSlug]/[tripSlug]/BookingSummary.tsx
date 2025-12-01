@@ -16,10 +16,13 @@ interface BookingSummaryProps {
   backgroundColor?: string | null
   buttonColor?: string | null
   textColor?: string | null
+  headerBackgroundColor?: string | null
   depositEnabled: boolean
   depositPercentage: number | null
   totalTravelers: number
   totalSelectedSpots: number
+  bookingStep: 1 | 2
+  setBookingStep: (step: 1 | 2) => void
 }
 
 export default function BookingSummary({
@@ -36,10 +39,13 @@ export default function BookingSummary({
   backgroundColor,
   buttonColor,
   textColor,
+  headerBackgroundColor,
   depositEnabled,
   depositPercentage,
   totalTravelers,
-  totalSelectedSpots
+  totalSelectedSpots,
+  bookingStep,
+  setBookingStep
 }: BookingSummaryProps) {
   const [paymentMethod, setPaymentMethod] = useState<'full' | 'deposit'>('full')
 
@@ -140,20 +146,22 @@ export default function BookingSummary({
   const total = subTotal - discount
 
   return (
-    <div className="w-full">
-      {/* Header (Buiten de kaart, net als andere secties) */}
-      <h2 
-        className="text-2xl font-bold mb-6"
-        style={{ color: textColor || '#000' }}
-      >
-        &nbsp;&nbsp;&nbsp;Boekingssamenvatting
-      </h2>
+    <div className={`w-full flex flex-col ${bookingStep === 1 ? '' : 'h-full min-h-0'}`}>
+      {bookingStep === 1 ? (
+        <>
+          {/* Header (Buiten de kaart, net als andere secties) */}
+          <h2 
+            className="text-2xl font-bold mb-6"
+            style={{ color: textColor || '#000' }}
+          >
+            &nbsp;&nbsp;&nbsp;Boekingssamenvatting
+          </h2>
 
-      {/* Ticket Card */}
-      <div 
-        className="bg-white rounded-[32px] shadow-2xl p-8 w-full"
-      >
-        <div className="bg-white rounded-2xl p-6 pt-3">
+          {/* Ticket Card */}
+          <div 
+            className="bg-white rounded-[32px] shadow-2xl p-8 w-full"
+          >
+          <div className="bg-white rounded-2xl p-6 pt-3">
         {/* Reisnaam */}
         <h3 className="text-2xl font-bold text-center mb-2" style={{ color: textColor || '#000' }}>
           {tripName}
@@ -334,15 +342,203 @@ export default function BookingSummary({
         {/* Boeken Button */}
         <button
           className={`w-full py-4 rounded-xl text-white font-bold text-xl mt-6 transition-transform active:scale-[0.98] ${
-            totalTravelers === 0 || totalSelectedSpots !== totalTravelers ? 'opacity-50 cursor-not-allowed' : ''
+            bookingStep === 1 && (totalTravelers === 0 || totalSelectedSpots !== totalTravelers) ? 'opacity-50 cursor-not-allowed' : ''
           }`}
           style={{ backgroundColor: buttonColor || '#000' }}
-          disabled={totalTravelers === 0 || totalSelectedSpots !== totalTravelers}
+          disabled={bookingStep === 1 && (totalTravelers === 0 || totalSelectedSpots !== totalTravelers)}
+          onClick={() => {
+            if (bookingStep === 1) {
+              // Valideer voordat we naar stap 2 gaan
+              if (totalTravelers === 0 || totalSelectedSpots !== totalTravelers) {
+                return // Button is disabled, maar voor de zekerheid
+              }
+              setBookingStep(2)
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            } else {
+              // Stap 2: Definitief boeken (logica komt later)
+              console.log('Definitief boeken...')
+            }
+          }}
         >
-          Boeken
+          {bookingStep === 1 ? 'Verder naar gegevens' : 'Definitief boeken'}
         </button>
         </div>
-      </div>
+          </div>
+        </>
+        ) : (
+          /* STAP 2: Nieuwe Layout */
+          <div className="bg-white rounded-[32px] shadow-sm p-8 h-full flex flex-col border border-gray-100 min-h-0">
+            {/* HEADER */}
+            <h2 className="text-3xl font-bold mb-4" style={{ color: textColor || '#000' }}>
+              Uw boeking
+            </h2>
+
+            {/* TRIP INFO */}
+            <div className="text-left mb-8">
+              <div className="text-xl font-medium" style={{ color: textColor || '#000' }}>
+                {tripName}
+              </div>
+              <div className="text-gray-600 mt-1">
+                {startDate && endDate ? (
+                  <>
+                    {new Date(startDate).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })} t/m {new Date(endDate).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  </>
+                ) : (
+                  'Datum niet beschikbaar'
+                )}
+              </div>
+              <div className="text-gray-600">
+                ({durationDays} dagen)
+              </div>
+            </div>
+
+            {/* BOEKINGSOVERZICHT */}
+            <h3 className="text-xl font-bold mt-8 mb-4" style={{ color: textColor || '#000' }}>
+              Boekingsoverzicht
+            </h3>
+
+            <div className="space-y-6">
+              {/* 1. Reizigers */}
+              <div>
+                <div className="font-bold text-lg mb-1" style={{ color: textColor || '#000' }}>Aantal reizigers</div>
+                {personsList.map((person: any) => {
+                  const count = travelers[person.name] || 0
+                  if (count === 0) return null
+                  return (
+                    <div key={person.name} className="flex justify-between items-center pl-0 text-gray-700">
+                      <span>{person.name}:</span>
+                      <span>{count}</span>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* 2. Kamers */}
+              <div>
+                <div className="font-bold text-lg mb-1" style={{ color: textColor || '#000' }}>Kamerkeuze</div>
+                {roomtypes.map((room) => {
+                  const quantity = selectedRooms[room.id] || 0
+                  if (quantity === 0) return null
+                  return (
+                    <div key={room.id} className="flex justify-between items-center pl-0 text-gray-700">
+                      <span>{room.room_type}:</span>
+                      <span>{quantity}</span>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* 3. Extra's */}
+              {(() => {
+                const activeExtras = extras.filter(extra => extra.is_active !== false)
+                const seen = new Map<string, { extra: any, originalIndex: number }>()
+                activeExtras.forEach((extra, index) => {
+                  const identifier = extra.code || extra.id || extra.name || `unnamed-${index}`
+                  if (!seen.has(identifier)) {
+                    seen.set(identifier, { extra, originalIndex: index })
+                  }
+                })
+                const uniqueExtras = Array.from(seen.values())
+                const extrasWithQuantity = uniqueExtras.filter(({ extra, originalIndex }) => {
+                  const extraKey = `extra-${originalIndex}-${extra.code || extra.id || extra.name || 'unnamed'}`
+                  return (selectedExtras[extraKey] || 0) > 0
+                })
+                
+                if (extrasWithQuantity.length === 0) return null
+                
+                return (
+                  <div>
+                    <div className="font-bold text-lg mb-1" style={{ color: textColor || '#000' }}>Extra's</div>
+                    {uniqueExtras.map(({ extra, originalIndex }) => {
+                      const extraKey = `extra-${originalIndex}-${extra.code || extra.id || extra.name || 'unnamed'}`
+                      const quantity = selectedExtras[extraKey] || 0
+                      if (quantity === 0) return null
+                      return (
+                        <div key={extraKey} className="flex justify-between items-center pl-0 text-gray-700">
+                          <span>{extra.name}:</span>
+                          <span>{quantity}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )
+              })()}
+            </div>
+
+            {/* BETAALOVERZICHT (Beige Blok) */}
+            <div 
+              className="rounded-xl p-6 mt-8"
+              style={{ backgroundColor: headerBackgroundColor || '#F9F4E8' }}
+            >
+              <h4 className="font-bold text-xl mb-4" style={{ color: textColor || '#000' }}>Betaaloverzicht</h4>
+              
+              {/* Tabel Headers */}
+              <div className="flex font-bold mb-3 pb-2 border-b border-gray-300">
+                <div className="flex-1 text-left">Product</div>
+                <div className="w-20 text-center">Aantal</div>
+                <div className="w-24 text-right">Subtotaal</div>
+              </div>
+
+              {/* Tabel Rijen */}
+              <div className="space-y-2">
+                {/* Rijen voor kamers */}
+                {roomtypes.map((room) => {
+                  const quantity = selectedRooms[room.id] || 0
+                  if (quantity === 0) return null
+                  const roomPricePerPerson = room.price_per_person || 0
+                  const totalRoomPrice = roomPricePerPerson * quantity
+                  return (
+                    <div key={room.id} className="flex items-center py-2 border-b border-gray-200">
+                      <div className="flex-1 text-sm text-gray-700">Volwassene - {room.room_type}</div>
+                      <div className="w-20 text-center text-sm text-gray-700">{quantity}</div>
+                      <div className="w-24 text-right text-sm text-gray-700">€ {Math.round(totalRoomPrice)}</div>
+                    </div>
+                  )
+                })}
+
+                {/* Rijen voor extra's */}
+                {(() => {
+                  const activeExtras = extras.filter(extra => extra.is_active !== false)
+                  const seen = new Map<string, { extra: any, originalIndex: number }>()
+                  activeExtras.forEach((extra, index) => {
+                    const identifier = extra.code || extra.id || extra.name || `unnamed-${index}`
+                    if (!seen.has(identifier)) {
+                      seen.set(identifier, { extra, originalIndex: index })
+                    }
+                  })
+                  const uniqueExtras = Array.from(seen.values())
+                  
+                  return uniqueExtras.map(({ extra, originalIndex }) => {
+                    const extraKey = `extra-${originalIndex}-${extra.code || extra.id || extra.name || 'unnamed'}`
+                    const quantity = selectedExtras[extraKey] || 0
+                    if (quantity === 0) return null
+                    
+                    const price = extra.price_per_person || extra.unit_price || 0
+                    const priceType = extra.price_type || 'per_person'
+                    const extraTotal = priceType === 'per_booking' ? price : (price * quantity)
+                    
+                    return (
+                      <div key={extraKey} className="flex items-center py-2 border-b border-gray-200">
+                        <div className="flex-1 text-sm text-gray-700">Extra - {extra.name}</div>
+                        <div className="w-20 text-center text-sm text-gray-700">{quantity}</div>
+                        <div className="w-24 text-right text-sm text-gray-700">€ {Math.round(extraTotal)}</div>
+                      </div>
+                    )
+                  })
+                })()}
+              </div>
+
+              {/* Divider */}
+              <div className="border-b border-gray-300 my-4"></div>
+
+              {/* Totaal */}
+              <div className="flex justify-between">
+                <span className="font-bold" style={{ color: textColor || '#000' }}>Totaal</span>
+                <span className="font-bold" style={{ color: textColor || '#000' }}>€ {Math.round(total)}</span>
+              </div>
+            </div>
+          </div>
+        )}
     </div>
   )
 }

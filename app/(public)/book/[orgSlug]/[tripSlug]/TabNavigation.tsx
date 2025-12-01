@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { toast } from 'sonner'
+import { ChevronLeft, TriangleAlert } from 'lucide-react'
 import { ErrorToast } from '@/components/ui/ErrorToast'
 import PersonsSection from './PersonsSection'
 import BookingSummary from './BookingSummary'
@@ -32,6 +33,7 @@ interface TabNavigationProps {
   depositPercentage?: number | null
   roomtypes?: any[]
   extras?: any[]
+  paymentMethods?: any
 }
 
 // Helper function to get array of days between start and end date
@@ -84,10 +86,14 @@ function getGridPosition(tripStartStr: string, itemDateStr: string, itemEndDateS
   return { colStart: Math.max(1, startDay), colSpan: span }
 }
 
-export default function TabNavigation({ buttonColor, longInfo, faq, textColor, startDate, endDate, headerBackgroundColor, backgroundColor, flights = [], accommodations = [], transport = [], activities = [], personsConfig, secondaryColor, tripName = '', durationDays = 0, depositEnabled = false, depositPercentage = null, roomtypes = [], extras = [] }: TabNavigationProps) {
+export default function TabNavigation({ buttonColor, longInfo, faq, textColor, startDate, endDate, headerBackgroundColor, backgroundColor, flights = [], accommodations = [], transport = [], activities = [], personsConfig, secondaryColor, tripName = '', durationDays = 0, depositEnabled = false, depositPercentage = null, roomtypes = [], extras = [], paymentMethods = {} }: TabNavigationProps) {
   const [travelers, setTravelers] = useState<Record<string, number>>({})
   const [selectedRooms, setSelectedRooms] = useState<Record<string, number>>({})
   const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>({})
+  const [bookingStep, setBookingStep] = useState<1 | 2>(1)
+  const [aanhef, setAanhef] = useState<'heer' | 'mevrouw' | ''>('')
+  const [paymentMethod, setPaymentMethod] = useState<string>('')
+  const [termsAccepted, setTermsAccepted] = useState(false)
 
   // Initialize travelers state based on personsConfig
   useEffect(() => {
@@ -322,10 +328,10 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
         
         {/* CONTENT: PRIJZEN EN BOEKEN */}
         {activeTab === 'booking' && (
-          <div className="space-y-12">
-            {/* CONTAINER: ZO ZIET UW REIS ERUIT */}
-            <div className="w-full bg-white rounded-[32px] shadow-2xl p-8 md:p-10 mb-12">
-              
+          <>
+            {/* TIJDLIJN (Alleen in Stap 1) */}
+            {bookingStep === 1 && (
+              <div className="w-full bg-white rounded-[32px] shadow-2xl p-10 mb-12">
               {/* Header Sectie */}
               <div className="mb-8">
                 <h2 
@@ -582,48 +588,251 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                   <span className="text-gray-400 font-medium">Geen datum beschikbaar</span>
                 </div>
               )}
+              </div>
+            )}
 
-            </div>
+            {/* --- TERUG KNOP (Alleen Stap 2) --- */}
+            {/* Staat BOVEN de grid zodat kolommen uitgelijnd blijven */}
+            {bookingStep === 2 && (
+              <div className="mb-6">
+                <button 
+                  onClick={() => {
+                    setBookingStep(1);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="flex items-center gap-2 text-lg font-bold text-gray-500 hover:text-gray-900 transition-colors px-1"
+                >
+                  {/* Chevron Left Icon */}
+                  <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    width="20" 
+                    height="20" 
+                    viewBox="0 0 24 24" 
+                    fill="none" 
+                    stroke="currentColor" 
+                    strokeWidth="2.5" 
+                    strokeLinecap="round" 
+                    strokeLinejoin="round"
+                  >
+                    <path d="m15 18-6-6 6-6"/>
+                  </svg>
+                  Terug naar overzicht
+                </button>
+              </div>
+            )}
 
-            {/* Grid Layout voor Personen/Kamers/Extra's en Sidebar */}
+            {/* DE MAIN GRID (Begint altijd op dezelfde hoogte) */}
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start w-full mb-24">
                 {/* LINKER KOLOM (60% - col-span-3) */}
-                <div className="lg:col-span-3 space-y-12">
-                  {/* 1. Aantal personen component */}
-                  <PersonsSection 
-                    personsConfig={personsConfig}
-                    textColor={textColor}
-                    secondaryColor={secondaryColor}
-                    backgroundColor={backgroundColor}
-                    travelers={travelers}
-                    updateTraveler={updateTraveler}
-                  />
-                  
-                  {/* 2. Kamerkeuze component */}
-                  <RoomSelectionSection 
-                    roomtypes={roomtypes}
-                    textColor={textColor}
-                    secondaryColor={secondaryColor}
-                    backgroundColor={backgroundColor}
-                    buttonColor={buttonColor}
-                    selectedRooms={selectedRooms}
-                    updateRoom={handleRoomChange}
-                  />
-                  
-                  {/* 3. Extra's component */}
-                  <ExtrasSection 
-                    extras={extras}
-                    textColor={textColor}
-                    secondaryColor={secondaryColor}
-                    backgroundColor={backgroundColor}
-                    buttonColor={buttonColor}
-                    selectedExtras={selectedExtras}
-                    updateExtra={updateExtra}
-                  />
+                <div className={`lg:col-span-3 flex flex-col ${bookingStep === 1 ? '' : 'h-full'}`}>
+                  {bookingStep === 1 ? (
+                    <>
+                      {/* STAP 1: Selectie (Personen/Kamers/Extra's) */}
+                      <div className="space-y-12">
+                        {/* 1. Aantal personen component */}
+                        <div className="mb-12">
+                          <PersonsSection 
+                            personsConfig={personsConfig}
+                            textColor={textColor}
+                            secondaryColor={secondaryColor}
+                            backgroundColor={backgroundColor}
+                            travelers={travelers}
+                            updateTraveler={updateTraveler}
+                          />
+                        </div>
+                        
+                        {/* 2. Kamerkeuze en Extra's */}
+                          {/* 2. Kamerkeuze component */}
+                          <RoomSelectionSection 
+                            roomtypes={roomtypes}
+                            textColor={textColor}
+                            secondaryColor={secondaryColor}
+                            backgroundColor={backgroundColor}
+                            buttonColor={buttonColor}
+                            selectedRooms={selectedRooms}
+                            updateRoom={handleRoomChange}
+                          />
+                          
+                        {/* 3. Extra's component */}
+                        <ExtrasSection 
+                          extras={extras}
+                          textColor={textColor}
+                          secondaryColor={secondaryColor}
+                          backgroundColor={backgroundColor}
+                          buttonColor={buttonColor}
+                          selectedExtras={selectedExtras}
+                          updateExtra={updateExtra}
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* STAP 2: Gegevens invullen (ZONDER Terug knop hierin!) */}
+                      {/* Formulier Container */}
+                      <div className="bg-white rounded-[32px] shadow-sm p-8 border border-gray-100 flex-1 flex flex-col min-h-0">
+                        {/* Header */}
+                        <h2 className="text-2xl font-bold mb-6 text-gray-900">Gegevens hoofdboeker</h2>
+
+                        {/* Waarschuwingsblok */}
+                        <div className="bg-[#F9F4E8] rounded-xl p-6 flex items-start gap-4 mb-8">
+                          <TriangleAlert className="w-8 h-8 text-[#B89B5F] shrink-0" />
+                          <div>
+                            <p className="font-bold text-gray-900">Let op!</p>
+                            <p className="text-gray-700">De gegevens moeten overeenkomen met de gegevens op uw paspoort!</p>
+                          </div>
+                        </div>
+
+                        {/* Formulier */}
+                        
+                        <div className="space-y-6">
+                          {/* Aanhef: Radio buttons */}
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                            <label className="font-bold text-gray-700">Aanhef</label>
+                            <div className="flex gap-6">
+                              <label className="flex items-center cursor-pointer">
+                                <input
+                                  type="radio"
+                                  name="aanhef"
+                                  value="heer"
+                                  checked={aanhef === 'heer'}
+                                  onChange={() => setAanhef('heer')}
+                                  className="sr-only"
+                                />
+                                <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
+                                  aanhef === 'heer' ? 'border-[#C5A065]' : 'border-gray-300'
+                                }`}>
+                                  {aanhef === 'heer' && (
+                                    <div className="w-3 h-3 rounded-full bg-[#C5A065]"></div>
+                                  )}
+                                </div>
+                                <span className="text-gray-700">De heer</span>
+                              </label>
+                              <label className="flex items-center cursor-pointer">
+                                <input
+                                  type="radio"
+                                  name="aanhef"
+                                  value="mevrouw"
+                                  checked={aanhef === 'mevrouw'}
+                                  onChange={() => setAanhef('mevrouw')}
+                                  className="sr-only"
+                                />
+                                <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
+                                  aanhef === 'mevrouw' ? 'border-[#C5A065]' : 'border-gray-300'
+                                }`}>
+                                  {aanhef === 'mevrouw' && (
+                                    <div className="w-3 h-3 rounded-full bg-[#C5A065]"></div>
+                                  )}
+                                </div>
+                                <span className="text-gray-700">Mevrouw</span>
+                              </label>
+                            </div>
+                          </div>
+
+                          {/* Voornaam */}
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                            <label className="font-bold text-gray-700">Voornaam</label>
+                            <input
+                              type="text"
+                              placeholder="Voer uw voornaam in"
+                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
+                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                            />
+                          </div>
+
+                          {/* Achternaam */}
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                            <label className="font-bold text-gray-700">Achternaam</label>
+                            <input
+                              type="text"
+                              placeholder="Voer uw achternaam in"
+                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
+                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                            />
+                          </div>
+
+                          {/* Adres */}
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                            <label className="font-bold text-gray-700">Adres</label>
+                            <input
+                              type="text"
+                              placeholder="Voer uw adres in"
+                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
+                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                            />
+                          </div>
+
+                          {/* Postcode */}
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                            <label className="font-bold text-gray-700">Postcode</label>
+                            <input
+                              type="text"
+                              placeholder="Voer uw postcode in"
+                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
+                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                            />
+                          </div>
+
+                          {/* Plaats */}
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                            <label className="font-bold text-gray-700">Plaats</label>
+                            <input
+                              type="text"
+                              placeholder="Voer uw plaats in"
+                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
+                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                            />
+                          </div>
+
+                          {/* Land */}
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                            <label className="font-bold text-gray-700">Land</label>
+                            <input
+                              type="text"
+                              placeholder="Voer uw land in"
+                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
+                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                            />
+                          </div>
+
+                          {/* Geboortedatum */}
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                            <label className="font-bold text-gray-700">Geboortedatum</label>
+                            <input
+                              type="date"
+                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
+                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                            />
+                          </div>
+
+                          {/* Telefoon */}
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                            <label className="font-bold text-gray-700">Telefoon</label>
+                            <input
+                              type="tel"
+                              placeholder="Voer uw telefoonnummer in"
+                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
+                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                            />
+                          </div>
+
+                          {/* E-mailadres */}
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                            <label className="font-bold text-gray-700">E-mailadres</label>
+                            <input
+                              type="email"
+                              placeholder="Voer uw e-mailadres in"
+                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
+                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {/* RECHTER KOLOM (40% - col-span-2) */}
-                <div className="lg:col-span-2">
+                <div className={`lg:col-span-2 flex flex-col ${bookingStep === 1 ? '' : 'h-full'}`}>
                   <BookingSummary
                     tripName={tripName}
                     startDate={startDate}
@@ -638,14 +847,192 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                     backgroundColor={backgroundColor}
                     buttonColor={buttonColor}
                     textColor={textColor}
+                    headerBackgroundColor={headerBackgroundColor}
                     depositEnabled={depositEnabled}
                     depositPercentage={depositPercentage}
                     totalTravelers={getTotalTravelers()}
                     totalSelectedSpots={getTotalSelectedSpots()}
+                    bookingStep={bookingStep}
+                    setBookingStep={setBookingStep}
                   />
                 </div>
             </div>
-          </div>
+
+            {/* Betaal & Bevestig Sectie (Alleen Stap 2, Volledige Breedte) */}
+            {bookingStep === 2 && (
+              <div className="w-full mt-12 mb-24">
+                <div className="bg-white rounded-[32px] p-10 shadow-sm border border-gray-100 flex flex-col lg:flex-row justify-between items-start gap-12">
+                  {/* Linkerkant: Betaalopties */}
+                  <div className="flex-1">
+                    <h3 className="text-xl font-bold mb-6 text-gray-900">Betaalmethode</h3>
+                    <div className="space-y-4">
+                      {/* iDEAL */}
+                      {(paymentMethods.ideal || paymentMethods.IDEAL || paymentMethods.ideal_payment) && (
+                        <label className="flex items-center cursor-pointer">
+                          <input
+                            type="radio"
+                            name="paymentMethod"
+                            value="ideal"
+                            checked={paymentMethod === 'ideal'}
+                            onChange={() => setPaymentMethod('ideal')}
+                            className="sr-only"
+                          />
+                          <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
+                            paymentMethod === 'ideal' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
+                          }`} style={paymentMethod === 'ideal' ? { borderColor: buttonColor || '#C5A065' } : {}}>
+                            {paymentMethod === 'ideal' && (
+                              <div 
+                                className="w-3 h-3 rounded-full"
+                                style={{ backgroundColor: buttonColor || '#C5A065' }}
+                              />
+                            )}
+                          </div>
+                          <span className={`${paymentMethod === 'ideal' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                            iDEAL
+                          </span>
+                          <img src="/ideal-logo.png" alt="iDEAL" className="ml-3 h-6" />
+                        </label>
+                      )}
+
+                      {/* Bancontact */}
+                      {(paymentMethods.bancontact || paymentMethods.Bancontact || paymentMethods.bancontact_payment) && (
+                        <label className="flex items-center cursor-pointer">
+                          <input
+                            type="radio"
+                            name="paymentMethod"
+                            value="bancontact"
+                            checked={paymentMethod === 'bancontact'}
+                            onChange={() => setPaymentMethod('bancontact')}
+                            className="sr-only"
+                          />
+                          <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
+                            paymentMethod === 'bancontact' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
+                          }`} style={paymentMethod === 'bancontact' ? { borderColor: buttonColor || '#C5A065' } : {}}>
+                            {paymentMethod === 'bancontact' && (
+                              <div 
+                                className="w-3 h-3 rounded-full"
+                                style={{ backgroundColor: buttonColor || '#C5A065' }}
+                              />
+                            )}
+                          </div>
+                          <span className={`${paymentMethod === 'bancontact' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                            Bancontact
+                          </span>
+                          <img src="/bancontact-logo.png" alt="Bancontact" className="ml-3 h-6" />
+                        </label>
+                      )}
+
+                      {/* Creditcard */}
+                      {(paymentMethods.credit_card || paymentMethods.credit_debit || paymentMethods['credit-/debetkaarten_(eer)'] || paymentMethods.creditcard) && (
+                        <label className="flex items-center cursor-pointer">
+                          <input
+                            type="radio"
+                            name="paymentMethod"
+                            value="creditcard"
+                            checked={paymentMethod === 'creditcard'}
+                            onChange={() => setPaymentMethod('creditcard')}
+                            className="sr-only"
+                          />
+                          <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
+                            paymentMethod === 'creditcard' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
+                          }`} style={paymentMethod === 'creditcard' ? { borderColor: buttonColor || '#C5A065' } : {}}>
+                            {paymentMethod === 'creditcard' && (
+                              <div 
+                                className="w-3 h-3 rounded-full"
+                                style={{ backgroundColor: buttonColor || '#C5A065' }}
+                              />
+                            )}
+                          </div>
+                          <span className={`${paymentMethod === 'creditcard' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                            Creditcard
+                          </span>
+                          <div className="ml-3 flex gap-2">
+                            <img src="/visa-logo.png" alt="Visa" className="h-6" />
+                            <img src="/mastercard-logo.png" alt="Mastercard" className="h-6" />
+                          </div>
+                        </label>
+                      )}
+
+                      {/* Contant betalen */}
+                      {(paymentMethods.cash || paymentMethods.contant_betaling || paymentMethods.contante_betaling || paymentMethods['contante_betaling']) && (
+                        <label className="flex items-center cursor-pointer">
+                          <input
+                            type="radio"
+                            name="paymentMethod"
+                            value="cash"
+                            checked={paymentMethod === 'cash'}
+                            onChange={() => setPaymentMethod('cash')}
+                            className="sr-only"
+                          />
+                          <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
+                            paymentMethod === 'cash' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
+                          }`} style={paymentMethod === 'cash' ? { borderColor: buttonColor || '#C5A065' } : {}}>
+                            {paymentMethod === 'cash' && (
+                              <div 
+                                className="w-3 h-3 rounded-full"
+                                style={{ backgroundColor: buttonColor || '#C5A065' }}
+                              />
+                            )}
+                          </div>
+                          <span className={`${paymentMethod === 'cash' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                            Contant betalen op kantoor
+                          </span>
+                        </label>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Rechterkant: Actie & Voorwaarden */}
+                  <div className="w-full lg:w-[40%]">
+                    {/* Privacy Tekst */}
+                    <p className="text-sm text-gray-500 mb-4">
+                      Je persoonlijke gegevens zullen worden gebruikt om je bestelling te verwerken, om je beleving op deze site te optimaliseren en voor andere doeleinden zoals beschreven in onze{' '}
+                      <a href="#" className="underline">privacybeleid</a>.
+                    </p>
+
+                    {/* Voorwaarden Checkbox */}
+                    <label className="flex items-start cursor-pointer mb-6">
+                      <input
+                        type="checkbox"
+                        checked={termsAccepted}
+                        onChange={(e) => setTermsAccepted(e.target.checked)}
+                        className="sr-only"
+                      />
+                      <div className={`w-5 h-5 rounded border-2 mr-3 mt-0.5 flex items-center justify-center shrink-0 ${
+                        termsAccepted ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
+                      }`} style={termsAccepted ? { borderColor: buttonColor || '#C5A065', backgroundColor: buttonColor || '#C5A065' } : {}}>
+                        {termsAccepted && (
+                          <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                        )}
+                      </div>
+                      <span className="text-sm text-gray-700">
+                        Ik ga akkoord met de{' '}
+                        <a href="#" className="underline">algemene voorwaarden</a>.
+                      </span>
+                    </label>
+
+                    {/* Boeken Knop */}
+                    <button
+                      className={`w-full py-4 rounded-xl text-white font-bold text-xl mt-6 shadow-lg transform active:scale-[0.99] transition-all ${
+                        !termsAccepted || !paymentMethod ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                      style={{ backgroundColor: buttonColor || '#000' }}
+                      disabled={!termsAccepted || !paymentMethod}
+                      onClick={() => {
+                        if (termsAccepted && paymentMethod) {
+                          console.log('Definitief boeken met betaalmethode:', paymentMethod)
+                        }
+                      }}
+                    >
+                      Boeken
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         {/* CONTENT: REISINFORMATIE */}
