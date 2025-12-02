@@ -94,6 +94,90 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
   const [aanhef, setAanhef] = useState<'heer' | 'mevrouw' | ''>('')
   const [paymentMethod, setPaymentMethod] = useState<string>('')
   const [termsAccepted, setTermsAccepted] = useState(false)
+  
+  // Form fields state
+  const [voornaam, setVoornaam] = useState<string>('')
+  const [achternaam, setAchternaam] = useState<string>('')
+  const [adres, setAdres] = useState<string>('')
+  const [postcode, setPostcode] = useState<string>('')
+  const [plaats, setPlaats] = useState<string>('')
+  const [land, setLand] = useState<string>('')
+  const [geboortedatum, setGeboortedatum] = useState<string>('')
+  const [telefoon, setTelefoon] = useState<string>('')
+  const [emailadres, setEmailadres] = useState<string>('')
+  
+  // Validation errors state
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({})
+  
+  // Validation function
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {}
+    
+    // Check all required fields
+    if (!aanhef) errors.aanhef = 'Aanhef is verplicht'
+    if (!voornaam.trim()) errors.voornaam = 'Voornaam is verplicht'
+    if (!achternaam.trim()) errors.achternaam = 'Achternaam is verplicht'
+    if (!adres.trim()) errors.adres = 'Adres is verplicht'
+    if (!postcode.trim()) errors.postcode = 'Postcode is verplicht'
+    if (!plaats.trim()) errors.plaats = 'Plaats is verplicht'
+    if (!land.trim()) errors.land = 'Land is verplicht'
+    if (!geboortedatum) errors.geboortedatum = 'Geboortedatum is verplicht'
+    if (!telefoon.trim()) errors.telefoon = 'Telefoon is verplicht'
+    if (!emailadres.trim()) errors.emailadres = 'E-mailadres is verplicht'
+    
+    // Validate postcode format based on country
+    if (postcode.trim()) {
+      const landUpper = land.trim().toUpperCase()
+      const postcodeTrimmed = postcode.trim().toUpperCase()
+      
+      if (landUpper === 'NEDERLAND' || landUpper === 'NL') {
+        // Dutch format: 1234 AB (4 digits, optional space, 2 letters)
+        // Accept both "1234AB" and "1234 AB"
+        const dutchPostcodeRegex = /^\d{4}\s?[A-Z]{2}$/
+        if (!dutchPostcodeRegex.test(postcodeTrimmed)) {
+          errors.postcode = 'Postcode moet het formaat 1234 AB hebben (Nederland)'
+        } else {
+          // Normalize to "1234 AB" format (add space if missing)
+          const normalized = postcodeTrimmed.replace(/(\d{4})([A-Z]{2})/, '$1 $2')
+          if (normalized !== postcodeTrimmed) {
+            setPostcode(normalized)
+          }
+        }
+      } else if (landUpper === 'BELGIË' || landUpper === 'BELGIE' || landUpper === 'BE') {
+        // Belgian format: 1234 (4 digits only)
+        const belgianPostcodeRegex = /^\d{4}$/
+        if (!belgianPostcodeRegex.test(postcodeTrimmed)) {
+          errors.postcode = 'Postcode moet het formaat 1234 hebben (België)'
+        }
+      }
+    }
+    
+    // Validate email format
+    if (emailadres.trim()) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!emailRegex.test(emailadres.trim())) {
+        errors.emailadres = 'Ongeldig e-mailadres formaat'
+      }
+    }
+    
+    // Check terms accepted
+    if (!termsAccepted) {
+      errors.terms = 'U moet akkoord gaan met de algemene voorwaarden'
+    }
+    
+    setValidationErrors(errors)
+    
+    if (Object.keys(errors).length > 0) {
+      // Show first error as toast
+      const firstError = Object.values(errors)[0]
+      toast.custom(() => (
+        <ErrorToast message={firstError} />
+      ), { duration: 4000 })
+      return false
+    }
+    
+    return true
+  }
 
   // Initialize travelers state based on personsConfig
   useEffect(() => {
@@ -132,6 +216,38 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
       setTravelers(initial)
     }
   }, [personsConfig])
+  
+  // Re-validate postcode when country changes
+  useEffect(() => {
+    if (postcode.trim() && land.trim()) {
+      const landUpper = land.trim().toUpperCase()
+      const postcodeTrimmed = postcode.trim().toUpperCase()
+      
+      let isValid = true
+      if (landUpper === 'NEDERLAND' || landUpper === 'NL') {
+        const dutchPostcodeRegex = /^\d{4}\s?[A-Z]{2}$/
+        isValid = dutchPostcodeRegex.test(postcodeTrimmed)
+      } else if (landUpper === 'BELGIË' || landUpper === 'BELGIE' || landUpper === 'BE') {
+        const belgianPostcodeRegex = /^\d{4}$/
+        isValid = belgianPostcodeRegex.test(postcodeTrimmed)
+      }
+      
+      if (!isValid) {
+        setValidationErrors(prev => ({
+          ...prev,
+          postcode: landUpper === 'NEDERLAND' || landUpper === 'NL' 
+            ? 'Postcode moet het formaat 1234 AB hebben (Nederland)'
+            : 'Postcode moet het formaat 1234 hebben (België)'
+        }))
+      } else {
+        setValidationErrors(prev => {
+          const newErrors = { ...prev }
+          delete newErrors.postcode
+          return newErrors
+        })
+      }
+    }
+  }, [land, postcode])
 
   // Helper om traveler count te updaten
   const updateTraveler = (name: string, delta: number) => {
@@ -331,7 +447,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
           <>
             {/* TIJDLIJN (Alleen in Stap 1) */}
             {bookingStep === 1 && (
-              <div className="w-full bg-white rounded-[32px] shadow-2xl p-10 mb-12">
+              <div className="w-full bg-white rounded-[32px] shadow-sm border border-gray-100/50 p-10 mb-12">
               {/* Header Sectie */}
               <div className="mb-8">
                 <h2 
@@ -669,7 +785,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                     <>
                       {/* STAP 2: Gegevens invullen (ZONDER Terug knop hierin!) */}
                       {/* Formulier Container */}
-                      <div className="bg-white rounded-[32px] shadow-sm p-8 border border-gray-100 flex-1 flex flex-col min-h-0">
+                      <div className="bg-white rounded-[32px] shadow-sm border border-gray-100/50 p-8 flex-1 flex flex-col min-h-0">
                         {/* Header */}
                         <h2 className="text-2xl font-bold mb-6 text-gray-900">Gegevens hoofdboeker</h2>
 
@@ -686,144 +802,263 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                         
                         <div className="space-y-6">
                           {/* Aanhef: Radio buttons */}
-                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
-                            <label className="font-bold text-gray-700">Aanhef</label>
-                            <div className="flex gap-6">
-                              <label className="flex items-center cursor-pointer">
-                                <input
-                                  type="radio"
-                                  name="aanhef"
-                                  value="heer"
-                                  checked={aanhef === 'heer'}
-                                  onChange={() => setAanhef('heer')}
-                                  className="sr-only"
-                                />
-                                <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
-                                  aanhef === 'heer' ? 'border-[#C5A065]' : 'border-gray-300'
-                                }`}>
-                                  {aanhef === 'heer' && (
-                                    <div className="w-3 h-3 rounded-full bg-[#C5A065]"></div>
-                                  )}
-                                </div>
-                                <span className="text-gray-700">De heer</span>
-                              </label>
-                              <label className="flex items-center cursor-pointer">
-                                <input
-                                  type="radio"
-                                  name="aanhef"
-                                  value="mevrouw"
-                                  checked={aanhef === 'mevrouw'}
-                                  onChange={() => setAanhef('mevrouw')}
-                                  className="sr-only"
-                                />
-                                <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
-                                  aanhef === 'mevrouw' ? 'border-[#C5A065]' : 'border-gray-300'
-                                }`}>
-                                  {aanhef === 'mevrouw' && (
-                                    <div className="w-3 h-3 rounded-full bg-[#C5A065]"></div>
-                                  )}
-                                </div>
-                                <span className="text-gray-700">Mevrouw</span>
-                              </label>
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-start">
+                            <label className="font-bold text-gray-700 pt-3">Aanhef</label>
+                            <div className="flex flex-col">
+                              <div className="flex gap-6">
+                                <label className="flex items-center cursor-pointer">
+                                  <input
+                                    type="radio"
+                                    name="aanhef"
+                                    value="heer"
+                                    checked={aanhef === 'heer'}
+                                    onChange={() => {
+                                      setAanhef('heer')
+                                      setValidationErrors(prev => ({ ...prev, aanhef: '' }))
+                                    }}
+                                    className="sr-only"
+                                  />
+                                  <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
+                                    aanhef === 'heer' ? 'border-[#C5A065]' : 'border-gray-300'
+                                  }`}>
+                                    {aanhef === 'heer' && (
+                                      <div className="w-3 h-3 rounded-full bg-[#C5A065]"></div>
+                                    )}
+                                  </div>
+                                  <span className="text-gray-700">De heer</span>
+                                </label>
+                                <label className="flex items-center cursor-pointer">
+                                  <input
+                                    type="radio"
+                                    name="aanhef"
+                                    value="mevrouw"
+                                    checked={aanhef === 'mevrouw'}
+                                    onChange={() => {
+                                      setAanhef('mevrouw')
+                                      setValidationErrors(prev => ({ ...prev, aanhef: '' }))
+                                    }}
+                                    className="sr-only"
+                                  />
+                                  <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
+                                    aanhef === 'mevrouw' ? 'border-[#C5A065]' : 'border-gray-300'
+                                  }`}>
+                                    {aanhef === 'mevrouw' && (
+                                      <div className="w-3 h-3 rounded-full bg-[#C5A065]"></div>
+                                    )}
+                                  </div>
+                                  <span className="text-gray-700">Mevrouw</span>
+                                </label>
+                              </div>
+                              {validationErrors.aanhef && (
+                                <p className="text-red-600 text-sm mt-1">{validationErrors.aanhef}</p>
+                              )}
                             </div>
                           </div>
 
                           {/* Voornaam */}
-                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
-                            <label className="font-bold text-gray-700">Voornaam</label>
-                            <input
-                              type="text"
-                              placeholder="Voer uw voornaam in"
-                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
-                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
-                            />
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-start">
+                            <label className="font-bold text-gray-700 pt-3">Voornaam</label>
+                            <div className="flex flex-col">
+                              <input
+                                type="text"
+                                value={voornaam}
+                                onChange={(e) => {
+                                  setVoornaam(e.target.value)
+                                  setValidationErrors(prev => ({ ...prev, voornaam: '' }))
+                                }}
+                                placeholder="Voer uw voornaam in"
+                                className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
+                                  validationErrors.voornaam ? 'ring-2 ring-red-500' : ''
+                                }`}
+                                style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                              />
+                              {validationErrors.voornaam && (
+                                <p className="text-red-600 text-sm mt-1">{validationErrors.voornaam}</p>
+                              )}
+                            </div>
                           </div>
 
                           {/* Achternaam */}
-                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
-                            <label className="font-bold text-gray-700">Achternaam</label>
-                            <input
-                              type="text"
-                              placeholder="Voer uw achternaam in"
-                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
-                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
-                            />
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-start">
+                            <label className="font-bold text-gray-700 pt-3">Achternaam</label>
+                            <div className="flex flex-col">
+                              <input
+                                type="text"
+                                value={achternaam}
+                                onChange={(e) => {
+                                  setAchternaam(e.target.value)
+                                  setValidationErrors(prev => ({ ...prev, achternaam: '' }))
+                                }}
+                                placeholder="Voer uw achternaam in"
+                                className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
+                                  validationErrors.achternaam ? 'ring-2 ring-red-500' : ''
+                                }`}
+                                style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                              />
+                              {validationErrors.achternaam && (
+                                <p className="text-red-600 text-sm mt-1">{validationErrors.achternaam}</p>
+                              )}
+                            </div>
                           </div>
 
                           {/* Adres */}
-                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
-                            <label className="font-bold text-gray-700">Adres</label>
-                            <input
-                              type="text"
-                              placeholder="Voer uw adres in"
-                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
-                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
-                            />
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-start">
+                            <label className="font-bold text-gray-700 pt-3">Adres</label>
+                            <div className="flex flex-col">
+                              <input
+                                type="text"
+                                value={adres}
+                                onChange={(e) => {
+                                  setAdres(e.target.value)
+                                  setValidationErrors(prev => ({ ...prev, adres: '' }))
+                                }}
+                                placeholder="Voer uw adres in"
+                                className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
+                                  validationErrors.adres ? 'ring-2 ring-red-500' : ''
+                                }`}
+                                style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                              />
+                              {validationErrors.adres && (
+                                <p className="text-red-600 text-sm mt-1">{validationErrors.adres}</p>
+                              )}
+                            </div>
                           </div>
 
                           {/* Postcode */}
-                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
-                            <label className="font-bold text-gray-700">Postcode</label>
-                            <input
-                              type="text"
-                              placeholder="Voer uw postcode in"
-                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
-                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
-                            />
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-start">
+                            <label className="font-bold text-gray-700 pt-3">Postcode</label>
+                            <div className="flex flex-col">
+                              <input
+                                type="text"
+                                value={postcode}
+                                onChange={(e) => {
+                                  setPostcode(e.target.value)
+                                  setValidationErrors(prev => ({ ...prev, postcode: '' }))
+                                }}
+                                placeholder="Voer uw postcode in"
+                                className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
+                                  validationErrors.postcode ? 'ring-2 ring-red-500' : ''
+                                }`}
+                                style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                              />
+                              {validationErrors.postcode && (
+                                <p className="text-red-600 text-sm mt-1">{validationErrors.postcode}</p>
+                              )}
+                            </div>
                           </div>
 
                           {/* Plaats */}
-                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
-                            <label className="font-bold text-gray-700">Plaats</label>
-                            <input
-                              type="text"
-                              placeholder="Voer uw plaats in"
-                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
-                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
-                            />
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-start">
+                            <label className="font-bold text-gray-700 pt-3">Plaats</label>
+                            <div className="flex flex-col">
+                              <input
+                                type="text"
+                                value={plaats}
+                                onChange={(e) => {
+                                  setPlaats(e.target.value)
+                                  setValidationErrors(prev => ({ ...prev, plaats: '' }))
+                                }}
+                                placeholder="Voer uw plaats in"
+                                className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
+                                  validationErrors.plaats ? 'ring-2 ring-red-500' : ''
+                                }`}
+                                style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                              />
+                              {validationErrors.plaats && (
+                                <p className="text-red-600 text-sm mt-1">{validationErrors.plaats}</p>
+                              )}
+                            </div>
                           </div>
 
                           {/* Land */}
-                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
-                            <label className="font-bold text-gray-700">Land</label>
-                            <input
-                              type="text"
-                              placeholder="Voer uw land in"
-                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
-                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
-                            />
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-start">
+                            <label className="font-bold text-gray-700 pt-3">Land</label>
+                            <div className="flex flex-col">
+                              <input
+                                type="text"
+                                value={land}
+                                onChange={(e) => {
+                                  setLand(e.target.value)
+                                  setValidationErrors(prev => ({ ...prev, land: '', postcode: '' }))
+                                }}
+                                placeholder="Voer uw land in"
+                                className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
+                                  validationErrors.land ? 'ring-2 ring-red-500' : ''
+                                }`}
+                                style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                              />
+                              {validationErrors.land && (
+                                <p className="text-red-600 text-sm mt-1">{validationErrors.land}</p>
+                              )}
+                            </div>
                           </div>
 
                           {/* Geboortedatum */}
-                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
-                            <label className="font-bold text-gray-700">Geboortedatum</label>
-                            <input
-                              type="date"
-                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
-                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
-                            />
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-start">
+                            <label className="font-bold text-gray-700 pt-3">Geboortedatum</label>
+                            <div className="flex flex-col">
+                              <input
+                                type="date"
+                                value={geboortedatum}
+                                onChange={(e) => {
+                                  setGeboortedatum(e.target.value)
+                                  setValidationErrors(prev => ({ ...prev, geboortedatum: '' }))
+                                }}
+                                className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
+                                  validationErrors.geboortedatum ? 'ring-2 ring-red-500' : ''
+                                }`}
+                                style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                              />
+                              {validationErrors.geboortedatum && (
+                                <p className="text-red-600 text-sm mt-1">{validationErrors.geboortedatum}</p>
+                              )}
+                            </div>
                           </div>
 
                           {/* Telefoon */}
-                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
-                            <label className="font-bold text-gray-700">Telefoon</label>
-                            <input
-                              type="tel"
-                              placeholder="Voer uw telefoonnummer in"
-                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
-                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
-                            />
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-start">
+                            <label className="font-bold text-gray-700 pt-3">Telefoon</label>
+                            <div className="flex flex-col">
+                              <input
+                                type="tel"
+                                value={telefoon}
+                                onChange={(e) => {
+                                  setTelefoon(e.target.value)
+                                  setValidationErrors(prev => ({ ...prev, telefoon: '' }))
+                                }}
+                                placeholder="Voer uw telefoonnummer in"
+                                className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
+                                  validationErrors.telefoon ? 'ring-2 ring-red-500' : ''
+                                }`}
+                                style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                              />
+                              {validationErrors.telefoon && (
+                                <p className="text-red-600 text-sm mt-1">{validationErrors.telefoon}</p>
+                              )}
+                            </div>
                           </div>
 
                           {/* E-mailadres */}
-                          <div className="grid grid-cols-[30%_70%] gap-4 items-center">
-                            <label className="font-bold text-gray-700">E-mailadres</label>
-                            <input
-                              type="email"
-                              placeholder="Voer uw e-mailadres in"
-                              className="rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0"
-                              style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
-                            />
+                          <div className="grid grid-cols-[30%_70%] gap-4 items-start">
+                            <label className="font-bold text-gray-700 pt-3">E-mailadres</label>
+                            <div className="flex flex-col">
+                              <input
+                                type="email"
+                                value={emailadres}
+                                onChange={(e) => {
+                                  setEmailadres(e.target.value)
+                                  setValidationErrors(prev => ({ ...prev, emailadres: '' }))
+                                }}
+                                placeholder="Voer uw e-mailadres in"
+                                className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
+                                  validationErrors.emailadres ? 'ring-2 ring-red-500' : ''
+                                }`}
+                                style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                              />
+                              {validationErrors.emailadres && (
+                                <p className="text-red-600 text-sm mt-1">{validationErrors.emailadres}</p>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -890,7 +1125,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                           <span className={`${paymentMethod === 'ideal' ? 'text-black font-bold' : 'text-gray-500'}`}>
                             iDEAL
                           </span>
-                          <img src="/ideal-logo.png" alt="iDEAL" className="ml-3 h-6" />
+                          <img src="/ideal_icon.png" alt="iDEAL" className="ml-3 h-6" />
                         </label>
                       )}
 
@@ -918,12 +1153,12 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                           <span className={`${paymentMethod === 'bancontact' ? 'text-black font-bold' : 'text-gray-500'}`}>
                             Bancontact
                           </span>
-                          <img src="/bancontact-logo.png" alt="Bancontact" className="ml-3 h-6" />
+                          <img src="/bancontact_logo.png" alt="Bancontact" className="ml-3 h-6" />
                         </label>
                       )}
 
-                      {/* Creditcard */}
-                      {(paymentMethods.credit_card || paymentMethods.credit_debit || paymentMethods['credit-/debetkaarten_(eer)'] || paymentMethods.creditcard) && (
+                      {/* Credit-/Debetkaarten */}
+                      {(paymentMethods.credit_card || paymentMethods.credit_debit || paymentMethods['credit-/debetkaarten_(eer)'] || paymentMethods.creditcard || paymentMethods.credit__debetkaarten__eer_) && (
                         <label className="flex items-center cursor-pointer">
                           <input
                             type="radio"
@@ -944,11 +1179,11 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                             )}
                           </div>
                           <span className={`${paymentMethod === 'creditcard' ? 'text-black font-bold' : 'text-gray-500'}`}>
-                            Creditcard
+                            Credit-/Debetkaarten
                           </span>
-                          <div className="ml-3 flex gap-2">
-                            <img src="/visa-logo.png" alt="Visa" className="h-6" />
-                            <img src="/mastercard-logo.png" alt="Mastercard" className="h-6" />
+                          <div className="ml-3 flex gap-2 items-center">
+                            <img src="/mastercard_icon.png" alt="Mastercard" className="h-6 w-auto object-contain" />
+                            <img src="/visa_icon.png" alt="Visa" className="h-[14px] w-auto object-contain" />
                           </div>
                         </label>
                       )}
@@ -977,6 +1212,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                           <span className={`${paymentMethod === 'cash' ? 'text-black font-bold' : 'text-gray-500'}`}>
                             Contant betalen op kantoor
                           </span>
+                          <img src="/contant_icon.png" alt="Contant betalen" className="ml-3 h-6" />
                         </label>
                       )}
                     </div>
@@ -985,7 +1221,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                   {/* Rechterkant: Actie & Voorwaarden */}
                   <div className="w-full lg:w-[40%]">
                     {/* Privacy Tekst */}
-                    <p className="text-sm text-gray-500 mb-4">
+                    <p className="text-base text-gray-500 mb-4">
                       Je persoonlijke gegevens zullen worden gebruikt om je bestelling te verwerken, om je beleving op deze site te optimaliseren en voor andere doeleinden zoals beschreven in onze{' '}
                       <a href="#" className="underline">privacybeleid</a>.
                     </p>
@@ -1007,7 +1243,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                           </svg>
                         )}
                       </div>
-                      <span className="text-sm text-gray-700">
+                      <span className="text-base text-gray-700">
                         Ik ga akkoord met de{' '}
                         <a href="#" className="underline">algemene voorwaarden</a>.
                       </span>
@@ -1021,13 +1257,17 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                       style={{ backgroundColor: buttonColor || '#000' }}
                       disabled={!termsAccepted || !paymentMethod}
                       onClick={() => {
-                        if (termsAccepted && paymentMethod) {
+                        if (validateForm() && termsAccepted && paymentMethod) {
                           console.log('Definitief boeken met betaalmethode:', paymentMethod)
+                          // Here you would submit the booking
                         }
                       }}
                     >
                       Boeken
                     </button>
+                    {validationErrors.terms && (
+                      <p className="text-red-600 text-sm mt-2">{validationErrors.terms}</p>
+                    )}
                   </div>
                 </div>
               </div>

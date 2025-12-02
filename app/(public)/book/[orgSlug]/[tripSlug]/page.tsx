@@ -324,7 +324,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-stretch">
             
             {/* 1. Omslagfoto (LINKS) - 60% breedte */}
-            <div className="lg:col-span-3 h-[720px] rounded-[32px] shadow-2xl overflow-hidden relative group bg-white">
+            <div className="lg:col-span-3 h-[720px] rounded-[32px] shadow-sm border border-gray-100/50 overflow-hidden relative group bg-white">
               {headerImageUrl ? (
                 <Image 
                   src={headerImageUrl}
@@ -342,7 +342,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
 
             {/* 2. Reisinformatie Modal (RECHTS) - 40% breedte */}
             <div 
-              className="lg:col-span-2 h-[720px] rounded-[32px] shadow-2xl p-8 flex flex-col justify-start items-start text-left transition-transform hover:scale-[1.01] relative overflow-hidden"
+              className="lg:col-span-2 h-[720px] rounded-[32px] shadow-sm border border-gray-100/50 p-8 flex flex-col justify-start items-start text-left transition-transform hover:scale-[1.01] relative overflow-hidden"
               style={{ backgroundColor: secondaryColor || '#fff' }}
             >
               {/* 1. HEADER INFO (Titel, Datum, Dagen) */}

@@ -159,7 +159,7 @@ export default function BookingSummary({
 
           {/* Ticket Card */}
           <div 
-            className="bg-white rounded-[32px] shadow-2xl p-8 w-full"
+            className="bg-white rounded-[32px] shadow-sm border border-gray-100/50 p-8 w-full"
           >
           <div className="bg-white rounded-2xl p-6 pt-3">
         {/* Reisnaam */}
@@ -367,7 +367,7 @@ export default function BookingSummary({
         </>
         ) : (
           /* STAP 2: Nieuwe Layout */
-          <div className="bg-white rounded-[32px] shadow-sm p-8 h-full flex flex-col border border-gray-100 min-h-0">
+          <div className="bg-white rounded-[32px] shadow-sm border border-gray-100/50 p-8 h-full flex flex-col min-h-0">
             {/* HEADER */}
             <h2 className="text-3xl font-bold mb-4" style={{ color: textColor || '#000' }}>
               Uw boeking
@@ -405,9 +405,9 @@ export default function BookingSummary({
                   const count = travelers[person.name] || 0
                   if (count === 0) return null
                   return (
-                    <div key={person.name} className="flex justify-between items-center pl-0 text-gray-700">
-                      <span>{person.name}:</span>
-                      <span>{count}</span>
+                    <div key={person.name} className="flex items-center pl-0 text-gray-700">
+                      <span className="flex-[2]">{person.name}:</span>
+                      <span className="w-16 text-center">{count}</span>
                     </div>
                   )
                 })}
@@ -420,9 +420,9 @@ export default function BookingSummary({
                   const quantity = selectedRooms[room.id] || 0
                   if (quantity === 0) return null
                   return (
-                    <div key={room.id} className="flex justify-between items-center pl-0 text-gray-700">
-                      <span>{room.room_type}:</span>
-                      <span>{quantity}</span>
+                    <div key={room.id} className="flex items-center pl-0 text-gray-700">
+                      <span className="flex-[2]">{room.room_type}:</span>
+                      <span className="w-16 text-center">{quantity}</span>
                     </div>
                   )
                 })}
@@ -454,9 +454,9 @@ export default function BookingSummary({
                       const quantity = selectedExtras[extraKey] || 0
                       if (quantity === 0) return null
                       return (
-                        <div key={extraKey} className="flex justify-between items-center pl-0 text-gray-700">
-                          <span>{extra.name}:</span>
-                          <span>{quantity}</span>
+                        <div key={extraKey} className="flex items-center pl-0 text-gray-700">
+                          <span className="flex-[2]">{extra.name}:</span>
+                          <span className="w-16 text-center">{quantity}</span>
                         </div>
                       )
                     })}
@@ -473,10 +473,10 @@ export default function BookingSummary({
               <h4 className="font-bold text-xl mb-4" style={{ color: textColor || '#000' }}>Betaaloverzicht</h4>
               
               {/* Tabel Headers */}
-              <div className="flex font-bold mb-3 pb-2 border-b border-gray-300">
-                <div className="flex-1 text-left">Product</div>
-                <div className="w-20 text-center">Aantal</div>
-                <div className="w-24 text-right">Subtotaal</div>
+              <div className="flex font-bold mb-3 pb-2 border-b border-gray-300 text-base">
+                <div className="flex-[2] text-left">Product</div>
+                <div className="w-16 text-center">Aantal</div>
+                <div className="w-20 text-right">Subtotaal</div>
               </div>
 
               {/* Tabel Rijen */}
@@ -489,9 +489,9 @@ export default function BookingSummary({
                   const totalRoomPrice = roomPricePerPerson * quantity
                   return (
                     <div key={room.id} className="flex items-center py-2 border-b border-gray-200">
-                      <div className="flex-1 text-sm text-gray-700">Volwassene - {room.room_type}</div>
-                      <div className="w-20 text-center text-sm text-gray-700">{quantity}</div>
-                      <div className="w-24 text-right text-sm text-gray-700">€ {Math.round(totalRoomPrice)}</div>
+                      <div className="flex-[2] text-base text-gray-700">Volwassene - {room.room_type}</div>
+                      <div className="w-16 text-center text-base text-gray-700">{quantity}</div>
+                      <div className="w-20 text-right text-base text-gray-700">€ {Math.round(totalRoomPrice)}</div>
                     </div>
                   )
                 })}
@@ -519,9 +519,9 @@ export default function BookingSummary({
                     
                     return (
                       <div key={extraKey} className="flex items-center py-2 border-b border-gray-200">
-                        <div className="flex-1 text-sm text-gray-700">Extra - {extra.name}</div>
-                        <div className="w-20 text-center text-sm text-gray-700">{quantity}</div>
-                        <div className="w-24 text-right text-sm text-gray-700">€ {Math.round(extraTotal)}</div>
+                        <div className="flex-[2] text-base text-gray-700">Extra - {extra.name}</div>
+                        <div className="w-16 text-center text-base text-gray-700">{quantity}</div>
+                        <div className="w-20 text-right text-base text-gray-700">€ {Math.round(extraTotal)}</div>
                       </div>
                     )
                   })
