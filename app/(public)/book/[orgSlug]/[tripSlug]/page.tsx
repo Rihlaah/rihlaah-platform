@@ -467,6 +467,8 @@ export default async function PublicBookingPage({ params }: PageProps) {
           paymentMethods={paymentMethods}
           roomtypes={roomtypes}
           extras={extrasConfig}
+          tripId={trip.id}
+          organisationId={organisation.id}
         />
       </main>
 

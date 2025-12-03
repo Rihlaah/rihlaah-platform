@@ -17,10 +17,14 @@ interface PageProps {
 }
 
 export default async function BookingCancelPage({ searchParams }: PageProps) {
+  console.log('[booking/cancel] Page called')
   const params = await searchParams
+  console.log('[booking/cancel] Search params:', params)
   const bookingId = params.booking_id
+  console.log('[booking/cancel] Booking ID:', bookingId)
 
   if (!bookingId) {
+    console.error('[booking/cancel] No booking ID provided')
     notFound()
   }
 
@@ -41,11 +45,17 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
   // 1. Get booking to find organisation_id
   const { data: booking, error: bookingError } = await supabase
     .from('bookings')
-    .select('id, organisatie_id, trip_id')
+    .select('id, organisation_id, trip_id')
     .eq('id', bookingId)
     .maybeSingle()
 
-  if (bookingError || !booking) {
+  if (bookingError) {
+    console.error('[booking/cancel] Error fetching booking:', bookingError)
+    throw new Error(`Failed to fetch booking: ${bookingError.message}`)
+  }
+
+  if (!booking) {
+    console.error('[booking/cancel] Booking not found:', bookingId)
     notFound()
   }
 
@@ -56,7 +66,13 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
     .eq('id', booking.trip_id)
     .maybeSingle()
 
-  if (tripError || !trip) {
+  if (tripError) {
+    console.error('[booking/cancel] Error fetching trip:', tripError)
+    throw new Error(`Failed to fetch trip: ${tripError.message}`)
+  }
+
+  if (!trip) {
+    console.error('[booking/cancel] Trip not found:', booking.trip_id)
     notFound()
   }
 
@@ -64,10 +80,16 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
   const { data: organisation, error: orgError } = await supabase
     .from('organisaties')
     .select('id, bedrijfsnaam, email, telefoon, slug')
-    .eq('id', booking.organisatie_id)
+    .eq('id', booking.organisation_id)
     .maybeSingle()
 
-  if (orgError || !organisation) {
+  if (orgError) {
+    console.error('[booking/cancel] Error fetching organisation:', orgError)
+    throw new Error(`Failed to fetch organisation: ${orgError.message}`)
+  }
+
+  if (!organisation) {
+    console.error('[booking/cancel] Organisation not found:', booking.organisation_id)
     notFound()
   }
 
@@ -75,8 +97,18 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
   const { data: orgSettings, error: settingsError } = await supabase
     .from('organization_booking_settings')
     .select('branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color')
-    .eq('organisatie_id', booking.organisatie_id)
+    .eq('organisatie_id', booking.organisation_id)
     .maybeSingle()
+
+  if (settingsError) {
+    console.error('[booking/cancel] Error fetching organization booking settings:', settingsError)
+    console.error('[booking/cancel] Settings error details:', JSON.stringify(settingsError, null, 2))
+    // Don't throw - use defaults instead
+  }
+
+  if (!orgSettings) {
+    console.warn('[booking/cancel] No organization booking settings found for organisation:', booking.organisation_id)
+  }
 
   const headerBackgroundColor = orgSettings?.branding_header_background_color || '#F9F4E8'
   const logoUrl = orgSettings?.branding_logo_url || null

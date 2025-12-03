@@ -20,6 +20,10 @@ function MijnOrganisatiePageContent() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   
+  // Stripe Connect states
+  const [stripeConnecting, setStripeConnecting] = useState(false)
+  const [stripeAuthorizing, setStripeAuthorizing] = useState(false)
+  
   // Edit states
   const [editingSection, setEditingSection] = useState<string | null>(null)
   const [editFormData, setEditFormData] = useState<any>({})
@@ -215,6 +219,148 @@ function MijnOrganisatiePageContent() {
       reloadOrganisatoren()
     }
   }, [searchParams, user?.organisatie_id])
+
+  // Handle Stripe Connect callback
+  useEffect(() => {
+    const handleStripeCallback = async () => {
+      // Check for Stripe callback parameters
+      // Note: Account Links don't return a code, but we check for stripe_connect=success
+      // If we need to verify the account, we can check the account status via API
+      const stripeConnect = searchParams.get('stripe_connect')
+      const code = searchParams.get('code') // Some flows might use this
+
+      // If we have stripe_connect=success, reload the organisation data to check if stripe_account_id is now set
+      if (stripeConnect === 'success') {
+        setStripeAuthorizing(true)
+        try {
+          // Reload organisatie data to get updated stripe_account_id
+          if (organisatie?.id) {
+            const updatedOrganisatie = await organisatieService.getById(organisatie.id)
+            setOrganisatie(updatedOrganisatie)
+          }
+
+          // Remove query parameters from URL
+          router.replace('/dashboard/organisator/mijn-organisatie')
+        } catch (error) {
+          console.error('Error reloading organisation after Stripe callback:', error)
+          setError('Er is een fout opgetreden bij het ophalen van de Stripe status')
+        } finally {
+          setStripeAuthorizing(false)
+        }
+      }
+
+      // If we have a code parameter (OAuth flow), call the authorize API
+      if (code) {
+        setStripeAuthorizing(true)
+        try {
+          // Get access token for API call
+          const { data: { session } } = await supabase.auth.getSession()
+          if (!session?.access_token) {
+            setError('Niet ingelogd')
+            setStripeAuthorizing(false)
+            return
+          }
+
+          const state = searchParams.get('state')
+
+          // Call authorize API
+          const response = await fetch('/api/organizer/stripe-connect/authorize', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${session.access_token}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              code,
+              state: state || organisatie?.id
+            })
+          })
+
+          if (!response.ok) {
+            const errorData = await response.json()
+            setError(errorData.error || 'Fout bij koppelen van Stripe account')
+            setStripeAuthorizing(false)
+            return
+          }
+
+          // Success - reload organisatie data to get updated stripe_account_id
+          if (organisatie?.id) {
+            const updatedOrganisatie = await organisatieService.getById(organisatie.id)
+            setOrganisatie(updatedOrganisatie)
+          }
+
+          // Remove query parameters from URL
+          router.replace('/dashboard/organisator/mijn-organisatie')
+        } catch (error) {
+          console.error('Error authorizing Stripe:', error)
+          setError('Er is een fout opgetreden bij het koppelen van Stripe')
+        } finally {
+          setStripeAuthorizing(false)
+        }
+      }
+    }
+
+    handleStripeCallback()
+  }, [searchParams, organisatie?.id, router])
+
+  // Handle Stripe Connect button click
+  const handleConnectStripe = async () => {
+    if (!user?.organisatie_id) {
+      setError('Geen organisatie gevonden')
+      return
+    }
+
+    setStripeConnecting(true)
+    try {
+      // Get access token for API call
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        setError('Niet ingelogd')
+        setStripeConnecting(false)
+        return
+      }
+
+      // Call onboard-url API
+      const response = await fetch('/api/organizer/stripe-connect/onboard-url', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      })
+
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type')
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text()
+        console.error('[Stripe Connect] Non-JSON response:', text.substring(0, 200))
+        setError(`Server error (${response.status}): ${response.statusText}. Check console for details.`)
+        setStripeConnecting(false)
+        return
+      }
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
+        setError(errorData.error || 'Fout bij ophalen van Stripe onboarding URL')
+        setStripeConnecting(false)
+        return
+      }
+
+      const data = await response.json()
+      
+      // Redirect to Stripe onboarding URL
+      if (data.url) {
+        window.location.href = data.url
+      } else {
+        setError('Geen Stripe URL ontvangen')
+        setStripeConnecting(false)
+      }
+    } catch (error) {
+      console.error('Error connecting to Stripe:', error)
+      setError('Er is een fout opgetreden bij het verbinden met Stripe')
+      setStripeConnecting(false)
+    }
+  }
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('nl-NL', {
@@ -892,6 +1038,36 @@ function MijnOrganisatiePageContent() {
                   </div>
                 </div>
               )}
+              
+              {/* Stripe Connect Section */}
+              <div className="mt-8 pt-8 border-t border-gray-200">
+                <h3 className="text-lg font-bold text-gray-800 mb-4">Stripe Connect</h3>
+                
+                {stripeAuthorizing ? (
+                  <div className="flex items-center gap-3 p-4 bg-blue-50 rounded-lg">
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+                    <p className="text-blue-700">Stripe account wordt gekoppeld...</p>
+                  </div>
+                ) : organisatie?.stripe_account_id ? (
+                  <div className="flex items-center gap-3 p-4 bg-green-50 rounded-lg">
+                    <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <p className="text-green-700 font-medium">✅ Stripe Gekoppeld (Klaar voor boeking)</p>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-4">
+                    <p className="text-gray-600">Koppel uw Stripe account om betalingen te kunnen ontvangen.</p>
+                    <button
+                      onClick={handleConnectStripe}
+                      disabled={stripeConnecting}
+                      className="bg-yellow-400 text-gray-800 px-6 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                    >
+                      {stripeConnecting ? 'Verbinden...' : 'Koppel met Stripe'}
+                    </button>
+                  </div>
+                )}
+              </div>
               
               <div className="mt-6">
                 <div className="text-yellow-400 text-sm">

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { ChevronLeft, TriangleAlert } from 'lucide-react'
 import { ErrorToast } from '@/components/ui/ErrorToast'
@@ -34,6 +35,8 @@ interface TabNavigationProps {
   roomtypes?: any[]
   extras?: any[]
   paymentMethods?: any
+  tripId?: string
+  organisationId?: string
 }
 
 // Helper function to get array of days between start and end date
@@ -86,7 +89,8 @@ function getGridPosition(tripStartStr: string, itemDateStr: string, itemEndDateS
   return { colStart: Math.max(1, startDay), colSpan: span }
 }
 
-export default function TabNavigation({ buttonColor, longInfo, faq, textColor, startDate, endDate, headerBackgroundColor, backgroundColor, flights = [], accommodations = [], transport = [], activities = [], personsConfig, secondaryColor, tripName = '', durationDays = 0, depositEnabled = false, depositPercentage = null, roomtypes = [], extras = [], paymentMethods = {} }: TabNavigationProps) {
+export default function TabNavigation({ buttonColor, longInfo, faq, textColor, startDate, endDate, headerBackgroundColor, backgroundColor, flights = [], accommodations = [], transport = [], activities = [], personsConfig, secondaryColor, tripName = '', durationDays = 0, depositEnabled = false, depositPercentage = null, roomtypes = [], extras = [], paymentMethods = {}, tripId, organisationId }: TabNavigationProps) {
+  const router = useRouter()
   const [travelers, setTravelers] = useState<Record<string, number>>({})
   const [selectedRooms, setSelectedRooms] = useState<Record<string, number>>({})
   const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>({})
@@ -94,6 +98,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
   const [aanhef, setAanhef] = useState<'heer' | 'mevrouw' | ''>('')
   const [paymentMethod, setPaymentMethod] = useState<string>('')
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const [isBooking, setIsBooking] = useState(false)
   
   // Form fields state
   const [voornaam, setVoornaam] = useState<string>('')
@@ -321,6 +326,251 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
       return { ...prev, [code]: newValue }
     })
   }
+
+  // Calculate prices (same logic as BookingSummary)
+  const calculatePrices = () => {
+    // Calculate subtotal
+    const subTotal = 
+      // Kamers (Aantal kamers * Prijs p.p.)
+      Object.entries(selectedRooms).reduce((acc, [id, count]) => {
+        const room = roomtypes.find(r => r.id === id)
+        return acc + (count * (room?.price_per_person || 0))
+      }, 0) +
+      // Extra's
+      Object.entries(selectedExtras).reduce((acc, [key, count]) => {
+        const match = key.match(/^extra-(\d+)-/)
+        if (match) {
+          const index = parseInt(match[1])
+          const activeExtras = extras.filter(extra => extra.is_active !== false)
+          const seen = new Map<string, { extra: any, originalIndex: number }>()
+          activeExtras.forEach((extra, idx) => {
+            const identifier = extra.code || extra.id || extra.name || `unnamed-${idx}`
+            if (!seen.has(identifier)) {
+              seen.set(identifier, { extra, originalIndex: idx })
+            }
+          })
+          const uniqueExtras = Array.from(seen.values())
+          const found = uniqueExtras.find(({ originalIndex }) => originalIndex === index)
+          const extra = found?.extra
+          
+          if (extra) {
+            const price = extra.price_per_person || extra.unit_price || 0
+            const priceType = extra.price_type || 'per_person'
+            
+            if (priceType === 'per_booking') {
+              if (count > 0) {
+                return acc + price
+              }
+            } else {
+              return acc + (count * price)
+            }
+          }
+        }
+        return acc
+      }, 0)
+
+    const discount = 0
+    const total = subTotal - discount
+
+    return { subTotal, discount, total }
+  }
+
+  // Handle booking submission
+  const handleBooking = async () => {
+    if (!validateForm() || !termsAccepted || !paymentMethod) {
+      return
+    }
+
+    if (!tripId || !organisationId) {
+      toast.custom(() => (
+        <ErrorToast message="Boeking kan niet worden aangemaakt. Probeer de pagina te verversen." />
+      ), { duration: 4000 })
+      return
+    }
+
+    setIsBooking(true)
+
+    try {
+      // Normalize payment method for API call
+      // The API will normalize this further to 'full' or 'deposit' for database storage
+      // For frontend logic, we keep the original value to determine flow (cash vs Stripe)
+      const normalizedPaymentMethod = paymentMethod
+
+      // Calculate prices
+      const { total, subTotal, discount } = calculatePrices()
+
+      // Prepare room selection array
+      const roomSelection = Object.entries(selectedRooms)
+        .filter(([_, count]) => count > 0)
+        .map(([id, count]) => {
+          const room = roomtypes.find(r => r.id === id)
+          return {
+            room_type_count_id: id,
+            room_type: room?.room_type || '',
+            room_type_label: room?.room_type || '',
+            quantity: count
+          }
+        })
+
+      // Prepare extras selection array
+      const extrasSelection = Object.entries(selectedExtras)
+        .filter(([_, count]) => count > 0)
+        .map(([key, count]) => {
+          const match = key.match(/^extra-(\d+)-/)
+          if (match) {
+            const index = parseInt(match[1])
+            const activeExtras = extras.filter(extra => extra.is_active !== false)
+            const seen = new Map<string, { extra: any, originalIndex: number }>()
+            activeExtras.forEach((extra, idx) => {
+              const identifier = extra.code || extra.id || extra.name || `unnamed-${idx}`
+              if (!seen.has(identifier)) {
+                seen.set(identifier, { extra, originalIndex: idx })
+              }
+            })
+            const uniqueExtras = Array.from(seen.values())
+            const found = uniqueExtras.find(({ originalIndex }) => originalIndex === index)
+            const extra = found?.extra
+            
+            if (extra) {
+              return {
+                extra_code: extra.code || extra.id || extra.name,
+                extra_name: extra.name || '',
+                quantity: count
+              }
+            }
+          }
+          return null
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null)
+
+      // Calculate total travelers (excluding babies)
+      const totalTravelersCount = getTotalTravelers()
+
+      // Prepare main booker data
+      const mainBooker = {
+        aanhef,
+        voornaam,
+        achternaam,
+        adres,
+        postcode,
+        plaats,
+        land,
+        geboortedatum,
+        telefoon,
+        emailadres,
+        gender: aanhef === 'heer' ? 'man' : aanhef === 'mevrouw' ? 'vrouw' : null
+      }
+
+      // Prepare booking data
+      const bookingData = {
+        trip_id: tripId,
+        organisation_id: organisationId,
+        main_booker: mainBooker,
+        travelers,
+        room_selection: roomSelection,
+        extras_selection: extrasSelection,
+        calculated_amounts: {
+          total_amount: total,
+          rooms_amount: Object.entries(selectedRooms).reduce((acc, [id, count]) => {
+            const room = roomtypes.find(r => r.id === id)
+            return acc + (count * (room?.price_per_person || 0))
+          }, 0),
+          extras_amount: Object.entries(selectedExtras).reduce((acc, [key, count]) => {
+            const match = key.match(/^extra-(\d+)-/)
+            if (match) {
+              const index = parseInt(match[1])
+              const activeExtras = extras.filter(extra => extra.is_active !== false)
+              const seen = new Map<string, { extra: any, originalIndex: number }>()
+              activeExtras.forEach((extra, idx) => {
+                const identifier = extra.code || extra.id || extra.name || `unnamed-${idx}`
+                if (!seen.has(identifier)) {
+                  seen.set(identifier, { extra, originalIndex: idx })
+                }
+              })
+              const uniqueExtras = Array.from(seen.values())
+              const found = uniqueExtras.find(({ originalIndex }) => originalIndex === index)
+              const extra = found?.extra
+              
+              if (extra) {
+                const price = extra.price_per_person || extra.unit_price || 0
+                const priceType = extra.price_type || 'per_person'
+                
+                if (priceType === 'per_booking') {
+                  if (count > 0) {
+                    return acc + price
+                  }
+                } else {
+                  return acc + (count * price)
+                }
+              }
+            }
+            return acc
+          }, 0),
+          deposit_amount: depositEnabled && depositPercentage ? total * (depositPercentage / 100) : null
+        },
+        payment_method: normalizedPaymentMethod,
+        pilgrims_count: totalTravelersCount
+      }
+
+      // API Stap 1: Create booking (always)
+      const createResponse = await fetch('/api/booking/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(bookingData)
+      })
+
+      if (!createResponse.ok) {
+        const errorData = await createResponse.json().catch(() => ({ error: 'Unknown error' }))
+        throw new Error(errorData.error || 'Fout bij aanmaken van boeking')
+      }
+
+      const { booking } = await createResponse.json()
+      const bookingId = booking.id
+
+      // Conditional handling based on payment method
+      // Check original paymentMethod value, not normalized (which is sent to API)
+      if (paymentMethod === 'cash' || paymentMethod === 'Contant betalen op kantoor') {
+        // CASH PAYMENT: Skip Stripe, go to confirmation
+        router.push(`/booking/success?booking_id=${bookingId}&method=cash`)
+        return
+      } else {
+        // STRIPE PAYMENT: Continue with Checkout
+        const checkoutResponse = await fetch(`/api/booking/${bookingId}/checkout`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            payment_method: normalizedPaymentMethod
+          })
+        })
+
+        if (!checkoutResponse.ok) {
+          const errorData = await checkoutResponse.json().catch(() => ({ error: 'Unknown error' }))
+          throw new Error(errorData.error || 'Fout bij initiëren van checkout')
+        }
+
+        const { url } = await checkoutResponse.json()
+        
+        // Redirect to Stripe URL
+        if (url) {
+          window.location.href = url
+        } else {
+          throw new Error('Geen checkout URL ontvangen')
+        }
+      }
+    } catch (error) {
+      console.error('Error creating booking:', error)
+      toast.custom(() => (
+        <ErrorToast message={error instanceof Error ? error.message : 'Er is een fout opgetreden bij het boeken'} />
+      ), { duration: 4000 })
+    } finally {
+      setIsBooking(false)
+    }
+  }
+
   const [activeTab, setActiveTab] = useState<Tab>('booking')
   
   // Calculate days array and total days
@@ -1252,18 +1502,13 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                     {/* Boeken Knop */}
                     <button
                       className={`w-full py-4 rounded-xl text-white font-bold text-xl mt-6 shadow-lg transform active:scale-[0.99] transition-all ${
-                        !termsAccepted || !paymentMethod ? 'opacity-50 cursor-not-allowed' : ''
+                        !termsAccepted || !paymentMethod || isBooking ? 'opacity-50 cursor-not-allowed' : ''
                       }`}
                       style={{ backgroundColor: buttonColor || '#000' }}
-                      disabled={!termsAccepted || !paymentMethod}
-                      onClick={() => {
-                        if (validateForm() && termsAccepted && paymentMethod) {
-                          console.log('Definitief boeken met betaalmethode:', paymentMethod)
-                          // Here you would submit the booking
-                        }
-                      }}
+                      disabled={!termsAccepted || !paymentMethod || isBooking}
+                      onClick={handleBooking}
                     >
-                      Boeken
+                      {isBooking ? 'Bezig met boeken...' : 'Boeken'}
                     </button>
                     {validationErrors.terms && (
                       <p className="text-red-600 text-sm mt-2">{validationErrors.terms}</p>
