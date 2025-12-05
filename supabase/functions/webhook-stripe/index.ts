@@ -42,6 +42,24 @@ serve(async (req) => {
 
     // Get webhook signature from headers
     const signature = req.headers.get("stripe-signature");
+    
+    // Get webhook secret from environment
+    const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+
+    // DEBUGGING START
+    console.log(`[DEBUG] Webhook ontvangen. Signature aanwezig: ${!!signature}`);
+    console.log(`[DEBUG] Secret geconfigureerd: ${!!webhookSecret}`);
+    
+    if (webhookSecret) {
+        console.log(`[DEBUG] Secret lengte: ${webhookSecret.length}`);
+        console.log(`[DEBUG] Secret prefix: ${webhookSecret.substring(0, 8)}...`);
+    }
+    
+    if (signature) {
+         console.log(`[DEBUG] Signature header: ${signature.substring(0, 20)}...`);
+    }
+    // DEBUGGING EIND
+
     if (!signature) {
       return new Response(
         JSON.stringify({ error: { message: "Missing stripe-signature header" } }),
@@ -52,8 +70,6 @@ serve(async (req) => {
       );
     }
 
-    // Get webhook secret from environment
-    const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
     if (!webhookSecret) {
       console.error("STRIPE_WEBHOOK_SECRET is not set");
       return new Response(
@@ -67,13 +83,21 @@ serve(async (req) => {
 
     // Read request body as text (required for signature verification)
     const body = await req.text();
+    
+    // DEBUGGING: Body info
+    console.log(`[DEBUG] Request body lengte: ${body.length} bytes`);
+    console.log(`[DEBUG] Request body preview: ${body.substring(0, 100)}...`);
 
     // Verify webhook signature
     let event;
     try {
+      console.log(`[DEBUG] Start signature verificatie...`);
       event = await verifyWebhookSignature(body, signature, webhookSecret);
+      console.log(`[DEBUG] Signature verificatie geslaagd. Event type: ${event.type}, Event ID: ${event.id}`);
     } catch (error) {
-      console.error("Webhook signature verification failed:", error);
+      console.error("[DEBUG] Webhook signature verification failed:", error);
+      console.error(`[DEBUG] Error message: ${error.message}`);
+      console.error(`[DEBUG] Error stack: ${error.stack}`);
       return new Response(
         JSON.stringify({ error: { message: "Invalid webhook signature" } }),
         {

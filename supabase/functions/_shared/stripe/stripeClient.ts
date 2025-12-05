@@ -89,7 +89,8 @@ export async function verifyWebhookSignature(
   const stripe = getStripeClient();
   
   try {
-    const event = stripe.webhooks.constructEvent(
+    // FIX: Gebruik Async versie voor Edge Runtime support
+    const event = await stripe.webhooks.constructEventAsync(
       payload,
       signature,
       secret,
