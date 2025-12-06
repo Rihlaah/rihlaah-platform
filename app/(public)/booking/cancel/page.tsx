@@ -186,7 +186,7 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
               color: '#000000'
             }}
           >
-            Terug naar betalen
+            Terug naar reisinformatie
           </Link>
         </div>
       </main>

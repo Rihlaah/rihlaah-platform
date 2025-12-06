@@ -279,6 +279,7 @@ serve(async (req) => {
         
       case "credit_card":
       case "credit_debit":
+      case "creditcard": // Frontend gebruikt 'creditcard' (zonder underscore)
       case "card": 
         stripePaymentMethods = ["card"];
         break;

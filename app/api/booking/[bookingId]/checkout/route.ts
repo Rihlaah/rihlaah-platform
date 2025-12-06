@@ -145,6 +145,7 @@ export async function POST(
         
       case "credit_card":
       case "credit_debit":
+      case "creditcard": // Frontend gebruikt 'creditcard' (zonder underscore)
       case "card": 
         paymentMethodTypes = ["card"];
         break;
