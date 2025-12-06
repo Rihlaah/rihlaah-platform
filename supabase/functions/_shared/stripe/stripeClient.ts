@@ -38,12 +38,13 @@ export async function createCheckoutSession(
     cancelUrl: string;
     customerEmail?: string;
     metadata: Record<string, string>;
+    paymentMethodTypes: Stripe.Checkout.SessionCreateParams.PaymentMethodType[];
   },
 ): Promise<Stripe.Checkout.Session> {
   // Create checkout session on platform account
   // Payment will be transferred to connected account via payment_intent_data
   const session = await stripeClient.checkout.sessions.create({
-    payment_method_types: ["card"],
+    payment_method_types: params.paymentMethodTypes,
     mode: "payment",
     line_items: [
       {

@@ -28,12 +28,16 @@ function formatPaymentMethod(paymentMethod: string | null): string {
   
   // Map database values to display names
   const paymentMethodMap: Record<string, string> = {
+    // Payment regulation (full/deposit) - alleen als fallback
     'full': 'Volledig betaald',
     'deposit': 'Aanbetaling',
+    // Payment providers (deze hebben prioriteit)
     'cash': 'Contant betalen op kantoor',
     'ideal': 'iDEAL',
-    'credit_card': 'Creditcard',
     'bancontact': 'Bancontact',
+    'credit_card': 'Creditcard',
+    'credit_debit': 'Creditcard',
+    'card': 'Creditcard',
     'sofort': 'Sofort',
     'giropay': 'Giropay',
     'eps': 'EPS',
@@ -120,7 +124,7 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
   // 1. Get booking to find organisation_id and trip_id
   const { data: booking, error: bookingError } = await supabase
     .from('bookings')
-    .select('id, booking_number, organisation_id, trip_id, pilgrims_count, total_amount, payment_method')
+    .select('id, booking_number, organisation_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider')
     .eq('id', bookingId)
     .maybeSingle()
 
@@ -206,10 +210,27 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
     ? `${formattedStartDate} t/m ${formattedEndDate}`
     : formattedStartDate || formattedEndDate || 'Datum niet beschikbaar'
 
-  // Format payment method
+  // Format payment method - gebruik payment_provider als die beschikbaar is, anders fallback naar payment_method
   const displayPaymentMethod = params.method === 'cash' 
     ? 'Contant betalen op kantoor'
-    : formatPaymentMethod(booking.payment_method)
+    : booking.payment_provider 
+      ? formatPaymentMethod(booking.payment_provider)
+      : formatPaymentMethod(booking.payment_method)
+
+  // Bereken betaald en openstaand bedrag
+  const totalAmount = booking.total_amount || 0
+  const depositAmount = booking.deposit_amount || 0
+  const paymentMethod = booking.payment_method || 'full'
+  
+  // Bepaal wat er betaald is
+  const paidAmount = paymentMethod === 'deposit' && depositAmount > 0
+    ? depositAmount
+    : totalAmount
+  
+  // Bepaal wat er openstaat
+  const outstandingAmount = paymentMethod === 'deposit' && depositAmount > 0
+    ? totalAmount - depositAmount
+    : 0
 
   return (
     <div 
@@ -308,6 +329,22 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
               </div>
               <div className="text-left text-gray-900">
                 {formatAmount(booking.total_amount)}
+              </div>
+
+              {/* Betaald */}
+              <div className="text-right font-bold text-gray-700 pr-4">
+                Betaald:
+              </div>
+              <div className="text-left text-gray-900">
+                {formatAmount(paidAmount)}
+              </div>
+
+              {/* Openstaand */}
+              <div className="text-right font-bold text-gray-700 pr-4">
+                Openstaand:
+              </div>
+              <div className="text-left text-gray-900">
+                {formatAmount(outstandingAmount)}
               </div>
 
               {/* Betaalmethode */}

@@ -256,6 +256,41 @@ serve(async (req) => {
 
     const completionToken = tokenRow[0].token;
 
+    // ---------------------------------------------------------
+    // PAYMENT METHOD MAPPING LOGIC
+    // ---------------------------------------------------------
+    let stripePaymentMethods: Stripe.Checkout.SessionCreateParams.PaymentMethodType[] = ["card"]; // Default start
+
+    // Normaliseer de waarde uit de database (bijv. "iDEAL " -> "ideal")
+    const providerKey = (booking.payment_provider || "").toLowerCase().trim();
+    
+    console.log(`[Checkout] Processing booking ${booking.id}. Provider from DB: '${booking.payment_provider}', Normalized: '${providerKey}'`);
+    
+    switch (providerKey) {
+      case "ideal":
+        // Als de gebruiker iDEAL kiest, dwingen we Stripe om ALLEEN iDEAL te tonen.
+        // Hierdoor skipt Stripe het keuzescherm en gaat direct naar bankselectie.
+        stripePaymentMethods = ["ideal"];
+        break;
+        
+      case "bancontact":
+        stripePaymentMethods = ["bancontact"];
+        break;
+        
+      case "credit_card":
+      case "credit_debit":
+      case "card": 
+        stripePaymentMethods = ["card"];
+        break;
+        
+      default:
+        // Fallback: Als er geen (geldige) provider is gekozen, toon alles.
+        console.warn(`[Checkout] Unknown or empty provider '${providerKey}', falling back to all options.`);
+        stripePaymentMethods = ["card", "ideal", "bancontact"];
+    }
+    
+    console.log(`[Checkout] Sending payment_method_types to Stripe:`, stripePaymentMethods);
+
     // Create Stripe Checkout Session (external API call - outside transaction)
     const stripe = getStripeClient();
     
@@ -278,6 +313,7 @@ serve(async (req) => {
           organisation_id: booking.organisation_id,
           user_email: mainBooker?.email || "",
         },
+        paymentMethodTypes: stripePaymentMethods,
       },
     );
 
