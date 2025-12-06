@@ -34,7 +34,7 @@ interface TabNavigationProps {
   depositPercentage?: number | null
   roomtypes?: any[]
   extras?: any[]
-  paymentMethods?: any
+  paymentProviders?: any
   tripId?: string
   organisationId?: string
 }
@@ -89,14 +89,15 @@ function getGridPosition(tripStartStr: string, itemDateStr: string, itemEndDateS
   return { colStart: Math.max(1, startDay), colSpan: span }
 }
 
-export default function TabNavigation({ buttonColor, longInfo, faq, textColor, startDate, endDate, headerBackgroundColor, backgroundColor, flights = [], accommodations = [], transport = [], activities = [], personsConfig, secondaryColor, tripName = '', durationDays = 0, depositEnabled = false, depositPercentage = null, roomtypes = [], extras = [], paymentMethods = {}, tripId, organisationId }: TabNavigationProps) {
+export default function TabNavigation({ buttonColor, longInfo, faq, textColor, startDate, endDate, headerBackgroundColor, backgroundColor, flights = [], accommodations = [], transport = [], activities = [], personsConfig, secondaryColor, tripName = '', durationDays = 0, depositEnabled = false, depositPercentage = null, roomtypes = [], extras = [], paymentProviders = {}, tripId, organisationId }: TabNavigationProps) {
   const router = useRouter()
   const [travelers, setTravelers] = useState<Record<string, number>>({})
   const [selectedRooms, setSelectedRooms] = useState<Record<string, number>>({})
   const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>({})
   const [bookingStep, setBookingStep] = useState<1 | 2>(1)
   const [aanhef, setAanhef] = useState<'heer' | 'mevrouw' | ''>('')
-  const [paymentMethod, setPaymentMethod] = useState<string>('')
+  const [paymentProvider, setPaymentProvider] = useState<string>('') // iDEAL, Bancontact, etc.
+  const [paymentRegulation, setPaymentRegulation] = useState<'full' | 'deposit'>('full') // Full payment or deposit
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [isBooking, setIsBooking] = useState(false)
   
@@ -377,7 +378,15 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
 
   // Handle booking submission
   const handleBooking = async () => {
-    if (!validateForm() || !termsAccepted || !paymentMethod) {
+    if (!validateForm() || !termsAccepted) {
+      return
+    }
+
+    // Validate payment provider is selected
+    if (!paymentProvider) {
+      toast.custom(() => (
+        <ErrorToast message="Selecteer een betaalwijze" />
+      ), { duration: 4000 })
       return
     }
 
@@ -391,10 +400,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
     setIsBooking(true)
 
     try {
-      // Normalize payment method for API call
-      // The API will normalize this further to 'full' or 'deposit' for database storage
-      // For frontend logic, we keep the original value to determine flow (cash vs Stripe)
-      const normalizedPaymentMethod = paymentMethod
+      // paymentRegulation is already 'full' or 'deposit', no normalization needed
 
       // Calculate prices
       const { total, subTotal, discount } = calculatePrices()
@@ -508,7 +514,8 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
           }, 0),
           deposit_amount: depositEnabled && depositPercentage ? total * (depositPercentage / 100) : null
         },
-        payment_method: normalizedPaymentMethod,
+        payment_method: paymentRegulation, // Use paymentRegulation (full/deposit) instead of paymentProvider
+        payment_provider: paymentProvider, // NIEUW: 'ideal', 'bancontact', 'creditcard', 'cash', etc.
         pilgrims_count: totalTravelersCount
       }
 
@@ -529,9 +536,9 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
       const { booking } = await createResponse.json()
       const bookingId = booking.id
 
-      // Conditional handling based on payment method
-      // Check original paymentMethod value, not normalized (which is sent to API)
-      if (paymentMethod === 'cash' || paymentMethod === 'Contant betalen op kantoor') {
+      // Conditional handling based on payment provider
+      // Check paymentProvider (cash) vs paymentRegulation (full/deposit)
+      if (paymentProvider === 'cash' || paymentProvider === 'Contant betalen op kantoor') {
         // CASH PAYMENT: Skip Stripe, go to confirmation
         router.push(`/booking/success?booking_id=${bookingId}&method=cash`)
         return
@@ -543,7 +550,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            payment_method: normalizedPaymentMethod
+            payment_method: paymentRegulation
           })
         })
 
@@ -1339,6 +1346,8 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                     totalSelectedSpots={getTotalSelectedSpots()}
                     bookingStep={bookingStep}
                     setBookingStep={setBookingStep}
+                    paymentRegulation={paymentRegulation}
+                    setPaymentRegulation={setPaymentRegulation}
                   />
                 </div>
             </div>
@@ -1352,27 +1361,27 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                     <h3 className="text-xl font-bold mb-6 text-gray-900">Betaalmethode</h3>
                     <div className="space-y-4">
                       {/* iDEAL */}
-                      {(paymentMethods.ideal || paymentMethods.IDEAL || paymentMethods.ideal_payment) && (
+                      {(paymentProviders.ideal || paymentProviders.IDEAL || paymentProviders.ideal_payment) && (
                         <label className="flex items-center cursor-pointer">
                           <input
                             type="radio"
                             name="paymentMethod"
                             value="ideal"
-                            checked={paymentMethod === 'ideal'}
-                            onChange={() => setPaymentMethod('ideal')}
+                            checked={paymentProvider === 'ideal'}
+                            onChange={() => setPaymentProvider('ideal')}
                             className="sr-only"
                           />
                           <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
-                            paymentMethod === 'ideal' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
-                          }`} style={paymentMethod === 'ideal' ? { borderColor: buttonColor || '#C5A065' } : {}}>
-                            {paymentMethod === 'ideal' && (
+                            paymentProvider === 'ideal' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
+                          }`} style={paymentProvider === 'ideal' ? { borderColor: buttonColor || '#C5A065' } : {}}>
+                            {paymentProvider === 'ideal' && (
                               <div 
                                 className="w-3 h-3 rounded-full"
                                 style={{ backgroundColor: buttonColor || '#C5A065' }}
                               />
                             )}
                           </div>
-                          <span className={`${paymentMethod === 'ideal' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                          <span className={`${paymentProvider === 'ideal' ? 'text-black font-bold' : 'text-gray-500'}`}>
                             iDEAL
                           </span>
                           <img src="/ideal_icon.png" alt="iDEAL" className="ml-3 h-6" />
@@ -1380,27 +1389,27 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                       )}
 
                       {/* Bancontact */}
-                      {(paymentMethods.bancontact || paymentMethods.Bancontact || paymentMethods.bancontact_payment) && (
+                      {(paymentProviders.bancontact || paymentProviders.Bancontact || paymentProviders.bancontact_payment) && (
                         <label className="flex items-center cursor-pointer">
                           <input
                             type="radio"
                             name="paymentMethod"
                             value="bancontact"
-                            checked={paymentMethod === 'bancontact'}
-                            onChange={() => setPaymentMethod('bancontact')}
+                            checked={paymentProvider === 'bancontact'}
+                            onChange={() => setPaymentProvider('bancontact')}
                             className="sr-only"
                           />
                           <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
-                            paymentMethod === 'bancontact' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
-                          }`} style={paymentMethod === 'bancontact' ? { borderColor: buttonColor || '#C5A065' } : {}}>
-                            {paymentMethod === 'bancontact' && (
+                            paymentProvider === 'bancontact' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
+                          }`} style={paymentProvider === 'bancontact' ? { borderColor: buttonColor || '#C5A065' } : {}}>
+                            {paymentProvider === 'bancontact' && (
                               <div 
                                 className="w-3 h-3 rounded-full"
                                 style={{ backgroundColor: buttonColor || '#C5A065' }}
                               />
                             )}
                           </div>
-                          <span className={`${paymentMethod === 'bancontact' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                          <span className={`${paymentProvider === 'bancontact' ? 'text-black font-bold' : 'text-gray-500'}`}>
                             Bancontact
                           </span>
                           <img src="/bancontact_logo.png" alt="Bancontact" className="ml-3 h-6" />
@@ -1408,27 +1417,27 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                       )}
 
                       {/* Credit-/Debetkaarten */}
-                      {(paymentMethods.credit_card || paymentMethods.credit_debit || paymentMethods['credit-/debetkaarten_(eer)'] || paymentMethods.creditcard || paymentMethods.credit__debetkaarten__eer_) && (
+                      {(paymentProviders.credit_card || paymentProviders.credit_debit || paymentProviders['credit-/debetkaarten_(eer)'] || paymentProviders.creditcard || paymentProviders.credit__debetkaarten__eer_) && (
                         <label className="flex items-center cursor-pointer">
                           <input
                             type="radio"
                             name="paymentMethod"
                             value="creditcard"
-                            checked={paymentMethod === 'creditcard'}
-                            onChange={() => setPaymentMethod('creditcard')}
+                            checked={paymentProvider === 'creditcard'}
+                            onChange={() => setPaymentProvider('creditcard')}
                             className="sr-only"
                           />
                           <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
-                            paymentMethod === 'creditcard' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
-                          }`} style={paymentMethod === 'creditcard' ? { borderColor: buttonColor || '#C5A065' } : {}}>
-                            {paymentMethod === 'creditcard' && (
+                            paymentProvider === 'creditcard' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
+                          }`} style={paymentProvider === 'creditcard' ? { borderColor: buttonColor || '#C5A065' } : {}}>
+                            {paymentProvider === 'creditcard' && (
                               <div 
                                 className="w-3 h-3 rounded-full"
                                 style={{ backgroundColor: buttonColor || '#C5A065' }}
                               />
                             )}
                           </div>
-                          <span className={`${paymentMethod === 'creditcard' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                          <span className={`${paymentProvider === 'creditcard' ? 'text-black font-bold' : 'text-gray-500'}`}>
                             Credit-/Debetkaarten
                           </span>
                           <div className="ml-3 flex gap-2 items-center">
@@ -1439,27 +1448,27 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                       )}
 
                       {/* Contant betalen */}
-                      {(paymentMethods.cash || paymentMethods.contant_betaling || paymentMethods.contante_betaling || paymentMethods['contante_betaling']) && (
+                      {(paymentProviders.cash || paymentProviders.contant_betaling || paymentProviders.contante_betaling || paymentProviders['contante_betaling']) && (
                         <label className="flex items-center cursor-pointer">
                           <input
                             type="radio"
                             name="paymentMethod"
                             value="cash"
-                            checked={paymentMethod === 'cash'}
-                            onChange={() => setPaymentMethod('cash')}
+                            checked={paymentProvider === 'cash'}
+                            onChange={() => setPaymentProvider('cash')}
                             className="sr-only"
                           />
                           <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
-                            paymentMethod === 'cash' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
-                          }`} style={paymentMethod === 'cash' ? { borderColor: buttonColor || '#C5A065' } : {}}>
-                            {paymentMethod === 'cash' && (
+                            paymentProvider === 'cash' ? `border-[${buttonColor || '#C5A065'}]` : 'border-gray-300'
+                          }`} style={paymentProvider === 'cash' ? { borderColor: buttonColor || '#C5A065' } : {}}>
+                            {paymentProvider === 'cash' && (
                               <div 
                                 className="w-3 h-3 rounded-full"
                                 style={{ backgroundColor: buttonColor || '#C5A065' }}
                               />
                             )}
                           </div>
-                          <span className={`${paymentMethod === 'cash' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                          <span className={`${paymentProvider === 'cash' ? 'text-black font-bold' : 'text-gray-500'}`}>
                             Contant betalen op kantoor
                           </span>
                           <img src="/contant_icon.png" alt="Contant betalen" className="ml-3 h-6" />
@@ -1502,10 +1511,10 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                     {/* Boeken Knop */}
                     <button
                       className={`w-full py-4 rounded-xl text-white font-bold text-xl mt-6 shadow-lg transform active:scale-[0.99] transition-all ${
-                        !termsAccepted || !paymentMethod || isBooking ? 'opacity-50 cursor-not-allowed' : ''
+                        !termsAccepted || !paymentProvider || isBooking ? 'opacity-50 cursor-not-allowed' : ''
                       }`}
                       style={{ backgroundColor: buttonColor || '#000' }}
-                      disabled={!termsAccepted || !paymentMethod || isBooking}
+                      disabled={!termsAccepted || !paymentProvider || isBooking}
                       onClick={handleBooking}
                     >
                       {isBooking ? 'Bezig met boeken...' : 'Boeken'}

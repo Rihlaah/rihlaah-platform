@@ -306,10 +306,11 @@ serve(async (req) => {
 
     // =====================================================
     // Step 11.5: Add deposit_amount to calculated amounts
+    // Alleen deposit_amount opslaan als de gebruiker voor aanbetaling kiest
     // =====================================================
     const calculatedAmountsWithDeposit = {
       ...calculatedAmounts,
-      deposit_amount: priceResult.depositAmount,
+      deposit_amount: validated.payment_method === 'deposit' ? priceResult.depositAmount : null,
     };
 
     // =====================================================
@@ -333,6 +334,7 @@ serve(async (req) => {
         p_extras_selection: validated.extras_selection || null,
         p_pilgrims_count: validated.pilgrims_count,
         p_payment_method: validated.payment_method,
+        p_payment_provider: validated.payment_provider || null, // NIEUW: Payment provider (ideal, bancontact, creditcard, cash, etc.)
         p_calculated_amounts: calculatedAmountsWithDeposit,
       }
     );

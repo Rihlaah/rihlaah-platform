@@ -35,7 +35,7 @@ interface OrganizationBookingSettings {
   extras_config?: any
   deposit_enabled_default?: boolean
   deposit_percentage_default?: number | null
-  payment_methods_default?: any
+  payment_providers_default?: any
   modal_config?: any
   longinfo_default?: string | null
   faq_default?: any
@@ -1863,13 +1863,13 @@ export default function BoekingenInstellingenPage() {
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={editFormData.payment_methods_default?.[method.toLowerCase().replace(/[^a-z0-9]/g, '_')] || false}
+                          checked={editFormData.payment_providers_default?.[method.toLowerCase().replace(/[^a-z0-9]/g, '_')] || false}
                           onChange={(e) => {
                             const updated = {
-                              ...(editFormData.payment_methods_default || {}),
+                              ...(editFormData.payment_providers_default || {}),
                               [method.toLowerCase().replace(/[^a-z0-9]/g, '_')]: e.target.checked
                             }
-                            handleInputChange('payment_methods_default', updated)
+                            handleInputChange('payment_providers_default', updated)
                           }}
                           className="sr-only peer"
                         />
@@ -1877,8 +1877,8 @@ export default function BoekingenInstellingenPage() {
                       </label>
                     ) : (
                       <div className="flex items-center">
-                        <div className={`w-11 h-6 rounded-full ${settings?.payment_methods_default?.[method.toLowerCase().replace(/[^a-z0-9]/g, '_')] ? 'bg-yellow-400' : 'bg-gray-200'}`}>
-                          <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${settings?.payment_methods_default?.[method.toLowerCase().replace(/[^a-z0-9]/g, '_')] ? 'translate-x-5' : ''}`}></div>
+                        <div className={`w-11 h-6 rounded-full ${settings?.payment_providers_default?.[method.toLowerCase().replace(/[^a-z0-9]/g, '_')] ? 'bg-yellow-400' : 'bg-gray-200'}`}>
+                          <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${settings?.payment_providers_default?.[method.toLowerCase().replace(/[^a-z0-9]/g, '_')] ? 'translate-x-5' : ''}`}></div>
                         </div>
                       </div>
                     )}

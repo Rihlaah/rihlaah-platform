@@ -27,6 +27,7 @@ export async function POST(req: NextRequest) {
       extras_selection,
       calculated_amounts,
       payment_method,
+      payment_provider, // NIEUW: Payment provider (ideal, bancontact, creditcard, cash, etc.)
       pilgrims_count
     } = body
 
@@ -123,6 +124,8 @@ export async function POST(req: NextRequest) {
       p_organisation_id: organisation_id,
       p_trip_id: trip_id,
       p_pilgrims_count: calculatedPilgrimsCount,
+      p_payment_method: normalizedPaymentMethod,
+      p_payment_provider: payment_provider || null, // DEBUG: Log payment_provider (last parameter)
       room_selection_count: room_selection?.length || 0
     })
     
@@ -137,7 +140,8 @@ export async function POST(req: NextRequest) {
         p_pilgrims_count: calculatedPilgrimsCount,
         p_payment_method: normalizedPaymentMethod,
         p_calculated_amounts: calculated_amounts,
-        p_extras_selection: extras_selection || null
+        p_extras_selection: extras_selection || null,
+        p_payment_provider: payment_provider || null // FIXED: Must be last parameter to match RPC function signature
       }
     )
 

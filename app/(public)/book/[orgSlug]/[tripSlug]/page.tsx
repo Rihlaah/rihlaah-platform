@@ -110,14 +110,14 @@ export default async function PublicBookingPage({ params }: PageProps) {
   // 3. Get organization booking settings
   const { data: orgSettings } = await supabase
     .from('organization_booking_settings')
-    .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_methods_default')
+    .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default')
     .eq('organisatie_id', organisation.id)
     .maybeSingle()
 
-  // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override, deposit settings, roomtypes, extras, payment_methods)
+  // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override, deposit settings, roomtypes, extras, payment_providers)
   const { data: tripSettings } = await supabase
     .from('trip_booking_settings')
-    .select('modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override, payment_methods')
+    .select('modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override, payment_providers')
     .eq('trip_id', trip.id)
     .maybeSingle()
 
@@ -139,8 +139,8 @@ export default async function PublicBookingPage({ params }: PageProps) {
   // Merge deposit settings: trip override OR org default
   const depositEnabled = tripSettings?.deposit_enabled ?? orgSettings?.deposit_enabled_default ?? false
   const depositPercentage = tripSettings?.deposit_percentage ?? orgSettings?.deposit_percentage_default ?? null
-  // Merge payment methods: trip override OR org default OR empty object
-  const paymentMethods = tripSettings?.payment_methods ?? orgSettings?.payment_methods_default ?? {}
+  // Merge payment providers: trip override OR org default OR empty object
+  const paymentProviders = tripSettings?.payment_providers ?? orgSettings?.payment_providers_default ?? {}
 
   // Get organisation name for footer
   const { data: organisationData } = await supabase
@@ -196,26 +196,62 @@ export default async function PublicBookingPage({ params }: PageProps) {
     const orgRoomtypesConfig = orgSettings?.roomtypes_config || null
     const defaultRoomConfig = orgSettings?.default_room_config || null
 
-    // Merge roomtypes with config data
-    roomtypes = (roomTypesData || []).map((rt: any) => {
+    // Group room types by room_type name (Master row approach)
+    // If multiple rows have the same room_type name, we only show one row in the UI
+    // This prevents duplicates when multiple accommodations have the same room types
+    const roomTypeMap = new Map<string, any[]>()
+    if (roomTypesData) {
+      roomTypesData.forEach((rt: any) => {
+        const key = rt.room_type || ''
+        if (!roomTypeMap.has(key)) {
+          roomTypeMap.set(key, [])
+        }
+        roomTypeMap.get(key)!.push(rt)
+      })
+    }
+
+    // Create grouped room types (one per unique room_type name)
+    const groupedRoomTypes: any[] = []
+    roomTypeMap.forEach((roomTypes, roomTypeName) => {
+      // Use the first room type as the "master" row
+      const masterRoomType = roomTypes[0]
+      
       // Find matching config from trip override, org config, or default template
-      const tripConfig = tripRoomtypesConfig?.find((c: any) => c.name === rt.room_type || c.room_type === rt.room_type)
-      const orgConfig = orgRoomtypesConfig?.find((c: any) => c.name === rt.room_type || c.room_type === rt.room_type)
-      const defaultConfig = defaultRoomConfig?.find((c: any) => c.name === rt.room_type || c.room_type === rt.room_type)
+      const tripConfig = tripRoomtypesConfig?.find((c: any) => c.name === roomTypeName || c.room_type === roomTypeName)
+      const orgConfig = orgRoomtypesConfig?.find((c: any) => c.name === roomTypeName || c.room_type === roomTypeName)
+      const defaultConfig = defaultRoomConfig?.find((c: any) => c.name === roomTypeName || c.room_type === roomTypeName)
       
       const config = tripConfig || orgConfig || defaultConfig
 
-      return {
-        id: rt.id,
-        room_type: rt.room_type,
-        price_per_person: rt.price_per_person || 0,
-        is_bookable: rt.is_bookable !== false, // null/undefined treated as true
-        description_1: config?.text_field_1 || config?.description_1 || null,
-        description_2: config?.text_field_2 || config?.description_2 || null,
-        description_3: config?.text_field_3 || config?.description_3 || null,
-        image_url: config?.image_url || null,
+      // Use the first non-null price_per_person if available
+      const pricePerPerson = roomTypes.find((rt: any) => rt.price_per_person != null)?.price_per_person || masterRoomType.price_per_person || 0
+
+      // Use the first non-null is_bookable value (if any room of this type is bookable, show it)
+      const isBookable = roomTypes.some((rt: any) => rt.is_bookable !== false) ? true : false
+
+      // Only include if bookable
+      if (isBookable) {
+        groupedRoomTypes.push({
+          id: masterRoomType.id, // Use first ID for room selection
+          room_type: roomTypeName,
+          price_per_person: pricePerPerson,
+          is_bookable: true,
+          description_1: config?.text_field_1 || config?.description_1 || null,
+          description_2: config?.text_field_2 || config?.description_2 || null,
+          description_3: config?.text_field_3 || config?.description_3 || null,
+          image_url: config?.image_url || null,
+        })
       }
-    }).filter((rt: any) => rt.is_bookable !== false)
+    })
+
+    // Sort grouped room types by room_type name for consistent display
+    groupedRoomTypes.sort((a, b) => {
+      const typeA = (a.room_type || '').toLowerCase()
+      const typeB = (b.room_type || '').toLowerCase()
+      return typeA.localeCompare(typeB)
+    })
+
+    roomtypes = groupedRoomTypes
   }
 
   // Merge extrasConfig: trip override OR org default
@@ -464,7 +500,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
           durationDays={durationDays}
           depositEnabled={depositEnabled}
           depositPercentage={depositPercentage}
-          paymentMethods={paymentMethods}
+          paymentProviders={paymentProviders}
           roomtypes={roomtypes}
           extras={extrasConfig}
           tripId={trip.id}

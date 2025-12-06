@@ -23,6 +23,8 @@ interface BookingSummaryProps {
   totalSelectedSpots: number
   bookingStep: 1 | 2
   setBookingStep: (step: 1 | 2) => void
+  paymentRegulation: 'full' | 'deposit'
+  setPaymentRegulation: (method: 'full' | 'deposit') => void
 }
 
 export default function BookingSummary({
@@ -45,9 +47,10 @@ export default function BookingSummary({
   totalTravelers,
   totalSelectedSpots,
   bookingStep,
-  setBookingStep
+  setBookingStep,
+  paymentRegulation,
+  setPaymentRegulation
 }: BookingSummaryProps) {
-  const [paymentMethod, setPaymentMethod] = useState<'full' | 'deposit'>('full')
 
   // Parse personsConfig to get list of person types
   const getPersonsList = () => {
@@ -98,6 +101,14 @@ export default function BookingSummary({
     }
   }
 
+  // Format amount with 2 decimals
+  const formatAmount = (amount: number): string => {
+    return new Intl.NumberFormat('nl-NL', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount)
+  }
+
   // Calculate subtotal
   const subTotal = 
     // Kamers (Aantal kamers * Prijs p.p.)
@@ -144,6 +155,11 @@ export default function BookingSummary({
 
   const discount = 0 // Hardcoded for now
   const total = subTotal - discount
+
+  // Bereken aanbetaling als deposit is geselecteerd
+  const depositAmount = depositEnabled && depositPercentage && paymentRegulation === 'deposit'
+    ? total * (depositPercentage / 100)
+    : 0
 
   return (
     <div className={`w-full flex flex-col ${bookingStep === 1 ? '' : 'h-full min-h-0'}`}>
@@ -270,16 +286,16 @@ export default function BookingSummary({
           <div className="space-y-3 mb-4">
             <div className="flex justify-between text-lg">
               <span className="text-gray-700">Subtotaal</span>
-              <span className="font-medium" style={{ color: textColor || '#000' }}>€ {Math.round(subTotal)}</span>
+              <span className="font-medium" style={{ color: textColor || '#000' }}>€ {formatAmount(subTotal)}</span>
             </div>
             <div className="flex justify-between text-lg">
               <span className="text-gray-700">Korting</span>
-              <span className="font-medium" style={{ color: textColor || '#000' }}>- € {Math.round(discount)}</span>
+              <span className="font-medium" style={{ color: textColor || '#000' }}>- € {formatAmount(discount)}</span>
             </div>
             <div className="border-t border-gray-300 pt-3 mt-3">
               <div className="flex justify-between">
                 <span className="font-bold text-lg" style={{ color: textColor || '#000' }}>Totaal</span>
-                <span className="font-bold text-lg" style={{ color: textColor || '#000' }}>€ {Math.round(total)}</span>
+                <span className="font-bold text-lg" style={{ color: textColor || '#000' }}>€ {formatAmount(total)}</span>
               </div>
             </div>
           </div>
@@ -292,16 +308,16 @@ export default function BookingSummary({
                   type="radio"
                   name="paymentMethod"
                   value="deposit"
-                  checked={paymentMethod === 'deposit'}
-                  onChange={() => setPaymentMethod('deposit')}
+                  checked={paymentRegulation === 'deposit'}
+                  onChange={() => setPaymentRegulation('deposit')}
                   className="sr-only"
                 />
                 <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
-                  paymentMethod === 'deposit' 
+                  paymentRegulation === 'deposit' 
                     ? 'border-gray-600' 
                     : 'border-gray-300'
                 }`}>
-                  {paymentMethod === 'deposit' && (
+                  {paymentRegulation === 'deposit' && (
                     <div 
                       className="w-3 h-3 rounded-full"
                       style={{ backgroundColor: buttonColor || textColor || '#000' }}
@@ -318,16 +334,16 @@ export default function BookingSummary({
                 type="radio"
                 name="paymentMethod"
                 value="full"
-                checked={paymentMethod === 'full'}
-                onChange={() => setPaymentMethod('full')}
+                checked={paymentRegulation === 'full'}
+                onChange={() => setPaymentRegulation('full')}
                 className="sr-only"
               />
               <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
-                paymentMethod === 'full' 
+                paymentRegulation === 'full' 
                   ? 'border-gray-600' 
                   : 'border-gray-300'
               }`}>
-                {paymentMethod === 'full' && (
+                {paymentRegulation === 'full' && (
                   <div 
                     className="w-3 h-3 rounded-full"
                     style={{ backgroundColor: buttonColor || '#000' }}
@@ -491,7 +507,7 @@ export default function BookingSummary({
                     <div key={room.id} className="flex items-center py-2 border-b border-gray-200">
                       <div className="flex-[2] text-base text-gray-700">Volwassene - {room.room_type}</div>
                       <div className="w-16 text-center text-base text-gray-700">{quantity}</div>
-                      <div className="w-20 text-right text-base text-gray-700">€ {Math.round(totalRoomPrice)}</div>
+                      <div className="w-20 text-right text-base text-gray-700">€ {formatAmount(totalRoomPrice)}</div>
                     </div>
                   )
                 })}
@@ -521,7 +537,7 @@ export default function BookingSummary({
                       <div key={extraKey} className="flex items-center py-2 border-b border-gray-200">
                         <div className="flex-[2] text-base text-gray-700">Extra - {extra.name}</div>
                         <div className="w-16 text-center text-base text-gray-700">{quantity}</div>
-                        <div className="w-20 text-right text-base text-gray-700">€ {Math.round(extraTotal)}</div>
+                        <div className="w-20 text-right text-base text-gray-700">€ {formatAmount(extraTotal)}</div>
                       </div>
                     )
                   })
@@ -534,8 +550,27 @@ export default function BookingSummary({
               {/* Totaal */}
               <div className="flex justify-between">
                 <span className="font-bold" style={{ color: textColor || '#000' }}>Totaal</span>
-                <span className="font-bold" style={{ color: textColor || '#000' }}>€ {Math.round(total)}</span>
+                <span className="font-bold" style={{ color: textColor || '#000' }}>€ {formatAmount(total)}</span>
               </div>
+
+              {/* Aanbetaling (alleen als deposit is geselecteerd) */}
+              {depositEnabled && depositPercentage && paymentRegulation === 'deposit' && (
+                <>
+                  <div className="flex justify-between mt-2">
+                    <span className="text-gray-700">Aanbetaling ({depositPercentage}%)</span>
+                    <span className="text-gray-700">€ {formatAmount(depositAmount)}</span>
+                  </div>
+                  
+                  {/* Divider */}
+                  <div className="border-b border-gray-300 my-4"></div>
+                  
+                  {/* Nu te betalen */}
+                  <div className="flex justify-between">
+                    <span className="font-bold" style={{ color: textColor || '#000' }}>Nu te betalen:</span>
+                    <span className="font-bold" style={{ color: textColor || '#000' }}>€ {formatAmount(depositAmount)}</span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}

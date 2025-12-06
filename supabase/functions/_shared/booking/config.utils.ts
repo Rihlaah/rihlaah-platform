@@ -10,7 +10,7 @@ export interface BookingSettingsMerged {
   extrasConfig: unknown;
   depositEnabled: boolean;
   depositPercentage: number | null;
-  paymentMethods: unknown;
+  paymentProviders: unknown;
   longInfo: string | null;
   faq: unknown;
   branding: {
@@ -68,10 +68,10 @@ export function mergeBookingSettings(
     organisationSettings.deposit_percentage_default ??
     null;
 
-  // 2.6 paymentMethods: trip override OR org default OR empty array
-  const paymentMethods =
-    tripSettings.payment_methods ??
-    organisationSettings.payment_methods_default ??
+  // 2.6 paymentProviders: trip override OR org default OR empty array
+  const paymentProviders =
+    tripSettings.payment_providers ??
+    organisationSettings.payment_providers_default ??
     [];
 
   // 2.7 longInfo: trip override OR org default OR null
@@ -110,7 +110,7 @@ export function mergeBookingSettings(
     extrasConfig,
     depositEnabled,
     depositPercentage,
-    paymentMethods,
+    paymentProviders,
     longInfo,
     faq,
     branding,

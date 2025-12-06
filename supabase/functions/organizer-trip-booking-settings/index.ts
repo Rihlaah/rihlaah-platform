@@ -217,8 +217,8 @@ serve(async (req) => {
     if (validated.deposit_percentage !== undefined) {
       updateData.deposit_percentage = validated.deposit_percentage;
     }
-    if (validated.payment_methods !== undefined) {
-      updateData.payment_methods = validated.payment_methods;
+    if (validated.payment_providers !== undefined) {
+      updateData.payment_providers = validated.payment_providers;
     }
     if (validated.modal_config_override !== undefined) {
       updateData.modal_config_override = validated.modal_config_override;

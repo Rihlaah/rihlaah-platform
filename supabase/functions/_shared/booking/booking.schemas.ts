@@ -106,6 +106,7 @@ export const BookingCreateInputSchema = z.object({
   extras_selection: BookingExtraSelectionSchema.optional(),
   pilgrims_count: z.number().int().positive(),
   payment_method: z.enum(["full", "deposit"]),
+  payment_provider: z.string().optional().nullable(), // NIEUW: 'ideal', 'bancontact', 'creditcard', 'cash', etc.
   main_booker: MainBookerSchema,
 });
 
@@ -170,7 +171,7 @@ export const OrganizationBookingSettingsInputSchema = z.object({
   extras_config: z.any().optional().nullable(), // JSONB
   deposit_enabled_default: z.boolean().optional(),
   deposit_percentage_default: z.number().int().min(0).max(100).optional().nullable(),
-  payment_methods_default: z.any().optional().nullable(), // JSONB
+  payment_providers_default: z.any().optional().nullable(), // JSONB
   modal_config: z.any().optional().nullable(), // JSONB
   longinfo_default: z.string().optional().nullable(),
   faq_default: z.any().optional().nullable(), // JSONB
@@ -198,7 +199,7 @@ export const TripBookingSettingsInputSchema = z.object({
   extras_config_override: z.any().optional().nullable(), // JSONB
   deposit_enabled: z.boolean().optional(),
   deposit_percentage: z.number().int().min(0).max(100).optional().nullable(),
-  payment_methods: z.any().optional().nullable(), // JSONB
+  payment_providers: z.any().optional().nullable(), // JSONB
   modal_config_override: z.any().optional().nullable(), // JSONB
   longinfo_override: z.string().optional().nullable(),
   faq: z.any().optional().nullable(), // JSONB

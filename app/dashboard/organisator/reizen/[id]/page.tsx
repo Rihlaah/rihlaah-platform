@@ -4598,9 +4598,9 @@ export default function TripDetailPage() {
                         <button 
                           onClick={() => {
                             setEditingBookingSection('betaalmethoden')
-                            const paymentMethods = getMergedSetting('payment_methods', 'payment_methods_default', {})
+                            const paymentProviders = getMergedSetting('payment_providers', 'payment_providers_default', {})
                             setBookingEditData({
-                              payment_methods: paymentMethods
+                              payment_providers: paymentProviders
                             })
                           }}
                           className="hover:opacity-80 transition-opacity"
@@ -4641,12 +4641,12 @@ export default function TripDetailPage() {
                             <label className="relative inline-flex items-center cursor-pointer">
                               <input
                                 type="checkbox"
-                                checked={bookingEditData.payment_methods?.[methodKey] || false}
+                                checked={bookingEditData.payment_providers?.[methodKey] || false}
                                 onChange={(e) => {
                                   setBookingEditData({
                                     ...bookingEditData,
-                                    payment_methods: {
-                                      ...(bookingEditData.payment_methods || {}),
+                                    payment_providers: {
+                                      ...(bookingEditData.payment_providers || {}),
                                       [methodKey]: e.target.checked
                                     }
                                   })
@@ -4657,8 +4657,8 @@ export default function TripDetailPage() {
                             </label>
                           ) : (
                             <div className="flex items-center">
-                              <div className={`w-11 h-6 rounded-full ${getMergedSetting('payment_methods', 'payment_methods_default', {})?.[methodKey] ? 'bg-yellow-400' : 'bg-gray-200'}`}>
-                                <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${getMergedSetting('payment_methods', 'payment_methods_default', {})?.[methodKey] ? 'translate-x-5' : ''}`}></div>
+                              <div className={`w-11 h-6 rounded-full ${getMergedSetting('payment_providers', 'payment_providers_default', {})?.[methodKey] ? 'bg-yellow-400' : 'bg-gray-200'}`}>
+                                <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${getMergedSetting('payment_providers', 'payment_providers_default', {})?.[methodKey] ? 'translate-x-5' : ''}`}></div>
                               </div>
                             </div>
                           )}

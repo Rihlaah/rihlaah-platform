@@ -284,8 +284,8 @@ serve(async (req) => {
     if (validated.deposit_percentage_default !== undefined) {
       updateData.deposit_percentage_default = validated.deposit_percentage_default;
     }
-    if (validated.payment_methods_default !== undefined) {
-      updateData.payment_methods_default = validated.payment_methods_default;
+    if (validated.payment_providers_default !== undefined) {
+      updateData.payment_providers_default = validated.payment_providers_default;
     }
     if (validated.modal_config !== undefined) {
       updateData.modal_config = validated.modal_config;
