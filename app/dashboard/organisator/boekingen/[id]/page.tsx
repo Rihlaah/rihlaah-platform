@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
-import { Calendar, User, Mail, Phone, ChevronRight, MoreVertical } from 'lucide-react'
+import StandardModal from '@/components/ui/StandardModal'
+import { Calendar, User, Mail, Phone, ChevronRight, MoreVertical, Link2, Wallet, Copy, Check } from 'lucide-react'
 
 interface BookingDetail {
   booking: {
@@ -46,6 +47,17 @@ interface BookingDetail {
       author_name: string
       author_id: string | null
     }>
+    payments: Array<{
+      id: string
+      amount: number
+      currency: string
+      payment_type: string
+      payment_provider: string | null
+      stripe_status: string | null
+      stripe_payment_intent_id: string | null
+      description: string | null
+      created_at: string
+    }>
   }
 }
 
@@ -57,6 +69,15 @@ export default function BookingDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showNoteMenu, setShowNoteMenu] = useState<string | null>(null)
+  
+  // Payment modal state
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false)
+  const [paymentAmount, setPaymentAmount] = useState<string>('')
+  const [paymentDescription, setPaymentDescription] = useState('Restbetaling')
+  const [paymentProvider, setPaymentProvider] = useState<'cash' | 'online'>('online')
+  const [generatedLink, setGeneratedLink] = useState<string | null>(null)
+  const [isSubmittingPayment, setIsSubmittingPayment] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
 
   // Close note menu when clicking outside
   useEffect(() => {
@@ -90,59 +111,58 @@ export default function BookingDetailPage() {
     getUser()
   }, [router])
 
+  const loadBookingDetail = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError(null)
+
+      // Get access token
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        throw new Error('No session found')
+      }
+
+      // Get Supabase URL from environment variable
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+      if (!supabaseUrl) {
+        throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured')
+      }
+      const cleanUrl = supabaseUrl.replace(/\/$/, '')
+
+      // Call Edge Function
+      const response = await fetch(`${cleanUrl}/functions/v1/organizer-booking-detail/${bookingId}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        let errorMessage = 'Failed to load booking details'
+        try {
+          const errorData = await response.json()
+          errorMessage = errorData.error?.message || errorMessage
+        } catch (e) {
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`
+        }
+        throw new Error(errorMessage)
+      }
+
+      const data = await response.json()
+      setBookingDetail(data)
+    } catch (error: any) {
+      console.error('Error loading booking detail:', error)
+      setError(error.message || 'Er is een fout opgetreden bij het laden van de boeking')
+    } finally {
+      setLoading(false)
+    }
+  }, [bookingId])
+
   useEffect(() => {
     if (!user?.organisatie_id || !bookingId) return
-
-    const loadBookingDetail = async () => {
-      try {
-        setLoading(true)
-        setError(null)
-
-        // Get access token
-        const { data: { session } } = await supabase.auth.getSession()
-        if (!session?.access_token) {
-          throw new Error('No session found')
-        }
-
-        // Get Supabase URL from environment variable
-        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-        if (!supabaseUrl) {
-          throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured')
-        }
-        const cleanUrl = supabaseUrl.replace(/\/$/, '')
-
-        // Call Edge Function
-        const response = await fetch(`${cleanUrl}/functions/v1/organizer-booking-detail/${bookingId}`, {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-        })
-
-        if (!response.ok) {
-          let errorMessage = 'Failed to load booking details'
-          try {
-            const errorData = await response.json()
-            errorMessage = errorData.error?.message || errorMessage
-          } catch (e) {
-            errorMessage = `HTTP ${response.status}: ${response.statusText}`
-          }
-          throw new Error(errorMessage)
-        }
-
-        const data = await response.json()
-        setBookingDetail(data)
-      } catch (error: any) {
-        console.error('Error loading booking detail:', error)
-        setError(error.message || 'Er is een fout opgetreden bij het laden van de boeking')
-      } finally {
-        setLoading(false)
-      }
-    }
-
     loadBookingDetail()
-  }, [user, bookingId])
+  }, [user, bookingId, loadBookingDetail])
 
   const formatDate = (dateString: string | null | undefined): string => {
     if (!dateString) return '-'
@@ -199,6 +219,174 @@ export default function BookingDetailPage() {
         return 'Niet betaald'
       default:
         return status
+    }
+  }
+
+  const getPaymentTypeText = (paymentType: string): string => {
+    switch (paymentType) {
+      case 'deposit':
+        return 'Aanbetaling'
+      case 'remainder':
+        return 'Restbetaling'
+      case 'full':
+        return 'Volledig'
+      default:
+        return paymentType
+    }
+  }
+
+  const formatPaymentProvider = (provider: string | null | undefined): string => {
+    if (!provider) return '-'
+    
+    // Normalize and format payment provider names
+    const normalized = provider.toLowerCase().trim()
+    switch (normalized) {
+      case 'ideal':
+        return 'iDEAL'
+      case 'bancontact':
+        return 'Bancontact'
+      case 'creditcard':
+      case 'credit_card':
+      case 'card':
+        return 'Creditcard'
+      case 'cash':
+      case 'contant':
+        return 'Contant'
+      default:
+        // Capitalize first letter
+        return provider.charAt(0).toUpperCase() + provider.slice(1).toLowerCase()
+    }
+  }
+
+  // Calculate outstanding amount
+  const getOutstandingAmount = (): number => {
+    if (!bookingDetail?.booking) return 0
+    const totalAmount = bookingDetail.booking.total_amount || 0
+    const paidAmount = bookingDetail.booking.payments
+      ? bookingDetail.booking.payments
+          .filter((p: any) => p.stripe_status === 'paid' || p.stripe_status === 'succeeded')
+          .reduce((sum: number, p: any) => sum + (parseFloat(p.amount.toString()) || 0), 0)
+      : 0
+    return totalAmount - paidAmount
+  }
+
+  // Open payment modal
+  const openPaymentModal = () => {
+    const outstanding = getOutstandingAmount()
+    setPaymentAmount(outstanding > 0 ? outstanding.toFixed(2) : '')
+    setPaymentDescription('Restbetaling')
+    setPaymentProvider('online')
+    setGeneratedLink(null)
+    setLinkCopied(false)
+    setIsPaymentModalOpen(true)
+  }
+
+  // Close payment modal
+  const closePaymentModal = () => {
+    setIsPaymentModalOpen(false)
+    setPaymentAmount('')
+    setPaymentDescription('Restbetaling')
+    setPaymentProvider('online')
+    setGeneratedLink(null)
+    setLinkCopied(false)
+    // Reload booking data
+    loadBookingDetail()
+  }
+
+  // Handle add payment
+  const handleAddPayment = async () => {
+    if (!bookingDetail?.booking) return
+
+    const amount = parseFloat(paymentAmount)
+    if (isNaN(amount) || amount <= 0) {
+      setError('Voer een geldig bedrag in')
+      return
+    }
+
+    setIsSubmittingPayment(true)
+    setError(null)
+
+    try {
+      // Get access token
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        throw new Error('No session found')
+      }
+
+      // Get Supabase URL
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+      if (!supabaseUrl) {
+        throw new Error('NEXT_PUBLIC_SUPABASE_URL not configured')
+      }
+      const cleanUrl = supabaseUrl.replace(/\/$/, '')
+
+      // Determine payment_type based on description
+      let paymentType = 'remainder'
+      if (paymentDescription.toLowerCase().includes('aanbetaling') || paymentDescription.toLowerCase().includes('deposit')) {
+        paymentType = 'deposit'
+      } else if (paymentDescription.toLowerCase().includes('volledig') || paymentDescription.toLowerCase().includes('full')) {
+        paymentType = 'full'
+      }
+
+      // Call Edge Function
+      const response = await fetch(`${cleanUrl}/functions/v1/organizer-payment-create`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          booking_id: bookingDetail.booking.id,
+          amount: amount,
+          description: paymentDescription,
+          provider: paymentProvider,
+          payment_type: paymentType,
+        }),
+      })
+
+      if (!response.ok) {
+        let errorMessage = 'Fout bij het aanmaken van betaling'
+        try {
+          const errorData = await response.json()
+          errorMessage = errorData.error?.message || errorMessage
+        } catch (e) {
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`
+        }
+        throw new Error(errorMessage)
+      }
+
+      const data = await response.json()
+
+      if (paymentProvider === 'cash') {
+        // Cash payment - close modal and reload data
+        closePaymentModal()
+      } else {
+        // Online payment - show link
+        if (data.payment_link) {
+          setGeneratedLink(data.payment_link)
+        } else {
+          throw new Error('Geen betaallink ontvangen')
+        }
+      }
+    } catch (error: any) {
+      console.error('Error adding payment:', error)
+      setError(error.message || 'Er is een fout opgetreden bij het aanmaken van de betaling')
+    } finally {
+      setIsSubmittingPayment(false)
+    }
+  }
+
+  // Copy link to clipboard
+  const copyLinkToClipboard = async () => {
+    if (!generatedLink) return
+    
+    try {
+      await navigator.clipboard.writeText(generatedLink)
+      setLinkCopied(true)
+      setTimeout(() => setLinkCopied(false), 2000)
+    } catch (err) {
+      console.error('Failed to copy link:', err)
+      setError('Kon link niet kopiëren')
     }
   }
 
@@ -307,24 +495,18 @@ export default function BookingDetailPage() {
                   {trip.reisnaam}
                 </a>
               </div>
-              <div className="flex items-center gap-2 text-gray-900">
-                <Calendar className="w-5 h-5" />
-                <span>
-                  {formatDate(trip.startdatum)} t/m {formatDate(trip.einddatum)}
-                </span>
+              <div className="flex items-center gap-24 text-gray-900">
+                <div className="flex items-center gap-2">
+                  <img src="/Calendar_icon.png" alt="Calendar" className="w-10 h-10" />
+                  <span>
+                    {formatDate(trip.startdatum)} t/m {formatDate(trip.einddatum)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <img src="/Guide_icon.png" alt="Guide" className="w-10 h-10" />
+                  <span>{trip.guide_name || 'Geen begeleider'}</span>
+                </div>
               </div>
-              {trip.guide_name && (
-                <div className="flex items-center gap-2 text-gray-900">
-                  <User className="w-5 h-5" />
-                  <span>{trip.guide_name}</span>
-                </div>
-              )}
-              {!trip.guide_name && (
-                <div className="flex items-center gap-2 text-gray-900">
-                  <User className="w-5 h-5" />
-                  <span>Geen begeleider</span>
-                </div>
-              )}
             </div>
           </div>
         )}
@@ -343,41 +525,145 @@ export default function BookingDetailPage() {
                 </tr>
               </thead>
               <tbody>
-                {/* Room Selections */}
+                {/* Room Selections - Direct from snapshot */}
                 {booking.room_selection && Array.isArray(booking.room_selection) && booking.room_selection.map((room: any, index: number) => {
-                  const roomType = room.room_type_label || room.room_type || 'Onbekend kamertype'
-                  const quantity = room.quantity || 1
-                  const pricePerPerson = room.price_per_person || 0
-                  const subtotal = quantity * pricePerPerson
-                  const productName = trip ? `${trip.reisnaam} - ${roomType}` : roomType
+                  // Use snapshot data directly (no fallbacks)
+                  const roomTypeLabel = room.room_type_label
+                  const quantity = room.quantity
+                  const unitPricePerPerson = room.unit_price_per_person
+                  const subtotal = quantity * unitPricePerPerson
+                  
+                  // Product name: combine trip name with room type label if trip is available
+                  const productName = trip && trip.reisnaam 
+                    ? `${trip.reisnaam} - ${roomTypeLabel}`
+                    : roomTypeLabel
 
                   return (
                     <tr key={`room-${index}`} className="border-b border-gray-100">
                       <td className="py-4 px-4 text-gray-900">{productName}</td>
                       <td className="py-4 px-4 text-gray-900 text-center">{quantity}</td>
-                      <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(pricePerPerson)}</td>
+                      <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(unitPricePerPerson)}</td>
                       <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(subtotal)}</td>
                     </tr>
                   )
                 })}
 
-                {/* Extras Selections */}
+                {/* Extras Selections - Direct from snapshot */}
                 {booking.extras_selection && Array.isArray(booking.extras_selection) && booking.extras_selection.map((extra: any, index: number) => {
-                  const extraName = extra.extra_name || extra.name || 'Onbekende extra'
-                  const quantity = extra.quantity || 1
-                  const pricePerPerson = extra.price_per_person || extra.unit_price || 0
-                  const priceType = extra.price_type || 'per_person'
-                  const subtotal = priceType === 'per_booking' ? pricePerPerson : (quantity * pricePerPerson)
+                  // Use snapshot data directly (no fallbacks)
+                  const extraName = extra.name
+                  const quantity = extra.quantity
+                  const unitPrice = extra.unit_price
+                  const totalPrice = extra.total_price // Use stored total_price from snapshot
 
                   return (
                     <tr key={`extra-${index}`} className="border-b border-gray-100">
                       <td className="py-4 px-4 text-gray-900">{extraName}</td>
                       <td className="py-4 px-4 text-gray-900 text-center">{quantity}</td>
-                      <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(pricePerPerson)}</td>
-                      <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(subtotal)}</td>
+                      <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(unitPrice)}</td>
+                      <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(totalPrice)}</td>
                     </tr>
                   )
                 })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Betalingen Card */}
+        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-gray-800">Betalingen</h2>
+            <button
+              onClick={openPaymentModal}
+              disabled={getOutstandingAmount() === 0}
+              className={`px-4 py-2 rounded font-medium transition-colors ${
+                getOutstandingAmount() === 0
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  : 'bg-yellow-400 text-black hover:bg-yellow-500'
+              }`}
+            >
+              + Betaling
+            </button>
+          </div>
+          
+          {/* Deel A: Het Gele Totaalblok */}
+          {(() => {
+            const totalAmount = booking.total_amount || 0
+            const paidAmount = booking.payments
+              ? booking.payments
+                  .filter((p: any) => p.stripe_status === 'paid' || p.stripe_status === 'succeeded')
+                  .reduce((sum: number, p: any) => sum + (parseFloat(p.amount.toString()) || 0), 0)
+              : 0
+            const outstandingAmount = totalAmount - paidAmount
+
+            return (
+              <div className="bg-[#fcf0d3] rounded-lg p-8 mb-8 flex justify-center gap-20 items-center w-fit mx-auto">
+                {/* Kolom 1: Totaal */}
+                <div className="text-center">
+                  <div className="text-base font-bold text-gray-700 mb-1">Totaal te betalen</div>
+                  <div className="text-base text-gray-900">{formatCurrency(totalAmount)}</div>
+                </div>
+                {/* Kolom 2: Betaald */}
+                <div className="text-center">
+                  <div className="text-base font-bold text-gray-700 mb-1">Betaald</div>
+                  <div className="text-base text-gray-900">{formatCurrency(paidAmount)}</div>
+                </div>
+                {/* Kolom 3: Openstaand */}
+                <div className="text-center">
+                  <div className="text-base font-bold text-gray-700 mb-1">Openstaand</div>
+                  <div className={`text-base ${outstandingAmount > 0 ? 'text-red-600' : 'text-gray-900'}`}>
+                    {formatCurrency(outstandingAmount)}
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
+
+          {/* Deel B: De Betalingstabel */}
+          <div className="overflow-x-auto">
+            <table className="w-full table-fixed">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[15%]">Datum & tijd</th>
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[20%]">Transactie ID</th>
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[12%]">Soort betaling</th>
+                  <th className="text-right py-3 px-4 pr-12 text-base font-medium text-gray-500 w-[15%]">Bedrag</th>
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[15%]">Betaalmethode</th>
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[23%]">Omschrijving</th>
+                </tr>
+              </thead>
+              <tbody>
+                {booking.payments && booking.payments.length > 0 ? (
+                  booking.payments.map((payment: any) => (
+                    <tr key={payment.id} className="border-b border-gray-100">
+                      <td className="py-4 px-4 text-base text-gray-900 w-[15%] truncate">
+                        {formatDateTime(payment.created_at)}
+                      </td>
+                      <td className="py-4 px-4 text-base text-gray-900 truncate w-[20%]" title={payment.stripe_payment_intent_id || undefined}>
+                        {payment.stripe_payment_intent_id || '-'}
+                      </td>
+                      <td className="py-4 px-4 text-base text-gray-900 w-[12%]">
+                        {getPaymentTypeText(payment.payment_type)}
+                      </td>
+                      <td className="py-4 px-4 pr-12 text-base text-gray-900 text-right w-[15%] font-medium">
+                        {formatCurrency(payment.amount)}
+                      </td>
+                      <td className="py-4 px-4 text-base text-gray-900 w-[15%]">
+                        {formatPaymentProvider(payment.payment_provider)}
+                      </td>
+                      <td className="py-4 px-4 text-base text-gray-900 w-[23%]">
+                        {payment.description || '-'}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={6} className="py-4 px-4 text-base text-gray-500 text-center">
+                      Geen betalingen gevonden
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -511,6 +797,162 @@ export default function BookingDetailPage() {
           </button>
         </div>
       </div>
+
+      {/* Payment Modal */}
+      <StandardModal
+        isOpen={isPaymentModalOpen}
+        title={generatedLink ? "Betaallink aangemaakt" : "Betaling toevoegen"}
+        onClose={closePaymentModal}
+        showCloseButton={!!generatedLink}
+        closeButtonText="Sluiten"
+        maxWidth="md"
+      >
+        {generatedLink ? (
+          /* Link Generated View */
+          <div>
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Check className="w-8 h-8 text-green-600" />
+              </div>
+              <p className="text-gray-600">De betaallink is succesvol aangemaakt. Kopieer de link en deel deze met de klant.</p>
+            </div>
+
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Betaallink</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={generatedLink}
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-sm"
+                />
+                <button
+                  onClick={copyLinkToClipboard}
+                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                  title="Kopieer link"
+                >
+                  {linkCopied ? (
+                    <Check className="w-5 h-5 text-green-600" />
+                  ) : (
+                    <Copy className="w-5 h-5 text-gray-600" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* Payment Form */
+          <div>
+            {error && (
+              <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm text-red-600">{error}</p>
+              </div>
+            )}
+
+            <div className="space-y-4 mb-6">
+              {/* Bedrag */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Bedrag
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">€</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={paymentAmount}
+                    onChange={(e) => setPaymentAmount(e.target.value)}
+                    className="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    placeholder="0.00"
+                  />
+                </div>
+              </div>
+
+              {/* Omschrijving */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Omschrijving
+                </label>
+                <input
+                  type="text"
+                  value={paymentDescription}
+                  onChange={(e) => setPaymentDescription(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  placeholder="Restbetaling"
+                />
+              </div>
+
+              {/* Betaalwijze */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-3">
+                  Betaalwijze
+                </label>
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Online Option */}
+                  <button
+                    type="button"
+                    onClick={() => setPaymentProvider('online')}
+                    className={`p-4 border-2 rounded-lg transition-all ${
+                      paymentProvider === 'online'
+                        ? 'border-yellow-400 bg-yellow-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <Link2 className={`w-8 h-8 mx-auto mb-2 ${
+                      paymentProvider === 'online' ? 'text-yellow-600' : 'text-gray-400'
+                    }`} />
+                    <p className={`text-sm font-medium ${
+                      paymentProvider === 'online' ? 'text-gray-900' : 'text-gray-600'
+                    }`}>
+                      Online (Betaallink)
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">Klant betaalt via iDEAL/Card</p>
+                  </button>
+
+                  {/* Cash Option */}
+                  <button
+                    type="button"
+                    onClick={() => setPaymentProvider('cash')}
+                    className={`p-4 border-2 rounded-lg transition-all ${
+                      paymentProvider === 'cash'
+                        ? 'border-yellow-400 bg-yellow-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <Wallet className={`w-8 h-8 mx-auto mb-2 ${
+                      paymentProvider === 'cash' ? 'text-yellow-600' : 'text-gray-400'
+                    }`} />
+                    <p className={`text-sm font-medium ${
+                      paymentProvider === 'cash' ? 'text-gray-900' : 'text-gray-600'
+                    }`}>
+                      Contant / Overboeking
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">Reeds ontvangen</p>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Buttons */}
+            <div className="flex gap-3">
+              <button
+                onClick={closePaymentModal}
+                className="flex-1 py-3 border-2 border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Annuleren
+              </button>
+              <button
+                onClick={handleAddPayment}
+                disabled={isSubmittingPayment || !paymentAmount}
+                className="flex-1 py-3 bg-yellow-400 text-black font-medium rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSubmittingPayment ? 'Bezig...' : 'Aanmaken'}
+              </button>
+            </div>
+          </div>
+        )}
+      </StandardModal>
     </div>
   )
 }

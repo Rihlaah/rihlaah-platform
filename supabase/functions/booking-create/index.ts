@@ -266,7 +266,7 @@ serve(async (req) => {
     }
 
     // =====================================================
-    // Step 9: Prepare room selection with prices
+    // Step 9: Prepare room selection with prices (snapshot)
     // =====================================================
     const roomSelectionWithPrice: RoomSelectionItemWithPrice[] = validated.room_selection.map(
       (room) => {
@@ -277,20 +277,59 @@ serve(async (req) => {
 
         return {
           room_type_count_id: room.room_type_count_id,
+          room_type: roomTypeCount.room_type, // Snapshot from database
           room_type_label: room.room_type_label,
           quantity: room.quantity,
           occupancy: room.occupancy, // Metadata only, not used in calculation
-          unit_price_per_person: roomTypeCount.price_per_person || 0,
+          unit_price_per_person: roomTypeCount.price_per_person || 0, // Snapshot from database
         };
       },
     );
 
     // =====================================================
+    // Step 9.5: Prepare extras selection with prices (snapshot)
+    // CRITICAL: We must enrich extras with price snapshots from database
+    // =====================================================
+    const extrasSelectionWithPrice = validated.extras_selection && validated.extras_selection.length > 0
+      ? validated.extras_selection.map((extra) => {
+          const extraConfig = extrasConfigMap.get(extra.extra_code);
+          if (!extraConfig) {
+            // Should be validated already, but fallback to original if config missing
+            console.warn(`[booking-create] Extra config not found for ${extra.extra_code}, using original data`);
+            return extra;
+          }
+
+          // Get snapshot values from database config
+          const unitPrice = extraConfig.unit_price;
+          const priceType = extraConfig.price_type;
+          
+          // Calculate total_price based on price_type
+          const totalPrice = priceType === 'per_person'
+            ? unitPrice * extra.quantity
+            : unitPrice;
+
+          // Round to 2 decimal places
+          const roundedTotalPrice = Math.round(totalPrice * 100) / 100;
+
+          // Return enriched object with price snapshots
+          return {
+            extra_code: extra.extra_code,
+            name: extraConfig.name, // Use name from config (snapshot)
+            unit_price: unitPrice, // Snapshot from database
+            price_type: priceType, // Snapshot from database
+            quantity: extra.quantity,
+            total_price: roundedTotalPrice, // Calculated snapshot
+          };
+        })
+      : null;
+
+    // =====================================================
     // Step 10: Calculate prices using price calculation engine
+    // Use enriched data with price snapshots
     // =====================================================
     const priceResult = calculatePrice({
       roomSelection: roomSelectionWithPrice,
-      extrasSelection: validated.extras_selection,
+      extrasSelection: extrasSelectionWithPrice || undefined,
       depositEnabled: mergedSettings.depositEnabled,
       depositPercentage: mergedSettings.depositPercentage,
     });
@@ -315,7 +354,19 @@ serve(async (req) => {
 
     // =====================================================
     // Step 12: Call RPC function to create booking with pilgrims in a single transaction
+    // CRITICAL: We use enriched data with price snapshots (roomSelectionWithPrice, extrasSelectionWithPrice)
     // =====================================================
+    
+    // DEBUGGING: Log de data die we naar de DB gaan sturen
+    console.log("[booking-create] --- PAYLOAD CHECK ---");
+    console.log("[booking-create] Room Selection (Enriched):", JSON.stringify(roomSelectionWithPrice?.[0] || "Empty"));
+    console.log("[booking-create] Extras Selection (Enriched):", JSON.stringify(extrasSelectionWithPrice?.[0] || "Empty"));
+    
+    // Check of we per ongeluk de validated versie gebruiken
+    if (JSON.stringify(roomSelectionWithPrice) === JSON.stringify(validated.room_selection)) {
+        console.error("[booking-create] WAARSCHUWING: Enriched data is identiek aan input! Dit klopt niet.");
+    }
+    
     const { data: bookingResult, error: rpcError } = await supabase.rpc(
       "rpc_create_booking_with_pilgrims",
       {
@@ -330,8 +381,8 @@ serve(async (req) => {
           email: validated.main_booker.email,
           phone: validated.main_booker.phone || null,
         },
-        p_room_selection: validated.room_selection,
-        p_extras_selection: validated.extras_selection || null,
+        p_room_selection: roomSelectionWithPrice, // CRITICAL: Use enriched data with unit_price_per_person
+        p_extras_selection: extrasSelectionWithPrice || null, // CRITICAL: Use enriched data with unit_price, price_type, total_price
         p_pilgrims_count: validated.pilgrims_count,
         p_payment_method: validated.payment_method,
         p_payment_provider: validated.payment_provider || null, // NIEUW: Payment provider (ideal, bancontact, creditcard, cash, etc.)

@@ -112,6 +112,9 @@ serve(async (req) => {
 
     // =====================================================
     // Step 4: Get booking with all related data
+    // IMPORTANT: room_selection and extras_selection contain price snapshots
+    // from the moment of booking. We do NOT fetch prices from room_type_counts
+    // or extras_config - we trust the snapshot stored in the bookings table.
     // =====================================================
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
@@ -154,6 +157,17 @@ serve(async (req) => {
             voornaam,
             achternaam
           )
+        ),
+        booking_payments(
+          id,
+          amount,
+          currency,
+          payment_type,
+          payment_provider,
+          stripe_status,
+          stripe_payment_intent_id,
+          description,
+          created_at
         )
       `)
       .eq("id", bookingId)
@@ -218,6 +232,7 @@ serve(async (req) => {
       : null;
 
     // Build response
+    // Return room_selection and extras_selection as-is from database (price snapshots)
     const response = {
       booking: {
         id: booking.id,
@@ -227,8 +242,8 @@ serve(async (req) => {
         deposit_amount: booking.deposit_amount,
         payment_status: booking.payment_status,
         booking_status: booking.booking_status,
-        room_selection: booking.room_selection,
-        extras_selection: booking.extras_selection,
+        room_selection: booking.room_selection,  // Direct snapshot with unit_price_per_person
+        extras_selection: booking.extras_selection,  // Direct snapshot with unit_price, price_type, total_price
         main_booker,
         trip: booking.trip ? {
           id: booking.trip.id,
@@ -238,7 +253,8 @@ serve(async (req) => {
           guide_name: guideName
         } : null,
         pilgrims: booking.booking_pilgrims || [],
-        notes
+        notes,
+        payments: booking.booking_payments || []
       }
     };
 

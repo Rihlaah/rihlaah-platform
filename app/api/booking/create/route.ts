@@ -119,15 +119,221 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // =====================================================
+    // Step: Get room type counts for pricing (snapshot)
+    // =====================================================
+    const roomTypeCountIds = room_selection.map((r: any) => r.room_type_count_id).filter(Boolean)
+    
+    if (roomTypeCountIds.length === 0) {
+      return NextResponse.json(
+        { error: 'No valid room_type_count_id found in room_selection' },
+        { status: 400 }
+      )
+    }
+
+    const { data: roomTypeCountsData, error: roomTypeCountsError } = await supabaseAdmin
+      .from('room_type_counts')
+      .select('id, room_type, price_per_person, is_bookable, count, price_label')
+      .in('id', roomTypeCountIds)
+
+    if (roomTypeCountsError) {
+      console.error('[booking/create] Error fetching room type counts:', roomTypeCountsError)
+      return NextResponse.json(
+        { error: 'Failed to fetch room type counts', details: roomTypeCountsError.message },
+        { status: 500 }
+      )
+    }
+
+    if (!roomTypeCountsData || roomTypeCountsData.length === 0) {
+      return NextResponse.json(
+        { error: 'No room type counts found for the selected rooms' },
+        { status: 404 }
+      )
+    }
+
+    // Build map for quick lookup
+    const roomTypeCountsMap = new Map()
+    for (const rtc of roomTypeCountsData) {
+      roomTypeCountsMap.set(rtc.id, rtc)
+    }
+
+    // =====================================================
+    // Step: Get extras config for pricing (snapshot)
+    // =====================================================
+    // Get organization booking settings
+    const { data: orgSettings, error: orgSettingsError } = await supabaseAdmin
+      .from('organization_booking_settings')
+      .select('extras_config')
+      .eq('organisatie_id', organisation_id)
+      .single()
+
+    if (orgSettingsError && orgSettingsError.code !== 'PGRST116') {
+      console.error('[booking/create] Error fetching org settings:', orgSettingsError)
+    }
+
+    // Get trip booking settings
+    const { data: tripSettings, error: tripSettingsError } = await supabaseAdmin
+      .from('trip_booking_settings')
+      .select('extras_config_override')
+      .eq('trip_id', trip_id)
+      .single()
+
+    if (tripSettingsError && tripSettingsError.code !== 'PGRST116') {
+      console.error('[booking/create] Error fetching trip settings:', tripSettingsError)
+    }
+
+    // Merge extras config (trip override takes precedence)
+    let extrasConfig: any[] = []
+    if (tripSettings?.extras_config_override) {
+      extrasConfig = Array.isArray(tripSettings.extras_config_override) 
+        ? tripSettings.extras_config_override 
+        : []
+    } else if (orgSettings?.extras_config) {
+      extrasConfig = Array.isArray(orgSettings.extras_config) 
+        ? orgSettings.extras_config 
+        : []
+    }
+
+    // Build map for quick lookup
+    const extrasConfigMap = new Map()
+    
+    // DEBUG: Log de ruwe config om te zien wat er binnenkomt
+    console.log("[booking/create] Raw extras config from DB:", JSON.stringify(extrasConfig))
+    
+    for (const extra of extrasConfig) {
+      // FIX 1: Gebruik name als code als code ontbreekt
+      const code = extra.code || extra.name
+      
+      // FIX 2: Gebruik price_per_person als unit_price ontbreekt
+      // (Sommige oude records gebruiken price_per_person)
+      const unitPrice = extra.unit_price !== undefined ? extra.unit_price : (extra.price_per_person || 0)
+      
+      if (code && extra.is_active !== false) {
+        extrasConfigMap.set(code, {
+          code: code,
+          name: extra.name,
+          description: extra.description,
+          price_type: extra.price_type || 'per_person', // Default fallback
+          unit_price: unitPrice,
+          max_quantity: extra.max_quantity,
+          is_default_selected: extra.is_default_selected,
+          is_active: extra.is_active !== false, // Default true als undefined
+        })
+      }
+    }
+    
+    console.log("[booking/create] Built extras map keys:", Array.from(extrasConfigMap.keys()))
+
+    // =====================================================
+    // Step: Enrich room_selection with prices (snapshot)
+    // =====================================================
+    const roomSelectionWithPrice = room_selection.map((room: any) => {
+      const roomTypeCount = roomTypeCountsMap.get(room.room_type_count_id)
+      if (!roomTypeCount) {
+        throw new Error(`Room type count not found: ${room.room_type_count_id}`)
+      }
+
+      return {
+        room_type_count_id: room.room_type_count_id,
+        room_type: roomTypeCount.room_type, // Snapshot from database
+        room_type_label: room.room_type_label,
+        quantity: room.quantity,
+        occupancy: room.occupancy || room.quantity, // Metadata only
+        unit_price_per_person: roomTypeCount.price_per_person || 0, // Snapshot from database
+      }
+    })
+
+    // =====================================================
+    // Step: Enrich extras_selection with prices (snapshot)
+    // =====================================================
+    const extrasSelectionWithPrice = extras_selection && Array.isArray(extras_selection) && extras_selection.length > 0
+      ? extras_selection.map((extra: any) => {
+          // Try to find config by extra_code first, then by name (fallback)
+          const lookupKey = extra.extra_code || extra.name || extra.code
+          let extraConfig = extrasConfigMap.get(lookupKey)
+          
+          // If not found, try with name as fallback
+          if (!extraConfig && extra.name) {
+            extraConfig = extrasConfigMap.get(extra.name)
+          }
+          
+          if (!extraConfig) {
+            console.error(`[booking/create] ERROR: Extra config not found for lookup key: ${lookupKey}`)
+            console.error(`[booking/create] Extra object:`, JSON.stringify(extra))
+            console.error(`[booking/create] Available extra codes in config:`, Array.from(extrasConfigMap.keys()))
+            throw new Error(`Extra config not found for code: ${lookupKey}. Available codes: ${Array.from(extrasConfigMap.keys()).join(', ')}`)
+          }
+
+          // Get snapshot values from database config
+          const unitPrice = extraConfig.unit_price
+          const priceType = extraConfig.price_type
+          
+          // Validate unit_price exists
+          if (unitPrice === null || unitPrice === undefined) {
+            throw new Error(`Unit price is missing for extra: ${lookupKey}`)
+          }
+          
+          // Calculate total_price based on price_type
+          const totalPrice = priceType === 'per_person'
+            ? unitPrice * extra.quantity
+            : unitPrice
+
+          // Round to 2 decimal places
+          const roundedTotalPrice = Math.round(totalPrice * 100) / 100
+
+          // Return enriched object with price snapshots
+          return {
+            extra_code: extra.extra_code,
+            name: extraConfig.name, // Use name from config (snapshot)
+            unit_price: unitPrice, // Snapshot from database
+            price_type: priceType, // Snapshot from database
+            quantity: extra.quantity,
+            total_price: roundedTotalPrice, // Calculated snapshot
+          }
+        })
+      : null
+
+    // =====================================================
+    // Step: Call RPC function to create booking
+    // CRITICAL: Use enriched data with price snapshots
+    // =====================================================
+    console.log('[booking/create] --- PAYLOAD CHECK ---')
+    console.log('[booking/create] Room Selection (Enriched):', JSON.stringify(roomSelectionWithPrice?.[0] || 'Empty'))
+    console.log('[booking/create] Extras Selection (Enriched):', JSON.stringify(extrasSelectionWithPrice?.[0] || 'Empty'))
+    
     // Call RPC function to create booking
     console.log('[booking/create] Calling RPC with params:', {
       p_organisation_id: organisation_id,
       p_trip_id: trip_id,
       p_pilgrims_count: calculatedPilgrimsCount,
       p_payment_method: normalizedPaymentMethod,
-      p_payment_provider: payment_provider || null, // DEBUG: Log payment_provider (last parameter)
-      room_selection_count: room_selection?.length || 0
+      p_payment_provider: payment_provider || null,
+      room_selection_count: roomSelectionWithPrice?.length || 0,
+      extras_selection_count: extrasSelectionWithPrice?.length || 0
     })
+    
+    // Check if we accidentally use the original input instead of enriched data
+    if (JSON.stringify(roomSelectionWithPrice) === JSON.stringify(room_selection)) {
+      console.error('[booking/create] WAARSCHUWING: Enriched room data is identiek aan input! Dit klopt niet.')
+    }
+    
+    if (extras_selection && extrasSelectionWithPrice && JSON.stringify(extrasSelectionWithPrice) === JSON.stringify(extras_selection)) {
+      console.error('[booking/create] WAARSCHUWING: Enriched extras data is identiek aan input! Dit klopt niet.')
+    }
+    
+    // Verify that enriched data contains price information
+    if (roomSelectionWithPrice.length > 0 && !roomSelectionWithPrice[0].hasOwnProperty('unit_price_per_person')) {
+      console.error('[booking/create] ERROR: Room selection missing unit_price_per_person!')
+      throw new Error('Room selection enrichment failed: missing unit_price_per_person')
+    }
+    
+    if (extrasSelectionWithPrice && extrasSelectionWithPrice.length > 0) {
+      const firstExtra = extrasSelectionWithPrice[0]
+      if (!firstExtra.hasOwnProperty('unit_price') || !firstExtra.hasOwnProperty('price_type') || !firstExtra.hasOwnProperty('total_price')) {
+        console.error('[booking/create] ERROR: Extras selection missing price information!', firstExtra)
+        throw new Error('Extras selection enrichment failed: missing unit_price, price_type, or total_price')
+      }
+    }
     
     const { data: bookingResult, error: rpcError } = await supabaseAdmin.rpc(
       'rpc_create_booking_with_pilgrims',
@@ -136,11 +342,11 @@ export async function POST(req: NextRequest) {
         p_trip_id: trip_id,
         p_trip_reiscode: trip.reiscode || '',
         p_main_booker: transformedMainBooker,
-        p_room_selection: room_selection,
+        p_room_selection: roomSelectionWithPrice, // CRITICAL: Use enriched data with unit_price_per_person
         p_pilgrims_count: calculatedPilgrimsCount,
         p_payment_method: normalizedPaymentMethod,
         p_calculated_amounts: calculated_amounts,
-        p_extras_selection: extras_selection || null,
+        p_extras_selection: extrasSelectionWithPrice || null, // CRITICAL: Use enriched data with unit_price, price_type, total_price
         p_payment_provider: payment_provider || null // FIXED: Must be last parameter to match RPC function signature
       }
     )

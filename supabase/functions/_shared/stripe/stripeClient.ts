@@ -6,21 +6,26 @@ import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
 /**
  * Initialize Stripe client
  * Uses STRIPE_SECRET_KEY from environment
+ * FIX: Gebruik Fetch HTTP Client voor Edge Runtime compatibiliteit
  */
 export function getStripeClient(): Stripe {
   const secretKey = Deno.env.get("STRIPE_SECRET_KEY");
   if (!secretKey) {
     throw new Error("STRIPE_SECRET_KEY environment variable is not set");
   }
+  
+  // FIX: Gebruik Fetch HTTP Client voor Edge Runtime compatibiliteit
+  // Dit voorkomt "Deno.core.runMicrotasks() is not supported" errors
   return new Stripe(secretKey, {
     apiVersion: "2023-10-16",
+    httpClient: Stripe.createFetchHttpClient(),
   });
 }
 
 /**
  * Create Stripe Checkout Session for connected account
- * For Stripe Connect, the session is created on the platform account
- * and the payment is transferred to the connected account
+ * Uses Direct Charges: session is created on behalf of the connected account
+ * Payment goes directly to the connected account, minus the application fee
  * 
  * @param stripeClient - Stripe client instance (platform account)
  * @param connectedAccountId - Stripe Connect account ID
@@ -41,36 +46,39 @@ export async function createCheckoutSession(
     paymentMethodTypes: Stripe.Checkout.SessionCreateParams.PaymentMethodType[];
   },
 ): Promise<Stripe.Checkout.Session> {
-  // Create checkout session on platform account
-  // Payment will be transferred to connected account via payment_intent_data
-  const session = await stripeClient.checkout.sessions.create({
-    payment_method_types: params.paymentMethodTypes,
-    mode: "payment",
-    line_items: [
-      {
-        price_data: {
-          currency: params.currency.toLowerCase(),
-          product_data: {
-            name: "Booking Payment",
+  // FIX: Gebruik Direct Charge (via stripeAccount header) in plaats van Transfer Data.
+  // Hierdoor komen de webhooks binnen op het Connected Account, net als bij normale boekingen.
+  
+  const session = await stripeClient.checkout.sessions.create(
+    {
+      payment_method_types: params.paymentMethodTypes,
+      mode: "payment",
+      line_items: [
+        {
+          price_data: {
+            currency: params.currency.toLowerCase(),
+            product_data: {
+              name: "Booking Payment",
+            },
+            unit_amount: params.amount,
           },
-          unit_amount: params.amount,
+          quantity: 1,
         },
-        quantity: 1,
+      ],
+      payment_intent_data: {
+        // Bij Direct Charges gaat het geld direct naar de organisator, minus deze fee
+        application_fee_amount: params.applicationFeeAmount,
       },
-    ],
-    payment_intent_data: {
-      // Application fee is deducted from the transfer amount
-      application_fee_amount: params.applicationFeeAmount,
-      // Transfer the remaining amount to the connected account
-      transfer_data: {
-        destination: connectedAccountId,
-      },
+      success_url: params.successUrl,
+      cancel_url: params.cancelUrl,
+      customer_email: params.customerEmail,
+      metadata: params.metadata,
     },
-    success_url: params.successUrl,
-    cancel_url: params.cancelUrl,
-    customer_email: params.customerEmail,
-    metadata: params.metadata,
-  });
+    {
+      // DIT IS DE KEY: Voer uit NAMENS de organisator
+      stripeAccount: connectedAccountId,
+    }
+  );
 
   return session;
 }

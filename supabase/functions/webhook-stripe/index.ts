@@ -46,21 +46,8 @@ serve(async (req) => {
     // Get webhook secret from environment
     const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
 
-    // DEBUGGING START
-    console.log(`[DEBUG] Webhook ontvangen. Signature aanwezig: ${!!signature}`);
-    console.log(`[DEBUG] Secret geconfigureerd: ${!!webhookSecret}`);
-    
-    if (webhookSecret) {
-        console.log(`[DEBUG] Secret lengte: ${webhookSecret.length}`);
-        console.log(`[DEBUG] Secret prefix: ${webhookSecret.substring(0, 8)}...`);
-    }
-    
-    if (signature) {
-         console.log(`[DEBUG] Signature header: ${signature.substring(0, 20)}...`);
-    }
-    // DEBUGGING EIND
-
     if (!signature) {
+      console.error("[Webhook] Missing stripe-signature header");
       return new Response(
         JSON.stringify({ error: { message: "Missing stripe-signature header" } }),
         {
@@ -71,7 +58,7 @@ serve(async (req) => {
     }
 
     if (!webhookSecret) {
-      console.error("STRIPE_WEBHOOK_SECRET is not set");
+      console.error("[Webhook] STRIPE_WEBHOOK_SECRET is not set");
       return new Response(
         JSON.stringify({ error: { message: "Webhook secret not configured" } }),
         {
@@ -83,21 +70,15 @@ serve(async (req) => {
 
     // Read request body as text (required for signature verification)
     const body = await req.text();
-    
-    // DEBUGGING: Body info
-    console.log(`[DEBUG] Request body lengte: ${body.length} bytes`);
-    console.log(`[DEBUG] Request body preview: ${body.substring(0, 100)}...`);
 
     // Verify webhook signature
     let event;
     try {
-      console.log(`[DEBUG] Start signature verificatie...`);
+      console.log(`[Webhook] Verifying webhook signature for event...`);
       event = await verifyWebhookSignature(body, signature, webhookSecret);
-      console.log(`[DEBUG] Signature verificatie geslaagd. Event type: ${event.type}, Event ID: ${event.id}`);
+      console.log(`[Webhook] Signature verified. Event type: ${event.type}, Event ID: ${event.id}`);
     } catch (error) {
-      console.error("[DEBUG] Webhook signature verification failed:", error);
-      console.error(`[DEBUG] Error message: ${error.message}`);
-      console.error(`[DEBUG] Error stack: ${error.stack}`);
+      console.error("[Webhook] Webhook signature verification failed:", error);
       return new Response(
         JSON.stringify({ error: { message: "Invalid webhook signature" } }),
         {
@@ -114,7 +95,7 @@ serve(async (req) => {
     const alreadyProcessed = await hasStripeEventBeenProcessed(supabase, eventId);
 
     if (alreadyProcessed) {
-      console.log(`Idempotency — event ${eventId} (${event.type}) already processed, skipping`);
+      console.log(`[Webhook] Idempotency — event ${eventId} (${event.type}) already processed, skipping`);
       return new Response(
         JSON.stringify({ ok: true, received: true, idempotent: true }),
         {
@@ -127,7 +108,18 @@ serve(async (req) => {
     // Handle different event types
     switch (event.type) {
       case "checkout.session.completed": {
-        await handleCheckoutSessionCompleted(supabase, event.data.object, eventId);
+        const bookingId = await handleCheckoutSessionCompleted(supabase, event.data.object, eventId);
+        if (!bookingId) {
+          // If bookingId is null, there was an error but we don't want to fail the webhook
+          // Return 200 to prevent Stripe from retrying
+          return new Response(
+            JSON.stringify({ ok: true, received: true, error: "Booking ID not found" }),
+            {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+              status: 200,
+            },
+          );
+        }
         break;
       }
 
@@ -138,26 +130,20 @@ serve(async (req) => {
 
       case "charge.refunded": {
         // TODO: Implement refund handling
-        // - Update booking.payment_status = "refunded"
-        // - Update booking.booking_status = "cancelled"
-        // - Create booking_payment record with payment_type = "refund"
-        console.log("Charge refunded event received (not yet implemented)", event.data.object.id);
+        console.log("[Webhook] Charge refunded event received (not yet implemented)", event.data.object.id);
         // Don't mark as processed yet (not implemented)
         break;
       }
 
       case "charge.dispute.created": {
         // TODO: Implement dispute handling
-        // - Log dispute
-        // - Notify organisation
-        // - Update booking status if needed
-        console.log("Charge dispute created event received (not yet implemented)", event.data.object.id);
+        console.log("[Webhook] Charge dispute created event received (not yet implemented)", event.data.object.id);
         // Don't mark as processed yet (not implemented)
         break;
       }
 
       default:
-        console.log(`Unhandled event type: ${event.type}`);
+        console.log(`[Webhook] Unhandled event type: ${event.type}`);
         // Don't mark as processed (unhandled events)
     }
 
@@ -168,13 +154,22 @@ serve(async (req) => {
         status: 200,
       },
     );
-  } catch (error) {
-    console.error("Webhook error:", error);
+  } catch (error: any) {
+    console.error("[Webhook] Unexpected webhook error:", error);
+    console.error("[Webhook] Error message:", error?.message);
+    console.error("[Webhook] Error stack:", error?.stack);
+    
+    // Return 500 to Stripe so it knows to retry
     return new Response(
-      JSON.stringify({ error: { message: error.message } }),
+      JSON.stringify({ 
+        error: { 
+          message: error?.message || "Internal server error",
+          type: error?.name || "UnknownError"
+        } 
+      }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 400,
+        status: 500,
       },
     );
   }
@@ -184,22 +179,101 @@ serve(async (req) => {
  * Handle checkout.session.completed event
  * Returns booking_id for idempotency logging
  * Marks event as processed after successful handling
+ * 
+ * CRITICAL: Throws errors instead of swallowing them to ensure Stripe retries on failure
  */
 async function handleCheckoutSessionCompleted(
   supabase: any,
   session: any,
   eventId: string,
 ): Promise<string | null> {
+  console.log(`[Webhook] Processing checkout.session.completed event`);
+  console.log(`[Webhook] Session ID: ${session.id}`);
+  console.log(`[Webhook] Session metadata:`, JSON.stringify(session.metadata || {}));
+
+  // =====================================================
+  // Step 1: Extract metadata
+  // =====================================================
   const bookingId = session.metadata?.booking_id;
+  const paymentId = session.metadata?.payment_id;
+
   if (!bookingId) {
-    console.error("Missing booking_id in checkout session metadata");
-    return null;
+    console.error("[Webhook] Missing booking_id in checkout session metadata");
+    throw new Error("Missing booking_id in checkout session metadata");
   }
 
-  // Get booking (to determine payment_type and version)
-  const booking = await getBookingById(supabase, bookingId);
+  console.log(`[Webhook] Booking ID: ${bookingId}`);
+  console.log(`[Webhook] Payment ID: ${paymentId || 'N/A'}`);
 
-  // Call RPC function to process checkout completion in a single transaction
+  // =====================================================
+  // Step 2: Get booking (always needed for version check etc)
+  // =====================================================
+  let booking;
+  try {
+    booking = await getBookingById(supabase, bookingId);
+    if (!booking) {
+      throw new Error(`Booking ${bookingId} not found`);
+    }
+    console.log(`[Webhook] Booking found: ${booking.booking_number}, payment_method: ${booking.payment_method}`);
+  } catch (error: any) {
+    console.error(`[Webhook] Error fetching booking ${bookingId}:`, error);
+    throw new Error(`Failed to fetch booking: ${error.message}`);
+  }
+
+  // =====================================================
+  // Step 3: Determine payment type
+  // =====================================================
+  let paymentType: string;
+  let paymentTypeSource: string;
+
+  if (paymentId) {
+    // Scenario A: Specific payment (link) - Get payment_type from booking_payments
+    console.log(`[Webhook] Found payment_id in metadata: ${paymentId}`);
+    console.log(`[Webhook] Fetching payment record to determine payment_type...`);
+    
+    const { data: paymentRecord, error: paymentError } = await supabase
+      .from('booking_payments')
+      .select('payment_type')
+      .eq('id', paymentId)
+      .maybeSingle();
+
+    if (paymentError) {
+      console.error(`[Webhook] Error fetching payment ${paymentId}:`, paymentError);
+      throw new Error(`Failed to fetch payment record: ${paymentError.message}`);
+    }
+
+    if (!paymentRecord) {
+      console.error(`[Webhook] Payment ${paymentId} not found in database`);
+      throw new Error(`Payment record ${paymentId} not found`);
+    }
+
+    paymentType = paymentRecord.payment_type;
+    paymentTypeSource = 'Payment Record';
+    console.log(`[Webhook] Payment type from payment record: ${paymentType}`);
+  } else {
+    // Scenario B: Initial booking - Use booking.payment_method
+    console.log(`[Webhook] No payment_id in metadata, using booking payment_method`);
+    paymentType = booking.payment_method === "deposit" ? "deposit" : "full";
+    paymentTypeSource = 'Booking Config';
+    console.log(`[Webhook] Payment type from booking: ${paymentType}`);
+  }
+
+  console.log(`[Webhook] Determined payment type: ${paymentType} (Source: ${paymentTypeSource})`);
+
+  // =====================================================
+  // Step 4: Call RPC function to process checkout completion
+  // =====================================================
+  console.log(`[Webhook] Calling RPC: rpc_process_checkout_session_completed`);
+  console.log(`[Webhook] RPC params:`, JSON.stringify({
+    p_stripe_checkout_session_id: session.id,
+    p_stripe_payment_intent_id: session.payment_intent,
+    p_amount_total_cents: session.amount_total,
+    p_currency: session.currency,
+    p_payment_type: paymentType,
+    p_booking_id: bookingId,
+    p_expected_version: booking.version || null,
+  }));
+
   const { data: result, error: rpcError } = await supabase.rpc(
     "rpc_process_checkout_session_completed",
     {
@@ -207,87 +281,62 @@ async function handleCheckoutSessionCompleted(
       p_stripe_payment_intent_id: session.payment_intent,
       p_amount_total_cents: session.amount_total,
       p_currency: session.currency,
-      p_payment_type: booking.payment_method === "deposit" ? "deposit" : "full",
-      p_booking_id: bookingId, // Pass booking_id from metadata
-      p_expected_version: booking.version || null, // Optional version check
+      p_payment_type: paymentType,
+      p_booking_id: bookingId,
+      p_expected_version: booking.version || null,
     }
   );
 
+  // =====================================================
+  // Step 5: Error handling - THROW errors, don't swallow them
+  // =====================================================
   if (rpcError) {
+    console.error("[Webhook] RPC error:", JSON.stringify(rpcError));
+    console.error("[Webhook] RPC error message:", rpcError.message);
+    console.error("[Webhook] RPC error code:", rpcError.code);
+    console.error("[Webhook] RPC error details:", rpcError.details);
+    console.error("[Webhook] RPC error hint:", rpcError.hint);
+
     // Check if it's an idempotency case (already processed)
     if (rpcError.message?.includes("already processed") || rpcError.message?.includes("already paid")) {
-      console.log(`Booking ${bookingId} already processed, skipping`);
+      console.log(`[Webhook] Booking ${bookingId} already processed (idempotency), returning booking_id`);
       // Return bookingId so event can still be logged (idempotency at RPC level)
       return bookingId;
     }
-    console.error("Error processing checkout completion via RPC:", rpcError);
-    throw new Error(`Failed to process checkout completion: ${rpcError.message}`);
+
+    // For all other errors, THROW to ensure Stripe retries
+    throw new Error(`RPC call failed: ${rpcError.message || 'Unknown error'} (Code: ${rpcError.code || 'N/A'})`);
   }
 
   if (!result || result.length === 0) {
-    console.error("RPC returned no result");
-    return bookingId; // Return bookingId even if no result (for logging)
+    console.error("[Webhook] RPC returned no result");
+    throw new Error("RPC returned no result - payment processing may have failed");
   }
 
   const processedData = result[0];
-  const completionToken = null; // Token is handled in RPC, not needed here for email
+  console.log(`[Webhook] RPC result:`, JSON.stringify(processedData));
 
-  // Get main booker information for email
-  const { data: mainBooker } = await supabase
-    .from("booking_pilgrims")
-    .select("email, first_name, last_name")
-    .eq("booking_id", processedData.booking_id)
-    .eq("type", "main")
-    .single();
+  // Extract data using new out_* property names
+  // Note: bookingId and paymentId are already declared from metadata, so we validate instead
+  const returnedBookingId = processedData.out_booking_id;
+  const bookingNumber = processedData.out_booking_number;
+  const returnedPaymentId = processedData.out_payment_id;
+  const paymentStatus = processedData.out_payment_status;
+  const bookingStatus = processedData.out_booking_status;
+  const version = processedData.out_version;
 
-  // Send confirmation email
-  if (mainBooker?.email) {
-    const mainBookerName = mainBooker.first_name && mainBooker.last_name
-      ? `${mainBooker.first_name} ${mainBooker.last_name}`
-      : mainBooker.first_name || "Geachte klant";
-
-    const paymentStatus = booking.payment_method === "deposit" ? "Aanbetaling betaald" : "Volledig betaald";
-    const depositAmount = booking.payment_method === "deposit" ? booking.total_amount : null;
-
-    try {
-      await sendBookingEmail({
-        to: mainBooker.email,
-        type: "booking_confirmation",
-        subject: `Bevestiging van je boeking ${processedData.booking_number}`,
-        templateVariables: {
-          name: mainBookerName,
-          bookingNumber: processedData.booking_number,
-          amount: booking.total_amount,
-          depositAmount,
-          paymentStatus,
-        },
-      });
-    } catch (emailError) {
-      console.error("Error sending confirmation email:", emailError);
-      // Non-critical, continue
-    }
+  // Validate that returned booking ID matches metadata (should always match)
+  if (returnedBookingId !== bookingId) {
+    console.warn(`[Webhook] Returned booking ID (${returnedBookingId}) differs from metadata booking ID (${bookingId})`);
+    // Use the returned ID as it's the source of truth from the database
+    // But log the discrepancy for debugging
   }
 
-  console.log(`Booking ${processedData.booking_id} confirmed and payment processed`);
+  console.log(`[Webhook] Extracted data - Booking: ${returnedBookingId} (${bookingNumber}), Payment: ${returnedPaymentId}, Status: ${paymentStatus}`);
+  console.log(`[Webhook] Booking ${returnedBookingId} confirmed and payment processed successfully`);
 
-  // =====================================================
-  // IDEMPOTENCY LOGGING - Mark event as processed
-  // =====================================================
-  try {
-    await markStripeEventAsProcessed(
-      supabase,
-      eventId,
-      processedData.booking_id,
-      "checkout.session.completed",
-    );
-  } catch (logError) {
-    // Logging failure is non-critical, but log it
-    console.error("Failed to mark stripe event as processed:", logError);
-    // Continue - don't fail the webhook response
-  }
-
-  // Return booking_id
-  return processedData.booking_id;
+  // Return booking_id (use returnedBookingId as it's the source of truth from database)
+  return returnedBookingId;
 }
 
 /**
@@ -300,6 +349,9 @@ async function handlePaymentFailed(
   paymentIntent: any,
   eventId: string,
 ): Promise<string | null> {
+  console.log(`[Webhook] Processing payment_intent.payment_failed event`);
+  console.log(`[Webhook] Payment Intent ID: ${paymentIntent.id}`);
+
   // Call RPC function to process payment failure in a single transaction
   const { data: result, error: rpcError } = await supabase.rpc(
     "rpc_process_payment_failed",
@@ -310,14 +362,14 @@ async function handlePaymentFailed(
   );
 
   if (rpcError) {
-    console.error("Error processing payment failure via RPC:", rpcError);
+    console.error("[Webhook] Error processing payment failure via RPC:", rpcError);
     // Don't throw - webhook should still return 200 to Stripe
     // But we can't log the event if we don't have a booking_id
     return null;
   }
 
   if (!result || result.length === 0) {
-    console.error("RPC returned no result for payment failure");
+    console.error("[Webhook] RPC returned no result for payment failure");
     return null;
   }
 
@@ -350,12 +402,12 @@ async function handlePaymentFailed(
         },
       });
     } catch (emailError) {
-      console.error("Error sending payment failed email:", emailError);
+      console.error("[Webhook] Error sending payment failed email:", emailError);
       // Non-critical, continue
     }
   }
 
-  console.log(`Payment failed for booking ${bookingId}`);
+  console.log(`[Webhook] Payment failed for booking ${bookingId}`);
 
   // =====================================================
   // IDEMPOTENCY LOGGING - Mark event as processed
@@ -369,11 +421,10 @@ async function handlePaymentFailed(
     );
   } catch (logError) {
     // Logging failure is non-critical, but log it
-    console.error("Failed to mark stripe event as processed:", logError);
+    console.error("[Webhook] Failed to mark stripe event as processed:", logError);
     // Continue - don't fail the webhook response
   }
 
   // Return booking_id
   return bookingId;
 }
-
