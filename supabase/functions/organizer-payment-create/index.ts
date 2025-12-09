@@ -256,6 +256,7 @@ serve(async (req) => {
       p_payment_provider: p_payment_provider,
       p_stripe_status: p_stripe_status,
       p_description: description || null,
+      p_payment_link: null, // Will be updated after we get the payment ID
     };
     console.log("[PaymentCreate] Calling RPC with params:", JSON.stringify(rpcParams));
 
@@ -268,17 +269,6 @@ serve(async (req) => {
     console.log("[PaymentCreate] RPC Result:", JSON.stringify(paymentResult));
     console.log("[PaymentCreate] RPC Result type:", typeof paymentResult);
     console.log("[PaymentCreate] RPC Result is array:", Array.isArray(paymentResult));
-    if (paymentResult) {
-      if (Array.isArray(paymentResult)) {
-        console.log("[PaymentCreate] RPC Result length:", paymentResult.length);
-        if (paymentResult.length > 0) {
-          console.log("[PaymentCreate] RPC Result[0]:", JSON.stringify(paymentResult[0]));
-          console.log("[PaymentCreate] RPC Result[0] keys:", Object.keys(paymentResult[0] || {}));
-        }
-      } else {
-        console.log("[PaymentCreate] RPC Result is object, keys:", Object.keys(paymentResult));
-      }
-    }
 
     if (rpcError) {
       console.error("[PaymentCreate] RPC Error:", JSON.stringify(rpcError));
@@ -301,7 +291,13 @@ serve(async (req) => {
       );
     }
 
-    // FIX: RPC returns a single JSON object, not an array
+    // =====================================================
+    // Step 7: Extract payment ID from RPC result (handle RETURNS TABLE)
+    // =====================================================
+    // The RPC function returns RETURNS TABLE, so Supabase client gives us an array
+    // Format: [{ payment_id: "...", status: "..." }]
+    console.log("[PaymentCreate] Step 7: Extracting payment ID from result");
+    
     if (!paymentResult) {
       console.error("[PaymentCreate] RPC returned null/undefined");
       return new Response(
@@ -313,18 +309,28 @@ serve(async (req) => {
       );
     }
 
-    // Direct access (no array index)
-    // The RPC returns { "payment_id": "...", "status": "..." }
-    console.log("[PaymentCreate] Extracting payment ID from result");
-    const paymentId = paymentResult.payment_id || paymentResult.id;
+    // Handle array return from RETURNS TABLE
+    const paymentRecord = Array.isArray(paymentResult) ? paymentResult[0] : paymentResult;
+    
+    if (!paymentRecord) {
+      console.error("[PaymentCreate] No payment record in result");
+      console.error("[PaymentCreate] Full paymentResult:", JSON.stringify(paymentResult));
+      return new Response(
+        JSON.stringify({ error: { message: "Payment creation failed - No payment record returned" } }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 500,
+        },
+      );
+    }
+
+    const paymentId = paymentRecord.payment_id || paymentRecord.id;
     console.log("[PaymentCreate] Extracted paymentId:", paymentId);
-    console.log("[PaymentCreate] paymentResult.payment_id:", paymentResult.payment_id);
-    console.log("[PaymentCreate] paymentResult.id:", paymentResult.id);
-    console.log("[PaymentCreate] Full paymentResult:", JSON.stringify(paymentResult));
+    console.log("[PaymentCreate] paymentRecord:", JSON.stringify(paymentRecord));
 
     if (!paymentId) {
-      console.error("[PaymentCreate] No payment ID found in result");
-      console.error("[PaymentCreate] Full paymentResult:", JSON.stringify(paymentResult));
+      console.error("[PaymentCreate] No payment ID found in record");
+      console.error("[PaymentCreate] Full paymentRecord:", JSON.stringify(paymentRecord));
       return new Response(
         JSON.stringify({ error: { message: "Payment creation failed - No payment ID returned" } }),
         {
@@ -337,9 +343,43 @@ serve(async (req) => {
     console.log("[PaymentCreate] Payment ID successfully extracted:", paymentId);
 
     // =====================================================
-    // Step 7: Build response based on provider
+    // Step 8: Generate and save payment link if online payment
     // =====================================================
-    console.log("[PaymentCreate] Step 7: Building response");
+    let paymentLink: string | null = null;
+    if (provider === "online") {
+      console.log("[PaymentCreate] Step 8: Generating payment link");
+      
+      // Get base URL from origin header or environment variables
+      const origin = req.headers.get("origin");
+      const baseUrl = origin 
+        || Deno.env.get("PUBLIC_BOOKING_BASE_URL") 
+        || Deno.env.get("NEXT_PUBLIC_APP_URL") 
+        || "https://rihlaah.nl";
+      
+      console.log("[PaymentCreate] Origin header:", origin);
+      console.log("[PaymentCreate] Base URL:", baseUrl);
+      
+      paymentLink = `${baseUrl}/pay/${paymentId}`;
+      console.log("[PaymentCreate] Payment link created:", paymentLink);
+      
+      // Update the payment record with the link
+      const { error: updateError } = await supabase
+        .from("booking_payments")
+        .update({ payment_link: paymentLink })
+        .eq("id", paymentId);
+      
+      if (updateError) {
+        console.error("[PaymentCreate] Error updating payment link:", updateError);
+        // Non-critical, continue with response
+      } else {
+        console.log("[PaymentCreate] Payment link saved to database");
+      }
+    }
+
+    // =====================================================
+    // Step 9: Build response based on provider
+    // =====================================================
+    console.log("[PaymentCreate] Step 9: Building response");
     if (provider === "cash") {
       console.log("[PaymentCreate] Returning cash payment response");
       return new Response(
@@ -355,24 +395,7 @@ serve(async (req) => {
       );
     } else {
       // provider === "online"
-      console.log("[PaymentCreate] Building online payment link");
-      const baseUrl = Deno.env.get("PUBLIC_BOOKING_BASE_URL") || Deno.env.get("NEXT_PUBLIC_APP_URL") || "";
-      console.log("[PaymentCreate] Base URL:", baseUrl);
-      if (!baseUrl) {
-        console.error("[PaymentCreate] PUBLIC_BOOKING_BASE_URL or NEXT_PUBLIC_APP_URL not set");
-        return new Response(
-          JSON.stringify({ error: { message: "Configuration error - Base URL not set" } }),
-          {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-            status: 500,
-          },
-        );
-      }
-
-      const paymentLink = `${baseUrl}/pay/${paymentId}`;
-      console.log("[PaymentCreate] Payment link created:", paymentLink);
       console.log("[PaymentCreate] Returning online payment response");
-
       return new Response(
         JSON.stringify({
           success: true,

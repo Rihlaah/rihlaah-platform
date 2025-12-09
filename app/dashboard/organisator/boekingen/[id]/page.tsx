@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import StandardModal from '@/components/ui/StandardModal'
 import { Calendar, User, Mail, Phone, ChevronRight, MoreVertical, Link2, Wallet, Copy, Check } from 'lucide-react'
+import Image from 'next/image'
 
 interface BookingDetail {
   booking: {
@@ -56,6 +57,7 @@ interface BookingDetail {
       stripe_status: string | null
       stripe_payment_intent_id: string | null
       description: string | null
+      payment_link: string | null
       created_at: string
     }>
   }
@@ -78,6 +80,7 @@ export default function BookingDetailPage() {
   const [generatedLink, setGeneratedLink] = useState<string | null>(null)
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
+  const [copiedPaymentId, setCopiedPaymentId] = useState<string | null>(null)
 
   // Close note menu when clicking outside
   useEffect(() => {
@@ -150,6 +153,14 @@ export default function BookingDetailPage() {
       }
 
       const data = await response.json()
+      // Debug: Check if payment_link is present
+      if (data?.booking?.payments) {
+        console.log('[BookingDetail] Payments data:', data.booking.payments.map((p: any) => ({
+          id: p.id,
+          payment_link: p.payment_link,
+          has_link: !!p.payment_link
+        })))
+      }
       setBookingDetail(data)
     } catch (error: any) {
       console.error('Error loading booking detail:', error)
@@ -361,9 +372,11 @@ export default function BookingDetailPage() {
         // Cash payment - close modal and reload data
         closePaymentModal()
       } else {
-        // Online payment - show link
+        // Online payment - show link and reload data to show it in table
         if (data.payment_link) {
           setGeneratedLink(data.payment_link)
+          // Reload booking data to show payment link in table
+          loadBookingDetail()
         } else {
           throw new Error('Geen betaallink ontvangen')
         }
@@ -377,6 +390,16 @@ export default function BookingDetailPage() {
   }
 
   // Copy link to clipboard
+  const copyPaymentLinkToClipboard = async (paymentLink: string, paymentId: string) => {
+    try {
+      await navigator.clipboard.writeText(paymentLink)
+      setCopiedPaymentId(paymentId)
+      setTimeout(() => setCopiedPaymentId(null), 2000)
+    } catch (err) {
+      console.error('Failed to copy link:', err)
+    }
+  }
+
   const copyLinkToClipboard = async () => {
     if (!generatedLink) return
     
@@ -426,7 +449,10 @@ export default function BookingDetailPage() {
           <h1 className="text-3xl font-bold text-yellow-400">
             Boeking #{booking.booking_number}
           </h1>
-          <button className="bg-yellow-400 text-black font-medium px-4 py-2 rounded hover:bg-yellow-500 transition-colors">
+          <button 
+            onClick={() => router.push(`/dashboard/organisator/boekingen/${bookingId}/invoice`)}
+            className="bg-yellow-400 text-black font-medium px-4 py-2 rounded hover:bg-yellow-500 transition-colors"
+          >
             Bekijk factuur
           </button>
         </div>
@@ -515,13 +541,13 @@ export default function BookingDetailPage() {
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <h2 className="text-xl font-semibold mb-4 text-gray-800">Producten</h2>
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full table-fixed">
               <thead>
                 <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500">Product</th>
-                  <th className="text-center py-3 px-4 text-base font-medium text-gray-500">Aantal</th>
-                  <th className="text-right py-3 px-4 text-base font-medium text-gray-500">Prijs</th>
-                  <th className="text-right py-3 px-4 text-base font-medium text-gray-500">Subtotaal</th>
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[40%]">Product</th>
+                  <th className="text-center py-3 px-4 text-base font-medium text-gray-500 w-[15%]">Aantal</th>
+                  <th className="text-right py-3 px-4 text-base font-medium text-gray-500 w-[22.5%]">Prijs</th>
+                  <th className="text-right py-3 px-4 text-base font-medium text-gray-500 w-[22.5%]">Subtotaal</th>
                 </tr>
               </thead>
               <tbody>
@@ -540,10 +566,10 @@ export default function BookingDetailPage() {
 
                   return (
                     <tr key={`room-${index}`} className="border-b border-gray-100">
-                      <td className="py-4 px-4 text-gray-900">{productName}</td>
-                      <td className="py-4 px-4 text-gray-900 text-center">{quantity}</td>
-                      <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(unitPricePerPerson)}</td>
-                      <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(subtotal)}</td>
+                      <td className="py-4 px-4 text-gray-900 w-[40%]">{productName}</td>
+                      <td className="py-4 px-4 text-gray-900 text-center w-[15%]">{quantity}</td>
+                      <td className="py-4 px-4 text-gray-900 text-right w-[22.5%]">{formatCurrency(unitPricePerPerson)}</td>
+                      <td className="py-4 px-4 text-gray-900 text-right font-medium w-[22.5%]">{formatCurrency(subtotal)}</td>
                     </tr>
                   )
                 })}
@@ -558,10 +584,10 @@ export default function BookingDetailPage() {
 
                   return (
                     <tr key={`extra-${index}`} className="border-b border-gray-100">
-                      <td className="py-4 px-4 text-gray-900">{extraName}</td>
-                      <td className="py-4 px-4 text-gray-900 text-center">{quantity}</td>
-                      <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(unitPrice)}</td>
-                      <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(totalPrice)}</td>
+                      <td className="py-4 px-4 text-gray-900 w-[40%]">{extraName}</td>
+                      <td className="py-4 px-4 text-gray-900 text-center w-[15%]">{quantity}</td>
+                      <td className="py-4 px-4 text-gray-900 text-right w-[22.5%]">{formatCurrency(unitPrice)}</td>
+                      <td className="py-4 px-4 text-gray-900 text-right font-medium w-[22.5%]">{formatCurrency(totalPrice)}</td>
                     </tr>
                   )
                 })}
@@ -625,41 +651,64 @@ export default function BookingDetailPage() {
             <table className="w-full table-fixed">
               <thead>
                 <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[15%]">Datum & tijd</th>
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[20%]">Transactie ID</th>
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[12%]">Soort betaling</th>
-                  <th className="text-right py-3 px-4 pr-12 text-base font-medium text-gray-500 w-[15%]">Bedrag</th>
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[15%]">Betaalmethode</th>
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[23%]">Omschrijving</th>
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[12%]">Datum & tijd</th>
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[24%]">Transactie ID</th>
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[10%]">Soort betaling</th>
+                  <th className="text-right py-3 px-4 pr-12 text-base font-medium text-gray-500 w-[12%]">Bedrag</th>
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[12%]">Betaalmethode</th>
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[18%]">Omschrijving</th>
+                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[8%]">Betaallink</th>
                 </tr>
               </thead>
               <tbody>
                 {booking.payments && booking.payments.length > 0 ? (
                   booking.payments.map((payment: any) => (
                     <tr key={payment.id} className="border-b border-gray-100">
-                      <td className="py-4 px-4 text-base text-gray-900 w-[15%] truncate">
+                      <td className="py-4 px-4 text-base text-gray-900 w-[12%] truncate">
                         {formatDateTime(payment.created_at)}
                       </td>
-                      <td className="py-4 px-4 text-base text-gray-900 truncate w-[20%]" title={payment.stripe_payment_intent_id || undefined}>
+                      <td className="py-4 px-4 text-base text-gray-900 w-[24%] break-all" title={payment.stripe_payment_intent_id || undefined}>
                         {payment.stripe_payment_intent_id || '-'}
                       </td>
-                      <td className="py-4 px-4 text-base text-gray-900 w-[12%]">
+                      <td className="py-4 px-4 text-base text-gray-900 w-[10%]">
                         {getPaymentTypeText(payment.payment_type)}
                       </td>
-                      <td className="py-4 px-4 pr-12 text-base text-gray-900 text-right w-[15%] font-medium">
+                      <td className="py-4 px-4 pr-12 text-base text-gray-900 text-right w-[12%] font-medium">
                         {formatCurrency(payment.amount)}
                       </td>
-                      <td className="py-4 px-4 text-base text-gray-900 w-[15%]">
+                      <td className="py-4 px-4 text-base text-gray-900 w-[12%]">
                         {formatPaymentProvider(payment.payment_provider)}
                       </td>
-                      <td className="py-4 px-4 text-base text-gray-900 w-[23%]">
+                      <td className="py-4 px-4 text-base text-gray-900 w-[18%]">
                         {payment.description || '-'}
+                      </td>
+                      <td className="py-4 px-4 w-[8%]">
+                        {payment.payment_link && payment.payment_link.trim() !== '' ? (
+                          <button
+                            onClick={() => copyPaymentLinkToClipboard(payment.payment_link, payment.id)}
+                            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+                            title="Kopieer betaallink"
+                          >
+                            <Image
+                              src="/Copy_icon.png"
+                              alt="Kopieer"
+                              width={20}
+                              height={20}
+                              className={copiedPaymentId === payment.id ? 'opacity-50' : ''}
+                            />
+                            {copiedPaymentId === payment.id && (
+                              <span className="text-sm text-green-600">Gekopieerd!</span>
+                            )}
+                          </button>
+                        ) : (
+                          <span className="text-gray-400">-</span>
+                        )}
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="py-4 px-4 text-base text-gray-500 text-center">
+                    <td colSpan={7} className="py-4 px-4 text-base text-gray-500 text-center">
                       Geen betalingen gevonden
                     </td>
                   </tr>

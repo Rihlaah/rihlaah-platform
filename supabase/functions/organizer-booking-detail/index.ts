@@ -167,6 +167,7 @@ serve(async (req) => {
           stripe_status,
           stripe_payment_intent_id,
           description,
+          payment_link,
           created_at
         )
       `)
@@ -231,6 +232,31 @@ serve(async (req) => {
       ? `${guide.voornaam || ""} ${guide.achternaam || ""}`.trim() 
       : null;
 
+    // Transform payments to ensure payment_link is included
+    const payments = (booking.booking_payments || []).map((p: any) => ({
+      id: p.id,
+      amount: p.amount,
+      currency: p.currency,
+      payment_type: p.payment_type,
+      payment_provider: p.payment_provider,
+      stripe_status: p.stripe_status,
+      stripe_payment_intent_id: p.stripe_payment_intent_id,
+      description: p.description,
+      payment_link: p.payment_link || null, // Explicitly include payment_link
+      created_at: p.created_at
+    }));
+
+    // Debug: Log payment_link data
+    if (payments.length > 0) {
+      console.log(`[BookingDetail] Transformed payments:`, JSON.stringify(
+        payments.map((p: any) => ({
+          id: p.id,
+          payment_link: p.payment_link,
+          has_payment_link: !!p.payment_link
+        }))
+      ));
+    }
+
     // Build response
     // Return room_selection and extras_selection as-is from database (price snapshots)
     const response = {
@@ -254,7 +280,7 @@ serve(async (req) => {
         } : null,
         pilgrims: booking.booking_pilgrims || [],
         notes,
-        payments: booking.booking_payments || []
+        payments: payments  // Use transformed payments array
       }
     };
 

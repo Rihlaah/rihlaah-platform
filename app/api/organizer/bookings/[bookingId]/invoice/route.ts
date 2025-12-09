@@ -1,0 +1,378 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+import { getSupabaseAdmin } from '@/lib/database'
+
+// Create admin client for database operations
+const supabaseAdmin = getSupabaseAdmin()
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ bookingId: string }> }
+) {
+  try {
+    const { bookingId } = await params
+
+    if (!bookingId) {
+      return NextResponse.json(
+        { error: 'Booking ID is required' },
+        { status: 400 }
+      )
+    }
+
+    // Get access token from Authorization header
+    const authHeader = req.headers.get('authorization')
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return NextResponse.json(
+        { error: 'Unauthorized - No authorization token found' },
+        { status: 401 }
+      )
+    }
+
+    const accessToken = authHeader.substring(7)
+
+    // Verify user with access token
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    const supabase = createClient(supabaseUrl, supabaseAnonKey)
+    
+    const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken)
+    
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: 'Unauthorized', details: authError?.message },
+        { status: 401 }
+      )
+    }
+
+    // Get user's organisation_id
+    const { data: dbUser, error: dbError } = await supabaseAdmin
+      .from('users')
+      .select('organisatie_id')
+      .eq('auth_user_id', user.id)
+      .single()
+
+    if (dbError || !dbUser || !dbUser.organisatie_id) {
+      return NextResponse.json(
+        { error: 'User organisation not found' },
+        { status: 403 }
+      )
+    }
+
+    // Get booking and verify it belongs to the user's organisation
+    const { data: booking, error: bookingError } = await supabaseAdmin
+      .from('bookings')
+      .select(`
+        id,
+        booking_number,
+        organisation_id,
+        trip_id,
+        total_amount,
+        room_selection,
+        extras_selection,
+        created_at
+      `)
+      .eq('id', bookingId)
+      .eq('organisation_id', dbUser.organisatie_id)
+      .single()
+
+    if (bookingError || !booking) {
+      return NextResponse.json(
+        { error: 'Booking not found or access denied' },
+        { status: 404 }
+      )
+    }
+
+    // Get or create invoice
+    let { data: invoice, error: invoiceError } = await supabaseAdmin
+      .from('invoices')
+      .select('*')
+      .eq('booking_id', bookingId)
+      .maybeSingle()
+
+    if (invoiceError) {
+      console.error('[invoice] Error fetching invoice:', invoiceError)
+      return NextResponse.json(
+        { error: 'Failed to fetch invoice', details: invoiceError.message },
+        { status: 500 }
+      )
+    }
+
+    // Create invoice if it doesn't exist
+    if (!invoice) {
+      const { data: newInvoice, error: createError } = await supabaseAdmin
+        .from('invoices')
+        .insert({
+          booking_id: bookingId,
+          invoice_number: booking.booking_number
+        })
+        .select()
+        .single()
+
+      if (createError) {
+        console.error('[invoice] Error creating invoice:', createError)
+        return NextResponse.json(
+          { error: 'Failed to create invoice', details: createError.message },
+          { status: 500 }
+        )
+      }
+
+      invoice = newInvoice
+    }
+
+    // Get main booker (hoofdboeker) from booking_pilgrims
+    const { data: mainPilgrim, error: pilgrimError } = await supabaseAdmin
+      .from('booking_pilgrims')
+      .select('first_name, last_name, email, phone')
+      .eq('booking_id', bookingId)
+      .eq('type', 'main')
+      .maybeSingle()
+
+    if (pilgrimError) {
+      console.error('[invoice] Error fetching main pilgrim:', pilgrimError)
+    }
+
+    // Get organisation details - use organisation_id from booking to ensure consistency
+    const organisationId = booking.organisation_id || dbUser.organisatie_id
+    
+    console.log('[invoice] Organisation ID from booking:', booking.organisation_id)
+    console.log('[invoice] Organisation ID from user:', dbUser.organisatie_id)
+    console.log('[invoice] Final organisation ID:', organisationId)
+    
+    if (!organisationId) {
+      console.error('[invoice] No organisation_id found in booking or user')
+      return NextResponse.json(
+        { error: 'Organisation ID not found' },
+        { status: 404 }
+      )
+    }
+
+    const { data: organisation, error: orgError } = await supabaseAdmin
+      .from('organisaties')
+      .select('id, bedrijfsnaam, adres, postcode, plaats, telefoon, email, kvk_nummer, btw_nummer, iban')
+      .eq('id', organisationId)
+      .maybeSingle()
+
+    if (orgError) {
+      console.error('[invoice] Error fetching organisation:', orgError)
+      console.error('[invoice] Organisation ID used:', organisationId)
+      return NextResponse.json(
+        { error: 'Organisation not found', details: orgError.message },
+        { status: 404 }
+      )
+    }
+
+    if (!organisation) {
+      console.error('[invoice] Organisation not found for ID:', organisationId)
+      console.error('[invoice] Booking organisation_id:', booking.organisation_id)
+      console.error('[invoice] User organisatie_id:', dbUser.organisatie_id)
+      return NextResponse.json(
+        { error: 'Organisation not found', details: `No organisation found with ID: ${organisationId}` },
+        { status: 404 }
+      )
+    }
+
+    console.log('[invoice] Organisation found:', organisation.bedrijfsnaam)
+
+    // Get organisation booking settings for branding
+    const { data: orgSettings, error: settingsError } = await supabaseAdmin
+      .from('organization_booking_settings')
+      .select('branding_logo_url, branding_button_color')
+      .eq('organisatie_id', organisationId)
+      .maybeSingle()
+
+    if (settingsError) {
+      console.error('[invoice] Error fetching org settings:', settingsError)
+    }
+
+    // Get trip data for trip name
+    let trip = null
+    if (booking.trip_id) {
+      const { data: tripData, error: tripError } = await supabaseAdmin
+        .from('trips')
+        .select('id, reisnaam')
+        .eq('id', booking.trip_id)
+        .maybeSingle()
+
+      if (tripError) {
+        console.error('[invoice] Error fetching trip:', tripError)
+      } else {
+        trip = tripData
+      }
+    }
+
+    // Calculate BTW (21% VAT)
+    // Prijzen zijn inclusief BTW, dus we moeten de BTW uit het totaal halen
+    const totalAmount = Number(booking.total_amount) || 0
+    const btwPercentage = 21
+    // BTW bedrag = totaal / (1 + BTW%) * BTW%
+    // Of: totaal * BTW% / (100% + BTW%)
+    const btwAmount = totalAmount * (btwPercentage / (100 + btwPercentage))
+
+    // Format invoice date
+    const invoiceDate = invoice.created_at 
+      ? new Date(invoice.created_at).toLocaleDateString('nl-NL', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        })
+      : new Date().toLocaleDateString('nl-NL', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        })
+
+    return NextResponse.json({
+      invoice: {
+        id: invoice.id,
+        invoice_number: invoice.invoice_number,
+        created_at: invoice.created_at,
+        updated_at: invoice.updated_at
+      },
+      booking: {
+        id: booking.id,
+        booking_number: booking.booking_number,
+        total_amount: booking.total_amount,
+        room_selection: booking.room_selection,
+        extras_selection: booking.extras_selection,
+        created_at: booking.created_at
+      },
+      customer: mainPilgrim ? {
+        first_name: mainPilgrim.first_name,
+        last_name: mainPilgrim.last_name,
+        email: mainPilgrim.email,
+        phone: mainPilgrim.phone
+      } : null,
+      organisation: {
+        id: organisation.id,
+        bedrijfsnaam: organisation.bedrijfsnaam,
+        adres: organisation.adres,
+        postcode: organisation.postcode,
+        plaats: organisation.plaats,
+        telefoon: organisation.telefoon,
+        email: organisation.email,
+        kvk_nummer: organisation.kvk_nummer,
+        btw_nummer: organisation.btw_nummer,
+        bankrekening: organisation.iban || null
+      },
+      branding: {
+        logo_url: orgSettings?.branding_logo_url || null,
+        button_color: orgSettings?.branding_button_color || null
+      },
+      amounts: {
+        total: totalAmount,
+        btw_percentage: btwPercentage,
+        btw_amount: Math.round(btwAmount * 100) / 100 // Round to 2 decimals
+      },
+      trip: trip ? {
+        id: trip.id,
+        reisnaam: trip.reisnaam
+      } : null,
+      invoice_date: invoiceDate
+    })
+  } catch (error) {
+    console.error('[invoice] Exception:', error)
+    return NextResponse.json(
+      { error: 'Internal server error', details: error instanceof Error ? error.message : 'Unknown error' },
+      { status: 500 }
+    )
+  }
+}
+
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ bookingId: string }> }
+) {
+  try {
+    const { bookingId } = await params
+    const body = await req.json()
+    const { invoice_number } = body
+
+    if (!invoice_number || typeof invoice_number !== 'string') {
+      return NextResponse.json(
+        { error: 'invoice_number is required and must be a string' },
+        { status: 400 }
+      )
+    }
+
+    // Get access token from Authorization header
+    const authHeader = req.headers.get('authorization')
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return NextResponse.json(
+        { error: 'Unauthorized - No authorization token found' },
+        { status: 401 }
+      )
+    }
+
+    const accessToken = authHeader.substring(7)
+
+    // Verify user with access token
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    const supabase = createClient(supabaseUrl, supabaseAnonKey)
+    
+    const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken)
+    
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: 'Unauthorized', details: authError?.message },
+        { status: 401 }
+      )
+    }
+
+    // Get user's organisation_id
+    const { data: dbUser, error: dbError } = await supabaseAdmin
+      .from('users')
+      .select('organisatie_id')
+      .eq('auth_user_id', user.id)
+      .single()
+
+    if (dbError || !dbUser || !dbUser.organisatie_id) {
+      return NextResponse.json(
+        { error: 'User organisation not found' },
+        { status: 403 }
+      )
+    }
+
+    // Verify booking belongs to user's organisation
+    const { data: booking, error: bookingError } = await supabaseAdmin
+      .from('bookings')
+      .select('id, organisation_id')
+      .eq('id', bookingId)
+      .eq('organisation_id', dbUser.organisatie_id)
+      .single()
+
+    if (bookingError || !booking) {
+      return NextResponse.json(
+        { error: 'Booking not found or access denied' },
+        { status: 404 }
+      )
+    }
+
+    // Update invoice number
+    const { data: updatedInvoice, error: updateError } = await supabaseAdmin
+      .from('invoices')
+      .update({ invoice_number })
+      .eq('booking_id', bookingId)
+      .select()
+      .single()
+
+    if (updateError) {
+      console.error('[invoice] Error updating invoice:', updateError)
+      return NextResponse.json(
+        { error: 'Failed to update invoice', details: updateError.message },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json({
+      invoice: updatedInvoice
+    })
+  } catch (error) {
+    console.error('[invoice] Exception:', error)
+    return NextResponse.json(
+      { error: 'Internal server error', details: error instanceof Error ? error.message : 'Unknown error' },
+      { status: 500 }
+    )
+  }
+}
+

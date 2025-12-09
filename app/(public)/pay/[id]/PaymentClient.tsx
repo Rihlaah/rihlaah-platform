@@ -63,10 +63,10 @@ export default function PaymentClient({ paymentId, buttonColor }: PaymentClientP
       <button
         onClick={handlePayNow}
         disabled={processing}
-        className="w-full py-4 px-6 rounded-lg font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full py-4 px-6 rounded-xl font-bold text-lg text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-95"
         style={{ backgroundColor: buttonColor }}
       >
-        {processing ? 'Bezig...' : 'Nu Betalen met iDEAL / Card'}
+        {processing ? 'Bezig...' : 'Betalen'}
       </button>
     </>
   )
