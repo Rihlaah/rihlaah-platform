@@ -150,6 +150,7 @@ serve(async (req) => {
         booking_notes(
           id,
           note_text,
+          attachments,
           created_at,
           updated_at,
           user:users!left(
@@ -210,12 +211,13 @@ serve(async (req) => {
       phone: mainPilgrim.phone || null
     } : null;
 
-    // Transform booking_notes to include author name
+    // Transform booking_notes to include author name and attachments
     const notes = (booking.booking_notes || []).map((note: any) => {
       const user = Array.isArray(note.user) ? note.user[0] : note.user;
       return {
         id: note.id,
         note_text: note.note_text,
+        attachments: Array.isArray(note.attachments) ? note.attachments : [],
         created_at: note.created_at,
         updated_at: note.updated_at,
         author_name: user ? `${user.voornaam || ""} ${user.achternaam || ""}`.trim() : "Onbekende gebruiker",

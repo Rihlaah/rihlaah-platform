@@ -158,13 +158,26 @@ export default function InvoicePage() {
         format: 'a4'
       })
 
-      // 3. Bereken afmetingen om de afbeelding passend te maken op A4
-      const imgProps = pdf.getImageProperties(dataUrl)
+      // 3. Bereken afmetingen om de afbeelding passend te maken op A4 (Scale to Fit)
       const pdfWidth = pdf.internal.pageSize.getWidth()
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width
+      const pdfHeight = pdf.internal.pageSize.getHeight()
+      const imgProps = pdf.getImageProperties(dataUrl)
 
-      // 4. Voeg afbeelding toe en sla op
-      pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight)
+      // Bereken de ratio om de afbeelding passend te maken
+      // We kiezen de kleinste ratio zodat hij zowel in de breedte als hoogte past
+      const widthRatio = pdfWidth / imgProps.width
+      const heightRatio = pdfHeight / imgProps.height
+      const ratio = Math.min(widthRatio, heightRatio)
+
+      const finalWidth = imgProps.width * ratio
+      const finalHeight = imgProps.height * ratio
+
+      // Centreer eventueel horizontaal (optioneel, maar netjes)
+      const x = (pdfWidth - finalWidth) / 2
+      const y = 0 // Begin bovenaan
+
+      // 4. Voeg afbeelding toe met berekende dimensies
+      pdf.addImage(dataUrl, 'PNG', x, y, finalWidth, finalHeight)
       pdf.save(`factuur-${invoiceData?.invoice.invoice_number || 'concept'}.pdf`)
     } catch (error) {
       console.error('Fout bij genereren PDF:', error)

@@ -175,7 +175,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
     // Check if current page is a beheer sub-page
     const isBeheerActive = currentPage === 'beheer' || currentPage === 'begeleiders' || currentPage === 'pelgrims'
     // Check if current page is a boekingen sub-page
-    const isBoekingenActive = currentPage === 'boekingen' || currentPage === 'boekingen-overzicht' || currentPage === 'boekingen-instellingen'
+    const isBoekingenActive = currentPage === 'boekingen' || currentPage === 'boekingen-overzicht' || currentPage === 'boekingen-statistieken' || currentPage === 'boekingen-instellingen'
     
     if (currentPage === page || (page === 'beheer' && isBeheerActive) || (page === 'boekingen' && isBoekingenActive)) {
       return `${baseClass} ${activeClass}`
@@ -227,6 +227,17 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                       onClick={() => setShowBoekingenDropdown(false)}
                     >
                       Overzicht
+                    </a>
+                    <a
+                      href="/dashboard/organisator/boekingen/statistieken"
+                      className={`block px-4 py-2 text-lg-custom transition-colors ${
+                        currentPage === 'boekingen-statistieken' 
+                          ? 'text-yellow-400 bg-yellow-50' 
+                          : 'text-gray-700 hover:bg-gray-100'
+                      }`}
+                      onClick={() => setShowBoekingenDropdown(false)}
+                    >
+                      Statistieken
                     </a>
                     <a
                       href="/dashboard/organisator/boekingen/instellingen"

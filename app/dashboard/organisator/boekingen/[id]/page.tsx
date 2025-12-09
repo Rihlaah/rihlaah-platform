@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import StandardModal from '@/components/ui/StandardModal'
+import BookingNotesSection from '@/components/ui/BookingNotesSection'
 import { Calendar, User, Mail, Phone, ChevronRight, MoreVertical, Link2, Wallet, Copy, Check } from 'lucide-react'
 import Image from 'next/image'
 
@@ -43,6 +44,7 @@ interface BookingDetail {
     notes: Array<{
       id: string
       note_text: string
+      attachments: string[]
       created_at: string
       updated_at: string
       author_name: string
@@ -70,8 +72,6 @@ export default function BookingDetailPage() {
   const [bookingDetail, setBookingDetail] = useState<BookingDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [showNoteMenu, setShowNoteMenu] = useState<string | null>(null)
-  
   // Payment modal state
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false)
   const [paymentAmount, setPaymentAmount] = useState<string>('')
@@ -81,17 +81,6 @@ export default function BookingDetailPage() {
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [copiedPaymentId, setCopiedPaymentId] = useState<string | null>(null)
-
-  // Close note menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (showNoteMenu && !(event.target as Element).closest('.note-menu-container')) {
-        setShowNoteMenu(null)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [showNoteMenu])
 
   const bookingId = params.id as string
 
@@ -769,78 +758,14 @@ export default function BookingDetailPage() {
         </div>
 
         {/* Notities Card */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold text-gray-800">Notities</h2>
-            <button className="bg-yellow-400 text-black font-medium px-4 py-2 rounded hover:bg-yellow-500 transition-colors">
-              Nieuw
-            </button>
-          </div>
-          <div className="space-y-4">
-            {booking.notes && booking.notes.length > 0 ? (
-              booking.notes.map((note) => (
-                <div key={note.id} className="border border-gray-200 rounded-lg p-4 bg-gray-50 relative">
-                  <p className="text-gray-900 mb-3 whitespace-pre-wrap">{note.note_text}</p>
-                  <div className="flex justify-between items-center">
-                    <div className="text-xs text-gray-500 italic">
-                      {note.author_name} - {formatDateTime(note.created_at)}
-                    </div>
-                    <div className="relative note-menu-container">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setShowNoteMenu(showNoteMenu === note.id ? null : note.id)
-                        }}
-                        className="p-1 hover:bg-gray-200 rounded"
-                      >
-                        <MoreVertical className="w-4 h-4 text-gray-600" />
-                      </button>
-                      {showNoteMenu === note.id && (
-                        <div className="absolute right-0 mt-1 w-48 bg-white rounded-md shadow-lg border border-gray-200 z-10">
-                          <button 
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              // TODO: Implement edit
-                              setShowNoteMenu(null)
-                            }}
-                            className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                          >
-                            Bewerken
-                          </button>
-                          <button 
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              // TODO: Implement create action
-                              setShowNoteMenu(null)
-                            }}
-                            className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                          >
-                            Actie aanmaken
-                          </button>
-                          <button 
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              // TODO: Implement delete
-                              setShowNoteMenu(null)
-                            }}
-                            className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100"
-                          >
-                            Verwijderen
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="text-gray-900">Geen notities</div>
-            )}
-          </div>
-        </div>
+        <BookingNotesSection
+          bookingId={bookingId}
+          notes={booking.notes || []}
+          onNotesChange={loadBookingDetail}
+        />
 
         {/* Footer - Cancel Booking Button */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="bg-white rounded-xl shadow-sm p-6 mt-6">
           <button className="w-full py-3 border-2 border-red-600 text-red-600 font-medium rounded-lg hover:bg-red-50 transition-colors">
             Boeking annuleren
           </button>

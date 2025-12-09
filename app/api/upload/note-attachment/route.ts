@@ -52,8 +52,10 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error('Error uploading file:', error)
+      console.error('Error details:', JSON.stringify(error, null, 2))
       return NextResponse.json({ 
-        error: 'Upload mislukt' 
+        error: `Upload mislukt: ${error.message || 'Unknown error'}`,
+        details: error
       }, { status: 500 })
     }
 
