@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { Roboto } from 'next/font/google'
 import TabNavigation from './TabNavigation'
 import { resolveTripTemplate } from '@/utils/template.utils'
+import BookingNotFound from '@/components/public/BookingNotFound'
 
 const roboto = Roboto({ 
   subsets: ['latin'], 
@@ -114,10 +115,10 @@ export default async function PublicBookingPage({ params }: PageProps) {
     .eq('organisatie_id', organisation.id)
     .maybeSingle()
 
-  // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override, deposit settings, roomtypes, extras, payment_providers)
+  // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override, deposit settings, roomtypes, extras, payment_providers, enable_booking_url, trip_is_bookable)
   const { data: tripSettings } = await supabase
     .from('trip_booking_settings')
-    .select('modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override, payment_providers')
+    .select('modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override, payment_providers, enable_booking_url, trip_is_bookable')
     .eq('trip_id', trip.id)
     .maybeSingle()
 
@@ -142,14 +143,35 @@ export default async function PublicBookingPage({ params }: PageProps) {
   // Merge payment providers: trip override OR org default OR empty object
   const paymentProviders = tripSettings?.payment_providers ?? orgSettings?.payment_providers_default ?? {}
 
-  // Get organisation name for footer
+  // Get organisation name and website for footer and BookingNotFound
   const { data: organisationData } = await supabase
     .from('organisaties')
-    .select('bedrijfsnaam')
+    .select('bedrijfsnaam, website')
     .eq('id', organisation.id)
     .single()
 
   const organisationName = organisationData?.bedrijfsnaam || ''
+
+  // Check if trip is bookable
+  const isBookable = tripSettings?.enable_booking_url && tripSettings?.trip_is_bookable
+
+  // If trip is not bookable, show BookingNotFound component
+  if (!isBookable) {
+    return (
+      <BookingNotFound 
+        organisation={{
+          bedrijfsnaam: organisationName,
+          website: organisationData?.website || null
+        }}
+        branding={{
+          branding_background_color: orgSettings?.branding_background_color,
+          branding_header_background_color: orgSettings?.branding_header_background_color,
+          branding_logo_url: orgSettings?.branding_logo_url,
+          branding_button_color: orgSettings?.branding_button_color
+        }}
+      />
+    )
+  }
 
   // Format dates
   function formatDate(dateString: string | null): string {

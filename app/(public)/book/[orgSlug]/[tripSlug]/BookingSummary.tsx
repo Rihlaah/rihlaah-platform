@@ -300,9 +300,9 @@ export default function BookingSummary({
             </div>
           </div>
 
-          {/* Betaalopties */}
-          <div className="mt-6 space-y-3">
-            {depositEnabled && depositPercentage && (
+          {/* Betaalopties - Alleen tonen als er een keuze is (aanbetaling geactiveerd) */}
+          {depositEnabled && depositPercentage && (
+            <div className="mt-6 space-y-3">
               <label className="flex items-center cursor-pointer">
                 <input
                   type="radio"
@@ -328,31 +328,31 @@ export default function BookingSummary({
                   Aanbetaling ({depositPercentage}%)
                 </span>
               </label>
-            )}
-            <label className="flex items-center cursor-pointer">
-              <input
-                type="radio"
-                name="paymentMethod"
-                value="full"
-                checked={paymentRegulation === 'full'}
-                onChange={() => setPaymentRegulation('full')}
-                className="sr-only"
-              />
-              <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
-                paymentRegulation === 'full' 
-                  ? 'border-gray-600' 
-                  : 'border-gray-300'
-              }`}>
-                {paymentRegulation === 'full' && (
-                  <div 
-                    className="w-3 h-3 rounded-full"
-                    style={{ backgroundColor: buttonColor || '#000' }}
-                  />
-                )}
-              </div>
-              <span className="text-lg text-gray-700">Volledig betalen</span>
-            </label>
-          </div>
+              <label className="flex items-center cursor-pointer">
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="full"
+                  checked={paymentRegulation === 'full'}
+                  onChange={() => setPaymentRegulation('full')}
+                  className="sr-only"
+                />
+                <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
+                  paymentRegulation === 'full' 
+                    ? 'border-gray-600' 
+                    : 'border-gray-300'
+                }`}>
+                  {paymentRegulation === 'full' && (
+                    <div 
+                      className="w-3 h-3 rounded-full"
+                      style={{ backgroundColor: buttonColor || '#000' }}
+                    />
+                  )}
+                </div>
+                <span className="text-lg text-gray-700">Volledig betalen</span>
+              </label>
+            </div>
+          )}
         </div>
 
         {/* Boeken Button */}
