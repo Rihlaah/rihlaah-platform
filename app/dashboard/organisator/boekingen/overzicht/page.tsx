@@ -132,7 +132,7 @@ export default function BoekingenOverzichtPage() {
     switch (status) {
       case 'paid':
         return (
-          <span className="text-base font-medium text-green-600">
+          <span className="text-base font-medium text-gray-900">
             Betaald
           </span>
         )

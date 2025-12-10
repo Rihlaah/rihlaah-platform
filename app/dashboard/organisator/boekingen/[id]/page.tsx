@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabaseClient'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import StandardModal from '@/components/ui/StandardModal'
 import BookingNotesSection from '@/components/ui/BookingNotesSection'
-import { Calendar, User, Mail, Phone, ChevronRight, MoreVertical, Link2, Wallet, Copy, Check } from 'lucide-react'
+import CancelBookingModal from '@/components/ui/CancelBookingModal'
+import { Calendar, User, Mail, Phone, ChevronRight, MoreVertical, Link2, Wallet, Copy, Check, FileText } from 'lucide-react'
 import Image from 'next/image'
 
 interface BookingDetail {
@@ -81,6 +82,8 @@ export default function BookingDetailPage() {
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [copiedPaymentId, setCopiedPaymentId] = useState<string | null>(null)
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false)
+  const [invoices, setInvoices] = useState<Array<{ id: string; invoice_number: string; type: string; created_at: string }>>([])
 
   const bookingId = params.id as string
 
@@ -102,6 +105,29 @@ export default function BookingDetailPage() {
     }
     getUser()
   }, [router])
+
+  const loadInvoices = useCallback(async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        return
+      }
+
+      const response = await fetch(`/api/organizer/bookings/${bookingId}/invoices`, {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        setInvoices(data.invoices || [])
+      }
+    } catch (error) {
+      console.error('Error loading invoices:', error)
+    }
+  }, [bookingId])
 
   const loadBookingDetail = useCallback(async () => {
     try {
@@ -162,7 +188,8 @@ export default function BookingDetailPage() {
   useEffect(() => {
     if (!user?.organisatie_id || !bookingId) return
     loadBookingDetail()
-  }, [user, bookingId, loadBookingDetail])
+    loadInvoices()
+  }, [user, bookingId, loadBookingDetail, loadInvoices])
 
   const formatDate = (dateString: string | null | undefined): string => {
     if (!dateString) return '-'
@@ -438,12 +465,6 @@ export default function BookingDetailPage() {
           <h1 className="text-3xl font-bold text-yellow-400">
             Boeking #{booking.booking_number}
           </h1>
-          <button 
-            onClick={() => router.push(`/dashboard/organisator/boekingen/${bookingId}/invoice`)}
-            className="bg-yellow-400 text-black font-medium px-4 py-2 rounded hover:bg-yellow-500 transition-colors"
-          >
-            Bekijk factuur
-          </button>
         </div>
 
         {/* Hoofdboeker Card */}
@@ -757,6 +778,90 @@ export default function BookingDetailPage() {
           </div>
         </div>
 
+        {/* Documents Card */}
+        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+          <h2 className="text-xl font-semibold mb-4 text-gray-800">Facturen & Creditnota's</h2>
+          {(() => {
+            if (!bookingDetail?.booking) {
+              return (
+                <div className="text-center py-8 text-gray-500">
+                  Laden...
+                </div>
+              )
+            }
+            
+            const booking = bookingDetail.booking
+            // Check if there's an existing invoice
+            const hasInvoice = invoices.some(inv => inv.type === 'invoice')
+            const creditNotes = invoices.filter(inv => inv.type === 'credit_note')
+            
+            // If no invoice exists, show virtual invoice at the top
+            const allItems = hasInvoice 
+              ? invoices 
+              : [
+                  // Virtual invoice (concept) - shown first
+                  {
+                    id: 'virtual-invoice',
+                    invoice_number: booking.booking_number,
+                    type: 'invoice',
+                    created_at: booking.created_at,
+                    isVirtual: true
+                  },
+                  ...creditNotes
+                ]
+            
+            if (allItems.length === 0) {
+              return (
+                <div className="text-center py-8 text-gray-500">
+                  Geen documenten beschikbaar
+                </div>
+              )
+            }
+            
+            return (
+              <div className="space-y-3">
+                {allItems.map((invoice: any) => (
+                  <div
+                    key={invoice.id}
+                    className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <FileText
+                        className={`w-5 h-5 ${
+                          invoice.type === 'credit_note' ? 'text-orange-600' : 'text-gray-600'
+                        }`}
+                      />
+                      <div>
+                        <div className={`font-medium ${
+                          invoice.type === 'credit_note' ? 'text-orange-600' : 'text-gray-900'
+                        }`}>
+                          {invoice.isVirtual ? `Factuur #${invoice.invoice_number}` : invoice.invoice_number}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {invoice.isVirtual ? 'Concept' : formatDate(invoice.created_at)}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => {
+                        if (invoice.isVirtual) {
+                          // Navigate to invoice page without invoice_id - it will be created on load
+                          router.push(`/dashboard/organisator/boekingen/${bookingId}/invoice`)
+                        } else {
+                          router.push(`/dashboard/organisator/boekingen/${bookingId}/invoice?invoice_id=${invoice.id}`)
+                        }
+                      }}
+                      className="px-4 py-2 bg-yellow-400 text-black font-medium rounded-lg hover:bg-yellow-500 transition-colors"
+                    >
+                      Bekijk
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )
+          })()}
+        </div>
+
         {/* Notities Card */}
         <BookingNotesSection
           bookingId={bookingId}
@@ -766,11 +871,29 @@ export default function BookingDetailPage() {
 
         {/* Footer - Cancel Booking Button */}
         <div className="bg-white rounded-xl shadow-sm p-6 mt-6">
-          <button className="w-full py-3 border-2 border-red-600 text-red-600 font-medium rounded-lg hover:bg-red-50 transition-colors">
+          <button
+            onClick={() => setIsCancelModalOpen(true)}
+            disabled={booking.booking_status === 'cancelled'}
+            className="w-full py-3 border-2 border-red-600 text-red-600 font-medium rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             Boeking annuleren
           </button>
         </div>
       </div>
+
+      {/* Cancel Booking Modal */}
+      {bookingDetail && (
+        <CancelBookingModal
+          isOpen={isCancelModalOpen}
+          onClose={() => setIsCancelModalOpen(false)}
+          bookingId={bookingId}
+          bookingNumber={bookingDetail.booking.booking_number}
+          onSuccess={() => {
+            loadBookingDetail()
+            loadInvoices()
+          }}
+        />
+      )}
 
       {/* Payment Modal */}
       <StandardModal

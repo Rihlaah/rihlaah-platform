@@ -14,6 +14,7 @@ interface InvoiceData {
   invoice: {
     id: string
     invoice_number: string
+    type: string
     created_at: string
     updated_at: string
   }
@@ -52,6 +53,7 @@ interface InvoiceData {
     btw_percentage: number
     btw_amount: number
   }
+  refund_total: number | null
   trip: {
     id: string
     reisnaam: string
@@ -105,7 +107,14 @@ export default function InvoicePage() {
         throw new Error('No session found')
       }
 
-      const response = await fetch(`/api/organizer/bookings/${bookingId}/invoice`, {
+      // Get invoice_id from query params if present
+      const searchParams = new URLSearchParams(window.location.search)
+      const invoiceId = searchParams.get('invoice_id')
+      const url = invoiceId
+        ? `/api/organizer/bookings/${bookingId}/invoice?invoice_id=${invoiceId}`
+        : `/api/organizer/bookings/${bookingId}/invoice`
+
+      const response = await fetch(url, {
         headers: {
           'Authorization': `Bearer ${session.access_token}`,
           'Content-Type': 'application/json',
@@ -226,10 +235,12 @@ export default function InvoicePage() {
   }
 
   const formatCurrency = (amount: number) => {
+    const isCreditNote = invoiceData?.invoice.type === 'credit_note'
+    const displayAmount = isCreditNote ? -Math.abs(amount) : amount
     return new Intl.NumberFormat('nl-NL', {
       style: 'currency',
       currency: 'EUR',
-    }).format(amount)
+    }).format(displayAmount)
   }
 
   // Convert color to hex format for PDF compatibility
@@ -376,11 +387,11 @@ export default function InvoicePage() {
                     className="text-3xl font-bold mb-4"
                     style={{ color: buttonColor }}
                   >
-                    FACTUUR
+                    {invoiceData.invoice.type === 'credit_note' ? 'CREDITNOTA' : 'FACTUUR'}
                   </h1>
                   <div className="text-base text-gray-600 space-y-1">
                     <div>Datum {invoiceData.invoice_date}</div>
-                    <div>Factuurnr {invoiceData.invoice.invoice_number}</div>
+                    <div>{invoiceData.invoice.type === 'credit_note' ? 'Creditnota' : 'Factuurnr'} {invoiceData.invoice.invoice_number}</div>
                     <div>Boekingnr {invoiceData.booking.booking_number}</div>
                   </div>
                 </div>
@@ -416,48 +427,61 @@ export default function InvoicePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {/* Room Selections */}
-                    {invoiceData.booking.room_selection && Array.isArray(invoiceData.booking.room_selection) && 
-                      invoiceData.booking.room_selection.map((room: any, index: number) => {
-                        const roomTypeLabel = room.room_type_label || 'Kamer'
-                        const quantity = room.quantity || 1
-                        const unitPrice = room.unit_price_per_person || 0
-                        const total = quantity * unitPrice
+                    {invoiceData.invoice.type === 'credit_note' && invoiceData.refund_total ? (
+                      /* Credit Note: Single refund line */
+                      <tr className="border-b border-gray-100">
+                        <td className="py-4 px-4 text-gray-900">Restitutie inzake annulering</td>
+                        <td className="py-4 px-4 text-gray-900 text-center">1</td>
+                        <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(invoiceData.refund_total)}</td>
+                        <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(invoiceData.refund_total)}</td>
+                      </tr>
+                    ) : (
+                      /* Invoice: Original booking products */
+                      <>
+                        {/* Room Selections */}
+                        {invoiceData.booking.room_selection && Array.isArray(invoiceData.booking.room_selection) && 
+                          invoiceData.booking.room_selection.map((room: any, index: number) => {
+                            const roomTypeLabel = room.room_type_label || 'Kamer'
+                            const quantity = room.quantity || 1
+                            const unitPrice = room.unit_price_per_person || 0
+                            const total = quantity * unitPrice
 
-                        // Product name: combine trip name with room type label if trip is available
-                        const productName = invoiceData.trip && invoiceData.trip.reisnaam 
-                          ? `${invoiceData.trip.reisnaam} - ${roomTypeLabel}`
-                          : roomTypeLabel
+                            // Product name: combine trip name with room type label if trip is available
+                            const productName = invoiceData.trip && invoiceData.trip.reisnaam 
+                              ? `${invoiceData.trip.reisnaam} - ${roomTypeLabel}`
+                              : roomTypeLabel
 
-                        return (
-                          <tr key={`room-${index}`} className="border-b border-gray-100">
-                            <td className="py-4 px-4 text-gray-900">{productName}</td>
-                            <td className="py-4 px-4 text-gray-900 text-center">{quantity}</td>
-                            <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(unitPrice)}</td>
-                            <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(total)}</td>
-                          </tr>
-                        )
-                      })
-                    }
+                            return (
+                              <tr key={`room-${index}`} className="border-b border-gray-100">
+                                <td className="py-4 px-4 text-gray-900">{productName}</td>
+                                <td className="py-4 px-4 text-gray-900 text-center">{quantity}</td>
+                                <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(unitPrice)}</td>
+                                <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(total)}</td>
+                              </tr>
+                            )
+                          })
+                        }
 
-                    {/* Extras Selections */}
-                    {invoiceData.booking.extras_selection && Array.isArray(invoiceData.booking.extras_selection) && 
-                      invoiceData.booking.extras_selection.map((extra: any, index: number) => {
-                        const extraName = extra.name || extra.extra_name || 'Extra'
-                        const quantity = extra.quantity || 1
-                        const unitPrice = extra.unit_price || extra.price_per_person || 0
-                        const total = extra.total_price || (quantity * unitPrice)
+                        {/* Extras Selections */}
+                        {invoiceData.booking.extras_selection && Array.isArray(invoiceData.booking.extras_selection) && 
+                          invoiceData.booking.extras_selection.map((extra: any, index: number) => {
+                            const extraName = extra.name || extra.extra_name || 'Extra'
+                            const quantity = extra.quantity || 1
+                            const unitPrice = extra.unit_price || extra.price_per_person || 0
+                            const total = extra.total_price || (quantity * unitPrice)
 
-                        return (
-                          <tr key={`extra-${index}`} className="border-b border-gray-100">
-                            <td className="py-4 px-4 text-gray-900">{extraName}</td>
-                            <td className="py-4 px-4 text-gray-900 text-center">{quantity}</td>
-                            <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(unitPrice)}</td>
-                            <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(total)}</td>
-                          </tr>
-                        )
-                      })
-                    }
+                            return (
+                              <tr key={`extra-${index}`} className="border-b border-gray-100">
+                                <td className="py-4 px-4 text-gray-900">{extraName}</td>
+                                <td className="py-4 px-4 text-gray-900 text-center">{quantity}</td>
+                                <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(unitPrice)}</td>
+                                <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(total)}</td>
+                              </tr>
+                            )
+                          })
+                        }
+                      </>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -481,7 +505,7 @@ export default function InvoicePage() {
               <div className="mt-auto text-center text-base text-gray-600 space-y-2">
                 {invoiceData.organisation.email && (
                   <div>
-                    Voor vragen over deze factuur kunt u contact opnemen via {invoiceData.organisation.email}.
+                    Voor vragen over deze {invoiceData.invoice.type === 'credit_note' ? 'creditnota' : 'factuur'} kunt u contact opnemen via {invoiceData.organisation.email}.
                   </div>
                 )}
                 <div

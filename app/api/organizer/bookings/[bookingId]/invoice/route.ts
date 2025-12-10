@@ -82,41 +82,79 @@ export async function GET(
       )
     }
 
-    // Get or create invoice
-    let { data: invoice, error: invoiceError } = await supabaseAdmin
-      .from('invoices')
-      .select('*')
-      .eq('booking_id', bookingId)
-      .maybeSingle()
+    // Check if a specific invoice_id is requested via query parameter
+    const { searchParams } = new URL(req.url)
+    const invoiceId = searchParams.get('invoice_id')
 
-    if (invoiceError) {
-      console.error('[invoice] Error fetching invoice:', invoiceError)
-      return NextResponse.json(
-        { error: 'Failed to fetch invoice', details: invoiceError.message },
-        { status: 500 }
-      )
-    }
-
-    // Create invoice if it doesn't exist
-    if (!invoice) {
-      const { data: newInvoice, error: createError } = await supabaseAdmin
+    let invoice
+    if (invoiceId) {
+      // Fetch specific invoice (could be credit note)
+      const { data: specificInvoice, error: invoiceError } = await supabaseAdmin
         .from('invoices')
-        .insert({
-          booking_id: bookingId,
-          invoice_number: booking.booking_number
-        })
-        .select()
-        .single()
+        .select('*')
+        .eq('id', invoiceId)
+        .eq('booking_id', bookingId)
+        .maybeSingle()
 
-      if (createError) {
-        console.error('[invoice] Error creating invoice:', createError)
+      if (invoiceError) {
+        console.error('[invoice] Error fetching invoice:', invoiceError)
         return NextResponse.json(
-          { error: 'Failed to create invoice', details: createError.message },
+          { error: 'Failed to fetch invoice', details: invoiceError.message },
           { status: 500 }
         )
       }
 
-      invoice = newInvoice
+      if (!specificInvoice) {
+        return NextResponse.json(
+          { error: 'Invoice not found' },
+          { status: 404 }
+        )
+      }
+
+      invoice = specificInvoice
+    } else {
+      // Get or create default invoice (type = 'invoice')
+      let { data: existingInvoice, error: invoiceError } = await supabaseAdmin
+        .from('invoices')
+        .select('*')
+        .eq('booking_id', bookingId)
+        .eq('type', 'invoice')
+        .maybeSingle()
+
+      if (invoiceError) {
+        console.error('[invoice] Error fetching invoice:', invoiceError)
+        return NextResponse.json(
+          { error: 'Failed to fetch invoice', details: invoiceError.message },
+          { status: 500 }
+        )
+      }
+
+      // Create invoice if it doesn't exist
+      // CRITICAL: Use booking.created_at as invoice date (not NOW()) for historical accuracy
+      if (!existingInvoice) {
+        const { data: newInvoice, error: createError } = await supabaseAdmin
+          .from('invoices')
+          .insert({
+            booking_id: bookingId,
+            invoice_number: booking.booking_number,
+            type: 'invoice',
+            created_at: booking.created_at // Use booking date, not current date
+          })
+          .select()
+          .single()
+
+        if (createError) {
+          console.error('[invoice] Error creating invoice:', createError)
+          return NextResponse.json(
+            { error: 'Failed to create invoice', details: createError.message },
+            { status: 500 }
+          )
+        }
+
+        invoice = newInvoice
+      } else {
+        invoice = existingInvoice
+      }
     }
 
     // Get main booker (hoofdboeker) from booking_pilgrims
@@ -200,9 +238,29 @@ export async function GET(
       }
     }
 
+    // Fetch refund payments if this is a credit note
+    let refundTotal = 0
+    if (invoice.type === 'credit_note') {
+      const { data: refundPayments, error: refundsError } = await supabaseAdmin
+        .from('booking_payments')
+        .select('amount')
+        .eq('booking_id', bookingId)
+        .eq('payment_type', 'refund')
+        .lt('amount', 0) // Negative amounts
+
+      if (refundsError) {
+        console.error('[invoice] Error fetching refund payments:', refundsError)
+      } else if (refundPayments && refundPayments.length > 0) {
+        // Sum up all refund amounts (they are negative, so we take absolute value)
+        refundTotal = refundPayments.reduce((sum, p) => sum + Math.abs(Number(p.amount)), 0)
+      }
+    }
+
     // Calculate BTW (21% VAT)
-    // Prijzen zijn inclusief BTW, dus we moeten de BTW uit het totaal halen
-    const totalAmount = Number(booking.total_amount) || 0
+    // For credit notes, use refundTotal; for invoices, use booking total
+    const totalAmount = invoice.type === 'credit_note' && refundTotal > 0 
+      ? refundTotal 
+      : Number(booking.total_amount) || 0
     const btwPercentage = 21
     // BTW bedrag = totaal / (1 + BTW%) * BTW%
     // Of: totaal * BTW% / (100% + BTW%)
@@ -225,6 +283,7 @@ export async function GET(
       invoice: {
         id: invoice.id,
         invoice_number: invoice.invoice_number,
+        type: invoice.type || 'invoice',
         created_at: invoice.created_at,
         updated_at: invoice.updated_at
       },
@@ -263,6 +322,7 @@ export async function GET(
         btw_percentage: btwPercentage,
         btw_amount: Math.round(btwAmount * 100) / 100 // Round to 2 decimals
       },
+      refund_total: invoice.type === 'credit_note' ? refundTotal : null,
       trip: trip ? {
         id: trip.id,
         reisnaam: trip.reisnaam
