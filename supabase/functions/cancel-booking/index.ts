@@ -148,57 +148,71 @@ serve(async (req) => {
     }
 
     // =====================================================
-    // STEP 2: Fetch all successful payments (positive amounts only)
+    // STEP 2: Fetch all successful payments (only if refund is needed)
     // =====================================================
+    
+    // Only fetch payments if we need to process refunds
+    // If refund_amount === 0 (no_refund), we can skip payment validation
+    let allPayments: PaymentRecord[] = []
+    
+    if (refund_amount > 0) {
+      const { data: payments, error: paymentsError } = await supabase
+        .from("booking_payments")
+        .select("*")
+        .eq("booking_id", booking_id)
+        .gt("amount", 0) // Only positive amounts (exclude refunds)
+        .order("created_at", { ascending: false })
 
-    const { data: allPayments, error: paymentsError } = await supabase
-      .from("booking_payments")
-      .select("*")
-      .eq("booking_id", booking_id)
-      .gt("amount", 0) // Only positive amounts (exclude refunds)
-      .order("created_at", { ascending: false })
+      if (paymentsError) {
+        console.error("[CancelBooking] Error fetching payments:", paymentsError)
+        return new Response(
+          JSON.stringify({ error: "Failed to fetch payments" }),
+          {
+            status: 500,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        )
+      }
 
-    if (paymentsError) {
-      console.error("[CancelBooking] Error fetching payments:", paymentsError)
-      return new Response(
-        JSON.stringify({ error: "Failed to fetch payments" }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      )
+      if (!payments || payments.length === 0) {
+        return new Response(
+          JSON.stringify({ error: "No payments found for this booking" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        )
+      }
+      
+      allPayments = payments
     }
 
-    if (!allPayments || allPayments.length === 0) {
-      return new Response(
-        JSON.stringify({ error: "No payments found for this booking" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      )
-    }
-
     // =====================================================
-    // STEP 3: Calculate available balance per payment
+    // STEP 3: Calculate available balance per payment (only if refund needed)
     // =====================================================
+    
+    let paymentsWithBalance: Array<PaymentRecord & { available_balance: number }> = []
+    let sortedPayments: Array<PaymentRecord & { available_balance: number }> = []
+    let stripeAccountId: string | null = null
+    
+    // Only process payment balances if we need to refund
+    if (refund_amount > 0 && allPayments.length > 0) {
+      // Fetch all refunds for this booking
+      const { data: existingRefunds, error: refundsError } = await supabase
+        .from("booking_payments")
+        .select("*")
+        .eq("booking_id", booking_id)
+        .eq("payment_type", "refund")
+        .lt("amount", 0) // Negative amounts
 
-    // Fetch all refunds for this booking
-    const { data: existingRefunds, error: refundsError } = await supabase
-      .from("booking_payments")
-      .select("*")
-      .eq("booking_id", booking_id)
-      .eq("payment_type", "refund")
-      .lt("amount", 0) // Negative amounts
+      if (refundsError) {
+        console.error("[CancelBooking] Error fetching refunds:", refundsError)
+        // Continue anyway, assume no refunds exist
+      }
 
-    if (refundsError) {
-      console.error("[CancelBooking] Error fetching refunds:", refundsError)
-      // Continue anyway, assume no refunds exist
-    }
-
-    // Calculate available balance per payment
-    // For each payment, subtract any existing refunds that reference the same payment_intent_id
-    const paymentsWithBalance: Array<PaymentRecord & { available_balance: number }> = allPayments.map((payment) => {
+      // Calculate available balance per payment
+      // For each payment, subtract any existing refunds that reference the same payment_intent_id
+      paymentsWithBalance = allPayments.map((payment) => {
       const originalAmount = Number(payment.amount)
       
       // Find refunds linked to this payment
@@ -228,30 +242,29 @@ serve(async (req) => {
       }
     })
 
-    // =====================================================
-    // STEP 4: Sort payments (Stripe first, then Cash, LIFO within provider)
-    // =====================================================
+      // =====================================================
+      // STEP 4: Sort payments (Stripe first, then Cash, LIFO within provider)
+      // =====================================================
 
-    const sortedPayments = paymentsWithBalance.sort((a, b) => {
-      // First: Stripe payments come before Cash
-      const aIsStripe = a.stripe_payment_intent_id && a.stripe_payment_intent_id.startsWith("pi_")
-      const bIsStripe = b.stripe_payment_intent_id && b.stripe_payment_intent_id.startsWith("pi_")
+      sortedPayments = paymentsWithBalance.sort((a, b) => {
+        // First: Stripe payments come before Cash
+        const aIsStripe = a.stripe_payment_intent_id && a.stripe_payment_intent_id.startsWith("pi_")
+        const bIsStripe = b.stripe_payment_intent_id && b.stripe_payment_intent_id.startsWith("pi_")
+        
+        if (aIsStripe && !bIsStripe) return -1
+        if (!aIsStripe && bIsStripe) return 1
+        
+        // Within same provider: LIFO (newest first, already sorted by created_at DESC)
+        return 0
+      })
+
+      // =====================================================
+      // STEP 5: Get organisation's Stripe account (if needed)
+      // =====================================================
+
+      const hasStripePayments = sortedPayments.some((p) => p.stripe_payment_intent_id && p.stripe_payment_intent_id.startsWith("pi_"))
       
-      if (aIsStripe && !bIsStripe) return -1
-      if (!aIsStripe && bIsStripe) return 1
-      
-      // Within same provider: LIFO (newest first, already sorted by created_at DESC)
-      return 0
-    })
-
-    // =====================================================
-    // STEP 5: Get organisation's Stripe account (if needed)
-    // =====================================================
-
-    let stripeAccountId: string | null = null
-    const hasStripePayments = sortedPayments.some((p) => p.stripe_payment_intent_id && p.stripe_payment_intent_id.startsWith("pi_"))
-    
-    if (hasStripePayments) {
+      if (hasStripePayments) {
       const { data: organisation } = await supabase
         .from("organisaties")
         .select("stripe_account_id")
@@ -268,22 +281,24 @@ serve(async (req) => {
         )
       }
       
-      stripeAccountId = organisation.stripe_account_id
+        stripeAccountId = organisation.stripe_account_id
+      }
     }
 
     // =====================================================
-    // STEP 6: Process refunds (Waterfall)
+    // STEP 6: Process refunds (Waterfall) - Only if refund_amount > 0
     // =====================================================
 
-    // If refund_amount is 0, skip refund processing
     let remainingRefundNeeded = refund_amount
     let totalStripeRefunded = 0
     let totalCashRefunded = 0
-    const stripe = hasStripePayments ? getStripeClient() : null
+    const stripe = (refund_amount > 0 && sortedPayments.length > 0 && sortedPayments.some((p) => p.stripe_payment_intent_id && p.stripe_payment_intent_id.startsWith("pi_"))) 
+      ? getStripeClient() 
+      : null
     const refundRecords: Array<{ payment_id: string; amount: number; stripe_refund_id?: string }> = []
 
     // Only process refunds if amount > 0
-    if (refund_amount > 0) {
+    if (refund_amount > 0 && sortedPayments.length > 0) {
       for (const payment of sortedPayments) {
         if (remainingRefundNeeded <= 0) break
 
@@ -338,12 +353,12 @@ serve(async (req) => {
         console.log(`[CancelBooking] Cash refund recorded: €${amountToRefund}`)
       }
 
-      // Store refund record for database insert
-      refundRecords.push({
-        payment_id: payment.id,
-        amount: amountToRefund,
-        stripe_refund_id: stripeRefundId || undefined,
-      })
+        // Store refund record for database insert
+        refundRecords.push({
+          payment_id: payment.id,
+          amount: amountToRefund,
+          stripe_refund_id: stripeRefundId || undefined,
+        })
 
         remainingRefundNeeded -= amountToRefund
       }
@@ -429,21 +444,88 @@ serve(async (req) => {
       }
     }
 
-    // Create credit note
-    const creditNoteNumber = `CN-${booking.booking_number}`
-    const { data: creditNote, error: creditNoteError } = await supabase
-      .from("invoices")
-      .insert({
-        booking_id: booking_id,
-        invoice_number: creditNoteNumber,
-        type: "credit_note",
-      })
-      .select()
-      .single()
+    // =====================================================
+    // STEP 8: Create credit note using rpc_create_invoice
+    // =====================================================
+    
+    let creditNote: any = null
+    let creditNoteNumber: string | null = null
+    let cancellationFee = 0
+    
+    // Scenario A: Refund needed (refund_amount > 0)
+    // Use existing logic with originalTotal and cancellationFee
+    if (refund_amount > 0) {
+      const originalTotal = Number(booking.total_amount) || 0
+      const refundAmount = refund_amount // What customer gets back
+      cancellationFee = originalTotal - refundAmount // What organization keeps
+      
+      // Create credit note via RPC function
+      // p_total_amount: negative originalTotal (we credit the full booking)
+      // p_correction_amount: positive cancellationFee (the costs/fees)
+      const { data: creditNoteResult, error: creditNoteError } = await supabase.rpc(
+        "rpc_create_invoice",
+        {
+          p_booking_id: booking_id,
+          p_type: "credit_note",
+          p_total_amount: -originalTotal, // Negative: we credit the full booking
+          p_correction_amount: cancellationFee, // Positive: cancellation fees
+          p_invoice_date: null, // Use NOW() (current date for credit note)
+        }
+      )
 
-    if (creditNoteError) {
-      console.error("[CancelBooking] Error creating credit note:", creditNoteError)
-      // Non-critical, continue
+      if (creditNoteError) {
+        console.error("[CancelBooking] Error creating credit note:", creditNoteError)
+        // Non-critical, continue
+      } else {
+        // Extract invoice_number from RPC result
+        // RPC returns TABLE, so we get an array
+        creditNote = Array.isArray(creditNoteResult) && creditNoteResult.length > 0 
+          ? creditNoteResult[0] 
+          : null
+        creditNoteNumber = creditNote?.invoice_number || null
+      }
+    } else {
+      // Scenario B: No refund (refund_amount === 0)
+      // Check if an invoice exists for this booking
+      const { data: existingInvoice, error: invoiceCheckError } = await supabase
+        .from("invoices")
+        .select("id, invoice_number")
+        .eq("booking_id", booking_id)
+        .eq("type", "invoice")
+        .maybeSingle()
+
+      if (invoiceCheckError) {
+        console.error("[CancelBooking] Error checking for existing invoice:", invoiceCheckError)
+        // Non-critical, continue without credit note
+      } else if (existingInvoice) {
+        // Invoice exists: Create credit note for full amount (customer doesn't need to pay)
+        const originalTotal = Number(booking.total_amount) || 0
+        
+        const { data: creditNoteResult, error: creditNoteError } = await supabase.rpc(
+          "rpc_create_invoice",
+          {
+            p_booking_id: booking_id,
+            p_type: "credit_note",
+            p_total_amount: -originalTotal, // Negative: we credit the full booking
+            p_correction_amount: 0, // No cancellation fee (no refund = no fee)
+            p_invoice_date: null, // Use NOW() (current date for credit note)
+          }
+        )
+
+        if (creditNoteError) {
+          console.error("[CancelBooking] Error creating credit note:", creditNoteError)
+          // Non-critical, continue
+        } else {
+          // Extract invoice_number from RPC result
+          creditNote = Array.isArray(creditNoteResult) && creditNoteResult.length > 0 
+            ? creditNoteResult[0] 
+            : null
+          creditNoteNumber = creditNote?.invoice_number || null
+        }
+      } else {
+        // No invoice exists: Skip credit note creation
+        console.log("[CancelBooking] No invoice found for booking, skipping credit note creation")
+      }
     }
 
     // =====================================================
@@ -458,6 +540,7 @@ serve(async (req) => {
         cash_refunded: totalCashRefunded,
         credit_note_id: creditNote?.id || null,
         credit_note_number: creditNoteNumber,
+        cancellation_fee: cancellationFee, // Include cancellation fee in response
       }),
       {
         status: 200,

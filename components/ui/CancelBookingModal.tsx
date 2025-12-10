@@ -218,7 +218,7 @@ export default function CancelBookingModal({
           <div className="space-y-4">
             {successData.stripe_refunded > 0 && (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                <p className="text-sm text-green-800">
+                <p className="text-base text-green-800">
                   <strong>✓ {formatCurrency(successData.stripe_refunded)}</strong> is automatisch teruggestort via Stripe.
                 </p>
               </div>
@@ -231,8 +231,8 @@ export default function CancelBookingModal({
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
                   <div>
-                    <p className="text-sm font-bold text-yellow-900 mb-1">Let op: Contante terugbetaling</p>
-                    <p className="text-sm text-yellow-800">
+                    <p className="text-base font-bold text-yellow-900 mb-1">Let op: Contante terugbetaling</p>
+                    <p className="text-base text-yellow-800">
                       <strong>{formatCurrency(successData.cash_refunded)}</strong> is als contante terugbetaling geregistreerd. U dient dit bedrag zelf aan de klant terug te geven.
                     </p>
                   </div>

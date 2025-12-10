@@ -377,9 +377,31 @@ serve(async (req) => {
     }
 
     // =====================================================
-    // Step 9: Build response based on provider
+    // Step 9: Check and update booking payment status (for cash payments)
     // =====================================================
-    console.log("[PaymentCreate] Step 9: Building response");
+    if (provider === "cash") {
+      console.log("[PaymentCreate] Step 9: Checking and updating booking payment status");
+      const { data: statusCheckResult, error: statusCheckError } = await supabase.rpc(
+        "rpc_check_and_update_booking_payment_status",
+        { p_booking_id: booking_id }
+      );
+
+      if (statusCheckError) {
+        console.error("[PaymentCreate] Error checking payment status:", statusCheckError);
+        // Non-critical error - payment was created successfully, so continue
+      } else if (statusCheckResult && statusCheckResult.length > 0) {
+        const statusCheck = statusCheckResult[0];
+        console.log("[PaymentCreate] Payment status check result:", JSON.stringify(statusCheck));
+        if (statusCheck.updated) {
+          console.log(`[PaymentCreate] Booking payment_status updated from '${statusCheck.old_payment_status}' to '${statusCheck.new_payment_status}'`);
+        }
+      }
+    }
+
+    // =====================================================
+    // Step 10: Build response based on provider
+    // =====================================================
+    console.log("[PaymentCreate] Step 10: Building response");
     if (provider === "cash") {
       console.log("[PaymentCreate] Returning cash payment response");
       return new Response(

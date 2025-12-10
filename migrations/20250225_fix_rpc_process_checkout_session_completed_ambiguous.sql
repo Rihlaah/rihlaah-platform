@@ -202,15 +202,22 @@ BEGIN
     -- =====================================================
     -- STAP 6: CALCULATE TOTAL PAID AND UPDATE BOOKING
     -- =====================================================
-    -- Calculate total paid amount
+    -- Calculate total paid amount (including cash and Stripe payments)
     SELECT total_amount INTO v_booking_total 
     FROM public.bookings 
     WHERE id = v_booking_id;
     
+    -- Calculate total paid from all successful payments (cash and Stripe)
+    -- Cash payments have stripe_status = 'paid', Stripe payments have 'paid' or 'succeeded'
     SELECT COALESCE(SUM(bp.amount), 0) INTO v_total_paid 
     FROM public.booking_payments bp 
     WHERE bp.booking_id = v_booking_id 
-    AND bp.stripe_status = 'paid';
+    AND (
+        bp.stripe_status = 'paid' 
+        OR bp.stripe_status = 'succeeded'
+    )
+    AND bp.payment_type != 'refund'  -- Exclude refunds
+    AND bp.amount > 0;  -- Only count positive amounts
     
     -- Determine new payment status based on total paid
     IF v_total_paid >= v_booking_total THEN 

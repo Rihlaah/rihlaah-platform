@@ -288,6 +288,12 @@ export default function BookingDetailPage() {
   // Calculate outstanding amount
   const getOutstandingAmount = (): number => {
     if (!bookingDetail?.booking) return 0
+    
+    // If booking is cancelled, outstanding amount is always 0
+    if (bookingDetail.booking.booking_status === 'cancelled') {
+      return 0
+    }
+    
     const totalAmount = bookingDetail.booking.total_amount || 0
     const paidAmount = bookingDetail.booking.payments
       ? bookingDetail.booking.payments
@@ -631,7 +637,11 @@ export default function BookingDetailPage() {
                   .filter((p: any) => p.stripe_status === 'paid' || p.stripe_status === 'succeeded')
                   .reduce((sum: number, p: any) => sum + (parseFloat(p.amount.toString()) || 0), 0)
               : 0
-            const outstandingAmount = totalAmount - paidAmount
+            
+            // If booking is cancelled, outstanding amount is always 0
+            const outstandingAmount = booking.booking_status === 'cancelled' 
+              ? 0 
+              : totalAmount - paidAmount
 
             return (
               <div className="bg-[#fcf0d3] rounded-lg p-8 mb-8 flex justify-center gap-20 items-center w-fit mx-auto">

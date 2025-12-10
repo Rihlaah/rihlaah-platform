@@ -113,7 +113,9 @@ export async function GET(
 
       invoice = specificInvoice
     } else {
-      // Get or create default invoice (type = 'invoice')
+      // Get default invoice (type = 'invoice')
+      // NOTE: Invoices are now created automatically by database triggers when booking is confirmed
+      // We no longer create invoices on-read
       let { data: existingInvoice, error: invoiceError } = await supabaseAdmin
         .from('invoices')
         .select('*')
@@ -129,32 +131,16 @@ export async function GET(
         )
       }
 
-      // Create invoice if it doesn't exist
-      // CRITICAL: Use booking.created_at as invoice date (not NOW()) for historical accuracy
+      // If invoice doesn't exist, return 404
+      // Invoice should be created automatically by trigger when booking is confirmed
       if (!existingInvoice) {
-        const { data: newInvoice, error: createError } = await supabaseAdmin
-          .from('invoices')
-          .insert({
-            booking_id: bookingId,
-            invoice_number: booking.booking_number,
-            type: 'invoice',
-            created_at: booking.created_at // Use booking date, not current date
-          })
-          .select()
-          .single()
-
-        if (createError) {
-          console.error('[invoice] Error creating invoice:', createError)
-          return NextResponse.json(
-            { error: 'Failed to create invoice', details: createError.message },
-            { status: 500 }
-          )
-        }
-
-        invoice = newInvoice
-      } else {
-        invoice = existingInvoice
+        return NextResponse.json(
+          { error: 'Factuur is nog niet gegenereerd. Wacht tot de boeking bevestigd is.' },
+          { status: 404 }
+        )
       }
+
+      invoice = existingInvoice
     }
 
     // Get main booker (hoofdboeker) from booking_pilgrims
@@ -238,9 +224,11 @@ export async function GET(
       }
     }
 
-    // Fetch refund payments if this is a credit note
+    // Fetch refund payments and original invoice if this is a credit note
     let refundTotal = 0
+    let originalInvoiceNumber: string | null = null
     if (invoice.type === 'credit_note') {
+      // Fetch refund payments
       const { data: refundPayments, error: refundsError } = await supabaseAdmin
         .from('booking_payments')
         .select('amount')
@@ -254,21 +242,50 @@ export async function GET(
         // Sum up all refund amounts (they are negative, so we take absolute value)
         refundTotal = refundPayments.reduce((sum, p) => sum + Math.abs(Number(p.amount)), 0)
       }
+
+      // Fetch original invoice (type='invoice') for this booking to get its invoice_number
+      const { data: originalInvoice, error: originalInvoiceError } = await supabaseAdmin
+        .from('invoices')
+        .select('invoice_number')
+        .eq('booking_id', bookingId)
+        .eq('type', 'invoice')
+        .maybeSingle()
+
+      if (originalInvoiceError) {
+        console.error('[invoice] Error fetching original invoice:', originalInvoiceError)
+      } else if (originalInvoice) {
+        originalInvoiceNumber = originalInvoice.invoice_number
+      }
     }
 
-    // Calculate BTW (21% VAT)
-    // For credit notes, use refundTotal; for invoices, use booking total
-    const totalAmount = invoice.type === 'credit_note' && refundTotal > 0 
-      ? refundTotal 
-      : Number(booking.total_amount) || 0
-    const btwPercentage = 21
-    // BTW bedrag = totaal / (1 + BTW%) * BTW%
-    // Of: totaal * BTW% / (100% + BTW%)
-    const btwAmount = totalAmount * (btwPercentage / (100 + btwPercentage))
+    // Get invoice amounts from invoice record (snapshots)
+    // For invoices: use invoice.total_amount if available, otherwise fallback to booking.total_amount
+    // For credit notes: use invoice.total_amount (negative) and invoice.correction_amount
+    const invoiceTotalAmount = invoice.total_amount !== null && invoice.total_amount !== undefined
+      ? Number(invoice.total_amount)
+      : null
+    const invoiceCorrectionAmount = invoice.correction_amount !== null && invoice.correction_amount !== undefined
+      ? Number(invoice.correction_amount)
+      : 0
 
-    // Format invoice date
-    const invoiceDate = invoice.created_at 
-      ? new Date(invoice.created_at).toLocaleDateString('nl-NL', {
+    // Determine total amount for display
+    // For credit notes: total_amount is negative, correction_amount is positive
+    // For invoices: use invoice.total_amount or booking.total_amount
+    let displayTotal: number
+    if (invoice.type === 'credit_note') {
+      // Credit note: sum of total_amount (negative) + correction_amount (positive)
+      displayTotal = (invoiceTotalAmount || 0) + invoiceCorrectionAmount
+    } else {
+      // Invoice: use invoice.total_amount if available, otherwise booking.total_amount
+      displayTotal = invoiceTotalAmount !== null 
+        ? invoiceTotalAmount 
+        : (Number(booking.total_amount) || 0)
+    }
+
+    // Format invoice date (use invoice_date column, fallback to created_at)
+    const invoiceDateValue = invoice.invoice_date || invoice.created_at
+    const invoiceDate = invoiceDateValue
+      ? new Date(invoiceDateValue).toLocaleDateString('nl-NL', {
           day: '2-digit',
           month: '2-digit',
           year: 'numeric'
@@ -284,6 +301,9 @@ export async function GET(
         id: invoice.id,
         invoice_number: invoice.invoice_number,
         type: invoice.type || 'invoice',
+        total_amount: invoiceTotalAmount,
+        correction_amount: invoiceCorrectionAmount,
+        invoice_date: invoice.invoice_date || invoice.created_at,
         created_at: invoice.created_at,
         updated_at: invoice.updated_at
       },
@@ -318,16 +338,14 @@ export async function GET(
         button_color: orgSettings?.branding_button_color || null
       },
       amounts: {
-        total: totalAmount,
-        btw_percentage: btwPercentage,
-        btw_amount: Math.round(btwAmount * 100) / 100 // Round to 2 decimals
+        total: displayTotal
       },
-      refund_total: invoice.type === 'credit_note' ? refundTotal : null,
       trip: trip ? {
         id: trip.id,
         reisnaam: trip.reisnaam
       } : null,
-      invoice_date: invoiceDate
+      invoice_date: invoiceDate,
+      original_invoice_number: originalInvoiceNumber // For credit notes: the invoice number of the original invoice being credited
     })
   } catch (error) {
     console.error('[invoice] Exception:', error)

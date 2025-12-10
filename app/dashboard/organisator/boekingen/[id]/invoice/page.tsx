@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import StandardModal from '@/components/ui/StandardModal'
-import { Download, Printer, Mail, FileText, ArrowLeft } from 'lucide-react'
+import { Download, Printer, Mail, ArrowLeft } from 'lucide-react'
 import Image from 'next/image'
 import { toPng } from 'html-to-image'
 import { jsPDF } from 'jspdf'
@@ -15,6 +15,9 @@ interface InvoiceData {
     id: string
     invoice_number: string
     type: string
+    total_amount: number | null
+    correction_amount: number | null
+    invoice_date: string
     created_at: string
     updated_at: string
   }
@@ -50,15 +53,13 @@ interface InvoiceData {
   }
   amounts: {
     total: number
-    btw_percentage: number
-    btw_amount: number
   }
-  refund_total: number | null
   trip: {
     id: string
     reisnaam: string
   } | null
   invoice_date: string
+  original_invoice_number: string | null
 }
 
 export default function InvoicePage() {
@@ -70,9 +71,6 @@ export default function InvoicePage() {
   const [invoiceData, setInvoiceData] = useState<InvoiceData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [isInvoiceNumberModalOpen, setIsInvoiceNumberModalOpen] = useState(false)
-  const [newInvoiceNumber, setNewInvoiceNumber] = useState('')
-  const [isUpdatingInvoiceNumber, setIsUpdatingInvoiceNumber] = useState(false)
 
   useEffect(() => {
     const getUser = async () => {
@@ -128,7 +126,6 @@ export default function InvoicePage() {
 
       const data = await response.json()
       setInvoiceData(data)
-      setNewInvoiceNumber(data.invoice.invoice_number)
     } catch (error: any) {
       console.error('Error loading invoice data:', error)
       setError(error.message || 'Er is een fout opgetreden bij het laden van de factuur')
@@ -196,43 +193,6 @@ export default function InvoicePage() {
     }
   }
 
-  const handleUpdateInvoiceNumber = async () => {
-    if (!newInvoiceNumber.trim()) {
-      alert('Factuurnummer mag niet leeg zijn')
-      return
-    }
-
-    try {
-      setIsUpdatingInvoiceNumber(true)
-
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session?.access_token) {
-        throw new Error('No session found')
-      }
-
-      const response = await fetch(`/api/organizer/bookings/${bookingId}/invoice`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ invoice_number: newInvoiceNumber.trim() }),
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
-        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`)
-      }
-
-      await loadInvoiceData()
-      setIsInvoiceNumberModalOpen(false)
-    } catch (error: any) {
-      console.error('Error updating invoice number:', error)
-      alert(error.message || 'Er is een fout opgetreden bij het bijwerken van het factuurnummer')
-    } finally {
-      setIsUpdatingInvoiceNumber(false)
-    }
-  }
 
   const formatCurrency = (amount: number) => {
     const isCreditNote = invoiceData?.invoice.type === 'credit_note'
@@ -391,7 +351,7 @@ export default function InvoicePage() {
                   </h1>
                   <div className="text-base text-gray-600 space-y-1">
                     <div>Datum {invoiceData.invoice_date}</div>
-                    <div>{invoiceData.invoice.type === 'credit_note' ? 'Creditnota' : 'Factuurnr'} {invoiceData.invoice.invoice_number}</div>
+                    <div>Factuurnr {invoiceData.invoice.invoice_number}</div>
                     <div>Boekingnr {invoiceData.booking.booking_number}</div>
                   </div>
                 </div>
@@ -427,14 +387,36 @@ export default function InvoicePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {invoiceData.invoice.type === 'credit_note' && invoiceData.refund_total ? (
-                      /* Credit Note: Single refund line */
-                      <tr className="border-b border-gray-100">
-                        <td className="py-4 px-4 text-gray-900">Restitutie inzake annulering</td>
-                        <td className="py-4 px-4 text-gray-900 text-center">1</td>
-                        <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(invoiceData.refund_total)}</td>
-                        <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(invoiceData.refund_total)}</td>
-                      </tr>
+                    {invoiceData.invoice.type === 'credit_note' ? (
+                      /* Credit Note: Show crediting and cancellation fees */
+                      <>
+                        {/* Regel 1: Creditering factuur */}
+                        <tr className="border-b border-gray-100">
+                          <td className="py-4 px-4 text-gray-900">
+                            Creditering factuur {invoiceData.original_invoice_number || invoiceData.booking.booking_number}
+                          </td>
+                          <td className="py-4 px-4 text-gray-900 text-center">1</td>
+                          <td className="py-4 px-4 text-gray-900 text-right">
+                            {formatCurrency(invoiceData.invoice.total_amount || 0)}
+                          </td>
+                          <td className="py-4 px-4 text-gray-900 text-right font-medium">
+                            {formatCurrency(invoiceData.invoice.total_amount || 0)}
+                          </td>
+                        </tr>
+                        {/* Regel 2: Ingehouden annuleringskosten (alleen als correction_amount > 0) */}
+                        {invoiceData.invoice.correction_amount && invoiceData.invoice.correction_amount > 0 ? (
+                          <tr className="border-b border-gray-100">
+                            <td className="py-4 px-4 text-gray-900">Ingehouden annuleringskosten</td>
+                            <td className="py-4 px-4 text-gray-900 text-center">1</td>
+                            <td className="py-4 px-4 text-gray-900 text-right">
+                              {formatCurrency(invoiceData.invoice.correction_amount)}
+                            </td>
+                            <td className="py-4 px-4 text-gray-900 text-right font-medium">
+                              {formatCurrency(invoiceData.invoice.correction_amount)}
+                            </td>
+                          </tr>
+                        ) : null}
+                      </>
                     ) : (
                       /* Invoice: Original booking products */
                       <>
@@ -488,14 +470,15 @@ export default function InvoicePage() {
 
                 {/* Totals */}
                 <div className="flex justify-end mb-8 print:mb-4">
-                  <div className="w-64 space-y-2">
+                  <div className="w-64">
                     <div className="flex justify-between text-lg font-bold text-gray-900">
-                      <span>Totaal</span>
-                      <span>{formatCurrency(invoiceData.amounts.total)}</span>
-                    </div>
-                    <div className="flex justify-between text-gray-700">
-                      <span>Waarvan {invoiceData.amounts.btw_percentage}% BTW</span>
-                      <span>{formatCurrency(invoiceData.amounts.btw_amount)}</span>
+                      <span>Totaalprijs</span>
+                      <span>
+                        {invoiceData.invoice.type === 'credit_note' 
+                          ? formatCurrency((invoiceData.invoice.total_amount || 0) + (invoiceData.invoice.correction_amount || 0))
+                          : formatCurrency(invoiceData.amounts.total)
+                        }
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -503,17 +486,24 @@ export default function InvoicePage() {
 
               {/* Footer */}
               <div className="mt-auto text-center text-base text-gray-600 space-y-2">
+                {/* Reisbureauregeling tekst */}
+                <div className="mb-4 text-sm text-gray-500 italic">
+                  Op deze {invoiceData.invoice.type === 'credit_note' ? 'creditnota' : 'factuur'} is de Btw-regeling reisbureaus van toepassing.
+                </div>
                 {invoiceData.organisation.email && (
                   <div>
                     Voor vragen over deze {invoiceData.invoice.type === 'credit_note' ? 'creditnota' : 'factuur'} kunt u contact opnemen via {invoiceData.organisation.email}.
                   </div>
                 )}
-                <div
-                  className="text-4xl font-medium mt-6"
-                  style={{ color: buttonColor }}
-                >
-                  اللَّهُمَّ تَقَبَّلْ عُمْرَتَكُم وَاسْتَجِب دُعَاءَكُم
-                </div>
+                {/* Arabic text only for invoices, not for credit notes */}
+                {invoiceData.invoice.type !== 'credit_note' && (
+                  <div
+                    className="text-4xl font-medium mt-6"
+                    style={{ color: buttonColor }}
+                  >
+                    اللَّهُمَّ تَقَبَّلْ عُمْرَتَكُم وَاسْتَجِب دُعَاءَكُم
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -538,13 +528,6 @@ export default function InvoicePage() {
                   Print
                 </button>
                 <button
-                  onClick={() => setIsInvoiceNumberModalOpen(true)}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium transition-colors bg-yellow-400 text-black hover:bg-yellow-500"
-                >
-                  <FileText className="w-5 h-5" />
-                  Facnr. invullen
-                </button>
-                <button
                   disabled
                   className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium transition-colors bg-gray-300 text-gray-500 cursor-not-allowed"
                   title="Komt binnenkort"
@@ -558,42 +541,6 @@ export default function InvoicePage() {
         </div>
       </div>
 
-      {/* Invoice Number Modal */}
-      <StandardModal
-        isOpen={isInvoiceNumberModalOpen}
-        title="Factuurnummer aanpassen"
-        onClose={() => setIsInvoiceNumberModalOpen(false)}
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Factuurnummer
-            </label>
-            <input
-              type="text"
-              value={newInvoiceNumber}
-              onChange={(e) => setNewInvoiceNumber(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
-              placeholder="Bijv. FACT-2025-001"
-            />
-          </div>
-          <div className="flex justify-end gap-3 pt-4">
-            <button
-              onClick={() => setIsInvoiceNumberModalOpen(false)}
-              className="px-6 py-2 text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 font-medium transition-colors"
-            >
-              Annuleren
-            </button>
-            <button
-              onClick={handleUpdateInvoiceNumber}
-              disabled={isUpdatingInvoiceNumber}
-              className="px-6 py-2 bg-yellow-400 text-black rounded-lg font-medium transition-colors hover:bg-yellow-500 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isUpdatingInvoiceNumber ? 'Opslaan...' : 'Opslaan'}
-            </button>
-          </div>
-        </div>
-      </StandardModal>
     </div>
   )
 }
