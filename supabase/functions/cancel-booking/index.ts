@@ -456,8 +456,15 @@ serve(async (req) => {
     // Use existing logic with originalTotal and cancellationFee
     if (refund_amount > 0) {
       const originalTotal = Number(booking.total_amount) || 0
+      
+      // FIX: Calculate total actually paid (for partial payments logic)
+      const totalPaid = allPayments.reduce((sum, p) => sum + Number(p.amount), 0)
+      
       const refundAmount = refund_amount // What customer gets back
-      cancellationFee = originalTotal - refundAmount // What organization keeps
+      
+      // FIX: Fee is retained from what was PAID, not from total booking value
+      cancellationFee = totalPaid - refundAmount
+      cancellationFee = Math.max(0, cancellationFee) // Safety check: can't be negative
       
       // Create credit note via RPC function
       // p_total_amount: negative originalTotal (we credit the full booking)
