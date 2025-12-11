@@ -194,7 +194,7 @@ export default function CancelBookingModal({
       isOpen={isOpen}
       title={successData ? "Annulering Voltooid" : "Boeking Annuleren"}
       onClose={onClose}
-      showCloseButton={!loading && !successData}
+      showCloseButton={false}
       maxWidth="md"
     >
       {fetchingData ? (
@@ -375,7 +375,7 @@ export default function CancelBookingModal({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex justify-end space-x-4 pt-4 border-t">
+          <div className="flex justify-end space-x-4 pt-4">
             <button
               onClick={onClose}
               disabled={loading}

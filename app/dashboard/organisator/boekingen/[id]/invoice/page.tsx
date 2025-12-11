@@ -233,6 +233,22 @@ export default function InvoicePage() {
     }).format(displayAmount)
   }
 
+  // Helper functie voor positieve bedragen op creditnota (bijv. annuleringskosten)
+  const formatPositive = (val: number) => {
+    return new Intl.NumberFormat('nl-NL', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(Math.abs(val)) // Altijd positief
+  }
+
+  // Helper functie voor negatieve bedragen op creditnota (dwingt negatief getal af)
+  const formatNegative = (val: number) => {
+    return new Intl.NumberFormat('nl-NL', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(-Math.abs(val)) // Altijd negatief
+  }
+
   // Convert color to hex format for PDF compatibility
   const convertColorToHex = (color: string | null): string => {
     if (!color) return '#b38944'
@@ -427,10 +443,10 @@ export default function InvoicePage() {
                           </td>
                           <td className="py-4 px-4 text-gray-900 text-center">1</td>
                           <td className="py-4 px-4 text-gray-900 text-right">
-                            {formatCurrency(invoiceData.invoice.total_amount || 0)}
+                            {formatNegative(Math.abs(invoiceData.invoice.total_amount || 0))}
                           </td>
                           <td className="py-4 px-4 text-gray-900 text-right font-medium">
-                            {formatCurrency(invoiceData.invoice.total_amount || 0)}
+                            {formatNegative(Math.abs(invoiceData.invoice.total_amount || 0))}
                           </td>
                         </tr>
                         {/* Regel 2: Ingehouden annuleringskosten (alleen als correction_amount > 0) */}
@@ -439,10 +455,10 @@ export default function InvoicePage() {
                             <td className="py-4 px-4 text-gray-900">Ingehouden annuleringskosten</td>
                             <td className="py-4 px-4 text-gray-900 text-center">1</td>
                             <td className="py-4 px-4 text-gray-900 text-right">
-                              {formatCurrency(invoiceData.invoice.correction_amount)}
+                              {formatPositive(invoiceData.invoice.correction_amount)}
                             </td>
                             <td className="py-4 px-4 text-gray-900 text-right font-medium">
-                              {formatCurrency(invoiceData.invoice.correction_amount)}
+                              {formatPositive(invoiceData.invoice.correction_amount)}
                             </td>
                           </tr>
                         ) : null}
@@ -505,7 +521,7 @@ export default function InvoicePage() {
                       <span>Totaalprijs</span>
                       <span>
                         {invoiceData.invoice.type === 'credit_note' 
-                          ? formatCurrency((invoiceData.invoice.total_amount || 0) + (invoiceData.invoice.correction_amount || 0))
+                          ? formatNegative(Math.abs(invoiceData.invoice.total_amount || 0) - (invoiceData.invoice.correction_amount || 0))
                           : formatCurrency(invoiceData.amounts.total)
                         }
                       </span>
