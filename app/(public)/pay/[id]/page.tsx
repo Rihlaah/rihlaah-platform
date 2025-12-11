@@ -1,8 +1,9 @@
-import { notFound } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import { Roboto } from 'next/font/google'
 import Image from 'next/image'
 import PaymentClient from './PaymentClient'
+import BookingNotFound from '@/components/public/BookingNotFound'
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults'
 
 const roboto = Roboto({ 
   subsets: ['latin'], 
@@ -76,7 +77,12 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
 
   if (paymentError || !paymentData) {
     console.error('[pay] Payment not found:', paymentError)
-    notFound()
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   // Get organisation with contact details
@@ -88,7 +94,12 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
 
   if (orgError || !organisation) {
     console.error('[pay] Organisation not found:', orgError)
-    notFound()
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   // Get organization booking settings for branding

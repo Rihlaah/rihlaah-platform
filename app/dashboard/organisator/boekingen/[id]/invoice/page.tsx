@@ -134,56 +134,86 @@ export default function InvoicePage() {
     }
   }
 
-  const handlePrint = () => {
-    window.print()
+  // Helper functie: Genereer PDF van het invoice element
+  const generateInvoicePDF = async (elementId: string): Promise<jsPDF> => {
+    const element = document.getElementById(elementId)
+    if (!element) {
+      throw new Error('Factuur element niet gevonden')
+    }
+
+    // 1. HTML2Canvas: Maak het canvas met scale: 2 voor kwaliteit
+    const dataUrl = await toPng(element, { 
+      quality: 0.95,
+      pixelRatio: 2, // Scale: 2 voor scherpe tekst (retina support)
+      backgroundColor: '#ffffff' // Zorgt voor witte achtergrond, voorkomt transparantie issues
+    })
+
+    // 2. Maak een Image object om de canvas dimensies te krijgen
+    // Gebruik window.Image() om conflicten met Next.js Image component te voorkomen
+    const img = new window.Image()
+    img.src = dataUrl
+    
+    await new Promise((resolve, reject) => {
+      img.onload = resolve
+      img.onerror = reject
+    })
+
+    // 3. Initialiseer PDF eerst om getImageProperties te kunnen gebruiken
+    const pdf = new jsPDF('p', 'mm', 'a4')
+    const pdfWidth = pdf.internal.pageSize.getWidth() // A4 breedte in mm (210)
+    const pdfHeight = pdf.internal.pageSize.getHeight() // A4 hoogte in mm (297)
+    
+    // 4. Berekening (De Fix): Scale to Fit Single Page
+    // Gebruik getImageProperties om de afbeelding dimensies te krijgen in de juiste eenheden
+    const imgProps = pdf.getImageProperties(dataUrl)
+    const imgWidth = imgProps.width
+    const imgHeight = imgProps.height
+    
+    // Bereken de verhoudingen: gebruik de kleinste ratio zodat de afbeelding altijd past
+    // Dit garandeert dat de afbeelding zowel in breedte als hoogte binnen A4 past
+    const widthRatio = pdfWidth / imgWidth
+    const heightRatio = pdfHeight / imgHeight
+    const ratio = Math.min(widthRatio, heightRatio)
+    
+    // Bereken de nieuwe afmetingen (in dezelfde eenheden als imgProps)
+    const finalWidth = imgWidth * ratio
+    const finalHeight = imgHeight * ratio
+
+    // 5. Positionering: Start bovenaan, centreer horizontaal
+    const imgX = (pdfWidth - finalWidth) / 2
+    const imgY = 0 // Start bovenaan
+
+    // 6. Generatie: Voeg afbeelding toe aan PDF
+    pdf.addImage(dataUrl, 'PNG', imgX, imgY, finalWidth, finalHeight)
+    
+    return pdf
+  }
+
+  const handlePrint = async () => {
+    try {
+      document.body.style.cursor = 'wait'
+
+      // 1. Genereer exact dezelfde PDF als bij download
+      const pdf = await generateInvoicePDF('invoice-paper')
+
+      // 2. Stel de PDF in op "Auto Print"
+      pdf.autoPrint()
+
+      // 3. Maak een Blob URL en open deze in een nieuw venster (dit triggert de print dialoog)
+      const blob = pdf.output('bloburl')
+      window.open(blob, '_blank')
+    } catch (error) {
+      console.error('Print error:', error)
+      alert('Kon afdrukvoorbeeld niet laden.')
+    } finally {
+      document.body.style.cursor = 'default'
+    }
   }
 
   const handleDownloadPDF = async () => {
-    const element = document.getElementById('invoice-paper')
-    if (!element) {
-      alert('Factuur element niet gevonden')
-      return
-    }
-
     try {
-      // Toon loading state indien gewenst (optioneel)
       document.body.style.cursor = 'wait'
-
-      // 1. Genereer een hoge kwaliteit PNG van de DOM node
-      // We gebruiken de browser rendering, dus lab() kleuren en styles werken gewoon.
-      const dataUrl = await toPng(element, { 
-        quality: 0.95,
-        pixelRatio: 2, // Voor scherpe tekst
-        backgroundColor: '#ffffff' // Zorgt voor witte achtergrond, voorkomt transparantie issues
-      })
-
-      // 2. Initialiseer PDF (A4 formaat)
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4'
-      })
-
-      // 3. Bereken afmetingen om de afbeelding passend te maken op A4 (Scale to Fit)
-      const pdfWidth = pdf.internal.pageSize.getWidth()
-      const pdfHeight = pdf.internal.pageSize.getHeight()
-      const imgProps = pdf.getImageProperties(dataUrl)
-
-      // Bereken de ratio om de afbeelding passend te maken
-      // We kiezen de kleinste ratio zodat hij zowel in de breedte als hoogte past
-      const widthRatio = pdfWidth / imgProps.width
-      const heightRatio = pdfHeight / imgProps.height
-      const ratio = Math.min(widthRatio, heightRatio)
-
-      const finalWidth = imgProps.width * ratio
-      const finalHeight = imgProps.height * ratio
-
-      // Centreer eventueel horizontaal (optioneel, maar netjes)
-      const x = (pdfWidth - finalWidth) / 2
-      const y = 0 // Begin bovenaan
-
-      // 4. Voeg afbeelding toe met berekende dimensies
-      pdf.addImage(dataUrl, 'PNG', x, y, finalWidth, finalHeight)
+      const pdf = await generateInvoicePDF('invoice-paper')
       pdf.save(`factuur-${invoiceData?.invoice.invoice_number || 'concept'}.pdf`)
     } catch (error) {
       console.error('Fout bij genereren PDF:', error)
@@ -294,7 +324,7 @@ export default function InvoicePage() {
           <div className="flex-1">
             <div
               id="invoice-paper"
-              className="bg-white shadow-xl rounded-lg p-12 print:shadow-none print:rounded-none print:text-sm print:m-0 print:w-full flex flex-col print:min-h-[297mm] print:h-[297mm] print:overflow-hidden print:px-8 print:pt-8 print:pb-4"
+              className="bg-white shadow-xl rounded-lg p-12 flex flex-col justify-between"
               style={{
                 maxWidth: '210mm',
                 minHeight: '297mm',
@@ -485,7 +515,7 @@ export default function InvoicePage() {
               </div>
 
               {/* Footer */}
-              <div className="mt-auto text-center text-base text-gray-600 space-y-2">
+              <div className="text-center text-base text-gray-600 space-y-2">
                 {/* Reisbureauregeling tekst */}
                 <div className="mb-4 text-sm text-gray-500 italic">
                   Op deze {invoiceData.invoice.type === 'credit_note' ? 'creditnota' : 'factuur'} is de Btw-regeling reisbureaus van toepassing.

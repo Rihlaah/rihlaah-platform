@@ -1,10 +1,10 @@
-import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import { createClient } from '@supabase/supabase-js'
 import { Roboto } from 'next/font/google'
 import TabNavigation from './TabNavigation'
 import { resolveTripTemplate } from '@/utils/template.utils'
 import BookingNotFound from '@/components/public/BookingNotFound'
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults'
 
 const roboto = Roboto({ 
   subsets: ['latin'], 
@@ -63,7 +63,12 @@ export default async function PublicBookingPage({ params }: PageProps) {
   }
 
   if (!organisation) {
-    notFound()
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   // 2. Get trip by slug
@@ -104,16 +109,38 @@ export default async function PublicBookingPage({ params }: PageProps) {
     }
   }
 
-  if (!trip) {
-    notFound()
-  }
-
   // 3. Get organization booking settings
   const { data: orgSettings } = await supabase
     .from('organization_booking_settings')
     .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default')
     .eq('organisatie_id', organisation.id)
     .maybeSingle()
+
+  // Get organisation name and website for footer and BookingNotFound
+  const { data: organisationData } = await supabase
+    .from('organisaties')
+    .select('bedrijfsnaam, website')
+    .eq('id', organisation.id)
+    .single()
+
+  const organisationName = organisationData?.bedrijfsnaam || ''
+
+  if (!trip) {
+    return (
+      <BookingNotFound 
+        organisation={{
+          bedrijfsnaam: organisationName,
+          website: organisationData?.website || null
+        }}
+        branding={{
+          branding_background_color: orgSettings?.branding_background_color,
+          branding_header_background_color: orgSettings?.branding_header_background_color,
+          branding_logo_url: orgSettings?.branding_logo_url,
+          branding_button_color: orgSettings?.branding_button_color
+        }}
+      />
+    )
+  }
 
   // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override, deposit settings, roomtypes, extras, payment_providers, enable_booking_url, trip_is_bookable)
   const { data: tripSettings } = await supabase
@@ -142,15 +169,6 @@ export default async function PublicBookingPage({ params }: PageProps) {
   const depositPercentage = tripSettings?.deposit_percentage ?? orgSettings?.deposit_percentage_default ?? null
   // Merge payment providers: trip override OR org default OR empty object
   const paymentProviders = tripSettings?.payment_providers ?? orgSettings?.payment_providers_default ?? {}
-
-  // Get organisation name and website for footer and BookingNotFound
-  const { data: organisationData } = await supabase
-    .from('organisaties')
-    .select('bedrijfsnaam, website')
-    .eq('id', organisation.id)
-    .single()
-
-  const organisationName = organisationData?.bedrijfsnaam || ''
 
   // Check if trip is bookable
   const isBookable = tripSettings?.enable_booking_url && tripSettings?.trip_is_bookable

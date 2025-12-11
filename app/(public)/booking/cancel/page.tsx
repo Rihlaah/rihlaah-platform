@@ -1,8 +1,9 @@
-import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
 import { Roboto } from 'next/font/google'
+import BookingNotFound from '@/components/public/BookingNotFound'
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults'
 
 const roboto = Roboto({ 
   subsets: ['latin'], 
@@ -25,7 +26,12 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
 
   if (!bookingId) {
     console.error('[booking/cancel] No booking ID provided')
-    notFound()
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -51,12 +57,22 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
 
   if (bookingError) {
     console.error('[booking/cancel] Error fetching booking:', bookingError)
-    throw new Error(`Failed to fetch booking: ${bookingError.message}`)
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   if (!booking) {
     console.error('[booking/cancel] Booking not found:', bookingId)
-    notFound()
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   // 2. Get trip to find orgSlug and tripSlug for the return link
@@ -68,12 +84,22 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
 
   if (tripError) {
     console.error('[booking/cancel] Error fetching trip:', tripError)
-    throw new Error(`Failed to fetch trip: ${tripError.message}`)
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   if (!trip) {
     console.error('[booking/cancel] Trip not found:', booking.trip_id)
-    notFound()
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   // 3. Get organisation for contact info
@@ -85,12 +111,22 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
 
   if (orgError) {
     console.error('[booking/cancel] Error fetching organisation:', orgError)
-    throw new Error(`Failed to fetch organisation: ${orgError.message}`)
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   if (!organisation) {
     console.error('[booking/cancel] Organisation not found:', booking.organisation_id)
-    notFound()
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   // 4. Get organization booking settings for branding

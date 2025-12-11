@@ -805,10 +805,19 @@ export default function BookingDetailPage() {
             const hasInvoice = invoices.some(inv => inv.type === 'invoice')
             const creditNotes = invoices.filter(inv => inv.type === 'credit_note')
             
-            // If no invoice exists, show virtual invoice at the top
-            const allItems = hasInvoice 
-              ? invoices 
-              : [
+            // Determine all items to display
+            let allItems: any[]
+            if (hasInvoice) {
+              // If invoice exists, show all invoices (including credit notes)
+              allItems = invoices
+            } else {
+              // No invoice exists
+              if (booking.booking_status === 'cancelled') {
+                // Cancelled bookings without invoice: don't show virtual invoice
+                allItems = creditNotes
+              } else {
+                // Pending/Confirmed bookings without invoice: show virtual invoice
+                allItems = [
                   // Virtual invoice (concept) - shown first
                   {
                     id: 'virtual-invoice',
@@ -819,6 +828,8 @@ export default function BookingDetailPage() {
                   },
                   ...creditNotes
                 ]
+              }
+            }
             
             if (allItems.length === 0) {
               return (

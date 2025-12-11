@@ -1,8 +1,9 @@
-import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
 import { Roboto } from 'next/font/google'
+import BookingNotFound from '@/components/public/BookingNotFound'
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults'
 
 const roboto = Roboto({ 
   subsets: ['latin'], 
@@ -104,7 +105,12 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
 
   if (!bookingId) {
     console.error('[booking/success] No booking ID provided')
-    notFound()
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -124,18 +130,28 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
   // 1. Get booking to find organisation_id and trip_id
   const { data: booking, error: bookingError } = await supabase
     .from('bookings')
-    .select('id, booking_number, organisation_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider')
+    .select('id, booking_number, organisation_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider, payment_status')
     .eq('id', bookingId)
     .maybeSingle()
 
   if (bookingError) {
     console.error('[booking/success] Error fetching booking:', bookingError)
-    throw new Error(`Failed to fetch booking: ${bookingError.message}`)
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   if (!booking) {
     console.error('[booking/success] Booking not found:', bookingId)
-    notFound()
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   // 2. Get trip for trip name and dates
@@ -147,12 +163,22 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
 
   if (tripError) {
     console.error('[booking/success] Error fetching trip:', tripError)
-    throw new Error(`Failed to fetch trip: ${tripError.message}`)
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   if (!trip) {
     console.error('[booking/success] Trip not found:', booking.trip_id)
-    notFound()
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   // 3. Get organisation for contact info and slug
@@ -164,12 +190,22 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
 
   if (orgError) {
     console.error('[booking/success] Error fetching organisation:', orgError)
-    throw new Error(`Failed to fetch organisation: ${orgError.message}`)
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   if (!organisation) {
     console.error('[booking/success] Organisation not found:', booking.organisation_id)
-    notFound()
+    return (
+      <BookingNotFound 
+        organisation={DEFAULT_ORG_INFO}
+        branding={DEFAULT_BRANDING}
+      />
+    )
   }
 
   // 4. Get organization booking settings for branding
@@ -217,20 +253,26 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
       ? formatPaymentMethod(booking.payment_provider)
       : formatPaymentMethod(booking.payment_method)
 
-  // Bereken betaald en openstaand bedrag
+  // Bereken betaald en openstaand bedrag op basis van payment_status
   const totalAmount = booking.total_amount || 0
   const depositAmount = booking.deposit_amount || 0
-  const paymentMethod = booking.payment_method || 'full'
   
-  // Bepaal wat er betaald is
-  const paidAmount = paymentMethod === 'deposit' && depositAmount > 0
-    ? depositAmount
-    : totalAmount
+  // Bepaal het werkelijk betaalde bedrag o.b.v. status
+  let paidAmount = 0
   
-  // Bepaal wat er openstaat
-  const outstandingAmount = paymentMethod === 'deposit' && depositAmount > 0
-    ? totalAmount - depositAmount
-    : 0
+  if (booking.payment_status === 'paid') {
+    // Alleen als status echt 'paid' is (bijv. Stripe) is alles betaald
+    paidAmount = totalAmount
+  } else if (booking.payment_status === 'deposit_paid') {
+    // Bij aanbetaling
+    paidAmount = depositAmount
+  } else {
+    // Bij 'unpaid' (zoals Cash) of andere status
+    paidAmount = 0
+  }
+  
+  // Het openstaande bedrag is simpelweg Totaal - Betaald
+  const outstandingAmount = totalAmount - paidAmount
 
   return (
     <div 
