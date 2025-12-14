@@ -21,16 +21,21 @@ interface SendConfirmationParams {
     email: string;
     phone?: string;
   };
+  portalLink?: string;
 }
 
 export const sendBookingConfirmation = async ({
   to,
   bookingDetails,
   organisation,
+  portalLink,
 }: SendConfirmationParams) => {
   
   const formatMoney = (amount: number) => 
     new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(amount);
+
+  // Fallback portal link if not provided
+  const finalPortalLink = portalLink || `https://rihlaah.com/dashboard/reiziger`;
 
   try {
     const data = await resend.emails.send({
@@ -53,7 +58,7 @@ export const sendBookingConfirmation = async ({
         organisationName: organisation.name,
         organisationEmail: organisation.email,
         organisationPhone: organisation.phone,
-        portalLink: `https://rihlaah.com/dashboard/reiziger`,
+        portalLink: finalPortalLink,
       }),
     });
 

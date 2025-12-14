@@ -142,11 +142,11 @@ export default function InvoicePage() {
     }
 
     // 1. HTML2Canvas: Maak het canvas met scale: 2 voor kwaliteit
-    const dataUrl = await toPng(element, { 
-      quality: 0.95,
+      const dataUrl = await toPng(element, { 
+        quality: 0.95,
       pixelRatio: 2, // Scale: 2 voor scherpe tekst (retina support)
-      backgroundColor: '#ffffff' // Zorgt voor witte achtergrond, voorkomt transparantie issues
-    })
+        backgroundColor: '#ffffff' // Zorgt voor witte achtergrond, voorkomt transparantie issues
+      })
 
     // 2. Maak een Image object om de canvas dimensies te krijgen
     // Gebruik window.Image() om conflicten met Next.js Image component te voorkomen
@@ -156,7 +156,7 @@ export default function InvoicePage() {
     await new Promise((resolve, reject) => {
       img.onload = resolve
       img.onerror = reject
-    })
+      })
 
     // 3. Initialiseer PDF eerst om getImageProperties te kunnen gebruiken
     const pdf = new jsPDF('p', 'mm', 'a4')
@@ -165,16 +165,16 @@ export default function InvoicePage() {
     
     // 4. Berekening (De Fix): Scale to Fit Single Page
     // Gebruik getImageProperties om de afbeelding dimensies te krijgen in de juiste eenheden
-    const imgProps = pdf.getImageProperties(dataUrl)
+      const imgProps = pdf.getImageProperties(dataUrl)
     const imgWidth = imgProps.width
     const imgHeight = imgProps.height
-    
+
     // Bereken de verhoudingen: gebruik de kleinste ratio zodat de afbeelding altijd past
     // Dit garandeert dat de afbeelding zowel in breedte als hoogte binnen A4 past
     const widthRatio = pdfWidth / imgWidth
     const heightRatio = pdfHeight / imgHeight
-    const ratio = Math.min(widthRatio, heightRatio)
-    
+      const ratio = Math.min(widthRatio, heightRatio)
+
     // Bereken de nieuwe afmetingen (in dezelfde eenheden als imgProps)
     const finalWidth = imgWidth * ratio
     const finalHeight = imgHeight * ratio
