@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
 import { BookingConfirmationEmail } from '../emails/BookingConfirmationEmail';
+import { AccountActivationEmail } from '../emails/AccountActivationEmail';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -66,6 +67,50 @@ export const sendBookingConfirmation = async ({
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send email:', error);
+    return { success: false, error };
+  }
+};
+
+interface SendActivationEmailParams {
+  to: string;
+  firstName: string;
+  tripName: string;
+  activationLink: string;
+  organisation: {
+    name: string;
+    email: string;
+    phone?: string;
+  };
+}
+
+export const sendActivationEmail = async ({
+  to,
+  firstName,
+  tripName,
+  activationLink,
+  organisation,
+}: SendActivationEmailParams) => {
+  try {
+    const data = await resend.emails.send({
+      from: `${organisation.name} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      cc: [organisation.email],
+      reply_to: organisation.email,
+      subject: `Activeer je account voor ${tripName}`,
+      react: AccountActivationEmail({
+        firstName,
+        tripName,
+        activationLink,
+        organisationName: organisation.name,
+        organisationEmail: organisation.email,
+        organisationPhone: organisation.phone,
+      }),
+    });
+
+    console.log('Activation email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send activation email:', error);
     return { success: false, error };
   }
 };

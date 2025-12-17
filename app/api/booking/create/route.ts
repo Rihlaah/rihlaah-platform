@@ -347,7 +347,8 @@ export async function POST(req: NextRequest) {
         p_payment_method: normalizedPaymentMethod,
         p_calculated_amounts: calculated_amounts,
         p_extras_selection: extrasSelectionWithPrice || null, // CRITICAL: Use enriched data with unit_price, price_type, total_price
-        p_payment_provider: payment_provider || null // FIXED: Must be last parameter to match RPC function signature
+        p_payment_provider: payment_provider || null,
+        p_travelers: travelers || null // NEW: Travelers object with person type counts (e.g., {"Volwassenen": 2, "Kinderen": 1})
       }
     )
 

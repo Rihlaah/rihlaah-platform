@@ -10,6 +10,8 @@ import PersonsSection from './PersonsSection'
 import BookingSummary from './BookingSummary'
 import RoomSelectionSection from './RoomSelectionSection'
 import ExtrasSection from './ExtrasSection'
+import SearchableSelect from '@/components/ui/SearchableSelect'
+import { COUNTRIES } from '@/lib/constants/countries'
 
 type Tab = 'booking' | 'info' | 'faq'
 
@@ -1231,18 +1233,19 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                           <div className="grid grid-cols-[30%_70%] gap-4 items-start">
                             <label className="font-bold text-gray-700 pt-3">Land</label>
                             <div className="flex flex-col">
-                              <input
-                                type="text"
+                              <SearchableSelect
                                 value={land}
-                                onChange={(e) => {
-                                  setLand(e.target.value)
+                                onChange={(value) => {
+                                  setLand(typeof value === 'string' ? value : '')
                                   setValidationErrors(prev => ({ ...prev, land: '', postcode: '' }))
                                 }}
-                                placeholder="Voer uw land in"
-                                className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
+                                options={COUNTRIES}
+                                placeholder="Selecteer uw land"
+                                className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none ${
                                   validationErrors.land ? 'ring-2 ring-red-500' : ''
                                 }`}
-                                style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                                style={{ backgroundColor: headerBackgroundColor || '#F3F1EC', border: 'none' }}
+                                required
                               />
                               {validationErrors.land && (
                                 <p className="text-red-600 text-sm mt-1">{validationErrors.land}</p>

@@ -25,6 +25,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [pilgrimId, setPilgrimId] = useState<string | null>(null)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [travels, setTravels] = useState<any[]>([])
+  const [bookings, setBookings] = useState<any[]>([])
   const [documents, setDocuments] = useState<any[]>([])
   const [relatedPilgrims, setRelatedPilgrims] = useState<any[]>([])
   const [editingRelationship, setEditingRelationship] = useState<string | null>(null)
@@ -122,6 +123,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         } catch (err) {
           console.error('Error loading pilgrim user data:', err)
         }
+      }
+
+      // Load bookings
+      try {
+        const bookingsData = await pilgrimService.getBookingsByPilgrimId(pilgrimId)
+        setBookings(bookingsData)
+      } catch (bookingError) {
+        console.error('Error loading bookings:', bookingError)
+        // Don't fail the whole page if bookings fail to load
       }
 
       // Load trips
@@ -531,6 +541,33 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
   }
 
+  const getPaymentStatusText = (status: string) => {
+    switch (status) {
+      case 'paid':
+        return <span className="text-base font-medium text-gray-900">Betaald</span>
+      case 'deposit_paid':
+        return <span className="text-base font-medium text-orange-600">Aanbetaald</span>
+      case 'unpaid':
+      case 'awaiting_payment':
+        return <span className="text-base font-medium text-red-600">Niet betaald</span>
+      default:
+        return <span className="text-base font-medium text-gray-700">{status}</span>
+    }
+  }
+
+  const getBookingStatusText = (status: string) => {
+    switch (status) {
+      case 'confirmed':
+        return <span className="text-base text-gray-900">Bevestigd</span>
+      case 'cancelled':
+        return <span className="text-base text-gray-900">Geannuleerd</span>
+      case 'pending':
+        return <span className="text-base font-medium text-orange-600">In behandeling</span>
+      default:
+        return <span className="text-base text-gray-900">{status}</span>
+    }
+  }
+
   const formatDate = (dateString: string) => {
     if (!dateString) return '-'
     const date = new Date(dateString)
@@ -929,10 +966,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value="">Selecteer relatie</option>
-                    <option value="Partner">Partner</option>
-                    <option value="Ouder">Ouder</option>
-                    <option value="Kind">Kind</option>
-                    <option value="Broer/Zus">Broer/Zus</option>
+                    <option value="Familie">Familie</option>
                     <option value="Vriend/Vriendin">Vriend/Vriendin</option>
                     <option value="Anders">Anders</option>
                   </select>
@@ -1139,6 +1173,79 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Boekingen Section */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h2 className="text-xl font-semibold text-gray-800 mb-4">Boekingen</h2>
+            
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Boekingsdatum
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Boekingsnummer
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Reis
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Reisstatus
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Betaalstatus
+                    </th>
+                    <th scope="col" className="relative px-6 py-3">
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {bookings.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-6 py-4 whitespace-nowrap text-gray-500 text-center">
+                        Geen boekingen gevonden.
+                      </td>
+                    </tr>
+                  ) : (
+                    bookings.map((booking) => (
+                      <tr 
+                        key={booking.id} 
+                        className="hover:bg-gray-50 cursor-pointer"
+                        onClick={() => router.push(`/dashboard/organisator/boekingen/${booking.id}`)}
+                      >
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {formatDate(booking.created_at)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {booking.booking_number}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          <span className="underline">{booking.trip?.reisnaam || 'Onbekend'}</span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {getBookingStatusText(booking.booking_status)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {getPaymentStatusText(booking.payment_status)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right font-medium">
+                          <button className="text-yellow-400 hover:text-yellow-600">
+                            <img 
+                              src="/Arrow_icon.png" 
+                              alt="Navigate" 
+                              className="w-[40px] h-[40px]"
+                            />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Reizen Section */}

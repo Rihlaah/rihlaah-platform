@@ -145,7 +145,9 @@ serve(async (req) => {
           last_name,
           email,
           phone,
-          type
+          type,
+          person_type_label,
+          preferred_roomtype
         ),
         booking_notes(
           id,

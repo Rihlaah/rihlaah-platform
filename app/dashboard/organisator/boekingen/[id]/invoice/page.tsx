@@ -28,6 +28,11 @@ interface InvoiceData {
     room_selection: any[]
     extras_selection: any[]
     created_at: string
+    booking_pilgrims?: Array<{
+      id: string
+      person_type_label: string | null
+      preferred_roomtype: string | null
+    }>
   }
   customer: {
     first_name: string | null
@@ -239,6 +244,80 @@ export default function InvoicePage() {
       style: 'currency',
       currency: 'EUR',
     }).format(Math.abs(val)) // Altijd positief
+  }
+
+  // Helper functie om factuurregels te genereren op basis van booking_pilgrims
+  const generateInvoiceLinesFromPilgrims = (
+    bookingPilgrims: Array<{ person_type_label: string | null; preferred_roomtype: string | null }> | undefined,
+    roomSelection: any[] | undefined,
+    tripName: string | null
+  ) => {
+    if (!bookingPilgrims || bookingPilgrims.length === 0) {
+      return []
+    }
+
+    // Groepeer pelgrims op person_type_label + preferred_roomtype
+    const grouped = new Map<string, { count: number; personTypeLabel: string; roomType: string }>()
+    
+    bookingPilgrims.forEach((pilgrim) => {
+      const personTypeLabel = pilgrim.person_type_label || 'Volwassenen'
+      const roomType = pilgrim.preferred_roomtype || ''
+      
+      if (!roomType) return // Skip als er geen roomtype is
+      
+      const key = `${personTypeLabel}|${roomType}`
+      const existing = grouped.get(key)
+      
+      if (existing) {
+        existing.count++
+      } else {
+        grouped.set(key, {
+          count: 1,
+          personTypeLabel,
+          roomType
+        })
+      }
+    })
+
+    // Converteer naar array en genereer factuurregels
+    const invoiceLines: Array<{
+      label: string
+      quantity: number
+      unitPrice: number
+      total: number
+    }> = []
+
+    grouped.forEach((group) => {
+      // Zoek de prijs uit room_selection op basis van room_type_label
+      const roomSelectionItem = roomSelection?.find(
+        (room: any) => room.room_type_label === group.roomType
+      )
+      
+      const unitPrice = roomSelectionItem?.unit_price_per_person || 0
+      
+      // Converteer person_type_label van meervoud naar enkelvoud voor weergave
+      let displayPersonType = group.personTypeLabel
+      if (displayPersonType === 'Volwassenen') {
+        displayPersonType = 'Volwassene'
+      } else if (displayPersonType === 'Kinderen') {
+        displayPersonType = 'Kind'
+      } else if (displayPersonType.endsWith('en')) {
+        displayPersonType = displayPersonType.slice(0, -2)
+      }
+
+      const label = tripName
+        ? `${displayPersonType} - ${group.roomType}`
+        : `${displayPersonType} - ${group.roomType}`
+
+      invoiceLines.push({
+        label,
+        quantity: group.count,
+        unitPrice,
+        total: group.count * unitPrice
+      })
+    })
+
+    return invoiceLines
   }
 
   // Helper functie voor negatieve bedragen op creditnota (dwingt negatief getal af)
@@ -466,29 +545,52 @@ export default function InvoicePage() {
                     ) : (
                       /* Invoice: Original booking products */
                       <>
-                        {/* Room Selections */}
-                        {invoiceData.booking.room_selection && Array.isArray(invoiceData.booking.room_selection) && 
-                          invoiceData.booking.room_selection.map((room: any, index: number) => {
-                            const roomTypeLabel = room.room_type_label || 'Kamer'
-                            const quantity = room.quantity || 1
-                            const unitPrice = room.unit_price_per_person || 0
-                            const total = quantity * unitPrice
+                        {/* Room Selections - Generated from booking_pilgrims if available, otherwise fallback to room_selection */}
+                        {(() => {
+                          // Try to generate from booking_pilgrims first
+                          const invoiceLines = invoiceData.booking.booking_pilgrims && invoiceData.booking.booking_pilgrims.length > 0
+                            ? generateInvoiceLinesFromPilgrims(
+                                invoiceData.booking.booking_pilgrims,
+                                invoiceData.booking.room_selection,
+                                invoiceData.trip?.reisnaam || null
+                              )
+                            : null
 
-                            // Product name: combine trip name with room type label if trip is available
-                            const productName = invoiceData.trip && invoiceData.trip.reisnaam 
-                              ? `${invoiceData.trip.reisnaam} - ${roomTypeLabel}`
-                              : roomTypeLabel
-
-                            return (
+                          if (invoiceLines && invoiceLines.length > 0) {
+                            // Use generated lines from booking_pilgrims
+                            return invoiceLines.map((line, index) => (
                               <tr key={`room-${index}`} className="border-b border-gray-100">
-                                <td className="py-4 px-4 text-gray-900">{productName}</td>
-                                <td className="py-4 px-4 text-gray-900 text-center">{quantity}</td>
-                                <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(unitPrice)}</td>
-                                <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(total)}</td>
+                                <td className="py-4 px-4 text-gray-900">{line.label}</td>
+                                <td className="py-4 px-4 text-gray-900 text-center">{line.quantity}</td>
+                                <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(line.unitPrice)}</td>
+                                <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(line.total)}</td>
                               </tr>
-                            )
-                          })
-                        }
+                            ))
+                          } else {
+                            // Fallback to original room_selection logic
+                            return invoiceData.booking.room_selection && Array.isArray(invoiceData.booking.room_selection) && 
+                              invoiceData.booking.room_selection.map((room: any, index: number) => {
+                                const roomTypeLabel = room.room_type_label || 'Kamer'
+                                const quantity = room.quantity || 1
+                                const unitPrice = room.unit_price_per_person || 0
+                                const total = quantity * unitPrice
+
+                                // Product name: combine trip name with room type label if trip is available
+                                const productName = invoiceData.trip && invoiceData.trip.reisnaam 
+                                  ? `${invoiceData.trip.reisnaam} - ${roomTypeLabel}`
+                                  : roomTypeLabel
+
+                                return (
+                                  <tr key={`room-${index}`} className="border-b border-gray-100">
+                                    <td className="py-4 px-4 text-gray-900">{productName}</td>
+                                    <td className="py-4 px-4 text-gray-900 text-center">{quantity}</td>
+                                    <td className="py-4 px-4 text-gray-900 text-right">{formatCurrency(unitPrice)}</td>
+                                    <td className="py-4 px-4 text-gray-900 text-right font-medium">{formatCurrency(total)}</td>
+                                  </tr>
+                                )
+                              })
+                          }
+                        })()}
 
                         {/* Extras Selections */}
                         {invoiceData.booking.extras_selection && Array.isArray(invoiceData.booking.extras_selection) && 

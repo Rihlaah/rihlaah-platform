@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { sendActivationEmail } from '@/lib/email'
 
 // Beveiliging: check API key
 const CRON_SECRET = process.env.CRON_SECRET
@@ -117,6 +118,9 @@ export async function GET(req: NextRequest) {
         for (const pelgrim of pelgrims) {
           try {
             if (pelgrim.huidige_status !== pelgrim.moet_actief_zijn_status) {
+              // Check if this is an activation (inactief -> actief)
+              const isActivation = pelgrim.huidige_status !== 'actief' && pelgrim.moet_actief_zijn_status === 'actief'
+
               // Update user status
               const { error: updateError } = await supabaseAdmin
                 .from('users')
@@ -151,6 +155,106 @@ export async function GET(req: NextRequest) {
               if (logError) {
                 console.error(`[Cronjob] Logging error for user ${pelgrim.user_id}:`, logError)
                 // Don't fail the update if logging fails
+              }
+
+              // Send activation email if this is an activation
+              if (isActivation) {
+                try {
+                  // Haal user data op (email, voornaam)
+                  const { data: userData, error: userDataError } = await supabaseAdmin
+                    .from('users')
+                    .select('email, voornaam, auth_user_id')
+                    .eq('id', pelgrim.user_id)
+                    .single()
+
+                  if (userDataError || !userData?.email) {
+                    console.warn(`[Cronjob] Could not fetch user data for activation email (user ${pelgrim.user_id}):`, userDataError)
+                  } else {
+                    // Haal pilgrim record op om trip_pilgrims te vinden
+                    const { data: pilgrimRecord, error: pilgrimError } = await supabaseAdmin
+                      .from('pilgrims')
+                      .select('id')
+                      .eq('auth_user_id', userData.auth_user_id)
+                      .eq('organisatie_id', org.id)
+                      .single()
+
+                    let tripName = 'je reis' // Fallback
+
+                    if (!pilgrimError && pilgrimRecord?.id) {
+                      // Haal trip data op (reisnaam) - gebruik de eerstvolgende trip
+                      const { data: tripData, error: tripError } = await supabaseAdmin
+                        .from('trip_pilgrims')
+                        .select(`
+                          trip:trips!inner(
+                            id,
+                            reisnaam,
+                            startdatum
+                          )
+                        `)
+                        .eq('pilgrim_id', pilgrimRecord.id)
+                        .order('trip.startdatum', { ascending: true })
+                        .limit(1)
+                        .maybeSingle()
+
+                      if (!tripError && tripData?.trip?.reisnaam) {
+                        tripName = tripData.trip.reisnaam
+                      }
+                    }
+
+                    // Haal organisatie data op
+                    const { data: orgData, error: orgDataError } = await supabaseAdmin
+                      .from('organisaties')
+                      .select('bedrijfsnaam, email, telefoon')
+                      .eq('id', org.id)
+                      .single()
+
+                    if (orgDataError) {
+                      console.warn(`[Cronjob] Could not fetch organisation data for activation email:`, orgDataError)
+                    } else {
+                      // Genereer magic link voor password reset
+                      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 
+                        process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') || 
+                        'https://rihlaah.com'
+                      
+                      const redirectUrl = `${siteUrl}/auth/update-password`
+
+                      const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+                        type: 'recovery',
+                        email: userData.email,
+                        options: {
+                          redirectTo: redirectUrl,
+                        },
+                      })
+
+                      if (linkError || !linkData?.properties?.action_link) {
+                        console.error(`[Cronjob] Error generating activation link for user ${pelgrim.user_id}:`, linkError)
+                      } else {
+                        // Stuur activatie email
+                        const emailResult = await sendActivationEmail({
+                          to: userData.email,
+                          firstName: userData.voornaam || 'Beste klant',
+                          tripName: tripName,
+                          activationLink: linkData.properties.action_link,
+                          organisation: {
+                            name: orgData?.bedrijfsnaam || org.bedrijfsnaam || 'Reisorganisatie',
+                            email: orgData?.email || 'info@rihlaah.com',
+                            phone: orgData?.telefoon || undefined,
+                          },
+                        })
+
+                        if (emailResult.success) {
+                          console.log(`[Cronjob] Activation email sent successfully to ${userData.email}`)
+                        } else {
+                          console.error(`[Cronjob] Failed to send activation email to ${userData.email}:`, emailResult.error)
+                          // Don't fail the update if email fails
+                        }
+                      }
+                    }
+                  }
+                } catch (emailError) {
+                  // Non-critical error - log but don't fail the update
+                  console.error(`[Cronjob] Error sending activation email for user ${pelgrim.user_id} (non-critical):`, emailError)
+                }
               }
 
               totalUpdated++

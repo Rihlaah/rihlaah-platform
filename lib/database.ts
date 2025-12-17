@@ -4283,6 +4283,56 @@ export const pilgrimService = {
     return relationships.sort((a, b) => a.reis.localeCompare(b.reis))
   },
 
+  // Get bookings for a specific pilgrim
+  async getBookingsByPilgrimId(pilgrimId: string) {
+    console.log('Getting bookings for pilgrim:', pilgrimId)
+    
+    // Get bookings via booking_pilgrims where pilgrim_id matches
+    const { data: bookingPilgrims, error: bookingPilgrimsError } = await supabase
+      .from('booking_pilgrims')
+      .select(`
+        booking_id,
+        bookings(
+          id,
+          booking_number,
+          created_at,
+          booking_status,
+          payment_status,
+          trip:trips!left(
+            id,
+            reisnaam,
+            startdatum,
+            einddatum
+          )
+        )
+      `)
+      .eq('pilgrim_id', pilgrimId)
+
+    if (bookingPilgrimsError) {
+      console.error('Error fetching pilgrim bookings:', bookingPilgrimsError)
+      throw new Error(`Database error: ${bookingPilgrimsError.message}`)
+    }
+
+    if (!bookingPilgrims || bookingPilgrims.length === 0) {
+      return []
+    }
+
+    // Transform the data to match the expected format
+    const bookings = bookingPilgrims
+      .filter(bp => bp.bookings) // Filter out null bookings
+      .map(bp => ({
+        id: bp.bookings.id,
+        booking_number: bp.bookings.booking_number,
+        created_at: bp.bookings.created_at,
+        booking_status: bp.bookings.booking_status,
+        payment_status: bp.bookings.payment_status,
+        trip: bp.bookings.trip
+      }))
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()) // Sort by date descending
+
+    return bookings
+  },
+
   // Update relationship between pilgrims
   async updatePilgrimRelationship(pilgrimId: string, relatedPilgrimId: string, tripId: string, relationshipType: string) {
     console.log('Updating pilgrim relationship:', { pilgrimId, relatedPilgrimId, tripId, relationshipType })

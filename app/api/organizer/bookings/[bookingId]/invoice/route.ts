@@ -143,17 +143,52 @@ export async function GET(
       invoice = existingInvoice
     }
 
-    // Get main booker (hoofdboeker) from booking_pilgrims
-    const { data: mainPilgrim, error: pilgrimError } = await supabaseAdmin
-      .from('booking_pilgrims')
-      .select('first_name, last_name, email, phone')
-      .eq('booking_id', bookingId)
-      .eq('type', 'main')
-      .maybeSingle()
+    // Get booking_pilgrims with preferred_roomtype for invoice line generation
+    // Note: person_type_label may not exist in database yet - query without it first
+    let bookingPilgrims: any[] | null = null
+    try {
+      // Query without person_type_label first (safer - column may not exist)
+      const { data, error: pilgrimsError } = await supabaseAdmin
+        .from('booking_pilgrims')
+        .select('id, first_name, last_name, email, phone, type, preferred_roomtype')
+        .eq('booking_id', bookingId)
 
-    if (pilgrimError) {
-      console.error('[invoice] Error fetching main pilgrim:', pilgrimError)
+      if (pilgrimsError) {
+        console.error('[invoice] Error fetching booking pilgrims:', pilgrimsError)
+        // Don't fail the request if pilgrims can't be fetched, just log the error
+      } else {
+        bookingPilgrims = data || null
+        
+        // Try to enrich with person_type_label if column exists (optional)
+        if (bookingPilgrims && bookingPilgrims.length > 0) {
+          try {
+            const { data: enrichedData, error: enrichError } = await supabaseAdmin
+              .from('booking_pilgrims')
+              .select('id, person_type_label')
+              .eq('booking_id', bookingId)
+              .in('id', bookingPilgrims.map((p: any) => p.id))
+            
+            if (!enrichError && enrichedData) {
+              // Merge person_type_label into existing data
+              const enrichedMap = new Map(enrichedData.map((p: any) => [p.id, p.person_type_label]))
+              bookingPilgrims = bookingPilgrims.map((p: any) => ({
+                ...p,
+                person_type_label: enrichedMap.get(p.id) || null
+              }))
+            }
+          } catch (enrichError) {
+            // Ignore if person_type_label doesn't exist - not critical
+            console.warn('[invoice] Could not enrich with person_type_label (column may not exist):', enrichError)
+          }
+        }
+      }
+    } catch (error) {
+      console.error('[invoice] Exception fetching booking pilgrims:', error)
+      // Continue without booking_pilgrims data - will fallback to room_selection
     }
+
+    // Get main booker (hoofdboeker) from booking_pilgrims
+    const mainPilgrim = bookingPilgrims?.find((bp: any) => bp.type === 'main')
 
     // Get organisation details - use organisation_id from booking to ensure consistency
     const organisationId = booking.organisation_id || dbUser.organisatie_id
@@ -313,7 +348,8 @@ export async function GET(
         total_amount: booking.total_amount,
         room_selection: booking.room_selection,
         extras_selection: booking.extras_selection,
-        created_at: booking.created_at
+        created_at: booking.created_at,
+        booking_pilgrims: bookingPilgrims || [] // Include booking_pilgrims for invoice line generation
       },
       customer: mainPilgrim ? {
         first_name: mainPilgrim.first_name,

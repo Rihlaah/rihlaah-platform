@@ -497,20 +497,118 @@ export default function BookingSummary({
 
               {/* Tabel Rijen */}
               <div className="space-y-2">
-                {/* Rijen voor kamers */}
-                {roomtypes.map((room) => {
-                  const quantity = selectedRooms[room.id] || 0
-                  if (quantity === 0) return null
-                  const roomPricePerPerson = room.price_per_person || 0
-                  const totalRoomPrice = roomPricePerPerson * quantity
-                  return (
-                    <div key={room.id} className="flex items-center py-2 border-b border-gray-200">
-                      <div className="flex-[2] text-base text-gray-700">Volwassene - {room.room_type}</div>
-                      <div className="w-16 text-center text-base text-gray-700">{quantity}</div>
-                      <div className="w-20 text-right text-base text-gray-700">€ {formatAmount(totalRoomPrice)}</div>
-                    </div>
-                  )
-                })}
+                {/* Rijen voor kamers - Greedy Allocation voor Volwassenen/Kinderen */}
+                {(() => {
+                  // Get person type names from config or use defaults
+                  const personsList = getPersonsList()
+                  const adultsName = personsList.find(p => p.name.toLowerCase().includes('volwassen'))?.name || 'Volwassenen'
+                  const childrenName = personsList.find(p => p.name.toLowerCase().includes('kind'))?.name || 'Kinderen'
+                  
+                  // Get counts from travelers
+                  const totalAdults = travelers[adultsName] || 0
+                  const totalChildren = travelers[childrenName] || 0
+                  
+                  // Track remaining persons to allocate
+                  let remainingAdults = totalAdults
+                  let remainingChildren = totalChildren
+                  
+                  // Generate invoice lines for each room type
+                  const invoiceLines: Array<{
+                    label: string
+                    quantity: number
+                    price: number
+                    roomType: string
+                  }> = []
+                  
+                  // Iterate through selected rooms
+                  roomtypes.forEach((room) => {
+                    const roomQuantity = selectedRooms[room.id] || 0
+                    if (roomQuantity === 0) return
+                    
+                    const roomPricePerPerson = room.price_per_person || 0
+                    const roomTypeLabel = room.room_type || 'Kamer'
+                    
+                    // Extract occupancy from room_type name (e.g., "3-persoons" -> 3)
+                    // Or use roomQuantity as fallback if not parseable
+                    const occupancyMatch = roomTypeLabel.match(/(\d+)[- ]persoons?/i)
+                    const occupancy = occupancyMatch ? parseInt(occupancyMatch[1]) : roomQuantity
+                    
+                    // roomQuantity is the total number of persons for this room type
+                    // We need to allocate these persons across rooms using greedy allocation
+                    let personsToAllocate = roomQuantity
+                    
+                    // Allocate persons across rooms using greedy allocation
+                    while (personsToAllocate > 0) {
+                      const personsInThisRoom = Math.min(occupancy, personsToAllocate)
+                      
+                      // Determine how many adults go in this room
+                      const countAdults = Math.min(remainingAdults, personsInThisRoom)
+                      // Determine how many children go in this room (remaining space after adults)
+                      const availableSpace = personsInThisRoom - countAdults
+                      const countChildren = Math.min(remainingChildren, availableSpace)
+                      
+                      // Update remaining counts
+                      remainingAdults -= countAdults
+                      remainingChildren -= countChildren
+                      personsToAllocate -= (countAdults + countChildren)
+                      
+                      // Generate invoice lines (only if we have persons to allocate)
+                      if (countAdults > 0) {
+                        // Convert "Volwassenen" to "Volwassene" (remove "en", add "e")
+                        const adultLabel = adultsName === 'Volwassenen' ? 'Volwassene' : 
+                                         (adultsName.endsWith('en') ? adultsName.slice(0, -2) + 'e' : adultsName)
+                        const label = `${adultLabel} - ${roomTypeLabel}`
+                        // Check if we already have a line for this room type and person type
+                        const existingLine = invoiceLines.find(
+                          line => line.label === label && line.roomType === roomTypeLabel
+                        )
+                        if (existingLine) {
+                          existingLine.quantity += countAdults
+                        } else {
+                          invoiceLines.push({
+                            label: label,
+                            quantity: countAdults,
+                            price: roomPricePerPerson,
+                            roomType: roomTypeLabel
+                          })
+                        }
+                      }
+                      if (countChildren > 0) {
+                        // Convert "Kinderen" to "Kind" (remove "eren")
+                        const childLabel = childrenName === 'Kinderen' ? 'Kind' : 
+                                        (childrenName.endsWith('eren') ? childrenName.slice(0, -4) : 
+                                         (childrenName.endsWith('en') ? childrenName.slice(0, -2) : childrenName))
+                        const label = `${childLabel} - ${roomTypeLabel}`
+                        // Check if we already have a line for this room type and person type
+                        const existingLine = invoiceLines.find(
+                          line => line.label === label && line.roomType === roomTypeLabel
+                        )
+                        if (existingLine) {
+                          existingLine.quantity += countChildren
+                        } else {
+                          invoiceLines.push({
+                            label: label,
+                            quantity: countChildren,
+                            price: roomPricePerPerson,
+                            roomType: roomTypeLabel
+                          })
+                        }
+                      }
+                    }
+                  })
+                  
+                  // Render invoice lines
+                  return invoiceLines.map((line, index) => {
+                    const totalPrice = line.quantity * line.price
+                    return (
+                      <div key={`invoice-line-${index}`} className="flex items-center py-2 border-b border-gray-200">
+                        <div className="flex-[2] text-base text-gray-700">{line.label}</div>
+                        <div className="w-16 text-center text-base text-gray-700">{line.quantity}</div>
+                        <div className="w-20 text-right text-base text-gray-700">€ {formatAmount(totalPrice)}</div>
+                      </div>
+                    )
+                  })
+                })()}
 
                 {/* Rijen voor extra's */}
                 {(() => {
