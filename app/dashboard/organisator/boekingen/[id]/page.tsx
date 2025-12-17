@@ -584,11 +584,25 @@ export default function BookingDetailPage() {
                     // Groepeer pelgrims op person_type_label + preferred_roomtype
                     const grouped = new Map<string, { count: number; personTypeLabel: string; roomType: string }>()
                     
+                    // Tel baby's apart (zij hebben geen preferred_roomtype)
+                    let babyCount = 0
+                    
                     bookingPilgrims.forEach((pilgrim) => {
                       const personTypeLabel = pilgrim.person_type_label || 'Volwassenen'
                       const roomType = pilgrim.preferred_roomtype || ''
                       
-                      if (!roomType) return // Skip als er geen roomtype is
+                      // Check of dit een baby is (geen roomtype en person_type_label bevat "Baby")
+                      const isBaby = !roomType && (
+                        personTypeLabel.toLowerCase().includes('baby') || 
+                        personTypeLabel.toLowerCase().includes("baby's")
+                      )
+                      
+                      if (isBaby) {
+                        babyCount++
+                        return // Skip verder verwerken, baby's worden apart toegevoegd
+                      }
+                      
+                      if (!roomType) return // Skip andere pelgrims zonder roomtype
                       
                       const key = `${personTypeLabel}|${roomType}`
                       const existing = grouped.get(key)
@@ -642,6 +656,16 @@ export default function BookingDetailPage() {
                       })
                     })
 
+                    // Voeg baby's toe als aparte regel (prijs is €0 omdat baby's geen kamer nodig hebben)
+                    if (babyCount > 0) {
+                      invoiceLines.push({
+                        label: 'Baby (op kamer bij ouders)',
+                        quantity: babyCount,
+                        unitPrice: 0, // Baby's hebben geen prijs (of kunnen later worden aangepast)
+                        total: 0
+                      })
+                    }
+
                     return invoiceLines
                   }
 
@@ -667,25 +691,25 @@ export default function BookingDetailPage() {
                   } else {
                     // Fallback to original room_selection logic
                     return booking.room_selection && Array.isArray(booking.room_selection) && booking.room_selection.map((room: any, index: number) => {
-                      // Use snapshot data directly (no fallbacks)
-                      const roomTypeLabel = room.room_type_label
-                      const quantity = room.quantity
-                      const unitPricePerPerson = room.unit_price_per_person
-                      const subtotal = quantity * unitPricePerPerson
-                      
-                      // Product name: combine trip name with room type label if trip is available
-                      const productName = trip && trip.reisnaam 
-                        ? `${trip.reisnaam} - ${roomTypeLabel}`
-                        : roomTypeLabel
+                  // Use snapshot data directly (no fallbacks)
+                  const roomTypeLabel = room.room_type_label
+                  const quantity = room.quantity
+                  const unitPricePerPerson = room.unit_price_per_person
+                  const subtotal = quantity * unitPricePerPerson
+                  
+                  // Product name: combine trip name with room type label if trip is available
+                  const productName = trip && trip.reisnaam 
+                    ? `${trip.reisnaam} - ${roomTypeLabel}`
+                    : roomTypeLabel
 
-                      return (
-                        <tr key={`room-${index}`} className="border-b border-gray-100">
-                          <td className="py-4 px-4 text-gray-900 w-[40%]">{productName}</td>
-                          <td className="py-4 px-4 text-gray-900 text-center w-[15%]">{quantity}</td>
-                          <td className="py-4 px-4 text-gray-900 text-right w-[22.5%]">{formatCurrency(unitPricePerPerson)}</td>
-                          <td className="py-4 px-4 text-gray-900 text-right font-medium w-[22.5%]">{formatCurrency(subtotal)}</td>
-                        </tr>
-                      )
+                  return (
+                    <tr key={`room-${index}`} className="border-b border-gray-100">
+                      <td className="py-4 px-4 text-gray-900 w-[40%]">{productName}</td>
+                      <td className="py-4 px-4 text-gray-900 text-center w-[15%]">{quantity}</td>
+                      <td className="py-4 px-4 text-gray-900 text-right w-[22.5%]">{formatCurrency(unitPricePerPerson)}</td>
+                      <td className="py-4 px-4 text-gray-900 text-right font-medium w-[22.5%]">{formatCurrency(subtotal)}</td>
+                    </tr>
+                  )
                     })
                   }
                 })()}

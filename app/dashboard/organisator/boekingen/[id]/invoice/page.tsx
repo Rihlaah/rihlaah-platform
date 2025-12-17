@@ -259,11 +259,25 @@ export default function InvoicePage() {
     // Groepeer pelgrims op person_type_label + preferred_roomtype
     const grouped = new Map<string, { count: number; personTypeLabel: string; roomType: string }>()
     
+    // Tel baby's apart (zij hebben geen preferred_roomtype)
+    let babyCount = 0
+    
     bookingPilgrims.forEach((pilgrim) => {
       const personTypeLabel = pilgrim.person_type_label || 'Volwassenen'
       const roomType = pilgrim.preferred_roomtype || ''
       
-      if (!roomType) return // Skip als er geen roomtype is
+      // Check of dit een baby is (geen roomtype en person_type_label bevat "Baby")
+      const isBaby = !roomType && (
+        personTypeLabel.toLowerCase().includes('baby') || 
+        personTypeLabel.toLowerCase().includes("baby's")
+      )
+      
+      if (isBaby) {
+        babyCount++
+        return // Skip verder verwerken, baby's worden apart toegevoegd
+      }
+      
+      if (!roomType) return // Skip andere pelgrims zonder roomtype
       
       const key = `${personTypeLabel}|${roomType}`
       const existing = grouped.get(key)
@@ -316,6 +330,16 @@ export default function InvoicePage() {
         total: group.count * unitPrice
       })
     })
+
+    // Voeg baby's toe als aparte regel (prijs is €0 omdat baby's geen kamer nodig hebben)
+    if (babyCount > 0) {
+      invoiceLines.push({
+        label: 'Baby (op kamer bij ouders)',
+        quantity: babyCount,
+        unitPrice: 0, // Baby's hebben geen prijs (of kunnen later worden aangepast)
+        total: 0
+      })
+    }
 
     return invoiceLines
   }
