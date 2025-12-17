@@ -7,7 +7,8 @@ import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import StandardModal from '@/components/ui/StandardModal'
 import BookingNotesSection from '@/components/ui/BookingNotesSection'
 import CancelBookingModal from '@/components/ui/CancelBookingModal'
-import { Calendar, User, Mail, Phone, ChevronRight, MoreVertical, Link2, Wallet, Copy, Check, FileText } from 'lucide-react'
+import { Calendar, User, Mail, Phone, ChevronRight, MoreVertical, Link2, Wallet, Copy, Check, FileText, RefreshCw } from 'lucide-react'
+import { resendBookingCompletionEmail } from '@/lib/actions/booking'
 import Image from 'next/image'
 
 interface BookingDetail {
@@ -36,6 +37,7 @@ interface BookingDetail {
     } | null
     pilgrims: Array<{
       id: string
+      pilgrim_id: string | null
       first_name: string | null
       last_name: string | null
       email: string | null
@@ -43,6 +45,12 @@ interface BookingDetail {
       type: string
       person_type_label: string | null
       preferred_roomtype: string | null
+      pilgrim: {
+        id: string
+        email: string | null
+        voornaam: string | null
+        achternaam: string | null
+      } | null
     }>
     notes: Array<{
       id: string
@@ -68,6 +76,14 @@ interface BookingDetail {
   }
 }
 
+interface CompletionToken {
+  id: string
+  token: string
+  used_at: string | null
+  expires_at: string
+  created_at: string
+}
+
 export default function BookingDetailPage() {
   const params = useParams()
   const router = useRouter()
@@ -86,6 +102,9 @@ export default function BookingDetailPage() {
   const [copiedPaymentId, setCopiedPaymentId] = useState<string | null>(null)
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false)
   const [invoices, setInvoices] = useState<Array<{ id: string; invoice_number: string; type: string; created_at: string }>>([])
+  const [completionToken, setCompletionToken] = useState<CompletionToken | null>(null)
+  const [isResendingEmail, setIsResendingEmail] = useState(false)
+  const [resendMessage, setResendMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   const bookingId = params.id as string
 
@@ -128,6 +147,25 @@ export default function BookingDetailPage() {
       }
     } catch (error) {
       console.error('Error loading invoices:', error)
+    }
+  }, [bookingId])
+
+  const loadCompletionToken = useCallback(async () => {
+    try {
+      // Fetch the most recent completion token for this booking
+      const { data: token, error } = await supabase
+        .from('booking_completion_tokens')
+        .select('id, token, used_at, expires_at, created_at')
+        .eq('booking_id', bookingId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single()
+
+      if (!error && token) {
+        setCompletionToken(token)
+      }
+    } catch (error) {
+      console.error('Error loading completion token:', error)
     }
   }, [bookingId])
 
@@ -191,7 +229,8 @@ export default function BookingDetailPage() {
     if (!user?.organisatie_id || !bookingId) return
     loadBookingDetail()
     loadInvoices()
-  }, [user, bookingId, loadBookingDetail, loadInvoices])
+    loadCompletionToken()
+  }, [user, bookingId, loadBookingDetail, loadInvoices, loadCompletionToken])
 
   const formatDate = (dateString: string | null | undefined): string => {
     if (!dateString) return '-'
@@ -410,6 +449,32 @@ export default function BookingDetailPage() {
       setError(error.message || 'Er is een fout opgetreden bij het aanmaken van de betaling')
     } finally {
       setIsSubmittingPayment(false)
+    }
+  }
+
+  // Handle resend completion email
+  const handleResendCompletionEmail = async () => {
+    setIsResendingEmail(true)
+    setResendMessage(null)
+
+    try {
+      const result = await resendBookingCompletionEmail(bookingId)
+      
+      if (result.success) {
+        setResendMessage({ type: 'success', text: result.message })
+        // Reload token data to get the new token
+        loadCompletionToken()
+      } else {
+        setResendMessage({ type: 'error', text: result.message })
+      }
+
+      // Clear message after 5 seconds
+      setTimeout(() => setResendMessage(null), 5000)
+    } catch (error: any) {
+      setResendMessage({ type: 'error', text: 'Er is een fout opgetreden' })
+      setTimeout(() => setResendMessage(null), 5000)
+    } finally {
+      setIsResendingEmail(false)
     }
   }
 
@@ -885,8 +950,9 @@ export default function BookingDetailPage() {
                         key={pilgrim.id}
                         className="border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer"
                         onClick={() => {
-                          // TODO: Navigate to pilgrim detail page
-                          console.log('Navigate to pilgrim:', pilgrim.id)
+                          if (pilgrim.pilgrim_id) {
+                            router.push(`/dashboard/organisator/pelgrims/${pilgrim.pilgrim_id}`)
+                          }
                         }}
                       >
                         <td className="py-3 px-4">
@@ -896,7 +962,7 @@ export default function BookingDetailPage() {
                         </td>
                         <td className="py-3 px-4 text-gray-900">{pilgrim.first_name || '-'}</td>
                         <td className="py-3 px-4 text-gray-900">{pilgrim.last_name || '-'}</td>
-                        <td className="py-3 px-4 text-gray-900">{pilgrim.email || '-'}</td>
+                        <td className="py-3 px-4 text-gray-900">{pilgrim.pilgrim?.email || pilgrim.email || '-'}</td>
                         <td className="py-3 px-4 text-gray-900">Groep 1</td>
                         <td className="py-3 px-4">
                           <ChevronRight className="w-5 h-5 text-yellow-500" />
@@ -1014,15 +1080,48 @@ export default function BookingDetailPage() {
           onNotesChange={loadBookingDetail}
         />
 
-        {/* Footer - Cancel Booking Button */}
+        {/* Footer - Action Buttons */}
         <div className="bg-white rounded-xl shadow-sm p-6 mt-6">
-          <button
-            onClick={() => setIsCancelModalOpen(true)}
-            disabled={booking.booking_status === 'cancelled'}
-            className="w-full py-3 border-2 border-red-600 text-red-600 font-medium rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Boeking annuleren
-          </button>
+          <h2 className="text-xl font-semibold mb-4 text-gray-800">Beheer</h2>
+          {/* Toast message for resend email */}
+          {resendMessage && (
+            <div className={`mb-4 p-4 rounded-lg ${
+              resendMessage.type === 'success' 
+                ? 'bg-green-50 text-green-800 border border-green-200' 
+                : 'bg-red-50 text-red-800 border border-red-200'
+            }`}>
+              {resendMessage.text}
+            </div>
+          )}
+          
+          <div className="flex gap-3">
+            {/* Resend Completion Email Button */}
+            <div className="relative group">
+              <button
+                onClick={handleResendCompletionEmail}
+                disabled={isResendingEmail || completionToken?.used_at !== null || booking.booking_status === 'cancelled'}
+                className="py-2 px-4 bg-yellow-400 text-black font-medium rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isResendingEmail ? 'Versturen...' : 'Stuur boekingsbevestiging opnieuw'}
+              </button>
+              {/* Tooltip when disabled because already completed */}
+              {completionToken?.used_at && (
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                  Pelgrim heeft gegevens al definitief ingevuld
+                  <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1 border-4 border-transparent border-t-gray-900"></div>
+                </div>
+              )}
+            </div>
+
+            {/* Cancel Booking Button */}
+            <button
+              onClick={() => setIsCancelModalOpen(true)}
+              disabled={booking.booking_status === 'cancelled'}
+              className="py-2 px-4 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Boeking annuleren
+            </button>
+          </div>
         </div>
       </div>
 

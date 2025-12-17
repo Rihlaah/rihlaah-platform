@@ -29,9 +29,16 @@ interface BookingPilgrim {
   city: string | null
   country: string | null
   person_type_label: string | null
+  preferred_roomtype: string | null
   noodcontact_naam: string | null
   noodcontact_mobiel: string | null
   noodcontact_relatie: string | null
+  paspoort_document_url: string | null
+  nationaliteit: string | null
+  paspoortnummer: string | null
+  paspoort_vervaldatum: string | null
+  medische_aandoeningen: string | null // JSON string (e.g., '["ADHD", "Diabetes"]')
+  rolstoel: boolean | null
 }
 
 interface Trip {
@@ -95,6 +102,7 @@ interface PilgrimFormData {
   passportNumber: string
   passportExpiry: string
   passportFile: File | null
+  passportDocumentUrl: string | null // URL of uploaded document (from draft or existing)
   diet: string
   medicalCondition: string[]
   wheelchair: boolean
@@ -117,6 +125,7 @@ interface CompleteProfileFormProps {
 export default function CompleteProfileForm({ booking, token, settings, organisation }: CompleteProfileFormProps) {
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSavingDraft, setIsSavingDraft] = useState(false)
   const [expandedPilgrims, setExpandedPilgrims] = useState<Set<string>>(new Set())
   const [formData, setFormData] = useState<Record<string, PilgrimFormData>>({})
   const [showTooltip, setShowTooltip] = useState<string | null>(null)
@@ -144,39 +153,71 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
       }
       return trimmedName
     }
+
+    // Helper function to parse medical conditions from JSON string
+    const parseMedicalConditions = (medisch: string | null): string[] => {
+      if (!medisch) return []
+      try {
+        // Try to parse as JSON array string (e.g., '["ADHD", "Diabetes"]')
+        const parsed = JSON.parse(medisch)
+        if (Array.isArray(parsed)) {
+          return parsed.filter((item): item is string => typeof item === 'string')
+        }
+        return []
+      } catch {
+        // If parsing fails, return empty array
+        return []
+      }
+    }
+
+    // Format date for date input (YYYY-MM-DD)
+    const formatDateForInput = (dateString: string | null): string => {
+      if (!dateString) return ''
+      try {
+        const date = new Date(dateString)
+        if (isNaN(date.getTime())) return ''
+        return date.toISOString().split('T')[0] // Returns YYYY-MM-DD
+      } catch {
+        return ''
+      }
+    }
     
     booking.booking_pilgrims?.forEach((pilgrim, index) => {
       const isMainBooker = pilgrim.type === 'main'
       
-      // For main booker: use database values from booking_pilgrims, but filter placeholders
-      // For co-travelers: filter placeholders (will result in empty strings)
+      // For all pilgrims: use database values from booking_pilgrims, but filter placeholders
       initialData[pilgrim.id] = {
         gender: (pilgrim.gender as 'man' | 'vrouw') || '',
         firstName: filterPlaceholderName(pilgrim.first_name),
         lastName: filterPlaceholderName(pilgrim.last_name),
         birthdate: pilgrim.birthdate || '',
-        nationality: '',
-        // Email: Use from booking_pilgrims
-        email: isMainBooker ? (pilgrim.email || '') : '',
-        // Phone: Use from booking_pilgrims
-        phone: isMainBooker ? (pilgrim.phone || '') : '',
-        // Address fields: Use from booking_pilgrims (now stored during booking creation)
-        address: isMainBooker ? (pilgrim.address || '') : '',
-        postalCode: isMainBooker ? (pilgrim.postal_code || '') : '',
-        city: isMainBooker ? (pilgrim.city || '') : '',
-        passportNumber: '',
-        passportExpiry: '',
+        nationality: pilgrim.nationaliteit || '',
+        // Email: Use from booking_pilgrims for ALL pilgrims (not just main booker)
+        email: pilgrim.email || '',
+        // Phone: Use from booking_pilgrims for ALL pilgrims (not just main booker)
+        phone: pilgrim.phone || '',
+        // Address fields: Use from booking_pilgrims for ALL pilgrims (not just main booker)
+        address: pilgrim.address || '',
+        postalCode: pilgrim.postal_code || '',
+        city: pilgrim.city || '',
+        passportNumber: pilgrim.paspoortnummer || '',
+        passportExpiry: formatDateForInput(pilgrim.paspoort_vervaldatum),
         passportFile: null,
+        passportDocumentUrl: pilgrim.paspoort_document_url || null, // Load existing document URL if available
         diet: '',
-        medicalCondition: [],
-        wheelchair: false,
-        useMainBookerData: false, // Default to false so fields are visible
-        useMainBookerAddress: false, // Default to false so fields are visible
-        assignedRoom: '',
+        medicalCondition: parseMedicalConditions(pilgrim.medische_aandoeningen),
+        wheelchair: pilgrim.rolstoel || false,
+        // Checkboxes: Always default to false - user must explicitly choose to use main booker data
+        // This ensures fields are visible by default (unless user checks the box)
+        useMainBookerData: false,
+        useMainBookerAddress: false,
+        // Room assignment: Use preferred_roomtype from database if available
+        assignedRoom: pilgrim.preferred_roomtype || '',
         emergencyContactName: pilgrim.noodcontact_naam || '',
         emergencyContactPhone: pilgrim.noodcontact_mobiel || '',
         emergencyContactRelation: pilgrim.noodcontact_relatie || '',
-        useMainBookerEmergencyContact: false, // Default to false so fields are visible
+        // Emergency contact checkbox: Always default to false
+        useMainBookerEmergencyContact: false,
       }
     })
     setFormData(initialData)
@@ -441,6 +482,178 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
         duration: 5000,
       })
       setIsSubmitting(false)
+    }
+  }
+
+  const handleSaveDraft = async () => {
+    setIsSavingDraft(true)
+
+    try {
+      // Step 1: Upload passport files first (if any new files selected)
+      const uploadPromises: Promise<{ bookingPilgrimId: string; url: string }>[] = []
+      
+      booking.booking_pilgrims?.forEach((bookingPilgrim) => {
+        const pilgrimFormData = formData[bookingPilgrim.id]
+        if (pilgrimFormData?.passportFile && !pilgrimFormData.passportDocumentUrl) {
+          // New file selected, upload it
+          const uploadPromise = (async () => {
+            const formDataToSend = new FormData()
+            formDataToSend.append('token', token)
+            formDataToSend.append('booking_pilgrim_id', bookingPilgrim.id)
+            formDataToSend.append('file', pilgrimFormData.passportFile!)
+
+            const uploadResponse = await fetch('/api/booking/upload-draft', {
+              method: 'POST',
+              body: formDataToSend,
+            })
+
+            const uploadData = await uploadResponse.json()
+
+            if (!uploadResponse.ok) {
+              throw new Error(uploadData.error || 'Upload mislukt')
+            }
+
+            return {
+              bookingPilgrimId: bookingPilgrim.id,
+              url: uploadData.url,
+            }
+          })()
+
+          uploadPromises.push(uploadPromise)
+        }
+      })
+
+      // Wait for all uploads to complete
+      const uploadResults = await Promise.all(uploadPromises)
+
+      // Update formData with uploaded URLs
+      uploadResults.forEach((result) => {
+        setFormData((prev) => ({
+          ...prev,
+          [result.bookingPilgrimId]: {
+            ...prev[result.bookingPilgrimId],
+            passportDocumentUrl: result.url,
+          },
+        }))
+      })
+
+      // Step 2: Prepare data for draft save (same structure as handleSubmit, but no validation)
+      const submissionData = { ...formData }
+      
+      // Update submissionData with uploaded URLs
+      uploadResults.forEach((result) => {
+        if (submissionData[result.bookingPilgrimId]) {
+          submissionData[result.bookingPilgrimId].passportDocumentUrl = result.url
+        }
+      })
+      
+      // Get main booker data
+      const mainBookerId = booking.booking_pilgrims?.find((p) => p.type === 'main')?.id
+      const mainBookerData = mainBookerId ? submissionData[mainBookerId] : null
+      
+      // Copy address data from main booker to pilgrims with useMainBookerAddress === true
+      if (mainBookerData) {
+        Object.keys(submissionData).forEach((pilgrimId) => {
+          const pilgrim = submissionData[pilgrimId]
+          if (pilgrim.useMainBookerAddress && pilgrimId !== mainBookerId) {
+            pilgrim.address = mainBookerData.address
+            pilgrim.postalCode = mainBookerData.postalCode
+            pilgrim.city = mainBookerData.city
+          }
+          // Copy emergency contact data from main booker to pilgrims with useMainBookerEmergencyContact === true
+          if (pilgrim.useMainBookerEmergencyContact && pilgrimId !== mainBookerId) {
+            pilgrim.emergencyContactName = mainBookerData.emergencyContactName
+            pilgrim.emergencyContactPhone = mainBookerData.emergencyContactPhone
+            pilgrim.emergencyContactRelation = mainBookerData.emergencyContactRelation
+          }
+        })
+      }
+      
+      // Step 3: Transform and clean data for API (partial data allowed)
+      const cleanedPilgrims = booking.booking_pilgrims?.map((bookingPilgrim) => {
+        const pilgrimFormData = submissionData[bookingPilgrim.id]
+        if (!pilgrimFormData) {
+          // Return minimal data if form data not found
+          return {
+            booking_pilgrim_id: bookingPilgrim.id,
+          }
+        }
+
+        // Clean all string fields (empty strings -> null)
+        const cleaned = {
+          booking_pilgrim_id: bookingPilgrim.id,
+          first_name: cleanValue(pilgrimFormData.firstName) || null,
+          last_name: cleanValue(pilgrimFormData.lastName) || null,
+          birthdate: cleanValue(pilgrimFormData.birthdate) || null,
+          gender: cleanValue(pilgrimFormData.gender) || null,
+          email: cleanValue(pilgrimFormData.email) || null,
+          phone: cleanValue(pilgrimFormData.phone) || null,
+          address: cleanValue(pilgrimFormData.address) || null,
+          postal_code: cleanValue(pilgrimFormData.postalCode) || null,
+          city: cleanValue(pilgrimFormData.city) || null,
+          country: null, // Not in form yet
+          nationaliteit: cleanValue(pilgrimFormData.nationality) || null,
+          paspoortnummer: cleanValue(pilgrimFormData.passportNumber) || null,
+          paspoort_vervaldatum: cleanValue(pilgrimFormData.passportExpiry) || null,
+          medical_conditions: pilgrimFormData.medicalCondition && Array.isArray(pilgrimFormData.medicalCondition) && pilgrimFormData.medicalCondition.length > 0
+            ? pilgrimFormData.medicalCondition
+            : null,
+          wheelchair_usage: pilgrimFormData.wheelchair || false,
+          noodcontact_naam: cleanValue(pilgrimFormData.emergencyContactName) || null,
+          noodcontact_mobiel: cleanValue(pilgrimFormData.emergencyContactPhone) || null,
+          noodcontact_relatie: cleanValue(pilgrimFormData.emergencyContactRelation) || null,
+          paspoort_afbeelding_url: pilgrimFormData.passportDocumentUrl || null, // Include document URL
+        }
+
+        return cleaned
+      })
+
+      if (!cleanedPilgrims || cleanedPilgrims.length === 0) {
+        throw new Error('No pilgrims data to save')
+      }
+
+      // Step 4: API Call to save draft
+      const response = await fetch('/api/booking/save-draft', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          token,
+          pilgrims: cleanedPilgrims,
+        }),
+      })
+
+      const responseData = await response.json()
+
+      if (!response.ok) {
+        // Handle error response
+        const errorMessage = responseData.error || responseData.message || 'Er is een fout opgetreden bij het opslaan van de gegevens'
+        console.error('[CompleteProfileForm] Draft save API error:', responseData)
+        toast.error(errorMessage, {
+          duration: 5000,
+        })
+        setIsSavingDraft(false)
+        return
+      }
+
+      // Step 5: Success handling
+      if (responseData.ok) {
+        console.log('[CompleteProfileForm] Draft saved successfully:', responseData)
+        toast.success('Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail.', {
+          duration: 5000,
+        })
+      } else {
+        throw new Error(responseData.error || 'Unknown error')
+      }
+    } catch (error: any) {
+      console.error('[CompleteProfileForm] Error saving draft:', error)
+      const errorMessage = error?.message || 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.'
+      toast.error(errorMessage, {
+        duration: 5000,
+      })
+    } finally {
+      setIsSavingDraft(false)
     }
   }
 
@@ -1074,6 +1287,8 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                                   >
                                     {pilgrimData.passportFile 
                                       ? `✓ ${pilgrimData.passportFile.name}` 
+                                      : pilgrimData.passportDocumentUrl
+                                      ? '✓ Document geüpload'
                                       : 'Bestand kiezen'}
                                   </label>
                                 </div>
@@ -1274,13 +1489,60 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
               </div>
             )}
 
-            {/* Submit Button */}
-            <div className="flex justify-center mt-8">
+            {/* Submit Buttons */}
+            <div className="flex justify-center gap-4 mt-8">
+              {/* Tijdelijk Opslaan Button */}
+              <button
+                type="button"
+                onClick={handleSaveDraft}
+                disabled={isSavingDraft || isSubmitting}
+                className={`max-w-md py-4 px-6 rounded-xl font-bold text-lg transition-colors ${
+                  isSavingDraft || isSubmitting
+                    ? 'opacity-50 cursor-not-allowed' 
+                    : 'hover:opacity-90'
+                }`}
+                style={{ 
+                  border: `2px solid ${settings.buttonColor}`,
+                  backgroundColor: 'transparent',
+                  color: settings.buttonColor
+                }}
+              >
+                {isSavingDraft ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <svg
+                      className="animate-spin h-5 w-5"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      style={{ color: settings.buttonColor }}
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    Opslaan...
+                  </span>
+                ) : (
+                  'Tussentijds opslaan'
+                )}
+              </button>
+
+              {/* Gegevens Opslaan Button */}
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className={`w-full max-w-md py-4 px-6 rounded-xl font-bold text-lg text-white transition-colors ${
-                  isSubmitting 
+                disabled={isSubmitting || isSavingDraft}
+                className={`max-w-md py-4 px-6 rounded-xl font-bold text-lg text-white transition-colors ${
+                  isSubmitting || isSavingDraft
                     ? 'opacity-50 cursor-not-allowed' 
                     : 'hover:brightness-95'
                 }`}

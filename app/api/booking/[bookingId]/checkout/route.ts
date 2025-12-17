@@ -123,6 +123,26 @@ export async function POST(
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin
 
     // ---------------------------------------------------------
+    // GENERATE COMPLETION TOKEN (for after-booking email)
+    // ---------------------------------------------------------
+    console.log(`[booking/checkout] Generating completion token for booking ${bookingId}`)
+    
+    const { data: tokenRow, error: tokenError } = await supabaseAdmin.rpc(
+      'rpc_generate_booking_completion_token',
+      { p_booking_id: bookingId }
+    )
+
+    if (tokenError) {
+      console.error('[booking/checkout] Error generating completion token:', tokenError)
+      // Non-critical: continue with checkout even if token generation fails
+      // The organizer can resend the email later
+    } else if (tokenRow && tokenRow.length > 0) {
+      console.log(`[booking/checkout] Completion token generated successfully: ${tokenRow[0].token.substring(0, 8)}...`)
+    } else {
+      console.warn('[booking/checkout] Token generation returned empty result')
+    }
+
+    // ---------------------------------------------------------
     // PAYMENT METHOD MAPPING LOGIC
     // ---------------------------------------------------------
     let paymentMethodTypes: Stripe.Checkout.SessionCreateParams.PaymentMethodType[] = ["card"]; // Default start

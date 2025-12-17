@@ -15,6 +15,148 @@ const supabaseAdmin = createClient(
 )
 
 /**
+ * Helper function to migrate draft documents to final location
+ * Moves documents from drafts/ folder to final location and creates pilgrim_documents records
+ */
+async function migrateDraftDocuments(supabaseAdmin: any, bookingId: string) {
+  console.log('[migrateDraftDocuments] Starting migration for booking:', bookingId)
+
+  // Step 1: Get all booking_pilgrims with draft documents
+  const { data: bookingPilgrims, error: pilgrimsError } = await supabaseAdmin
+    .from('booking_pilgrims')
+    .select('id, pilgrim_id, paspoort_document_url')
+    .eq('booking_id', bookingId)
+    .not('paspoort_document_url', 'is', null)
+
+  if (pilgrimsError) {
+    console.error('[migrateDraftDocuments] Error fetching booking_pilgrims:', pilgrimsError)
+    throw new Error(`Failed to fetch booking_pilgrims: ${pilgrimsError.message}`)
+  }
+
+  if (!bookingPilgrims || bookingPilgrims.length === 0) {
+    console.log('[migrateDraftDocuments] No draft documents found for booking')
+    return
+  }
+
+  // Step 2: Process each pilgrim with a draft document
+  for (const bookingPilgrim of bookingPilgrims) {
+    if (!bookingPilgrim.paspoort_document_url || !bookingPilgrim.pilgrim_id) {
+      continue // Skip if no document URL or pilgrim_id
+    }
+
+    try {
+      const draftUrl = bookingPilgrim.paspoort_document_url
+
+      // Extract file path from URL
+      // URL format: https://[project].supabase.co/storage/v1/object/public/pilgrim-documents/drafts/[booking_pilgrim_id]/[filename]
+      const urlParts = draftUrl.split('/pilgrim-documents/')
+      if (urlParts.length < 2) {
+        console.warn('[migrateDraftDocuments] Invalid draft URL format:', draftUrl)
+        continue
+      }
+
+      const draftPath = urlParts[1] // e.g., "drafts/[booking_pilgrim_id]/[filename]"
+
+      // Verify it's a draft path
+      if (!draftPath.startsWith('drafts/')) {
+        console.log('[migrateDraftDocuments] Document is not a draft, skipping:', draftPath)
+        continue
+      }
+
+      // Step 3: Download the draft file
+      const { data: fileData, error: downloadError } = await supabaseAdmin.storage
+        .from('pilgrim-documents')
+        .download(draftPath)
+
+      if (downloadError || !fileData) {
+        console.error('[migrateDraftDocuments] Error downloading draft file:', downloadError)
+        continue
+      }
+
+      // Step 4: Generate new filename for final location
+      const fileName = draftPath.split('/').pop() || `passport_${Date.now()}.pdf`
+      const finalPath = `${bookingPilgrim.pilgrim_id}_${Date.now()}_${fileName}`
+
+      // Step 5: Upload to final location
+      const arrayBuffer = await fileData.arrayBuffer()
+      const buffer = Buffer.from(arrayBuffer)
+
+      const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
+        .from('pilgrim-documents')
+        .upload(finalPath, buffer, {
+          contentType: fileData.type || 'application/pdf',
+          upsert: false,
+        })
+
+      if (uploadError) {
+        console.error('[migrateDraftDocuments] Error uploading to final location:', uploadError)
+        continue
+      }
+
+      // Step 6: Get public URL for final location
+      const { data: urlData } = supabaseAdmin.storage
+        .from('pilgrim-documents')
+        .getPublicUrl(finalPath)
+
+      const finalUrl = urlData.publicUrl
+
+      // Step 7: Create pilgrim_documents record
+      const { data: documentRecord, error: insertError } = await supabaseAdmin
+        .from('pilgrim_documents')
+        .insert({
+          pilgrim_id: bookingPilgrim.pilgrim_id,
+          document_name: fileName,
+          document_url: finalUrl,
+          document_type: 'passport',
+          upload_date: new Date().toISOString(),
+        })
+        .select()
+        .single()
+
+      if (insertError) {
+        console.error('[migrateDraftDocuments] Error creating pilgrim_documents record:', insertError)
+        // Clean up uploaded file
+        await supabaseAdmin.storage
+          .from('pilgrim-documents')
+          .remove([finalPath])
+        continue
+      }
+
+      console.log('[migrateDraftDocuments] Successfully migrated document for pilgrim:', bookingPilgrim.pilgrim_id)
+
+      // Step 8: Delete draft file
+      const { error: deleteError } = await supabaseAdmin.storage
+        .from('pilgrim-documents')
+        .remove([draftPath])
+
+      if (deleteError) {
+        console.warn('[migrateDraftDocuments] Error deleting draft file (non-critical):', deleteError)
+        // Non-critical error, continue
+      }
+
+      // Step 9: Clear paspoort_document_url from booking_pilgrims
+      const { error: updateError } = await supabaseAdmin
+        .from('booking_pilgrims')
+        .update({ paspoort_document_url: null })
+        .eq('id', bookingPilgrim.id)
+
+      if (updateError) {
+        console.warn('[migrateDraftDocuments] Error clearing paspoort_document_url (non-critical):', updateError)
+        // Non-critical error, continue
+      }
+    } catch (error: any) {
+      console.error(
+        `[migrateDraftDocuments] Error processing document for booking_pilgrim ${bookingPilgrim.id}:`,
+        error
+      )
+      // Continue with next pilgrim
+    }
+  }
+
+  console.log('[migrateDraftDocuments] Migration completed for booking:', bookingId)
+}
+
+/**
  * Helper function to find or create auth user by email
  * Returns the auth_user_id
  */
@@ -365,7 +507,15 @@ export async function POST(request: NextRequest) {
 
     const result = rpcResult[0]
 
-    // Step 5: Silent Onboarding & Just-in-Time Activatie voor Hoofdboeker
+    // Step 5: Migrate draft documents to final location
+    try {
+      await migrateDraftDocuments(supabaseAdmin, result.booking_id)
+    } catch (migrationError: any) {
+      // Non-critical error - log but don't fail the booking
+      console.error('[process-completion] Error migrating draft documents:', migrationError)
+    }
+
+    // Step 6: Silent Onboarding & Just-in-Time Activatie voor ALLE Pelgrims met Email
     try {
       // Haal booking data op met trip informatie
       const { data: bookingData, error: bookingDataError } = await supabaseAdmin
@@ -385,7 +535,10 @@ export async function POST(request: NextRequest) {
             first_name,
             last_name,
             email,
-            pilgrim_id
+            pilgrim_id,
+            pilgrims!left(
+              email
+            )
           )
         `)
         .eq('id', result.booking_id)
@@ -395,116 +548,145 @@ export async function POST(request: NextRequest) {
         console.error('[process-completion] Error fetching booking data for activation:', bookingDataError)
         // Non-critical error, continue with response
       } else if (bookingData) {
-        // Vind de hoofdboeker
-        const mainBooker = (bookingData.booking_pilgrims as any[])?.find(
-          (p: any) => p.type === 'main'
-        )
+        const allPilgrims = (bookingData.booking_pilgrims as any[]) || []
+        const tripName = (bookingData.trip as any)?.reisnaam || 'uw reis'
 
-        if (mainBooker && mainBooker.email && mainBooker.pilgrim_id) {
-          console.log('[process-completion] Processing activation for main booker:', mainBooker.email)
+        // Haal organisatie data op (eenmalig, voor alle emails)
+        const { data: organisationData, error: orgError } = await supabaseAdmin
+          .from('organisaties')
+          .select('bedrijfsnaam, email, telefoon')
+          .eq('id', organisationId)
+          .single()
+
+        if (orgError) {
+          console.error('[process-completion] Error fetching organisation data:', orgError)
+        }
+
+        // Loop door ALLE pelgrims (niet alleen hoofdboeker)
+        for (const pilgrim of allPilgrims) {
+          // Skip als geen pilgrim_id (niet gekoppeld aan pilgrims tabel)
+          if (!pilgrim.pilgrim_id) {
+            console.log(`[process-completion] Skipping activation for pilgrim ${pilgrim.id}: no pilgrim_id`)
+            continue
+          }
+
+          // Prioriteer het emailadres uit de definitieve pilgrims tabel
+          // Dit is de single source of truth na het complete-profile formulier
+          const rawEmail = (pilgrim.pilgrims as any)?.email || pilgrim.email
+          if (!rawEmail) {
+            console.log(`[process-completion] Skipping activation for pilgrim ${pilgrim.id}: no email in pilgrims or booking_pilgrims`)
+            continue
+          }
+
+          // Check of email niet leeg is na trim
+          const email = rawEmail.trim()
+          if (!email) {
+            console.log(`[process-completion] Skipping activation for pilgrim ${pilgrim.id}: empty email`)
+            continue
+          }
+
+          console.log(`[process-completion] Processing activation for pilgrim: ${email} (type: ${pilgrim.type})`)
 
           // Haal pilgrim record op om auth_user_id te vinden
           const { data: pilgrimRecord, error: pilgrimError } = await supabaseAdmin
             .from('pilgrims')
             .select('auth_user_id')
-            .eq('id', mainBooker.pilgrim_id)
+            .eq('id', pilgrim.pilgrim_id)
             .single()
 
           if (pilgrimError || !pilgrimRecord?.auth_user_id) {
-            console.warn('[process-completion] No auth_user_id found for main booker, skipping activation')
-          } else {
-            // Haal user record op
-            const { data: userRecord, error: userError } = await supabaseAdmin
-              .from('users')
-              .select('id, status')
-              .eq('auth_user_id', pilgrimRecord.auth_user_id)
-              .eq('organisatie_id', organisationId)
-              .single()
-
-            if (userError || !userRecord) {
-              console.warn('[process-completion] No user record found for main booker, skipping activation')
-            } else {
-              // Bepaal status op basis van trip window
-              const { error: statusUpdateError } = await supabaseAdmin.rpc(
-                'update_pilgrim_status_for_user',
-                {
-                  p_user_id: userRecord.id,
-                  p_organisatie_id: organisationId,
-                }
-              )
-
-              if (statusUpdateError) {
-                console.error('[process-completion] Error updating user status:', statusUpdateError)
-              } else {
-                // Haal status opnieuw op na update
-                const { data: updatedUser, error: refreshError } = await supabaseAdmin
-                  .from('users')
-                  .select('status')
-                  .eq('id', userRecord.id)
-                  .single()
-
-                if (!refreshError && updatedUser) {
-                  // Conditionele Mail: Alleen als status 'actief' is
-                  if (updatedUser.status === 'actief') {
-                    console.log('[process-completion] User is active, sending activation email')
-
-                    // Genereer magic link voor password reset
-                    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 
-                      process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') || 
-                      'https://rihlaah.com'
-                    
-                    const redirectUrl = `${siteUrl}/auth/update-password`
-
-                    const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
-                      type: 'recovery',
-                      email: mainBooker.email,
-                      options: {
-                        redirectTo: redirectUrl,
-                      },
-                    })
-
-                    if (linkError || !linkData?.properties?.action_link) {
-                      console.error('[process-completion] Error generating activation link:', linkError)
-                    } else {
-                      // Haal organisatie data op voor email
-                      const { data: organisationData, error: orgError } = await supabaseAdmin
-                        .from('organisaties')
-                        .select('bedrijfsnaam, email, telefoon')
-                        .eq('id', organisationId)
-                        .single()
-
-                      if (orgError) {
-                        console.error('[process-completion] Error fetching organisation data:', orgError)
-                      } else {
-                        // Stuur activatie email
-                        const emailResult = await sendActivationEmail({
-                          to: mainBooker.email,
-                          firstName: mainBooker.first_name || 'Beste klant',
-                          tripName: (bookingData.trip as any)?.reisnaam || 'uw reis',
-                          activationLink: linkData.properties.action_link,
-                          organisation: {
-                            name: organisationData?.bedrijfsnaam || 'Reisorganisatie',
-                            email: organisationData?.email || 'info@rihlaah.com',
-                            phone: organisationData?.telefoon || undefined,
-                          },
-                        })
-
-                        if (emailResult.success) {
-                          console.log('[process-completion] Activation email sent successfully to', mainBooker.email)
-                        } else {
-                          console.error('[process-completion] Failed to send activation email:', emailResult.error)
-                        }
-                      }
-                    }
-                  } else {
-                    console.log('[process-completion] User status is inactive, skipping activation email (cronjob will handle later)')
-                  }
-                }
-              }
-            }
+            console.warn(`[process-completion] No auth_user_id found for pilgrim ${pilgrim.id}, skipping activation`)
+            continue
           }
-        } else {
-          console.log('[process-completion] No main booker with email found, skipping activation')
+
+          // Haal user record op
+          const { data: userRecord, error: userError } = await supabaseAdmin
+            .from('users')
+            .select('id, status')
+            .eq('auth_user_id', pilgrimRecord.auth_user_id)
+            .eq('organisatie_id', organisationId)
+            .single()
+
+          if (userError || !userRecord) {
+            console.warn(`[process-completion] No user record found for pilgrim ${pilgrim.id}, skipping activation`)
+            continue
+          }
+
+          // Bepaal status op basis van trip window
+          const { error: statusUpdateError } = await supabaseAdmin.rpc(
+            'update_pilgrim_status_for_user',
+            {
+              p_user_id: userRecord.id,
+              p_organisatie_id: organisationId,
+            }
+          )
+
+          if (statusUpdateError) {
+            console.error(`[process-completion] Error updating user status for pilgrim ${pilgrim.id}:`, statusUpdateError)
+            continue
+          }
+
+          // Haal status opnieuw op na update
+          const { data: updatedUser, error: refreshError } = await supabaseAdmin
+            .from('users')
+            .select('status')
+            .eq('id', userRecord.id)
+            .single()
+
+          if (refreshError || !updatedUser) {
+            console.warn(`[process-completion] Error fetching updated status for pilgrim ${pilgrim.id}`)
+            continue
+          }
+
+          // Conditionele Mail: Alleen als status 'actief' is
+          if (updatedUser.status === 'actief') {
+            console.log(`[process-completion] User is active, sending activation email to ${email}`)
+
+            // Genereer magic link voor password reset
+            const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 
+              process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') || 
+              'https://rihlaah.com'
+            
+            const redirectUrl = `${siteUrl}/auth/update-password`
+
+            const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+              type: 'recovery',
+              email: email,
+              options: {
+                redirectTo: redirectUrl,
+              },
+            })
+
+            if (linkError || !linkData?.properties?.action_link) {
+              console.error(`[process-completion] Error generating activation link for ${email}:`, linkError)
+              continue
+            }
+
+            // Stuur activatie email (gebruik organisatie data die we eerder hebben opgehaald)
+            if (organisationData) {
+              const emailResult = await sendActivationEmail({
+                to: email,
+                firstName: pilgrim.first_name || 'Beste klant',
+                tripName: tripName,
+                activationLink: linkData.properties.action_link,
+                organisation: {
+                  name: organisationData.bedrijfsnaam || 'Reisorganisatie',
+                  email: organisationData.email || 'info@rihlaah.com',
+                  phone: organisationData.telefoon || undefined,
+                },
+              })
+
+              if (emailResult.success) {
+                console.log(`[process-completion] Activation email sent successfully to ${email}`)
+              } else {
+                console.error(`[process-completion] Failed to send activation email to ${email}:`, emailResult.error)
+              }
+            } else {
+              console.warn(`[process-completion] Cannot send activation email to ${email}: organisation data not available`)
+            }
+          } else {
+            console.log(`[process-completion] User status is inactive for ${email}, skipping activation email (cronjob will handle later)`)
+          }
         }
       }
     } catch (activationError: any) {

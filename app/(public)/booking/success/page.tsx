@@ -274,6 +274,78 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
   // Het openstaande bedrag is simpelweg Totaal - Betaald
   const outstandingAmount = totalAmount - paidAmount
 
+  // ---------------------------------------------------------
+  // CASH PAYMENT: Generate token and send confirmation email
+  // For online payments, the Stripe webhook handles this
+  // ---------------------------------------------------------
+  if (params.method === 'cash') {
+    console.log('[booking/success] Cash payment detected, sending confirmation email')
+    
+    try {
+      // Check if token already exists (to prevent duplicate emails on page refresh)
+      const { data: existingToken } = await supabase
+        .from('booking_completion_tokens')
+        .select('id, token')
+        .eq('booking_id', bookingId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      let completionToken: string | null = null
+
+      if (existingToken) {
+        console.log('[booking/success] Token already exists, skipping generation')
+        completionToken = existingToken.token
+      } else {
+        // Generate completion token
+        const { data: tokenRow, error: tokenError } = await supabase.rpc(
+          'rpc_generate_booking_completion_token',
+          { p_booking_id: bookingId }
+        )
+
+        if (tokenError) {
+          console.error('[booking/success] Error generating completion token:', tokenError)
+        } else if (tokenRow && tokenRow.length > 0) {
+          completionToken = tokenRow[0].token
+          console.log('[booking/success] Completion token generated successfully')
+        }
+      }
+
+      // Send confirmation email via internal API
+      if (completionToken) {
+        const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+        const adminSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production'
+
+        try {
+          const emailResponse = await fetch(`${siteUrl}/api/internal/send-booking-confirmation`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-admin-secret': adminSecret,
+            },
+            body: JSON.stringify({
+              bookingId: bookingId,
+              token: completionToken,
+              organisationId: booking.organisation_id,
+            }),
+          })
+
+          if (!emailResponse.ok) {
+            const errorText = await emailResponse.text()
+            console.error('[booking/success] Email API returned error:', emailResponse.status, errorText)
+          } else {
+            console.log('[booking/success] Confirmation email sent successfully')
+          }
+        } catch (emailError) {
+          console.error('[booking/success] Error calling email API:', emailError)
+        }
+      }
+    } catch (cashFlowError) {
+      console.error('[booking/success] Error in cash payment email flow:', cashFlowError)
+      // Non-critical: continue showing success page
+    }
+  }
+
   return (
     <div 
       className={`min-h-screen flex flex-col w-full ${roboto.className}`}

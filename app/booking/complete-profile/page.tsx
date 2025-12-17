@@ -108,9 +108,16 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
         city,
         country,
         person_type_label,
+        preferred_roomtype,
         noodcontact_naam,
         noodcontact_mobiel,
-        noodcontact_relatie
+        noodcontact_relatie,
+        paspoort_document_url,
+        nationaliteit,
+        paspoortnummer,
+        paspoort_vervaldatum,
+        medische_aandoeningen,
+        rolstoel
       )
     `)
     .eq('id', tokenData.booking_id)

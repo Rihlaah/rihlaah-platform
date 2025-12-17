@@ -141,13 +141,20 @@ serve(async (req) => {
         ),
         booking_pilgrims(
           id,
+          pilgrim_id,
           first_name,
           last_name,
           email,
           phone,
           type,
           person_type_label,
-          preferred_roomtype
+          preferred_roomtype,
+          pilgrim:pilgrims!left(
+            id,
+            email,
+            voornaam,
+            achternaam
+          )
         ),
         booking_notes(
           id,
