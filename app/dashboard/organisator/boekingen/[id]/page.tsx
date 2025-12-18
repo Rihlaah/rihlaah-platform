@@ -940,7 +940,6 @@ export default function BookingDetailPage() {
                       <th className="text-left py-3 px-4 text-base font-medium text-gray-500">Voornaam</th>
                       <th className="text-left py-3 px-4 text-base font-medium text-gray-500">Achternaam</th>
                       <th className="text-left py-3 px-4 text-base font-medium text-gray-500">E-mail adres</th>
-                      <th className="text-left py-3 px-4 text-base font-medium text-gray-500">Groep</th>
                       <th className="text-left py-3 px-4 text-base font-medium text-gray-500"></th>
                     </tr>
                   </thead>
@@ -963,7 +962,6 @@ export default function BookingDetailPage() {
                         <td className="py-3 px-4 text-gray-900">{pilgrim.first_name || '-'}</td>
                         <td className="py-3 px-4 text-gray-900">{pilgrim.last_name || '-'}</td>
                         <td className="py-3 px-4 text-gray-900">{pilgrim.pilgrim?.email || pilgrim.email || '-'}</td>
-                        <td className="py-3 px-4 text-gray-900">Groep 1</td>
                         <td className="py-3 px-4">
                           <ChevronRight className="w-5 h-5 text-yellow-500" />
                         </td>

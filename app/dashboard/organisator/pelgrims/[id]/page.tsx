@@ -1255,7 +1255,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                       Reis
                     </th>
                     <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
-                      Reisstatus
+                      Boekingsstatus
                     </th>
                     <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                       Betaalstatus

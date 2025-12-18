@@ -4179,59 +4179,60 @@ export const pilgrimService = {
     return true
   },
 
-  // Get related pilgrims (those who share booking_numbers)
+  // Get related pilgrims (those who share bookings)
+  // Uses booking_pilgrims as persistent source - survives booking cancellation
   async getRelatedPilgrims(pilgrimId: string) {
     console.log('Getting related pilgrims for:', pilgrimId)
     
-    // First, get all booking_numbers for this pilgrim
-    const { data: pilgrimBookings, error: bookingsError } = await supabase
-      .from('trip_pilgrims')
-      .select(`
-        booking_number,
-        trips(
-          id,
-          reisnaam,
-          startdatum,
-          einddatum
-        )
-      `)
+    // Step 1: Find all booking_ids for this pilgrim via booking_pilgrims
+    const { data: pilgrimBookingRecords, error: bookingsError } = await supabase
+      .from('booking_pilgrims')
+      .select('booking_id')
       .eq('pilgrim_id', pilgrimId)
-      .not('booking_number', 'is', null)
 
     if (bookingsError) {
-      console.error('Error fetching pilgrim bookings:', bookingsError)
+      console.error('Error fetching pilgrim booking records:', bookingsError)
       throw new Error(`Database error: ${bookingsError.message}`)
     }
 
-    if (!pilgrimBookings || pilgrimBookings.length === 0) {
+    if (!pilgrimBookingRecords || pilgrimBookingRecords.length === 0) {
       return []
     }
 
-    // Extract unique booking_numbers
-    const bookingNumbers = [...new Set(pilgrimBookings.map(b => b.booking_number).filter(Boolean))]
+    // Extract unique booking_ids
+    const bookingIds = [...new Set(pilgrimBookingRecords.map(b => b.booking_id).filter(Boolean))]
     
-    if (bookingNumbers.length === 0) {
+    if (bookingIds.length === 0) {
       return []
     }
 
-    // Get all pilgrims who share any of these booking_numbers
-    const { data: relatedPilgrims, error: relatedError } = await supabase
-      .from('trip_pilgrims')
+    // Step 2: Find all other pilgrims (siblings) who share these booking_ids
+    // Include booking and trip data for display
+    const { data: relatedPilgrimRecords, error: relatedError } = await supabase
+      .from('booking_pilgrims')
       .select(`
-        booking_number,
-        pilgrim:pilgrims(
+        id,
+        pilgrim_id,
+        first_name,
+        last_name,
+        booking:bookings!inner(
+          id,
+          booking_number,
+          booking_status,
+          trip:trips!left(
+            id,
+            reisnaam,
+            startdatum,
+            einddatum
+          )
+        ),
+        pilgrim:pilgrims!left(
           id,
           voornaam,
           achternaam
-        ),
-        trips(
-          id,
-          reisnaam,
-          startdatum,
-          einddatum
         )
       `)
-      .in('booking_number', bookingNumbers)
+      .in('booking_id', bookingIds)
       .neq('pilgrim_id', pilgrimId) // Exclude the current pilgrim
 
     if (relatedError) {
@@ -4239,48 +4240,74 @@ export const pilgrimService = {
       throw new Error(`Database error: ${relatedError.message}`)
     }
 
-    // Get stored relationships from pilgrim_relationships table
-    const { data: storedRelationships, error: relationshipsError } = await supabase
-      .from('pilgrim_relationships')
-      .select('*')
-      .eq('pilgrim_id', pilgrimId)
+    if (!relatedPilgrimRecords || relatedPilgrimRecords.length === 0) {
+      return []
+    }
 
-    if (relationshipsError) {
-      console.error('Error fetching stored relationships:', relationshipsError)
-      // Continue without stored relationships
+    // Get trip IDs for relationship lookup
+    const tripIds = [...new Set(
+      relatedPilgrimRecords
+        .map((r: any) => r.booking?.trip?.id)
+        .filter(Boolean)
+    )]
+
+    // Step 3: Get stored relationships from pilgrim_relationships table
+    let storedRelationships: any[] = []
+    if (tripIds.length > 0) {
+      const { data: relationshipsData, error: relationshipsError } = await supabase
+        .from('pilgrim_relationships')
+        .select('*')
+        .eq('pilgrim_id', pilgrimId)
+        .in('trip_id', tripIds)
+
+      if (relationshipsError) {
+        console.error('Error fetching stored relationships:', relationshipsError)
+        // Continue without stored relationships
+      } else {
+        storedRelationships = relationshipsData || []
+      }
     }
 
     // Create a map of stored relationships
     const relationshipMap = new Map()
-    if (storedRelationships) {
-      storedRelationships.forEach((rel: any) => {
-        relationshipMap.set(`${rel.related_pilgrim_id}-${rel.trip_id}`, rel.relationship_type)
-      })
-    }
+    storedRelationships.forEach((rel: any) => {
+      relationshipMap.set(`${rel.related_pilgrim_id}-${rel.trip_id}`, rel.relationship_type)
+    })
 
-    // Transform the data to include relationship info
-    const relationships = (relatedPilgrims || []).map((item: any) => {
-      const relationshipKey = `${item.pilgrim.id}-${item.trips.id}`
-      const storedRelationship = relationshipMap.get(relationshipKey)
+    // Step 4: Transform the data to match frontend expectations
+    const relationships = relatedPilgrimRecords.map((item: any) => {
+      const booking = item.booking
+      const trip = booking?.trip
+      const pilgrim = item.pilgrim
+      
+      // Use pilgrims table data if available, otherwise fallback to booking_pilgrims snapshot
+      const voornaam = pilgrim?.voornaam || item.first_name || '-'
+      const achternaam = pilgrim?.achternaam || item.last_name || '-'
+      const relatedPilgrimId = item.pilgrim_id || pilgrim?.id
+      
+      const tripId = trip?.id
+      const relationshipKey = tripId ? `${relatedPilgrimId}-${tripId}` : null
+      const storedRelationship = relationshipKey ? relationshipMap.get(relationshipKey) : null
       
       return {
-        id: item.pilgrim.id,
-        voornaam: item.pilgrim.voornaam,
-        achternaam: item.pilgrim.achternaam,
+        id: relatedPilgrimId,
+        voornaam,
+        achternaam,
         relatie: storedRelationship || 'mede-boeker', // Use stored relationship or default
-        reis: item.trips.reisnaam,
-        reis_id: item.trips.id,
-        booking_number: item.booking_number,
-        startdatum: item.trips.startdatum,
-        einddatum: item.trips.einddatum,
-        relationship_id: storedRelationships?.find((rel: any) => 
-          rel.related_pilgrim_id === item.pilgrim.id && rel.trip_id === item.trips.id
+        reis: trip?.reisnaam || 'Onbekende reis',
+        reis_id: tripId,
+        booking_number: booking?.booking_number,
+        booking_status: booking?.booking_status, // Include for UI indicator
+        startdatum: trip?.startdatum,
+        einddatum: trip?.einddatum,
+        relationship_id: storedRelationships.find((rel: any) => 
+          rel.related_pilgrim_id === relatedPilgrimId && rel.trip_id === tripId
         )?.id
       }
     })
 
     // Sort by trip name
-    return relationships.sort((a, b) => a.reis.localeCompare(b.reis))
+    return relationships.sort((a, b) => (a.reis || '').localeCompare(b.reis || ''))
   },
 
   // Get bookings for a specific pilgrim

@@ -155,6 +155,22 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
     )
   }
 
+  // Step 4.5: "Soft Reset" - Check if this is a fresh session
+  // We use passport number as the indicator for a "seriously edited" profile.
+  // Users typically fill in passport details last, so if it's empty, they haven't
+  // reached the room selection section yet. In that case, mask preferred_roomtype to null.
+  const isFreshSession = !mainBooker.paspoortnummer || mainBooker.paspoortnummer.trim() === ''
+  
+  if (isFreshSession && booking.booking_pilgrims) {
+    // Soft reset: Clear preferred_roomtype for all pilgrims
+    // This ensures users must actively choose their room assignment
+    // Only when passport number is filled will we show their saved room preferences
+    booking.booking_pilgrims = booking.booking_pilgrims.map((pilgrim: any) => ({
+      ...pilgrim,
+      preferred_roomtype: null
+    }))
+  }
+
   // Step 5: Get organisation with contact details
   const { data: organisation, error: orgError } = await supabase
     .from('organisaties')

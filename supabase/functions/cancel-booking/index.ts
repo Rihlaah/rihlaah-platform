@@ -406,6 +406,44 @@ serve(async (req) => {
       )
     }
 
+    // =====================================================
+    // STEP 7.5: Expire booking completion tokens
+    // =====================================================
+    // This prevents reminder emails from being sent for cancelled bookings
+    // and blocks access to the complete-profile page
+    const { error: tokenExpireError } = await supabase
+      .from("booking_completion_tokens")
+      .update({ expires_at: new Date().toISOString() })
+      .eq("booking_id", booking_id)
+      .is("used_at", null) // Only expire unused tokens
+
+    if (tokenExpireError) {
+      // Non-critical error - log but continue
+      console.warn("[CancelBooking] Error expiring booking tokens:", tokenExpireError)
+    } else {
+      console.log("[CancelBooking] Expired booking completion tokens for booking:", booking_id)
+    }
+
+    // =====================================================
+    // STEP 7.6: Remove pilgrims from trip (Operational Cleanup)
+    // =====================================================
+    // Only deletes active trip participation, keeps history in booking_pilgrims intact.
+    // This frees up room spots and removes them from trip participant lists.
+    if (booking.booking_number) {
+      const { error: tripPilgrimsError, count: deletedCount } = await supabase
+        .from("trip_pilgrims")
+        .delete({ count: 'exact' })
+        .eq("booking_number", booking.booking_number)
+
+      if (tripPilgrimsError) {
+        console.warn("[CancelBooking] Error removing trip_pilgrims (non-critical):", tripPilgrimsError)
+      } else {
+        console.log(`[CancelBooking] Removed ${deletedCount} pilgrim(s) from trip_pilgrims for booking: ${booking.booking_number}`)
+      }
+    } else {
+      console.warn("[CancelBooking] Could not remove trip_pilgrims: booking_number missing")
+    }
+
     // Insert refund payment records (only if refunds were processed)
     if (refundRecords.length > 0) {
       const refundInserts = refundRecords.map((record) => {

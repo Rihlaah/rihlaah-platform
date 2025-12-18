@@ -657,23 +657,74 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
     }
   }
 
-  // Generate room options from room_selection
-  const getRoomOptions = () => {
-    if (!booking.room_selection || !Array.isArray(booking.room_selection)) return []
+  // Calculate total inventory per room type from booking
+  const getRoomInventory = (): Record<string, number> => {
+    if (!booking.room_selection || !Array.isArray(booking.room_selection)) return {}
     
-    const rooms: string[] = []
+    const inventory: Record<string, number> = {}
     booking.room_selection.forEach((room) => {
       const roomType = room.room_type_label || room.room_type || 'Kamer'
       const quantity = room.quantity || 1
-      // Add the room type 'quantity' times (without numbering)
-      for (let i = 0; i < quantity; i++) {
-        rooms.push(roomType)
-      }
+      inventory[roomType] = (inventory[roomType] || 0) + quantity
     })
-    return rooms
+    return inventory
   }
 
-  const roomOptions = getRoomOptions()
+  const roomInventory = getRoomInventory()
+
+  // Get available room options for a specific pilgrim (inventory check)
+  const getAvailableRoomOptionsForPilgrim = (currentPilgrimId: string): string[] => {
+    // Step 1: Get total inventory per room type
+    const totalInventory = { ...roomInventory }
+    
+    if (Object.keys(totalInventory).length === 0) return []
+    
+    // Step 2: Count how many of each type are selected by OTHER pilgrims (excluding babies)
+    const selectedByOthers: Record<string, number> = {}
+    
+    // Get list of baby pilgrim IDs (they don't count as room selections)
+    const babyPilgrimIds = new Set(
+      (booking.booking_pilgrims || [])
+        .filter(p => (p.person_type_label || '').toLowerCase().includes('baby'))
+        .map(p => p.id)
+    )
+    
+    Object.entries(formData).forEach(([pilgrimId, data]) => {
+      // Skip current pilgrim and babies
+      if (pilgrimId === currentPilgrimId || babyPilgrimIds.has(pilgrimId)) return
+      
+      if (data.assignedRoom && data.assignedRoom !== '') {
+        selectedByOthers[data.assignedRoom] = (selectedByOthers[data.assignedRoom] || 0) + 1
+      }
+    })
+    
+    // Step 3: Get current pilgrim's selection (if any)
+    const currentSelection = formData[currentPilgrimId]?.assignedRoom || ''
+    
+    // Step 4: Build list of available room types
+    const availableOptions: string[] = []
+    
+    Object.entries(totalInventory).forEach(([roomType, total]) => {
+      const usedByOthers = selectedByOthers[roomType] || 0
+      const availableSpots = total - usedByOthers
+      
+      // Show this room type if:
+      // 1. There are available spots (availableSpots > 0), OR
+      // 2. Current pilgrim already has this type selected (so they can keep it)
+      if (availableSpots > 0 || currentSelection === roomType) {
+        availableOptions.push(roomType)
+      }
+    })
+    
+    return availableOptions
+  }
+
+  // Legacy: flat list of all room options (used for display purposes)
+  const getAllRoomTypes = (): string[] => {
+    return Object.keys(roomInventory)
+  }
+
+  const roomOptions = getAllRoomTypes()
 
   // Success View
   if (isSubmitted) {
@@ -1455,6 +1506,9 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                       const personTypeLabel = pilgrim.person_type_label || ''
                       const isBaby = personTypeLabel.toLowerCase().includes('baby')
                       
+                    // Get available room options for THIS pilgrim (inventory check)
+                    const availableRoomsForPilgrim = getAvailableRoomOptionsForPilgrim(pilgrim.id)
+                    
                     return (
                       <div key={pilgrim.id} className="grid grid-cols-[30%_60%] gap-4 items-start">
                         <label className="text-base font-medium text-gray-700 pt-3">
@@ -1466,15 +1520,18 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                             Zelfde kamer als {mainBookerName}
                           </div>
                         ) : (
-                          // Not a baby: Show dropdown for room selection
+                          // Not a baby: Show dropdown for room selection with inventory check
                           <select
                             value={pilgrimData.assignedRoom || ''}
                             onChange={(e) => updatePilgrimData(pilgrim.id, 'assignedRoom', e.target.value)}
                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
                             style={{ borderColor: settings.buttonColor }}
+                            required
                           >
-                            <option value="">Selecteer kamer</option>
-                            {roomOptions.map((room, idx) => (
+                            <option value="">
+                              Selecteer kamer...
+                            </option>
+                            {availableRoomsForPilgrim.map((room, idx) => (
                               <option key={idx} value={room}>
                                 {room}
                               </option>
