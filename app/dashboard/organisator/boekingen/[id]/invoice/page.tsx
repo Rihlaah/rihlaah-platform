@@ -1,14 +1,15 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useTransition } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import StandardModal from '@/components/ui/StandardModal'
-import { Download, Printer, Mail, ArrowLeft } from 'lucide-react'
+import { Download, Printer, Mail, ArrowLeft, Loader2 } from 'lucide-react'
 import Image from 'next/image'
 import { toPng } from 'html-to-image'
 import { jsPDF } from 'jspdf'
+import { emailInvoiceToCustomer } from '@/lib/actions/invoice'
 
 interface InvoiceData {
   invoice: {
@@ -39,6 +40,9 @@ interface InvoiceData {
     last_name: string | null
     email: string | null
     phone: string | null
+    address: string | null
+    postal_code: string | null
+    city: string | null
   } | null
   organisation: {
     id: string
@@ -76,6 +80,8 @@ export default function InvoicePage() {
   const [invoiceData, setInvoiceData] = useState<InvoiceData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [isSendingEmail, startEmailTransition] = useTransition()
+  const [emailMessage, setEmailMessage] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
   useEffect(() => {
     const getUser = async () => {
@@ -226,6 +232,46 @@ export default function InvoicePage() {
     } finally {
       document.body.style.cursor = 'default'
     }
+  }
+
+  const handleSendEmail = async () => {
+    if (!invoiceData) return
+
+    // Check if customer has email
+    if (!invoiceData.customer?.email) {
+      setEmailMessage({ type: 'error', message: 'Hoofdboeker heeft geen e-mailadres.' })
+      return
+    }
+
+    setEmailMessage(null)
+
+    startEmailTransition(async () => {
+      try {
+        // Generate PDF
+        const pdf = await generateInvoicePDF('invoice-paper')
+        
+        // Convert PDF to base64
+        const pdfBlob = pdf.output('blob')
+        const arrayBuffer = await pdfBlob.arrayBuffer()
+        const base64 = Buffer.from(arrayBuffer).toString('base64')
+
+        // Send to server action
+        const result = await emailInvoiceToCustomer(
+          bookingId,
+          invoiceData.invoice.id,
+          base64
+        )
+
+        if (result.success) {
+          setEmailMessage({ type: 'success', message: result.message })
+        } else {
+          setEmailMessage({ type: 'error', message: result.message })
+        }
+      } catch (error: any) {
+        console.error('Error sending invoice email:', error)
+        setEmailMessage({ type: 'error', message: 'Er is een fout opgetreden bij het versturen.' })
+      }
+    })
   }
 
 
@@ -514,6 +560,14 @@ export default function InvoicePage() {
                     {invoiceData.customer.first_name && invoiceData.customer.last_name && (
                       <div>{invoiceData.customer.first_name} {invoiceData.customer.last_name}</div>
                     )}
+                    {invoiceData.customer.address && (
+                      <div>{invoiceData.customer.address}</div>
+                    )}
+                    {(invoiceData.customer.postal_code || invoiceData.customer.city) && (
+                      <div>
+                        {invoiceData.customer.postal_code}{invoiceData.customer.postal_code && invoiceData.customer.city ? ' ' : ''}{invoiceData.customer.city}
+                      </div>
+                    )}
                     {invoiceData.customer.email && (
                       <div>{invoiceData.customer.email}</div>
                     )}
@@ -684,6 +738,18 @@ export default function InvoicePage() {
           <div className="lg:w-64 no-print">
             <div className="bg-white rounded-lg shadow-md p-6 sticky top-8">
               <h3 className="text-lg font-semibold text-gray-800 mb-4">Acties</h3>
+              
+              {/* Email Message */}
+              {emailMessage && (
+                <div className={`mb-4 p-3 rounded-lg text-sm ${
+                  emailMessage.type === 'success' 
+                    ? 'bg-green-100 text-green-800' 
+                    : 'bg-red-100 text-red-800'
+                }`}>
+                  {emailMessage.message}
+                </div>
+              )}
+              
               <div className="space-y-3">
                 <button
                   onClick={handleDownloadPDF}
@@ -700,12 +766,26 @@ export default function InvoicePage() {
                   Print
                 </button>
                 <button
-                  disabled
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium transition-colors bg-gray-300 text-gray-500 cursor-not-allowed"
-                  title="Komt binnenkort"
+                  onClick={handleSendEmail}
+                  disabled={isSendingEmail || !invoiceData?.customer?.email}
+                  className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium transition-colors ${
+                    isSendingEmail || !invoiceData?.customer?.email
+                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                      : 'bg-yellow-400 text-black hover:bg-yellow-500'
+                  }`}
+                  title={!invoiceData?.customer?.email ? 'Klant heeft geen e-mailadres' : ''}
                 >
-                  <Mail className="w-5 h-5" />
-                  Verstuur naar klant
+                  {isSendingEmail ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Versturen...
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="w-5 h-5" />
+                      Verstuur naar klant
+                    </>
+                  )}
                 </button>
               </div>
             </div>

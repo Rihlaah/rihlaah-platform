@@ -631,6 +631,38 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     return status // Fallback for any other values
   }
 
+  // Format medical conditions for display (handles JSON arrays and strings)
+  const formatMedicalConditions = (value: string | string[] | null | undefined): string => {
+    if (!value) return 'Geen'
+    
+    // If it's already an array, join it
+    if (Array.isArray(value)) {
+      return value.length > 0 ? value.join(', ') : 'Geen'
+    }
+    
+    // If it's a string, check if it looks like a JSON array
+    if (typeof value === 'string') {
+      const trimmed = value.trim()
+      
+      // Try to parse as JSON if it looks like an array
+      if (trimmed.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(trimmed)
+          if (Array.isArray(parsed)) {
+            return parsed.length > 0 ? parsed.join(', ') : 'Geen'
+          }
+        } catch {
+          // Not valid JSON, return as-is
+        }
+      }
+      
+      // Return the string as-is if it's not empty
+      return trimmed || 'Geen'
+    }
+    
+    return 'Geen'
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -1195,7 +1227,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               <div className="space-y-4">
                 <div>
                   <p className="text-sm font-medium text-gray-700 mb-1">Medische aandoeningen</p>
-                  <p className="text-gray-900">{pilgrim.medische_aandoeningen || 'Geen'}</p>
+                  <p className="text-gray-900">{formatMedicalConditions(pilgrim.medische_aandoeningen)}</p>
                 </div>
                 <div>
                   <p className="text-sm font-medium text-gray-700 mb-1">Rolstoelgebruik</p>

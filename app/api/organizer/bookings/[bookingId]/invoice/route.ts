@@ -150,7 +150,7 @@ export async function GET(
       // Query without person_type_label first (safer - column may not exist)
       const { data, error: pilgrimsError } = await supabaseAdmin
         .from('booking_pilgrims')
-        .select('id, first_name, last_name, email, phone, type, preferred_roomtype')
+        .select('id, first_name, last_name, email, phone, type, preferred_roomtype, address, postal_code, city')
         .eq('booking_id', bookingId)
 
       if (pilgrimsError) {
@@ -355,7 +355,10 @@ export async function GET(
         first_name: mainPilgrim.first_name,
         last_name: mainPilgrim.last_name,
         email: mainPilgrim.email,
-        phone: mainPilgrim.phone
+        phone: mainPilgrim.phone,
+        address: mainPilgrim.address || null,
+        postal_code: mainPilgrim.postal_code || null,
+        city: mainPilgrim.city || null
       } : null,
       organisation: {
         id: organisation.id,
