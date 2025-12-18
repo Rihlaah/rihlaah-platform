@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 import { BookingConfirmationEmail } from '../emails/BookingConfirmationEmail';
 import { AccountActivationEmail } from '../emails/AccountActivationEmail';
+import { PasswordResetEmail } from '../emails/PasswordResetEmail';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -115,3 +116,43 @@ export const sendActivationEmail = async ({
   }
 };
 
+interface SendPasswordResetEmailParams {
+  to: string;
+  firstName: string;
+  resetLink: string;
+  organisation: {
+    name: string;
+    email: string;
+    phone?: string;
+  };
+}
+
+export const sendPasswordResetEmail = async ({
+  to,
+  firstName,
+  resetLink,
+  organisation,
+}: SendPasswordResetEmailParams) => {
+  try {
+    const data = await resend.emails.send({
+      from: `${organisation.name} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      cc: [organisation.email],
+      reply_to: organisation.email,
+      subject: `Stel je wachtwoord opnieuw in`,
+      react: PasswordResetEmail({
+        firstName,
+        resetLink,
+        organisationName: organisation.name,
+        organisationEmail: organisation.email,
+        organisationPhone: organisation.phone,
+      }),
+    });
+
+    console.log('Password reset email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send password reset email:', error);
+    return { success: false, error };
+  }
+};

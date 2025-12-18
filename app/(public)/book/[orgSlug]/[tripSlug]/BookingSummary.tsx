@@ -497,16 +497,18 @@ export default function BookingSummary({
 
               {/* Tabel Rijen */}
               <div className="space-y-2">
-                {/* Rijen voor kamers - Greedy Allocation voor Volwassenen/Kinderen */}
+                {/* Rijen voor kamers - Greedy Allocation voor Volwassenen/Kinderen + Baby's */}
                 {(() => {
                   // Get person type names from config or use defaults
                   const personsList = getPersonsList()
                   const adultsName = personsList.find(p => p.name.toLowerCase().includes('volwassen'))?.name || 'Volwassenen'
                   const childrenName = personsList.find(p => p.name.toLowerCase().includes('kind'))?.name || 'Kinderen'
+                  const babiesName = personsList.find(p => p.name.toLowerCase().includes('baby'))?.name || "Baby's"
                   
                   // Get counts from travelers
                   const totalAdults = travelers[adultsName] || 0
                   const totalChildren = travelers[childrenName] || 0
+                  const totalBabies = travelers[babiesName] || 0
                   
                   // Track remaining persons to allocate
                   let remainingAdults = totalAdults
@@ -596,6 +598,16 @@ export default function BookingSummary({
                       }
                     }
                   })
+                  
+                  // Add baby line if there are babies (they don't take up room spots, price is €0)
+                  if (totalBabies > 0) {
+                    invoiceLines.push({
+                      label: 'Baby (op kamer bij ouders)',
+                      quantity: totalBabies,
+                      price: 0,
+                      roomType: 'baby'
+                    })
+                  }
                   
                   // Render invoice lines
                   return invoiceLines.map((line, index) => {

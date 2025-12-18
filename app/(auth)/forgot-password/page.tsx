@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabaseClient"
 import Logo from "@/components/ui/Logo"
 
 export default function ForgotPasswordPage() {
@@ -17,12 +16,18 @@ export default function ForgotPasswordPage() {
     setError("")
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
+      const response = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email }),
       })
 
-      if (error) {
-        setError(error.message)
+      const data = await response.json()
+
+      if (!response.ok) {
+        setError(data.error || 'Er is een fout opgetreden.')
       } else {
         setSuccess(true)
       }

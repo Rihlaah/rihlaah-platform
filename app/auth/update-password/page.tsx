@@ -1,9 +1,59 @@
 "use client"
 
-import { useState, useEffect, Suspense } from "react"
+import { useState, useEffect, Suspense, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
 import Logo from "@/components/ui/Logo"
+
+// Vertaal Supabase foutmeldingen naar het Nederlands
+function translateSupabaseError(message: string): string {
+  // Password policy errors - complexity only (without length)
+  if (message.includes('Password should contain at least one character of each')) {
+    return 'Het wachtwoord moet minimaal bevatten: een kleine letter (a-z), een hoofdletter (A-Z), een cijfer (0-9) en een speciaal teken (!@#$%^&* etc.).'
+  }
+  
+  // Password policy errors - length with complexity
+  if (message.includes('Password should be at least')) {
+    const minCharsMatch = message.match(/at least (\d+) characters/)
+    const minChars = minCharsMatch ? minCharsMatch[1] : '12'
+    
+    let translated = `Wachtwoord moet minimaal ${minChars} karakters bevatten.`
+    
+    if (message.includes('contain at least one character of each')) {
+      translated += ' Het wachtwoord moet minimaal bevatten: een kleine letter (a-z), een hoofdletter (A-Z), een cijfer (0-9) en een speciaal teken (!@#$%^&* etc.).'
+    }
+    
+    return translated
+  }
+  
+  // Other common errors
+  if (message.includes('New password should be different from the old password')) {
+    return 'Het nieuwe wachtwoord moet verschillen van het oude wachtwoord.'
+  }
+  
+  if (message.includes('Password is too weak')) {
+    return 'Het wachtwoord is te zwak. Kies een sterker wachtwoord.'
+  }
+  
+  if (message.includes('Invalid login credentials')) {
+    return 'Ongeldige inloggegevens.'
+  }
+  
+  if (message.includes('User not found')) {
+    return 'Gebruiker niet gevonden.'
+  }
+  
+  if (message.includes('Email not confirmed')) {
+    return 'E-mailadres is nog niet bevestigd.'
+  }
+  
+  if (message.includes('Token has expired') || message.includes('token is expired')) {
+    return 'De link is verlopen. Vraag een nieuwe link aan.'
+  }
+  
+  // Return original if no translation found
+  return message
+}
 
 function UpdatePasswordForm() {
   const [password, setPassword] = useState("")
@@ -14,6 +64,40 @@ function UpdatePasswordForm() {
   const [isValidSession, setIsValidSession] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
+  const passwordInputRef = useRef<HTMLInputElement>(null)
+  const confirmPasswordInputRef = useRef<HTMLInputElement>(null)
+
+  // Custom validation message handler for password
+  const handlePasswordInvalid = (e: React.InvalidEvent<HTMLInputElement>) => {
+    const input = e.target
+    if (input.validity.tooShort) {
+      input.setCustomValidity(`Wachtwoord moet minimaal 12 tekens bevatten (je gebruikt momenteel ${password.length} tekens).`)
+    } else {
+      input.setCustomValidity('')
+    }
+  }
+
+  // Reset custom validity when user types
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.target.setCustomValidity('')
+    setPassword(e.target.value)
+  }
+
+  // Custom validation message handler for confirm password
+  const handleConfirmPasswordInvalid = (e: React.InvalidEvent<HTMLInputElement>) => {
+    const input = e.target
+    if (input.validity.tooShort) {
+      input.setCustomValidity(`Wachtwoord moet minimaal 12 tekens bevatten (je gebruikt momenteel ${confirmPassword.length} tekens).`)
+    } else {
+      input.setCustomValidity('')
+    }
+  }
+
+  // Reset custom validity when user types
+  const handleConfirmPasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.target.setCustomValidity('')
+    setConfirmPassword(e.target.value)
+  }
 
   useEffect(() => {
     const checkSession = async () => {
@@ -59,9 +143,9 @@ function UpdatePasswordForm() {
       return
     }
 
-    // Validate password length
-    if (password.length < 8) {
-      setError("Wachtwoord moet minimaal 8 karakters bevatten")
+    // Validate password length (Supabase requires minimum 12 characters)
+    if (password.length < 12) {
+      setError("Wachtwoord moet minimaal 12 karakters bevatten en een kleine letter, hoofdletter, cijfer en speciaal teken bevatten.")
       setLoading(false)
       return
     }
@@ -72,7 +156,9 @@ function UpdatePasswordForm() {
       })
 
       if (error) {
-        setError(error.message)
+        // Translate common Supabase password errors to Dutch
+        const translatedError = translateSupabaseError(error.message)
+        setError(translatedError)
       } else {
         setSuccess(true)
         // Redirect to dashboard after successful password update
@@ -165,13 +251,15 @@ function UpdatePasswordForm() {
               Nieuw wachtwoord
             </label>
             <input
+              ref={passwordInputRef}
               id="password"
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimaal 8 karakters"
+              onChange={handlePasswordChange}
+              onInvalid={handlePasswordInvalid}
+              placeholder="Minimaal 12 karakters"
               required
-              minLength={8}
+              minLength={12}
               className="w-full px-4 py-3 border border-yellow-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-gray-800 placeholder-gray-500"
             />
           </div>
@@ -181,13 +269,15 @@ function UpdatePasswordForm() {
               Bevestig wachtwoord
             </label>
             <input
+              ref={confirmPasswordInputRef}
               id="confirmPassword"
               type="password"
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={handleConfirmPasswordChange}
+              onInvalid={handleConfirmPasswordInvalid}
               placeholder="Herhaal je wachtwoord"
               required
-              minLength={8}
+              minLength={12}
               className="w-full px-4 py-3 border border-yellow-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-gray-800 placeholder-gray-500"
             />
           </div>

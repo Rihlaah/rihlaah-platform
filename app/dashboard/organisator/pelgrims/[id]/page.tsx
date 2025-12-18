@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { userService, pilgrimService } from '@/lib/database'
+import { resetPilgrimPassword } from '@/lib/actions/pilgrims'
 import type { Pilgrim } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
@@ -39,6 +40,8 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [noteToDelete, setNoteToDelete] = useState<string | null>(null)
   const [showAttachmentModal, setShowAttachmentModal] = useState(false)
   const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null)
+  const [isResettingPassword, setIsResettingPassword] = useState(false)
+  const [resetPasswordMessage, setResetPasswordMessage] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
   // Close note action menu on outside click
   useEffect(() => {
@@ -310,6 +313,33 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       setError(error.message || 'Er is een fout opgetreden bij het bijwerken van de status')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleResetPassword = async () => {
+    if (!pilgrimId) return
+
+    // Bevestiging vragen
+    if (!window.confirm('Weet je zeker dat je een wachtwoord reset e-mail wilt versturen naar deze pelgrim?')) {
+      return
+    }
+
+    setIsResettingPassword(true)
+    setResetPasswordMessage(null)
+
+    try {
+      const result = await resetPilgrimPassword(pilgrimId)
+      
+      if (result.success) {
+        setResetPasswordMessage({ type: 'success', message: result.message })
+      } else {
+        setResetPasswordMessage({ type: 'error', message: result.message })
+      }
+    } catch (error: any) {
+      console.error('Error resetting password:', error)
+      setResetPasswordMessage({ type: 'error', message: 'Er is een fout opgetreden.' })
+    } finally {
+      setIsResettingPassword(false)
     }
   }
 
@@ -1770,9 +1800,22 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           {/* Management Actions */}
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-xl font-semibold text-gray-800 mb-4">Beheer</h2>
+            
+            {/* Password Reset Message */}
+            {resetPasswordMessage && (
+              <div className={`mb-4 p-3 rounded-lg ${resetPasswordMessage.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                {resetPasswordMessage.message}
+              </div>
+            )}
+            
             <div className="flex flex-wrap gap-3">
-              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
-                Wachtwoord resetten
+              <button 
+                onClick={handleResetPassword}
+                disabled={isResettingPassword || !pilgrim?.email || !pilgrim?.auth_user_id}
+                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                title={!pilgrim?.email ? 'Pelgrim heeft geen e-mailadres' : !pilgrim?.auth_user_id ? 'Pelgrim heeft geen gekoppeld account' : ''}
+              >
+                {isResettingPassword ? 'Bezig...' : 'Wachtwoord resetten'}
               </button>
               <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
                 Opnieuw uitnodigen
