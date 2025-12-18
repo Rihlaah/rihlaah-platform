@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      bodySizeLimit: '15mb', // Increase limit for PDF attachments
+      bodySizeLimit: '25mb', // Increase limit for PDF attachments
     },
   },
 };

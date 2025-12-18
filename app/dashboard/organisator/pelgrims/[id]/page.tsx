@@ -11,6 +11,7 @@ import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import StandardModal from '@/components/ui/StandardModal'
 import NoteEditModal from '@/components/ui/NoteEditModal'
 import NoteCreateModal from '@/components/ui/NoteCreateModal'
+import DocumentStatusSelect from '@/components/ui/DocumentStatusSelect'
 
 export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
@@ -1820,7 +1821,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</p>
-                <p className="text-gray-900">{pilgrim.verificatiestatus_documenten}</p>
+                <DocumentStatusSelect 
+                  pilgrimId={pilgrim.id} 
+                  currentStatus={pilgrim.verificatiestatus_documenten} 
+                />
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-700 mb-1">Appversie</p>

@@ -1,7 +1,9 @@
 import { Resend } from 'resend';
-import { BookingConfirmationEmail } from '../emails/BookingConfirmationEmail';
+import { BookingConfirmationEmail, type BookingLine } from '../emails/BookingConfirmationEmail';
 import { AccountActivationEmail } from '../emails/AccountActivationEmail';
 import { PasswordResetEmail } from '../emails/PasswordResetEmail';
+import { InvoiceEmail, type InvoiceLine } from '../emails/InvoiceEmail';
+import type { EmailBranding } from '../emails/EmailLayout';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -32,16 +34,31 @@ export const sendBookingConfirmation = async ({
   organisation,
   portalLink,
 }: SendConfirmationParams) => {
-  
-  const formatMoney = (amount: number) => 
-    new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(amount);
-
   // Fallback portal link if not provided
   const finalPortalLink = portalLink || `https://rihlaah.com/dashboard/reiziger`;
 
+  // Create a simple booking line from pilgrimCount (legacy compatibility)
+  // In the new system, detailed lines should be passed via sendBrandedBookingConfirmation
+  const lines: BookingLine[] = [
+    {
+      description: `${bookingDetails.tripName} - Reizigers`,
+      quantity: bookingDetails.pilgrimCount,
+      // No prices shown in legacy mode (only count)
+    },
+  ];
+
+  // Create basic branding from organisation data (legacy compatibility)
+  const branding: EmailBranding = {
+    logoUrl: '', // No logo in legacy mode
+    headerBackgroundColor: '#1F2937', // Default dark gray
+    buttonColor: '#2563EB', // Default blue
+    companyName: organisation.name,
+    companyEmail: organisation.email,
+    companyPhone: organisation.phone || '',
+  };
+
   try {
     const data = await resend.emails.send({
-      // FIX: Gebruik mail.rihlaah.com (SaaS domein) en bookings@ (Professioneel)
       from: `${organisation.name} <bookings@mail.rihlaah.com>`, 
       to: [to],
       cc: [organisation.email], 
@@ -53,14 +70,12 @@ export const sendBookingConfirmation = async ({
         tripName: bookingDetails.tripName,
         startDate: bookingDetails.startDate,
         endDate: bookingDetails.endDate,
-        pilgrimCount: bookingDetails.pilgrimCount,
-        totalAmount: formatMoney(bookingDetails.totalAmount),
-        depositAmount: bookingDetails.depositAmount ? formatMoney(bookingDetails.depositAmount) : undefined,
-        outstandingAmount: bookingDetails.outstandingAmount ? formatMoney(bookingDetails.outstandingAmount) : undefined,
-        organisationName: organisation.name,
-        organisationEmail: organisation.email,
-        organisationPhone: organisation.phone,
+        lines,
+        totalAmount: bookingDetails.totalAmount,
+        depositAmount: bookingDetails.depositAmount,
+        outstandingAmount: bookingDetails.outstandingAmount,
         portalLink: finalPortalLink,
+        branding,
       }),
     });
 
@@ -68,6 +83,74 @@ export const sendBookingConfirmation = async ({
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send email:', error);
+    return { success: false, error };
+  }
+};
+
+// ============================================
+// Branded Booking Confirmation (using EmailLayout)
+// ============================================
+
+interface SendBrandedBookingConfirmationParams {
+  to: string;
+  customerName: string;
+  bookingNumber: string;
+  tripName: string;
+  startDate: string;
+  endDate: string;
+  lines: BookingLine[];
+  totalAmount: number;
+  depositAmount?: number;
+  outstandingAmount?: number;
+  isCashPayment?: boolean;
+  portalLink: string;
+  branding: EmailBranding;
+  ccOrganisation?: boolean;
+}
+
+export const sendBrandedBookingConfirmation = async ({
+  to,
+  customerName,
+  bookingNumber,
+  tripName,
+  startDate,
+  endDate,
+  lines,
+  totalAmount,
+  depositAmount,
+  outstandingAmount,
+  isCashPayment = false,
+  portalLink,
+  branding,
+  ccOrganisation = true,
+}: SendBrandedBookingConfirmationParams) => {
+  try {
+    const data = await resend.emails.send({
+      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      cc: ccOrganisation ? [branding.companyEmail] : undefined,
+      reply_to: branding.companyEmail,
+      subject: `Boeking Bevestigd: ${tripName} (${bookingNumber})`,
+      react: BookingConfirmationEmail({
+        customerName,
+        bookingNumber,
+        tripName,
+        startDate,
+        endDate,
+        lines,
+        totalAmount,
+        depositAmount,
+        outstandingAmount,
+        isCashPayment,
+        portalLink,
+        branding,
+      }),
+    });
+
+    console.log('Branded booking confirmation sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send branded booking confirmation:', error);
     return { success: false, error };
   }
 };
@@ -237,3 +320,73 @@ export const sendInvoiceEmail = async ({
     return { success: false, error };
   }
 };
+
+// ============================================
+// Branded Invoice Email (using EmailLayout)
+// ============================================
+
+interface SendBrandedInvoiceEmailParams {
+  to: string;
+  customerName: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  bookingNumber: string;
+  lines: InvoiceLine[];
+  totalAmount: number;
+  isCreditNote?: boolean;
+  originalInvoiceNumber?: string;
+  pdfBuffer: Buffer;
+  branding: EmailBranding;
+}
+
+export const sendBrandedInvoiceEmail = async ({
+  to,
+  customerName,
+  invoiceNumber,
+  invoiceDate,
+  bookingNumber,
+  lines,
+  totalAmount,
+  isCreditNote = false,
+  originalInvoiceNumber,
+  pdfBuffer,
+  branding,
+}: SendBrandedInvoiceEmailParams) => {
+  const documentType = isCreditNote ? 'Creditnota' : 'Factuur';
+  
+  try {
+    const data = await resend.emails.send({
+      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      reply_to: branding.companyEmail,
+      subject: `${documentType} ${invoiceNumber} voor uw boeking ${bookingNumber}`,
+      react: InvoiceEmail({
+        customerName,
+        invoiceNumber,
+        invoiceDate,
+        bookingNumber,
+        lines,
+        totalAmount,
+        isCreditNote,
+        originalInvoiceNumber,
+        branding,
+      }),
+      attachments: [
+        {
+          filename: `${documentType.toLowerCase()}-${invoiceNumber}.pdf`,
+          content: pdfBuffer,
+        },
+      ],
+    });
+
+    console.log('Branded invoice email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send branded invoice email:', error);
+    return { success: false, error };
+  }
+};
+
+// Note: Types should be imported directly from their source:
+// - EmailBranding from '@/emails/EmailLayout'
+// - InvoiceLine from '@/emails/InvoiceEmail'

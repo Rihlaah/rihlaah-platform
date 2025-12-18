@@ -694,7 +694,42 @@ export async function POST(request: NextRequest) {
       console.error('[process-completion] Error in activation flow (non-critical):', activationError)
     }
 
-    // Step 6: Response Handling
+    // Step 7: Update document verification status to 'Compleet' for all pilgrims
+    try {
+      // Get all pilgrim_ids from this booking
+      const { data: bookingPilgrimsForStatus, error: pilgrimsStatusError } = await supabaseAdmin
+        .from('booking_pilgrims')
+        .select('pilgrim_id')
+        .eq('booking_id', result.booking_id)
+        .not('pilgrim_id', 'is', null)
+
+      if (pilgrimsStatusError) {
+        console.error('[process-completion] Error fetching pilgrim_ids for status update:', pilgrimsStatusError)
+      } else if (bookingPilgrimsForStatus && bookingPilgrimsForStatus.length > 0) {
+        const pilgrimIds = bookingPilgrimsForStatus.map(bp => bp.pilgrim_id).filter(Boolean)
+        
+        if (pilgrimIds.length > 0) {
+          const { error: statusUpdateError } = await supabaseAdmin
+            .from('pilgrims')
+            .update({ 
+              verificatiestatus_documenten: 'Compleet',
+              updated_at: new Date().toISOString()
+            })
+            .in('id', pilgrimIds)
+
+          if (statusUpdateError) {
+            console.error('[process-completion] Error updating document status:', statusUpdateError)
+          } else {
+            console.log(`[process-completion] Updated verificatiestatus_documenten to 'Compleet' for ${pilgrimIds.length} pilgrim(s)`)
+          }
+        }
+      }
+    } catch (statusError: any) {
+      // Non-critical error - log but don't fail the request
+      console.error('[process-completion] Error updating document status (non-critical):', statusError)
+    }
+
+    // Step 8: Response Handling
     return NextResponse.json(
       {
         ok: true,

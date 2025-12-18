@@ -2,8 +2,14 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { sendPasswordResetEmail } from '@/lib/email'
+import { revalidatePath } from 'next/cache'
 
 interface ResetPasswordResult {
+  success: boolean
+  message: string
+}
+
+interface UpdateStatusResult {
   success: boolean
   message: string
 }
@@ -119,6 +125,52 @@ export async function resetPilgrimPassword(pilgrimId: string): Promise<ResetPass
 
   } catch (error: any) {
     console.error('[resetPilgrimPassword] Unexpected error:', error)
+    return { success: false, message: error.message || 'Er is een onverwachte fout opgetreden.' }
+  }
+}
+
+/**
+ * Update the document verification status for a pilgrim
+ * @param pilgrimId - The ID of the pilgrim
+ * @param status - The new status ('Compleet' | 'Incompleet')
+ */
+export async function updatePilgrimDocumentStatus(
+  pilgrimId: string, 
+  status: 'Compleet' | 'Incompleet'
+): Promise<UpdateStatusResult> {
+  try {
+    console.log(`[updatePilgrimDocumentStatus] Updating status for pilgrim ${pilgrimId} to ${status}`)
+
+    // Validate status value
+    if (status !== 'Compleet' && status !== 'Incompleet') {
+      return { success: false, message: 'Ongeldige status waarde.' }
+    }
+
+    // Update the pilgrim record
+    const { error: updateError } = await supabaseAdmin
+      .from('pilgrims')
+      .update({ 
+        verificatiestatus_documenten: status,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', pilgrimId)
+
+    if (updateError) {
+      console.error('[updatePilgrimDocumentStatus] Error updating pilgrim:', updateError)
+      return { success: false, message: 'Fout bij het bijwerken van de status.' }
+    }
+
+    // Revalidate the pilgrim page to show updated data
+    revalidatePath(`/dashboard/organisator/pelgrims/${pilgrimId}`)
+
+    console.log(`[updatePilgrimDocumentStatus] Successfully updated status to ${status}`)
+    return { 
+      success: true, 
+      message: `Status bijgewerkt naar ${status}` 
+    }
+
+  } catch (error: any) {
+    console.error('[updatePilgrimDocumentStatus] Unexpected error:', error)
     return { success: false, message: error.message || 'Er is een onverwachte fout opgetreden.' }
   }
 }

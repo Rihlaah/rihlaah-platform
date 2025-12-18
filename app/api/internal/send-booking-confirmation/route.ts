@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { sendBookingConfirmation } from '@/lib/email';
+import { sendBrandedBookingConfirmation } from '@/lib/email';
+import { getOrganizationBranding } from '@/lib/actions/branding';
+import type { BookingLine } from '@/emails/BookingConfirmationEmail';
 
 // Initialize Supabase admin client (service role for internal API)
 const supabaseAdmin = createClient(
@@ -13,6 +15,116 @@ const supabaseAdmin = createClient(
     },
   }
 );
+
+/**
+ * Generate booking lines from booking_pilgrims (same logic as invoice)
+ */
+function generateBookingLinesFromPilgrims(
+  bookingPilgrims: Array<{ person_type_label: string | null; preferred_roomtype: string | null }> | undefined,
+  roomSelection: any[] | undefined,
+  extrasSelection: any[] | undefined
+): BookingLine[] {
+  const bookingLines: BookingLine[] = [];
+
+  if (!bookingPilgrims || bookingPilgrims.length === 0) {
+    return bookingLines;
+  }
+
+  // Group pilgrims by person_type_label + preferred_roomtype
+  const grouped = new Map<string, { count: number; personTypeLabel: string; roomType: string }>();
+  
+  // Count babies separately (they have no preferred_roomtype)
+  let babyCount = 0;
+  
+  bookingPilgrims.forEach((pilgrim) => {
+    const personTypeLabel = pilgrim.person_type_label || 'Volwassenen';
+    const roomType = pilgrim.preferred_roomtype || '';
+    
+    // Check if this is a baby
+    const isBaby = !roomType && (
+      personTypeLabel.toLowerCase().includes('baby') || 
+      personTypeLabel.toLowerCase().includes("baby's")
+    );
+    
+    if (isBaby) {
+      babyCount++;
+      return;
+    }
+    
+    if (!roomType) return;
+    
+    const key = `${personTypeLabel}|${roomType}`;
+    const existing = grouped.get(key);
+    
+    if (existing) {
+      existing.count++;
+    } else {
+      grouped.set(key, {
+        count: 1,
+        personTypeLabel,
+        roomType
+      });
+    }
+  });
+
+  // Convert to booking lines
+  grouped.forEach((group) => {
+    // Find price from room_selection
+    const roomSelectionItem = roomSelection?.find(
+      (room: any) => room.room_type_label === group.roomType
+    );
+    
+    const unitPrice = roomSelectionItem?.unit_price_per_person || 0;
+    
+    // Convert plural to singular for display
+    let displayPersonType = group.personTypeLabel;
+    if (displayPersonType === 'Volwassenen') {
+      displayPersonType = 'Volwassene';
+    } else if (displayPersonType === 'Kinderen') {
+      displayPersonType = 'Kind';
+    } else if (displayPersonType.endsWith('en')) {
+      displayPersonType = displayPersonType.slice(0, -2);
+    }
+
+    const label = `${displayPersonType} - ${group.roomType}`;
+
+    bookingLines.push({
+      description: label,
+      quantity: group.count,
+      unitPrice,
+      total: group.count * unitPrice
+    });
+  });
+
+  // Add babies as separate line
+  if (babyCount > 0) {
+    bookingLines.push({
+      description: 'Baby (op kamer bij ouders)',
+      quantity: babyCount,
+      unitPrice: 0,
+      total: 0
+    });
+  }
+
+  // Add extras
+  if (extrasSelection && Array.isArray(extrasSelection)) {
+    for (const extra of extrasSelection) {
+      const extraName = extra.name || extra.extra_name || 'Extra';
+      const quantity = extra.quantity || 1;
+      const unitPrice = extra.unit_price || extra.price_per_person || 0;
+      const total = extra.total_price || (quantity * unitPrice);
+
+      bookingLines.push({
+        description: extraName,
+        quantity,
+        unitPrice,
+        total,
+      });
+    }
+  }
+
+  return bookingLines;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -40,7 +152,7 @@ export async function POST(request: NextRequest) {
 
     console.log(`[Internal API] Sending booking confirmation for booking ${bookingId}`);
 
-    // Step 1: Fetch booking with related data
+    // Step 1: Fetch booking with ALL related data (including room_selection, extras, payment_method, payment_provider)
     const { data: booking, error: bookingError } = await supabaseAdmin
       .from('bookings')
       .select(`
@@ -49,18 +161,15 @@ export async function POST(request: NextRequest) {
         total_amount,
         deposit_amount,
         payment_status,
+        payment_method,
+        payment_provider,
+        room_selection,
+        extras_selection,
         trip:trips!left(
           id,
           reisnaam,
           startdatum,
           einddatum
-        ),
-        booking_pilgrims(
-          id,
-          first_name,
-          last_name,
-          email,
-          type
         )
       `)
       .eq('id', bookingId)
@@ -75,23 +184,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Step 2: Fetch organisation data
-    const { data: organisation, error: orgError } = await supabaseAdmin
-      .from('organisaties')
-      .select('id, bedrijfsnaam, email, telefoon')
-      .eq('id', organisationId)
-      .single();
+    // Step 2: Fetch ALL booking_pilgrims for line generation
+    const { data: allPilgrims, error: pilgrimsError } = await supabaseAdmin
+      .from('booking_pilgrims')
+      .select('id, first_name, last_name, email, type, person_type_label, preferred_roomtype')
+      .eq('booking_id', bookingId);
 
-    if (orgError || !organisation) {
-      console.error('[Internal API] Error fetching organisation:', orgError);
-      return NextResponse.json(
-        { error: `Failed to fetch organisation: ${orgError?.message || 'Organisation not found'}` },
-        { status: 404 }
-      );
+    if (pilgrimsError) {
+      console.error('[Internal API] Error fetching pilgrims:', pilgrimsError);
     }
 
     // Step 3: Get main booker email
-    const mainBooker = booking.booking_pilgrims?.find((p: any) => p.type === 'main');
+    const mainBooker = allPilgrims?.find((p: any) => p.type === 'main');
     if (!mainBooker || !mainBooker.email) {
       console.error('[Internal API] Main booker email not found');
       return NextResponse.json(
@@ -100,19 +204,50 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Step 4: Calculate outstanding amount
-    const totalAmount = Number(booking.total_amount) || 0;
-    const depositAmount = booking.deposit_amount ? Number(booking.deposit_amount) : undefined;
+    // Step 4: Get organization branding (FIX: Actually call the branding function!)
+    const { branding, error: brandingError } = await getOrganizationBranding(organisationId);
     
-    // Calculate outstanding: if deposit was paid, show remaining; if full payment, show 0
-    let outstandingAmount: number | undefined;
-    if (booking.payment_status === 'deposit_paid' && depositAmount) {
-      outstandingAmount = totalAmount - depositAmount;
-    } else if (booking.payment_status === 'paid') {
-      outstandingAmount = 0;
+    if (brandingError) {
+      console.warn(`[Internal API] Could not load branding for org ${organisationId}: ${brandingError}`);
+      // Continue with default branding
     }
 
-    // Step 5: Format dates
+    // Step 5: Generate booking lines from pilgrims (same logic as invoice)
+    const lines = generateBookingLinesFromPilgrims(
+      allPilgrims || [],
+      booking.room_selection as any[],
+      booking.extras_selection as any[]
+    );
+
+    // Fallback if no lines generated
+    if (lines.length === 0) {
+      lines.push({
+        description: `${booking.trip?.reisnaam || 'Reis'} - Reizigers`,
+        quantity: allPilgrims?.length || 1,
+      });
+    }
+
+    // Step 6: Calculate amounts based on payment method and provider
+    const totalAmount = Number(booking.total_amount) || 0;
+    const depositAmount = booking.deposit_amount ? Number(booking.deposit_amount) : undefined;
+    const paymentMethod = booking.payment_method || 'full'; // 'deposit' or 'full'
+    const paymentProvider = booking.payment_provider || '';
+    
+    // Determine if this is a cash payment (nothing paid yet)
+    const isCashPayment = paymentProvider === 'cash' || paymentProvider === 'contant';
+    
+    // Only show deposit info if payment_method is 'deposit' AND not cash
+    let finalDepositAmount: number | undefined;
+    let outstandingAmount: number | undefined;
+    
+    if (paymentMethod === 'deposit' && depositAmount && !isCashPayment) {
+      finalDepositAmount = depositAmount;
+      outstandingAmount = totalAmount - depositAmount;
+    }
+    // If payment_method is 'full' and NOT cash, customer paid everything online
+    // If cash, we don't set deposit/outstanding - the component handles it with isCashPayment flag
+
+    // Step 7: Format dates
     const formatDate = (date: string | Date | null | undefined): string => {
       if (!date) return 'Niet opgegeven';
       const d = new Date(date);
@@ -123,32 +258,30 @@ export async function POST(request: NextRequest) {
       }).format(d);
     };
 
-    // Step 6: Construct portal link
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') || 'https://rihlaah.com';
+    // Step 8: Construct portal link
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://app.rihlaah.com';
     const portalLink = `${siteUrl}/booking/complete-profile?token=${token}`;
 
-    // Step 7: Send email
-    const emailResult = await sendBookingConfirmation({
+    // Step 9: Send branded email (FIX: Use the branded function!)
+    const customerName = mainBooker.first_name && mainBooker.last_name
+      ? `${mainBooker.first_name} ${mainBooker.last_name}`
+      : mainBooker.first_name || 'Geachte klant';
+
+    const emailResult = await sendBrandedBookingConfirmation({
       to: mainBooker.email,
-      bookingDetails: {
-        customerName: mainBooker.first_name && mainBooker.last_name
-          ? `${mainBooker.first_name} ${mainBooker.last_name}`
-          : mainBooker.first_name || 'Geachte klant',
-        bookingNumber: booking.booking_number,
-        tripName: booking.trip?.reisnaam || 'Reis',
-        startDate: formatDate(booking.trip?.startdatum),
-        endDate: formatDate(booking.trip?.einddatum),
-        pilgrimCount: booking.booking_pilgrims?.length || 0,
-        totalAmount: totalAmount,
-        depositAmount: depositAmount,
-        outstandingAmount: outstandingAmount,
-      },
-      organisation: {
-        name: organisation.bedrijfsnaam,
-        email: organisation.email || 'info@rihlaah.com',
-        phone: organisation.telefoon || undefined,
-      },
-      portalLink: portalLink,
+      customerName,
+      bookingNumber: booking.booking_number,
+      tripName: booking.trip?.reisnaam || 'Reis',
+      startDate: formatDate(booking.trip?.startdatum),
+      endDate: formatDate(booking.trip?.einddatum),
+      lines,
+      totalAmount,
+      depositAmount: finalDepositAmount,
+      outstandingAmount,
+      isCashPayment,
+      portalLink,
+      branding,
+      ccOrganisation: true,
     });
 
     if (!emailResult.success) {
@@ -159,7 +292,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log(`[Internal API] Email sent successfully to ${mainBooker.email}`);
+    console.log(`[Internal API] Branded email sent successfully to ${mainBooker.email}`);
 
     return NextResponse.json(
       {
@@ -180,4 +313,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

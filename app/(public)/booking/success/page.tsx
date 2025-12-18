@@ -475,7 +475,7 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
           <div className="text-center mx-auto max-w-xl space-y-1 text-gray-700 mb-8 leading-relaxed">
             <p>Stap 1: Controleer uw gegevens in de bevestigingsmail.</p>
             <p>Stap 2: U ontvangt een mail om uw gegevens en die van uw mede-reizigers in te vullen.</p>
-            <p>Stap 3: [x-dagen] voor vertrek ontvang u een link om een account aan te maken in onze pelgrims-app.</p>
+            <p>Stap 3: Een aantal dagen voor vertrek ontvangt u een mail met een link om een account aan te maken in onze pelgrim-app.</p>
           </div>
 
           {/* Contact */}
