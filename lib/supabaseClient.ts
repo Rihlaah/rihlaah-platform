@@ -1,14 +1,13 @@
-import { createClient } from '@supabase/supabase-js'
+import { createBrowserClient } from '@supabase/ssr'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-if (!supabaseUrl) {
-  throw new Error('NEXT_PUBLIC_SUPABASE_URL environment variable is required')
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error('Missing Supabase environment variables')
 }
 
-if (!supabaseAnonKey) {
-  throw new Error('NEXT_PUBLIC_SUPABASE_ANON_KEY environment variable is required')
-}
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+// createBrowserClient zorgt ervoor dat de sessie automatisch 
+// in cookies wordt opgeslagen in plaats van localStorage.
+// Hierdoor kan de Middleware (en de server) de sessie ook zien.
+export const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey)
