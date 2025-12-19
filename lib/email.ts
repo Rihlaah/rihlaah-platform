@@ -1,8 +1,11 @@
+'use server'
+
 import { Resend } from 'resend';
 import { BookingConfirmationEmail, type BookingLine } from '../emails/BookingConfirmationEmail';
 import { AccountActivationEmail } from '../emails/AccountActivationEmail';
 import { PasswordResetEmail } from '../emails/PasswordResetEmail';
 import { InvoiceEmail, type InvoiceLine } from '../emails/InvoiceEmail';
+import { BookingCancellationEmail, type RefundDetails } from '../emails/BookingCancellationEmail';
 import type { EmailBranding } from '../emails/EmailLayout';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -155,6 +158,54 @@ export const sendBrandedBookingConfirmation = async ({
   }
 };
 
+// ============================================
+// Branded Activation Email (using EmailLayout)
+// ============================================
+
+interface SendBrandedActivationEmailParams {
+  to: string;
+  firstName: string;
+  tripName: string;
+  activationLink: string;
+  branding: EmailBranding;
+  ccOrganisation?: boolean;
+}
+
+export const sendBrandedActivationEmail = async ({
+  to,
+  firstName,
+  tripName,
+  activationLink,
+  branding,
+  ccOrganisation = true,
+}: SendBrandedActivationEmailParams) => {
+  try {
+    const data = await resend.emails.send({
+      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      cc: ccOrganisation ? [branding.companyEmail] : undefined,
+      reply_to: branding.companyEmail,
+      subject: `Activeer je account voor ${tripName}`,
+      react: AccountActivationEmail({
+        firstName,
+        tripName,
+        activationLink,
+        branding,
+      }),
+    });
+
+    console.log('Branded activation email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send branded activation email:', error);
+    return { success: false, error };
+  }
+};
+
+// ============================================
+// Legacy Activation Email (backward compatibility)
+// ============================================
+
 interface SendActivationEmailParams {
   to: string;
   firstName: string;
@@ -174,6 +225,16 @@ export const sendActivationEmail = async ({
   activationLink,
   organisation,
 }: SendActivationEmailParams) => {
+  // Create basic branding from organisation data (legacy compatibility)
+  const branding: EmailBranding = {
+    logoUrl: '',
+    headerBackgroundColor: '#1F2937',
+    buttonColor: '#2563EB',
+    companyName: organisation.name,
+    companyEmail: organisation.email,
+    companyPhone: organisation.phone || '',
+  };
+
   try {
     const data = await resend.emails.send({
       from: `${organisation.name} <bookings@mail.rihlaah.com>`,
@@ -185,9 +246,7 @@ export const sendActivationEmail = async ({
         firstName,
         tripName,
         activationLink,
-        organisationName: organisation.name,
-        organisationEmail: organisation.email,
-        organisationPhone: organisation.phone,
+        branding,
       }),
     });
 
@@ -198,6 +257,48 @@ export const sendActivationEmail = async ({
     return { success: false, error };
   }
 };
+
+// ============================================
+// Branded Password Reset Email (using EmailLayout)
+// ============================================
+
+interface SendBrandedPasswordResetEmailParams {
+  to: string;
+  userName?: string;
+  resetLink: string;
+  branding: EmailBranding;
+}
+
+export const sendBrandedPasswordResetEmail = async ({
+  to,
+  userName,
+  resetLink,
+  branding,
+}: SendBrandedPasswordResetEmailParams) => {
+  try {
+    const data = await resend.emails.send({
+      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      reply_to: branding.companyEmail,
+      subject: `Stel je wachtwoord opnieuw in`,
+      react: PasswordResetEmail({
+        userName,
+        resetLink,
+        branding,
+      }),
+    });
+
+    console.log('Branded password reset email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send branded password reset email:', error);
+    return { success: false, error };
+  }
+};
+
+// ============================================
+// Legacy Password Reset Email (backward compatibility)
+// ============================================
 
 interface SendPasswordResetEmailParams {
   to: string;
@@ -216,6 +317,16 @@ export const sendPasswordResetEmail = async ({
   resetLink,
   organisation,
 }: SendPasswordResetEmailParams) => {
+  // Create basic branding from organisation data (legacy compatibility)
+  const branding: EmailBranding = {
+    logoUrl: '',
+    headerBackgroundColor: '#1F2937',
+    buttonColor: '#2563EB',
+    companyName: organisation.name,
+    companyEmail: organisation.email,
+    companyPhone: organisation.phone || '',
+  };
+
   try {
     const data = await resend.emails.send({
       from: `${organisation.name} <bookings@mail.rihlaah.com>`,
@@ -223,11 +334,9 @@ export const sendPasswordResetEmail = async ({
       reply_to: organisation.email,
       subject: `Stel je wachtwoord opnieuw in`,
       react: PasswordResetEmail({
-        firstName,
+        userName: firstName,
         resetLink,
-        organisationName: organisation.name,
-        organisationEmail: organisation.email,
-        organisationPhone: organisation.phone,
+        branding,
       }),
     });
 
@@ -387,6 +496,48 @@ export const sendBrandedInvoiceEmail = async ({
   }
 };
 
+// ============================================
+// Branded Booking Cancellation Email (using EmailLayout)
+// ============================================
+
+interface SendBrandedBookingCancellationEmailParams {
+  to: string;
+  customerName: string;
+  bookingNumber: string;
+  refundDetails: RefundDetails;
+  branding: EmailBranding;
+}
+
+export const sendBrandedBookingCancellationEmail = async ({
+  to,
+  customerName,
+  bookingNumber,
+  refundDetails,
+  branding,
+}: SendBrandedBookingCancellationEmailParams) => {
+  try {
+    const data = await resend.emails.send({
+      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      reply_to: branding.companyEmail,
+      subject: `Boeking ${bookingNumber} geannuleerd`,
+      react: BookingCancellationEmail({
+        customerName,
+        bookingNumber,
+        refundDetails,
+        branding,
+      }),
+    });
+
+    console.log('Branded booking cancellation email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send branded booking cancellation email:', error);
+    return { success: false, error };
+  }
+};
+
 // Note: Types should be imported directly from their source:
 // - EmailBranding from '@/emails/EmailLayout'
 // - InvoiceLine from '@/emails/InvoiceEmail'
+// - RefundDetails from '@/emails/BookingCancellationEmail'

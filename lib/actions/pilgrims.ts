@@ -1,7 +1,8 @@
 'use server'
 
 import { createClient } from '@supabase/supabase-js'
-import { sendPasswordResetEmail } from '@/lib/email'
+import { sendBrandedPasswordResetEmail } from '@/lib/email'
+import { getOrganizationBranding } from '@/lib/actions/branding'
 import { revalidatePath } from 'next/cache'
 
 interface ResetPasswordResult {
@@ -88,28 +89,20 @@ export async function resetPilgrimPassword(pilgrimId: string): Promise<ResetPass
     const resetLink = linkData.properties.action_link
     console.log(`[resetPilgrimPassword] Recovery link generated for ${pilgrim.email}`)
 
-    // 6. Fetch organisation data for email
-    const { data: organisation, error: orgError } = await supabaseAdmin
-      .from('organisaties')
-      .select('id, bedrijfsnaam, email, telefoon')
-      .eq('id', pilgrim.organisatie_id)
-      .single()
-
-    if (orgError || !organisation) {
-      console.error('[resetPilgrimPassword] Error fetching organisation:', orgError)
-      return { success: false, message: 'Fout bij het ophalen van organisatiegegevens.' }
+    // 6. Get organisation branding for email
+    const { branding, error: brandingError } = await getOrganizationBranding(pilgrim.organisatie_id)
+    
+    if (brandingError) {
+      console.warn(`[resetPilgrimPassword] Could not load branding for org ${pilgrim.organisatie_id}: ${brandingError}`)
+      // Continue with default branding
     }
 
-    // 7. Send password reset email
-    const emailResult = await sendPasswordResetEmail({
+    // 7. Send branded password reset email
+    const emailResult = await sendBrandedPasswordResetEmail({
       to: pilgrim.email,
-      firstName: pilgrim.voornaam || 'Pelgrim',
+      userName: pilgrim.voornaam || 'Pelgrim',
       resetLink: resetLink,
-      organisation: {
-        name: organisation.bedrijfsnaam,
-        email: organisation.email,
-        phone: organisation.telefoon,
-      },
+      branding,
     })
 
     if (!emailResult.success) {

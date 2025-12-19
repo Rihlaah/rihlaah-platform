@@ -92,7 +92,6 @@ export const BookingConfirmationEmail = ({
       previewText={previewText}
       headerTitle="Boeking bevestigd"
       branding={branding}
-      ctaButtonColor={branding.headerBackgroundColor}
       cta={{
         text: 'Gegevens invullen',
         link: portalLink,
@@ -272,7 +271,7 @@ export const BookingConfirmationEmail = ({
       <Section style={styles.nextStepsSection}>
         <Text style={styles.sectionTitle}>Wat nu?</Text>
         <Text style={styles.paragraph}>
-          Vul de gegevens in van jou en eventuele mede-boekers:
+          Vul de gegevens in van u en eventuele mede-boekers:
         </Text>
         <Text style={styles.listItem}>• Persoonsgegevens aanvullen</Text>
         <Text style={styles.listItem}>• Paspoorten uploaden</Text>

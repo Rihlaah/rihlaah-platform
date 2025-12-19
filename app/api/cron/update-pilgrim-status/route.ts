@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { sendActivationEmail } from '@/lib/email'
+import { sendBrandedActivationEmail } from '@/lib/email'
+import { getOrganizationBranding } from '@/lib/actions/branding'
 
 // Beveiliging: check API key
 const CRON_SECRET = process.env.CRON_SECRET
@@ -229,21 +230,25 @@ export async function GET(req: NextRequest) {
                       if (linkError || !linkData?.properties?.action_link) {
                         console.error(`[Cronjob] Error generating activation link for user ${pelgrim.user_id}:`, linkError)
                       } else {
-                        // Stuur activatie email
-                        const emailResult = await sendActivationEmail({
+                        // Haal branding op voor organisatie
+                        const { branding, error: brandingError } = await getOrganizationBranding(org.id)
+                        
+                        if (brandingError) {
+                          console.warn(`[Cronjob] Could not load branding for org ${org.id}: ${brandingError}`)
+                        }
+
+                        // Stuur branded activatie email
+                        const emailResult = await sendBrandedActivationEmail({
                           to: userData.email,
                           firstName: userData.voornaam || 'Beste klant',
                           tripName: tripName,
                           activationLink: linkData.properties.action_link,
-                          organisation: {
-                            name: orgData?.bedrijfsnaam || org.bedrijfsnaam || 'Reisorganisatie',
-                            email: orgData?.email || 'info@rihlaah.com',
-                            phone: orgData?.telefoon || undefined,
-                          },
+                          branding,
+                          ccOrganisation: true,
                         })
 
                         if (emailResult.success) {
-                          console.log(`[Cronjob] Activation email sent successfully to ${userData.email}`)
+                          console.log(`[Cronjob] Branded activation email sent successfully to ${userData.email}`)
                         } else {
                           console.error(`[Cronjob] Failed to send activation email to ${userData.email}:`, emailResult.error)
                           // Don't fail the update if email fails

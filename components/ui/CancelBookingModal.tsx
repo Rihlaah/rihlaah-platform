@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import StandardModal from './StandardModal'
 import { supabase } from '@/lib/supabaseClient'
+import { sendBookingCancellationEmail } from '@/lib/actions/booking'
 
 interface CancelBookingModalProps {
   isOpen: boolean
@@ -161,6 +162,24 @@ export default function CancelBookingModal({
 
       // Read response data
       const responseData = await response.json()
+      
+      // Send cancellation email to customer
+      if (responseData.success) {
+        const refundDetails = {
+          total: responseData.total_refunded || calculatedRefundAmount || 0,
+          stripe: responseData.stripe_refunded || 0,
+          cash: responseData.cash_refunded || 0,
+        }
+
+        const emailResult = await sendBookingCancellationEmail(bookingId, refundDetails)
+        
+        if (!emailResult.success) {
+          console.warn('[CancelBookingModal] Failed to send cancellation email:', emailResult.error)
+          // Don't fail the cancellation if email fails - log warning only
+        } else {
+          console.log('[CancelBookingModal] Cancellation email sent successfully')
+        }
+      }
       
       // Show success state with feedback
       if (calculatedRefundAmount > 0) {

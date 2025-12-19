@@ -94,14 +94,13 @@ export const EmailLayout = ({
 }: EmailLayoutProps) => {
   // Get colors with fallbacks
   const headerBgColor = getColor(branding.headerBackgroundColor, FALLBACK_HEADER_COLOR);
-  // Use custom button color if provided, otherwise use branding.buttonColor
-  const buttonBgColor = ctaButtonColor 
-    ? getColor(ctaButtonColor, FALLBACK_BUTTON_COLOR)
-    : getColor(branding.buttonColor, FALLBACK_BUTTON_COLOR);
+  // CTA button now always uses headerBackgroundColor (design change)
+  // ctaButtonColor prop is kept for backward compatibility but ignored
+  const buttonBgColor = headerBgColor; // Always use header color for CTA buttons
   
   // Calculate contrast colors
   const headerTextColor = getContrastColor(headerBgColor);
-  const buttonTextColor = getContrastColor(buttonBgColor);
+  const buttonTextColor = getContrastColor(headerBgColor); // Calculate based on header color for consistency
 
   return (
     <Html>

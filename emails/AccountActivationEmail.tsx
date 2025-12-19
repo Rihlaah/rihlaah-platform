@@ -1,182 +1,138 @@
 import {
-  Body,
-  Container,
-  Head,
-  Heading,
-  Html,
   Link,
-  Preview,
   Section,
   Text,
 } from '@react-email/components';
 import * as React from 'react';
+import EmailLayout, { type EmailBranding } from './EmailLayout';
+
+// ============================================
+// Types
+// ============================================
 
 interface AccountActivationEmailProps {
   firstName: string;
   tripName: string;
   activationLink: string;
-  organisationName: string;
-  organisationEmail: string;
-  organisationPhone?: string;
+  branding: EmailBranding;
 }
+
+// ============================================
+// Account Activation Email Component
+// ============================================
 
 export const AccountActivationEmail = ({
   firstName,
   tripName,
   activationLink,
-  organisationName,
-  organisationEmail,
-  organisationPhone,
+  branding,
 }: AccountActivationEmailProps) => {
+  const previewText = `Activeer je account voor ${tripName}`;
+
   return (
-    <Html>
-      <Head />
-      <Preview>Activeer je account voor {tripName}</Preview>
-      <Body style={main}>
-        <Container style={container}>
-          <Heading style={h1}>Activeer je account</Heading>
-          
-          <Text style={text}>
-            Beste {firstName},
-          </Text>
-          
-          <Text style={text}>
-            Je reisschema voor <strong>{tripName}</strong> is nu beschikbaar! 
-            We hebben een persoonlijk account voor je aangemaakt zodat je toegang hebt tot alle informatie over je reis.
-          </Text>
+    <EmailLayout
+      previewText={previewText}
+      headerTitle="Activeer je account"
+      branding={branding}
+      cta={{
+        text: 'Activeer mijn account',
+        link: activationLink,
+      }}
+    >
+      {/* Introduction */}
+      <Text style={styles.greeting}>
+        Beste {firstName},
+      </Text>
+      
+      <Text style={styles.paragraph}>
+        Je reisschema voor <strong>{tripName}</strong> is nu beschikbaar! 
+        We hebben een persoonlijk account voor je aangemaakt zodat je toegang hebt tot alle informatie over je reis.
+      </Text>
 
-          <Section style={section}>
-            <Text style={text}>
-              Klik op de onderstaande knop om je account te activeren en een wachtwoord in te stellen:
-            </Text>
-            <Link href={activationLink} style={button}>
-              Activeer mijn account
-            </Link>
-            <Text style={smallText}>
-              Of kopieer deze link in je browser: <Link href={activationLink} style={link}>{activationLink}</Link>
-            </Text>
-          </Section>
+      {/* Activation Instructions */}
+      <Section style={styles.instructionSection}>
+        <Text style={styles.paragraph}>
+          Klik op de knop hieronder om je account te activeren en een wachtwoord in te stellen.
+        </Text>
+        
+        <Text style={styles.fallbackLink}>
+          Of kopieer deze link in je browser:{' '}
+          <Link href={activationLink} style={styles.link}>
+            {activationLink}
+          </Link>
+        </Text>
+      </Section>
 
-          <Section style={section}>
-            <Text style={text}>
-              Na activatie kun je:
-            </Text>
-            <ul style={list}>
-              <li>Je reisschema bekijken</li>
-              <li>Belangrijke documenten downloaden</li>
-              <li>Reisinformatie en updates ontvangen</li>
-              <li>Contact opnemen met je reisorganisatie</li>
-            </ul>
-          </Section>
-
-          <Section style={section}>
-            <Heading style={h2}>Contact</Heading>
-            <Text style={text}>
-              Heeft u vragen? Neem gerust contact met ons op:
-            </Text>
-            <Text style={text}>
-              <strong>{organisationName}</strong>
-            </Text>
-            <Text style={text}>
-              E-mail: <Link href={`mailto:${organisationEmail}`} style={link}>{organisationEmail}</Link>
-            </Text>
-            {organisationPhone && (
-              <Text style={text}>
-                Telefoon: {organisationPhone}
-              </Text>
-            )}
-          </Section>
-
-          <Text style={footer}>
-            Met vriendelijke groet,<br />
-            Het team van {organisationName}
-          </Text>
-        </Container>
-      </Body>
-    </Html>
+      {/* What you can do after activation */}
+      <Section style={styles.featuresSection}>
+        <Text style={styles.sectionTitle}>Na activatie kun je:</Text>
+        <Text style={styles.listItem}>• Je reisschema bekijken</Text>
+        <Text style={styles.listItem}>• Belangrijke documenten downloaden</Text>
+        <Text style={styles.listItem}>• Reisinformatie en updates ontvangen</Text>
+        <Text style={styles.listItem}>• Contact opnemen met je reisorganisatie</Text>
+      </Section>
+    </EmailLayout>
   );
 };
 
+// ============================================
+// Styles
+// ============================================
+
+const styles = {
+  greeting: {
+    color: '#1F2937',
+    fontSize: '16px',
+    lineHeight: '26px',
+    margin: '0 0 16px 0',
+  },
+
+  paragraph: {
+    color: '#4B5563',
+    fontSize: '16px',
+    lineHeight: '26px',
+    margin: '0 0 24px 0',
+  },
+
+  instructionSection: {
+    marginBottom: '32px',
+  },
+
+  fallbackLink: {
+    color: '#6B7280',
+    fontSize: '14px',
+    lineHeight: '22px',
+    margin: '16px 0 0 0',
+    wordBreak: 'break-all' as const,
+  },
+
+  link: {
+    color: '#2563EB',
+    textDecoration: 'underline',
+  },
+
+  featuresSection: {
+    marginBottom: '24px',
+  },
+
+  sectionTitle: {
+    color: '#1F2937',
+    fontSize: '18px',
+    fontWeight: '700' as const,
+    margin: '0 0 16px 0',
+  },
+
+  listItem: {
+    color: '#4B5563',
+    fontSize: '14px',
+    lineHeight: '24px',
+    margin: '0 0 8px 0',
+  },
+};
+
+// ============================================
+// Exports
+// ============================================
+
 export default AccountActivationEmail;
-
-const main = {
-  backgroundColor: '#f6f9fc',
-  fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif',
-};
-
-const container = {
-  backgroundColor: '#ffffff',
-  margin: '0 auto',
-  padding: '20px 0 48px',
-  marginBottom: '64px',
-};
-
-const h1 = {
-  color: '#333',
-  fontSize: '24px',
-  fontWeight: 'bold',
-  margin: '40px 0',
-  padding: '0',
-};
-
-const h2 = {
-  color: '#333',
-  fontSize: '18px',
-  fontWeight: 'bold',
-  margin: '24px 0 12px',
-  padding: '0',
-};
-
-const text = {
-  color: '#333',
-  fontSize: '16px',
-  lineHeight: '26px',
-  margin: '0 0 16px',
-};
-
-const smallText = {
-  color: '#666',
-  fontSize: '14px',
-  lineHeight: '20px',
-  margin: '8px 0',
-};
-
-const section = {
-  padding: '0 48px',
-  marginBottom: '24px',
-};
-
-const button = {
-  backgroundColor: '#007ee6',
-  borderRadius: '4px',
-  color: '#fff',
-  fontSize: '16px',
-  fontWeight: 'bold',
-  textDecoration: 'none',
-  textAlign: 'center' as const,
-  display: 'block',
-  padding: '12px 24px',
-  margin: '16px 0',
-};
-
-const link = {
-  color: '#007ee6',
-  textDecoration: 'underline',
-};
-
-const list = {
-  color: '#333',
-  fontSize: '16px',
-  lineHeight: '26px',
-  margin: '0 0 16px',
-  paddingLeft: '20px',
-};
-
-const footer = {
-  color: '#666',
-  fontSize: '14px',
-  lineHeight: '24px',
-  margin: '32px 0 0',
-  padding: '0 48px',
-};
-
+export type { AccountActivationEmailProps };

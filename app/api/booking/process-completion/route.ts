@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { sendActivationEmail } from '@/lib/email'
+import { sendBrandedActivationEmail } from '@/lib/email'
+import { getOrganizationBranding } from '@/lib/actions/branding'
 
 // Initialize Supabase admin client (service role for admin operations)
 const supabaseAdmin = createClient(
@@ -662,27 +663,26 @@ export async function POST(request: NextRequest) {
               continue
             }
 
-            // Stuur activatie email (gebruik organisatie data die we eerder hebben opgehaald)
-            if (organisationData) {
-              const emailResult = await sendActivationEmail({
-                to: email,
-                firstName: pilgrim.first_name || 'Beste klant',
-                tripName: tripName,
-                activationLink: linkData.properties.action_link,
-                organisation: {
-                  name: organisationData.bedrijfsnaam || 'Reisorganisatie',
-                  email: organisationData.email || 'info@rihlaah.com',
-                  phone: organisationData.telefoon || undefined,
-                },
-              })
+            // Stuur branded activatie email
+            const { branding, error: brandingError } = await getOrganizationBranding(organisationId)
+            
+            if (brandingError) {
+              console.warn(`[process-completion] Could not load branding for org ${organisationId}: ${brandingError}`)
+            }
 
-              if (emailResult.success) {
-                console.log(`[process-completion] Activation email sent successfully to ${email}`)
-              } else {
-                console.error(`[process-completion] Failed to send activation email to ${email}:`, emailResult.error)
-              }
+            const emailResult = await sendBrandedActivationEmail({
+              to: email,
+              firstName: pilgrim.first_name || 'Beste klant',
+              tripName: tripName,
+              activationLink: linkData.properties.action_link,
+              branding,
+              ccOrganisation: true,
+            })
+
+            if (emailResult.success) {
+              console.log(`[process-completion] Branded activation email sent successfully to ${email}`)
             } else {
-              console.warn(`[process-completion] Cannot send activation email to ${email}: organisation data not available`)
+              console.error(`[process-completion] Failed to send activation email to ${email}:`, emailResult.error)
             }
           } else {
             console.log(`[process-completion] User status is inactive for ${email}, skipping activation email (cronjob will handle later)`)

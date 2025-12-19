@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { sendPasswordResetEmail } from '@/lib/email'
+import { sendBrandedPasswordResetEmail } from '@/lib/email'
+import { getOrganizationBranding } from '@/lib/actions/branding'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -55,27 +56,21 @@ export async function POST(request: Request) {
       console.error('[forgot-password] Error fetching public user:', publicUserError)
     }
 
-    // 3. Get organisation details (if user has one)
-    let organisation = {
-      name: 'Rihlaah',
-      email: 'info@rihlaah.com',
-      phone: undefined as string | undefined,
-    }
+    // 3. Get organisation branding (if user has one)
+    let branding
 
     if (publicUser?.organisatie_id) {
-      const { data: org, error: orgError } = await supabaseAdmin
-        .from('organisaties')
-        .select('bedrijfsnaam, email, telefoon')
-        .eq('id', publicUser.organisatie_id)
-        .single()
-
-      if (!orgError && org) {
-        organisation = {
-          name: org.bedrijfsnaam,
-          email: org.email,
-          phone: org.telefoon,
-        }
+      const { branding: orgBranding, error: brandingError } = await getOrganizationBranding(publicUser.organisatie_id)
+      
+      if (brandingError) {
+        console.warn(`[forgot-password] Could not load branding for org ${publicUser.organisatie_id}: ${brandingError}`)
       }
+      // Always use the branding (even if error, it will be DEFAULT_BRANDING)
+      branding = orgBranding
+    } else {
+      // No organisation - use default branding
+      const { branding: defaultBranding } = await getOrganizationBranding('')
+      branding = defaultBranding
     }
 
     // 4. Generate recovery link
@@ -101,20 +96,20 @@ export async function POST(request: Request) {
     const resetLink = linkData.properties.action_link
     console.log(`[forgot-password] Recovery link generated for: ${normalizedEmail}`)
 
-    // 5. Determine first name for email
-    let firstName = 'Gebruiker'
+    // 5. Determine user name for email
+    let userName = 'Beste gebruiker'
     if (publicUser?.voornaam) {
-      firstName = publicUser.voornaam
+      userName = publicUser.voornaam
     } else if (authUser.user_metadata?.first_name) {
-      firstName = authUser.user_metadata.first_name
+      userName = authUser.user_metadata.first_name
     }
 
-    // 6. Send custom password reset email
-    const emailResult = await sendPasswordResetEmail({
+    // 6. Send branded password reset email
+    const emailResult = await sendBrandedPasswordResetEmail({
       to: normalizedEmail,
-      firstName: firstName,
+      userName: userName,
       resetLink: resetLink,
-      organisation: organisation,
+      branding,
     })
 
     if (!emailResult.success) {

@@ -2,6 +2,9 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
+import { sendBrandedBookingCancellationEmail } from '@/lib/email'
+import { getOrganizationBranding } from '@/lib/actions/branding'
+import type { RefundDetails } from '@/emails/BookingCancellationEmail'
 
 // Initialize Supabase admin client (service role for server actions)
 const supabaseAdmin = createClient(
@@ -150,6 +153,101 @@ export async function resendBookingCompletionEmail(bookingId: string): Promise<R
     }
   } catch (error: any) {
     console.error('[resendBookingCompletionEmail] Unexpected error:', error)
+    return {
+      success: false,
+      message: 'Er is een onverwachte fout opgetreden',
+      error: error.message,
+    }
+  }
+}
+
+/**
+ * Server action to send booking cancellation email to the main booker.
+ * Called after successful booking cancellation.
+ */
+export async function sendBookingCancellationEmail(
+  bookingId: string,
+  refundDetails: RefundDetails
+): Promise<ResendEmailResult> {
+  try {
+    console.log('[sendBookingCancellationEmail] Starting for booking:', bookingId)
+
+    // Step 1: Fetch booking with main booker info
+    const { data: booking, error: bookingError } = await supabaseAdmin
+      .from('bookings')
+      .select(`
+        id,
+        booking_number,
+        organisation_id,
+        booking_pilgrims(
+          id,
+          first_name,
+          last_name,
+          email,
+          type
+        )
+      `)
+      .eq('id', bookingId)
+      .single()
+
+    if (bookingError || !booking) {
+      console.error('[sendBookingCancellationEmail] Booking fetch error:', bookingError)
+      return {
+        success: false,
+        message: 'Boeking niet gevonden',
+        error: bookingError?.message,
+      }
+    }
+
+    // Step 2: Get main booker
+    const mainBooker = booking.booking_pilgrims?.find((p: any) => p.type === 'main')
+    if (!mainBooker || !mainBooker.email) {
+      console.warn('[sendBookingCancellationEmail] No main booker email found')
+      return {
+        success: false,
+        message: 'Geen e-mailadres gevonden voor de hoofdboeker',
+      }
+    }
+
+    // Step 3: Get organization branding
+    const { branding, error: brandingError } = await getOrganizationBranding(booking.organisation_id)
+    
+    if (brandingError) {
+      console.warn(`[sendBookingCancellationEmail] Could not load branding for org ${booking.organisation_id}: ${brandingError}`)
+      // Continue with default branding
+    }
+
+    // Step 4: Format customer name
+    const customerName = mainBooker.first_name && mainBooker.last_name
+      ? `${mainBooker.first_name} ${mainBooker.last_name}`
+      : mainBooker.first_name || 'Beste klant'
+
+    // Step 5: Send branded cancellation email
+    const emailResult = await sendBrandedBookingCancellationEmail({
+      to: mainBooker.email,
+      customerName,
+      bookingNumber: booking.booking_number,
+      refundDetails,
+      branding,
+    })
+
+    if (!emailResult.success) {
+      console.error('[sendBookingCancellationEmail] Email send error:', emailResult.error)
+      return {
+        success: false,
+        message: 'Kon de email niet versturen',
+        error: emailResult.error?.toString(),
+      }
+    }
+
+    console.log('[sendBookingCancellationEmail] Cancellation email sent successfully to:', mainBooker.email)
+
+    return {
+      success: true,
+      message: `Annuleringsbevestiging gestuurd naar ${mainBooker.email}`,
+    }
+  } catch (error: any) {
+    console.error('[sendBookingCancellationEmail] Unexpected error:', error)
     return {
       success: false,
       message: 'Er is een onverwachte fout opgetreden',
