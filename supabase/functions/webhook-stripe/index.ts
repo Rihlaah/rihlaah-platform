@@ -336,10 +336,14 @@ async function handleCheckoutSessionCompleted(
   console.log(`[Webhook] Booking ${returnedBookingId} confirmed and payment processed successfully`);
 
   // =====================================================
-  // Step 6: Send booking confirmation email
+  // Step 6: Send email (booking confirmation OR payment receipt)
   // =====================================================
   try {
-    console.log(`[Webhook] Preparing to send booking confirmation email for booking ${returnedBookingId}`);
+    // Determine email type: if paymentId exists, it's a balance payment (send receipt)
+    // Otherwise, it's an initial booking (send confirmation)
+    const isBalancePayment = !!paymentId;
+    
+    console.log(`[Webhook] Preparing to send ${isBalancePayment ? 'payment receipt' : 'booking confirmation'} email for booking ${returnedBookingId}`);
 
     // Get organisation_id from booking
     const organisationId = booking.organisation_id;
@@ -347,77 +351,132 @@ async function handleCheckoutSessionCompleted(
       console.error(`[Webhook] No organisation_id found in booking ${returnedBookingId}`);
       // Don't fail the webhook if email fails, just log it
     } else {
-      // Get active completion token
-      const { data: tokenData, error: tokenError } = await supabase
-        .from('booking_completion_tokens')
-        .select('token')
-        .eq('booking_id', returnedBookingId)
-        .is('used_at', null)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const siteUrl = Deno.env.get("SITE_URL") || Deno.env.get("NEXT_PUBLIC_SITE_URL") || "http://localhost:3000";
+      const adminSecret = Deno.env.get("ADMIN_SECRET") || "internal-secret-key-change-in-production";
 
-      if (tokenError) {
-        console.error(`[Webhook] Error fetching completion token:`, tokenError);
-        // Don't fail the webhook if token fetch fails
-      } else if (!tokenData || !tokenData.token) {
-        console.warn(`[Webhook] No active completion token found for booking ${returnedBookingId}`);
-        // Don't fail the webhook if no token found
-      } else {
-        // Call Next.js internal API to send email
-        const siteUrl = Deno.env.get("SITE_URL") || Deno.env.get("NEXT_PUBLIC_SITE_URL") || "http://localhost:3000";
-        const adminSecret = Deno.env.get("ADMIN_SECRET") || "internal-secret-key-change-in-production";
-        const apiUrl = `${siteUrl}/api/internal/send-booking-confirmation`;
+      if (isBalancePayment) {
+        // =====================================================
+        // Balance Payment: Send Payment Receipt
+        // =====================================================
+        console.log(`[Webhook] Sending payment receipt email for balance payment`);
+        
+        // Get payment amount from payment record
+        const { data: paymentRecord, error: paymentRecordError } = await supabase
+          .from('booking_payments')
+          .select('amount, payment_provider')
+          .eq('id', paymentId)
+          .single();
 
-        // WARNING: If siteUrl contains 'localhost', this will fail in production/edge functions
-        // Edge Functions run in a different network context and cannot reach localhost
-        // Ensure SITE_URL or NEXT_PUBLIC_SITE_URL is set to the production URL
-        if (siteUrl.includes('localhost')) {
-          console.warn(`[Webhook] WARNING: siteUrl contains 'localhost' (${siteUrl}). This will fail in production Edge Functions.`);
+        if (paymentRecordError || !paymentRecord) {
+          console.error(`[Webhook] Error fetching payment record for receipt:`, paymentRecordError);
+          // Continue without email
+        } else {
+          const apiUrl = `${siteUrl}/api/internal/send-payment-receipt`;
+
+          try {
+            const emailResponse = await fetch(apiUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-admin-secret': adminSecret,
+              },
+              body: JSON.stringify({
+                bookingId: returnedBookingId,
+                paymentAmount: Number(paymentRecord.amount) || 0,
+                paymentMethod: paymentRecord.payment_provider || 'online',
+                organisationId: organisationId,
+              }),
+            });
+
+            console.log(`[Webhook] Payment receipt API response status: ${emailResponse.status} ${emailResponse.statusText}`);
+
+            if (!emailResponse.ok) {
+              const errorText = await emailResponse.text();
+              console.error(`[Webhook] Payment receipt API returned error status ${emailResponse.status}:`, errorText);
+              // CRITICAL: Throw error to fail the webhook so Stripe retries
+              throw new Error(`Payment receipt API returned error ${emailResponse.status}: ${errorText}`);
+            } else {
+              const emailResult = await emailResponse.json();
+              console.log(`[Webhook] Payment receipt email sent successfully:`, emailResult);
+            }
+          } catch (emailError: any) {
+            console.error(`[Webhook] Fetch failed completely - Error name:`, emailError?.name);
+            console.error(`[Webhook] Fetch failed completely - Error message:`, emailError?.message);
+            console.error(`[Webhook] Fetch failed completely - Error stack:`, emailError?.stack);
+            // CRITICAL: Throw error to fail the webhook so Stripe retries
+            throw new Error(`Failed to send payment receipt email: ${emailError?.message || 'Unknown error'}`, { cause: emailError });
+          }
         }
+      } else {
+        // =====================================================
+        // Initial Booking: Send Booking Confirmation
+        // =====================================================
+        console.log(`[Webhook] Sending booking confirmation email for initial booking`);
+        
+        // Get active completion token
+        const { data: tokenData, error: tokenError } = await supabase
+          .from('booking_completion_tokens')
+          .select('token')
+          .eq('booking_id', returnedBookingId)
+          .is('used_at', null)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
 
-        console.log(`[Webhook] Attempting to fetch email API at: ${apiUrl}`);
-        console.log(`[Webhook] Request payload:`, JSON.stringify({
-          bookingId: returnedBookingId,
-          token: tokenData.token ? '[REDACTED]' : null,
-          organisationId: organisationId,
-        }));
+        if (tokenError) {
+          console.error(`[Webhook] Error fetching completion token:`, tokenError);
+          // Don't fail the webhook if token fetch fails
+        } else if (!tokenData || !tokenData.token) {
+          console.warn(`[Webhook] No active completion token found for booking ${returnedBookingId}`);
+          // Don't fail the webhook if no token found
+        } else {
+          const apiUrl = `${siteUrl}/api/internal/send-booking-confirmation`;
 
-        try {
-          const emailResponse = await fetch(apiUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-admin-secret': adminSecret,
-            },
-            body: JSON.stringify({
-              bookingId: returnedBookingId,
-              token: tokenData.token,
-              organisationId: organisationId,
-            }),
-          });
+          // WARNING: If siteUrl contains 'localhost', this will fail in production/edge functions
+          // Edge Functions run in a different network context and cannot reach localhost
+          // Ensure SITE_URL or NEXT_PUBLIC_SITE_URL is set to the production URL
+          if (siteUrl.includes('localhost')) {
+            console.warn(`[Webhook] WARNING: siteUrl contains 'localhost' (${siteUrl}). This will fail in production Edge Functions.`);
+          }
 
-          console.log(`[Webhook] Email API response status: ${emailResponse.status} ${emailResponse.statusText}`);
+          console.log(`[Webhook] Attempting to fetch email API at: ${apiUrl}`);
 
-          if (!emailResponse.ok) {
-            const errorText = await emailResponse.text();
-            console.error(`[Webhook] Email API returned error status ${emailResponse.status}:`, errorText);
-            console.error(`[Webhook] Response headers:`, Object.fromEntries(emailResponse.headers.entries()));
+          try {
+            const emailResponse = await fetch(apiUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-admin-secret': adminSecret,
+              },
+              body: JSON.stringify({
+                bookingId: returnedBookingId,
+                token: tokenData.token,
+                organisationId: organisationId,
+              }),
+            });
+
+            console.log(`[Webhook] Email API response status: ${emailResponse.status} ${emailResponse.statusText}`);
+
+            if (!emailResponse.ok) {
+              const errorText = await emailResponse.text();
+              console.error(`[Webhook] Email API returned error status ${emailResponse.status}:`, errorText);
+              console.error(`[Webhook] Response headers:`, Object.fromEntries(emailResponse.headers.entries()));
+              
+              // CRITICAL: Throw error to fail the webhook so Stripe retries and we can see the error in dashboard
+              throw new Error(`Email API returned error ${emailResponse.status}: ${errorText}`);
+            } else {
+              const emailResult = await emailResponse.json();
+              console.log(`[Webhook] Booking confirmation email sent successfully:`, emailResult);
+            }
+          } catch (emailError: any) {
+            console.error(`[Webhook] Fetch failed completely - Error name:`, emailError?.name);
+            console.error(`[Webhook] Fetch failed completely - Error message:`, emailError?.message);
+            console.error(`[Webhook] Fetch failed completely - Error stack:`, emailError?.stack);
+            console.error(`[Webhook] Fetch failed completely - Full error:`, emailError);
             
             // CRITICAL: Throw error to fail the webhook so Stripe retries and we can see the error in dashboard
-            throw new Error(`Email API returned error ${emailResponse.status}: ${errorText}`);
-          } else {
-            const emailResult = await emailResponse.json();
-            console.log(`[Webhook] Booking confirmation email sent successfully:`, emailResult);
+            throw new Error(`Failed to send booking confirmation email: ${emailError?.message || 'Unknown error'}`, { cause: emailError });
           }
-        } catch (emailError: any) {
-          console.error(`[Webhook] Fetch failed completely - Error name:`, emailError?.name);
-          console.error(`[Webhook] Fetch failed completely - Error message:`, emailError?.message);
-          console.error(`[Webhook] Fetch failed completely - Error stack:`, emailError?.stack);
-          console.error(`[Webhook] Fetch failed completely - Full error:`, emailError);
-          
-          // CRITICAL: Throw error to fail the webhook so Stripe retries and we can see the error in dashboard
-          throw new Error(`Failed to send booking confirmation email: ${emailError?.message || 'Unknown error'}`, { cause: emailError });
         }
       }
     }

@@ -399,9 +399,48 @@ serve(async (req) => {
     }
 
     // =====================================================
-    // Step 10: Build response based on provider
+    // Step 10: Send payment receipt email (for cash payments)
     // =====================================================
-    console.log("[PaymentCreate] Step 10: Building response");
+    if (provider === "cash") {
+      console.log("[PaymentCreate] Step 10: Sending payment receipt email for cash payment");
+      try {
+        const siteUrl = Deno.env.get("SITE_URL") || Deno.env.get("NEXT_PUBLIC_SITE_URL") || "http://localhost:3000";
+        const adminSecret = Deno.env.get("ADMIN_SECRET") || "internal-secret-key-change-in-production";
+        const apiUrl = `${siteUrl}/api/internal/send-payment-receipt`;
+
+        console.log("[PaymentCreate] Calling payment receipt API:", apiUrl);
+
+        const emailResponse = await fetch(apiUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-secret': adminSecret,
+          },
+          body: JSON.stringify({
+            bookingId: booking_id,
+            paymentAmount: amountNum,
+            paymentMethod: provider,
+            organisationId: booking.organisation_id,
+          }),
+        });
+
+        if (!emailResponse.ok) {
+          const errorText = await emailResponse.text();
+          console.error(`[PaymentCreate] Payment receipt email API returned error: ${emailResponse.status} - ${errorText}`);
+          // Non-critical: payment was created successfully, continue with response
+        } else {
+          console.log("[PaymentCreate] Payment receipt email sent successfully");
+        }
+      } catch (emailError: any) {
+        console.error(`[PaymentCreate] Error calling payment receipt email API:`, emailError);
+        // Non-critical: payment was created successfully, continue with response
+      }
+    }
+
+    // =====================================================
+    // Step 11: Build response based on provider
+    // =====================================================
+    console.log("[PaymentCreate] Step 11: Building response");
     if (provider === "cash") {
       console.log("[PaymentCreate] Returning cash payment response");
       return new Response(

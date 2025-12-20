@@ -227,25 +227,54 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Step 6: Calculate amounts based on payment method and provider
+    // Step 6: Calculate ACTUAL payment status from booking_payments table
     const totalAmount = Number(booking.total_amount) || 0;
-    const depositAmount = booking.deposit_amount ? Number(booking.deposit_amount) : undefined;
     const paymentMethod = booking.payment_method || 'full'; // 'deposit' or 'full'
     const paymentProvider = booking.payment_provider || '';
     
-    // Determine if this is a cash payment (nothing paid yet)
+    // Get all successful payments for this booking
+    // Include both Stripe payments (stripe_status = 'paid' or 'succeeded') 
+    // and cash payments (payment_provider = 'cash' or 'contant', regardless of stripe_status)
+    const { data: payments, error: paymentsError } = await supabaseAdmin
+      .from('booking_payments')
+      .select('amount, stripe_status, payment_provider')
+      .eq('booking_id', bookingId)
+      .or('stripe_status.in.(paid,succeeded),payment_provider.eq.cash,payment_provider.eq.contant'); // Include successful Stripe payments OR cash payments
+
+    if (paymentsError) {
+      console.warn('[Internal API] Error fetching payments, using booking data as fallback:', paymentsError);
+    }
+
+    // Calculate total paid amount (sum of all successful payments)
+    const totalPaid = (payments || []).reduce((sum, payment) => {
+      return sum + (Number(payment.amount) || 0);
+    }, 0);
+
+    // Calculate outstanding balance
+    const outstandingBalance = Math.max(0, totalAmount - totalPaid);
+    
+    // Determine if this is a cash payment (based on original payment provider)
     const isCashPayment = paymentProvider === 'cash' || paymentProvider === 'contant';
     
-    // Only show deposit info if payment_method is 'deposit' AND not cash
+    // For backwards compatibility, keep depositAmount and outstandingAmount
+    // But use actual payment data if available
     let finalDepositAmount: number | undefined;
     let outstandingAmount: number | undefined;
     
-    if (paymentMethod === 'deposit' && depositAmount && !isCashPayment) {
-      finalDepositAmount = depositAmount;
-      outstandingAmount = totalAmount - depositAmount;
+    // If we have actual payment data, use that
+    if (payments && payments.length > 0) {
+      // Use actual paid amount and outstanding balance
+      outstandingAmount = outstandingBalance > 0 ? outstandingBalance : undefined;
+      // Don't show depositAmount separately if we're showing totalPaid
+      finalDepositAmount = undefined;
+    } else {
+      // Fallback to booking data if no payments found
+      const depositAmount = booking.deposit_amount ? Number(booking.deposit_amount) : undefined;
+      if (paymentMethod === 'deposit' && depositAmount && !isCashPayment) {
+        finalDepositAmount = depositAmount;
+        outstandingAmount = totalAmount - depositAmount;
+      }
     }
-    // If payment_method is 'full' and NOT cash, customer paid everything online
-    // If cash, we don't set deposit/outstanding - the component handles it with isCashPayment flag
 
     // Step 7: Format dates
     const formatDate = (date: string | Date | null | undefined): string => {
@@ -276,8 +305,10 @@ export async function POST(request: NextRequest) {
       endDate: formatDate(booking.trip?.einddatum),
       lines,
       totalAmount,
-      depositAmount: finalDepositAmount,
-      outstandingAmount,
+      totalPaid, // NEW: Actual total paid amount
+      outstandingBalance, // NEW: Actual outstanding balance
+      depositAmount: finalDepositAmount, // Keep for backwards compatibility
+      outstandingAmount, // Keep for backwards compatibility
       isCashPayment,
       portalLink,
       branding,

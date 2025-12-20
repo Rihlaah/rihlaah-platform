@@ -6,6 +6,7 @@ import { AccountActivationEmail } from '../emails/AccountActivationEmail';
 import { PasswordResetEmail } from '../emails/PasswordResetEmail';
 import { InvoiceEmail, type InvoiceLine } from '../emails/InvoiceEmail';
 import { BookingCancellationEmail, type RefundDetails } from '../emails/BookingCancellationEmail';
+import { PaymentReceiptEmail } from '../emails/PaymentReceiptEmail';
 import type { EmailBranding } from '../emails/EmailLayout';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -103,8 +104,10 @@ interface SendBrandedBookingConfirmationParams {
   endDate: string;
   lines: BookingLine[];
   totalAmount: number;
-  depositAmount?: number;
-  outstandingAmount?: number;
+  totalPaid?: number; // NEW: Actual total paid amount
+  outstandingBalance?: number; // NEW: Actual outstanding balance
+  depositAmount?: number; // DEPRECATED: Keep for backwards compatibility
+  outstandingAmount?: number; // DEPRECATED: Keep for backwards compatibility
   isCashPayment?: boolean;
   portalLink: string;
   branding: EmailBranding;
@@ -120,6 +123,8 @@ export const sendBrandedBookingConfirmation = async ({
   endDate,
   lines,
   totalAmount,
+  totalPaid,
+  outstandingBalance,
   depositAmount,
   outstandingAmount,
   isCashPayment = false,
@@ -142,6 +147,8 @@ export const sendBrandedBookingConfirmation = async ({
         endDate,
         lines,
         totalAmount,
+        totalPaid,
+        outstandingBalance,
         depositAmount,
         outstandingAmount,
         isCashPayment,
@@ -533,6 +540,66 @@ export const sendBrandedBookingCancellationEmail = async ({
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded booking cancellation email:', error);
+    return { success: false, error };
+  }
+};
+
+// ============================================
+// Branded Payment Receipt Email (using EmailLayout)
+// ============================================
+
+interface SendBrandedPaymentReceiptParams {
+  to: string;
+  customerName: string;
+  bookingNumber: string;
+  tripName: string;
+  paymentAmount: number;
+  paymentMethod: string;
+  totalAmount: number;
+  paidAmount: number;
+  outstandingAmount: number;
+  paymentLink?: string;
+  branding: EmailBranding;
+}
+
+export const sendBrandedPaymentReceipt = async ({
+  to,
+  customerName,
+  bookingNumber,
+  tripName,
+  paymentAmount,
+  paymentMethod,
+  totalAmount,
+  paidAmount,
+  outstandingAmount,
+  paymentLink,
+  branding,
+}: SendBrandedPaymentReceiptParams) => {
+  try {
+    const data = await resend.emails.send({
+      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      cc: [branding.companyEmail],
+      reply_to: branding.companyEmail,
+      subject: `Betaling ontvangen voor boeking ${bookingNumber}`,
+      react: PaymentReceiptEmail({
+        customerName,
+        bookingNumber,
+        tripName,
+        paymentAmount,
+        paymentMethod,
+        totalAmount,
+        paidAmount,
+        outstandingAmount,
+        paymentLink,
+        branding,
+      }),
+    });
+
+    console.log('Branded payment receipt email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send branded payment receipt email:', error);
     return { success: false, error };
   }
 };

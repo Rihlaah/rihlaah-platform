@@ -35,8 +35,10 @@ interface BookingConfirmationEmailProps {
   
   // Totals
   totalAmount: number;
-  depositAmount?: number;
-  outstandingAmount?: number;
+  totalPaid?: number; // NEW: Actual total paid amount (sum of all successful payments)
+  outstandingBalance?: number; // NEW: Actual outstanding balance (totalAmount - totalPaid)
+  depositAmount?: number; // DEPRECATED: Keep for backwards compatibility
+  outstandingAmount?: number; // DEPRECATED: Keep for backwards compatibility
   
   // Payment Info
   isCashPayment?: boolean; // True if payment_provider is 'cash' or 'contant'
@@ -71,21 +73,29 @@ export const BookingConfirmationEmail = ({
   endDate,
   lines,
   totalAmount,
-  depositAmount,
-  outstandingAmount,
+  totalPaid,
+  outstandingBalance,
+  depositAmount, // DEPRECATED: Keep for backwards compatibility
+  outstandingAmount, // DEPRECATED: Keep for backwards compatibility
   isCashPayment = false,
   portalLink,
   branding,
 }: BookingConfirmationEmailProps) => {
   const previewText = `Boeking ${bookingNumber} bevestigd - ${tripName}`;
-  const hasFinancials = typeof depositAmount === 'number' || typeof outstandingAmount === 'number';
   const showPrices = lines.some(line => typeof line.unitPrice === 'number' && line.unitPrice > 0);
+  
+  // Use new props if available, otherwise fallback to deprecated props
+  const actualTotalPaid = typeof totalPaid === 'number' ? totalPaid : (depositAmount || 0);
+  const actualOutstandingBalance = typeof outstandingBalance === 'number' 
+    ? outstandingBalance 
+    : (typeof outstandingAmount === 'number' ? outstandingAmount : (totalAmount - actualTotalPaid));
   
   // Payment display logic:
   // - Cash payment: Always show "Nog te betalen" with full amount
-  // - Online deposit: Show deposit info + outstanding
-  // - Online full: Show green "Betaling ontvangen"
-  const showPaidSuccess = !hasFinancials && !isCashPayment;
+  // - If outstandingBalance > 0: Show "Reeds voldaan" + "Nog te betalen"
+  // - If outstandingBalance <= 0: Show green "Betaling ontvangen"
+  const hasOutstanding = actualOutstandingBalance > 0;
+  const showPaidSuccess = !hasOutstanding && !isCashPayment;
 
   return (
     <EmailLayout
@@ -207,41 +217,53 @@ export const BookingConfirmationEmail = ({
         </Row>
       </Section>
 
-      {/* Financial Summary - Deposit Payment (online) */}
-      {hasFinancials && !isCashPayment && (
+      {/* Financial Summary - Show actual payment status */}
+      {!isCashPayment && (actualTotalPaid > 0 || hasOutstanding) && (
         <Section style={styles.financialSection}>
-          {typeof depositAmount === 'number' && depositAmount > 0 && (
+          {actualTotalPaid > 0 && (
             <Row style={styles.financialRow}>
               <Column style={styles.financialLabel}>
-                <Text style={styles.financialText}>Aanbetaling voldaan</Text>
+                <Text style={styles.financialText}>Reeds voldaan</Text>
               </Column>
               <Column style={styles.financialValue}>
-                <Text style={styles.financialTextRight}>{formatCurrency(depositAmount)}</Text>
+                <Text style={styles.financialTextRight}>{formatCurrency(actualTotalPaid)}</Text>
               </Column>
             </Row>
           )}
-          {typeof outstandingAmount === 'number' && outstandingAmount > 0 && (
-            <Row style={styles.financialRow}>
-              <Column style={styles.financialLabel}>
-                <Text style={styles.financialTextBold}>Nog te betalen</Text>
-              </Column>
-              <Column style={styles.financialValue}>
-                <Text style={styles.financialTextBoldRight}>{formatCurrency(outstandingAmount)}</Text>
-              </Column>
-            </Row>
-          )}
-        </Section>
-      )}
-
-      {/* Financial Summary - Cash Payment (nothing paid yet) */}
-      {isCashPayment && (
-        <Section style={styles.cashSection}>
           <Row style={styles.financialRow}>
             <Column style={styles.financialLabel}>
               <Text style={styles.financialTextBold}>Nog te betalen</Text>
             </Column>
             <Column style={styles.financialValue}>
-              <Text style={styles.financialTextBoldRight}>{formatCurrency(totalAmount)}</Text>
+              <Text style={styles.financialTextBoldRight}>
+                {formatCurrency(Math.max(0, actualOutstandingBalance))}
+              </Text>
+            </Column>
+          </Row>
+        </Section>
+      )}
+
+      {/* Financial Summary - Cash Payment */}
+      {isCashPayment && (
+        <Section style={styles.cashSection}>
+          {actualTotalPaid > 0 && (
+            <Row style={styles.financialRow}>
+              <Column style={styles.financialLabel}>
+                <Text style={styles.financialText}>Reeds voldaan</Text>
+              </Column>
+              <Column style={styles.financialValue}>
+                <Text style={styles.financialTextRight}>{formatCurrency(actualTotalPaid)}</Text>
+              </Column>
+            </Row>
+          )}
+          <Row style={styles.financialRow}>
+            <Column style={styles.financialLabel}>
+              <Text style={styles.financialTextBold}>Nog te betalen</Text>
+            </Column>
+            <Column style={styles.financialValue}>
+              <Text style={styles.financialTextBoldRight}>
+                {formatCurrency(Math.max(0, actualOutstandingBalance))}
+              </Text>
             </Column>
           </Row>
           <Row>
@@ -276,6 +298,9 @@ export const BookingConfirmationEmail = ({
         <Text style={styles.listItem}>• Persoonsgegevens aanvullen</Text>
         <Text style={styles.listItem}>• Paspoorten uploaden</Text>
         <Text style={styles.listItem}>• Kamertype voor iedere pelgrim selecteren</Text>
+        {hasOutstanding && !isCashPayment && (
+          <Text style={styles.listItem}>• Betalingen doen</Text>
+        )}
       </Section>
 
       
