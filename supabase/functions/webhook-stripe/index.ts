@@ -369,7 +369,19 @@ async function handleCheckoutSessionCompleted(
         const adminSecret = Deno.env.get("ADMIN_SECRET") || "internal-secret-key-change-in-production";
         const apiUrl = `${siteUrl}/api/internal/send-booking-confirmation`;
 
-        console.log(`[Webhook] Calling internal API: ${apiUrl}`);
+        // WARNING: If siteUrl contains 'localhost', this will fail in production/edge functions
+        // Edge Functions run in a different network context and cannot reach localhost
+        // Ensure SITE_URL or NEXT_PUBLIC_SITE_URL is set to the production URL
+        if (siteUrl.includes('localhost')) {
+          console.warn(`[Webhook] WARNING: siteUrl contains 'localhost' (${siteUrl}). This will fail in production Edge Functions.`);
+        }
+
+        console.log(`[Webhook] Attempting to fetch email API at: ${apiUrl}`);
+        console.log(`[Webhook] Request payload:`, JSON.stringify({
+          bookingId: returnedBookingId,
+          token: tokenData.token ? '[REDACTED]' : null,
+          organisationId: organisationId,
+        }));
 
         try {
           const emailResponse = await fetch(apiUrl, {
@@ -385,23 +397,39 @@ async function handleCheckoutSessionCompleted(
             }),
           });
 
+          console.log(`[Webhook] Email API response status: ${emailResponse.status} ${emailResponse.statusText}`);
+
           if (!emailResponse.ok) {
             const errorText = await emailResponse.text();
-            console.error(`[Webhook] Email API returned error: ${emailResponse.status} - ${errorText}`);
-            // Don't fail the webhook if email fails, just log it
+            console.error(`[Webhook] Email API returned error status ${emailResponse.status}:`, errorText);
+            console.error(`[Webhook] Response headers:`, Object.fromEntries(emailResponse.headers.entries()));
+            
+            // CRITICAL: Throw error to fail the webhook so Stripe retries and we can see the error in dashboard
+            throw new Error(`Email API returned error ${emailResponse.status}: ${errorText}`);
           } else {
             const emailResult = await emailResponse.json();
             console.log(`[Webhook] Booking confirmation email sent successfully:`, emailResult);
           }
         } catch (emailError: any) {
-          console.error(`[Webhook] Error calling email API:`, emailError);
-          // Don't fail the webhook if email API call fails, just log it
+          console.error(`[Webhook] Fetch failed completely - Error name:`, emailError?.name);
+          console.error(`[Webhook] Fetch failed completely - Error message:`, emailError?.message);
+          console.error(`[Webhook] Fetch failed completely - Error stack:`, emailError?.stack);
+          console.error(`[Webhook] Fetch failed completely - Full error:`, emailError);
+          
+          // CRITICAL: Throw error to fail the webhook so Stripe retries and we can see the error in dashboard
+          throw new Error(`Failed to send booking confirmation email: ${emailError?.message || 'Unknown error'}`, { cause: emailError });
         }
       }
     }
   } catch (emailFlowError: any) {
     console.error(`[Webhook] Unexpected error in email flow:`, emailFlowError);
-    // Don't fail the webhook if email flow fails, just log it
+    console.error(`[Webhook] Email flow error name:`, emailFlowError?.name);
+    console.error(`[Webhook] Email flow error message:`, emailFlowError?.message);
+    console.error(`[Webhook] Email flow error stack:`, emailFlowError?.stack);
+    
+    // CRITICAL: Re-throw error to fail the webhook so Stripe retries and we can see the error in dashboard
+    // Email sending is critical - if it fails, we want to know about it
+    throw emailFlowError;
   }
 
   // Return booking_id (use returnedBookingId as it's the source of truth from database)

@@ -72,25 +72,47 @@ export async function GET(req: NextRequest) {
 
     console.log('[admin/statistieken] Fetching admin statistics for:', user.id)
 
-    // 1. Omzet & Breakdown (over alle organisaties)
-    const { data: bookingsData, error: bookingsError } = await supabaseAdmin
-      .from('bookings')
-      .select('total_amount, rooms_amount, extras_amount, pilgrims_count, payment_status, payment_provider, created_at')
-      .gte('created_at', startDate)
-      .lte('created_at', endDate)
+    // 1. Omzet & Breakdown (over alle organisaties) - via RPC functie
+    // FIX: Gebruik RPC functie voor database aggregatie (exact zoals Organizer route)
+    // Dit voorkomt JavaScript floating point errors en zorgt voor consistente datum handling
+    const { data: coreStats, error: rpcError } = await supabaseAdmin.rpc(
+      'rpc_get_admin_stats',
+      {
+        p_start_date: startDate,
+        p_end_date: endDate
+      }
+    )
 
-    if (bookingsError) {
-      console.error('[admin/statistieken] Error fetching bookings:', bookingsError)
+    if (rpcError) {
+      console.error('[admin/statistieken] RPC error:', rpcError)
       return NextResponse.json(
-        { error: 'Failed to fetch bookings data', details: bookingsError.message },
+        { error: 'Failed to fetch statistics', details: rpcError.message },
         { status: 500 }
       )
     }
 
-    const totalRevenue = bookingsData?.reduce((sum, b) => sum + (Number(b.total_amount) || 0), 0) || 0
-    const roomsRevenue = bookingsData?.reduce((sum, b) => sum + (Number(b.rooms_amount) || 0), 0) || 0
-    const extrasRevenue = bookingsData?.reduce((sum, b) => sum + (Number(b.extras_amount) || 0), 0) || 0
-    const totalBookings = bookingsData?.length || 0
+    // Extract core stats from RPC result
+    const totalRevenue = Number(coreStats?.total_revenue || 0)
+    const roomsRevenue = Number(coreStats?.rooms_revenue || 0)
+    const extrasRevenue = Number(coreStats?.extras_revenue || 0)
+    const totalBookings = coreStats?.total_bookings || 0
+    const newPilgrims = coreStats?.new_pilgrims || 0
+
+    // Haal bookings data op voor timeline, payment status en providers (alleen confirmed)
+    const { data: bookingsData, error: bookingsError } = await supabaseAdmin
+      .from('bookings')
+      .select('payment_status, payment_provider, booking_status, created_at, total_amount, pilgrims_count')
+      .not('organisation_id', 'is', null) // Exclude orphan bookings
+      .eq('booking_status', 'confirmed') // Alleen confirmed boekingen
+      .gte('created_at', startDate)
+      .lte('created_at', endDate)
+
+    if (bookingsError) {
+      console.error('[admin/statistieken] Error fetching bookings for timeline:', bookingsError)
+      // Continue with RPC stats, but timeline/payment data will be empty
+    }
+
+    const validBookings = bookingsData || []
 
     // 2. Actieve Organisaties (laatste 5 dagen login voor organisator of guide)
     const fiveDaysAgo = new Date()
@@ -209,17 +231,23 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // 4. Top 5 Organisaties op basis van omzet
+    // 4. Top 5 Organisaties op basis van omzet (alleen confirmed boekingen)
+    // FIX: Filter direct in query (consistent met Organizer route)
     const { data: bookingsByOrg, error: orgBookingsError } = await supabaseAdmin
       .from('bookings')
       .select('organisation_id, total_amount, organisaties!inner(bedrijfsnaam)')
+      .eq('booking_status', 'confirmed') // FIX: Alleen confirmed boekingen
+      .not('organisation_id', 'is', null) // Exclude orphan bookings
       .gte('created_at', startDate)
       .lte('created_at', endDate)
+
+    // Alle bookings zijn nu al 'confirmed' (gefilterd in query)
+    const validBookingsByOrg = bookingsByOrg || []
 
     // Groepeer per organisatie
     const orgRevenueMap = new Map<string, { name: string; revenue: number; bookings: number }>()
     
-    bookingsByOrg?.forEach((booking: any) => {
+    validBookingsByOrg.forEach((booking: any) => {
       if (booking.organisation_id && booking.organisaties) {
         const orgId = booking.organisation_id
         const orgName = booking.organisaties.bedrijfsnaam
@@ -239,10 +267,11 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 5)
 
-    // 5. Timeline (omzet, aantal boekingen en nieuwe pelgrims per dag)
+    // 5. Timeline (omzet, aantal boekingen en nieuwe pelgrims per dag) - alleen confirmed boekingen
+    // FIX: Gebruik validBookings die al gefilterd zijn op confirmed
     const timelineMap = new Map<string, { revenue: number; bookings: number; pilgrims: number }>()
     
-    bookingsData?.forEach((booking: any) => {
+    validBookings.forEach((booking: any) => {
       const date = new Date(booking.created_at).toISOString().split('T')[0]
       const revenue = Number(booking.total_amount) || 0
       const pilgrims = Number(booking.pilgrims_count) || 0
@@ -266,21 +295,38 @@ export async function GET(req: NextRequest) {
       }))
       .sort((a, b) => a.date.localeCompare(b.date))
 
-    // 6. Betalingsstatus
+    // 6. Betalingsstatus (alleen confirmed boekingen)
+    // FIX: validBookings is al gefilterd op confirmed
     const paymentStatusCounts = {
-      paid: bookingsData?.filter(b => b.payment_status === 'paid').length || 0,
-      deposit_paid: bookingsData?.filter(b => b.payment_status === 'deposit_paid').length || 0,
-      unpaid: bookingsData?.filter(b => b.payment_status === 'unpaid').length || 0
+      paid: validBookings.filter(b => b.payment_status === 'paid').length,
+      deposit_paid: validBookings.filter(b => b.payment_status === 'deposit_paid').length,
+      unpaid: validBookings.filter(b => b.payment_status === 'unpaid').length
     }
 
-    // 7. Betaalmethodes (Payment Providers)
+    // 7. Betaalmethodes (Payment Providers) - alleen confirmed boekingen
+    // FIX: validBookings is al gefilterd op confirmed
     const paymentProviderMap = new Map<string, number>()
     
-    bookingsData?.forEach((booking: any) => {
+    validBookings.forEach((booking: any) => {
       const provider = booking.payment_provider || 'unknown'
       const currentCount = paymentProviderMap.get(provider) || 0
       paymentProviderMap.set(provider, currentCount + 1)
     })
+
+    // 8. Annuleringspercentage (optioneel - voor context)
+    // Haal alle boekingen op (inclusief cancelled) voor cancellation rate berekening
+    const { data: allBookingsForCancellationRate, error: allBookingsError } = await supabaseAdmin
+      .from('bookings')
+      .select('booking_status')
+      .not('organisation_id', 'is', null)
+      .gte('created_at', startDate)
+      .lte('created_at', endDate)
+
+    const totalBookingsIncludingCancelled = allBookingsForCancellationRate?.length || 0
+    const cancelledCount = allBookingsForCancellationRate?.filter(b => b.booking_status === 'cancelled').length || 0
+    const cancellationRate = totalBookingsIncludingCancelled > 0 
+      ? (cancelledCount / totalBookingsIncludingCancelled) * 100 
+      : 0
 
     // Converteer naar array en sorteer van hoog naar laag
     const paymentProviders = Array.from(paymentProviderMap.entries())
@@ -298,7 +344,8 @@ export async function GET(req: NextRequest) {
         extras_revenue: extrasRevenue,
         total_bookings: totalBookings,
         active_pilgrims: activePilgrimsCount,
-        active_organisations: activeOrganisationsCount
+        active_organisations: activeOrganisationsCount,
+        cancellation_rate: cancellationRate // Percentage geannuleerde boekingen
       },
       organisations: {
         active_count: activeOrganisationsCount,

@@ -2,6 +2,16 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname
+
+  // 1. Skip auth voor interne routes en webhooks (gebruikt x-admin-secret header voor authenticatie)
+  if (
+    pathname.startsWith('/api/internal') || 
+    pathname.startsWith('/api/webhooks')
+  ) {
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({
     request: {
       headers: request.headers,
@@ -32,8 +42,6 @@ export async function middleware(request: NextRequest) {
       },
     }
   )
-
-  const pathname = request.nextUrl.pathname
 
   // Publieke routes overslaan
   const publicPaths = ['/login', '/register', '/api/public', '/api/auth', '/booking', '/_next', '/favicon.ico']
