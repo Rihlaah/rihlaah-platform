@@ -1,55 +1,83 @@
-"use client"
+'use client'
 
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { supabase } from "@/lib/supabaseClient"
-import { organisatieService, userService, tripService } from "@/lib/database"
-import { checkUserRole } from "@/lib/authUtils"
-import type { User } from "@supabase/supabase-js"
-import Logo from "@/components/ui/Logo"
-import AdminHeader from "@/components/ui/AdminHeader"
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { supabase } from '@/lib/supabaseClient'
+import { checkUserRole } from '@/lib/authUtils'
+import { userService } from '@/lib/database'
+import AdminHeader from '@/components/ui/AdminHeader'
+import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+
+interface StatsData {
+  kpis: {
+    total_revenue: number
+    rooms_revenue: number
+    extras_revenue: number
+    total_bookings: number
+    active_pilgrims: number
+    active_organisations: number
+  }
+  organisations: {
+    active_count: number
+    active_list: Array<{
+      name: string
+      last_login: string
+    }>
+    inactive_list: Array<{
+      name: string
+      lastLogin: string | null
+    }>
+  }
+  top_organisations: Array<{
+    name: string
+    revenue: number
+    bookings: number
+  }>
+  timeline: Array<{
+    date: string
+    revenue: number
+    bookings: number
+    pilgrims: number
+  }>
+  payment_status: {
+    paid: number
+    deposit_paid: number
+    unpaid: number
+  }
+  payment_providers: Array<{
+    provider: string
+    count: number
+  }>
+}
+
+type DateRange = 'today' | '7days' | '30days' | 'year' | 'custom'
 
 export default function AdminDashboardPage() {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [activeOrganisatiesCount, setActiveOrganisatiesCount] = useState(0)
-  const [activeOrganisatorenCount, setActiveOrganisatorenCount] = useState(0)
-  const [activePelgrimsCount, setActivePelgrimsCount] = useState(0)
-  const [activeReizenCount, setActiveReizenCount] = useState(0)
-  const [activeBegeleidersCount, setActiveBegeleidersCount] = useState(0)
-  const [metricsLoading, setMetricsLoading] = useState(true)
-  const [weeklyData, setWeeklyData] = useState<Array<{week: string, count: number, weekStart: string, weekEnd: string}>>([])
-  const [weeklyDataLoading, setWeeklyDataLoading] = useState(true)
-  const [weeklyPilgrimData, setWeeklyPilgrimData] = useState<Array<{week: string, count: number, weekStart: string, weekEnd: string}>>([])
-  const [weeklyPilgrimDataLoading, setWeeklyPilgrimDataLoading] = useState(true)
-  const [timeFilter, setTimeFilter] = useState<'day' | 'week' | 'month' | 'year'>('week')
   const router = useRouter()
+  const [user, setUser] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [statsData, setStatsData] = useState<StatsData | null>(null)
+  const [dateRange, setDateRange] = useState<DateRange>('year')
+  const [customStartDate, setCustomStartDate] = useState<string>('')
+  const [customEndDate, setCustomEndDate] = useState<string>('')
+  const [chartView, setChartView] = useState<'revenue' | 'bookings' | 'pilgrims'>('revenue')
 
   useEffect(() => {
     const getUser = async () => {
-      console.log('Admin Dashboard: Getting user...')
-      
       try {
-        const { data: { user }, error } = await supabase.auth.getUser()
-        console.log('Admin Dashboard: User data:', { user, error })
-        
-        setUser(user)
-        setLoading(false)
-        
-        if (!user) {
-          console.log('Admin Dashboard: No user found, redirecting to login')
-          router.push("/login")
+        const { data: { user: authUser } } = await supabase.auth.getUser()
+        if (!authUser) {
+          router.push('/login')
           return
         }
 
         // Check if user has admin role
-        console.log('Admin Dashboard: Checking if user is admin...')
         const adminUser = await checkUserRole('admin')
         
         if (!adminUser) {
-          console.log('Admin Dashboard: User is not admin, redirecting to appropriate dashboard')
           // Redirect to appropriate dashboard based on role
-          const dbUser = await userService.getById(user.id)
+          const dbUser = await userService.getById(authUser.id)
           if (dbUser) {
             const { getPrimaryRole } = await import('@/lib/roleUtils')
             const primaryRole = getPrimaryRole(dbUser.role)
@@ -73,151 +101,166 @@ export default function AdminDashboardPage() {
           return
         }
 
-        console.log('Admin Dashboard: User is admin, access granted')
-      } catch (err) {
-        console.error('Admin Dashboard: Error getting user:', err)
+        setUser(authUser)
+      } catch (error) {
+        console.error('Error getting user:', error)
+        router.push('/login')
+      } finally {
         setLoading(false)
-        router.push("/login")
       }
     }
-
     getUser()
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('Admin Dashboard: Auth state change:', { event, session })
-      
-      if (event === 'SIGNED_OUT' || !session) {
-        console.log('Admin Dashboard: User signed out, redirecting to login')
-        router.push("/login")
-      } else {
-        console.log('Admin Dashboard: User session updated:', session.user)
-        setUser(session.user)
-      }
-    })
-
-    return () => subscription.unsubscribe()
   }, [router])
 
-  // Load metrics
   useEffect(() => {
-    const loadMetrics = async () => {
-      if (!user) {
-        console.log('Admin Dashboard: No user, skipping metrics load')
-        return
-      }
-      
-      console.log('Admin Dashboard: Loading metrics for user:', user.id)
-      
-      try {
-        setMetricsLoading(true)
-        
-        // Fetch all metrics from API route (uses admin client, bypasses RLS)
-        console.log('Admin Dashboard: Fetching metrics from API...')
-        
-        // Get access token from Supabase session
+    if (user) {
+      loadStats()
+    }
+  }, [user, dateRange, customStartDate, customEndDate])
+
+  const getDateRange = (): { start: string; end: string } => {
+    const now = new Date()
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59)
+
+    switch (dateRange) {
+      case 'today':
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0)
+        return {
+          start: todayStart.toISOString(),
+          end: end.toISOString()
+        }
+      case '7days':
+        const weekStart = new Date(now)
+        weekStart.setDate(weekStart.getDate() - 7)
+        weekStart.setHours(0, 0, 0, 0)
+        return {
+          start: weekStart.toISOString(),
+          end: end.toISOString()
+        }
+      case '30days':
+        const monthStart = new Date(now)
+        monthStart.setDate(monthStart.getDate() - 30)
+        monthStart.setHours(0, 0, 0, 0)
+        return {
+          start: monthStart.toISOString(),
+          end: end.toISOString()
+        }
+      case 'year':
+        const yearStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0)
+        return {
+          start: yearStart.toISOString(),
+          end: end.toISOString()
+        }
+      case 'custom':
+        if (!customStartDate || !customEndDate) {
+          const fallbackStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0)
+          return {
+            start: fallbackStart.toISOString(),
+            end: end.toISOString()
+          }
+        }
+        const customStart = new Date(customStartDate)
+        customStart.setHours(0, 0, 0, 0)
+        const customEnd = new Date(customEndDate)
+        customEnd.setHours(23, 59, 59, 999)
+        return {
+          start: customStart.toISOString(),
+          end: customEnd.toISOString()
+        }
+      default:
+        const defaultStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0)
+        return {
+          start: defaultStart.toISOString(),
+          end: end.toISOString()
+        }
+    }
+  }
+
+  const loadStats = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+
         const { data: { session } } = await supabase.auth.getSession()
         if (!session?.access_token) {
           throw new Error('No session found')
         }
         
-        const response = await fetch('/api/admin/metrics', {
+      const { start, end } = getDateRange()
+
+      const response = await fetch(`/api/admin/statistieken?start_date=${encodeURIComponent(start)}&end_date=${encodeURIComponent(end)}`, {
           headers: {
-            'Authorization': `Bearer ${session.access_token}`
-          }
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
         })
         
         if (!response.ok) {
-          throw new Error(`Failed to fetch metrics: ${response.statusText}`)
-        }
-        
-        const metrics = await response.json()
-        console.log('Admin Dashboard: Metrics received:', metrics)
-        
-        setActiveOrganisatiesCount(metrics.activeOrganisaties || 0)
-        setActiveOrganisatorenCount(metrics.activeOrganisatoren || 0)
-        setActivePelgrimsCount(metrics.activePelgrims || 0)
-        setActiveReizenCount(metrics.activeReizen || 0)
-        setActiveBegeleidersCount(metrics.activeBegeleiders || 0)
-        
-        console.log('Admin Dashboard: All metrics loaded successfully')
-      } catch (error) {
-        console.error('Admin Dashboard: Error loading metrics:', error)
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
+        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      setStatsData(data)
+    } catch (error: any) {
+      console.error('Error loading stats:', error)
+      setError(error.message || 'Er is een fout opgetreden bij het laden van de statistieken')
       } finally {
-        setMetricsLoading(false)
-      }
+      setLoading(false)
     }
+  }
 
-    loadMetrics()
-  }, [user])
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('nl-NL', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(amount)
+  }
 
-  // Load activity data based on time filter
-  useEffect(() => {
-    const loadActivityData = async () => {
-      if (!user) {
-        console.log('Admin Dashboard: No user, skipping activity data load')
-        return
-      }
-      
-      console.log('Admin Dashboard: Loading activity data for user:', user.id, 'filter:', timeFilter)
-      
-      try {
-        setWeeklyDataLoading(true)
-        
-        console.log('Admin Dashboard: Fetching organization activity data...')
-        const data = await organisatieService.getActivityData(7, timeFilter)
-        console.log('Admin Dashboard: Activity data:', data)
-        
-        setWeeklyData(data)
-        
-        console.log('Admin Dashboard: Activity data loaded successfully')
-      } catch (error) {
-        console.error('Admin Dashboard: Error loading activity data:', error)
-      } finally {
-        setWeeklyDataLoading(false)
-      }
-    }
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString)
+    return date.toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit' })
+  }
 
-    loadActivityData()
-  }, [user, timeFilter])
+  const formatDateTime = (dateString: string) => {
+    const date = new Date(dateString)
+    return date.toLocaleString('nl-NL', { 
+      day: '2-digit', 
+      month: '2-digit', 
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
 
-  // Load pilgrim activity data based on time filter
-  useEffect(() => {
-    const loadPilgrimActivityData = async () => {
-      if (!user) {
-        console.log('Admin Dashboard: No user, skipping pilgrim activity data load')
-        return
-      }
-      
-      console.log('Admin Dashboard: Loading pilgrim activity data for user:', user.id, 'filter:', timeFilter)
-      
-      try {
-        setWeeklyPilgrimDataLoading(true)
-        
-        console.log('Admin Dashboard: Fetching pilgrim activity data...')
-        const data = await userService.getPilgrimActivityData(7, timeFilter)
-        console.log('Admin Dashboard: Pilgrim activity data:', data)
-        
-        setWeeklyPilgrimData(data)
-        
-        console.log('Admin Dashboard: Pilgrim activity data loaded successfully')
-      } catch (error) {
-        console.error('Admin Dashboard: Error loading pilgrim activity data:', error)
-      } finally {
-        setWeeklyPilgrimDataLoading(false)
-      }
-    }
-
-    loadPilgrimActivityData()
-  }, [user, timeFilter])
+  const getChartData = () => {
+    if (!statsData?.timeline) return []
+    return statsData.timeline.map(item => ({
+      date: formatDate(item.date),
+      revenue: item.revenue,
+      bookings: item.bookings,
+      pilgrims: item.pilgrims
+    }))
+  }
 
 
-  if (loading) {
+  if (loading && !statsData) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <Logo size="2xl" showTagline={true} className="mb-4" />
-          <p className="text-gray-500">Laden...</p>
+      <div className="min-h-screen bg-gray-50">
+        <AdminHeader currentPage="dashboard" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="text-center">Laden...</div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error && !statsData) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <AdminHeader currentPage="dashboard" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="text-center text-red-600">{error}</div>
         </div>
       </div>
     )
@@ -227,407 +270,339 @@ export default function AdminDashboardPage() {
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="dashboard" />
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Key Metrics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
-          {/* Active Travel Organizations */}
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Reisorganisaties</h3>
-            {metricsLoading ? (
-              <div className="animate-pulse">
-                <div className="h-12 w-16 bg-gray-200 rounded mx-auto"></div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+          
+          {/* Date Range Selector */}
+          <div className="flex items-center gap-4">
+            <select
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value as DateRange)}
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+            >
+              <option value="today">Vandaag</option>
+              <option value="7days">7 dagen</option>
+              <option value="30days">30 dagen</option>
+              <option value="year">Dit jaar</option>
+              <option value="custom">Aangepast</option>
+            </select>
+            
+            {dateRange === 'custom' && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={customStartDate}
+                  onChange={(e) => setCustomStartDate(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                />
+                <span className="text-gray-600">t/m</span>
+                <input
+                  type="date"
+                  value={customEndDate}
+                  onChange={(e) => setCustomEndDate(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                />
               </div>
-            ) : (
-              <p className="text-4xl font-bold text-yellow-400">{activeOrganisatiesCount}</p>
             )}
           </div>
-
-          {/* Active Organisatoren */}
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Organisatoren</h3>
-            {metricsLoading ? (
-              <div className="animate-pulse">
-                <div className="h-12 w-16 bg-gray-200 rounded mx-auto"></div>
               </div>
-            ) : (
-              <p className="text-4xl font-bold text-yellow-400">{activeOrganisatorenCount}</p>
-            )}
+
+        {error && (
+          <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
+            <p className="text-red-800">{error}</p>
           </div>
+        )}
 
-          {/* Active Begeleiders */}
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Begeleiders</h3>
-            {metricsLoading ? (
-              <div className="animate-pulse">
-                <div className="h-12 w-16 bg-gray-200 rounded mx-auto"></div>
+        {statsData && (
+          <>
+            {/* KPI Cards - Rij 1 */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              {/* Totale Omzet */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <div className="text-sm text-gray-600 mb-2">Totale Omzet</div>
+                <div className="text-4xl font-bold mb-1 text-yellow-400">
+                  {formatCurrency(statsData.kpis.total_revenue)}
+                </div>
               </div>
-            ) : (
-              <p className="text-4xl font-bold text-yellow-400">{activeBegeleidersCount}</p>
-            )}
+
+              {/* Aantal Boekingen */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <div className="text-sm text-gray-600 mb-2">Aantal Boekingen</div>
+                <div className="text-4xl font-bold mb-1 text-yellow-400">
+                  {statsData.kpis.total_bookings}
           </div>
-
-          {/* Active Trips */}
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Reizen</h3>
-            {metricsLoading ? (
-              <div className="animate-pulse">
-                <div className="h-12 w-16 bg-gray-200 rounded mx-auto"></div>
               </div>
-            ) : (
-              <p className="text-4xl font-bold text-yellow-400">{activeReizenCount}</p>
-            )}
+
+              {/* Actieve Pelgrims */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <div className="text-sm text-gray-600 mb-2">Actieve Pelgrims</div>
+                <div className="text-4xl font-bold mb-1 text-yellow-400">
+                  {statsData.kpis.active_pilgrims}
+                </div>
+                <div className="text-sm text-gray-500">
+                  Nu op reis/gepland
           </div>
-
-          {/* Active Pilgrims */}
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Pelgrims</h3>
-            {metricsLoading ? (
-              <div className="animate-pulse">
-                <div className="h-12 w-16 bg-gray-200 rounded mx-auto"></div>
               </div>
-            ) : (
-              <p className="text-4xl font-bold text-yellow-400">{activePelgrimsCount}</p>
-            )}
+
+              {/* Actieve Organisaties */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <div className="text-sm text-gray-600 mb-2">Actieve Organisaties</div>
+                <div className="text-4xl font-bold mb-1 text-yellow-400">
+                  {statsData.kpis.active_organisations}
+          </div>
+                <div className="text-sm text-gray-500">
+                  Laatste 5 dagen
+          </div>
           </div>
         </div>
 
-        {/* Notifications Section */}
-        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 mb-8">
-          <h3 className="text-lg font-bold text-gray-800 mb-4">Meldingen</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-4 text-yellow-600 font-medium">Van</th>
-                  <th className="text-left py-3 px-4 text-yellow-600 font-medium">Onderwerp</th>
-                  <th className="text-left py-3 px-4 text-yellow-600 font-medium">Ontvangen</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-gray-100">
-                  <td className="py-3 px-4 text-gray-800">Redouan El Youssoufi</td>
-                  <td className="py-3 px-4 text-gray-600">Nieuwe reis aanvraag</td>
-                  <td className="py-3 px-4 text-gray-600">2 uur geleden</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <td className="py-3 px-4 text-gray-800">Ismaël Hassan</td>
-                  <td className="py-3 px-4 text-gray-600">Gids beschikbaarheid update</td>
-                  <td className="py-3 px-4 text-gray-600">4 uur geleden</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <td className="py-3 px-4 text-gray-800">Yahia Al-Rashid</td>
-                  <td className="py-3 px-4 text-gray-600">Pelgrim registratie probleem</td>
-                  <td className="py-3 px-4 text-gray-600">6 uur geleden</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <td className="py-3 px-4 text-gray-800">Mounir Benali</td>
-                  <td className="py-3 px-4 text-gray-600">Systeem feedback</td>
-                  <td className="py-3 px-4 text-gray-600">1 dag geleden</td>
-                </tr>
-                <tr>
-                  <td className="py-3 px-4 text-gray-800">Systeem</td>
-                  <td className="py-3 px-4 text-gray-600">Wekelijkse rapportage</td>
-                  <td className="py-3 px-4 text-gray-600">2 dagen geleden</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Activity Overview Section */}
-        <div className="mb-6">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-800">Activiteitenoverzicht</h2>
-            <div className="flex items-center space-x-2">
-              <span className="text-sm text-gray-600">Tijdsfilter:</span>
-              <select 
-                value={timeFilter} 
-                onChange={(e) => setTimeFilter(e.target.value as 'day' | 'week' | 'month' | 'year')}
-                className="border border-gray-300 rounded-md px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400"
-              >
-                <option value="day">Dag</option>
-                <option value="week">Week</option>
-                <option value="month">Maand</option>
-                <option value="year">Jaar</option>
-              </select>
+            {/* Activiteiten Monitor - Rij 2 */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+              {/* Actieve Organisaties */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">Actief</h3>
+                {statsData.organisations.active_list.length > 0 ? (
+                  <div className="space-y-3 max-h-96 overflow-y-auto">
+                    {statsData.organisations.active_list.map((org, index) => (
+                      <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
+                        <div>
+                          <div className="font-medium text-gray-900">{org.name}</div>
+                          <div className="text-sm text-gray-600">
+                            Laatste login: {formatDateTime(org.last_login)}
             </div>
           </div>
-
-          {/* Charts Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Travel Organizations Chart */}
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">Reisorganisaties</h3>
-              <div className="h-64 relative">
-                {weeklyDataLoading ? (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <div className="animate-pulse text-gray-500">Laden...</div>
+                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                   </div>
-                ) : weeklyData.length === 0 ? (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <div className="text-gray-500">Geen data beschikbaar</div>
+                    ))}
                   </div>
                 ) : (
-                  <svg className="w-full h-full" viewBox="0 0 400 200">
-                    {/* Grid lines */}
-                    <defs>
-                      <pattern id="grid-orgs" width="40" height="40" patternUnits="userSpaceOnUse">
-                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f3f4f6" strokeWidth="1"/>
-                      </pattern>
-                    </defs>
-                    <rect width="100%" height="100%" fill="url(#grid-orgs)" />
-                    
-                    {/* Data points and line */}
-                    {(() => {
-                      const maxCount = Math.max(...weeklyData.map(w => w.count), 1)
-                      const points = weeklyData.map((week, index) => {
-                        const x = 20 + (index * (360 / (weeklyData.length - 1)))
-                        const y = 180 - ((week.count / maxCount) * 160)
-                        return `${x},${y}`
-                      }).join(' ')
-                      
-                      return (
-                        <>
-                          {/* Line */}
-                          <polyline
-                            fill="none"
-                            stroke="#fbbf24"
-                            strokeWidth="3"
-                            points={points}
-                          />
-                          {/* Data points */}
-                          {weeklyData.map((week, index) => {
-                            const x = 20 + (index * (360 / (weeklyData.length - 1)))
-                            const y = 180 - ((week.count / maxCount) * 160)
-                            return (
-                              <circle
-                                key={index}
-                                cx={x}
-                                cy={y}
-                                r="4"
-                                fill="#fbbf24"
-                                stroke="white"
-                                strokeWidth="2"
-                              />
-                            )
-                          })}
-                          {/* Week labels */}
-                          {weeklyData.map((week, index) => {
-                            const x = 20 + (index * (360 / (weeklyData.length - 1)))
-                            return (
-                              <text
-                                key={index}
-                                x={x}
-                                y="195"
-                                textAnchor="middle"
-                                className="text-xs fill-gray-500"
-                              >
-                                {week.week}
-                              </text>
-                            )
-                          })}
-                          {/* Value labels */}
-                          {weeklyData.map((week, index) => {
-                            const x = 20 + (index * (360 / (weeklyData.length - 1)))
-                            const y = 180 - ((week.count / maxCount) * 160)
-                            return (
-                              <text
-                                key={index}
-                                x={x}
-                                y={y - 10}
-                                textAnchor="middle"
-                                className="text-xs fill-gray-700 font-bold"
-                              >
-                                {week.count}
-                              </text>
-                            )
-                          })}
-                        </>
-                      )
-                    })()}
-                  </svg>
+                  <p className="text-gray-500 text-sm">Geen actieve organisaties in de afgelopen 5 dagen</p>
                 )}
               </div>
-              {weeklyData.length > 0 && (
-                <div className="mt-4 text-center">
-                  <p className="text-sm text-gray-600">
-                    Totaal actieve organisaties: <span className="font-semibold text-yellow-600">{weeklyData[weeklyData.length - 1]?.count || 0}</span>
-                  </p>
-                </div>
-              )}
-            </div>
 
-            {/* Pilgrims Chart */}
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">Pelgrims</h3>
-              <div className="h-64 relative">
-                {weeklyPilgrimDataLoading ? (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <div className="animate-pulse text-gray-500">Laden...</div>
+              {/* Inactieve Organisaties */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">Aandacht vereist</h3>
+                {statsData.organisations.inactive_list.length > 0 ? (
+                  <div className="space-y-3 max-h-96 overflow-y-auto">
+                    {statsData.organisations.inactive_list.map((org, index) => (
+                      <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
+                        <div>
+                          <div className="font-medium text-gray-900">{org.name}</div>
+                          <div className="text-sm text-gray-600">
+                            {org.lastLogin 
+                              ? `Laatste login: ${formatDateTime(org.lastLogin)}`
+                              : 'Nog nooit ingelogd'}
+                </div>
+            </div>
+                        <div className="w-3 h-3 bg-red-500 rounded-full"></div>
                   </div>
-                ) : weeklyPilgrimData.length === 0 ? (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <div className="text-gray-500">Geen data beschikbaar</div>
+                    ))}
                   </div>
                 ) : (
-                  <svg className="w-full h-full" viewBox="0 0 400 200">
-                    {/* Grid lines */}
-                    <defs>
-                      <pattern id="grid-pilgrims" width="40" height="40" patternUnits="userSpaceOnUse">
-                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f3f4f6" strokeWidth="1"/>
-                      </pattern>
-                    </defs>
-                    <rect width="100%" height="100%" fill="url(#grid-pilgrims)" />
-                    
-                    {/* Data points and line */}
-                    {(() => {
-                      const maxCount = Math.max(...weeklyPilgrimData.map(w => w.count), 1)
-                      const points = weeklyPilgrimData.map((week, index) => {
-                        const x = 20 + (index * (360 / (weeklyPilgrimData.length - 1)))
-                        const y = 180 - ((week.count / maxCount) * 160)
-                        return `${x},${y}`
-                      }).join(' ')
-                      
-                      return (
-                        <>
-                          {/* Line */}
-                          <polyline
-                            fill="none"
-                            stroke="#fbbf24"
-                            strokeWidth="3"
-                            points={points}
-                          />
-                          {/* Data points */}
-                          {weeklyPilgrimData.map((week, index) => {
-                            const x = 20 + (index * (360 / (weeklyPilgrimData.length - 1)))
-                            const y = 180 - ((week.count / maxCount) * 160)
-                            return (
-                              <circle
-                                key={index}
-                                cx={x}
-                                cy={y}
-                                r="4"
-                                fill="#fbbf24"
-                                stroke="white"
-                                strokeWidth="2"
-                              />
-                            )
-                          })}
-                          {/* Week labels */}
-                          {weeklyPilgrimData.map((week, index) => {
-                            const x = 20 + (index * (360 / (weeklyPilgrimData.length - 1)))
-                            return (
-                              <text
-                                key={index}
-                                x={x}
-                                y="195"
-                                textAnchor="middle"
-                                className="text-xs fill-gray-500"
-                              >
-                                {week.week}
-                              </text>
-                            )
-                          })}
-                          {/* Value labels */}
-                          {weeklyPilgrimData.map((week, index) => {
-                            const x = 20 + (index * (360 / (weeklyPilgrimData.length - 1)))
-                            const y = 180 - ((week.count / maxCount) * 160)
-                            return (
-                              <text
-                                key={index}
-                                x={x}
-                                y={y - 10}
-                                textAnchor="middle"
-                                className="text-xs fill-gray-700 font-bold"
-                              >
-                                {week.count}
-                              </text>
-                            )
-                          })}
-                        </>
-                      )
-                    })()}
-                  </svg>
+                  <p className="text-gray-500 text-sm">Alle organisaties zijn actief</p>
                 )}
               </div>
-              {weeklyPilgrimData.length > 0 && (
-                <div className="mt-4 text-center">
-                  <p className="text-sm text-gray-600">
-                    Totaal actieve pelgrims: <span className="font-semibold text-yellow-600">{weeklyPilgrimData[weeklyPilgrimData.length - 1]?.count || 0}</span>
-                  </p>
+            </div>
+
+            {/* Main Chart & Breakdown - Rij 3 */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+              {/* Grote Grafiek */}
+              <div className="lg:col-span-2 bg-white rounded-xl shadow-sm p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-semibold text-gray-800">Overzicht</h2>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setChartView('revenue')}
+                      className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                        chartView === 'revenue'
+                          ? 'bg-yellow-400 text-black hover:bg-yellow-500'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      Omzet
+                    </button>
+                    <button
+                      onClick={() => setChartView('bookings')}
+                      className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                        chartView === 'bookings'
+                          ? 'bg-yellow-400 text-black hover:bg-yellow-500'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      Boekingen
+                    </button>
+                    <button
+                      onClick={() => setChartView('pilgrims')}
+                      className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                        chartView === 'pilgrims'
+                          ? 'bg-yellow-400 text-black hover:bg-yellow-500'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      Nieuwe Pelgrims
+                    </button>
+                  </div>
                 </div>
-              )}
+
+                <ResponsiveContainer width="100%" height={400}>
+                  {chartView === 'revenue' ? (
+                    <AreaChart data={getChartData()}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                      <Area type="monotone" dataKey="revenue" stroke="#eab308" fill="#eab308" fillOpacity={0.6} />
+                    </AreaChart>
+                  ) : chartView === 'bookings' ? (
+                    <BarChart data={getChartData()}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip />
+                      <Bar dataKey="bookings" fill="#eab308" />
+                    </BarChart>
+                  ) : (
+                    <BarChart data={getChartData()}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip />
+                      <Bar dataKey="pilgrims" fill="#eab308" />
+                    </BarChart>
+                  )}
+                </ResponsiveContainer>
             </div>
 
-            {/* Travel Activities Line Chart 1 */}
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">Reisactiviteiten</h3>
-              <div className="h-64 relative">
-                {/* Mock line chart */}
-                <svg className="w-full h-full" viewBox="0 0 400 200">
-                  {/* Grid lines */}
-                  <defs>
-                    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f3f4f6" strokeWidth="1"/>
-                    </pattern>
-                  </defs>
-                  <rect width="100%" height="100%" fill="url(#grid)" />
-                  
-                  {/* Line 1 (Gray) */}
-                  <polyline
-                    fill="none"
-                    stroke="#9ca3af"
-                    strokeWidth="3"
-                    points="20,180 60,160 100,140 140,120 180,100 220,80 260,60 300,40 340,20 380,10"
-                  />
-                  
-                  {/* Line 2 (Yellow) */}
-                  <polyline
-                    fill="none"
-                    stroke="#fbbf24"
-                    strokeWidth="3"
-                    points="20,20 60,40 100,60 140,80 180,100 220,120 260,140 300,160 340,170 380,180"
-                  />
-                </svg>
+              {/* Omzet Verdeling Card */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">Omzet Verdeling</h3>
+                <div className="space-y-4">
+                  <div>
+                    <div className="text-2xl font-bold text-yellow-400 mb-4">
+                      {formatCurrency(statsData.kpis.total_revenue)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between mb-2">
+                      <span className="text-sm text-gray-600">Kamers</span>
+                      <span className="text-sm font-semibold text-gray-900">
+                        {formatCurrency(statsData.kpis.rooms_revenue)}
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div
+                        className="bg-yellow-400 h-2 rounded-full"
+                        style={{
+                          width: `${statsData.kpis.total_revenue > 0 
+                            ? (statsData.kpis.rooms_revenue / statsData.kpis.total_revenue) * 100 
+                            : 0}%`
+                        }}
+                      ></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between mb-2">
+                      <span className="text-sm text-gray-600">Extra's</span>
+                      <span className="text-sm font-semibold text-gray-900">
+                        {formatCurrency(statsData.kpis.extras_revenue)}
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div
+                        className="bg-yellow-500 h-2 rounded-full"
+                        style={{
+                          width: `${statsData.kpis.total_revenue > 0 
+                            ? (statsData.kpis.extras_revenue / statsData.kpis.total_revenue) * 100 
+                            : 0}%`
+                        }}
+                      ></div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Travel Activities Line Chart 2 */}
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">Reisactiviteiten</h3>
-              <div className="h-64 relative">
-                {/* Mock line chart */}
-                <svg className="w-full h-full" viewBox="0 0 400 200">
-                  {/* Grid lines */}
-                  <defs>
-                    <pattern id="grid2" width="40" height="40" patternUnits="userSpaceOnUse">
-                      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f3f4f6" strokeWidth="1"/>
-                    </pattern>
-                  </defs>
-                  <rect width="100%" height="100%" fill="url(#grid2)" />
-                  
-                  {/* Line 1 (Gray) */}
-                  <polyline
-                    fill="none"
-                    stroke="#9ca3af"
-                    strokeWidth="3"
-                    points="20,170 60,150 100,130 140,110 180,90 220,70 260,50 300,30 340,20 380,15"
-                  />
-                  
-                  {/* Line 2 (Yellow) */}
-                  <polyline
-                    fill="none"
-                    stroke="#fbbf24"
-                    strokeWidth="3"
-                    points="20,30 60,50 100,70 140,90 180,110 220,130 260,150 300,160 340,170 380,175"
-                  />
-                </svg>
+            {/* Details & Financiën - Rij 4 */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Top 5 Organisaties */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">Top 5 Organisaties</h3>
+                {statsData.top_organisations.length > 0 ? (
+                  <div className="space-y-2">
+                    {statsData.top_organisations.map((org, index) => (
+                      <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
+                        <div>
+                          <div className="font-medium text-gray-900">{index + 1}. {org.name}</div>
+                          <div className="text-sm text-gray-600">{org.bookings} boekingen</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-semibold text-gray-900">{formatCurrency(org.revenue)}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-sm">Geen data beschikbaar</p>
+                )}
+              </div>
+
+              {/* Betalingsstatus */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">Betaalstatus</h3>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                      <span className="text-sm text-gray-600">Betaald</span>
+                    </div>
+                    <span className="text-sm font-semibold text-green-600">
+                      {statsData.payment_status.paid}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full bg-orange-500"></div>
+                      <span className="text-sm text-gray-600">Aanbetaald</span>
+                    </div>
+                    <span className="text-sm font-semibold text-orange-600">
+                      {statsData.payment_status.deposit_paid}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center py-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                      <span className="text-sm text-gray-600">Openstaand</span>
+                    </div>
+                    <span className="text-sm font-semibold text-red-600">
+                      {statsData.payment_status.unpaid}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Betaalmethodes */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">Betaalmethodes</h3>
+                {statsData.payment_providers && statsData.payment_providers.length > 0 ? (
+                  <div className="space-y-2">
+                    {statsData.payment_providers.map((provider, index) => (
+                      <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
+                        <span className="text-sm text-gray-600">{provider.provider}</span>
+                        <span className="text-sm font-semibold text-gray-900">{provider.count}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-sm">Geen data beschikbaar</p>
+                )}
               </div>
             </div>
-          </div>
+          </>
+        )}
         </div>
-      </main>
     </div>
   )
 }
