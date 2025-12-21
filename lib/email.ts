@@ -7,6 +7,7 @@ import { PasswordResetEmail } from '../emails/PasswordResetEmail';
 import { InvoiceEmail, type InvoiceLine } from '../emails/InvoiceEmail';
 import { BookingCancellationEmail, type RefundDetails } from '../emails/BookingCancellationEmail';
 import { PaymentReceiptEmail } from '../emails/PaymentReceiptEmail';
+import { ProfileCompletionReminderEmail } from '../emails/ProfileCompletionReminderEmail';
 import type { EmailBranding } from '../emails/EmailLayout';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -600,6 +601,57 @@ export const sendBrandedPaymentReceipt = async ({
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded payment receipt email:', error);
+    return { success: false, error };
+  }
+};
+
+interface SendBrandedProfileReminderParams {
+  to: string;
+  customerName: string;
+  bookingNumber: string;
+  completionLink: string;
+  expiresInHours: number;
+  branding: EmailBranding;
+}
+
+export const sendBrandedProfileReminder = async ({
+  to,
+  customerName,
+  bookingNumber,
+  completionLink,
+  expiresInHours,
+  branding,
+}: SendBrandedProfileReminderParams) => {
+  try {
+    // Determine subject based on urgency (matching getUrgencyInfo logic from email template)
+    let subject: string;
+    if (expiresInHours < 24) {
+      subject = `Urgent: We hebben je gegevens nodig voor je boeking!`;
+    } else if (expiresInHours < 48) {
+      subject = `Actie vereist: Link verloopt binnen 2 dagen`;
+    } else {
+      subject = `Herinnering: We hebben je gegevens nodig voor boeking ${bookingNumber}`;
+    }
+
+    const data = await resend.emails.send({
+      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      cc: [branding.companyEmail],
+      reply_to: branding.companyEmail,
+      subject,
+      react: ProfileCompletionReminderEmail({
+        customerName,
+        bookingNumber,
+        completionLink,
+        expiresInHours,
+        branding,
+      }),
+    });
+
+    console.log('Branded profile reminder email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send branded profile reminder email:', error);
     return { success: false, error };
   }
 };
