@@ -8,6 +8,7 @@ import { InvoiceEmail, type InvoiceLine } from '../emails/InvoiceEmail';
 import { BookingCancellationEmail, type RefundDetails } from '../emails/BookingCancellationEmail';
 import { PaymentReceiptEmail } from '../emails/PaymentReceiptEmail';
 import { ProfileCompletionReminderEmail } from '../emails/ProfileCompletionReminderEmail';
+import { PaymentReminderEmail } from '../emails/PaymentReminderEmail';
 import type { EmailBranding } from '../emails/EmailLayout';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -185,13 +186,12 @@ export const sendBrandedActivationEmail = async ({
   tripName,
   activationLink,
   branding,
-  ccOrganisation = true,
+  ccOrganisation = true, // Parameter kept for backwards compatibility, but not used
 }: SendBrandedActivationEmailParams) => {
   try {
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      cc: ccOrganisation ? [branding.companyEmail] : undefined,
       reply_to: branding.companyEmail,
       subject: `Activeer je account voor ${tripName}`,
       react: AccountActivationEmail({
@@ -580,7 +580,6 @@ export const sendBrandedPaymentReceipt = async ({
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      cc: [branding.companyEmail],
       reply_to: branding.companyEmail,
       subject: `Betaling ontvangen voor boeking ${bookingNumber}`,
       react: PaymentReceiptEmail({
@@ -636,7 +635,6 @@ export const sendBrandedProfileReminder = async ({
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      cc: [branding.companyEmail],
       reply_to: branding.companyEmail,
       subject,
       react: ProfileCompletionReminderEmail({
@@ -652,6 +650,52 @@ export const sendBrandedProfileReminder = async ({
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded profile reminder email:', error);
+    return { success: false, error };
+  }
+};
+
+interface SendBrandedPaymentReminderParams {
+  to: string;
+  customerName: string;
+  bookingNumber: string;
+  tripName: string;
+  startDate: string;
+  outstandingBalance: string; // Already formatted as currency
+  paymentLink?: string;
+  branding: EmailBranding;
+}
+
+export const sendBrandedPaymentReminder = async ({
+  to,
+  customerName,
+  bookingNumber,
+  tripName,
+  startDate,
+  outstandingBalance,
+  paymentLink,
+  branding,
+}: SendBrandedPaymentReminderParams) => {
+  try {
+    const data = await resend.emails.send({
+      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      reply_to: branding.companyEmail,
+      subject: `Betalingsherinnering: Je ${tripName} reis over 2 weken`,
+      react: PaymentReminderEmail({
+        customerName,
+        bookingNumber,
+        tripName,
+        startDate,
+        outstandingBalance,
+        paymentLink,
+        branding,
+      }),
+    });
+
+    console.log('Branded payment reminder email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send branded payment reminder email:', error);
     return { success: false, error };
   }
 };

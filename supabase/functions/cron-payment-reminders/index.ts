@@ -1,0 +1,344 @@
+// Edge Function: Cron Payment Reminders
+// POST /functions/v1/cron-payment-reminders
+// Sends payment reminder emails for bookings 14 days before trip start
+// Triggered by GitHub Actions cron job
+
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+serve(async (req) => {
+  // Handle CORS preflight
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: { message: "Method not allowed" } }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 405,
+      },
+    );
+  }
+
+  try {
+    // =====================================================
+    // SECURITY CHECK: Verify Authorization header
+    // =====================================================
+    const authHeader = req.headers.get("Authorization");
+    const expectedSecret = Deno.env.get("CRON_SECRET");
+    
+    if (!expectedSecret) {
+      console.error("[CronPaymentReminders] CRON_SECRET not configured");
+      return new Response(
+        JSON.stringify({ error: { message: "Server configuration error" } }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 500,
+        },
+      );
+    }
+
+    const expectedAuth = `Bearer ${expectedSecret}`;
+    
+    if (!authHeader || authHeader !== expectedAuth) {
+      console.error("[CronPaymentReminders] Unauthorized: Invalid or missing Authorization header");
+      return new Response(
+        JSON.stringify({ error: { message: "Unauthorized" } }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 401,
+        },
+      );
+    }
+
+    console.log("[CronPaymentReminders] Security check passed, processing payment reminders...");
+
+    // Initialize Supabase client
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    const siteUrl = Deno.env.get("SITE_URL") || Deno.env.get("NEXT_PUBLIC_SITE_URL") || "https://app.rihlaah.com";
+    const adminSecret = Deno.env.get("ADMIN_SECRET") || "internal-secret-key-change-in-production";
+
+    // =====================================================
+    // Step 1: Calculate target date (14 days from now)
+    // =====================================================
+    const now = new Date();
+    const targetDate = new Date(now);
+    targetDate.setDate(targetDate.getDate() + 14);
+    
+    // Set to start of day for comparison
+    targetDate.setHours(0, 0, 0, 0);
+    const targetDateStart = targetDate.toISOString().split('T')[0]; // YYYY-MM-DD
+    
+    // Also get end of day for comparison
+    const targetDateEnd = new Date(targetDate);
+    targetDateEnd.setHours(23, 59, 59, 999);
+    const targetDateEndISO = targetDateEnd.toISOString();
+
+    console.log(`[CronPaymentReminders] Looking for trips starting on: ${targetDateStart}`);
+
+    // =====================================================
+    // Step 2: Fetch bookings that need payment reminders
+    // =====================================================
+    // Note: We need to filter on trips.startdatum, but Supabase doesn't support
+    // filtering on nested relations directly. We'll fetch all eligible bookings
+    // and filter in JavaScript, or use a more complex query.
+    const { data: bookings, error: bookingsError } = await supabase
+      .from("bookings")
+      .select(`
+        id,
+        booking_number,
+        total_amount,
+        organisation_id,
+        trip:trips!inner(
+          id,
+          reisnaam,
+          startdatum
+        ),
+        booking_pilgrims!inner(
+          id,
+          first_name,
+          last_name,
+          email,
+          type
+        )
+      `)
+      .eq("booking_status", "confirmed")
+      .neq("payment_status", "paid")
+      .eq("payment_reminder_sent", false);
+
+    // Filter bookings where trip.startdatum matches target date (14 days from now)
+    const filteredBookings = bookings?.filter((booking: any) => {
+      if (!booking.trip?.startdatum) return false;
+      const tripStartDate = new Date(booking.trip.startdatum);
+      tripStartDate.setHours(0, 0, 0, 0);
+      const targetDateOnly = new Date(targetDate);
+      targetDateOnly.setHours(0, 0, 0, 0);
+      return tripStartDate.getTime() === targetDateOnly.getTime();
+    }) || [];
+
+    if (bookingsError) {
+      console.error("[CronPaymentReminders] Error fetching bookings:", bookingsError);
+      return new Response(
+        JSON.stringify({ error: { message: "Failed to fetch bookings", details: bookingsError.message } }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 500,
+        },
+      );
+    }
+
+    if (bookingsError) {
+      console.error("[CronPaymentReminders] Error fetching bookings:", bookingsError);
+      return new Response(
+        JSON.stringify({ error: { message: "Failed to fetch bookings", details: bookingsError.message } }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 500,
+        },
+      );
+    }
+
+    if (!filteredBookings || filteredBookings.length === 0) {
+      console.log("[CronPaymentReminders] No bookings found that need payment reminders for trips starting on " + targetDateStart);
+      return new Response(
+        JSON.stringify({ success: true, message: "No payment reminders to send", count: 0 }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        },
+      );
+    }
+
+    console.log(`[CronPaymentReminders] Found ${filteredBookings.length} bookings to check for trips starting on ${targetDateStart}`);
+
+    // =====================================================
+    // Step 3: Process each booking and calculate outstanding balance
+    // =====================================================
+    const remindersToSend: Array<{
+      bookingId: string;
+      bookingNumber: string;
+      tripName: string;
+      startDate: string;
+      organisationId: string;
+      customerEmail: string;
+      customerName: string;
+      outstandingBalance: number;
+    }> = [];
+
+    for (const booking of filteredBookings) {
+      // Get main booker
+      const mainBooker = booking.booking_pilgrims?.find(
+        (p: any) => p.type === "main"
+      );
+
+      if (!mainBooker || !mainBooker.email) {
+        console.warn(`[CronPaymentReminders] Booking ${booking.id} has no main booker email, skipping`);
+        continue;
+      }
+
+      const customerName = mainBooker.first_name && mainBooker.last_name
+        ? `${mainBooker.first_name} ${mainBooker.last_name}`
+        : mainBooker.first_name || "Geachte klant";
+
+      // Calculate outstanding balance
+      // Get all successful payments for this booking
+      const { data: payments, error: paymentsError } = await supabase
+        .from("booking_payments")
+        .select("amount, stripe_status, payment_provider")
+        .eq("booking_id", booking.id)
+        .or("stripe_status.in.(paid,succeeded),payment_provider.eq.cash,payment_provider.eq.contant");
+
+      if (paymentsError) {
+        console.warn(`[CronPaymentReminders] Error fetching payments for booking ${booking.id}:`, paymentsError);
+        // Continue with total_amount as outstanding (assume no payments)
+      }
+
+      // Calculate total paid amount
+      const totalPaid = (payments || []).reduce((sum, payment) => {
+        return sum + (Number(payment.amount) || 0);
+      }, 0);
+
+      // Calculate outstanding balance
+      const totalAmount = Number(booking.total_amount) || 0;
+      const outstandingBalance = Math.max(0, totalAmount - totalPaid);
+
+      // Check: If outstandingBalance <= 0, skip and mark as sent (to prevent re-checking)
+      if (outstandingBalance <= 0) {
+        console.log(`[CronPaymentReminders] Booking ${booking.id} has no outstanding balance, marking reminder as sent`);
+        await supabase
+          .from("bookings")
+          .update({ payment_reminder_sent: true })
+          .eq("id", booking.id);
+        continue;
+      }
+
+      // Format start date
+      const startDate = booking.trip?.startdatum 
+        ? new Date(booking.trip.startdatum).toLocaleDateString('nl-NL', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          })
+        : 'Niet opgegeven';
+
+      remindersToSend.push({
+        bookingId: booking.id,
+        bookingNumber: booking.booking_number,
+        tripName: booking.trip?.reisnaam || 'Reis',
+        startDate,
+        organisationId: booking.organisation_id,
+        customerEmail: mainBooker.email,
+        customerName,
+        outstandingBalance,
+      });
+    }
+
+    console.log(`[CronPaymentReminders] Found ${remindersToSend.length} payment reminders to send`);
+
+    if (remindersToSend.length === 0) {
+      return new Response(
+        JSON.stringify({ success: true, message: "No payment reminders to send", count: 0 }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        },
+      );
+    }
+
+    // =====================================================
+    // Step 4: Send reminders (parallel)
+    // =====================================================
+    const results = await Promise.allSettled(
+      remindersToSend.map(async (reminder) => {
+        try {
+          const apiUrl = `${siteUrl}/api/internal/send-payment-reminder`;
+
+          console.log(`[CronPaymentReminders] Sending payment reminder to ${reminder.customerEmail} for booking ${reminder.bookingNumber}`);
+
+          const emailResponse = await fetch(apiUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-admin-secret": adminSecret,
+            },
+            body: JSON.stringify({
+              bookingId: reminder.bookingId,
+              customerEmail: reminder.customerEmail,
+              customerName: reminder.customerName,
+              bookingNumber: reminder.bookingNumber,
+              tripName: reminder.tripName,
+              startDate: reminder.startDate,
+              outstandingBalance: reminder.outstandingBalance,
+              organisationId: reminder.organisationId,
+            }),
+          });
+
+          if (!emailResponse.ok) {
+            const errorText = await emailResponse.text();
+            throw new Error(`Email API returned ${emailResponse.status}: ${errorText}`);
+          }
+
+          // Update payment_reminder_sent flag in database
+          const { error: updateError } = await supabase
+            .from("bookings")
+            .update({ payment_reminder_sent: true })
+            .eq("id", reminder.bookingId);
+
+          if (updateError) {
+            console.error(`[CronPaymentReminders] Failed to update payment_reminder_sent for booking ${reminder.bookingId}:`, updateError);
+            // Don't throw - email was sent, just logging failed
+          }
+
+          console.log(`[CronPaymentReminders] ✅ Payment reminder sent successfully to ${reminder.customerEmail}`);
+          return { success: true, bookingNumber: reminder.bookingNumber, email: reminder.customerEmail };
+        } catch (error: any) {
+          console.error(`[CronPaymentReminders] ❌ Failed to send payment reminder for booking ${reminder.bookingNumber}:`, error);
+          return { success: false, bookingNumber: reminder.bookingNumber, email: reminder.customerEmail, error: error.message };
+        }
+      })
+    );
+
+    // Count successes and failures
+    const successful = results.filter((r) => r.status === "fulfilled" && r.value.success).length;
+    const failed = results.length - successful;
+
+    console.log(`[CronPaymentReminders] Completed: ${successful} successful, ${failed} failed`);
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: `Processed ${remindersToSend.length} payment reminders`,
+        sent: successful,
+        failed,
+        results: results.map((r) => r.status === "fulfilled" ? r.value : { error: "Promise rejected" }),
+      }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      },
+    );
+  } catch (error: any) {
+    console.error("[CronPaymentReminders] Unexpected error:", error);
+    return new Response(
+      JSON.stringify({
+        error: { message: "Internal server error", details: error.message },
+      }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 500,
+      },
+    );
+  }
+});
+
