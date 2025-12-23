@@ -161,6 +161,21 @@ export async function POST(request: NextRequest) {
 
     console.log(`[Internal API] Payment receipt email sent successfully to ${mainBooker.email}`);
 
+    // Log email to database (non-blocking)
+    if (emailResult && !emailResult.error) {
+      try {
+        await supabaseAdmin.from('mail_logs').insert({
+          booking_id: bookingId,
+          recipient_email: mainBooker.email,
+          subject: 'Betaling ontvangen',
+          category: 'payment_receipt',
+        });
+      } catch (logError) {
+        console.error('[Internal API] Wel gemaild, niet gelogd:', logError);
+        // Geen throw, gewoon doorgaan - de mail is al verstuurd
+      }
+    }
+
     return NextResponse.json({
       success: true,
       message: 'Payment receipt email sent successfully',

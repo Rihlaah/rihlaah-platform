@@ -12,6 +12,7 @@ import StandardModal from '@/components/ui/StandardModal'
 import NoteEditModal from '@/components/ui/NoteEditModal'
 import NoteCreateModal from '@/components/ui/NoteCreateModal'
 import DocumentStatusSelect from '@/components/ui/DocumentStatusSelect'
+import MailLogSection from '@/components/pilgrim/MailLogSection'
 
 export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
@@ -1639,6 +1640,14 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               )}
             </div>
           </div>
+
+          {/* Mail Log Section */}
+          {pilgrim?.email && user?.organisatie_id && (
+            <MailLogSection 
+              email={pilgrim.email} 
+              organisationId={user.organisatie_id} 
+            />
+          )}
 
           {/* Documenten Section */}
           <div className="bg-white rounded-lg shadow p-6">
