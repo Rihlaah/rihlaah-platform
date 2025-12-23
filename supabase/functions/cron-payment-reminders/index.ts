@@ -257,61 +257,76 @@ serve(async (req) => {
     }
 
     // =====================================================
-    // Step 4: Send reminders (parallel)
+    // Step 4: Send reminders (SEQUENTIAL with delay)
     // =====================================================
-    const results = await Promise.allSettled(
-      remindersToSend.map(async (reminder) => {
-        try {
-          const apiUrl = `${siteUrl}/api/internal/send-payment-reminder`;
+    const results: Array<{
+      success: boolean;
+      bookingNumber: string;
+      email: string;
+      error?: string;
+    }> = [];
+    
+    // Helper function for delay
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-          console.log(`[CronPaymentReminders] Sending payment reminder to ${reminder.customerEmail} for booking ${reminder.bookingNumber}`);
+    console.log(`[CronPaymentReminders] Starting sequential sending for ${remindersToSend.length} reminders...`);
 
-          const emailResponse = await fetch(apiUrl, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-admin-secret": adminSecret,
-            },
-            body: JSON.stringify({
-              bookingId: reminder.bookingId,
-              customerEmail: reminder.customerEmail,
-              customerName: reminder.customerName,
-              bookingNumber: reminder.bookingNumber,
-              tripName: reminder.tripName,
-              startDate: reminder.startDate,
-              outstandingBalance: reminder.outstandingBalance,
-              organisationId: reminder.organisationId,
-            }),
-          });
+    for (const [index, reminder] of remindersToSend.entries()) {
+      try {
+        const apiUrl = `${siteUrl}/api/internal/send-payment-reminder`;
 
-          if (!emailResponse.ok) {
-            const errorText = await emailResponse.text();
-            throw new Error(`Email API returned ${emailResponse.status}: ${errorText}`);
-          }
+        console.log(`[CronPaymentReminders] (${index + 1}/${remindersToSend.length}) Sending to ${reminder.customerEmail}...`);
 
-          // Update payment_reminder_sent flag in database
-          const { error: updateError } = await supabase
-            .from("bookings")
-            .update({ payment_reminder_sent: true })
-            .eq("id", reminder.bookingId);
+        const emailResponse = await fetch(apiUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-admin-secret": adminSecret,
+          },
+          body: JSON.stringify({
+            bookingId: reminder.bookingId,
+            customerEmail: reminder.customerEmail,
+            customerName: reminder.customerName,
+            bookingNumber: reminder.bookingNumber,
+            tripName: reminder.tripName,
+            startDate: reminder.startDate,
+            outstandingBalance: reminder.outstandingBalance,
+            organisationId: reminder.organisationId,
+          }),
+        });
 
-          if (updateError) {
-            console.error(`[CronPaymentReminders] Failed to update payment_reminder_sent for booking ${reminder.bookingId}:`, updateError);
-            // Don't throw - email was sent, just logging failed
-          }
-
-          console.log(`[CronPaymentReminders] ✅ Payment reminder sent successfully to ${reminder.customerEmail}`);
-          return { success: true, bookingNumber: reminder.bookingNumber, email: reminder.customerEmail };
-        } catch (error: any) {
-          console.error(`[CronPaymentReminders] ❌ Failed to send payment reminder for booking ${reminder.bookingNumber}:`, error);
-          return { success: false, bookingNumber: reminder.bookingNumber, email: reminder.customerEmail, error: error.message };
+        if (!emailResponse.ok) {
+          const errorText = await emailResponse.text();
+          throw new Error(`Email API returned ${emailResponse.status}: ${errorText}`);
         }
-      })
-    );
 
-    // Count successes and failures
-    const successful = results.filter((r) => r.status === "fulfilled" && r.value.success).length;
-    const failed = results.length - successful;
+        // Update DB only if email sent successfully
+        const { error: updateError } = await supabase
+          .from("bookings")
+          .update({ payment_reminder_sent: true })
+          .eq("id", reminder.bookingId);
+
+        if (updateError) {
+          console.error(`[CronPaymentReminders] Email sent but DB update failed for ${reminder.bookingId}:`, updateError);
+        }
+
+        console.log(`[CronPaymentReminders] ✅ Sent successfully`);
+        results.push({ success: true, bookingNumber: reminder.bookingNumber, email: reminder.customerEmail });
+
+      } catch (error: any) {
+        console.error(`[CronPaymentReminders] ❌ Failed for ${reminder.bookingNumber}:`, error.message);
+        results.push({ success: false, bookingNumber: reminder.bookingNumber, email: reminder.customerEmail, error: error.message });
+      }
+
+      // Wait 1 second between emails to respect Resend rate limits
+      if (index < remindersToSend.length - 1) {
+        await sleep(1000);
+      }
+    }
+    
+    // Count successes and failures based on the new results array
+    const successful = results.filter((r) => r.success).length;
+    const failed = results.filter((r) => !r.success).length;
 
     console.log(`[CronPaymentReminders] Completed: ${successful} successful, ${failed} failed`);
 
@@ -321,7 +336,7 @@ serve(async (req) => {
         message: `Processed ${remindersToSend.length} payment reminders`,
         sent: successful,
         failed,
-        results: results.map((r) => r.status === "fulfilled" ? r.value : { error: "Promise rejected" }),
+        results,
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
