@@ -9,6 +9,7 @@ import { BookingCancellationEmail, type RefundDetails } from '../emails/BookingC
 import { PaymentReceiptEmail } from '../emails/PaymentReceiptEmail';
 import { ProfileCompletionReminderEmail } from '../emails/ProfileCompletionReminderEmail';
 import { PaymentReminderEmail } from '../emails/PaymentReminderEmail';
+import { GuideAddedEmail } from '../emails/GuideAddedEmail';
 import type { EmailBranding } from '../emails/EmailLayout';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -700,6 +701,87 @@ export const sendBrandedPaymentReminder = async ({
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded payment reminder email:', error);
+    return { success: false, error };
+  }
+};
+
+// ============================================
+// Branded Guide Activation Email (using AccountActivationEmail)
+// ============================================
+
+interface SendBrandedGuideActivationEmailParams {
+  to: string;
+  firstName: string;
+  activationLink: string;
+  branding: EmailBranding;
+}
+
+export const sendBrandedGuideActivationEmail = async ({
+  to,
+  firstName,
+  activationLink,
+  branding,
+}: SendBrandedGuideActivationEmailParams) => {
+  try {
+    const subject = 'Activeer je Rihlaah account';
+
+    const data = await resend.emails.send({
+      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      reply_to: branding.companyEmail,
+      subject,
+      react: AccountActivationEmail({
+        firstName,
+        tripName: undefined, // Geen tripName = Rihlaah branding
+        activationLink,
+        branding,
+      }),
+    });
+
+    console.log('Branded guide activation email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send branded guide activation email:', error);
+    return { success: false, error };
+  }
+};
+
+// ============================================
+// Branded Guide Added Email (using GuideAddedEmail)
+// ============================================
+
+interface SendBrandedGuideAddedEmailParams {
+  to: string;
+  firstName: string;
+  organizationName: string;
+  branding: EmailBranding;
+}
+
+export const sendBrandedGuideAddedEmail = async ({
+  to,
+  firstName,
+  organizationName,
+  branding,
+}: SendBrandedGuideAddedEmailParams) => {
+  try {
+    const subject = `Je bent toegevoegd als begeleider bij ${organizationName}`;
+
+    const data = await resend.emails.send({
+      from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
+      to: [to],
+      reply_to: branding.companyEmail,
+      subject,
+      react: GuideAddedEmail({
+        firstName,
+        organizationName,
+        branding,
+      }),
+    });
+
+    console.log('Branded guide added email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send branded guide added email:', error);
     return { success: false, error };
   }
 };

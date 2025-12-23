@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
-import { userService, guideService } from '@/lib/database'
-import type { Guide } from '@/lib/types'
+import { userService } from '@/lib/database'
+import { createGuide } from '@/lib/actions/guides'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 
 export default function NieuweBegeleiderPage() {
@@ -132,63 +132,18 @@ export default function NieuweBegeleiderPage() {
     setSaving(true)
 
     try {
-      // Use standard temporary password (same as guides and organisators)
-      const temporaryPassword = 'TempPassword123!'
+      // Create guide using server action (handles auth user creation and email sending)
+      const result = await createGuide(user.organisatie_id, formData)
 
-      // First, create auth user via API
-      const response = await fetch('/api/auth/create-user', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: formData.email,
-          password: temporaryPassword,
-        }),
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to create auth user')
+      if (!result.success) {
+        throw new Error(result.message)
       }
 
-      const { userId } = await response.json()
-
-      const guideData: Omit<Guide, 'id' | 'created_at' | 'updated_at'> & { auth_user_id: string } = {
-        organisatie_id: user.organisatie_id,
-        voornaam: formData.voornaam,
-        achternaam: formData.achternaam,
-        geboortedatum: formData.geboortedatum,
-        nationaliteit: formData.nationaliteit,
-        geslacht: formData.geslacht as 'man' | 'vrouw' | 'anders' | undefined,
-        voorkeurstaal: formData.voorkeurstaal,
-        profielfoto_url: formData.profielfoto_url || undefined,
-        email: formData.email,
-        mobiel: formData.mobiel,
-        adres: formData.adres,
-        postcode: formData.postcode,
-        woonplaats: formData.woonplaats,
-        noodcontact_relatie: formData.noodcontact_relatie,
-        noodcontact_naam: formData.noodcontact_naam,
-        noodcontact_mobiel: formData.noodcontact_mobiel,
-        paspoortnummer: formData.paspoortnummer,
-        paspoort_vervaldatum: formData.paspoort_vervaldatum,
-        visum_status: formData.visum_status,
-        visum_vervaldatum: formData.visum_vervaldatum || undefined,
-        medische_aandoeningen: formData.medische_aandoeningen || undefined,
-        rolstoel: formData.rolstoel,
-        // status verwijderd - wordt opgeslagen in users tabel via createWithUser
-        auth_user_id: userId
-      }
-
-      const guideResult = await guideService.createWithUser(user.organisatie_id, formData, userId, user.id)
-      const newGuide = guideResult.guide
-
-      // Upload profile photo
-      if (profilePhoto) {
+      // Upload profile photo after guide is created
+      if (profilePhoto && result.guideId) {
         const photoFormData = new FormData()
         photoFormData.append('file', profilePhoto)
-        photoFormData.append('guideId', newGuide.id)
+        photoFormData.append('guideId', result.guideId)
 
         const uploadResponse = await fetch('/api/upload/profile-photo', {
           method: 'POST',
@@ -198,13 +153,15 @@ export default function NieuweBegeleiderPage() {
         if (!uploadResponse.ok) {
           const errorData = await uploadResponse.json()
           console.error('Upload failed:', errorData)
-          throw new Error(errorData.error || 'Fout bij het uploaden van de profielfoto')
+          // Don't throw error - guide is already created, just log the upload failure
+          console.warn('Guide created but profile photo upload failed:', errorData.error)
+        } else {
+          const uploadData = await uploadResponse.json()
+          console.log('Photo uploaded successfully:', uploadData.url)
         }
-
-        const uploadData = await uploadResponse.json()
-        console.log('Photo uploaded successfully:', uploadData.url)
       }
 
+      // Show success message and redirect
       router.push('/dashboard/organisator/begeleiders')
     } catch (error: any) {
       console.error('Error creating guide:', error)
