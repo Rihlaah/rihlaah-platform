@@ -25,8 +25,25 @@ export const AccountActivationEmail = ({
   firstName,
   tripName,
   activationLink,
-  branding,
+  branding: initialBranding, // We hernoemen de prop zodat we hem kunnen aanpassen
 }: AccountActivationEmailProps) => {
+  
+  // 1. Bepaal de Site URL voor het logo (fallback naar localhost in dev)
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+
+  // 2. Als er GEEN tripName is, is het een organisator. Forceer Rihlaah branding.
+  const isOrganizer = !tripName;
+  
+  const finalBranding: EmailBranding = isOrganizer ? {
+    ...initialBranding,
+    companyName: 'Rihlaah',
+    // Forceer het Rihlaah Logo (moet absolute URL zijn voor e-mail clients)
+    logoUrl: `${siteUrl}/r-logo.png`, 
+    // Forceer Rihlaah Oranje
+    buttonColor: '#F4B201',
+    headerBackgroundColor: '#F4B201', 
+  } : initialBranding;
+
   const previewText = tripName 
     ? `Activeer je account voor ${tripName}`
     : 'Activeer je Rihlaah account';
@@ -35,7 +52,7 @@ export const AccountActivationEmail = ({
     <EmailLayout
       previewText={previewText}
       headerTitle="Activeer je account"
-      branding={branding}
+      branding={finalBranding}
       cta={{
         text: 'Activeer mijn account',
         link: activationLink,
@@ -64,7 +81,7 @@ export const AccountActivationEmail = ({
         
         <Text style={styles.fallbackLink}>
           Of kopieer deze link in je browser:{' '}
-          <Link href={activationLink} style={styles.link}>
+          <Link href={activationLink} style={{...styles.link, color: finalBranding.buttonColor}}>
             {activationLink}
           </Link>
         </Text>
@@ -82,7 +99,7 @@ export const AccountActivationEmail = ({
           </>
         ) : (
           <>
-            <Text style={styles.listItem}>• Toegang tot het Rihlaah dashboard</Text>
+            <Text style={styles.listItem}>• Rihlaah platform gebruiken</Text>
             <Text style={styles.listItem}>• Reizen en boekingen beheren</Text>
             <Text style={styles.listItem}>• Pelgrims en organisatoren beheren</Text>
             <Text style={styles.listItem}>• Rapportages en statistieken bekijken</Text>
