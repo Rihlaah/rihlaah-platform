@@ -2,6 +2,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import type { EmailBranding } from '@/emails/EmailLayout'
+import { DEFAULT_BRANDING, normalizeColor } from '@/lib/constants/branding'
 
 // ============================================
 // Supabase Admin Client
@@ -17,63 +18,6 @@ const supabaseAdmin = createClient(
     },
   }
 )
-
-// ============================================
-// Default Branding Values
-// ============================================
-
-const DEFAULT_BRANDING: EmailBranding = {
-  logoUrl: '',
-  headerBackgroundColor: '#D4A574', // Warm beige/gold
-  buttonColor: '#2563EB',            // Blue
-  companyName: 'Rihlaah',
-  companyEmail: 'info@rihlaah.com',
-  companyPhone: '',
-}
-
-// ============================================
-// Helper Function: Convert Color to Hex
-// ============================================
-
-/**
- * Converts modern CSS color formats (lab, oklab, etc.) to hex
- * Falls back to the provided default if conversion fails
- */
-function normalizeColor(color: string | null, fallback: string): string {
-  if (!color || color.trim() === '') {
-    return fallback
-  }
-
-  // If already hex, return as-is
-  if (color.startsWith('#')) {
-    return color
-  }
-
-  // If it's rgb/rgba, convert to hex
-  const rgbMatch = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
-  if (rgbMatch) {
-    const r = parseInt(rgbMatch[1]).toString(16).padStart(2, '0')
-    const g = parseInt(rgbMatch[2]).toString(16).padStart(2, '0')
-    const b = parseInt(rgbMatch[3]).toString(16).padStart(2, '0')
-    return `#${r}${g}${b}`
-  }
-
-  // For modern color functions (lab, oklab, etc.), return fallback
-  // These cannot be reliably converted server-side
-  if (color.includes('(') && (
-    color.startsWith('lab') ||
-    color.startsWith('oklab') ||
-    color.startsWith('oklch') ||
-    color.startsWith('lch') ||
-    color.startsWith('color')
-  )) {
-    console.warn(`[branding] Modern color format detected, using fallback: ${color}`)
-    return fallback
-  }
-
-  // Return as-is for named colors or other formats
-  return color
-}
 
 // ============================================
 // Main Function: Get Organization Branding

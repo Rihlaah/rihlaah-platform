@@ -174,7 +174,7 @@ export const sendBrandedBookingConfirmation = async ({
 interface SendBrandedActivationEmailParams {
   to: string;
   firstName: string;
-  tripName: string;
+  tripName?: string; // Optional: for organizers, this will be undefined
   activationLink: string;
   branding: EmailBranding;
   ccOrganisation?: boolean;
@@ -189,11 +189,15 @@ export const sendBrandedActivationEmail = async ({
   ccOrganisation = true, // Parameter kept for backwards compatibility, but not used
 }: SendBrandedActivationEmailParams) => {
   try {
+    const subject = tripName 
+      ? `Activeer je account voor ${tripName}`
+      : 'Activeer je Rihlaah account';
+
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       reply_to: branding.companyEmail,
-      subject: `Activeer je account voor ${tripName}`,
+      subject,
       react: AccountActivationEmail({
         firstName,
         tripName,

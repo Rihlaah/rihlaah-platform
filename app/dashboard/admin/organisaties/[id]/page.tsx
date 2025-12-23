@@ -361,8 +361,12 @@ export default function OrganisatieProfilePage() {
       
       console.log('[handleAddOrganisator] Creating organisator with createdBy:', creatorId)
 
-      // Create auth user first
-      const authUserId = await createAuthUser(newOrganisator.email)
+      // Generate a random secure password for the auth user
+      // This password will be replaced when the user activates their account
+      const randomPassword = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '')
+      
+      // Create auth user first with random password
+      const authUserId = await createAuthUser(newOrganisator.email, randomPassword)
       
       // Create organisator with user account (this will check the limit)
       // Pass creatorId as createdBy if admin is creating this user
@@ -370,6 +374,31 @@ export default function OrganisatieProfilePage() {
       const result = await organisatorService.createWithUser(organisatie.id, newOrganisator, authUserId, creatorId || null, true)
       
       console.log('[handleAddOrganisator] Organisator with user created:', result)
+      
+      // Send activation email with Rihlaah branding
+      try {
+        const emailResponse = await fetch('/api/auth/send-organizer-activation', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: newOrganisator.email,
+            firstName: newOrganisator.voornaam || 'Beste gebruiker',
+          }),
+        })
+
+        if (!emailResponse.ok) {
+          const errorData = await emailResponse.json()
+          console.error('[handleAddOrganisator] Failed to send activation email:', errorData.error)
+          // Don't fail the whole operation if email fails, but log it
+        } else {
+          console.log('[handleAddOrganisator] Activation email sent successfully')
+        }
+      } catch (emailError) {
+        console.error('[handleAddOrganisator] Error sending activation email:', emailError)
+        // Don't fail the whole operation if email fails
+      }
       
       // Reload organisators
       const organisatorsData = await organisatorService.getByOrganisatieId(organisatie.id)

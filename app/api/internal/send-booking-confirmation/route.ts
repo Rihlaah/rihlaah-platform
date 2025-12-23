@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { sendBrandedBookingConfirmation } from '@/lib/email';
-import { getOrganizationBranding } from '@/lib/actions/branding';
 import type { BookingLine } from '@/emails/BookingConfirmationEmail';
+import type { EmailBranding } from '@/emails/EmailLayout';
+import { DEFAULT_BRANDING, normalizeColor } from '@/lib/constants/branding';
 
 // Initialize Supabase admin client (service role for internal API)
 const supabaseAdmin = createClient(
@@ -15,6 +16,86 @@ const supabaseAdmin = createClient(
     },
   }
 );
+
+// =====================================================
+// Branding Helper Functions
+// =====================================================
+
+/**
+ * Fetches branding data for an organization from the database.
+ * Uses Supabase admin client directly (no Next.js Server Actions).
+ * Always returns a valid branding object, falling back to Rihlaah defaults on error.
+ * 
+ * @param organisationId - The UUID of the organization
+ * @returns EmailBranding object ready to use with email templates
+ */
+async function getBrandingWithAdmin(
+  organisationId: string
+): Promise<EmailBranding> {
+  try {
+    console.log(`[getBrandingWithAdmin] Fetching branding for organization: ${organisationId}`);
+
+    // 1. Fetch organisation data
+    const { data: organisation, error: orgError } = await supabaseAdmin
+      .from('organisaties')
+      .select('id, bedrijfsnaam, email, telefoon')
+      .eq('id', organisationId)
+      .single();
+
+    if (orgError || !organisation) {
+      console.error('[getBrandingWithAdmin] Error fetching organisation:', orgError);
+      console.warn('[getBrandingWithAdmin] Using default Rihlaah branding as fallback');
+      return DEFAULT_BRANDING;
+    }
+
+    // 2. Fetch branding settings
+    const { data: settings, error: settingsError } = await supabaseAdmin
+      .from('organization_booking_settings')
+      .select(`
+        branding_logo_url,
+        branding_header_background_color,
+        branding_button_color
+      `)
+      .eq('organisatie_id', organisationId)
+      .single();
+
+    if (settingsError) {
+      // Settings might not exist yet - this is okay, use defaults
+      console.warn('[getBrandingWithAdmin] No settings found, using defaults:', settingsError.message);
+    }
+
+    // 3. Build branding object with fallbacks
+    const branding: EmailBranding = {
+      logoUrl: settings?.branding_logo_url || DEFAULT_BRANDING.logoUrl,
+      headerBackgroundColor: normalizeColor(
+        settings?.branding_header_background_color,
+        DEFAULT_BRANDING.headerBackgroundColor
+      ),
+      buttonColor: normalizeColor(
+        settings?.branding_button_color,
+        DEFAULT_BRANDING.buttonColor
+      ),
+      companyName: organisation.bedrijfsnaam || DEFAULT_BRANDING.companyName,
+      companyEmail: organisation.email || DEFAULT_BRANDING.companyEmail,
+      companyPhone: organisation.telefoon || DEFAULT_BRANDING.companyPhone,
+    };
+
+    console.log('[getBrandingWithAdmin] Successfully fetched branding:', {
+      companyName: branding.companyName,
+      hasLogo: !!branding.logoUrl,
+      headerColor: branding.headerBackgroundColor,
+      buttonColor: branding.buttonColor,
+    });
+
+    return branding;
+
+  } catch (error: any) {
+    console.error('[getBrandingWithAdmin] Unexpected error:', error);
+    console.warn('[getBrandingWithAdmin] Using default Rihlaah branding as fallback due to error');
+    // Always return a valid branding object, never crash
+    return DEFAULT_BRANDING;
+  }
+}
 
 /**
  * Generate booking lines from booking_pilgrims (same logic as invoice)
@@ -141,7 +222,7 @@ export async function POST(request: NextRequest) {
 
     // Parse request body
     const body = await request.json();
-    const { bookingId, token, organisationId } = body;
+    const { bookingId, token, organisationId, branding: providedBranding } = body;
 
     if (!bookingId || !token || !organisationId) {
       return NextResponse.json(
@@ -204,12 +285,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Step 4: Get organization branding (FIX: Actually call the branding function!)
-    const { branding, error: brandingError } = await getOrganizationBranding(organisationId);
+    // Step 4: Get organization branding
+    // Priority: Use provided branding from request body, otherwise fetch from database
+    let branding: EmailBranding;
     
-    if (brandingError) {
-      console.warn(`[Internal API] Could not load branding for org ${organisationId}: ${brandingError}`);
-      // Continue with default branding
+    if (providedBranding && typeof providedBranding === 'object') {
+      // Use provided branding from webhook/request body
+      console.log(`[Internal API] Using provided branding from request body`);
+      branding = {
+        logoUrl: providedBranding.logoUrl || DEFAULT_BRANDING.logoUrl,
+        headerBackgroundColor: providedBranding.headerBackgroundColor || DEFAULT_BRANDING.headerBackgroundColor,
+        buttonColor: providedBranding.buttonColor || DEFAULT_BRANDING.buttonColor,
+        companyName: providedBranding.companyName || DEFAULT_BRANDING.companyName,
+        companyEmail: providedBranding.companyEmail || DEFAULT_BRANDING.companyEmail,
+        companyPhone: providedBranding.companyPhone || DEFAULT_BRANDING.companyPhone,
+      };
+    } else {
+      // Fallback: Fetch branding from database using admin client
+      console.log(`[Internal API] No branding provided, fetching from database`);
+      branding = await getBrandingWithAdmin(organisationId);
     }
 
     // Step 5: Generate booking lines from pilgrims (same logic as invoice)

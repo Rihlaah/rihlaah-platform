@@ -44,7 +44,7 @@ export async function middleware(request: NextRequest) {
   )
 
   // Publieke routes overslaan
-  const publicPaths = ['/login', '/register', '/api/public', '/api/auth', '/booking', '/_next', '/favicon.ico']
+  const publicPaths = ['/login', '/register', '/api/public', '/api/auth', '/auth', '/booking', '/_next', '/favicon.ico']
   if (publicPaths.some(path => pathname.startsWith(path))) {
     return response
   }

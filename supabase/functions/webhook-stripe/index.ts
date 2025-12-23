@@ -12,6 +12,149 @@ import {
 } from "../_shared/db/booking.queries.ts";
 import { sendBookingEmail } from "../_shared/email/emailClient.ts";
 
+// =====================================================
+// Branding Helper Function
+// =====================================================
+// This function fetches organization branding directly from the database
+// using the Supabase admin client, avoiding Next.js Server Actions
+// which don't work in Edge Functions.
+
+interface EmailBranding {
+  logoUrl: string;
+  headerBackgroundColor: string;
+  buttonColor: string;
+  companyName: string;
+  companyEmail: string;
+  companyPhone: string;
+}
+
+const DEFAULT_BRANDING = {
+  logoUrl: '',
+  headerBackgroundColor: '#D4A574',
+  buttonColor: '#2563EB',
+  companyName: 'Rihlaah',
+  companyEmail: 'info@rihlaah.com',
+  companyPhone: '',
+};
+
+/**
+ * Converts color values to hex format
+ * Handles various color formats and returns fallback if conversion fails
+ */
+function normalizeColor(color: string | null | undefined, fallback: string): string {
+  if (!color || color.trim() === '') {
+    return fallback;
+  }
+
+  // If already hex, return as-is
+  if (color.startsWith('#')) {
+    return color;
+  }
+
+  // If it's rgb/rgba, convert to hex
+  const rgbMatch = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (rgbMatch) {
+    const r = parseInt(rgbMatch[1]).toString(16).padStart(2, '0');
+    const g = parseInt(rgbMatch[2]).toString(16).padStart(2, '0');
+    const b = parseInt(rgbMatch[3]).toString(16).padStart(2, '0');
+    return `#${r}${g}${b}`;
+  }
+
+  // For modern color functions (lab, oklab, etc.), return fallback
+  if (color.includes('(') && (
+    color.startsWith('lab') ||
+    color.startsWith('oklab') ||
+    color.startsWith('oklch') ||
+    color.startsWith('lch') ||
+    color.startsWith('color')
+  )) {
+    console.warn(`[getBrandingWithAdmin] Modern color format detected, using fallback: ${color}`);
+    return fallback;
+  }
+
+  // Return as-is for named colors or other formats
+  return color;
+}
+
+/**
+ * Fetches branding data for an organization from the database.
+ * Uses Supabase admin client directly (no Next.js Server Actions).
+ * Always returns a valid branding object, falling back to Rihlaah defaults on error.
+ * 
+ * @param organisationId - The UUID of the organization
+ * @param supabaseAdmin - Supabase admin client (with service role key)
+ * @returns EmailBranding object ready to use with email templates
+ */
+async function getBrandingWithAdmin(
+  organisationId: string,
+  supabaseAdmin: any
+): Promise<EmailBranding> {
+  try {
+    console.log(`[getBrandingWithAdmin] Fetching branding for organization: ${organisationId}`);
+
+    // 1. Fetch organisation data
+    const { data: organisation, error: orgError } = await supabaseAdmin
+      .from('organisaties')
+      .select('id, bedrijfsnaam, email, telefoon')
+      .eq('id', organisationId)
+      .single();
+
+    if (orgError || !organisation) {
+      console.error('[getBrandingWithAdmin] Error fetching organisation:', orgError);
+      console.warn('[getBrandingWithAdmin] Using default Rihlaah branding as fallback');
+      return DEFAULT_BRANDING;
+    }
+
+    // 2. Fetch branding settings
+    const { data: settings, error: settingsError } = await supabaseAdmin
+      .from('organization_booking_settings')
+      .select(`
+        branding_logo_url,
+        branding_header_background_color,
+        branding_button_color
+      `)
+      .eq('organisatie_id', organisationId)
+      .single();
+
+    if (settingsError) {
+      // Settings might not exist yet - this is okay, use defaults
+      console.warn('[getBrandingWithAdmin] No settings found, using defaults:', settingsError.message);
+    }
+
+    // 3. Build branding object with fallbacks
+    // Use organization data if available, otherwise fall back to DEFAULT_BRANDING
+    const branding: EmailBranding = {
+      logoUrl: settings?.branding_logo_url || DEFAULT_BRANDING.logoUrl,
+      headerBackgroundColor: normalizeColor(
+        settings?.branding_header_background_color,
+        DEFAULT_BRANDING.headerBackgroundColor
+      ),
+      buttonColor: normalizeColor(
+        settings?.branding_button_color,
+        DEFAULT_BRANDING.buttonColor
+      ),
+      companyName: organisation.bedrijfsnaam || DEFAULT_BRANDING.companyName,
+      companyEmail: organisation.email || DEFAULT_BRANDING.companyEmail,
+      companyPhone: organisation.telefoon || DEFAULT_BRANDING.companyPhone,
+    };
+
+    console.log('[getBrandingWithAdmin] Successfully fetched branding:', {
+      companyName: branding.companyName,
+      hasLogo: !!branding.logoUrl,
+      headerColor: branding.headerBackgroundColor,
+      buttonColor: branding.buttonColor,
+    });
+
+    return branding;
+
+  } catch (error: any) {
+    console.error('[getBrandingWithAdmin] Unexpected error:', error);
+    console.warn('[getBrandingWithAdmin] Using default Rihlaah branding as fallback due to error');
+    // Always return a valid branding object, never crash
+    return DEFAULT_BRANDING;
+  }
+}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",

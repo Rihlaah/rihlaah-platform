@@ -27,6 +27,11 @@ export async function POST(request: Request) {
 
     const normalizedEmail = email.trim().toLowerCase()
     console.log(`[forgot-password] Processing request for: ${normalizedEmail}`)
+    
+    // === DEBUG LOGGING ===
+    console.log('[DEBUG] Forgot Password Route Hit')
+    console.log('[DEBUG] Env Site URL:', process.env.NEXT_PUBLIC_SITE_URL)
+    // ===
 
     // 1. Check if user exists in auth.users
     const { data: authUsers, error: authError } = await supabaseAdmin.auth.admin.listUsers()
@@ -75,7 +80,17 @@ export async function POST(request: Request) {
 
     // 4. Generate recovery link
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
-    const redirectTo = `${siteUrl}/auth/update-password`
+    
+    // FIX: Stuur gebruiker eerst naar de callback route om in te loggen (PKCE flow),
+    // daarna pas doorsturen naar de update-password pagina.
+    const redirectTo = `${siteUrl}/auth/callback?next=/auth/update-password`
+    
+    // === DEBUG LOGGING ===
+    // De correcte redirect URL die we verwachten
+    const expectedRedirect = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/auth/callback?next=/auth/update-password`
+    console.log('[DEBUG] Constructing redirect URL:', expectedRedirect)
+    console.log('[DEBUG] Actual redirectTo variable:', redirectTo)
+    // ===
 
     const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
       type: 'recovery',
@@ -84,6 +99,21 @@ export async function POST(request: Request) {
         redirectTo: redirectTo,
       },
     })
+    
+    // === DEBUG LOGGING ===
+    console.log('[DEBUG] Generated Link Action Link:', linkData?.properties?.action_link)
+    console.log('[DEBUG] Generated Link Redirect To:', linkData?.properties?.redirect_to)
+    if (linkData?.properties?.action_link) {
+      // Parse de URL om te zien wat de daadwerkelijke redirect_to is
+      try {
+        const actionLinkUrl = new URL(linkData.properties.action_link)
+        const redirectToParam = actionLinkUrl.searchParams.get('redirect_to')
+        console.log('[DEBUG] Redirect To from action_link URL:', redirectToParam)
+      } catch (e) {
+        console.log('[DEBUG] Could not parse action_link URL:', e)
+      }
+    }
+    // ===
 
     if (linkError || !linkData?.properties?.action_link) {
       console.error('[forgot-password] Error generating recovery link:', linkError)

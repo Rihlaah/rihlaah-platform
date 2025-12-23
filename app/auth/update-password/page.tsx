@@ -1,151 +1,101 @@
 "use client"
 
-import { useState, useEffect, Suspense, useRef } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useState, useEffect, Suspense } from "react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { supabase } from "@/lib/supabaseClient"
 import Logo from "@/components/ui/Logo"
 
-// Vertaal Supabase foutmeldingen naar het Nederlands
-function translateSupabaseError(message: string): string {
-  // Password policy errors - complexity only (without length)
-  if (message.includes('Password should contain at least one character of each')) {
-    return 'Het wachtwoord moet minimaal bevatten: een kleine letter (a-z), een hoofdletter (A-Z), een cijfer (0-9) en een speciaal teken (!@#$%^&* etc.).'
-  }
-  
-  // Password policy errors - length with complexity
-  if (message.includes('Password should be at least')) {
-    const minCharsMatch = message.match(/at least (\d+) characters/)
-    const minChars = minCharsMatch ? minCharsMatch[1] : '12'
-    
-    let translated = `Wachtwoord moet minimaal ${minChars} karakters bevatten.`
-    
-    if (message.includes('contain at least one character of each')) {
-      translated += ' Het wachtwoord moet minimaal bevatten: een kleine letter (a-z), een hoofdletter (A-Z), een cijfer (0-9) en een speciaal teken (!@#$%^&* etc.).'
-    }
-    
-    return translated
-  }
-  
-  // Other common errors
-  if (message.includes('New password should be different from the old password')) {
-    return 'Het nieuwe wachtwoord moet verschillen van het oude wachtwoord.'
-  }
-  
-  if (message.includes('Password is too weak')) {
-    return 'Het wachtwoord is te zwak. Kies een sterker wachtwoord.'
-  }
-  
-  if (message.includes('Invalid login credentials')) {
-    return 'Ongeldige inloggegevens.'
-  }
-  
-  if (message.includes('User not found')) {
-    return 'Gebruiker niet gevonden.'
-  }
-  
-  if (message.includes('Email not confirmed')) {
-    return 'E-mailadres is nog niet bevestigd.'
-  }
-  
-  if (message.includes('Token has expired') || message.includes('token is expired')) {
-    return 'De link is verlopen. Vraag een nieuwe link aan.'
-  }
-  
-  // Return original if no translation found
-  return message
-}
-
-function UpdatePasswordForm() {
+function ResetPasswordForm() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
-  const [isValidSession, setIsValidSession] = useState(false)
+  
+  // Status: validating (bezig met hash checken), valid (ingelogd), invalid (mislukt/timeout)
+  const [sessionStatus, setSessionStatus] = useState<'validating' | 'valid' | 'invalid'>('validating')
+  
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const passwordInputRef = useRef<HTMLInputElement>(null)
-  const confirmPasswordInputRef = useRef<HTMLInputElement>(null)
-
-  // Custom validation message handler for password
-  const handlePasswordInvalid = (e: React.InvalidEvent<HTMLInputElement>) => {
-    const input = e.target
-    if (input.validity.tooShort) {
-      input.setCustomValidity(`Wachtwoord moet minimaal 12 tekens bevatten (je gebruikt momenteel ${password.length} tekens).`)
-    } else {
-      input.setCustomValidity('')
-    }
-  }
-
-  // Reset custom validity when user types
-  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    e.target.setCustomValidity('')
-    setPassword(e.target.value)
-  }
-
-  // Custom validation message handler for confirm password
-  const handleConfirmPasswordInvalid = (e: React.InvalidEvent<HTMLInputElement>) => {
-    const input = e.target
-    if (input.validity.tooShort) {
-      input.setCustomValidity(`Wachtwoord moet minimaal 12 tekens bevatten (je gebruikt momenteel ${confirmPassword.length} tekens).`)
-    } else {
-      input.setCustomValidity('')
-    }
-  }
-
-  // Reset custom validity when user types
-  const handleConfirmPasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    e.target.setCustomValidity('')
-    setConfirmPassword(e.target.value)
-  }
 
   useEffect(() => {
-    const checkSession = async () => {
-      // Check if we have access token in URL (from magic link)
-      const accessToken = searchParams.get('access_token')
-      const refreshToken = searchParams.get('refresh_token')
-      
-      if (accessToken && refreshToken) {
-        // Set session from URL params
-        const { data, error } = await supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        })
-        
-        if (!error && data.session) {
-          setIsValidSession(true)
-        } else {
-          setError("Ongeldige of verlopen activatie link.")
+    let mounted = true;
+
+    const handleSession = async () => {
+      // 1. Check of we al ingelogd zijn (via cookie)
+      const { data: { session: existingSession } } = await supabase.auth.getSession()
+      if (existingSession && mounted) {
+        console.log("Reeds ingelogd via cookie")
+        setSessionStatus('valid')
+        return
+      }
+
+      // 2. HANDMATIGE HASH PARSING (De Nuclear Option)
+      // We wachten niet op Supabase event listener, we pakken het zelf.
+      const hash = window.location.hash
+      console.log("Checking Hash:", hash) // Debug log voor jou
+
+      if (hash && hash.includes('access_token')) {
+        // Haal tokens uit de hash string (verwijder het hekje #)
+        const params = new URLSearchParams(hash.substring(1)) 
+        const accessToken = params.get('access_token')
+        const refreshToken = params.get('refresh_token')
+
+        if (accessToken) {
+          console.log("Token gevonden in URL, sessie forceren...")
+          const { data, error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken || '',
+          })
+
+          if (!error && data.session && mounted) {
+            console.log("Sessie succesvol hersteld!")
+            setSessionStatus('valid')
+            return
+          } else {
+            console.error("Fout bij zetten sessie:", error)
+          }
         }
-      } else {
-        // Check if user already has an active session
-        const { data: { session } } = await supabase.auth.getSession()
-        if (session) {
-          setIsValidSession(true)
-        } else {
-          setError("Geen geldige sessie gevonden. Gebruik de activatie link uit uw e-mail.")
+      }
+
+      // 3. Fallback: Luister alsnog naar events (voor het geval de hash al weg is maar Supabase hem heeft)
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        if (!mounted) return
+        if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session)) {
+          setSessionStatus('valid')
         }
+      })
+
+      // Timeout: Als we na 4 seconden nog niks hebben, geef op.
+      setTimeout(() => {
+        if (mounted) {
+            setSessionStatus(prev => prev === 'validating' ? 'invalid' : prev)
+        }
+      }, 4000)
+
+      return () => {
+        subscription.unsubscribe()
       }
     }
 
-    checkSession()
-  }, [searchParams])
+    handleSession()
 
-  const handleUpdatePassword = async (e: React.FormEvent) => {
+    return () => { mounted = false }
+  }, [])
+
+  const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError("")
 
-    // Validate passwords match
     if (password !== confirmPassword) {
       setError("Wachtwoorden komen niet overeen")
       setLoading(false)
       return
     }
 
-    // Validate password length (Supabase requires minimum 12 characters)
-    if (password.length < 12) {
-      setError("Wachtwoord moet minimaal 12 karakters bevatten en een kleine letter, hoofdletter, cijfer en speciaal teken bevatten.")
+    if (password.length < 6) {
+      setError("Wachtwoord moet minimaal 6 karakters bevatten")
       setLoading(false)
       return
     }
@@ -156,31 +106,50 @@ function UpdatePasswordForm() {
       })
 
       if (error) {
-        // Translate common Supabase password errors to Dutch
-        const translatedError = translateSupabaseError(error.message)
-        setError(translatedError)
+        setError(error.message)
       } else {
         setSuccess(true)
-        // Redirect to dashboard after successful password update
         setTimeout(() => {
-          router.push("/dashboard/pilgrim")
+          router.push("/dashboard")
         }, 2000)
       }
     } catch (err) {
-      setError("Er is een fout opgetreden. Probeer het opnieuw.")
+      setError("Er is een fout opgetreden.")
     } finally {
       setLoading(false)
     }
   }
 
-  if (!isValidSession && !error) {
+  // --- UI STATES ---
+
+  if (sessionStatus === 'validating') {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center px-4">
         <div className="w-full max-w-md text-center">
-          <div className="text-center mb-12">
-            <Logo size="2xl" showTagline={true} />
+          <div className="text-center mb-12"><Logo size="2xl" showTagline={true} /></div>
+          <div className="animate-pulse flex flex-col items-center">
+            <div className="h-4 w-48 bg-gray-200 rounded mb-4"></div>
+            <p className="text-gray-500 text-sm">Link controleren...</p>
+            {/* Debug info: laat zien dat we leven */}
+            <p className="text-xs text-gray-300 mt-2">Checking credentials...</p>
           </div>
-          <p className="text-gray-500">Laden...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (sessionStatus === 'invalid' && !success) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center px-4">
+        <div className="w-full max-w-md">
+          <div className="text-center mb-12"><Logo size="2xl" showTagline={true} /></div>
+          <div className="bg-red-50 border border-red-200 text-red-600 px-6 py-4 rounded-md text-center">
+            <h2 className="font-semibold mb-2">Ongeldige link</h2>
+            <p className="text-sm mb-4">We konden geen geldige sessie herstellen.</p>
+            <Link href="/login" className="text-yellow-600 hover:text-yellow-700 font-medium underline">
+              Terug naar inloggen
+            </Link>
+          </div>
         </div>
       </div>
     )
@@ -190,130 +159,46 @@ function UpdatePasswordForm() {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center px-4">
         <div className="w-full max-w-md">
-          <div className="text-center mb-12">
-            <Logo size="2xl" showTagline={true} />
-          </div>
-          
-          <div className="bg-green-50 border border-green-200 text-green-600 px-6 py-4 rounded-md text-center">
-            <h2 className="font-semibold mb-2 text-lg">Account geactiveerd!</h2>
-            <p className="text-sm">Je wachtwoord is succesvol ingesteld. Je wordt doorgestuurd naar je dashboard...</p>
-          </div>
+           <div className="text-center mb-12"><Logo size="2xl" showTagline={true} /></div>
+           <div className="bg-green-50 border border-green-200 text-green-600 px-6 py-4 rounded-md text-center">
+              <h2 className="font-semibold mb-2">Wachtwoord succesvol gewijzigd!</h2>
+              <p className="text-sm">Je wordt doorgestuurd naar je dashboard...</p>
+           </div>
         </div>
       </div>
     )
   }
-
-  if (error && !isValidSession) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center px-4">
-        <div className="w-full max-w-md">
-          <div className="text-center mb-12">
-            <Logo size="2xl" showTagline={true} />
-          </div>
-          
-          <div className="bg-red-50 border border-red-200 text-red-600 px-6 py-4 rounded-md text-center">
-            <h2 className="font-semibold mb-2">Ongeldige link</h2>
-            <p className="text-sm mb-4">{error}</p>
-            <p className="text-sm text-gray-500">
-              Neem contact op met uw reisorganisatie voor een nieuwe activatie link.
-            </p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
+  
   return (
     <div className="min-h-screen bg-white flex items-center justify-center px-4">
       <div className="w-full max-w-md">
-        {/* Logo and Branding */}
-        <div className="text-center mb-12">
-          <Logo size="2xl" showTagline={true} />
-        </div>
-
-        {/* Update Password Form */}
+        <div className="text-center mb-12"><Logo size="2xl" showTagline={true} /></div>
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">Activeer je account</h2>
-          <p className="text-gray-600 text-sm">
-            Stel je wachtwoord in om toegang te krijgen tot je persoonlijke reisportaal.
-          </p>
+          <h2 className="text-2xl font-bold text-gray-800 mb-2">Nieuw wachtwoord instellen</h2>
+          <p className="text-gray-600 text-sm">Voer je nieuwe wachtwoord in.</p>
         </div>
 
-        <form onSubmit={handleUpdatePassword} className="space-y-6">
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">
-              {error}
-            </div>
-          )}
-
+        <form onSubmit={handleResetPassword} className="space-y-6">
+          {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">{error}</div>}
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-              Nieuw wachtwoord
-            </label>
-            <input
-              ref={passwordInputRef}
-              id="password"
-              type="password"
-              value={password}
-              onChange={handlePasswordChange}
-              onInvalid={handlePasswordInvalid}
-              placeholder="Minimaal 12 karakters"
-              required
-              minLength={12}
-              className="w-full px-4 py-3 border border-yellow-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-gray-800 placeholder-gray-500"
-            />
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Nieuw wachtwoord (min 6 tekens)" required className="w-full px-4 py-3 border border-yellow-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400" />
           </div>
-
           <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
-              Bevestig wachtwoord
-            </label>
-            <input
-              ref={confirmPasswordInputRef}
-              id="confirmPassword"
-              type="password"
-              value={confirmPassword}
-              onChange={handleConfirmPasswordChange}
-              onInvalid={handleConfirmPasswordInvalid}
-              placeholder="Herhaal je wachtwoord"
-              required
-              minLength={12}
-              className="w-full px-4 py-3 border border-yellow-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-gray-800 placeholder-gray-500"
-            />
+            <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Bevestig wachtwoord" required className="w-full px-4 py-3 border border-yellow-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400" />
           </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-yellow-400 text-gray-800 font-bold py-3 px-4 rounded-md hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? "Wachtwoord opslaan..." : "Activeer Account"}
+          <button type="submit" disabled={loading} className="w-full bg-yellow-400 text-gray-800 font-bold py-3 px-4 rounded-md hover:bg-yellow-500 disabled:opacity-50">
+            {loading ? "Bezig..." : "Wachtwoord wijzigen"}
           </button>
         </form>
-
-        {/* Help text */}
-        <div className="text-center mt-8">
-          <p className="text-sm text-gray-500">
-            Na activatie krijg je toegang tot je reisschema en reisinformatie.
-          </p>
-        </div>
       </div>
     </div>
   )
 }
 
-export default function UpdatePasswordPage() {
+export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <Logo size="2xl" showTagline={true} className="mb-4" />
-          <p className="text-gray-500">Laden...</p>
-        </div>
-      </div>
-    }>
-      <UpdatePasswordForm />
+    <Suspense fallback={<div>Laden...</div>}>
+      <ResetPasswordForm />
     </Suspense>
   )
 }
-

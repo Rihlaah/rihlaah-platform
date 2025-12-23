@@ -481,8 +481,12 @@ function MijnOrganisatiePageContent() {
         return
       }
 
-      // Create auth user first
-      const authUserId = await createAuthUser(newOrganisatorData.email)
+      // Generate a random secure password for the auth user
+      // This password will be replaced when the user activates their account
+      const randomPassword = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '')
+      
+      // Create auth user first with random password
+      const authUserId = await createAuthUser(newOrganisatorData.email, randomPassword)
       
       // Create the new organisator (skip limit check since we already checked via API)
       const newOrganisator = await organisatorService.createWithUser(
@@ -498,6 +502,31 @@ function MijnOrganisatiePageContent() {
         user.id,
         true // true = skipLimitCheck
       )
+
+      // Send activation email with Rihlaah branding
+      try {
+        const emailResponse = await fetch('/api/auth/send-organizer-activation', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: newOrganisatorData.email,
+            firstName: newOrganisatorData.voornaam || 'Beste gebruiker',
+          }),
+        })
+
+        if (!emailResponse.ok) {
+          const errorData = await emailResponse.json()
+          console.error('[handleAddOrganisator] Failed to send activation email:', errorData.error)
+          // Don't fail the whole operation if email fails, but log it
+        } else {
+          console.log('[handleAddOrganisator] Activation email sent successfully')
+        }
+      } catch (emailError) {
+        console.error('[handleAddOrganisator] Error sending activation email:', emailError)
+        // Don't fail the whole operation if email fails
+      }
 
       // Reload organisatoren data using simple function
       await reloadOrganisatoren()

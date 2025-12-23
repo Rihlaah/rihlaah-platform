@@ -12,7 +12,7 @@ import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 interface AccountActivationEmailProps {
   firstName: string;
-  tripName: string;
+  tripName?: string; // Optional: for organizers, this will be undefined
   activationLink: string;
   branding: EmailBranding;
 }
@@ -27,7 +27,9 @@ export const AccountActivationEmail = ({
   activationLink,
   branding,
 }: AccountActivationEmailProps) => {
-  const previewText = `Activeer je account voor ${tripName}`;
+  const previewText = tripName 
+    ? `Activeer je account voor ${tripName}`
+    : 'Activeer je Rihlaah account';
 
   return (
     <EmailLayout
@@ -45,8 +47,13 @@ export const AccountActivationEmail = ({
       </Text>
       
       <Text style={styles.paragraph}>
-        Je reisschema voor <strong>{tripName}</strong> is nu beschikbaar! 
-        We hebben een persoonlijk account voor je aangemaakt zodat je toegang hebt tot alle informatie over je reis.
+        {tripName ? (
+          <>Je reisschema voor <strong>{tripName}</strong> is nu beschikbaar! 
+          We hebben een persoonlijk account voor je aangemaakt zodat je toegang hebt tot alle informatie over je reis.</>
+        ) : (
+          <>Je account voor <strong>Rihlaah</strong> is nu beschikbaar! 
+          We hebben een persoonlijk account voor je aangemaakt zodat je toegang hebt tot het platform.</>
+        )}
       </Text>
 
       {/* Activation Instructions */}
@@ -66,10 +73,21 @@ export const AccountActivationEmail = ({
       {/* What you can do after activation */}
       <Section style={styles.featuresSection}>
         <Text style={styles.sectionTitle}>Na activatie kun je:</Text>
-        <Text style={styles.listItem}>• Je reisschema bekijken</Text>
-        <Text style={styles.listItem}>• Belangrijke documenten downloaden</Text>
-        <Text style={styles.listItem}>• Reisinformatie en updates ontvangen</Text>
-        <Text style={styles.listItem}>• Contact opnemen met je reisorganisatie</Text>
+        {tripName ? (
+          <>
+            <Text style={styles.listItem}>• Je reisschema bekijken</Text>
+            <Text style={styles.listItem}>• Belangrijke documenten downloaden</Text>
+            <Text style={styles.listItem}>• Reisinformatie en updates ontvangen</Text>
+            <Text style={styles.listItem}>• Contact opnemen met je reisorganisatie</Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.listItem}>• Toegang tot het Rihlaah dashboard</Text>
+            <Text style={styles.listItem}>• Reizen en boekingen beheren</Text>
+            <Text style={styles.listItem}>• Pelgrims en organisatoren beheren</Text>
+            <Text style={styles.listItem}>• Rapportages en statistieken bekijken</Text>
+          </>
+        )}
       </Section>
     </EmailLayout>
   );
