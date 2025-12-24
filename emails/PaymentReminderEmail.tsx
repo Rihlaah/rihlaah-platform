@@ -28,6 +28,9 @@ interface PaymentReminderEmailProps {
   // CTA
   paymentLink?: string; // Link naar dashboard/betaalpagina
   
+  // Deadline
+  deadline?: string; // Optional deadline (default: "48 uur")
+  
   // Branding
   branding: EmailBranding;
 }
@@ -43,6 +46,7 @@ export const PaymentReminderEmail = ({
   startDate,
   outstandingBalance,
   paymentLink,
+  deadline = '48 uur', // Default voor cronjob compatibiliteit
   branding,
 }: PaymentReminderEmailProps) => {
   const previewText = `Betalingsherinnering: Je Umrah-reis over 2 weken`;
@@ -86,7 +90,7 @@ export const PaymentReminderEmail = ({
       {/* Call to Action */}
       <Section style={styles.section}>
         <Text style={styles.paragraph}>
-          Gelieve dit bedrag zo spoedig mogelijk, maar uiterlijk binnen 48 uur, te voldoen.
+          Gelieve dit bedrag zo spoedig mogelijk, maar uiterlijk binnen {deadline}, te voldoen.
         </Text>
 
         {paymentLink ? (

@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
       tripName: undefined, // No trip name for organizers
       activationLink: linkData.properties.action_link,
       branding: DEFAULT_BRANDING,
+      organisationId: null, // Rihlaah organisatoren hebben geen organisatie context
     })
 
     if (!emailResult.success) {

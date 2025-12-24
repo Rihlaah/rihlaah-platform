@@ -677,6 +677,7 @@ export async function POST(request: NextRequest) {
               activationLink: linkData.properties.action_link,
               branding,
               ccOrganisation: true,
+              organisationId: organisationId, // From booking context
             })
 
             if (emailResult.success) {

@@ -8,7 +8,7 @@ import StandardModal from '@/components/ui/StandardModal'
 import BookingNotesSection from '@/components/ui/BookingNotesSection'
 import CancelBookingModal from '@/components/ui/CancelBookingModal'
 import { Calendar, User, Mail, Phone, ChevronRight, MoreVertical, Link2, Wallet, Copy, Check, FileText, RefreshCw } from 'lucide-react'
-import { resendBookingCompletionEmail } from '@/lib/actions/booking'
+import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking'
 import Image from 'next/image'
 
 interface BookingDetail {
@@ -105,6 +105,12 @@ export default function BookingDetailPage() {
   const [completionToken, setCompletionToken] = useState<CompletionToken | null>(null)
   const [isResendingEmail, setIsResendingEmail] = useState(false)
   const [resendMessage, setResendMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  // Payment reminder modal state
+  const [isPaymentReminderModalOpen, setIsPaymentReminderModalOpen] = useState(false)
+  const [selectedDeadline, setSelectedDeadline] = useState<string>('48 uur')
+  const [customDeadlineValue, setCustomDeadlineValue] = useState<string>('')
+  const [customDeadlineUnit, setCustomDeadlineUnit] = useState<'dagen' | 'uur'>('dagen')
+  const [isSendingReminder, setIsSendingReminder] = useState(false)
 
   const bookingId = params.id as string
 
@@ -475,6 +481,56 @@ export default function BookingDetailPage() {
       setTimeout(() => setResendMessage(null), 5000)
     } finally {
       setIsResendingEmail(false)
+    }
+  }
+
+  // Helper function to calculate outstanding balance
+  const calculateOutstandingBalance = (): number => {
+    if (!bookingDetail?.booking) return 0
+    
+    const totalAmount = bookingDetail.booking.total_amount || 0
+    const paidAmount = bookingDetail.booking.payments
+      ? bookingDetail.booking.payments
+          .filter((p: any) => p.stripe_status === 'paid' || p.stripe_status === 'succeeded')
+          .reduce((sum: number, p: any) => sum + (parseFloat(p.amount.toString()) || 0), 0)
+      : 0
+    return Math.max(0, totalAmount - paidAmount)
+  }
+
+  const handleSendPaymentReminder = async () => {
+    if (!bookingDetail?.booking) return
+
+    setIsSendingReminder(true)
+    setResendMessage(null)
+
+    try {
+      // Determine deadline string
+      let deadlineString = selectedDeadline
+      if (selectedDeadline === 'Anders' && customDeadlineValue && customDeadlineUnit) {
+        deadlineString = `${customDeadlineValue} ${customDeadlineUnit}`
+      }
+
+      const result = await sendManualPaymentReminder(bookingId, deadlineString)
+
+      if (result.success) {
+        setResendMessage({ type: 'success', text: result.message })
+        setIsPaymentReminderModalOpen(false)
+        // Reset form
+        setSelectedDeadline('48 uur')
+        setCustomDeadlineValue('')
+        setCustomDeadlineUnit('dagen')
+        // Clear message after 5 seconds
+        setTimeout(() => setResendMessage(null), 5000)
+      } else {
+        setResendMessage({ type: 'error', text: result.message })
+        setTimeout(() => setResendMessage(null), 5000)
+      }
+    } catch (error: any) {
+      console.error('Error sending payment reminder:', error)
+      setResendMessage({ type: 'error', text: 'Er is een fout opgetreden bij het versturen van de betalingsherinnering.' })
+      setTimeout(() => setResendMessage(null), 5000)
+    } finally {
+      setIsSendingReminder(false)
     }
   }
 
@@ -1111,6 +1167,15 @@ export default function BookingDetailPage() {
               )}
             </div>
 
+            {/* Send Payment Reminder Button */}
+            <button
+              onClick={() => setIsPaymentReminderModalOpen(true)}
+              disabled={booking.booking_status !== 'confirmed' || calculateOutstandingBalance() <= 0}
+              className="py-2 px-4 bg-yellow-400 text-black font-medium rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Stuur betalingsherinnering
+            </button>
+
             {/* Cancel Booking Button */}
             <button
               onClick={() => setIsCancelModalOpen(true)}
@@ -1136,6 +1201,106 @@ export default function BookingDetailPage() {
           }}
         />
       )}
+
+      {/* Payment Reminder Modal */}
+      <StandardModal
+        isOpen={isPaymentReminderModalOpen}
+        title="Betalingsherinnering versturen"
+        onClose={() => {
+          setIsPaymentReminderModalOpen(false)
+          setSelectedDeadline('48 uur')
+          setCustomDeadlineValue('')
+          setCustomDeadlineUnit('dagen')
+        }}
+        maxWidth="md"
+      >
+        <div className="space-y-6">
+          <p className="text-gray-700">
+            Binnen welk termijn moet de betaling worden gedaan?
+          </p>
+
+          {/* Radio Options */}
+          <div className="space-y-3">
+            {['1 week', '72 uur', '48 uur', '24 uur', 'Anders'].map((option) => (
+              <label
+                key={option}
+                className={`flex items-center p-4 border-2 rounded-lg cursor-pointer transition-colors ${
+                  selectedDeadline === option
+                    ? 'border-yellow-400 bg-yellow-50'
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="deadline"
+                  value={option}
+                  checked={selectedDeadline === option}
+                  onChange={(e) => setSelectedDeadline(e.target.value)}
+                  className="mr-3 h-4 w-4 text-yellow-400 focus:ring-yellow-400"
+                />
+                <span className="text-gray-800 font-medium">{option}</span>
+              </label>
+            ))}
+          </div>
+
+          {/* Custom Deadline Input */}
+          {selectedDeadline === 'Anders' && (
+            <div className="flex gap-3 items-end">
+              <div className="flex-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Aantal
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={customDeadlineValue}
+                  onChange={(e) => setCustomDeadlineValue(e.target.value)}
+                  placeholder="Bijv. 5"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400"
+                />
+              </div>
+              <div className="flex-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Eenheid
+                </label>
+                <select
+                  value={customDeadlineUnit}
+                  onChange={(e) => setCustomDeadlineUnit(e.target.value as 'dagen' | 'uur')}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400"
+                >
+                  <option value="dagen">Dagen</option>
+                  <option value="uur">Uur</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex gap-3 justify-end pt-4 border-t">
+            <button
+              onClick={() => {
+                setIsPaymentReminderModalOpen(false)
+                setSelectedDeadline('48 uur')
+                setCustomDeadlineValue('')
+                setCustomDeadlineUnit('dagen')
+              }}
+              className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+            >
+              Annuleren
+            </button>
+            <button
+              onClick={handleSendPaymentReminder}
+              disabled={
+                isSendingReminder ||
+                (selectedDeadline === 'Anders' && (!customDeadlineValue || !customDeadlineUnit))
+              }
+              className="px-4 py-2 bg-yellow-400 text-black font-medium rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isSendingReminder ? 'Versturen...' : 'Versturen'}
+            </button>
+          </div>
+        </div>
+      </StandardModal>
 
       {/* Payment Modal */}
       <StandardModal

@@ -105,6 +105,7 @@ export async function resetPilgrimPassword(pilgrimId: string): Promise<ResetPass
       userName: pilgrim.voornaam || 'Pelgrim',
       resetLink: resetLink,
       branding,
+      organisationId: pilgrim.organisatie_id, // Dashboard actie: organisatie context beschikbaar
     })
 
     if (!emailResult.success) {

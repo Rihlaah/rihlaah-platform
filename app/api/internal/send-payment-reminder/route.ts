@@ -69,6 +69,7 @@ export async function POST(request: NextRequest) {
       outstandingBalance: outstandingBalanceFormatted,
       paymentLink,
       branding,
+      organisationId: organisationId, // From request body
     });
 
     if (!emailResult.success) {

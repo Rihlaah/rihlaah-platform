@@ -407,6 +407,7 @@ export async function POST(request: NextRequest) {
       portalLink,
       branding,
       ccOrganisation: true,
+      organisationId: organisationId, // From booking context
     });
 
     if (!emailResult.success) {

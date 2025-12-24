@@ -57,6 +57,7 @@ export async function POST(request: NextRequest) {
       completionLink,
       expiresInHours,
       branding,
+      organisationId: organisationId, // From request body
     });
 
     if (!emailResult.success) {

@@ -140,6 +140,7 @@ export async function POST(request: Request) {
       userName: userName,
       resetLink: resetLink,
       branding,
+      organisationId: publicUser?.organisatie_id || null, // Publieke actie: organisatie kan null zijn
     })
 
     if (!emailResult.success) {

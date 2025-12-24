@@ -245,6 +245,7 @@ export async function GET(req: NextRequest) {
                           activationLink: linkData.properties.action_link,
                           branding,
                           ccOrganisation: true,
+                          organisationId: org.id, // From organisation context
                         })
 
                         if (emailResult.success) {

@@ -261,6 +261,7 @@ export async function emailInvoiceToCustomer(
       isCreditNote,
       pdfBuffer,
       branding,
+      organisationId: booking.organisation_id, // From booking context
     })
 
     if (!emailResult.success) {
