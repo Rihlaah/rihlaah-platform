@@ -17,8 +17,11 @@ export default function AbonnementProfielPage() {
     plan_id: '',
     start_datum: '',
     eind_datum: '',
-    status: 'actief'
+    status: 'actief',
+    custom_price_per_pax: null
   })
+  // Use string value for custom_price_per_pax input to allow clearing
+  const [customPricePerPaxInput, setCustomPricePerPaxInput] = useState<string>('')
   const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -47,8 +50,10 @@ export default function AbonnementProfielPage() {
           plan_id: subscriptionData.plan_id,
           start_datum: subscriptionData.start_datum,
           eind_datum: subscriptionData.eind_datum,
-          status: subscriptionData.status
+          status: subscriptionData.status,
+          custom_price_per_pax: subscriptionData.custom_price_per_pax
         })
+        setCustomPricePerPaxInput(subscriptionData.custom_price_per_pax?.toString() || '')
       } catch (err) {
         console.error('Error loading subscription:', err)
         setError('Er is een fout opgetreden bij het laden van het abonnement.')
@@ -68,8 +73,24 @@ export default function AbonnementProfielPage() {
       setError("")
       setSuccess("")
       
-      console.log('Saving subscription:', formData)
-      await organizationSubscriptionService.update(subscription.id, formData)
+      // Convert custom_price_per_pax input to number or null
+      const customPricePerPax = customPricePerPaxInput.trim() === '' 
+        ? null 
+        : parseFloat(customPricePerPaxInput) || null
+      
+      if (customPricePerPax !== null && customPricePerPax < 0) {
+        setError('Prijs per pelgrim (Override) moet een positief getal zijn of leeg blijven.')
+        setSaving(false)
+        return
+      }
+
+      const submitData: OrganizationSubscriptionFormData = {
+        ...formData,
+        custom_price_per_pax: customPricePerPax
+      }
+      
+      console.log('Saving subscription:', submitData)
+      await organizationSubscriptionService.update(subscription.id, submitData)
       
       // Reload subscription data
       const updatedSubscription = await organizationSubscriptionService.getById(subscription.id)
@@ -90,8 +111,10 @@ export default function AbonnementProfielPage() {
         plan_id: subscription.plan_id,
         start_datum: subscription.start_datum,
         eind_datum: subscription.eind_datum,
-        status: subscription.status
+        status: subscription.status,
+        custom_price_per_pax: subscription.custom_price_per_pax
       })
+      setCustomPricePerPaxInput(subscription.custom_price_per_pax?.toString() || '')
     }
     setEditing(false)
     setError("")
@@ -227,6 +250,19 @@ export default function AbonnementProfielPage() {
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Prijs per pelgrim (Override) (€)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={customPricePerPaxInput}
+                    onChange={(e) => setCustomPricePerPaxInput(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    placeholder="Laat leeg om de standaard plan-prijs te gebruiken"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Laat leeg om de standaard plan-prijs te gebruiken</p>
+                </div>
               </div>
               <div className="flex space-x-3">
                 <button
@@ -276,6 +312,16 @@ export default function AbonnementProfielPage() {
                   }`}>
                     {subscription.status.charAt(0).toUpperCase() + subscription.status.slice(1)}
                   </span>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-500 mb-1">Prijs per pelgrim</label>
+                  <p className="text-gray-900">
+                    {subscription.custom_price_per_pax !== null 
+                      ? `€${subscription.custom_price_per_pax.toFixed(2)} (Override)`
+                      : subscription.plan?.price_per_pax !== undefined
+                      ? `€${subscription.plan.price_per_pax.toFixed(2)} (Standaard)`
+                      : 'Niet ingesteld'}
+                  </p>
                 </div>
               </div>
               <div className="flex space-x-3">

@@ -826,7 +826,48 @@ export const sendBrandedPaymentReminder = async ({
   organisationId,
 }: SendBrandedPaymentReminderParams) => {
   try {
-    const subject = `Betalingsherinnering: Je ${tripName} reis over 2 weken`;
+    // Bereken tijd tot vertrek dynamisch voor subject line
+    const calculateTimeUntilTrip = (startDateString: string): string => {
+      try {
+        const tripDate = new Date(startDateString);
+        const today = new Date();
+        
+        // Reset tijd naar middernacht voor accurate dag-berekening
+        today.setHours(0, 0, 0, 0);
+        tripDate.setHours(0, 0, 0, 0);
+        
+        // Bereken verschil in milliseconden en converteer naar dagen
+        const diffTime = tripDate.getTime() - today.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        
+        // Als het verschil negatief is (reis is al geweest), toon "binnenkort"
+        if (diffDays < 0) {
+          return 'binnenkort';
+        }
+        
+        // Als minder dan 14 dagen, toon aantal dagen
+        if (diffDays < 14) {
+          if (diffDays === 1) {
+            return '1 dag';
+          }
+          return `${diffDays} dagen`;
+        }
+        
+        // Als 14 dagen of meer, toon aantal weken (afgerond)
+        const weeks = Math.round(diffDays / 7);
+        if (weeks === 1) {
+          return '1 week';
+        }
+        return `${weeks} weken`;
+      } catch (error) {
+        // Fallback bij parse error
+        console.error('Error calculating time until trip:', error);
+        return 'binnenkort';
+      }
+    };
+
+    const timeUntilTrip = calculateTimeUntilTrip(startDate);
+    const subject = `Betalingsherinnering: Je ${tripName} reis over ${timeUntilTrip}`;
     
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,

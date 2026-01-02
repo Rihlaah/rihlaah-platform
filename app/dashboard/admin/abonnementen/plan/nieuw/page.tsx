@@ -11,6 +11,7 @@ export default function NieuwPlanPage() {
   const [formData, setFormData] = useState<SubscriptionPlanFormData>({
     naam: '',
     prijs: 0,
+    price_per_pax: 0,
     organisatoren: 1,
     actieve_reizen: 1,
     email_support: '',
@@ -18,6 +19,7 @@ export default function NieuwPlanPage() {
   })
   // Use string values for inputs to allow clearing
   const [prijsInput, setPrijsInput] = useState<string>('0')
+  const [pricePerPaxInput, setPricePerPaxInput] = useState<string>('0')
   const [organisatorenInput, setOrganisatorenInput] = useState<string>('1')
   const [actieveReizenInput, setActieveReizenInput] = useState<string>('1')
   const [saving, setSaving] = useState(false)
@@ -30,9 +32,17 @@ export default function NieuwPlanPage() {
 
     try {
       // Convert string inputs to numbers for submission
+      const pricePerPax = pricePerPaxInput === '' ? 0 : parseFloat(pricePerPaxInput) || 0
+      if (pricePerPax < 0) {
+        setError('Prijs per pelgrim moet een positief getal zijn.')
+        setSaving(false)
+        return
+      }
+
       const submitData: SubscriptionPlanFormData = {
         ...formData,
         prijs: prijsInput === '' ? 0 : parseFloat(prijsInput) || 0,
+        price_per_pax: pricePerPax,
         organisatoren: organisatorenInput === '' ? 1 : parseInt(organisatorenInput) || 1,
         actieve_reizen: actieveReizenInput === '' ? 1 : parseInt(actieveReizenInput) || 1,
       }
@@ -94,6 +104,19 @@ export default function NieuwPlanPage() {
                   required
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   placeholder="99.00"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Prijs per pelgrim (€) *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={pricePerPaxInput}
+                  onChange={(e) => setPricePerPaxInput(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                  placeholder="0.00"
                 />
               </div>
               <div>

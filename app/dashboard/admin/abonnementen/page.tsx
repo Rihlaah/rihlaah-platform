@@ -20,8 +20,11 @@ export default function AbonnementenPage() {
     plan_id: '',
     start_datum: '',
     eind_datum: '',
-    status: 'actief'
+    status: 'actief',
+    custom_price_per_pax: null
   })
+  // Use string value for custom_price_per_pax input to allow clearing
+  const [customPricePerPaxInput, setCustomPricePerPaxInput] = useState<string>('')
   const [saving, setSaving] = useState(false)
   const [modalError, setModalError] = useState("")
   const [modalSuccess, setModalSuccess] = useState("")
@@ -81,8 +84,10 @@ export default function AbonnementenPage() {
       plan_id: organization.subscription?.plan_id || '',
       start_datum: organization.subscription?.start_datum || '',
       eind_datum: organization.subscription?.eind_datum || '',
-      status: organization.subscription?.status || 'actief'
+      status: organization.subscription?.status || 'actief',
+      custom_price_per_pax: organization.subscription?.custom_price_per_pax || null
     })
+    setCustomPricePerPaxInput(organization.subscription?.custom_price_per_pax?.toString() || '')
     setModalError("")
     setModalSuccess("")
     setShowModal(true)
@@ -91,6 +96,7 @@ export default function AbonnementenPage() {
   const closeModal = () => {
     setShowModal(false)
     setSelectedOrganization(null)
+    setCustomPricePerPaxInput('')
     setModalError("")
     setModalSuccess("")
   }
@@ -103,23 +109,39 @@ export default function AbonnementenPage() {
              setModalError("")
              setModalSuccess("")
 
+             // Convert custom_price_per_pax input to number or null
+             const customPricePerPax = customPricePerPaxInput.trim() === '' 
+               ? null 
+               : parseFloat(customPricePerPaxInput) || null
+             
+             if (customPricePerPax !== null && customPricePerPax < 0) {
+               setModalError('Prijs per pelgrim (Override) moet een positief getal zijn of leeg blijven.')
+               setSaving(false)
+               return
+             }
+
+             const submitData: OrganizationSubscriptionFormData = {
+               ...modalFormData,
+               custom_price_per_pax: customPricePerPax
+             }
+
              let enforcementResult = null
 
              if (selectedOrganization.subscription) {
                // Update existing subscription
-               const result = await organizationSubscriptionService.update(selectedOrganization.subscription.id, modalFormData) as any
+               const result = await organizationSubscriptionService.update(selectedOrganization.subscription.id, submitData) as any
                enforcementResult = result.enforcementResult
              } else {
                // Check if subscription already exists for this organization and plan
                const existingSubscription = await organizationSubscriptionService.getByOrganisatieId(selectedOrganization.organisatie.id)
                
-               if (existingSubscription && existingSubscription.plan_id === modalFormData.plan_id && existingSubscription.start_datum === modalFormData.start_datum) {
+               if (existingSubscription && existingSubscription.plan_id === submitData.plan_id && existingSubscription.start_datum === submitData.start_datum) {
                  // Update existing subscription instead of creating new one
-                 const result = await organizationSubscriptionService.update(existingSubscription.id, modalFormData) as any
+                 const result = await organizationSubscriptionService.update(existingSubscription.id, submitData) as any
                  enforcementResult = result.enforcementResult
                } else {
                  // Create new subscription
-                 await organizationSubscriptionService.create(modalFormData, selectedOrganization.organisatie.id)
+                 await organizationSubscriptionService.create(submitData, selectedOrganization.organisatie.id)
                }
              }
 
@@ -205,6 +227,9 @@ export default function AbonnementenPage() {
                       Prijs
                     </th>
                     <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Prijs per pelgrim
+                    </th>
+                    <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                       Organisatoren
                     </th>
                     <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
@@ -223,7 +248,7 @@ export default function AbonnementenPage() {
                 <tbody className="bg-white divide-y divide-gray-200">
                   {plans.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
+                      <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
                         <div className="flex flex-col items-center">
                           <svg className="w-12 h-12 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -241,6 +266,9 @@ export default function AbonnementenPage() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           {formatPrice(plan.prijs)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          €{plan.price_per_pax?.toFixed(2) || '0.00'}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           {formatOrganisatoren(plan.organisatoren)}
@@ -291,6 +319,9 @@ export default function AbonnementenPage() {
                       Huidig plan
                     </th>
                     <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Prijs per pelgrim
+                    </th>
+                    <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
                       Startdatum
                     </th>
                     <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
@@ -306,7 +337,7 @@ export default function AbonnementenPage() {
                 <tbody className="bg-white divide-y divide-gray-200">
                   {organizations.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
+                      <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
                         <div className="flex flex-col items-center">
                           <svg className="w-12 h-12 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -324,6 +355,18 @@ export default function AbonnementenPage() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           {orgData.subscription?.plan?.naam || 'Geen abonnement'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {orgData.subscription?.plan ? (
+                            <>
+                              €{(orgData.subscription.custom_price_per_pax ?? orgData.subscription.plan.price_per_pax ?? 0).toFixed(2)}
+                              {orgData.subscription.custom_price_per_pax !== null && (
+                                <span className="ml-1 text-xs text-gray-500">(Override)</span>
+                              )}
+                            </>
+                          ) : (
+                            '-'
+                          )}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           {orgData.subscription ? formatDate(orgData.subscription.start_datum) : '-'}
@@ -461,6 +504,20 @@ export default function AbonnementenPage() {
                     <option value="verlopen">Verlopen</option>
                     <option value="geannuleerd">Geannuleerd</option>
                   </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Prijs per pelgrim (Override) (€)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={customPricePerPaxInput}
+                    onChange={(e) => setCustomPricePerPaxInput(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    placeholder="Laat leeg om de standaard plan-prijs te gebruiken"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Laat leeg om de standaard plan-prijs te gebruiken</p>
                 </div>
               </div>
 

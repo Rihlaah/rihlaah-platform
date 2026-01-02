@@ -2749,10 +2749,10 @@ export const organizationSubscriptionService = {
   async update(id: string, formData: Partial<OrganizationSubscriptionFormData>) {
     console.log('Updating organization subscription:', id, formData)
     
-    // First get the current subscription to find the organisatie_id
+    // First get the current subscription to find the organisatie_id and plan_id
     const { data: currentSubscription, error: fetchError } = await supabase
       .from('organization_subscriptions')
-      .select('organisatie_id')
+      .select('organisatie_id, plan_id')
       .eq('id', id)
       .single()
     
@@ -2830,8 +2830,13 @@ export const organizationSubscriptionService = {
       }
     }
     
-    // If the plan_id is being changed, enforce organisator limits
-    if (formData.plan_id && currentSubscription) {
+    // If the plan_id is being changed (not just other fields like custom_price_per_pax), enforce organisator limits
+    // Only enforce if plan_id is explicitly provided in formData AND it's different from the current plan_id
+    const planIdChanged = formData.plan_id && 
+                          currentSubscription?.plan_id && 
+                          formData.plan_id !== currentSubscription.plan_id
+    
+    if (planIdChanged) {
       console.log('Plan changed, enforcing organisator limits for organisatie:', currentSubscription.organisatie_id)
       
       try {

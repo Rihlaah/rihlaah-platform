@@ -16,6 +16,7 @@ export default function PlanProfielPage() {
   const [formData, setFormData] = useState<SubscriptionPlanFormData>({
     naam: '',
     prijs: 0,
+    price_per_pax: 0,
     organisatoren: 1,
     actieve_reizen: 1,
     email_support: '',
@@ -43,6 +44,7 @@ export default function PlanProfielPage() {
         setFormData({
           naam: data.naam,
           prijs: data.prijs,
+          price_per_pax: data.price_per_pax || 0,
           organisatoren: data.organisatoren,
           actieve_reizen: data.actieve_reizen,
           email_support: data.email_support,
@@ -120,6 +122,7 @@ export default function PlanProfielPage() {
       setFormData({
         naam: plan.naam,
         prijs: plan.prijs,
+        price_per_pax: plan.price_per_pax || 0,
         organisatoren: plan.organisatoren,
         actieve_reizen: plan.actieve_reizen,
         email_support: plan.email_support,
@@ -240,6 +243,24 @@ export default function PlanProfielPage() {
                   />
                 </div>
                 <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Prijs per pelgrim (€) *</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={formData.price_per_pax}
+                    onChange={(e) => {
+                      const value = parseFloat(e.target.value) || 0
+                      if (value >= 0) {
+                        setFormData({ ...formData, price_per_pax: value })
+                      }
+                    }}
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Organisatoren (-1 voor onbeperkt)</label>
                   <input
                     type="number"
@@ -326,6 +347,10 @@ export default function PlanProfielPage() {
                 <div>
                   <label className="block text-sm font-medium text-gray-500 mb-1">Prijs</label>
                   <p className="text-gray-900">€{plan.prijs.toFixed(0)}</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-500 mb-1">Prijs per pelgrim</label>
+                  <p className="text-gray-900">€{plan.price_per_pax?.toFixed(2) || '0.00'}</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-500 mb-1">Organisatoren</label>

@@ -233,6 +233,7 @@ export interface SubscriptionPlan {
   id: string
   naam: string
   prijs: number
+  price_per_pax: number // Price per pilgrim (pax)
   organisatoren: number // -1 for unlimited
   actieve_reizen: number // -1 for unlimited
   email_support: string
@@ -248,6 +249,7 @@ export interface OrganizationSubscription {
   start_datum: string
   eind_datum: string
   status: 'actief' | 'inactief' | 'verlopen' | 'geannuleerd'
+  custom_price_per_pax: number | null // Optional override price per pilgrim
   created_at: string
   updated_at: string
 }
@@ -261,6 +263,7 @@ export interface OrganizationSubscriptionWithDetails extends OrganizationSubscri
     id: string
     naam: string
     prijs: number
+    price_per_pax: number
   }
 }
 
@@ -268,6 +271,7 @@ export interface OrganizationSubscriptionWithDetails extends OrganizationSubscri
 export interface SubscriptionPlanFormData {
   naam: string
   prijs: number
+  price_per_pax: number // Price per pilgrim (pax)
   organisatoren: number
   actieve_reizen: number
   email_support: string
@@ -279,6 +283,7 @@ export interface OrganizationSubscriptionFormData {
   start_datum: string
   eind_datum: string
   status: 'actief' | 'inactief' | 'verlopen' | 'geannuleerd'
+  custom_price_per_pax?: number | null // Optional override price per pilgrim
 }
 
 export interface OrganizationWithSubscription {
