@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Logo from './Logo'
 
 interface AdminHeaderProps {
-  currentPage?: 'dashboard' | 'organisaties' | 'gebruikers' | 'abonnementen' | 'berichten' | 'organisatie-profiel' | 'nieuwe-organisatie' | 'gebruiker-profiel' | 'organisator-profiel' | 'plan-profiel' | 'abonnement-profiel'
+  currentPage?: 'dashboard' | 'finance' | 'organisaties' | 'gebruikers' | 'abonnementen' | 'berichten' | 'organisatie-profiel' | 'nieuwe-organisatie' | 'gebruiker-profiel' | 'organisator-profiel' | 'plan-profiel' | 'abonnement-profiel'
 }
 
 export default function AdminHeader({ currentPage = 'dashboard' }: AdminHeaderProps) {
@@ -63,6 +63,9 @@ export default function AdminHeader({ currentPage = 'dashboard' }: AdminHeaderPr
           <nav className="hidden md:flex space-x-8">
             <a href="/dashboard/admin" className={getNavLinkClass('dashboard')}>
               Dashboard
+            </a>
+            <a href="/dashboard/admin/finance" className={getNavLinkClass('finance')}>
+              Finance
             </a>
             <div className="relative dropdown-container">
               <button
