@@ -316,6 +316,139 @@ export interface DeleteDiscountCodeResult {
   error?: string
 }
 
+export interface BookingWithMainBooker {
+  id: string
+  booking_number: string
+  total_amount: number
+  booking_status: string
+  payment_status: string
+  created_at: string
+  main_booker: {
+    first_name: string | null
+    last_name: string | null
+  } | null
+}
+
+export interface GetBookingsByDiscountCodeResult {
+  success: boolean
+  data?: BookingWithMainBooker[]
+  error?: string
+}
+
+/**
+ * Get all bookings that used a specific discount code
+ */
+export async function getBookingsByDiscountCode(
+  discountCodeId: string,
+  organisatieId: string
+): Promise<GetBookingsByDiscountCodeResult> {
+  try {
+    // Auth check: Verify user is an organizer
+    const cookieStore = await cookies()
+    const supabaseAuth = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return cookieStore.getAll()
+          },
+          setAll() {
+            // Server Actions can't set cookies
+          },
+        },
+      }
+    )
+
+    const { data: { user: authUser }, error: authError } = await supabaseAuth.auth.getUser()
+    if (authError || !authUser) {
+      return { success: false, error: 'Niet geautoriseerd' }
+    }
+
+    const { data: dbUser } = await supabaseAdmin
+      .from('users')
+      .select('*')
+      .eq('auth_user_id', authUser.id)
+      .single()
+
+    if (!dbUser || !hasRole(dbUser.role, 'organisator')) {
+      return { success: false, error: 'Alleen organisatoren kunnen boekingen bekijken' }
+    }
+
+    // Verify organisatie_id matches (unless admin)
+    if (!hasRole(dbUser.role, 'admin') && dbUser.organisatie_id !== organisatieId) {
+      return { success: false, error: 'Je kunt alleen boekingen van je eigen organisatie bekijken' }
+    }
+
+    // Verify discount code belongs to organization
+    const { data: discountCode, error: codeError } = await supabaseAdmin
+      .from('discount_codes')
+      .select('id, organisatie_id')
+      .eq('id', discountCodeId)
+      .eq('organisatie_id', organisatieId)
+      .single()
+
+    if (codeError || !discountCode) {
+      return { success: false, error: 'Kortingscode niet gevonden' }
+    }
+
+    // Fetch bookings with main booker information from booking_pilgrims
+    // Only fetch confirmed bookings, matching the logic on the main discount codes page
+    const { data: bookings, error: bookingsError } = await supabaseAdmin
+      .from('bookings')
+      .select(`
+        id,
+        booking_number,
+        total_amount,
+        booking_status,
+        payment_status,
+        created_at,
+        booking_pilgrims (
+          first_name,
+          last_name,
+          type
+        )
+      `)
+      .eq('discount_code_id', discountCodeId)
+      .eq('organisation_id', organisatieId)
+      .eq('booking_status', 'confirmed')
+      .order('created_at', { ascending: false })
+
+    if (bookingsError) {
+      console.error('[getBookingsByDiscountCode] Error fetching bookings:', bookingsError)
+      return { success: false, error: `Database error: ${bookingsError.message}` }
+    }
+
+    // Transform data to extract main booker
+    const transformedBookings: BookingWithMainBooker[] = (bookings || []).map((booking: any) => {
+      // Find the main booker from booking_pilgrims array
+      const mainBooker = Array.isArray(booking.booking_pilgrims)
+        ? booking.booking_pilgrims.find((bp: any) => bp.type === 'main')
+        : null
+
+      return {
+        id: booking.id,
+        booking_number: booking.booking_number,
+        total_amount: booking.total_amount,
+        booking_status: booking.booking_status,
+        payment_status: booking.payment_status,
+        created_at: booking.created_at,
+        main_booker: mainBooker
+          ? {
+              first_name: mainBooker.first_name || null,
+              last_name: mainBooker.last_name || null,
+            }
+          : null,
+      }
+    })
+
+    return { success: true, data: transformedBookings }
+  } catch (error: any) {
+    console.error('[getBookingsByDiscountCode] Unexpected error:', error)
+    return { success: false, error: error.message || 'Er is een onverwachte fout opgetreden' }
+  }
+}
+
 /**
  * Delete a discount code (only if it hasn't been used)
  */

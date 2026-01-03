@@ -1,9 +1,12 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import StandardModal from '@/components/ui/StandardModal'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import type { DiscountCodeWithTrips, Trip, DiscountCodeFormData } from '@/lib/types'
+import { getBookingsByDiscountCode } from '@/lib/actions/organizer/discount-codes'
+import type { BookingWithMainBooker } from '@/lib/actions/organizer/discount-codes'
 
 interface DiscountCodeModalProps {
   isOpen: boolean
@@ -43,6 +46,11 @@ export default function DiscountCodeModal({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [activeTab, setActiveTab] = useState<'instellingen' | 'boekingen'>('instellingen')
+  const [bookings, setBookings] = useState<BookingWithMainBooker[]>([])
+  const [loadingBookings, setLoadingBookings] = useState(false)
+  const [bookingsError, setBookingsError] = useState<string | null>(null)
+  const router = useRouter()
 
   useEffect(() => {
     if (editingCode) {
@@ -76,7 +84,44 @@ export default function DiscountCodeModal({
       })
     }
     setErrors({})
+    // Reset tab to instellingen when modal opens/closes or editing code changes
+    setActiveTab('instellingen')
+    setBookings([])
+    setBookingsError(null)
   }, [editingCode, isOpen])
+
+  // Load bookings when switching to boekingen tab
+  useEffect(() => {
+    if (activeTab === 'boekingen' && editingCode?.id && organisatieId) {
+      loadBookings()
+    }
+  }, [activeTab, editingCode?.id, organisatieId])
+
+  const loadBookings = async () => {
+    if (!editingCode?.id || !organisatieId) return
+
+    try {
+      setLoadingBookings(true)
+      setBookingsError(null)
+      const result = await getBookingsByDiscountCode(editingCode.id, organisatieId)
+      
+      if (!result.success) {
+        throw new Error(result.error || 'Fout bij ophalen van boekingen')
+      }
+      
+      setBookings(result.data || [])
+    } catch (error: any) {
+      console.error('Error loading bookings:', error)
+      setBookingsError(error.message || 'Er is een fout opgetreden bij het ophalen van de boekingen')
+    } finally {
+      setLoadingBookings(false)
+    }
+  }
+
+  const handleBookingClick = (bookingId: string) => {
+    onClose()
+    router.push(`/dashboard/organisator/boekingen/${bookingId}`)
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -137,7 +182,40 @@ export default function DiscountCodeModal({
       maxWidth="custom"
       customWidth="max-w-3xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-6 -mb-16">
+      {/* Tabs - Only show when editing existing code */}
+      {editingCode && (
+        <div className="mt-6 border-b border-gray-200 mb-6">
+          <nav className="flex w-full">
+            <button
+              type="button"
+              onClick={() => setActiveTab('instellingen')}
+              className={`flex-1 py-2 px-4 text-lg font-medium ${
+                activeTab === 'instellingen'
+                  ? 'border-b-2 border-[#b38944] text-gray-900'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Instellingen
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('boekingen')}
+              className={`flex-1 py-2 px-4 text-lg font-medium ${
+                activeTab === 'boekingen'
+                  ? 'border-b-2 border-[#b38944] text-gray-900'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Boekingen ({editingCode.used_count})
+            </button>
+          </nav>
+        </div>
+      )}
+
+      {/* Tab Content Container with fixed height */}
+      <div className="min-h-[600px] flex flex-col">
+        {activeTab === 'instellingen' ? (
+          <form id="discount-code-form" onSubmit={handleSubmit} className="space-y-6 flex-1">
         {/* Code */}
         <div>
           <label className="block text-base font-medium text-gray-700 mb-2">
@@ -356,8 +434,96 @@ export default function DiscountCodeModal({
           </p>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex justify-between items-center pt-4 mt-4">
+      </form>
+        ) : (
+          /* Boekingen Tab */
+          <div className="space-y-4 flex-1 flex flex-col">
+          {loadingBookings ? (
+            <div className="py-8 text-center">
+              <div className="animate-pulse">
+                <div className="h-4 bg-gray-200 rounded w-1/4 mx-auto mb-4"></div>
+                <div className="space-y-3">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="h-16 bg-gray-100 rounded"></div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : bookingsError ? (
+            <div className="py-8 text-center">
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                <p className="text-red-800">{bookingsError}</p>
+              </div>
+            </div>
+          ) : bookings.length === 0 ? (
+            <div className="py-12 text-center">
+              <svg
+                className="mx-auto h-12 w-12 text-gray-400"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
+              </svg>
+              <p className="mt-4 text-base text-gray-500">Deze code is nog niet gebruikt</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto flex-1">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Boekingsnummer
+                    </th>
+                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Totaalbedrag
+                    </th>
+                    <th className="pl-2 pr-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {bookings.map((booking) => (
+                    <tr
+                      key={booking.id}
+                      className="hover:bg-gray-50 cursor-pointer transition-colors"
+                      onClick={() => handleBookingClick(booking.id)}
+                    >
+                      <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900 text-center">
+                        {booking.booking_number}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
+                        {new Intl.NumberFormat('nl-NL', {
+                          style: 'currency',
+                          currency: 'EUR',
+                        }).format(booking.total_amount)}
+                      </td>
+                      <td className="pl-2 pr-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
+                        <img 
+                          src="/Arrow_icon.png" 
+                          alt="Navigeer" 
+                          className="w-[40px] h-[40px] ml-auto"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          </div>
+        )}
+      </div>
+
+      {/* Action Buttons - Only visible on Instellingen tab */}
+      {activeTab === 'instellingen' && (
+        <div className="flex justify-between items-center pt-4 mt-4 border-t border-gray-200">
           {/* Delete Button (only when editing) */}
           <div>
             {editingCode && onDelete && (
@@ -384,6 +550,7 @@ export default function DiscountCodeModal({
             </button>
             <button
               type="submit"
+              form="discount-code-form"
               disabled={saving || deleting}
               className="px-6 py-2 bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -391,7 +558,7 @@ export default function DiscountCodeModal({
             </button>
           </div>
         </div>
-      </form>
+      )}
 
       {/* Delete Confirmation Modal */}
       {editingCode && onDelete && (

@@ -242,6 +242,7 @@ export async function POST(request: NextRequest) {
         total_amount,
         deposit_amount,
         discount_amount,
+        discount_code_id,
         payment_status,
         payment_method,
         payment_provider,
@@ -252,6 +253,9 @@ export async function POST(request: NextRequest) {
           reisnaam,
           startdatum,
           einddatum
+        ),
+        discount_code:discount_codes!bookings_discount_code_id_fkey(
+          code
         )
       `)
       .eq('id', bookingId)
@@ -322,9 +326,24 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Step 6: Calculate ACTUAL payment status from booking_payments table
-    // FIX: Add robust fallbacks for discount_amount (can be NULL for old bookings)
+    // Step 5.5: Add discount line if discount_amount > 0
     const discountAmount = booking.discount_amount ? Number(booking.discount_amount) : 0;
+    if (discountAmount > 0) {
+      const discountCodeName = (booking.discount_code as any)?.code || null;
+      const discountDescription = discountCodeName 
+        ? `Korting: ${discountCodeName}`
+        : 'Korting';
+      
+      lines.push({
+        description: discountDescription,
+        quantity: 1,
+        unitPrice: -discountAmount, // Negative to show as discount
+        total: -discountAmount, // Negative to show as discount
+      });
+    }
+
+    // Step 6: Calculate ACTUAL payment status from booking_payments table
+    // Note: discountAmount is already calculated in Step 5.5 above
     const totalAmount = Number(booking.total_amount) || 0;
     const paymentMethod = booking.payment_method || 'full'; // 'deposit' or 'full'
     const paymentProvider = booking.payment_provider || '';

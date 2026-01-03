@@ -69,6 +69,8 @@ export async function GET(
         total_amount,
         room_selection,
         extras_selection,
+        discount_amount,
+        discount_code_id,
         created_at
       `)
       .eq('id', bookingId)
@@ -259,6 +261,22 @@ export async function GET(
       }
     }
 
+    // Get discount code name if discount_code_id exists
+    let discountCodeName: string | null = null
+    if (booking.discount_code_id) {
+      const { data: discountCode, error: discountError } = await supabaseAdmin
+        .from('discount_codes')
+        .select('code')
+        .eq('id', booking.discount_code_id)
+        .maybeSingle()
+
+      if (discountError) {
+        console.error('[invoice] Error fetching discount code:', discountError)
+      } else if (discountCode) {
+        discountCodeName = discountCode.code
+      }
+    }
+
     // Fetch refund payments and original invoice if this is a credit note
     let refundTotal = 0
     let originalInvoiceNumber: string | null = null
@@ -348,6 +366,8 @@ export async function GET(
         total_amount: booking.total_amount,
         room_selection: booking.room_selection,
         extras_selection: booking.extras_selection,
+        discount_amount: booking.discount_amount || null,
+        discount_code_id: booking.discount_code_id || null,
         created_at: booking.created_at,
         booking_pilgrims: bookingPilgrims || [] // Include booking_pilgrims for invoice line generation
       },
@@ -383,6 +403,7 @@ export async function GET(
         id: trip.id,
         reisnaam: trip.reisnaam
       } : null,
+      discount_code_name: discountCodeName,
       invoice_date: invoiceDate,
       original_invoice_number: originalInvoiceNumber // For credit notes: the invoice number of the original invoice being credited
     })

@@ -28,6 +28,8 @@ interface InvoiceData {
     total_amount: number
     room_selection: any[]
     extras_selection: any[]
+    discount_amount: number | null
+    discount_code_id: string | null
     created_at: string
     booking_pilgrims?: Array<{
       id: string
@@ -67,6 +69,7 @@ interface InvoiceData {
     id: string
     reisnaam: string
   } | null
+  discount_code_name: string | null
   invoice_date: string
   original_invoice_number: string | null
 }
@@ -688,6 +691,33 @@ export default function InvoicePage() {
                             )
                           })
                         }
+
+                        {/* Discount Line - Only show if discount_amount > 0 */}
+                        {invoiceData.booking.discount_amount && invoiceData.booking.discount_amount > 0 && (() => {
+                          // For credit notes, discount should be positive (credited back)
+                          // For invoices, discount should be negative (deducted)
+                          const isCreditNote = invoiceData.invoice.type === 'credit_note'
+                          const discountAmount = isCreditNote 
+                            ? invoiceData.booking.discount_amount 
+                            : -invoiceData.booking.discount_amount
+                          
+                          return (
+                            <tr className="border-b border-gray-100">
+                              <td className="py-4 px-4 text-gray-900">
+                                {invoiceData.discount_code_name 
+                                  ? `Korting: ${invoiceData.discount_code_name}`
+                                  : 'Korting'}
+                              </td>
+                              <td className="py-4 px-4 text-gray-900 text-center">1</td>
+                              <td className="py-4 px-4 text-gray-900 text-right">
+                                {formatCurrency(discountAmount)}
+                              </td>
+                              <td className="py-4 px-4 text-gray-900 text-right font-medium">
+                                {formatCurrency(discountAmount)}
+                              </td>
+                            </tr>
+                          )
+                        })()}
                       </>
                     )}
                   </tbody>
