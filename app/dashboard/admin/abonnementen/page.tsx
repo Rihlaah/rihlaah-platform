@@ -359,9 +359,13 @@ export default function AbonnementenPage() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           {orgData.subscription?.plan ? (
                             <>
-                              €{(orgData.subscription.custom_price_per_pax ?? orgData.subscription.plan.price_per_pax ?? 0).toFixed(2)}
-                              {orgData.subscription.custom_price_per_pax !== null && (
-                                <span className="ml-1 text-xs text-gray-500">(Override)</span>
+                              {orgData.subscription.custom_price_per_pax !== null ? (
+                                <>
+                                  €{orgData.subscription.custom_price_per_pax.toFixed(2)}
+                                  <span className="ml-1 text-xs text-gray-500">(Override)</span>
+                                </>
+                              ) : (
+                                <>€{orgData.subscription.plan.price_per_pax.toFixed(2)}</>
                               )}
                             </>
                           ) : (

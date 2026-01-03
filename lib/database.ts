@@ -2521,7 +2521,7 @@ export const organizationSubscriptionService = {
       .from('organization_subscriptions')
       .select(`
         *,
-        plan:subscription_plans(id, naam, prijs)
+        plan:subscription_plans(id, naam, prijs, price_per_pax)
       `)
       .order('start_datum', { ascending: false })
     
