@@ -233,7 +233,7 @@ export async function POST(request: NextRequest) {
 
     console.log(`[Internal API] Sending booking confirmation for booking ${bookingId}`);
 
-    // Step 1: Fetch booking with ALL related data (including room_selection, extras, payment_method, payment_provider)
+    // Step 1: Fetch booking with ALL related data (including room_selection, extras, payment_method, payment_provider, discount fields)
     const { data: booking, error: bookingError } = await supabaseAdmin
       .from('bookings')
       .select(`
@@ -241,6 +241,7 @@ export async function POST(request: NextRequest) {
         booking_number,
         total_amount,
         deposit_amount,
+        discount_amount,
         payment_status,
         payment_method,
         payment_provider,
@@ -322,6 +323,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Step 6: Calculate ACTUAL payment status from booking_payments table
+    // FIX: Add robust fallbacks for discount_amount (can be NULL for old bookings)
+    const discountAmount = booking.discount_amount ? Number(booking.discount_amount) : 0;
     const totalAmount = Number(booking.total_amount) || 0;
     const paymentMethod = booking.payment_method || 'full'; // 'deposit' or 'full'
     const paymentProvider = booking.payment_provider || '';
@@ -385,55 +388,82 @@ export async function POST(request: NextRequest) {
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://app.rihlaah.com';
     const portalLink = `${siteUrl}/booking/complete-profile?token=${token}`;
 
-    // Step 9: Send branded email (FIX: Use the branded function!)
+    // Step 9: Send branded email (FIX: Wrap in try/catch with detailed error logging)
     const customerName = mainBooker.first_name && mainBooker.last_name
       ? `${mainBooker.first_name} ${mainBooker.last_name}`
       : mainBooker.first_name || 'Geachte klant';
 
-    const emailResult = await sendBrandedBookingConfirmation({
-      to: mainBooker.email,
-      customerName,
-      bookingNumber: booking.booking_number,
-      tripName: booking.trip?.reisnaam || 'Reis',
-      startDate: formatDate(booking.trip?.startdatum),
-      endDate: formatDate(booking.trip?.einddatum),
-      lines,
-      totalAmount,
-      totalPaid, // NEW: Actual total paid amount
-      outstandingBalance, // NEW: Actual outstanding balance
-      depositAmount: finalDepositAmount, // Keep for backwards compatibility
-      outstandingAmount, // Keep for backwards compatibility
-      isCashPayment,
-      portalLink,
-      branding,
-      ccOrganisation: true,
-      organisationId: organisationId, // From booking context
-    });
+    try {
+      const emailResult = await sendBrandedBookingConfirmation({
+        to: mainBooker.email,
+        customerName,
+        bookingNumber: booking.booking_number,
+        tripName: booking.trip?.reisnaam || 'Reis',
+        startDate: formatDate(booking.trip?.startdatum),
+        endDate: formatDate(booking.trip?.einddatum),
+        lines,
+        totalAmount,
+        totalPaid, // NEW: Actual total paid amount
+        outstandingBalance, // NEW: Actual outstanding balance
+        depositAmount: finalDepositAmount, // Keep for backwards compatibility
+        outstandingAmount, // Keep for backwards compatibility
+        isCashPayment,
+        portalLink,
+        branding,
+        ccOrganisation: true,
+        organisationId: organisationId, // From booking context
+      });
 
-    if (!emailResult.success) {
-      console.error('[Internal API] Failed to send email:', emailResult.error);
+      if (!emailResult.success) {
+        console.error('[Internal API] Failed to send email:', emailResult.error);
+        console.error('[Internal API] Email error details:', JSON.stringify(emailResult.error, null, 2));
+        return NextResponse.json(
+          { error: 'Failed to send email', details: emailResult.error },
+          { status: 500 }
+        );
+      }
+
+      console.log(`[Internal API] Branded email sent successfully to ${mainBooker.email}`);
+
       return NextResponse.json(
-        { error: 'Failed to send email', details: emailResult.error },
+        {
+          success: true,
+          message: 'Booking confirmation email sent successfully',
+          email: mainBooker.email,
+        },
+        { status: 200 }
+      );
+    } catch (emailError: any) {
+      // FIX: Detailed error logging for email failures
+      console.error('[Internal API] Email sending crashed:', emailError);
+      console.error('[Internal API] Email error stack:', emailError?.stack);
+      console.error('[Internal API] Email error message:', emailError?.message);
+      console.error('[Internal API] Booking data context:', {
+        bookingId,
+        totalAmount,
+        discountAmount,
+        totalPaid,
+        outstandingBalance,
+        linesCount: lines.length,
+      });
+      
+      return NextResponse.json(
+        {
+          error: 'Email sending failed',
+          message: emailError?.message || 'Unknown email error',
+          details: emailError?.stack || 'No stack trace available',
+        },
         { status: 500 }
       );
     }
-
-    console.log(`[Internal API] Branded email sent successfully to ${mainBooker.email}`);
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: 'Booking confirmation email sent successfully',
-        email: mainBooker.email,
-      },
-      { status: 200 }
-    );
   } catch (error: any) {
     console.error('[Internal API] Unexpected error:', error);
+    console.error('[Internal API] Error stack:', error?.stack);
     return NextResponse.json(
       {
         error: 'Internal server error',
         message: error?.message || 'Unknown error',
+        details: error?.stack || 'No stack trace available',
       },
       { status: 500 }
     );

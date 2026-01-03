@@ -103,6 +103,10 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [isBooking, setIsBooking] = useState(false)
   
+  // Discount code state (lifted up from BookingSummary)
+  const [discountCodeId, setDiscountCodeId] = useState<string | null>(null)
+  const [discountAmount, setDiscountAmount] = useState<number>(0)
+  
   // Form fields state
   const [voornaam, setVoornaam] = useState<string>('')
   const [achternaam, setAchternaam] = useState<string>('')
@@ -518,8 +522,13 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
         },
         payment_method: paymentRegulation, // Use paymentRegulation (full/deposit) instead of paymentProvider
         payment_provider: paymentProvider, // NIEUW: 'ideal', 'bancontact', 'creditcard', 'cash', etc.
-        pilgrims_count: totalTravelersCount
+        pilgrims_count: totalTravelersCount,
+        discount_code_id: discountCodeId, // Zorg dat dit null is als er geen code is
+        discount_amount: discountAmount || 0
       }
+
+      // Log payload for verification
+      console.log('[TabNavigation] Booking payload:', JSON.stringify(bookingData, null, 2))
 
       // API Stap 1: Create booking (always)
       const createResponse = await fetch('/api/booking/create', {
@@ -1351,6 +1360,12 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                     setBookingStep={setBookingStep}
                     paymentRegulation={paymentRegulation}
                     setPaymentRegulation={setPaymentRegulation}
+                    tripId={tripId || ''}
+                    organisationId={organisationId || ''}
+                    discountCodeId={discountCodeId}
+                    discountAmount={discountAmount}
+                    setDiscountCodeId={setDiscountCodeId}
+                    setDiscountAmount={setDiscountAmount}
                   />
                 </div>
             </div>

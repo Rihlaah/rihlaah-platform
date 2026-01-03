@@ -28,7 +28,9 @@ export async function POST(req: NextRequest) {
       calculated_amounts,
       payment_method,
       payment_provider, // NIEUW: Payment provider (ideal, bancontact, creditcard, cash, etc.)
-      pilgrims_count
+      pilgrims_count,
+      discount_code_id, // Discount code ID (nullable)
+      discount_amount // Discount amount (nullable, defaults to 0)
     } = body
 
     if (!trip_id || !organisation_id || !main_booker || !room_selection || !calculated_amounts) {
@@ -348,7 +350,9 @@ export async function POST(req: NextRequest) {
         p_calculated_amounts: calculated_amounts,
         p_extras_selection: extrasSelectionWithPrice || null, // CRITICAL: Use enriched data with unit_price, price_type, total_price
         p_payment_provider: payment_provider || null,
-        p_travelers: travelers || null // NEW: Travelers object with person type counts (e.g., {"Volwassenen": 2, "Kinderen": 1})
+        p_travelers: travelers || null, // NEW: Travelers object with person type counts (e.g., {"Volwassenen": 2, "Kinderen": 1})
+        p_discount_code_id: discount_code_id || null, // Discount code ID (nullable)
+        p_discount_amount: discount_amount || 0 // Discount amount (defaults to 0 if not provided)
       }
     )
 

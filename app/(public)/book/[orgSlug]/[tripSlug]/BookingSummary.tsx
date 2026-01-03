@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { validateDiscountCode } from '@/lib/actions/validate-discount'
 
 interface BookingSummaryProps {
   tripName: string
@@ -25,6 +26,12 @@ interface BookingSummaryProps {
   setBookingStep: (step: 1 | 2) => void
   paymentRegulation: 'full' | 'deposit'
   setPaymentRegulation: (method: 'full' | 'deposit') => void
+  tripId: string
+  organisationId: string
+  discountCodeId: string | null
+  discountAmount: number
+  setDiscountCodeId: (id: string | null) => void
+  setDiscountAmount: (amount: number) => void
 }
 
 export default function BookingSummary({
@@ -49,8 +56,22 @@ export default function BookingSummary({
   bookingStep,
   setBookingStep,
   paymentRegulation,
-  setPaymentRegulation
+  setPaymentRegulation,
+  tripId,
+  organisationId,
+  discountCodeId,
+  discountAmount,
+  setDiscountCodeId,
+  setDiscountAmount
 }: BookingSummaryProps) {
+  // Discount code state (local UI state only)
+  const [discountCode, setDiscountCode] = useState<string>('')
+  const [isValidating, setIsValidating] = useState<boolean>(false)
+  const [discountMessage, setDiscountMessage] = useState<string | null>(null)
+  const [discountError, setDiscountError] = useState<string | null>(null)
+  const [lastValidatedSubtotal, setLastValidatedSubtotal] = useState<number>(0)
+  const [lastValidatedPaxCount, setLastValidatedPaxCount] = useState<number>(0)
+  const [showDiscountInput, setShowDiscountInput] = useState<boolean>(false)
 
   // Parse personsConfig to get list of person types
   const getPersonsList = () => {
@@ -153,8 +174,67 @@ export default function BookingSummary({
       return acc
     }, 0)
 
-  const discount = 0 // Hardcoded for now
-  const total = subTotal - discount
+  // Calculate total pax count
+  const paxCount = Object.values(travelers).reduce((acc, count) => acc + count, 0)
+
+  // Reset discount when booking details change
+  useEffect(() => {
+    if (discountCodeId && (subTotal !== lastValidatedSubtotal || paxCount !== lastValidatedPaxCount)) {
+      // Reset discount when subtotal or pax count changes
+      setDiscountAmount(0)
+      setDiscountCodeId(null)
+      setDiscountMessage(null)
+      setDiscountError(null)
+      setDiscountCode('')
+    }
+  }, [subTotal, paxCount, discountCodeId, lastValidatedSubtotal, lastValidatedPaxCount])
+
+  // Handle discount code application
+  const handleApplyDiscount = async () => {
+    if (!discountCode.trim()) {
+      setDiscountError('Voer een kortingscode in')
+      return
+    }
+
+    setIsValidating(true)
+    setDiscountError(null)
+    setDiscountMessage(null)
+
+    try {
+      const result = await validateDiscountCode(
+        discountCode.trim(),
+        organisationId,
+        tripId,
+        subTotal,
+        paxCount
+      )
+
+      if (result.success) {
+        setDiscountAmount(result.discountAmount)
+        setDiscountCodeId(result.codeId || null)
+        setDiscountMessage(result.message || 'Korting toegepast')
+        setDiscountError(null)
+        setLastValidatedSubtotal(subTotal)
+        setLastValidatedPaxCount(paxCount)
+      } else {
+        setDiscountAmount(0)
+        setDiscountCodeId(null)
+        setDiscountError(result.message || 'Code niet geldig')
+        setDiscountMessage(null)
+      }
+    } catch (error) {
+      console.error('Error validating discount code:', error)
+      setDiscountAmount(0)
+      setDiscountCodeId(null)
+      setDiscountError('Er is een fout opgetreden bij het valideren van de code')
+      setDiscountMessage(null)
+    } finally {
+      setIsValidating(false)
+    }
+  }
+
+  // Calculate total with discount
+  const total = Math.max(0, subTotal - discountAmount)
 
   // Bereken aanbetaling als deposit is geselecteerd
   const depositAmount = depositEnabled && depositPercentage && paymentRegulation === 'deposit'
@@ -290,7 +370,9 @@ export default function BookingSummary({
             </div>
             <div className="flex justify-between text-lg">
               <span className="text-gray-700">Korting</span>
-              <span className="font-medium" style={{ color: textColor || '#000' }}>- € {formatAmount(discount)}</span>
+              <span className={`font-medium ${discountAmount > 0 ? 'text-green-600' : ''}`} style={discountAmount > 0 ? {} : { color: textColor || '#000' }}>
+                - € {formatAmount(discountAmount)}
+              </span>
             </div>
             <div className="border-t border-gray-300 pt-3 mt-3">
               <div className="flex justify-between">
@@ -353,6 +435,68 @@ export default function BookingSummary({
               </label>
             </div>
           )}
+
+          {/* Kortingscode Toggle en Input - Altijd beschikbaar binnen Prijsblok */}
+          <div className={depositEnabled && depositPercentage ? "mt-4" : "mt-6"}>
+            {!showDiscountInput ? (
+              <button
+                type="button"
+                onClick={() => setShowDiscountInput(true)}
+                className="text-lg text-gray-600 hover:text-gray-800 underline cursor-pointer transition-colors"
+              >
+                Heb je een kortingscode?
+              </button>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={discountCode}
+                    onChange={(e) => setDiscountCode(e.target.value.toUpperCase())}
+                    placeholder="Kortingscode"
+                    disabled={isValidating}
+                    className="flex-1 max-w-[70%] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent text-gray-800 placeholder-gray-500 bg-white"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        handleApplyDiscount()
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyDiscount}
+                    disabled={isValidating || !discountCode.trim()}
+                    className={`px-4 py-2 rounded-lg font-medium transition-colors text-white whitespace-nowrap ${
+                      isValidating || !discountCode.trim()
+                        ? 'opacity-50 cursor-not-allowed'
+                        : 'hover:opacity-90'
+                    }`}
+                    style={{ backgroundColor: buttonColor || '#000' }}
+                  >
+                    {isValidating ? '...' : 'Pas toe'}
+                  </button>
+                </div>
+                
+                {/* Success Message */}
+                {discountMessage && (
+                  <div className="text-sm text-green-600 flex items-center gap-1">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                    </svg>
+                    {discountMessage}
+                  </div>
+                )}
+                
+                {/* Error Message */}
+                {discountError && (
+                  <div className="text-sm text-red-600">
+                    {discountError}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Boeken Button */}
@@ -656,6 +800,20 @@ export default function BookingSummary({
 
               {/* Divider */}
               <div className="border-b border-gray-300 my-4"></div>
+
+              {/* Subtotaal */}
+              <div className="flex justify-between mb-2">
+                <span className="text-gray-700">Subtotaal</span>
+                <span className="text-gray-700">€ {formatAmount(subTotal)}</span>
+              </div>
+
+              {/* Korting (alleen tonen als er een korting is) */}
+              {discountAmount > 0 && (
+                <div className="flex justify-between mb-2">
+                  <span className="text-gray-700">Korting</span>
+                  <span className="text-green-600">- € {formatAmount(discountAmount)}</span>
+                </div>
+              )}
 
               {/* Totaal */}
               <div className="flex justify-between">
