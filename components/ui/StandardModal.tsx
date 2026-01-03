@@ -43,7 +43,7 @@ export default function StandardModal({
       onClick={onClose}
     >
       <div 
-        className={`bg-white rounded-2xl shadow-xl ${maxWidthClasses[maxWidth]} w-full mx-4 p-12 relative`}
+        className={`bg-white rounded-2xl shadow-xl ${maxWidth === 'custom' && customWidth ? customWidth : maxWidthClasses[maxWidth]} w-full mx-4 p-12 relative`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button (X) */}

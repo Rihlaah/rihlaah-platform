@@ -14,6 +14,7 @@ interface ConfirmationModalProps {
   isLoading?: boolean
   requireTextInput?: boolean
   confirmationText?: string
+  destructive?: boolean // If true, confirm button will be red/destructive style
 }
 
 export default function ConfirmationModal({
@@ -26,7 +27,8 @@ export default function ConfirmationModal({
   onCancel,
   isLoading = false,
   requireTextInput = false,
-  confirmationText = ''
+  confirmationText = '',
+  destructive = false
 }: ConfirmationModalProps) {
   const [inputValue, setInputValue] = useState('')
   const [showInputError, setShowInputError] = useState(false)
@@ -96,7 +98,11 @@ export default function ConfirmationModal({
           <button
             onClick={handleConfirm}
             disabled={isLoading || (requireTextInput && inputValue.toLowerCase() !== confirmationText?.toLowerCase())}
-            className="px-8 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 disabled:opacity-50 font-medium transition-colors min-w-[140px]"
+            className={`px-8 py-3 rounded-lg disabled:opacity-50 font-medium transition-colors min-w-[140px] ${
+              destructive
+                ? 'bg-red-600 text-white hover:bg-red-700'
+                : 'bg-yellow-500 text-white hover:bg-yellow-600'
+            }`}
           >
             {isLoading ? 'Bezig...' : confirmButtonText}
           </button>
