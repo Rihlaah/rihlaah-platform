@@ -317,9 +317,7 @@ export default function KortingscodesPage() {
                         {code.applies_to_all_trips ? (
                           <span className="text-gray-600">Alle reizen</span>
                         ) : code.trips && code.trips.length > 0 ? (
-                          <div className="max-w-xs truncate" title={code.trips.map(t => t.reisnaam).join(', ')}>
-                            {code.trips.map(t => t.reisnaam).join(', ')}
-                          </div>
+                          <span className="text-gray-600">{code.trips.length} {code.trips.length === 1 ? 'reis' : 'reizen'}</span>
                         ) : (
                           <span className="text-gray-400">-</span>
                         )}

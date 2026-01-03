@@ -118,8 +118,9 @@ export default function DiscountCodeModal({
   }
 
   const handleCodeChange = (value: string) => {
-    // Force uppercase
-    setFormData({ ...formData, code: value.toUpperCase() })
+    // Remove spaces and force uppercase
+    const noSpacesValue = value.replace(/\s/g, '')
+    setFormData({ ...formData, code: noSpacesValue.toUpperCase() })
   }
 
   const formatDateForInput = (dateString: string | null) => {
@@ -204,7 +205,7 @@ export default function DiscountCodeModal({
                 ))}
               </select>
               {errors.trip_ids && <p className="mt-1 text-sm text-red-600">{errors.trip_ids}</p>}
-              <p className="mt-1 text-xs text-gray-500">Houd Ctrl (Cmd op Mac) ingedrukt om meerdere reizen te selecteren</p>
+              <p className="mt-1 text-sm text-gray-500">Houd Ctrl (Cmd op Mac) ingedrukt om meerdere reizen te selecteren</p>
             </div>
           )}
         </div>

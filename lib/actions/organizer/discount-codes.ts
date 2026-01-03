@@ -22,7 +22,10 @@ const supabaseAdmin = createClient(
 
 // Zod schema for discount code form data
 const DiscountCodeFormSchema = z.object({
-  code: z.string().min(1, 'Code is verplicht').max(50, 'Code mag maximaal 50 karakters zijn'),
+  code: z.string()
+    .min(1, 'Code is verplicht')
+    .max(50, 'Code mag maximaal 50 karakters zijn')
+    .refine((val) => !/\s/.test(val), 'Code mag geen spaties bevatten'),
   value: z.number().min(0.01, 'Waarde moet groter zijn dan 0'),
   discount_type: z.enum(['fixed', 'percentage']),
   discount_scope: z.enum(['total', 'per_pax']),
