@@ -362,9 +362,16 @@ export async function POST(req: NextRequest) {
       console.error('[booking/create] RPC error code:', rpcError.code)
       console.error('[booking/create] RPC error message:', rpcError.message)
       console.error('[booking/create] RPC error hint:', rpcError.hint)
+      
+      // Translate error messages to user-friendly Dutch
+      let errorMessage = rpcError.message || 'Failed to create booking'
+      if (errorMessage.includes('DISCOUNT_LIMIT_REACHED') || errorMessage === 'DISCOUNT_LIMIT_REACHED') {
+        errorMessage = 'Het limiet voor deze kortingscode is bereikt.'
+      }
+      
       return NextResponse.json(
         { 
-          error: rpcError.message || 'Failed to create booking',
+          error: errorMessage,
           details: rpcError.details || rpcError.hint || rpcError.code || 'No additional details',
           code: rpcError.code
         },
