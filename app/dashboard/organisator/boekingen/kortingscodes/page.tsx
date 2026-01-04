@@ -10,6 +10,7 @@ import type { DiscountCodeWithTrips, Trip, DiscountCodeFormData } from '@/lib/ty
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import StandardModal from '@/components/ui/StandardModal'
 import DiscountCodeModal from '@/components/DiscountCodeModal'
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
 import { toast } from 'sonner'
 
 export default function KortingscodesPage() {
@@ -200,6 +201,86 @@ export default function KortingscodesPage() {
     }
   }
 
+  // Define columns for DashboardTable
+  const columns: Column<DiscountCodeWithTrips>[] = [
+    {
+      header: 'Code',
+      render: (code) => (
+        <span className="font-medium">{code.code}</span>
+      ),
+    },
+    {
+      header: 'Reizen',
+      render: (code) => {
+        if (code.applies_to_all_trips) {
+          return <span className="text-gray-600 truncate">Alle reizen</span>
+        } else if (code.trips && code.trips.length > 0) {
+          return (
+            <span className="text-gray-600 truncate">
+              {code.trips.length} {code.trips.length === 1 ? 'reis' : 'reizen'}
+            </span>
+          )
+        } else {
+          return <span className="text-gray-400 truncate">-</span>
+        }
+      },
+      className: 'max-w-[200px]',
+    },
+    {
+      header: 'Korting',
+      render: (code) => formatDiscount(code),
+    },
+    {
+      header: 'Gebruik',
+      render: (code) => (
+        <>
+          {code.used_count} keer gebruikt
+          {code.max_uses !== null && ` / ${code.max_uses} max`}
+        </>
+      ),
+      className: 'whitespace-normal min-w-[140px]',
+    },
+    {
+      header: 'Bespaard',
+      render: (code) => {
+        const totalSaved = calculateTotalSaved(code)
+        return totalSaved !== null ? (
+          new Intl.NumberFormat('nl-NL', {
+            style: 'currency',
+            currency: 'EUR',
+          }).format(totalSaved)
+        ) : (
+          <span className="text-gray-400">-</span>
+        )
+      },
+    },
+    {
+      header: 'Status',
+      render: (code) => {
+        const status = getStatusBadge(code)
+        return (
+          <span className={`inline-flex px-2 py-1 text-base font-semibold rounded-full ${status.color}`}>
+            {status.label}
+          </span>
+        )
+      },
+    },
+    {
+      header: 'Geldigheid',
+      render: (code) => {
+        if (code.starts_at || code.expires_at) {
+          return (
+            <span>
+              {formatDate(code.starts_at)} - {formatDate(code.expires_at)}
+            </span>
+          )
+        } else {
+          return <span className="text-gray-400">Onbeperkt</span>
+        }
+      },
+    },
+  ]
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -279,108 +360,14 @@ export default function KortingscodesPage() {
         )}
 
         {/* Discount Codes Table */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Code
-                  </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider max-w-[200px]">
-                    Reizen
-                  </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Korting
-                  </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider whitespace-normal min-w-[140px]">
-                    Gebruik
-                  </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Bespaard
-                  </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Geldigheid
-                  </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-gray-50">
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {filteredCodes.map((code) => {
-                  const status = getStatusBadge(code)
-                  const totalSaved = calculateTotalSaved(code)
-                  
-                  return (
-                    <tr
-                      key={code.id}
-                      className="group hover:bg-gray-50 cursor-pointer"
-                      onClick={() => handleRowClick(code)}
-                    >
-                      <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900 text-center">
-                        {code.code}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center max-w-[200px]">
-                        {code.applies_to_all_trips ? (
-                          <span className="text-gray-600 truncate">Alle reizen</span>
-                        ) : code.trips && code.trips.length > 0 ? (
-                          <span className="text-gray-600 truncate">{code.trips.length} {code.trips.length === 1 ? 'reis' : 'reizen'}</span>
-                        ) : (
-                          <span className="text-gray-400 truncate">-</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                        {formatDiscount(code)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-normal text-base text-gray-900 text-center min-w-[140px]">
-                        {code.used_count} keer gebruikt
-                        {code.max_uses !== null && ` / ${code.max_uses} max`}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                        {totalSaved !== null ? (
-                          new Intl.NumberFormat('nl-NL', {
-                            style: 'currency',
-                            currency: 'EUR',
-                          }).format(totalSaved)
-                        ) : (
-                          <span className="text-gray-400">-</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-center">
-                        <span className={`inline-flex px-2 py-1 text-base font-semibold rounded-full ${status.color}`}>
-                          {status.label}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                        {code.starts_at || code.expires_at ? (
-                          <span>
-                            {formatDate(code.starts_at)} - {formatDate(code.expires_at)}
-                          </span>
-                        ) : (
-                          <span className="text-gray-400">Onbeperkt</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-white group-hover:bg-gray-50">
-                        <button className="text-yellow-400 hover:text-yellow-500">
-                          <img 
-                            src="/Arrow_icon.png" 
-                            alt="Navigate" 
-                            className="w-[40px] h-[40px] min-w-[40px] shrink-0 object-contain"
-                          />
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DashboardTable
+          data={filteredCodes}
+          columns={columns}
+          onRowClick={handleRowClick}
+          loading={loading}
+        />
 
-        {filteredCodes.length === 0 && (
+        {filteredCodes.length === 0 && !loading && (
           <div className="text-center py-12">
             {searchTerm.trim() ? (
               <p className="text-gray-500 text-base">Geen kortingscodes gevonden die beginnen met "{searchTerm}"</p>

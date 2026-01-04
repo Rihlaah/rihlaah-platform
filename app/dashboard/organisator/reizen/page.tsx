@@ -8,6 +8,7 @@ import type { Trip } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import TripSettingsModal from '@/components/ui/TripSettingsModal'
 import StandardModal from '@/components/ui/StandardModal'
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
 import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
 
 export default function ReizenPage() {
@@ -133,7 +134,54 @@ export default function ReizenPage() {
     })
   }
 
-  const handleTripClick = (tripId: string) => {
+  // Define columns for DashboardTable
+  const columns: Column<Trip>[] = [
+    {
+      header: 'Reisnaam',
+      render: (trip) => (
+        <span className="font-medium">{trip.reisnaam}</span>
+      ),
+    },
+    {
+      header: 'Startdatum',
+      render: (trip) => formatDate(trip.startdatum),
+      sortable: true,
+      field: 'startdatum',
+    },
+    {
+      header: 'Einddatum',
+      render: (trip) => formatDate(trip.einddatum),
+      sortable: true,
+      field: 'einddatum',
+    },
+    {
+      header: 'Groepen',
+      render: (trip) => trip.groups_count || 0,
+    },
+    {
+      header: 'Pelgrims',
+      render: (trip) => trip.pelgrims_count || 0,
+    },
+    {
+      header: 'Begeleiders',
+      render: (trip) => trip.begeleiders_info || '-',
+    },
+    {
+      header: 'Status',
+      render: (trip) => {
+        const status = trip.status as 'gepland' | 'op_reis' | 'gearchiveerd'
+        return (
+          <span className={`inline-flex px-2 py-1 text-sm font-semibold rounded-full ${getTripStatusColor(status)}`}>
+            {getTripStatusText(status)}
+          </span>
+        )
+      },
+      sortable: true,
+      field: 'status',
+    },
+  ]
+
+  const handleTripClick = (trip: Trip) => {
     // Navigate to trip details page
     router.push(`/dashboard/organisator/reizen/${tripId}`)
   }
@@ -195,7 +243,7 @@ export default function ReizenPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="reizen" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
             <div className="h-10 bg-gray-200 rounded w-1/3 mb-6"></div>
@@ -215,7 +263,7 @@ export default function ReizenPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="reizen" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
             <p className="text-red-800">{error}</p>
           </div>
@@ -228,7 +276,7 @@ export default function ReizenPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="reizen" />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-3xl font-bold text-yellow-400">Reizen</h1>
@@ -272,109 +320,17 @@ export default function ReizenPage() {
         </div>
 
         {/* Trips Table */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Reisnaam
-                  </th>
-                  <th 
-                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
-                    onClick={() => handleSort('startdatum')}
-                  >
-                    <div className="flex items-center justify-center space-x-1">
-                      <span>Startdatum</span>
-                      {sortField === 'startdatum' && (
-                        <span className="text-yellow-500">
-                          {sortDirection === 'asc' ? '↑' : '↓'}
-                        </span>
-                      )}
-                    </div>
-                  </th>
-                  <th 
-                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
-                    onClick={() => handleSort('einddatum')}
-                  >
-                    <div className="flex items-center justify-center space-x-1">
-                      <span>Einddatum</span>
-                      {sortField === 'einddatum' && (
-                        <span className="text-yellow-500">
-                          {sortDirection === 'asc' ? '↑' : '↓'}
-                        </span>
-                      )}
-                    </div>
-                  </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Groepen
-                  </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Pelgrims
-                  </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    Begeleiders
-                  </th>
-                  <th 
-                    className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 select-none"
-                    onClick={() => handleSort('status')}
-                  >
-                    <div className="flex items-center justify-center space-x-1">
-                      <span>Status</span>
-                      {sortField === 'status' && (
-                        <span className="text-yellow-500">
-                          {sortDirection === 'asc' ? '↑' : '↓'}
-                        </span>
-                      )}
-                    </div>
-                  </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {sortedTrips.map((trip) => (
-                  <tr key={trip.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleTripClick(trip.id)}>
-                    <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900 text-center">
-                      {trip.reisnaam}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                      {formatDate(trip.startdatum)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                      {formatDate(trip.einddatum)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                      {trip.groups_count}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                      {trip.pelgrims_count}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                      {trip.begeleiders_info || '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className={`inline-flex px-2 py-1 text-sm font-semibold rounded-full ${getTripStatusColor(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}`}>
-                        {getTripStatusText(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center">
-                      <button className="text-yellow-400 hover:text-yellow-500">
-                        <img 
-                          src="/Arrow_icon.png" 
-                          alt="Navigate" 
-                          className="w-[40px] h-[40px]"
-                        />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DashboardTable
+          data={sortedTrips}
+          columns={columns}
+          onSort={handleSort}
+          sortField={sortField}
+          sortDirection={sortDirection}
+          onRowClick={handleTripClick}
+          loading={false}
+        />
 
-        {sortedTrips.length === 0 && (
+        {sortedTrips.length === 0 && !loading && (
           <div className="text-center py-12">
             {searchTerm.trim() ? (
               <p className="text-gray-500 text-base">Geen reizen gevonden met "{searchTerm}" in de reisnaam</p>

@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService, tripService } from '@/lib/database'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import SelectField from '@/components/ui/SelectField'
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
 
 interface Booking {
   id: string
@@ -216,8 +217,34 @@ export default function BoekingenOverzichtPage() {
     return 'Onbekend'
   }
 
-  const handleBookingClick = (bookingId: string) => {
-    router.push(`/dashboard/organisator/boekingen/${bookingId}`)
+  // Define columns for DashboardTable
+  const columns: Column<Booking>[] = [
+    {
+      header: 'Boekingsnummer',
+      render: (booking) => (
+        <span className="font-medium">{booking.booking_number}</span>
+      ),
+    },
+    {
+      header: 'Hoofdboeker',
+      render: (booking) => getMainBookerName(booking),
+    },
+    {
+      header: 'Boekingsdatum',
+      render: (booking) => formatDate(booking.created_at),
+    },
+    {
+      header: 'Betaalstatus',
+      render: (booking) => getPaymentStatusBadge(booking.payment_status),
+    },
+    {
+      header: 'Boekingsstatus',
+      render: (booking) => getBookingStatusText(booking.booking_status),
+    },
+  ]
+
+  const handleBookingClick = (booking: Booking) => {
+    router.push(`/dashboard/organisator/boekingen/${booking.id}`)
   }
 
   const handleTripFilterChange = (tripId: string) => {
@@ -242,7 +269,7 @@ export default function BoekingenOverzichtPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="boekingen" />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
         <div className="mb-8 flex justify-between items-center">
           <h1 className="text-4xl font-bold text-yellow-400">Boekingen</h1>
@@ -285,93 +312,31 @@ export default function BoekingenOverzichtPage() {
         </div>
 
         {/* Bookings Table */}
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-          {loading ? (
-            // Loading skeleton
-            <div className="p-8">
-              <div className="animate-pulse space-y-4">
-                {[...Array(5)].map((_, i) => (
-                  <div key={i} className="h-16 bg-gray-200 rounded"></div>
-                ))}
+        {error ? (
+          <div className="bg-white rounded-lg shadow p-8 text-center">
+            <p className="text-red-600">{error}</p>
+            <button
+              onClick={loadBookings}
+              className="mt-4 px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
+            >
+              Opnieuw proberen
+            </button>
+          </div>
+        ) : (
+          <>
+            <DashboardTable
+              data={bookings}
+              columns={columns}
+              onRowClick={handleBookingClick}
+              loading={loading}
+            />
+            {bookings.length === 0 && !loading && (
+              <div className="text-center py-12">
+                <p className="text-gray-500 text-lg">Geen boekingen gevonden</p>
               </div>
-            </div>
-          ) : error ? (
-            // Error state
-            <div className="p-8 text-center">
-              <p className="text-red-600">{error}</p>
-              <button
-                onClick={loadBookings}
-                className="mt-4 px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
-              >
-                Opnieuw proberen
-              </button>
-            </div>
-          ) : bookings.length === 0 ? (
-            // Empty state
-            <div className="p-8 text-center">
-              <p className="text-gray-500 text-lg">Geen boekingen gevonden</p>
-            </div>
-          ) : (
-            // Table
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                      Boekingsnummer
-                    </th>
-                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                      Hoofdboeker
-                    </th>
-                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                      Boekingsdatum
-                    </th>
-                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                      Betaalstatus
-                    </th>
-                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                      Boekingsstatus
-                    </th>
-                    <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {bookings.map((booking) => (
-                    <tr
-                      key={booking.id}
-                      onClick={() => handleBookingClick(booking.id)}
-                      className="hover:bg-gray-50 cursor-pointer transition-colors"
-                    >
-                      <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900 text-center">
-                        {booking.booking_number}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                        {getMainBookerName(booking)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                        {formatDate(booking.created_at)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-center">
-                        {getPaymentStatusBadge(booking.payment_status)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                        {getBookingStatusText(booking.booking_status)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
-                        <img 
-                          src="/Arrow_icon.png" 
-                          alt="Details" 
-                          className="w-[40px] h-[40px] mx-auto"
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   )
