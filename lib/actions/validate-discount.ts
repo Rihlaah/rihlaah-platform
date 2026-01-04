@@ -85,13 +85,44 @@ export async function validateDiscountCode(
 
     console.log('[validateDiscountCode] Code found:', discountCode.id)
 
-    // Step 3: Validation checks
-    const now = new Date()
+    // Step 2.5: Check if code is active (SECURITY: Master switch)
+    // This check has priority over all other checks (dates, limits, etc.)
+    if (discountCode.is_active === false) {
+      console.log('[validateDiscountCode] Code is inactive:', discountCode.id)
+      return {
+        success: false,
+        message: 'Deze kortingscode is niet meer actief.',
+        discountAmount: 0,
+      }
+    }
 
+    // Step 3: Validation checks
+    // Normalize dates to start of day (00:00:00) for date-only comparison
+    // This fixes timezone issues where UTC dates differ from local dates
+    // We compare dates as strings (YYYY-MM-DD) using the user's local timezone
+    // This ensures that if it's "today" for the user, the code works even if UTC is still yesterday
+    const getDateString = (date: Date | string): string => {
+      const d = typeof date === 'string' ? new Date(date) : date
+      // Use local date methods to get the date as the user sees it
+      const year = d.getFullYear()
+      const month = String(d.getMonth() + 1).padStart(2, '0')
+      const day = String(d.getDate()).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    }
+
+    // Get today's date in the user's local timezone
+    const todayString = getDateString(new Date())
+    
     // Check if code is active (not expired and not started yet)
+    // Use date-only comparison: code is valid if today >= startDate
     if (discountCode.starts_at) {
-      const startsAt = new Date(discountCode.starts_at)
-      if (startsAt > now) {
+      const startsAtString = getDateString(discountCode.starts_at)
+      console.log('[validateDiscountCode] Date comparison:', {
+        today: todayString,
+        startsAt: startsAtString,
+        startsAtRaw: discountCode.starts_at,
+      })
+      if (todayString < startsAtString) {
         return {
           success: false,
           message: 'Code is nog niet geldig.',
@@ -100,9 +131,16 @@ export async function validateDiscountCode(
       }
     }
 
+    // Check if code is expired
+    // Use date-only comparison: code is expired if today > endDate
     if (discountCode.expires_at) {
-      const expiresAt = new Date(discountCode.expires_at)
-      if (expiresAt < now) {
+      const expiresAtString = getDateString(discountCode.expires_at)
+      console.log('[validateDiscountCode] Expiry comparison:', {
+        today: todayString,
+        expiresAt: expiresAtString,
+        expiresAtRaw: discountCode.expires_at,
+      })
+      if (todayString > expiresAtString) {
         return {
           success: false,
           message: 'Code is verlopen.',

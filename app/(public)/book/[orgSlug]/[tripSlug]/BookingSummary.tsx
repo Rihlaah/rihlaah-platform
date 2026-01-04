@@ -72,6 +72,7 @@ export default function BookingSummary({
   const [lastValidatedSubtotal, setLastValidatedSubtotal] = useState<number>(0)
   const [lastValidatedPaxCount, setLastValidatedPaxCount] = useState<number>(0)
   const [showDiscountInput, setShowDiscountInput] = useState<boolean>(false)
+  const [lastValidatedCode, setLastValidatedCode] = useState<string | null>(null) // Store the code string for re-validation
 
   // Parse personsConfig to get list of person types
   const getPersonsList = () => {
@@ -177,17 +178,56 @@ export default function BookingSummary({
   // Calculate total pax count
   const paxCount = Object.values(travelers).reduce((acc, count) => acc + count, 0)
 
-  // Reset discount when booking details change
+  // Re-validate discount code when booking details change (instead of resetting)
   useEffect(() => {
-    if (discountCodeId && (subTotal !== lastValidatedSubtotal || paxCount !== lastValidatedPaxCount)) {
-      // Reset discount when subtotal or pax count changes
-      setDiscountAmount(0)
-      setDiscountCodeId(null)
-      setDiscountMessage(null)
-      setDiscountError(null)
-      setDiscountCode('')
+    // Only re-validate if we have an applied discount code and the subtotal or pax count changed
+    if (discountCodeId && lastValidatedCode && (subTotal !== lastValidatedSubtotal || paxCount !== lastValidatedPaxCount)) {
+      // Re-validate the existing discount code with the new subtotal/pax count
+      const revalidateDiscount = async () => {
+        setIsValidating(true)
+        setDiscountError(null)
+        setDiscountMessage(null)
+
+        try {
+          const result = await validateDiscountCode(
+            lastValidatedCode,
+            organisationId,
+            tripId,
+            subTotal,
+            paxCount
+          )
+
+          if (result.success) {
+            // Code is still valid, update the discount amount
+            setDiscountAmount(result.discountAmount)
+            setDiscountCodeId(result.codeId || null)
+            setDiscountMessage(result.message || 'Korting toegepast')
+            setDiscountError(null)
+            setLastValidatedSubtotal(subTotal)
+            setLastValidatedPaxCount(paxCount)
+          } else {
+            // Code is no longer valid (e.g., minimum amount not met)
+            setDiscountAmount(0)
+            setDiscountCodeId(null)
+            setDiscountError(result.message || 'Code niet meer geldig voor dit bedrag')
+            setDiscountMessage(null)
+            // Keep the code in the input field so user can see what happened
+          }
+        } catch (error) {
+          console.error('Error re-validating discount code:', error)
+          // On error, remove the discount and show a warning
+          setDiscountAmount(0)
+          setDiscountCodeId(null)
+          setDiscountError('Korting kon niet opnieuw worden gevalideerd. Controleer de code opnieuw.')
+          setDiscountMessage(null)
+        } finally {
+          setIsValidating(false)
+        }
+      }
+
+      revalidateDiscount()
     }
-  }, [subTotal, paxCount, discountCodeId, lastValidatedSubtotal, lastValidatedPaxCount])
+  }, [subTotal, paxCount, discountCodeId, lastValidatedSubtotal, lastValidatedPaxCount, lastValidatedCode, organisationId, tripId])
 
   // Handle discount code application
   const handleApplyDiscount = async () => {
@@ -216,11 +256,13 @@ export default function BookingSummary({
         setDiscountError(null)
         setLastValidatedSubtotal(subTotal)
         setLastValidatedPaxCount(paxCount)
+        setLastValidatedCode(discountCode.trim()) // Store the code for re-validation
       } else {
         setDiscountAmount(0)
         setDiscountCodeId(null)
         setDiscountError(result.message || 'Code niet geldig')
         setDiscountMessage(null)
+        setLastValidatedCode(null) // Clear stored code on failure
       }
     } catch (error) {
       console.error('Error validating discount code:', error)
@@ -452,7 +494,22 @@ export default function BookingSummary({
                   <input
                     type="text"
                     value={discountCode}
-                    onChange={(e) => setDiscountCode(e.target.value.toUpperCase())}
+                    onChange={(e) => {
+                      const newCode = e.target.value.toUpperCase()
+                      setDiscountCode(newCode)
+                      // If user manually changes the code, clear the stored validated code
+                      // so it doesn't auto-revalidate with the old code
+                      if (newCode !== lastValidatedCode) {
+                        setLastValidatedCode(null)
+                        // Also clear discount if code is completely removed
+                        if (!newCode.trim() && discountCodeId) {
+                          setDiscountAmount(0)
+                          setDiscountCodeId(null)
+                          setDiscountMessage(null)
+                          setDiscountError(null)
+                        }
+                      }
+                    }}
                     placeholder="Kortingscode"
                     disabled={isValidating}
                     className="flex-1 max-w-[70%] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent text-gray-800 placeholder-gray-500 bg-white"

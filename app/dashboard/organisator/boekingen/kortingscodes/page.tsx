@@ -128,9 +128,16 @@ export default function KortingscodesPage() {
   })
 
   const getStatusBadge = (code: DiscountCodeWithTrips) => {
-    const now = new Date()
-    const startsAt = code.starts_at ? new Date(code.starts_at) : null
-    const expiresAt = code.expires_at ? new Date(code.expires_at) : null
+    // Normalize dates to start of day (00:00:00) for date-only comparison
+    const normalizeToStartOfDay = (date: Date): Date => {
+      const normalized = new Date(date)
+      normalized.setHours(0, 0, 0, 0)
+      return normalized
+    }
+
+    const now = normalizeToStartOfDay(new Date())
+    const startsAt = code.starts_at ? normalizeToStartOfDay(new Date(code.starts_at)) : null
+    const expiresAt = code.expires_at ? normalizeToStartOfDay(new Date(code.expires_at)) : null
 
     // Priority 1: Gedeactiveerd (Master Switch)
     // If is_active is false, always show as deactivated, regardless of dates
@@ -139,7 +146,8 @@ export default function KortingscodesPage() {
     }
 
     // Priority 2: Verlopen
-    if (expiresAt && expiresAt < now) {
+    // Check if today is after the expiration date
+    if (expiresAt && now > expiresAt) {
       return { label: 'Verlopen', color: 'bg-gray-100 text-gray-800' }
     }
 
@@ -149,11 +157,13 @@ export default function KortingscodesPage() {
     }
 
     // Priority 4: Ingepland
-    if (startsAt && startsAt > now) {
+    // Check if today is before the start date (today is NOT included)
+    if (startsAt && now < startsAt) {
       return { label: 'Ingepland', color: 'bg-blue-100 text-blue-800' }
     }
 
     // Priority 5: Actief (default if none of the above apply)
+    // This includes: today >= startDate AND today <= endDate
     return { label: 'Actief', color: 'bg-green-100 text-green-800' }
   }
 
@@ -161,8 +171,8 @@ export default function KortingscodesPage() {
     if (!dateString) return '-'
     return new Date(dateString).toLocaleDateString('nl-NL', {
       day: '2-digit',
-      month: 'short',
-      year: 'numeric',
+      month: '2-digit',
+      year: '2-digit',
     })
   }
 
