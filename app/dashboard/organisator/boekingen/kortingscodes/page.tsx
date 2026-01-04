@@ -237,7 +237,7 @@ export default function KortingscodesPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="boekingen-kortingscodes" />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
         <div className="flex justify-between items-center mb-8">
           <div>
@@ -287,13 +287,13 @@ export default function KortingscodesPage() {
                   <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     Code
                   </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider max-w-[200px]">
                     Reizen
                   </th>
                   <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     Korting
                   </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider whitespace-normal min-w-[140px]">
                     Gebruik
                   </th>
                   <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
@@ -305,7 +305,7 @@ export default function KortingscodesPage() {
                   <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
                     Geldigheid
                   </th>
-                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-gray-50">
                   </th>
                 </tr>
               </thead>
@@ -317,25 +317,25 @@ export default function KortingscodesPage() {
                   return (
                     <tr
                       key={code.id}
-                      className="hover:bg-gray-50 cursor-pointer"
+                      className="group hover:bg-gray-50 cursor-pointer"
                       onClick={() => handleRowClick(code)}
                     >
                       <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900 text-center">
                         {code.code}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
+                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center max-w-[200px]">
                         {code.applies_to_all_trips ? (
-                          <span className="text-gray-600">Alle reizen</span>
+                          <span className="text-gray-600 truncate">Alle reizen</span>
                         ) : code.trips && code.trips.length > 0 ? (
-                          <span className="text-gray-600">{code.trips.length} {code.trips.length === 1 ? 'reis' : 'reizen'}</span>
+                          <span className="text-gray-600 truncate">{code.trips.length} {code.trips.length === 1 ? 'reis' : 'reizen'}</span>
                         ) : (
-                          <span className="text-gray-400">-</span>
+                          <span className="text-gray-400 truncate">-</span>
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
                         {formatDiscount(code)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
+                      <td className="px-6 py-4 whitespace-normal text-base text-gray-900 text-center min-w-[140px]">
                         {code.used_count} keer gebruikt
                         {code.max_uses !== null && ` / ${code.max_uses} max`}
                       </td>
@@ -363,12 +363,12 @@ export default function KortingscodesPage() {
                           <span className="text-gray-400">Onbeperkt</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center">
+                      <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-white group-hover:bg-gray-50">
                         <button className="text-yellow-400 hover:text-yellow-500">
                           <img 
                             src="/Arrow_icon.png" 
                             alt="Navigate" 
-                            className="w-[40px] h-[40px]"
+                            className="w-[40px] h-[40px] min-w-[40px] shrink-0 object-contain"
                           />
                         </button>
                       </td>
