@@ -7,6 +7,8 @@ import { userService, tripService, guideService } from '@/lib/database'
 import type { TripFormData, Guide } from '@/lib/types'
 import { airports, airlines, cities, getHotelsForCity } from '@/lib/travel-data'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
 
 interface TripCreationData {
   // Step 1: Basic trip info
@@ -443,16 +445,16 @@ export default function NieuweReisPage() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-yellow-400">Nieuwe reis aanmaken</h1>
-          <p className="text-lg text-gray-600 mt-2">
-            Stap {currentStep} van 5 - {
+          <PageTitle 
+            title="Nieuwe reis aanmaken" 
+            subtitle={`Stap ${currentStep} van 5 - ${
               currentStep === 1 ? 'Reisgegevens' :
               currentStep === 2 ? 'Heenvlucht' :
               currentStep === 3 ? 'Terugvlucht' :
               currentStep === 4 ? 'Steden en hotels' :
               'Transport'
-            }
-          </p>
+            }`}
+          />
         </div>
 
         {/* Form Card */}
@@ -829,7 +831,7 @@ export default function NieuweReisPage() {
             <div className="space-y-8">
               {formData.cities.slice(0, formData.aantal_steden).map((city, index) => (
                 <div key={index} className="border border-gray-200 rounded-lg p-6">
-                  <h3 className="text-lg font-semibold text-gray-800 mb-4">Stad {index + 1}</h3>
+                  <SectionTitle title={`Stad ${index + 1}`} />
                   <div className="grid grid-cols-2 gap-6">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -916,7 +918,7 @@ export default function NieuweReisPage() {
             <div className="space-y-8">
               {formData.transport.map((transport, index) => (
                 <div key={index} className="border border-gray-200 rounded-lg p-6">
-                  <h3 className="text-lg font-semibold text-gray-800 mb-4">{transport.route_name}</h3>
+                  <SectionTitle title={transport.route_name} />
                   <div className="grid grid-cols-3 gap-6">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">

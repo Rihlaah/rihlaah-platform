@@ -7,6 +7,7 @@ import { userService, tripService } from '@/lib/database'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import SelectField from '@/components/ui/SelectField'
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
+import PageTitle from '@/components/ui/PageTitle'
 
 interface Booking {
   id: string
@@ -272,7 +273,7 @@ export default function BoekingenOverzichtPage() {
       <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
         <div className="mb-8 flex justify-between items-center">
-          <h1 className="text-4xl font-bold text-yellow-400">Boekingen</h1>
+          <PageTitle title="Boekingen" />
           
           {/* Filters: Trip Select + Search Bar */}
           <div className="flex items-center gap-3">

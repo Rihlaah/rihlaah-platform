@@ -7,6 +7,10 @@ import { userService, groupService, tripService, guideService } from '@/lib/data
 import type { Group, Pilgrim, Guide, Trip } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
+import DataField from '@/components/ui/DataField'
+import EditButton from '@/components/ui/EditButton'
 import StandardModal from '@/components/ui/StandardModal'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 
@@ -442,16 +446,12 @@ export default function GroupDetailPage() {
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-bold text-gray-800">
-                {isEditing ? 'Groep bewerken' : group.group_name}
-              </h1>
+              <PageTitle 
+                title={isEditing ? 'Groep bewerken' : group.group_name} 
+                className="mb-0"
+              />
               {!isEditing && trip?.status !== 'gearchiveerd' && (
-                <img 
-                  src="/Edit_icon.png" 
-                  alt="Edit" 
-                  className="w-[25px] h-[30px] cursor-pointer" 
-                  onClick={handleEditClick}
-                />
+                <EditButton onClick={handleEditClick} />
               )}
             </div>
           </div>
@@ -460,38 +460,43 @@ export default function GroupDetailPage() {
           <div className="bg-white rounded-lg shadow p-6 mb-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <h3 className="text-base font-semibold text-gray-600 mb-2">Groepsnaam</h3>
                 {isEditing ? (
-                  <input
-                    type="text"
-                    value={editGroupName}
-                    onChange={(e) => setEditGroupName(e.target.value)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none focus:ring-0 focus:border-yellow-500 bg-transparent"
-                  />
+                  <>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Groepsnaam</label>
+                    <input
+                      type="text"
+                      value={editGroupName}
+                      onChange={(e) => setEditGroupName(e.target.value)}
+                      className="w-full px-3 py-2 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none focus:ring-0 focus:border-yellow-500 bg-transparent"
+                    />
+                  </>
                 ) : (
-                  <p className="text-lg text-gray-800">{group.group_name}</p>
+                  <DataField label="Groepsnaam" value={group.group_name} />
                 )}
               </div>
               
               <div>
-                <h3 className="text-base font-semibold text-gray-600 mb-2">Begeleider</h3>
                 {isEditing ? (
-                  <select
-                    value={editGuideId || ''}
-                    onChange={(e) => setEditGuideId(e.target.value || null)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none focus:ring-0 focus:border-yellow-500 bg-transparent"
-                  >
-                    <option value="">Geen begeleider</option>
-                    {availableGuides.map((guide) => (
-                      <option key={guide.id} value={guide.id}>
-                        {guide.voornaam} {guide.achternaam}
-                      </option>
-                    ))}
-                  </select>
+                  <>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Begeleider</label>
+                    <select
+                      value={editGuideId || ''}
+                      onChange={(e) => setEditGuideId(e.target.value || null)}
+                      className="w-full px-3 py-2 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none focus:ring-0 focus:border-yellow-500 bg-transparent"
+                    >
+                      <option value="">Geen begeleider</option>
+                      {availableGuides.map((guide) => (
+                        <option key={guide.id} value={guide.id}>
+                          {guide.voornaam} {guide.achternaam}
+                        </option>
+                      ))}
+                    </select>
+                  </>
                 ) : (
-                  <p className="text-lg text-gray-800">
-                    {group.guide ? `${group.guide.voornaam} ${group.guide.achternaam}` : 'Geen begeleider toegewezen'}
-                  </p>
+                  <DataField 
+                    label="Begeleider" 
+                    value={group.guide ? `${group.guide.voornaam} ${group.guide.achternaam}` : 'Geen begeleider toegewezen'} 
+                  />
                 )}
               </div>
               
@@ -531,9 +536,10 @@ export default function GroupDetailPage() {
           <div className="bg-white rounded-lg shadow">
             <div className="p-6 border-b border-gray-200">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold text-gray-800">
-                  Pelgrims {pilgrims && pilgrims.length > 0 ? `(${pilgrims.length})` : ''}
-                </h2>
+                <SectionTitle 
+                  title={`Pelgrims ${pilgrims && pilgrims.length > 0 ? `(${pilgrims.length})` : ''}`}
+                  className="mb-0"
+                />
                 <div className="flex items-center gap-3">
                   <div className="relative">
                     <input

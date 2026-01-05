@@ -7,6 +7,8 @@ import { userService, tripService, roomAvailabilityService, roomAssignmentServic
 import type { TripWithDetails, RoomAvailability, RoomAssignment } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 
 export default function EditRoomAssignmentPage() {
@@ -463,14 +465,11 @@ export default function EditRoomAssignmentPage() {
       <PageContainer>
         {/* Header */}
         <div className="mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-800 mb-2">
-              Kamerindeling wijzigen
-            </h1>
-            <p className="text-gray-600 text-lg">
-              {accommodation?.hotel_name} - {accommodation?.city}
-            </p>
-          </div>
+          <PageTitle 
+            title="Kamerindeling wijzigen"
+            subtitle={`${accommodation?.hotel_name} - ${accommodation?.city}`}
+            className="mb-0"
+          />
         </div>
 
         {/* Error Message */}
@@ -485,7 +484,7 @@ export default function EditRoomAssignmentPage() {
           {/* Left Column - Room List */}
           <div className="col-span-7">
             <div className="bg-white rounded-lg shadow p-6 h-full">
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Kamerlijst</h2>
+              <SectionTitle title="Kamerlijst" className="mb-4" />
               
               {/* Search Bar */}
               <div className="relative mb-4">
@@ -607,9 +606,10 @@ export default function EditRoomAssignmentPage() {
                     </div>
                   ) : (
                     <div className="flex items-center space-x-2">
-                      <h2 className="text-xl font-semibold text-gray-800">
-                        {selectedRoom ? `Kamer ${selectedRoom.room_number}` : 'Selecteer een kamer'}
-                      </h2>
+                      <SectionTitle 
+                        title={selectedRoom ? `Kamer ${selectedRoom.room_number}` : 'Selecteer een kamer'}
+                        className="mb-0"
+                      />
                       {selectedRoom && (
                         <button
                           onClick={handleEditRoomName}
@@ -627,7 +627,7 @@ export default function EditRoomAssignmentPage() {
                 {selectedRoom && (
                   <>
                     <div className="flex justify-between items-center mb-4">
-                      <span className="text-sm text-gray-600">
+                      <span className="text-base text-gray-600">
                         Bezetting: {selectedRoom.assignments?.length || 0}/{selectedRoom.max_occupancy}
                       </span>
                     </div>
@@ -671,9 +671,10 @@ export default function EditRoomAssignmentPage() {
 
               {/* Unassigned Pilgrims */}
               <div className="bg-white rounded-lg shadow p-6">
-                <h2 className="text-xl font-semibold text-gray-800 mb-4">
-                  Niet geplaatst in kamer ({unassignedPilgrims.length})
-                </h2>
+                <SectionTitle 
+                  title={`Niet geplaatst in kamer (${unassignedPilgrims.length})`}
+                  className="mb-4"
+                />
                 
                 {unassignedPilgrims.length === 0 ? (
                   <p className="text-gray-500 text-center py-4">

@@ -7,6 +7,7 @@ import { userService } from '@/lib/database'
 import type { Pilgrim } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
+import PageTitle from '@/components/ui/PageTitle'
 
 export default function PelgrimsPage() {
   const [user, setUser] = useState<any>(null)
@@ -278,8 +279,7 @@ export default function PelgrimsPage() {
         {/* Page Header */}
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-yellow-400">Pelgrims</h1>
-            <p className="text-gray-600 mt-1">{pilgrims.length} pelgrims</p>
+            <PageTitle title="Pelgrims" subtitle={`${pilgrims.length} pelgrims`} />
           </div>
           
           <div className="flex items-center space-x-4">

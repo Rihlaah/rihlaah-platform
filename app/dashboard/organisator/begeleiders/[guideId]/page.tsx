@@ -4,6 +4,10 @@ import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
+import DataField from '@/components/ui/DataField'
+import EditButton from '@/components/ui/EditButton'
 import { guideService, userService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
 import type { Guide, GuideFormData, GuideTravel, GuideDocument } from '@/lib/types'
@@ -643,9 +647,7 @@ export default function GuideProfilePage() {
       
       <PageContainer>
         {/* Page Title */}
-        <h1 className="text-3xl font-bold text-yellow-400 mb-8">
-          {guide.voornaam} {guide.achternaam}
-        </h1>
+        <PageTitle title={`${guide.voornaam} ${guide.achternaam}`} />
         
         {/* Error Message */}
         {error && (
@@ -659,14 +661,9 @@ export default function GuideProfilePage() {
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <h2 className="text-lg font-semibold text-gray-900">Persoonsgegevens</h2>
+                <SectionTitle title="Persoonsgegevens" />
                 {editingSection !== 'persoonsgegevens' && (
-                  <button 
-                    onClick={() => handleEditSection('persoonsgegevens')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                  </button>
+                  <EditButton onClick={() => handleEditSection('persoonsgegevens')} />
                 )}
               </div>
               {editingSection === 'persoonsgegevens' && (
@@ -693,89 +690,101 @@ export default function GuideProfilePage() {
               <div className="flex-1 max-w-4xl">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <input
-                        type="text"
-                        value={formData.voornaam}
-                        onChange={(e) => handleInputChange('voornaam', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      />
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
+                        <input
+                          type="text"
+                          value={formData.voornaam}
+                          onChange={(e) => handleInputChange('voornaam', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        />
+                      </>
                     ) : (
-                      <p className="text-gray-900">{guide.voornaam}</p>
+                      <DataField label="Voornaam" value={guide.voornaam} />
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <input
-                        type="text"
-                        value={formData.achternaam}
-                        onChange={(e) => handleInputChange('achternaam', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      />
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
+                        <input
+                          type="text"
+                          value={formData.achternaam}
+                          onChange={(e) => handleInputChange('achternaam', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        />
+                      </>
                     ) : (
-                      <p className="text-gray-900">{guide.achternaam}</p>
+                      <DataField label="Achternaam" value={guide.achternaam} />
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Geslacht</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <select
-                        value={formData.geslacht}
-                        onChange={(e) => handleInputChange('geslacht', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      >
-                        <option value="">Selecteer geslacht</option>
-                        <option value="man">Man</option>
-                        <option value="vrouw">Vrouw</option>
-                      </select>
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Geslacht</label>
+                        <select
+                          value={formData.geslacht}
+                          onChange={(e) => handleInputChange('geslacht', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        >
+                          <option value="">Selecteer geslacht</option>
+                          <option value="man">Man</option>
+                          <option value="vrouw">Vrouw</option>
+                        </select>
+                      </>
                     ) : (
-                      <p className="text-gray-900">{guide.geslacht ? guide.geslacht.charAt(0).toUpperCase() + guide.geslacht.slice(1) : '-'}</p>
+                      <DataField label="Geslacht" value={guide.geslacht ? guide.geslacht.charAt(0).toUpperCase() + guide.geslacht.slice(1) : '-'} />
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Geboortedatum</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <input
-                        type="date"
-                        value={formData.geboortedatum}
-                        onChange={(e) => handleInputChange('geboortedatum', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      />
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Geboortedatum</label>
+                        <input
+                          type="date"
+                          value={formData.geboortedatum}
+                          onChange={(e) => handleInputChange('geboortedatum', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        />
+                      </>
                     ) : (
-                      <p className="text-gray-900">{formatDate(guide.geboortedatum || '')}</p>
+                      <DataField label="Geboortedatum" value={formatDate(guide.geboortedatum || '')} />
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Nationaliteit</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <input
-                        type="text"
-                        value={formData.nationaliteit}
-                        onChange={(e) => handleInputChange('nationaliteit', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      />
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Nationaliteit</label>
+                        <input
+                          type="text"
+                          value={formData.nationaliteit}
+                          onChange={(e) => handleInputChange('nationaliteit', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        />
+                      </>
                     ) : (
-                      <p className="text-gray-900">{guide.nationaliteit || '-'}</p>
+                      <DataField label="Nationaliteit" value={guide.nationaliteit || '-'} />
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeurstaal</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <select
-                        value={formData.voorkeurstaal}
-                        onChange={(e) => handleInputChange('voorkeurstaal', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      >
-                        <option value="">Selecteer voorkeurstaal</option>
-                        <option value="Nederlands">Nederlands</option>
-                        <option value="Arabisch (darija)">Arabisch (darija)</option>
-                        <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
-                        <option value="Engels">Engels</option>
-                      </select>
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeurstaal</label>
+                        <select
+                          value={formData.voorkeurstaal}
+                          onChange={(e) => handleInputChange('voorkeurstaal', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        >
+                          <option value="">Selecteer voorkeurstaal</option>
+                          <option value="Nederlands">Nederlands</option>
+                          <option value="Arabisch (darija)">Arabisch (darija)</option>
+                          <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
+                          <option value="Engels">Engels</option>
+                        </select>
+                      </>
                     ) : (
-                      <p className="text-gray-900">{guide.voorkeurstaal || 'Nederlands'}</p>
+                      <DataField label="Voorkeurstaal" value={guide.voorkeurstaal || 'Nederlands'} />
                     )}
                   </div>
                 </div>
@@ -827,14 +836,9 @@ export default function GuideProfilePage() {
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <h2 className="text-lg font-semibold text-gray-900">Contactgegevens</h2>
+                <SectionTitle title="Contactgegevens" />
                 {editingSection !== 'contactgegevens' && (
-                  <button 
-                    onClick={() => handleEditSection('contactgegevens')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                  </button>
+                  <EditButton onClick={() => handleEditSection('contactgegevens')} />
                 )}
               </div>
               {editingSection === 'contactgegevens' && (
@@ -859,71 +863,81 @@ export default function GuideProfilePage() {
             <div className="max-w-4xl">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
                   {editingSection === 'contactgegevens' ? (
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => handleInputChange('email', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.email}</p>
-                )}
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
+                      <input
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => handleInputChange('email', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    </>
+                  ) : (
+                    <DataField label="E-mail adres" value={guide.email} />
+                  )}
+                </div>
+                <div>
+                  {editingSection === 'contactgegevens' ? (
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                      <input
+                        type="tel"
+                        value={formData.mobiel}
+                        onChange={(e) => handleInputChange('mobiel', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    </>
+                  ) : (
+                    <DataField label="Mobiel" value={guide.mobiel || '-'} />
+                  )}
+                </div>
+                <div>
+                  {editingSection === 'contactgegevens' ? (
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
+                      <input
+                        type="text"
+                        value={formData.adres}
+                        onChange={(e) => handleInputChange('adres', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    </>
+                  ) : (
+                    <DataField label="Adres" value={guide.adres || '-'} />
+                  )}
+                </div>
+                <div>
+                  {editingSection === 'contactgegevens' ? (
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
+                      <input
+                        type="text"
+                        value={formData.postcode}
+                        onChange={(e) => handleInputChange('postcode', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    </>
+                  ) : (
+                    <DataField label="Postcode" value={guide.postcode || '-'} />
+                  )}
+                </div>
+                <div>
+                  {editingSection === 'contactgegevens' ? (
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Woonplaats</label>
+                      <input
+                        type="text"
+                        value={formData.woonplaats}
+                        onChange={(e) => handleInputChange('woonplaats', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    </>
+                  ) : (
+                    <DataField label="Woonplaats" value={guide.woonplaats || '-'} />
+                  )}
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
-                {editingSection === 'contactgegevens' ? (
-                  <input
-                    type="tel"
-                    value={formData.mobiel}
-                    onChange={(e) => handleInputChange('mobiel', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.mobiel || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
-                {editingSection === 'contactgegevens' ? (
-                  <input
-                    type="text"
-                    value={formData.adres}
-                    onChange={(e) => handleInputChange('adres', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.adres || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
-                {editingSection === 'contactgegevens' ? (
-                  <input
-                    type="text"
-                    value={formData.postcode}
-                    onChange={(e) => handleInputChange('postcode', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.postcode || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Woonplaats</label>
-                {editingSection === 'contactgegevens' ? (
-                  <input
-                    type="text"
-                    value={formData.woonplaats}
-                    onChange={(e) => handleInputChange('woonplaats', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.woonplaats || '-'}</p>
-                )}
-              </div>
-            </div>
             </div>
 
           </div>
@@ -934,14 +948,9 @@ export default function GuideProfilePage() {
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <h2 className="text-lg font-semibold text-gray-900">Noodcontact</h2>
+                <SectionTitle title="Noodcontact" />
                 {editingSection !== 'noodcontact' && (
-                  <button 
-                    onClick={() => handleEditSection('noodcontact')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                  </button>
+                  <EditButton onClick={() => handleEditSection('noodcontact')} />
                 )}
               </div>
               {editingSection === 'noodcontact' && (
@@ -1022,14 +1031,9 @@ export default function GuideProfilePage() {
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <h2 className="text-lg font-semibold text-gray-900">Reis- en documentinformatie</h2>
+                <SectionTitle title="Reis- en documentinformatie" />
                 {editingSection !== 'documentinformatie' && (
-                  <button 
-                    onClick={() => handleEditSection('documentinformatie')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                  </button>
+                  <EditButton onClick={() => handleEditSection('documentinformatie')} />
                 )}
               </div>
               {editingSection === 'documentinformatie' && (
@@ -1121,14 +1125,9 @@ export default function GuideProfilePage() {
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <h2 className="text-lg font-semibold text-gray-900">Medische en bijzondere behoeften</h2>
+                <SectionTitle title="Medische en bijzondere behoeften" />
                 {editingSection !== 'medische' && (
-                  <button 
-                    onClick={() => handleEditSection('medische')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                  </button>
+                  <EditButton onClick={() => handleEditSection('medische')} />
                 )}
               </div>
               {editingSection === 'medische' && (
@@ -1173,7 +1172,7 @@ export default function GuideProfilePage() {
         {/* Reizen Section */}
         <div className="bg-white rounded-lg shadow mb-6">
           <div className="p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Reizen</h2>
+            <SectionTitle title="Reizen" className="mb-4" />
             
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
@@ -1392,7 +1391,7 @@ export default function GuideProfilePage() {
         {/* Toegang & appgebruik Section */}
         <div className="bg-white rounded-lg shadow mb-6">
           <div className="p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Toegang & appgebruik</h2>
+            <SectionTitle title="Toegang & appgebruik" className="mb-4" />
             
             <div className="max-w-4xl">
               <div className="grid grid-cols-2 gap-4">
@@ -1428,7 +1427,7 @@ export default function GuideProfilePage() {
         {/* Beheer Section */}
         <div className="bg-white rounded-lg shadow mb-6">
           <div className="p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Beheer</h2>
+            <SectionTitle title="Beheer" className="mb-4" />
             
             <div className="flex flex-wrap gap-3">
               <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">

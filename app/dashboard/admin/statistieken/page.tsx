@@ -4,6 +4,9 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import AdminHeader from '@/components/ui/AdminHeader'
+import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 interface StatsData {
@@ -209,9 +212,9 @@ export default function AdminStatistiekenPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <AdminHeader currentPage="dashboard" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="text-center">Laden...</div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -220,9 +223,9 @@ export default function AdminStatistiekenPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <AdminHeader currentPage="dashboard" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="text-center text-red-600">{error}</div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -231,10 +234,10 @@ export default function AdminStatistiekenPage() {
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="dashboard" />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Statistieken</h1>
+          <PageTitle title="Statistieken" className="mb-0" />
           
           {/* Date Range Selector */}
           <div className="flex items-center gap-4">
@@ -290,7 +293,7 @@ export default function AdminStatistiekenPage() {
 
               {/* Aantal Boekingen */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Aantal Boekingen</div>
+                <div className="text-base text-gray-600 mb-2">Aantal Boekingen</div>
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {statsData.kpis.total_bookings}
                 </div>
@@ -298,22 +301,22 @@ export default function AdminStatistiekenPage() {
 
               {/* Actieve Pelgrims */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Actieve Pelgrims</div>
+                <div className="text-base text-gray-600 mb-2">Actieve Pelgrims</div>
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {statsData.kpis.active_pilgrims}
                 </div>
-                <div className="text-sm text-gray-500">
+                <div className="text-base text-gray-500">
                   Nu op reis/gepland
                 </div>
               </div>
 
               {/* Actieve Organisaties */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Actieve Organisaties</div>
+                <div className="text-base text-gray-600 mb-2">Actieve Organisaties</div>
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {statsData.kpis.active_organisations}
                 </div>
-                <div className="text-sm text-gray-500">
+                <div className="text-base text-gray-500">
                   Laatste 5 dagen
                 </div>
               </div>
@@ -323,14 +326,14 @@ export default function AdminStatistiekenPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
               {/* Actieve Organisaties */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Actieve Organisaties</h3>
+                <SectionTitle title="Actieve Organisaties" className="mb-4" />
                 {statsData.organisations.active_list.length > 0 ? (
                   <div className="space-y-3 max-h-96 overflow-y-auto">
                     {statsData.organisations.active_list.map((org, index) => (
                       <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
                         <div>
                           <div className="font-medium text-gray-900">{org.name}</div>
-                          <div className="text-sm text-gray-600">
+                          <div className="text-base text-gray-600">
                             Laatste login: {formatDateTime(org.last_login_date)}
                           </div>
                         </div>
@@ -339,20 +342,20 @@ export default function AdminStatistiekenPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-sm">Geen actieve organisaties in de afgelopen 5 dagen</p>
+                  <p className="text-gray-500 text-base">Geen actieve organisaties in de afgelopen 5 dagen</p>
                 )}
               </div>
 
               {/* Inactieve Organisaties */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Inactieve Organisaties</h3>
+                <SectionTitle title="Inactieve Organisaties" className="mb-4" />
                 {statsData.organisations.inactive_list.length > 0 ? (
                   <div className="space-y-3 max-h-96 overflow-y-auto">
                     {statsData.organisations.inactive_list.map((org, index) => (
                       <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
                         <div>
                           <div className="font-medium text-gray-900">{org.name}</div>
-                          <div className="text-sm text-gray-600">
+                          <div className="text-base text-gray-600">
                             {org.lastLoginDate 
                               ? `Laatste login: ${formatDateTime(org.lastLoginDate)}`
                               : 'Nog nooit ingelogd'}
@@ -363,7 +366,7 @@ export default function AdminStatistiekenPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-sm">Alle organisaties zijn actief</p>
+                  <p className="text-gray-500 text-base">Alle organisaties zijn actief</p>
                 )}
               </div>
             </div>
@@ -372,12 +375,12 @@ export default function AdminStatistiekenPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
               {/* Omzet Verdeling Card */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Omzet Verdeling</h3>
+                <SectionTitle title="Omzet Verdeling" className="mb-4" />
                 <div className="space-y-4">
                   <div>
                     <div className="flex justify-between mb-2">
-                      <span className="text-sm text-gray-600">Kamers</span>
-                      <span className="text-sm font-semibold text-gray-900">
+                      <span className="text-base text-gray-600">Kamers</span>
+                      <span className="text-base font-semibold text-gray-900">
                         {formatCurrency(statsData.kpis.total_rooms_amount)}
                       </span>
                     </div>
@@ -394,8 +397,8 @@ export default function AdminStatistiekenPage() {
                   </div>
                   <div>
                     <div className="flex justify-between mb-2">
-                      <span className="text-sm text-gray-600">Extra's</span>
-                      <span className="text-sm font-semibold text-gray-900">
+                      <span className="text-base text-gray-600">Extra's</span>
+                      <span className="text-base font-semibold text-gray-900">
                         {formatCurrency(statsData.kpis.total_extras_amount)}
                       </span>
                     </div>
@@ -412,7 +415,7 @@ export default function AdminStatistiekenPage() {
                   </div>
                   <div className="pt-4 border-t border-gray-200">
                     <div className="flex justify-between">
-                      <span className="text-sm font-semibold text-gray-900">Totaal</span>
+                      <span className="text-base font-semibold text-gray-900">Totaal</span>
                       <span className="text-lg font-bold text-yellow-400">
                         {formatCurrency(statsData.kpis.total_revenue)}
                       </span>
@@ -424,7 +427,7 @@ export default function AdminStatistiekenPage() {
               {/* Grote Grafiek */}
               <div className="lg:col-span-2 bg-white rounded-xl shadow-sm p-6">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-xl font-semibold text-gray-800">Overzicht</h2>
+                  <SectionTitle title="Overzicht" className="mb-0" />
                   <div className="flex gap-2">
                     <button
                       onClick={() => setChartView('revenue')}
@@ -493,14 +496,14 @@ export default function AdminStatistiekenPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Top 5 Organisaties */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Top 5 Organisaties</h3>
+                <SectionTitle title="Top 5 Organisaties" className="mb-4" />
                 {statsData.top_organisations.length > 0 ? (
                   <div className="space-y-2">
                     {statsData.top_organisations.map((org, index) => (
                       <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
                         <div>
                           <div className="font-medium text-gray-900">{index + 1}. {org.name}</div>
-                          <div className="text-sm text-gray-600">{org.bookings} boekingen</div>
+                          <div className="text-base text-gray-600">{org.bookings} boekingen</div>
                         </div>
                         <div className="text-right">
                           <div className="font-semibold text-gray-900">{formatCurrency(org.revenue)}</div>
@@ -509,29 +512,29 @@ export default function AdminStatistiekenPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-sm">Geen data beschikbaar</p>
+                  <p className="text-gray-500 text-base">Geen data beschikbaar</p>
                 )}
               </div>
 
               {/* Betalingsstatus */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Betalingsstatus</h3>
+                <SectionTitle title="Betalingsstatus" className="mb-4" />
                 <div className="space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Betaald:</span>
-                    <span className="text-sm font-semibold text-green-600">
+                    <span className="text-base text-gray-600">Betaald:</span>
+                    <span className="text-base font-semibold text-green-600">
                       {statsData.payment_status.paid}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Aanbetaald:</span>
-                    <span className="text-sm font-semibold text-orange-600">
+                    <span className="text-base text-gray-600">Aanbetaald:</span>
+                    <span className="text-base font-semibold text-orange-600">
                       {statsData.payment_status.deposit_paid}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Openstaand:</span>
-                    <span className="text-sm font-semibold text-red-600">
+                    <span className="text-base text-gray-600">Openstaand:</span>
+                    <span className="text-base font-semibold text-red-600">
                       {statsData.payment_status.unpaid}
                     </span>
                   </div>
@@ -540,7 +543,7 @@ export default function AdminStatistiekenPage() {
             </div>
           </>
         )}
-      </div>
+      </PageContainer>
     </div>
   )
 }

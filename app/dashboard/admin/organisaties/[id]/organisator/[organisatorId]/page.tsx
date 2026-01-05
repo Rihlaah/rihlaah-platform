@@ -7,6 +7,9 @@ import { organisatorService } from "@/lib/database"
 import type { User } from "@supabase/supabase-js"
 import type { Organisator, OrganisatorFormData } from "@/lib/types"
 import AdminHeader from "@/components/ui/AdminHeader"
+import PageContainer from "@/components/ui/PageContainer"
+import PageTitle from "@/components/ui/PageTitle"
+import SectionTitle from "@/components/ui/SectionTitle"
 import Logo from "@/components/ui/Logo"
 
 export default function EditOrganisatorPage() {
@@ -197,7 +200,7 @@ export default function EditOrganisatorPage() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-800 mb-4">Organisator niet gevonden</h1>
+          <PageTitle title="Organisator niet gevonden" />
           <button
             onClick={() => router.push(`/dashboard/admin/organisaties/${organisatieId}`)}
             className="bg-yellow-400 text-white px-4 py-2 rounded-md hover:bg-yellow-500 transition-colors"
@@ -213,15 +216,15 @@ export default function EditOrganisatorPage() {
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="organisator-profiel" />
 
-      <main className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer className="max-w-2xl">
         {/* Page Header */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-yellow-400 mb-2">Organisator bewerken</h1>
+          <PageTitle title="Organisator bewerken" className="mb-0" />
         </div>
 
         {/* Form Card */}
         <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-800 mb-6">Gegevens</h2>
+          <SectionTitle title="Gegevens" className="mb-6" />
 
           {/* Error Message */}
           {error && (
@@ -318,7 +321,7 @@ export default function EditOrganisatorPage() {
             </div>
           </div>
         </div>
-      </main>
+      </PageContainer>
     </div>
   )
 }

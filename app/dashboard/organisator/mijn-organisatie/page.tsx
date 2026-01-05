@@ -4,6 +4,8 @@ import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
 import { userService, organisatieService, subscriptionPlanService, organizationSubscriptionService, organisatorService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
 import { createAuthUser } from '@/lib/authAdmin'
@@ -655,16 +657,14 @@ function MijnOrganisatiePageContent() {
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
           {/* Page Title */}
-          <h1 className="text-3xl font-bold text-yellow-400 mb-8">
-            {organisatie.bedrijfsnaam}
-          </h1>
+          <PageTitle title={organisatie.bedrijfsnaam} />
 
           <div className="space-y-8">
             {/* Organisatiegegevens */}
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Organisatiegegevens</h2>
+                  <SectionTitle title="Organisatiegegevens" />
                   {editingSection !== 'organisatiegegevens' && (
                     <button 
                       onClick={() => handleEditSection('organisatiegegevens')}
@@ -811,7 +811,7 @@ function MijnOrganisatiePageContent() {
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Contactpersoon</h2>
+                  <SectionTitle title="Contactpersoon" />
                   {editingSection !== 'contactpersoon' && (
                     <button 
                       onClick={() => handleEditSection('contactpersoon')}
@@ -913,7 +913,7 @@ function MijnOrganisatiePageContent() {
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Facturatiegegevens</h2>
+                  <SectionTitle title="Facturatiegegevens" />
                   {editingSection !== 'facturatiegegevens' && (
                     <button 
                       onClick={() => handleEditSection('facturatiegegevens')}
@@ -1013,7 +1013,7 @@ function MijnOrganisatiePageContent() {
 
             {/* Abonnementsplan */}
             <div className="bg-white rounded-lg shadow p-8 border border-gray-200">
-              <h2 className="text-xl font-bold text-gray-800 mb-6">Abonnementsplan</h2>
+              <SectionTitle title="Abonnementsplan" className="mb-6" />
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
@@ -1039,7 +1039,7 @@ function MijnOrganisatiePageContent() {
               {/* Plan Details */}
               {subscriptionPlan && (
                 <div className="mt-8">
-                  <h3 className="text-lg font-bold text-gray-800 mb-4">Plan details</h3>
+                  <SectionTitle title="Plan details" />
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                       <p className="font-bold text-gray-800 mb-1">Maximum organisatoren</p>
@@ -1071,7 +1071,7 @@ function MijnOrganisatiePageContent() {
               
               {/* Stripe Connect Section */}
               <div className="mt-8 pt-8 border-t border-gray-200">
-                <h3 className="text-lg font-bold text-gray-800 mb-4">Stripe Connect</h3>
+                <SectionTitle title="Stripe Connect" />
                 
                 {stripeAuthorizing ? (
                   <div className="flex items-center gap-3 p-4 bg-blue-50 rounded-lg">
@@ -1110,7 +1110,7 @@ function MijnOrganisatiePageContent() {
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 mt-8">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-800">Organisatoren</h2>
+                  <SectionTitle title="Organisatoren" />
                   {organisatorLimit && (
                     <p className="text-sm text-gray-600 mt-1">
                       {organisatorLimit.max === -1 

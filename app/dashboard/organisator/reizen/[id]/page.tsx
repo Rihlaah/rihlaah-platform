@@ -8,6 +8,10 @@ import type { TripWithDetails } from '@/lib/types'
 import { airports, airlines, cities, getHotelsForCity } from '@/lib/travel-data'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
+import DataField from '@/components/ui/DataField'
+import EditButton from '@/components/ui/EditButton'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import PilgrimImportModal from '@/components/ui/PilgrimImportModal'
 import StandardModal from '@/components/ui/StandardModal'
@@ -1915,14 +1919,9 @@ export default function TripDetailPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center">
-                    <h3 className="text-2xl font-bold text-gray-800">{trip.reisnaam}</h3>
-                    <button 
-                      onClick={() => handleEditClick('trip-basic')}
-                      className="ml-2"
-                    >
-                      <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
-                    </button>
+                  <div className="flex items-center gap-3">
+                    <PageTitle title={trip.reisnaam} className="mb-0" />
+                    <EditButton onClick={() => handleEditClick('trip-basic')} />
                   </div>
                 )}
               </div>
@@ -1930,109 +1929,119 @@ export default function TripDetailPage() {
               {/* Trip Details Grid */}
               <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
                 <div>
-                  <p className="text-lg font-bold text-gray-900">Startdatum</p>
                   {editingSection === 'trip-basic' ? (
-                    <input
-                      type="date"
-                      value={editData.startdatum || ''}
-                      onChange={(e) => setEditData({...editData, startdatum: e.target.value})}
-                      className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                    />
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Startdatum</label>
+                      <input
+                        type="date"
+                        value={editData.startdatum || ''}
+                        onChange={(e) => setEditData({...editData, startdatum: e.target.value})}
+                        className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                      />
+                    </>
                   ) : (
-                    <p className="text-lg text-gray-900">{formatDate(trip.startdatum)}</p>
+                    <DataField label="Startdatum" value={formatDate(trip.startdatum)} />
                   )}
                 </div>
                 <div>
-                  <p className="text-lg font-bold text-gray-900">Einddatum</p>
                   {editingSection === 'trip-basic' ? (
-                    <input
-                      type="date"
-                      value={editData.einddatum || ''}
-                      onChange={(e) => setEditData({...editData, einddatum: e.target.value})}
-                      className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                    />
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Einddatum</label>
+                      <input
+                        type="date"
+                        value={editData.einddatum || ''}
+                        onChange={(e) => setEditData({...editData, einddatum: e.target.value})}
+                        className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
+                      />
+                    </>
                   ) : (
-                    <p className="text-lg text-gray-900">{formatDate(trip.einddatum)}</p>
+                    <DataField label="Einddatum" value={formatDate(trip.einddatum)} />
                   )}
                 </div>
                 <div>
-                  <p className="text-lg font-bold text-gray-900">Aantal steden</p>
                   {editingSection === 'trip-basic' ? (
-                    <select
-                      value={editData.aantal_steden || 2}
-                      onChange={(e) => {
-                        const newAantalSteden = parseInt(e.target.value)
-                        const currentAantalSteden = editData.aantal_steden || trip?.aantal_steden || 2
-                        const currentAccommodations = editData.accommodations || trip?.accommodations || []
-                        const currentAccommodationsCount = currentAccommodations.length
-                        
-                        // If increasing aantal_steden
-                        if (newAantalSteden > currentAccommodationsCount) {
-                          // Automatically add new empty accommodation sections
-                          const newAccommodations = [...currentAccommodations]
-                          const accommodationsToAdd = newAantalSteden - currentAccommodationsCount
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Aantal steden</label>
+                      <select
+                        value={editData.aantal_steden || 2}
+                        onChange={(e) => {
+                          const newAantalSteden = parseInt(e.target.value)
+                          const currentAantalSteden = editData.aantal_steden || trip?.aantal_steden || 2
+                          const currentAccommodations = editData.accommodations || trip?.accommodations || []
+                          const currentAccommodationsCount = currentAccommodations.length
                           
-                          for (let i = 0; i < accommodationsToAdd; i++) {
-                            // Add new empty accommodation (will be created in database when saved)
-                            newAccommodations.push({
-                              id: `new-${Date.now()}-${i}`, // Temporary ID for new accommodations
-                              city: '',
-                              hotel_name: '',
-                              check_in_date: '',
-                              check_out_date: '',
-                              check_in_time: '',
-                              check_out_time: ''
+                          // If increasing aantal_steden
+                          if (newAantalSteden > currentAccommodationsCount) {
+                            // Automatically add new empty accommodation sections
+                            const newAccommodations = [...currentAccommodations]
+                            const accommodationsToAdd = newAantalSteden - currentAccommodationsCount
+                            
+                            for (let i = 0; i < accommodationsToAdd; i++) {
+                              // Add new empty accommodation (will be created in database when saved)
+                              newAccommodations.push({
+                                id: `new-${Date.now()}-${i}`, // Temporary ID for new accommodations
+                                city: '',
+                                hotel_name: '',
+                                check_in_date: '',
+                                check_out_date: '',
+                                check_in_time: '',
+                                check_out_time: ''
+                              })
+                            }
+                            
+                            setEditData({
+                              ...editData,
+                              aantal_steden: newAantalSteden,
+                              accommodations: newAccommodations
                             })
+                          } 
+                          // If decreasing aantal_steden
+                          else if (newAantalSteden < currentAccommodationsCount) {
+                            // Show modal to let user select which accommodations to delete
+                            const excessCount = currentAccommodationsCount - newAantalSteden
+                            setAccommodationsToDelete([]) // Start with no accommodations selected
+                            setShowDeleteAccommodationModal(true)
+                            
+                            // Store the new aantal_steden temporarily (will be applied after modal confirmation)
+                            setEditData({
+                              ...editData,
+                              aantal_steden: newAantalSteden,
+                              _pendingAantalSteden: newAantalSteden,
+                              _excessAccommodations: excessCount
+                            })
+                          } 
+                          // If aantal_steden stays the same
+                          else {
+                            setEditData({...editData, aantal_steden: newAantalSteden})
                           }
-                          
-                          setEditData({
-                            ...editData,
-                            aantal_steden: newAantalSteden,
-                            accommodations: newAccommodations
-                          })
-                        } 
-                        // If decreasing aantal_steden
-                        else if (newAantalSteden < currentAccommodationsCount) {
-                          // Show modal to let user select which accommodations to delete
-                          const excessCount = currentAccommodationsCount - newAantalSteden
-                          setAccommodationsToDelete([]) // Start with no accommodations selected
-                          setShowDeleteAccommodationModal(true)
-                          
-                          // Store the new aantal_steden temporarily (will be applied after modal confirmation)
-                          setEditData({
-                            ...editData,
-                            aantal_steden: newAantalSteden,
-                            _pendingAantalSteden: newAantalSteden,
-                            _excessAccommodations: excessCount
-                          })
-                        } 
-                        // If aantal_steden stays the same
-                        else {
-                          setEditData({...editData, aantal_steden: newAantalSteden})
-                        }
-                      }}
-                      disabled={trip?.status === 'gearchiveerd'}
-                      className={`text-lg text-gray-900 border border-gray-300 rounded px-2 py-1 w-full text-center h-9 ${
-                        trip?.status === 'gearchiveerd' 
-                          ? 'bg-gray-100 text-gray-500 cursor-not-allowed' 
-                          : 'bg-white'
-                      }`}
-                    >
-                      <option value={1}>1</option>
-                      <option value={2}>2</option>
-                      <option value={3}>3</option>
-                      <option value={4}>4</option>
-                      <option value={5}>5</option>
-                    </select>
+                        }}
+                        disabled={trip?.status === 'gearchiveerd'}
+                        className={`text-lg text-gray-900 border border-gray-300 rounded px-2 py-1 w-full text-center h-9 ${
+                          trip?.status === 'gearchiveerd' 
+                            ? 'bg-gray-100 text-gray-500 cursor-not-allowed' 
+                            : 'bg-white'
+                        }`}
+                      >
+                        <option value={1}>1</option>
+                        <option value={2}>2</option>
+                        <option value={3}>3</option>
+                        <option value={4}>4</option>
+                        <option value={5}>5</option>
+                      </select>
+                    </>
                   ) : (
-                    <p className="text-lg text-gray-900 ml-14">{trip.aantal_steden || '2'}</p>
+                    <DataField label="Aantal steden" value={trip.aantal_steden || '2'} />
                   )}
                 </div>
                 <div>
-                  <p className="text-lg font-bold text-gray-900">Status</p>
-                  <span className={`inline-flex px-2 py-1 text-base font-semibold rounded-full ${getTripStatusColor(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}`}>
-                    {getTripStatusText(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}
-                  </span>
+                  <DataField 
+                    label="Status" 
+                    value={
+                      <span className={`inline-flex px-2 py-1 text-base font-semibold rounded-full ${getTripStatusColor(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}`}>
+                        {getTripStatusText(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}
+                      </span>
+                    } 
+                  />
                 </div>
               </div>
             </div>
@@ -2040,17 +2049,10 @@ export default function TripDetailPage() {
             {/* Vlucht Section */}
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center">
-                  <h2 className="text-lg font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
-                    Vlucht
-                  </h2>
+                <div className="flex items-center gap-3">
+                  <SectionTitle title="Vlucht" className="mb-0 border-b-2 border-yellow-400 pb-2" />
                   {editingSection !== 'vlucht' && trip?.status !== 'gearchiveerd' && (
-                    <button 
-                      onClick={() => handleEditClick('vlucht')}
-                      className="ml-2"
-                    >
-                      <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
-                    </button>
+                    <EditButton onClick={() => handleEditClick('vlucht')} />
                   )}
                 </div>
                 {editingSection === 'vlucht' && (
@@ -2075,9 +2077,10 @@ export default function TripDetailPage() {
                 <div className="space-y-6">
                   {trip.flights.map((flight, index) => (
                     <div key={flight.id} className="border border-gray-200 rounded-lg p-4">
-                      <h3 className="text-lg font-medium text-gray-800 mb-4">
-                        {index === 0 ? 'Heenvlucht' : 'Terugvlucht'}
-                      </h3>
+                      <SectionTitle 
+                        title={index === 0 ? 'Heenvlucht' : 'Terugvlucht'} 
+                        className="mb-4" 
+                      />
                       <div className="grid grid-cols-[minmax(200px,400px)_auto_1fr_auto_1fr] gap-y-6">
                         {/* Kolom 1: Vluchttype, Vertrektijd, Vertrek luchthaven */}
                         <div className="space-y-6 max-w-[400px]">
@@ -2251,17 +2254,10 @@ export default function TripDetailPage() {
             {/* Verblijf Section */}
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center">
-                  <h2 className="text-lg font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
-                    Verblijf
-                  </h2>
+                <div className="flex items-center gap-3">
+                  <SectionTitle title="Verblijf" className="mb-0 border-b-2 border-yellow-400 pb-2" />
                   {editingSection !== 'verblijf' && editingSection !== 'trip-basic' && trip?.status !== 'gearchiveerd' && (
-                    <button 
-                      onClick={() => handleEditClick('verblijf')}
-                      className="ml-2"
-                    >
-                      <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
-                    </button>
+                    <EditButton onClick={() => handleEditClick('verblijf')} />
                   )}
                 </div>
                 {(editingSection === 'verblijf' || editingSection === 'trip-basic') && (
@@ -2296,7 +2292,7 @@ export default function TripDetailPage() {
                   <div className="space-y-6">
                     {accommodationsToDisplay.map((accommodation: any, index: number) => (
                     <div key={accommodation.id} className="border border-gray-200 rounded-lg p-4">
-                      <h3 className="text-lg font-medium text-gray-800 mb-4">Stad {index + 1}</h3>
+                      <SectionTitle title={`Stad ${index + 1}`} className="mb-4" />
                       <div className="grid grid-cols-[minmax(200px,400px)_auto_1fr] gap-y-6">
                         <div className="space-y-6 max-w-[400px]">
                           <div>
@@ -2429,17 +2425,10 @@ export default function TripDetailPage() {
             {/* Transport Section */}
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center">
-                  <h2 className="text-lg font-semibold text-gray-800 border-b-2 border-yellow-400 pb-2">
-                    Transport
-                  </h2>
+                <div className="flex items-center gap-3">
+                  <SectionTitle title="Transport" className="mb-0 border-b-2 border-yellow-400 pb-2" />
                   {editingSection !== 'transport' && trip?.status !== 'gearchiveerd' && (
-                    <button 
-                      onClick={() => handleEditClick('transport')}
-                      className="ml-2"
-                    >
-                      <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
-                    </button>
+                    <EditButton onClick={() => handleEditClick('transport')} />
                   )}
                 </div>
                 {editingSection === 'transport' && (
@@ -2565,16 +2554,17 @@ export default function TripDetailPage() {
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
-                  <h2 className="text-lg font-semibold text-gray-800">
-                    Pelgrims {(() => {
+                  <SectionTitle 
+                    title={`Pelgrims ${(() => {
                       const filteredPilgrims = getFilteredPilgrims()
                       const totalPilgrims = trip?.pilgrims?.length || 0
                       if (searchQuery && filteredPilgrims.length !== totalPilgrims) {
                         return `(${filteredPilgrims.length} van ${totalPilgrims})`
                       }
                       return totalPilgrims > 0 ? `(${totalPilgrims})` : ''
-                    })()}
-                  </h2>
+                    })()}`}
+                    className="mb-0"
+                  />
                 </div>
                 <div className="flex items-center space-x-4">
                   <div className="relative">
@@ -2738,7 +2728,7 @@ export default function TripDetailPage() {
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
-                  <h2 className="text-lg font-semibold text-gray-800">Groepen</h2>
+                  <SectionTitle title="Groepen" className="mb-0" />
                 </div>
                 {trip?.status !== 'gearchiveerd' && (
                   <div className="flex items-center space-x-4">
@@ -2768,7 +2758,7 @@ export default function TripDetailPage() {
                   {trip.groups.map((group) => (
                     <div key={group.id} className="border border-gray-200 rounded-lg p-6 flex flex-col justify-between">
                       <div>
-                        <h3 className="text-lg font-semibold text-gray-800 mb-2">{group.group_name}</h3>
+                        <SectionTitle title={group.group_name} className="mb-2" />
                         <div className="text-lg text-gray-600 mb-4 space-y-1">
                           <p>{group.guide ? `${group.guide.voornaam} ${group.guide.achternaam}` : 'Geen begeleider toegewezen'}</p>
                           <p>{group.pilgrim_count || 0} pelgrims</p>
@@ -2795,13 +2785,13 @@ export default function TripDetailPage() {
             {/* Kamerindeling Section */}
             <div className="bg-white rounded-lg shadow p-6">
               <div className="mb-6">
-                <h2 className="text-lg font-semibold text-gray-800">Kamerindeling</h2>
+                <SectionTitle title="Kamerindeling" className="mb-6" />
               </div>
               
               <div className="grid grid-cols-2 gap-6">
                 {trip.accommodations.map((accommodation, index) => (
                   <div key={accommodation.id} className="border border-gray-200 rounded-lg p-4">
-                    <h3 className="text-lg font-medium text-gray-800 mb-4">{accommodation.city}</h3>
+                    <SectionTitle title={accommodation.city} className="mb-4" />
                     <div className="grid grid-cols-1 gap-4">
                       <div>
                         <p className="text-lg font-bold text-gray-900">Hotel</p>
@@ -2851,7 +2841,7 @@ export default function TripDetailPage() {
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center">
-                  <h2 className="text-lg font-semibold text-gray-800">Reisschema</h2>
+                  <SectionTitle title="Reisschema" className="mb-0" />
                 </div>
                 <div className="flex items-center space-x-3">
                   {scheduleData && scheduleData.length > 0 && trip?.status !== 'gearchiveerd' && (
@@ -2909,7 +2899,7 @@ export default function TripDetailPage() {
             <div className="space-y-6">
               {/* Boekingen & Omzet */}
               <div className="bg-white rounded-lg shadow p-6 h-[450px] flex flex-col">
-                <h2 className="text-lg font-semibold text-gray-800 mb-6">Boekingen & Omzet</h2>
+                <SectionTitle title="Boekingen & Omzet" className="mb-6" />
                 
                 {/* Key Metrics */}
                 <div className="grid grid-cols-3 gap-4 mb-6">
@@ -2984,7 +2974,7 @@ export default function TripDetailPage() {
 
               {/* Medische en bijzondere behoeften */}
               <div className="bg-white rounded-lg shadow p-6 h-[450px] flex flex-col">
-                <h2 className="text-lg font-semibold text-gray-800 mb-6">Medische en bijzondere behoeften</h2>
+                <SectionTitle title="Medische en bijzondere behoeften" className="mb-6" />
                 
                 <div className="flex-1 flex items-center justify-center">
                   {loadingMedicalNeeds ? (
@@ -3080,7 +3070,7 @@ export default function TripDetailPage() {
             <div className="space-y-6">
               {/* Kamerbezetting */}
               <div className="bg-white rounded-lg shadow p-6 h-[450px] flex flex-col">
-                <h2 className="text-lg font-semibold text-gray-800 mb-6">Kamerbezetting</h2>
+                <SectionTitle title="Kamerbezetting" className="mb-6" />
                 
                 <div className="flex-1 flex flex-col px-8">
                   {/* Accommodation Selector */}
@@ -3206,7 +3196,7 @@ export default function TripDetailPage() {
 
               {/* Configuratie */}
               <div className="bg-white rounded-lg shadow p-6 h-[450px] flex flex-col">
-                <h2 className="text-lg font-semibold text-gray-800 mb-6">Configuratie</h2>
+                <SectionTitle title="Configuratie" className="mb-6" />
                 
                 <div className="flex-1 overflow-y-auto">
                   <div className="space-y-4">
@@ -3403,9 +3393,9 @@ export default function TripDetailPage() {
                 <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-3">
-                      <h2 className="text-xl font-bold text-gray-800">Reis online boekbaar</h2>
+                      <SectionTitle title="Reis online boekbaar" />
                       {editingBookingSection !== 'bookable' && (
-                        <button 
+                        <EditButton 
                           onClick={() => {
                             setEditingBookingSection('bookable')
                             setBookingEditData({
@@ -3413,10 +3403,7 @@ export default function TripDetailPage() {
                               trip_is_bookable: bookingSettings?.trip_settings?.trip_is_bookable || false
                             })
                           }}
-                          className="hover:opacity-80 transition-opacity"
-                        >
-                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                        </button>
+                        />
                       )}
                     </div>
                     {editingBookingSection === 'bookable' && (
@@ -3504,9 +3491,9 @@ export default function TripDetailPage() {
                 <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-3">
-                      <h2 className="text-xl font-bold text-gray-800">Reisinformatie-modal</h2>
+                      <SectionTitle title="Reisinformatie-modal" />
                       {editingBookingSection !== 'modal' && (
-                        <button 
+                        <EditButton 
                           onClick={() => {
                             setEditingBookingSection('modal')
                             const modalConfig = getMergedSetting('modal_config_override', 'modal_config', {})
@@ -3514,10 +3501,7 @@ export default function TripDetailPage() {
                               modal_config_override: modalConfig
                             })
                           }}
-                          className="hover:opacity-80 transition-opacity"
-                        >
-                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                        </button>
+                        />
                       )}
                     </div>
                     {editingBookingSection === 'modal' && (
@@ -3668,7 +3652,7 @@ export default function TripDetailPage() {
                 <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-3">
-                      <h2 className="text-xl font-bold text-gray-800">Personen</h2>
+                      <SectionTitle title="Personen" />
                       {editingBookingSection !== 'personen' && (
                         <button 
                           onClick={() => {
@@ -3691,10 +3675,7 @@ export default function TripDetailPage() {
                               persons_config_override: normalizedPersons
                             })
                           }}
-                          className="hover:opacity-80 transition-opacity"
-                        >
-                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                        </button>
+                        />
                       )}
                     </div>
                     {editingBookingSection === 'personen' && (
@@ -3858,7 +3839,7 @@ export default function TripDetailPage() {
                 <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-3">
-                      <h2 className="text-xl font-bold text-gray-800">Kamertypes</h2>
+                      <SectionTitle title="Kamertypes" />
                       {editingBookingSection !== 'kamertypes' && (
                         <button 
                           onClick={() => {
@@ -3942,10 +3923,7 @@ export default function TripDetailPage() {
                               roomtypes_config_override: roomtypesConfig
                             })
                           }}
-                          className="hover:opacity-80 transition-opacity"
-                        >
-                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                        </button>
+                        />
                       )}
                     </div>
                     {editingBookingSection === 'kamertypes' && (
@@ -4184,7 +4162,7 @@ export default function TripDetailPage() {
                 <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-3">
-                      <h2 className="text-xl font-bold text-gray-800">Extra's</h2>
+                      <SectionTitle title="Extra's" />
                       {editingBookingSection !== 'extras' && (
                         <button 
                           onClick={() => {
@@ -4237,10 +4215,7 @@ export default function TripDetailPage() {
                               extras_config_override: normalizedExtras
                             })
                           }}
-                          className="hover:opacity-80 transition-opacity"
-                        >
-                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                        </button>
+                        />
                       )}
                     </div>
                     {editingBookingSection === 'extras' && (
@@ -4505,7 +4480,7 @@ export default function TripDetailPage() {
                 <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-3">
-                      <h2 className="text-xl font-bold text-gray-800">Aanbetaling</h2>
+                      <SectionTitle title="Aanbetaling" />
                       {editingBookingSection !== 'aanbetaling' && (
                         <button 
                           onClick={() => {
@@ -4594,9 +4569,9 @@ export default function TripDetailPage() {
                 <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-3">
-                      <h2 className="text-xl font-bold text-gray-800">Betaalmethoden</h2>
+                      <SectionTitle title="Betaalmethoden" />
                       {editingBookingSection !== 'betaalmethoden' && (
-                        <button 
+                        <EditButton 
                           onClick={() => {
                             setEditingBookingSection('betaalmethoden')
                             const paymentProviders = getMergedSetting('payment_providers', 'payment_providers_default', {})
@@ -4604,10 +4579,7 @@ export default function TripDetailPage() {
                               payment_providers: paymentProviders
                             })
                           }}
-                          className="hover:opacity-80 transition-opacity"
-                        >
-                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                        </button>
+                        />
                       )}
                     </div>
                     {editingBookingSection === 'betaalmethoden' && (
@@ -4673,9 +4645,9 @@ export default function TripDetailPage() {
                 <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-3">
-                      <h2 className="text-xl font-bold text-gray-800">Reisinformatie</h2>
+                      <SectionTitle title="Reisinformatie" />
                       {editingBookingSection !== 'reisinformatie' && (
-                        <button 
+                        <EditButton 
                           onClick={() => {
                             setEditingBookingSection('reisinformatie')
                             // Always check if we need to resolve the template
@@ -4710,10 +4682,7 @@ export default function TripDetailPage() {
                               }
                             }
                           }}
-                          className="hover:opacity-80 transition-opacity"
-                        >
-                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                        </button>
+                        />
                       )}
                     </div>
                     {editingBookingSection === 'reisinformatie' && (
@@ -4800,9 +4769,9 @@ export default function TripDetailPage() {
                 <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-3">
-                      <h2 className="text-xl font-bold text-gray-800">Veelgestelde vragen</h2>
+                      <SectionTitle title="Veelgestelde vragen" />
                       {editingBookingSection !== 'faq' && (
-                        <button 
+                        <EditButton 
                           onClick={() => {
                             setEditingBookingSection('faq')
                             const faq = getMergedSetting('faq', 'faq_default', [])
@@ -4817,10 +4786,7 @@ export default function TripDetailPage() {
                               faq: normalizedFaq
                             })
                           }}
-                          className="hover:opacity-80 transition-opacity"
-                        >
-                          <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                        </button>
+                        />
                       )}
                     </div>
                     {editingBookingSection === 'faq' && (

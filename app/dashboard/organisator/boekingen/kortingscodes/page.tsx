@@ -12,6 +12,7 @@ import StandardModal from '@/components/ui/StandardModal'
 import DiscountCodeModal from '@/components/DiscountCodeModal'
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
 import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
 import { toast } from 'sonner'
 
 export default function KortingscodesPage() {
@@ -322,10 +323,11 @@ export default function KortingscodesPage() {
       <PageContainer>
         {/* Page Header */}
         <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-yellow-400">Kortingscodes</h1>
-            <p className="text-gray-600 mt-1">{discountCodes.length} kortingscodes</p>
-          </div>
+          <PageTitle 
+            title="Kortingscodes" 
+            subtitle={`${discountCodes.length} kortingscodes`}
+            className="mb-0"
+          />
           
           <div className="flex items-center space-x-4">
             {/* Search */}

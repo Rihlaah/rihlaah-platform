@@ -4,6 +4,8 @@ import { useState, useEffect, useTransition } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
 import StandardModal from '@/components/ui/StandardModal'
 import { Download, Printer, Mail, ArrowLeft, Loader2 } from 'lucide-react'
 import Image from 'next/image'
@@ -767,7 +769,7 @@ export default function InvoicePage() {
           {/* Sidebar Actions */}
           <div className="lg:w-64 no-print">
             <div className="bg-white rounded-lg shadow-md p-6 sticky top-8">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">Acties</h3>
+              <SectionTitle title="Acties" className="mb-4" />
               
               {/* Email Message */}
               {emailMessage && (

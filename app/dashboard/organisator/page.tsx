@@ -11,6 +11,8 @@ import Logo from "@/components/ui/Logo"
 import OrganisatorHeader from "@/components/ui/OrganisatorHeader"
 import TripCard from "@/components/ui/TripCard"
 import PageContainer from "@/components/ui/PageContainer"
+import PageTitle from "@/components/ui/PageTitle"
+import SectionTitle from "@/components/ui/SectionTitle"
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null)
@@ -248,6 +250,8 @@ export default function DashboardPage() {
 
       {/* Main Content */}
       <PageContainer as="main">
+        <PageTitle title="Dashboard" />
+        
         {/* Overview Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {/* Date and Weather Card */}
@@ -255,14 +259,14 @@ export default function DashboardPage() {
             <div className="text-center">
               <h2 className="text-2xl font-bold text-gray-800 mb-1">{dayName}</h2>
               <p className="text-xl text-gray-600 mb-4">{day} {month}</p>
-              <p className="text-sm text-gray-500 mb-4">{hijriDate}</p>
+              <p className="text-base text-gray-500 mb-4">{hijriDate}</p>
               
               <div className="space-y-2">
                 <div className="flex items-center justify-center space-x-2">
                   <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clipRule="evenodd" />
                   </svg>
-                  <span className="text-gray-800 font-medium">
+                  <span className="text-base text-gray-800 font-medium">
                     {weatherData.mekka.temperature !== null 
                       ? `${weatherData.mekka.temperature}°C Mekka` 
                       : 'Laden... Mekka'
@@ -273,7 +277,7 @@ export default function DashboardPage() {
                   <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clipRule="evenodd" />
                   </svg>
-                  <span className="text-gray-800 font-medium">
+                  <span className="text-base text-gray-800 font-medium">
                     {weatherData.medina.temperature !== null 
                       ? `${weatherData.medina.temperature}°C Medina` 
                       : 'Laden... Medina'
@@ -286,7 +290,7 @@ export default function DashboardPage() {
 
           {/* Actions Card */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">Acties</h3>
+            <SectionTitle title="Acties" />
             <div className="space-y-3">
               <div className="flex items-center justify-between p-3 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors cursor-pointer">
                 <span className="text-base font-medium text-gray-700">Reisschema aanmaken reizen week 18</span>
@@ -313,14 +317,14 @@ export default function DashboardPage() {
                 />
               </div>
             </div>
-            <a href="#" className="block text-center text-sm text-yellow-600 hover:text-yellow-700 mt-4 font-medium">
+            <a href="#" className="block text-center text-base text-yellow-600 hover:text-yellow-700 mt-4 font-medium">
               Alle acties
             </a>
           </div>
 
           {/* Recent Messages Card */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">Recente berichten</h3>
+            <SectionTitle title="Recente berichten" />
             <div className="flex justify-center items-center">
               <div className="relative">
                 <svg className="w-16 h-16 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
@@ -337,7 +341,7 @@ export default function DashboardPage() {
 
         {/* Active Trips */}
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-gray-800 mb-6">Actieve reizen</h2>
+          <SectionTitle title="Actieve reizen" className="mb-6" />
           <div className="space-y-4">
             {activeTrips.length > 0 ? (
               activeTrips.map((trip) => (
@@ -357,7 +361,7 @@ export default function DashboardPage() {
 
         {/* Upcoming Trips */}
         <div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-6">Komende reizen</h2>
+          <SectionTitle title="Komende reizen" className="mb-6" />
           <div className="space-y-4">
             {upcomingTrips.length > 0 ? (
               upcomingTrips.map((trip) => (
@@ -369,7 +373,7 @@ export default function DashboardPage() {
               ))
             ) : (
               <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 text-center">
-                <p className="text-gray-500">Geen komende reizen gevonden</p>
+                <p className="text-base text-gray-500">Geen komende reizen gevonden</p>
               </div>
             )}
           </div>

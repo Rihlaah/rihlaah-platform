@@ -7,6 +7,8 @@ import { userService, pilgrimService } from '@/lib/database'
 import type { Pilgrim } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
 
 export default function NieuwePelgrimPage() {
   const router = useRouter()
@@ -276,8 +278,7 @@ export default function NieuwePelgrimPage() {
       <PageContainer>
         {/* Page Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-yellow-400">Nieuwe pelgrim</h1>
-          <p className="text-lg text-gray-600 mt-2">Voeg een nieuwe pelgrim toe aan jouw organisatie</p>
+          <PageTitle title="Nieuwe pelgrim" subtitle="Voeg een nieuwe pelgrim toe aan jouw organisatie" />
         </div>
 
         {/* Form Card */}
@@ -291,7 +292,7 @@ export default function NieuwePelgrimPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Profile Photo */}
             <div>
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Profielfoto *</h2>
+              <SectionTitle title="Profielfoto *" />
               <div className="flex items-center space-x-4">
                 <div className="flex-shrink-0">
                   {profilePhotoPreview ? (
@@ -324,7 +325,7 @@ export default function NieuwePelgrimPage() {
 
             {/* Personal Information */}
             <div>
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Persoonsgegevens</h2>
+              <SectionTitle title="Persoonsgegevens" />
               <div className="grid grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Voornaam *</label>
@@ -410,7 +411,7 @@ export default function NieuwePelgrimPage() {
 
             {/* Contact Information */}
             <div>
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Contactgegevens</h2>
+              <SectionTitle title="Contactgegevens" />
               <div className="grid grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">E-mail adres *</label>
@@ -467,7 +468,7 @@ export default function NieuwePelgrimPage() {
 
             {/* Emergency Contact */}
             <div>
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Noodcontact</h2>
+              <SectionTitle title="Noodcontact" />
               <div className="grid grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Relatie *</label>
@@ -511,7 +512,7 @@ export default function NieuwePelgrimPage() {
 
             {/* Travel Documents */}
             <div>
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Reis- en documentinformatie</h2>
+              <SectionTitle title="Reis- en documentinformatie" />
               <div className="grid grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Paspoortnummer *</label>
@@ -562,7 +563,7 @@ export default function NieuwePelgrimPage() {
 
             {/* Medical and Special Needs */}
             <div>
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Medische en bijzondere behoeften</h2>
+              <SectionTitle title="Medische en bijzondere behoeften" />
               <div className="grid grid-cols-1 gap-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Medische aandoeningen</label>

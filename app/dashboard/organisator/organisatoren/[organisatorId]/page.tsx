@@ -3,6 +3,9 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
 import { userService, organisatorService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
 import type { UserWithOrganisatie, Organisator } from '@/lib/types'
@@ -193,10 +196,10 @@ export default function EditOrganisatorPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader />
-        <div className="max-w-4xl mx-auto px-4 py-8">
+        <PageContainer className="max-w-4xl">
           <div className="bg-white rounded-lg shadow p-8">
             <div className="text-center">
-              <h1 className="text-2xl font-bold text-gray-900 mb-4">Fout</h1>
+              <PageTitle title="Fout" />
               <p className="text-red-600 mb-6">{error}</p>
               <button
                 onClick={() => router.push('/dashboard/organisator/mijn-organisatie')}
@@ -215,11 +218,11 @@ export default function EditOrganisatorPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader />
       
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold text-yellow-400 mb-8">Organisator bewerken</h1>
+      <PageContainer className="max-w-4xl">
+        <PageTitle title="Organisator bewerken" className="mb-8" />
         
         <div className="bg-white rounded-lg shadow p-8">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">Gegevens</h2>
+          <SectionTitle title="Gegevens" className="mb-6" />
           
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">

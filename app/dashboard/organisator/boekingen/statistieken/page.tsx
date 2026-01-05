@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 interface StatsData {
@@ -231,7 +233,7 @@ export default function StatistiekenPage() {
       <PageContainer>
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Statistieken</h1>
+          <PageTitle title="Statistieken" />
           
           {/* Date Range Selector */}
           <div className="flex items-center gap-4">
@@ -278,84 +280,84 @@ export default function StatistiekenPage() {
             {/* KPI Cards - Grid 4 kolommen, 2 rijen */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               {/* Rij 1: Boekingen */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Boekingen</div>
+              <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+                <div className="text-base text-gray-600 mb-2">Boekingen</div>
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {statsData.kpis.total_bookings}
                 </div>
               </div>
 
               {/* Rij 1: Pelgrims */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Pelgrims</div>
+              <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+                <div className="text-base text-gray-600 mb-2">Pelgrims</div>
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {statsData.kpis.total_pilgrims}
                 </div>
               </div>
 
               {/* Rij 1: Omzet */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Omzet</div>
+              <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+                <div className="text-base text-gray-600 mb-2">Omzet</div>
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {formatCurrency(statsData.kpis.total_revenue)}
                 </div>
               </div>
 
               {/* Rij 1: Annuleringen */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Annuleringen</div>
+              <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+                <div className="text-base text-gray-600 mb-2">Annuleringen</div>
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {statsData.kpis.cancelled_bookings}
                 </div>
               </div>
 
               {/* Rij 2: Gemiddelde omzet per boeking */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Gemiddelde omzet per boeking</div>
+              <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+                <div className="text-base text-gray-600 mb-2">Gemiddelde omzet per boeking</div>
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {formatCurrency(statsData.kpis.average_revenue)}
                 </div>
               </div>
 
               {/* Rij 2: Gemiddeld aantal pelgrims per boeking */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Gem. pelgrims/boeking</div>
+              <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+                <div className="text-base text-gray-600 mb-2">Gem. pelgrims/boeking</div>
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {statsData.kpis.average_pilgrims_per_booking.toFixed(1)}
                 </div>
               </div>
 
               {/* Rij 2: Boeking voor vertrek */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Boeking voor vertrek</div>
+              <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+                <div className="text-base text-gray-600 mb-2">Boeking voor vertrek</div>
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {statsData.kpis.average_lead_time} dagen
                 </div>
-                <div className="text-sm text-gray-500">
+                <div className="text-base text-gray-500">
                   Gemiddelde tijd tussen boeking en reis
                 </div>
               </div>
 
               {/* Rij 2: Betaalstatus */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Betaalstatus</div>
+                <div className="text-base text-gray-600 mb-2 text-center">Betaalstatus</div>
                 <div className="space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Betaald:</span>
-                    <span className="text-sm font-semibold text-green-600">{statsData.kpis.payment_status_counts.paid}</span>
+                    <span className="text-base text-gray-600">Betaald:</span>
+                    <span className="text-base font-semibold text-green-600">{statsData.kpis.payment_status_counts.paid}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Aanbetaald:</span>
-                    <span className="text-sm font-semibold text-orange-600">{statsData.kpis.payment_status_counts.deposit_paid}</span>
+                    <span className="text-base text-gray-600">Aanbetaald:</span>
+                    <span className="text-base font-semibold text-orange-600">{statsData.kpis.payment_status_counts.deposit_paid}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Niet betaald:</span>
-                    <span className="text-sm font-semibold text-red-600">{statsData.kpis.payment_status_counts.unpaid}</span>
+                    <span className="text-base text-gray-600">Niet betaald:</span>
+                    <span className="text-base font-semibold text-red-600">{statsData.kpis.payment_status_counts.unpaid}</span>
                   </div>
                   {statsData.kpis.overdue_count > 0 && (
                     <div className="flex justify-between mt-2 pt-2 border-t">
-                      <span className="text-sm text-gray-600">Achterstallig:</span>
-                      <span className="text-sm font-semibold text-red-600">{statsData.kpis.overdue_count}</span>
+                      <span className="text-base text-gray-600">Achterstallig:</span>
+                      <span className="text-base font-semibold text-red-600">{statsData.kpis.overdue_count}</span>
                     </div>
                   )}
                 </div>
@@ -365,7 +367,7 @@ export default function StatistiekenPage() {
             {/* Chart Section */}
             <div className="bg-white rounded-xl shadow-sm p-6 mb-8">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-semibold text-gray-800">Overzicht</h2>
+                <SectionTitle title="Overzicht" />
                 <div className="flex gap-2">
                   <button
                     onClick={() => setChartView('revenue')}
@@ -433,22 +435,22 @@ export default function StatistiekenPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Reizen Block */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Reizen</h3>
+                <SectionTitle title="Reizen" className="mb-4" />
                 <div className="mb-4">
-                  <div className="text-sm text-gray-600 mb-1">Totaal aantal reizen</div>
+                  <div className="text-base text-gray-600 mb-1">Totaal aantal reizen</div>
                   <div className="text-2xl font-bold text-yellow-400">
                     {statsData.trips.total_active_trips}
                   </div>
                 </div>
                 {statsData.trips.top_trips && statsData.trips.top_trips.length > 0 && (
                   <div>
-                    <div className="text-sm text-gray-600 mb-2">Top 3 reizen</div>
+                    <div className="text-base text-gray-600 mb-2">Top 3 reizen</div>
                     <div className="space-y-2">
                       {statsData.trips.top_trips.map((trip, index) => (
                         <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
                           <div>
                             <div className="font-medium text-gray-900">{index + 1}. {trip.name}</div>
-                            <div className="text-sm text-gray-600">{trip.booking_count} boekingen</div>
+                            <div className="text-base text-gray-600">{trip.booking_count} boekingen</div>
                           </div>
                           <div className="text-right">
                             <div className="font-semibold text-gray-900">{formatCurrency(trip.revenue)}</div>
@@ -462,9 +464,9 @@ export default function StatistiekenPage() {
 
               {/* Pelgrims in boekingen Block */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Pelgrims in boekingen</h3>
+                <SectionTitle title="Pelgrims in boekingen" className="mb-4" />
                 <div className="mb-4">
-                  <div className="text-sm text-gray-600 mb-1">Totaal aantal</div>
+                  <div className="text-base text-gray-600 mb-1">Totaal aantal</div>
                   <div className="text-2xl font-bold text-yellow-400">
                     {statsData.pilgrims.total_for_demo}
                   </div>
@@ -472,22 +474,22 @@ export default function StatistiekenPage() {
                 
                 {/* Gender Distribution */}
                 <div className="mb-4">
-                  <div className="text-sm text-gray-600 mb-2">Geslacht</div>
+                  <div className="text-base text-gray-600 mb-2">Geslacht</div>
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-700">Man</span>
-                      <span className="text-sm font-semibold text-gray-900">{statsData.pilgrims.gender_counts.man}</span>
+                      <span className="text-base text-gray-700">Man</span>
+                      <span className="text-base font-semibold text-gray-900">{statsData.pilgrims.gender_counts.man}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-700">Vrouw</span>
-                      <span className="text-sm font-semibold text-gray-900">{statsData.pilgrims.gender_counts.vrouw}</span>
+                      <span className="text-base text-gray-700">Vrouw</span>
+                      <span className="text-base font-semibold text-gray-900">{statsData.pilgrims.gender_counts.vrouw}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Average Age */}
                 <div className="mb-4">
-                  <div className="text-sm text-gray-600 mb-1">Gemiddelde leeftijd</div>
+                  <div className="text-base text-gray-600 mb-1">Gemiddelde leeftijd</div>
                   <div className="text-xl font-bold text-yellow-400">
                     {statsData.pilgrims.average_age.toFixed(1)} jaar
                   </div>
@@ -496,8 +498,8 @@ export default function StatistiekenPage() {
                 {/* Medical & Mobility */}
                 <div className="space-y-2 pt-4 border-t border-gray-200">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-700">Medisch</span>
-                    <span className="text-sm font-semibold text-gray-900">
+                    <span className="text-base text-gray-700">Medisch</span>
+                    <span className="text-base font-semibold text-gray-900">
                       {statsData.pilgrims.medical_count}
                       {statsData.pilgrims.total_for_demo > 0 && (
                         <span className="text-gray-500 ml-1">
@@ -507,8 +509,8 @@ export default function StatistiekenPage() {
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-700">Mobiliteit</span>
-                    <span className="text-sm font-semibold text-gray-900">
+                    <span className="text-base text-gray-700">Mobiliteit</span>
+                    <span className="text-base font-semibold text-gray-900">
                       {statsData.pilgrims.mobility_count}
                       {statsData.pilgrims.total_for_demo > 0 && (
                         <span className="text-gray-500 ml-1">

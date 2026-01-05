@@ -4,6 +4,10 @@ import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Logo from '@/components/ui/Logo'
 import AdminHeader from '@/components/ui/AdminHeader'
+import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
+import DataField from '@/components/ui/DataField'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import { userService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
@@ -220,7 +224,7 @@ export default function GebruikerProfielPage() {
       <div className="min-h-screen bg-gray-50">
         <AdminHeader currentPage="gebruiker-profiel" />
         
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-48 mb-8"></div>
             <div className="space-y-8">
@@ -236,7 +240,7 @@ export default function GebruikerProfielPage() {
               ))}
             </div>
           </div>
-        </main>
+        </PageContainer>
       </div>
     )
   }
@@ -261,8 +265,8 @@ export default function GebruikerProfielPage() {
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="gebruiker-profiel" />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">Gebruikerprofiel</h1>
+      <PageContainer>
+        <PageTitle title="Gebruikerprofiel" />
 
         {error && (
           <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
@@ -274,7 +278,7 @@ export default function GebruikerProfielPage() {
           {/* Persoonsgegevens */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-semibold text-gray-900">Persoonsgegevens</h2>
+              <SectionTitle title="Persoonsgegevens" className="mb-0" />
               {!editing && (
                 <button
                   onClick={() => setEditing(true)}
@@ -347,19 +351,10 @@ export default function GebruikerProfielPage() {
             ) : (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-1">Voornaam</label>
-                    <p className="text-gray-900">{user.voornaam || '-'}</p>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-1">Achternaam</label>
-                    <p className="text-gray-900">{user.achternaam || '-'}</p>
-                  </div>
+                  <DataField label="Voornaam" value={user.voornaam || '-'} />
+                  <DataField label="Achternaam" value={user.achternaam || '-'} />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">E-mail adres</label>
-                  <p className="text-gray-900">{user.email}</p>
-                </div>
+                <DataField label="E-mail adres" value={user.email} />
                 <div>
                   <label className="block text-sm font-medium text-gray-500 mb-1">Status</label>
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(user.status)}`}>
@@ -372,16 +367,13 @@ export default function GebruikerProfielPage() {
 
           {/* Systeemgegevens */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-900 mb-6">Systeemgegevens</h2>
+            <SectionTitle title="Systeemgegevens" />
             <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-500 mb-1">Aanmaakdatum</label>
-                <p className="text-gray-900">{formatDate(user.created_at)}</p>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-500 mb-1">Aangemaakt door</label>
-                <p className="text-gray-900">
-                  {user.created_by_user 
+              <DataField label="Aanmaakdatum" value={formatDate(user.created_at)} />
+              <DataField 
+                label="Aangemaakt door" 
+                value={
+                  user.created_by_user 
                     ? (hasRole((user.created_by_user as any).role, 'admin')
                         ? 'Systeem admin'
                         : (() => {
@@ -391,20 +383,16 @@ export default function GebruikerProfielPage() {
                     : (user.created_by 
                         ? 'Systeem' // created_by is set but join failed or user deleted
                         : 'Systeem') // created_by is null - system created
-                  }
-                </p>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-500 mb-1">Laatste activiteit</label>
-                <p className="text-gray-900">{user.last_login ? formatDate(user.last_login) : 'Nog nooit ingelogd'}</p>
-              </div>
+                } 
+              />
+              <DataField label="Laatste activiteit" value={user.last_login ? formatDate(user.last_login) : 'Nog nooit ingelogd'} />
             </div>
           </div>
 
           {/* Organisatiegegevens - Only show for organisators */}
           {hasRole(user.role, 'organisator') && (
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h2 className="text-xl font-semibold text-gray-900 mb-6">Organisatiegegevens</h2>
+              <SectionTitle title="Organisatiegegevens" />
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-500 mb-1">Organisatie</label>
@@ -426,7 +414,7 @@ export default function GebruikerProfielPage() {
           {/* Reisgegevens - Only show for non-admin, non-organisator users */}
           {!hasRole(user.role, 'admin') && !hasRole(user.role, 'organisator') && (
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h2 className="text-xl font-semibold text-gray-900 mb-6">Reisgegevens</h2>
+              <SectionTitle title="Reisgegevens" />
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-500 mb-1">Reisbureau</label>
@@ -468,7 +456,7 @@ export default function GebruikerProfielPage() {
 
           {/* Acties */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-900 mb-6">Acties</h2>
+            <SectionTitle title="Acties" />
             <div className="flex flex-wrap gap-3">
               <button className="bg-yellow-400 text-white px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors">
                 Uitnodiging versturen
@@ -503,7 +491,7 @@ export default function GebruikerProfielPage() {
           onCancel={() => setShowDeleteModal(false)}
           isLoading={deleting}
         />
-      </main>
+      </PageContainer>
     </div>
   )
 }

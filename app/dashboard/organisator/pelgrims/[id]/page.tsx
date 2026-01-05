@@ -8,6 +8,10 @@ import { resetPilgrimPassword } from '@/lib/actions/pilgrims'
 import type { Pilgrim } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
+import DataField from '@/components/ui/DataField'
+import EditButton from '@/components/ui/EditButton'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import StandardModal from '@/components/ui/StandardModal'
 import NoteEditModal from '@/components/ui/NoteEditModal'
@@ -706,7 +710,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       <PageContainer>
         {/* Page Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-yellow-400">{pilgrim.voornaam} {pilgrim.achternaam}</h1>
+          <PageTitle title={`${pilgrim.voornaam} ${pilgrim.achternaam}`} />
         </div>
 
         {error && (
@@ -720,14 +724,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <h2 className="text-xl font-semibold text-gray-800">Persoonsgegevens</h2>
+                <SectionTitle title="Persoonsgegevens" />
                 {editingSection !== 'persoonsgegevens' && (
-                  <button
-                    onClick={() => handleEditSection('persoonsgegevens')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                  </button>
+                  <EditButton onClick={() => handleEditSection('persoonsgegevens')} />
                 )}
               </div>
               {editingSection === 'persoonsgegevens' && (
@@ -753,89 +752,101 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               <div className="flex-1">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <input
-                        type="text"
-                        value={editData.voornaam || ''}
-                        onChange={(e) => setEditData({...editData, voornaam: e.target.value})}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      />
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
+                        <input
+                          type="text"
+                          value={editData.voornaam || ''}
+                          onChange={(e) => setEditData({...editData, voornaam: e.target.value})}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        />
+                      </>
                     ) : (
-                      <p className="text-gray-900">{pilgrim.voornaam}</p>
+                      <DataField label="Voornaam" value={pilgrim.voornaam} />
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <input
-                        type="text"
-                        value={editData.achternaam || ''}
-                        onChange={(e) => setEditData({...editData, achternaam: e.target.value})}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      />
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
+                        <input
+                          type="text"
+                          value={editData.achternaam || ''}
+                          onChange={(e) => setEditData({...editData, achternaam: e.target.value})}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        />
+                      </>
                     ) : (
-                      <p className="text-gray-900">{pilgrim.achternaam}</p>
+                      <DataField label="Achternaam" value={pilgrim.achternaam} />
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Geslacht</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <select
-                        value={editData.geslacht || ''}
-                        onChange={(e) => setEditData({...editData, geslacht: e.target.value as 'man' | 'vrouw'})}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      >
-                        <option value="">Selecteer geslacht</option>
-                        <option value="man">Man</option>
-                        <option value="vrouw">Vrouw</option>
-                      </select>
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Geslacht</label>
+                        <select
+                          value={editData.geslacht || ''}
+                          onChange={(e) => setEditData({...editData, geslacht: e.target.value as 'man' | 'vrouw'})}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        >
+                          <option value="">Selecteer geslacht</option>
+                          <option value="man">Man</option>
+                          <option value="vrouw">Vrouw</option>
+                        </select>
+                      </>
                     ) : (
-                      <p className="text-gray-900">{pilgrim.geslacht ? pilgrim.geslacht.charAt(0).toUpperCase() + pilgrim.geslacht.slice(1) : '-'}</p>
+                      <DataField label="Geslacht" value={pilgrim.geslacht ? pilgrim.geslacht.charAt(0).toUpperCase() + pilgrim.geslacht.slice(1) : '-'} />
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Geboortedatum</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <input
-                        type="date"
-                        value={editData.geboortedatum || ''}
-                        onChange={(e) => setEditData({...editData, geboortedatum: e.target.value})}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      />
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Geboortedatum</label>
+                        <input
+                          type="date"
+                          value={editData.geboortedatum || ''}
+                          onChange={(e) => setEditData({...editData, geboortedatum: e.target.value})}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        />
+                      </>
                     ) : (
-                      <p className="text-gray-900">{formatDate(pilgrim.geboortedatum || '')}</p>
+                      <DataField label="Geboortedatum" value={formatDate(pilgrim.geboortedatum || '')} />
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Nationaliteit</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <input
-                        type="text"
-                        value={editData.nationaliteit || ''}
-                        onChange={(e) => setEditData({...editData, nationaliteit: e.target.value})}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      />
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Nationaliteit</label>
+                        <input
+                          type="text"
+                          value={editData.nationaliteit || ''}
+                          onChange={(e) => setEditData({...editData, nationaliteit: e.target.value})}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        />
+                      </>
                     ) : (
-                      <p className="text-gray-900">{pilgrim.nationaliteit || '-'}</p>
+                      <DataField label="Nationaliteit" value={pilgrim.nationaliteit || '-'} />
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeurstaal</label>
                     {editingSection === 'persoonsgegevens' ? (
-                      <select
-                        value={editData.voorkeurstaal || ''}
-                        onChange={(e) => setEditData({...editData, voorkeurstaal: e.target.value})}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      >
-                        <option value="">Selecteer voorkeurstaal</option>
-                        <option value="Nederlands">Nederlands</option>
-                        <option value="Arabisch (darija)">Arabisch (darija)</option>
-                        <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
-                        <option value="Engels">Engels</option>
-                      </select>
+                      <>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeurstaal</label>
+                        <select
+                          value={editData.voorkeurstaal || ''}
+                          onChange={(e) => setEditData({...editData, voorkeurstaal: e.target.value})}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        >
+                          <option value="">Selecteer voorkeurstaal</option>
+                          <option value="Nederlands">Nederlands</option>
+                          <option value="Arabisch (darija)">Arabisch (darija)</option>
+                          <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
+                          <option value="Engels">Engels</option>
+                        </select>
+                      </>
                     ) : (
-                      <p className="text-gray-900">{pilgrim.voorkeurstaal || 'Nederlands'}</p>
+                      <DataField label="Voorkeurstaal" value={pilgrim.voorkeurstaal || 'Nederlands'} />
                     )}
                   </div>
                 </div>
@@ -884,14 +895,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <h2 className="text-xl font-semibold text-gray-800">Contactgegevens</h2>
+                <SectionTitle title="Contactgegevens" />
                 {editingSection !== 'contactgegevens' && (
-                  <button
-                    onClick={() => handleEditSection('contactgegevens')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                  </button>
+                  <EditButton onClick={() => handleEditSection('contactgegevens')} />
                 )}
               </div>
               {editingSection === 'contactgegevens' && (
@@ -916,43 +922,49 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               {/* Left column */}
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
                   {editingSection === 'contactgegevens' ? (
-                    <input
-                      type="email"
-                      value={pilgrim.email || ''}
-                      disabled
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed"
-                      title="E-mail adres kan niet gewijzigd worden"
-                    />
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
+                      <input
+                        type="email"
+                        value={pilgrim.email || ''}
+                        disabled
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed"
+                        title="E-mail adres kan niet gewijzigd worden"
+                      />
+                    </>
                   ) : (
-                    <p className="text-gray-900">{pilgrim.email}</p>
+                    <DataField label="E-mail adres" value={pilgrim.email} />
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
                   {editingSection === 'contactgegevens' ? (
-                    <input
-                      type="text"
-                      value={editData.adres || ''}
-                      onChange={(e) => setEditData({...editData, adres: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
+                      <input
+                        type="text"
+                        value={editData.adres || ''}
+                        onChange={(e) => setEditData({...editData, adres: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    </>
                   ) : (
-                    <p className="text-gray-900">{pilgrim.adres || '-'}</p>
+                    <DataField label="Adres" value={pilgrim.adres || '-'} />
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Woonplaats</label>
                   {editingSection === 'contactgegevens' ? (
-                    <input
-                      type="text"
-                      value={editData.woonplaats || ''}
-                      onChange={(e) => setEditData({...editData, woonplaats: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Woonplaats</label>
+                      <input
+                        type="text"
+                        value={editData.woonplaats || ''}
+                        onChange={(e) => setEditData({...editData, woonplaats: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    </>
                   ) : (
-                    <p className="text-gray-900">{pilgrim.woonplaats || '-'}</p>
+                    <DataField label="Woonplaats" value={pilgrim.woonplaats || '-'} />
                   )}
                 </div>
               </div>
@@ -960,29 +972,33 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               {/* Right column */}
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
                   {editingSection === 'contactgegevens' ? (
-                    <input
-                      type="tel"
-                      value={editData.mobiel || ''}
-                      onChange={(e) => setEditData({...editData, mobiel: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                      <input
+                        type="tel"
+                        value={editData.mobiel || ''}
+                        onChange={(e) => setEditData({...editData, mobiel: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    </>
                   ) : (
-                    <p className="text-gray-900">{pilgrim.mobiel || '-'}</p>
+                    <DataField label="Mobiel" value={pilgrim.mobiel || '-'} />
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
                   {editingSection === 'contactgegevens' ? (
-                    <input
-                      type="text"
-                      value={editData.postcode || ''}
-                      onChange={(e) => setEditData({...editData, postcode: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
+                    <>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
+                      <input
+                        type="text"
+                        value={editData.postcode || ''}
+                        onChange={(e) => setEditData({...editData, postcode: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      />
+                    </>
                   ) : (
-                    <p className="text-gray-900">{pilgrim.postcode || '-'}</p>
+                    <DataField label="Postcode" value={pilgrim.postcode || '-'} />
                   )}
                 </div>
               </div>
@@ -993,14 +1009,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <h2 className="text-xl font-semibold text-gray-800">Noodcontact</h2>
+                <SectionTitle title="Noodcontact" />
                 {editingSection !== 'noodcontact' && (
-                  <button
-                    onClick={() => handleEditSection('noodcontact')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                  </button>
+                  <EditButton onClick={() => handleEditSection('noodcontact')} />
                 )}
               </div>
               {editingSection === 'noodcontact' && (
@@ -1057,18 +1068,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm font-medium text-gray-700 mb-1">Relatie</p>
-                  <p className="text-gray-900">{pilgrim.noodcontact_relatie}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-700 mb-1">Volledige naam</p>
-                  <p className="text-gray-900">{pilgrim.noodcontact_naam}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-700 mb-1">Mobiel</p>
-                  <p className="text-gray-900">{pilgrim.noodcontact_mobiel}</p>
-                </div>
+                <DataField label="Relatie" value={pilgrim.noodcontact_relatie || '-'} />
+                <DataField label="Volledige naam" value={pilgrim.noodcontact_naam || '-'} />
+                <DataField label="Mobiel" value={pilgrim.noodcontact_mobiel || '-'} />
               </div>
             )}
           </div>
@@ -1077,14 +1079,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <h2 className="text-xl font-semibold text-gray-800">Reis- en documentinformatie</h2>
+                <SectionTitle title="Reis- en documentinformatie" />
                 {editingSection !== 'documenten' && (
-                  <button
-                    onClick={() => handleEditSection('documenten')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                  </button>
+                  <EditButton onClick={() => handleEditSection('documenten')} />
                 )}
               </div>
               {editingSection === 'documenten' && (
@@ -1151,22 +1148,10 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm font-medium text-gray-700 mb-1">Paspoortnummer</p>
-                  <p className="text-gray-900">{pilgrim.paspoortnummer}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-700 mb-1">Vervaldatum paspoort</p>
-                  <p className="text-gray-900">{formatDate(pilgrim.paspoort_vervaldatum)}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-700 mb-1">Visum status</p>
-                  <p className="text-gray-900">{pilgrim.visum_status}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-700 mb-1">Vervaldatum visum</p>
-                  <p className="text-gray-900">{pilgrim.visum_vervaldatum ? formatDate(pilgrim.visum_vervaldatum) : '-'}</p>
-                </div>
+                <DataField label="Paspoortnummer" value={pilgrim.paspoortnummer || '-'} />
+                <DataField label="Vervaldatum paspoort" value={formatDate(pilgrim.paspoort_vervaldatum || '')} />
+                <DataField label="Visum status" value={pilgrim.visum_status || '-'} />
+                <DataField label="Vervaldatum visum" value={pilgrim.visum_vervaldatum ? formatDate(pilgrim.visum_vervaldatum) : '-'} />
               </div>
             )}
           </div>
@@ -1175,14 +1160,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <h2 className="text-xl font-semibold text-gray-800">Medische en bijzondere behoeften</h2>
+                <SectionTitle title="Medische en bijzondere behoeften" />
                 {editingSection !== 'medisch' && (
-                  <button
-                    onClick={() => handleEditSection('medisch')}
-                    className="hover:opacity-80 transition-opacity"
-                  >
-                    <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                  </button>
+                  <EditButton onClick={() => handleEditSection('medisch')} />
                 )}
               </div>
               {editingSection === 'medisch' && (
@@ -1228,21 +1208,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               </div>
             ) : (
               <div className="space-y-4">
-                <div>
-                  <p className="text-sm font-medium text-gray-700 mb-1">Medische aandoeningen</p>
-                  <p className="text-gray-900">{formatMedicalConditions(pilgrim.medische_aandoeningen)}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-700 mb-1">Rolstoelgebruik</p>
-                  <p className="text-gray-900">{pilgrim.rolstoel ? 'Ja' : 'Nee'}</p>
-                </div>
+                <DataField label="Medische aandoeningen" value={formatMedicalConditions(pilgrim.medische_aandoeningen)} />
+                <DataField label="Rolstoelgebruik" value={pilgrim.rolstoel ? 'Ja' : 'Nee'} />
               </div>
             )}
           </div>
 
           {/* Boekingen Section */}
           <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold text-gray-800 mb-4">Boekingen</h2>
+            <SectionTitle title="Boekingen" className="mb-4" />
             
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
@@ -1315,7 +1289,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
           {/* Reizen Section */}
           <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold text-gray-800 mb-4">Reizen</h2>
+            <SectionTitle title="Reizen" className="mb-4" />
             
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
@@ -1500,20 +1474,16 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
             {/* Information Fields */}
             <div className="grid grid-cols-3 gap-6 mb-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Registratiedatum</label>
-                <p className="text-gray-900">
-                  {pilgrim?.created_at ? new Date(pilgrim.created_at).toLocaleDateString('nl-NL') : '-'}
-                </p>
-              </div>
-              <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Laatste interactie</label>
-            <p className="text-gray-900">
-              {notes.length > 0
-                ? `${new Date(notes[0].created_at).toLocaleDateString('nl-NL')}, ${new Date(notes[0].created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
-                : 'Geen'}
-            </p>
-              </div>
+              <DataField 
+                label="Registratiedatum" 
+                value={pilgrim?.created_at ? new Date(pilgrim.created_at).toLocaleDateString('nl-NL') : '-'} 
+              />
+              <DataField 
+                label="Laatste interactie" 
+                value={notes.length > 0
+                  ? `${new Date(notes[0].created_at).toLocaleDateString('nl-NL')}, ${new Date(notes[0].created_at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
+                  : 'Geen'} 
+              />
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeursmethode contact</label>
                 {editingSection === 'klantcontact' ? (
@@ -1530,13 +1500,8 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                   </select>
                 ) : (
                   <div className="flex items-center space-x-2">
-                    <p className="text-gray-900">{pilgrim?.voorkeursmethode_contact || 'Geen'}</p>
-                    <button
-                      onClick={() => handleEditSection('klantcontact')}
-                      className="hover:opacity-80 transition-opacity"
-                    >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="w-[25px] h-[30px]" />
-                    </button>
+                    <DataField label="" value={pilgrim?.voorkeursmethode_contact || 'Geen'} />
+                    <EditButton onClick={() => handleEditSection('klantcontact')} />
                   </div>
                 )}
               </div>
@@ -1562,7 +1527,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
             {/* Notes Section */}
             <div>
-              <h3 className="text-lg font-bold text-gray-800 mb-4">Notities / Contactmomenten</h3>
+              <SectionTitle title="Notities / Contactmomenten" className="mb-4" />
               
               {notes.length === 0 ? (
                 <div className="text-center py-8">
@@ -1815,37 +1780,41 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           {/* Account Information */}
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-800">Toegang & appgebruik</h2>
+              <SectionTitle title="Toegang & appgebruik" />
             </div>
             
             <div className="grid grid-cols-2 gap-4">
+              <DataField 
+                label="Accountstatus" 
+                value={
+                  <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(pilgrimUser?.status || '')}`}>
+                    {getStatusDisplayText(pilgrimUser?.status)}
+                  </span>
+                } 
+              />
+              <DataField 
+                label="Laatste app login" 
+                value={pilgrimUser?.last_login ? formatDateTime(pilgrimUser.last_login) : 'Geen'} 
+              />
               <div>
-                <p className="text-sm font-medium text-gray-700 mb-1">Accountstatus</p>
-                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(pilgrimUser?.status || '')}`}>
-                  {getStatusDisplayText(pilgrimUser?.status)}
-                </span>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Verificatiestatus documenten</label>
+                <div className="block text-base text-gray-900 font-medium break-words">
+                  <DocumentStatusSelect 
+                    pilgrimId={pilgrim.id} 
+                    currentStatus={pilgrim.verificatiestatus_documenten} 
+                  />
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-medium text-gray-700 mb-1">Laatste app login</p>
-                <p className="text-gray-900">{pilgrimUser?.last_login ? formatDateTime(pilgrimUser.last_login) : 'Geen'}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</p>
-                <DocumentStatusSelect 
-                  pilgrimId={pilgrim.id} 
-                  currentStatus={pilgrim.verificatiestatus_documenten} 
-                />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-700 mb-1">Appversie</p>
-                <p className="text-gray-900">{pilgrim.appversie}</p>
-              </div>
+              <DataField 
+                label="Appversie" 
+                value={pilgrim.appversie} 
+              />
             </div>
           </div>
 
           {/* Management Actions */}
           <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold text-gray-800 mb-4">Beheer</h2>
+            <SectionTitle title="Beheer" className="mb-4" />
             
             {/* Password Reset Message */}
             {resetPasswordMessage && (

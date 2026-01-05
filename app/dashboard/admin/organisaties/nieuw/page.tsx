@@ -7,6 +7,7 @@ import { organisatieWithOrganisatorsService, subscriptionPlanService, userServic
 import type { User } from "@supabase/supabase-js"
 import type { OrganisatieFormData, OrganisatorFormData, SubscriptionPlan } from "@/lib/types"
 import AdminHeader from "@/components/ui/AdminHeader"
+import PageContainer from "@/components/ui/PageContainer"
 import Logo from "@/components/ui/Logo"
 
 // Remove the local interface since we're importing from types
@@ -216,7 +217,7 @@ export default function NewOrganisatiePage() {
       <AdminHeader currentPage="nieuwe-organisatie" />
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         {/* Page Title */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-yellow-400">Organisatie toevoegen</h1>
@@ -567,7 +568,7 @@ export default function NewOrganisatiePage() {
             {saving ? "Opslaan..." : "Opslaan"}
           </button>
         </div>
-      </main>
+      </PageContainer>
     </div>
   )
 }

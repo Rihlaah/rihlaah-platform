@@ -4,6 +4,9 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Logo from '@/components/ui/Logo'
 import AdminHeader from '@/components/ui/AdminHeader'
+import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import DashboardTable from '@/components/ui/DashboardTable'
 import { hasRole } from '@/lib/roleUtils'
 import type { UserWithOrganisatie } from '@/lib/types'
 
@@ -154,12 +157,98 @@ export default function GebruikersPage() {
     })
   }
 
+  const getFilteredUsers = () => {
+    return getSortedUsers().filter(user => {
+      if (!searchTerm.trim()) {
+        return true
+      }
+      const search = searchTerm.toLowerCase().trim()
+      const voornaam = (user.voornaam || '').toLowerCase().trim()
+      const achternaam = (user.achternaam || '').toLowerCase().trim()
+      return voornaam.startsWith(search) || achternaam.startsWith(search)
+    })
+  }
+
+  const columns = [
+    {
+      header: 'Gebruiker',
+      render: (item: UserWithOrganisatie) => (
+        <span className="font-medium text-gray-900">
+          {item.voornaam || '-'} {item.achternaam || ''}
+        </span>
+      ),
+      className: 'text-left',
+      sortable: true,
+      field: 'voornaam',
+    },
+    {
+      header: 'E-mail adres',
+      render: (item: UserWithOrganisatie) => (
+        <span className="text-gray-900">{item.email}</span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Rol',
+      render: (item: UserWithOrganisatie) => (
+        <span className={`inline-flex items-center px-3 py-1 rounded-full text-base font-medium ${
+          getRoleDisplayName(item.role) === 'Admin'
+            ? 'bg-purple-100 text-purple-800'
+            : getRoleDisplayName(item.role) === 'Organisator'
+            ? 'bg-blue-100 text-blue-800'
+            : getRoleDisplayName(item.role) === 'Begeleider'
+            ? 'bg-green-100 text-green-800'
+            : 'bg-gray-100 text-gray-800'
+        }`}>
+          {getRoleDisplayName(item.role)}
+        </span>
+      ),
+      className: 'text-left',
+      sortable: true,
+      field: 'role',
+    },
+    {
+      header: 'Organisatie',
+      render: (item: UserWithOrganisatie) => (
+        <span className="text-gray-900">
+          {hasRole(item.role, 'admin') ? (
+            <span className="text-gray-400">-</span>
+          ) : (
+            item.organisatie?.bedrijfsnaam || '-'
+          )}
+        </span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Status',
+      render: (item: UserWithOrganisatie) => (
+        <span className={`inline-flex items-center px-3 py-1 rounded-full text-base font-medium ${getStatusColor(item.status)}`}>
+          {item.status}
+        </span>
+      ),
+      className: 'text-left',
+      sortable: true,
+      field: 'status',
+    },
+  ]
+
+  const handleRowClick = (item: UserWithOrganisatie) => {
+    router.push(`/dashboard/admin/gebruikers/${item.id}`)
+  }
+
+  const handleTableSort = (field: string) => {
+    if (field === 'voornaam' || field === 'achternaam' || field === 'role' || field === 'status') {
+      handleSort(field as 'voornaam' | 'achternaam' | 'role' | 'status')
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
         <AdminHeader currentPage="gebruikers" />
         
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-48 mb-6"></div>
             <div className="h-10 bg-gray-200 rounded w-64 mb-6"></div>
@@ -173,7 +262,7 @@ export default function GebruikersPage() {
               </div>
             </div>
           </div>
-        </main>
+        </PageContainer>
       </div>
     )
   }
@@ -182,12 +271,9 @@ export default function GebruikersPage() {
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="gebruikers" />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         <div className="flex justify-between items-center mb-6">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Gebruikers</h1>
-            <p className="text-gray-600 mt-1">{users.length} gebruikers</p>
-          </div>
+          <PageTitle title="Gebruikers" subtitle={`${users.length} gebruikers`} />
           <div className="relative">
             <input
               type="text"
@@ -210,168 +296,23 @@ export default function GebruikersPage() {
           </div>
         )}
 
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
-                    <button 
-                      onClick={() => handleSort('voornaam')}
-                      className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
-                    >
-                      <span>Voornaam</span>
-                      <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                        {sortField === 'voornaam' && sortDirection === 'asc' ? (
-                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
-                        ) : sortField === 'voornaam' && sortDirection === 'desc' ? (
-                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                        ) : (
-                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                        )}
-                      </svg>
-                    </button>
-                  </th>
-                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
-                    <button 
-                      onClick={() => handleSort('achternaam')}
-                      className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
-                    >
-                      <span>Achternaam</span>
-                      <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                        {sortField === 'achternaam' && sortDirection === 'asc' ? (
-                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
-                        ) : sortField === 'achternaam' && sortDirection === 'desc' ? (
-                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                        ) : (
-                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                        )}
-                      </svg>
-                    </button>
-                  </th>
-                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
-                    <button 
-                      onClick={() => handleSort('role')}
-                      className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
-                    >
-                      <span>Rol</span>
-                      <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                        {sortField === 'role' && sortDirection === 'asc' ? (
-                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
-                        ) : sortField === 'role' && sortDirection === 'desc' ? (
-                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                        ) : (
-                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                        )}
-                      </svg>
-                    </button>
-                  </th>
-                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
-                    <button 
-                      onClick={() => handleSort('status')}
-                      className="flex items-center space-x-1 hover:text-yellow-600 transition-colors"
-                    >
-                      <span>Status</span>
-                      <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                        {sortField === 'status' && sortDirection === 'asc' ? (
-                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
-                        ) : sortField === 'status' && sortDirection === 'desc' ? (
-                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                        ) : (
-                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                        )}
-                      </svg>
-                    </button>
-                  </th>
-                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
-                    <span>Reisorganisatie</span>
-                  </th>
-                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
-                    <span>Laatste activiteit</span>
-                  </th>
-                  <th className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
-                    {/* Empty header - no column name */}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {getSortedUsers()
-                  .filter(user => {
-                    if (!searchTerm.trim()) {
-                      return true // Show all users if search is empty
-                    }
-                    
-                    const search = searchTerm.toLowerCase().trim()
-                    const voornaam = (user.voornaam || '').toLowerCase().trim()
-                    const achternaam = (user.achternaam || '').toLowerCase().trim()
-                    
-                    // Search only in voornaam and achternaam - must start with search term
-                    return voornaam.startsWith(search) || 
-                           achternaam.startsWith(search)
-                  })
-                  .map((user) => (
-                  <tr key={user.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {user.voornaam || '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {user.achternaam || '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {getRoleDisplayName(user.role)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(user.status)}`}>
-                        {user.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {hasRole(user.role, 'admin') ? (
-                        <span className="text-gray-400">-</span>
-                      ) : (
-                        user.organisatie?.bedrijfsnaam || '-'
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {user.last_login ? formatDate(user.last_login) : 'Nog nooit ingelogd'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      <button 
-                        onClick={() => router.push(`/dashboard/admin/gebruikers/${user.id}`)}
-                        className="text-yellow-400 hover:text-yellow-600 transition-colors"
-                      >
-                        <img 
-                          src="/Arrow_icon.png" 
-                          alt="Navigate" 
-                          className="w-[40px] h-[40px]"
-                        />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {getFilteredUsers().length === 0 && !loading ? (
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12 text-center text-gray-500">
+            <p>Geen gebruikers gevonden.</p>
           </div>
-        </div>
-
-        {getSortedUsers().filter(user => {
-          if (!searchTerm.trim()) {
-            return true // Show all users if search is empty
-          }
-          
-          const search = searchTerm.toLowerCase().trim()
-          const voornaam = (user.voornaam || '').toLowerCase().trim()
-          const achternaam = (user.achternaam || '').toLowerCase().trim()
-          
-          // Search only in voornaam and achternaam - must start with search term
-          return voornaam.startsWith(search) || 
-                 achternaam.startsWith(search)
-        }).length === 0 && !loading && (
-          <div className="text-center py-12">
-            <p className="text-gray-500">Geen gebruikers gevonden.</p>
-          </div>
+        ) : (
+          <DashboardTable
+            data={getFilteredUsers()}
+            columns={columns}
+            onSort={handleTableSort}
+            sortField={sortField}
+            sortDirection={sortDirection}
+            onRowClick={handleRowClick}
+            loading={loading}
+            getRowId={(item) => item.id}
+          />
         )}
-      </main>
+      </PageContainer>
     </div>
   )
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminHeader from '@/components/ui/AdminHeader'
+import PageContainer from '@/components/ui/PageContainer'
 import { subscriptionPlanService } from '@/lib/database'
 import type { SubscriptionPlanFormData } from '@/lib/types'
 
@@ -68,7 +69,7 @@ export default function NieuwPlanPage() {
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="plan-profiel" />
       
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Nieuw abonnementsplan</h1>
         </div>
@@ -201,7 +202,7 @@ export default function NieuwPlanPage() {
             </div>
           </form>
         </div>
-      </main>
+      </PageContainer>
     </div>
   )
 }

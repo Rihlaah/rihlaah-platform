@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService } from '@/lib/database'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
+import PageTitle from '@/components/ui/PageTitle'
 
 interface Guide {
   id: string
@@ -309,8 +310,7 @@ export default function BegeleidersPage() {
         {/* Page Header */}
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-yellow-400">Begeleiders</h1>
-            <p className="text-gray-600 mt-1">{guides.length} begeleiders</p>
+            <PageTitle title="Begeleiders" subtitle={`${guides.length} begeleiders`} />
           </div>
           
           <div className="flex items-center space-x-4">

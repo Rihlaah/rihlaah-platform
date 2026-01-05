@@ -20,6 +20,7 @@ interface DashboardTableProps<T> {
   onRowClick?: (item: T) => void
   loading?: boolean
   getRowId?: (item: T) => string | number
+  showActionColumn?: boolean
 }
 
 export default function DashboardTable<T extends Record<string, any>>({
@@ -31,6 +32,7 @@ export default function DashboardTable<T extends Record<string, any>>({
   onRowClick,
   loading = false,
   getRowId = (item: T) => item.id || JSON.stringify(item),
+  showActionColumn = true,
 }: DashboardTableProps<T>) {
   const handleSort = (field: string) => {
     if (onSort) {
@@ -48,26 +50,33 @@ export default function DashboardTable<T extends Record<string, any>>({
                 {columns.map((col, idx) => (
                   <th
                     key={idx}
-                    className={`px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider ${col.className || ''}`}
+                    className={`px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider align-middle ${col.sortable ? 'cursor-pointer hover:bg-gray-100' : ''} ${col.className?.replace(/text-left/g, '') || ''}`}
+                    onClick={() => col.sortable && col.field && handleSort(col.field)}
                   >
-                    {col.header}
+                    <div className="flex items-center justify-center gap-2">
+                      <span>{col.header}</span>
+                    </div>
                   </th>
                 ))}
-                <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-gray-50">
-                </th>
+                {showActionColumn && (
+                  <th className="pr-6 py-3 text-right text-base font-medium text-gray-500 uppercase tracking-wider align-middle sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-gray-50">
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {[...Array(5)].map((_, i) => (
                 <tr key={i} className="group hover:bg-gray-50">
                   {columns.map((col, idx) => (
-                    <td key={idx} className="px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center">
+                    <td key={idx} className={`px-6 py-4 whitespace-nowrap text-base text-gray-900 text-center align-middle ${col.className?.replace(/text-left/g, '') || ''}`}>
                       <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
                     </td>
                   ))}
-                  <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-white group-hover:bg-gray-50">
-                    <div className="h-10 w-10 bg-gray-200 rounded animate-pulse mx-auto"></div>
-                  </td>
+                  {showActionColumn && (
+                    <td className="pr-6 py-4 whitespace-nowrap text-base font-medium text-right align-middle sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-white group-hover:bg-gray-50">
+                      <div className="h-10 w-10 bg-gray-200 rounded animate-pulse ml-auto"></div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -91,9 +100,9 @@ export default function DashboardTable<T extends Record<string, any>>({
               {columns.map((col, idx) => (
                 <th
                   key={idx}
-                  className={`px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider ${
-                    col.className || ''
-                  } ${col.sortable ? 'cursor-pointer hover:bg-gray-100' : ''}`}
+                  className={`px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider align-middle ${
+                    col.sortable ? 'cursor-pointer hover:bg-gray-100' : ''
+                  } ${col.className?.replace(/text-left/g, '') || ''}`}
                   onClick={() => col.sortable && col.field && handleSort(col.field)}
                 >
                   <div className="flex items-center justify-center gap-2">
@@ -116,8 +125,10 @@ export default function DashboardTable<T extends Record<string, any>>({
                   </div>
                 </th>
               ))}
-              <th className="px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-gray-50">
-              </th>
+              {showActionColumn && (
+                <th className="pr-6 py-3 text-right text-base font-medium text-gray-500 uppercase tracking-wider align-middle sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-gray-50">
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
@@ -143,23 +154,27 @@ export default function DashboardTable<T extends Record<string, any>>({
                     return (
                       <td
                         key={idx}
-                        className={`px-6 py-4 text-base text-gray-900 text-center ${
+                        className={`px-6 py-4 text-base text-gray-900 text-center align-middle ${
                           col.className?.includes('whitespace-normal') ? 'whitespace-normal' : 'whitespace-nowrap'
-                        } ${col.className || ''}`}
+                        } ${col.className?.replace(/text-left/g, '') || ''}`}
                       >
                         {content}
                       </td>
                     )
                   })}
-                  <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-center sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-white group-hover:bg-gray-50">
-                    <button className="text-yellow-400 hover:text-yellow-500">
-                      <img
-                        src="/Arrow_icon.png"
-                        alt="Navigate"
-                        className="w-[40px] h-[40px] min-w-[40px] shrink-0 object-contain"
-                      />
-                    </button>
-                  </td>
+                  {showActionColumn && (
+                    <td className="pr-6 py-4 whitespace-nowrap text-base font-medium text-right align-middle sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-white group-hover:bg-gray-50">
+                      <div className="flex justify-end">
+                        <button className="text-yellow-400 hover:text-yellow-500">
+                          <img
+                            src="/Arrow_icon.png"
+                            alt="Navigate"
+                            className="w-[40px] h-[40px] min-w-[40px] shrink-0 object-contain"
+                          />
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               )
             })}

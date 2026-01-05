@@ -6,6 +6,10 @@ import { supabase } from '@/lib/supabaseClient'
 import { checkUserRole } from '@/lib/authUtils'
 import { userService } from '@/lib/database'
 import AdminHeader from '@/components/ui/AdminHeader'
+import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
+import DashboardRow from '@/components/ui/DashboardRow'
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 interface StatsData {
@@ -248,9 +252,9 @@ export default function AdminDashboardPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <AdminHeader currentPage="dashboard" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="text-center">Laden...</div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -259,9 +263,9 @@ export default function AdminDashboardPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <AdminHeader currentPage="dashboard" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="text-center text-red-600">{error}</div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -270,10 +274,10 @@ export default function AdminDashboardPage() {
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="dashboard" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+          <PageTitle title="Dashboard" />
           
           {/* Date Range Selector */}
           <div className="flex items-center gap-4">
@@ -320,24 +324,24 @@ export default function AdminDashboardPage() {
             {/* KPI Cards - Rij 1 */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               {/* Totale Omzet */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Totale Omzet</div>
+              <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+                <SectionTitle title="Totale omzet" className="mb-2" />
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {formatCurrency(statsData.kpis.total_revenue)}
                 </div>
               </div>
 
               {/* Aantal Boekingen */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Aantal Boekingen</div>
+              <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+                <SectionTitle title="Aantal boekingen" className="mb-2" />
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {statsData.kpis.total_bookings}
           </div>
               </div>
 
               {/* Actieve Pelgrims */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Actieve Pelgrims</div>
+              <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+                <SectionTitle title="Actieve pelgrims" className="mb-2" />
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {statsData.kpis.active_pilgrims}
                 </div>
@@ -347,8 +351,8 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Actieve Organisaties */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="text-sm text-gray-600 mb-2">Actieve Organisaties</div>
+              <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+                <SectionTitle title="Actieve organisaties" className="mb-2" />
                 <div className="text-4xl font-bold mb-1 text-yellow-400">
                   {statsData.kpis.active_organisations}
           </div>
@@ -362,47 +366,41 @@ export default function AdminDashboardPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
               {/* Actieve Organisaties */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Actief</h3>
+                <SectionTitle title="Actief" />
                 {statsData.organisations.active_list.length > 0 ? (
-                  <div className="space-y-3 max-h-96 overflow-y-auto">
+                  <div className="max-h-96 overflow-y-auto">
                     {statsData.organisations.active_list.map((org, index) => (
-                      <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
-                        <div>
-                          <div className="font-medium text-gray-900">{org.name}</div>
-                          <div className="text-sm text-gray-600">
-                            Laatste login: {formatDateTime(org.last_login)}
-            </div>
-          </div>
-                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                  </div>
+                      <DashboardRow
+                        key={index}
+                        label={org.name}
+                        subLabel={`Laatste login: ${formatDateTime(org.last_login)}`}
+                        statusColor="bg-green-500"
+                      />
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-sm">Geen actieve organisaties in de afgelopen 5 dagen</p>
+                  <p className="text-gray-500 text-base">Geen actieve organisaties in de afgelopen 5 dagen</p>
                 )}
               </div>
 
               {/* Inactieve Organisaties */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Aandacht vereist</h3>
+                <SectionTitle title="Aandacht vereist" />
                 {statsData.organisations.inactive_list.length > 0 ? (
-                  <div className="space-y-3 max-h-96 overflow-y-auto">
+                  <div className="max-h-96 overflow-y-auto">
                     {statsData.organisations.inactive_list.map((org, index) => (
-                      <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
-                        <div>
-                          <div className="font-medium text-gray-900">{org.name}</div>
-                          <div className="text-sm text-gray-600">
-                            {org.lastLogin 
-                              ? `Laatste login: ${formatDateTime(org.lastLogin)}`
-                              : 'Nog nooit ingelogd'}
-                </div>
-            </div>
-                        <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                  </div>
+                      <DashboardRow
+                        key={index}
+                        label={org.name}
+                        subLabel={org.lastLogin 
+                          ? `Laatste login: ${formatDateTime(org.lastLogin)}`
+                          : 'Nog nooit ingelogd'}
+                        statusColor="bg-red-500"
+                      />
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-sm">Alle organisaties zijn actief</p>
+                  <p className="text-gray-500 text-base">Alle organisaties zijn actief</p>
                 )}
               </div>
             </div>
@@ -478,7 +476,7 @@ export default function AdminDashboardPage() {
 
               {/* Omzet Verdeling Card */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Omzet Verdeling</h3>
+                <SectionTitle title="Omzet verdeling" />
                 <div className="space-y-4">
                   <div>
                     <div className="text-2xl font-bold text-yellow-400 mb-4">
@@ -487,8 +485,8 @@ export default function AdminDashboardPage() {
                   </div>
                   <div>
                     <div className="flex justify-between mb-2">
-                      <span className="text-sm text-gray-600">Kamers</span>
-                      <span className="text-sm font-semibold text-gray-900">
+                      <span className="text-base text-gray-600">Kamers</span>
+                      <span className="text-base font-medium text-gray-900">
                         {formatCurrency(statsData.kpis.rooms_revenue)}
                       </span>
                     </div>
@@ -505,8 +503,8 @@ export default function AdminDashboardPage() {
                   </div>
                   <div>
                     <div className="flex justify-between mb-2">
-                      <span className="text-sm text-gray-600">Extra's</span>
-                      <span className="text-sm font-semibold text-gray-900">
+                      <span className="text-base text-gray-600">Extra's</span>
+                      <span className="text-base font-medium text-gray-900">
                         {formatCurrency(statsData.kpis.extras_revenue)}
                       </span>
                     </div>
@@ -529,80 +527,70 @@ export default function AdminDashboardPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Top 5 Organisaties */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Top 5 Organisaties</h3>
+                <SectionTitle title="Top 5 organisaties" />
                 {statsData.top_organisations.length > 0 ? (
-                  <div className="space-y-2">
+                  <div>
                     {statsData.top_organisations.map((org, index) => (
-                      <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
-                        <div>
-                          <div className="font-medium text-gray-900">{index + 1}. {org.name}</div>
-                          <div className="text-sm text-gray-600">{org.bookings} boekingen</div>
-                        </div>
-                        <div className="text-right">
-                          <div className="font-semibold text-gray-900">{formatCurrency(org.revenue)}</div>
-                        </div>
-                      </div>
+                      <DashboardRow
+                        key={index}
+                        label={`${index + 1}. ${org.name}`}
+                        subLabel={`${org.bookings} boekingen`}
+                        value={formatCurrency(org.revenue)}
+                      />
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-sm">Geen data beschikbaar</p>
+                  <p className="text-gray-500 text-base">Geen data beschikbaar</p>
                 )}
               </div>
 
               {/* Betalingsstatus */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Betaalstatus</h3>
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded-full bg-green-500"></div>
-                      <span className="text-sm text-gray-600">Betaald</span>
-                    </div>
-                    <span className="text-sm font-semibold text-green-600">
-                      {statsData.payment_status.paid}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded-full bg-orange-500"></div>
-                      <span className="text-sm text-gray-600">Aanbetaald</span>
-                    </div>
-                    <span className="text-sm font-semibold text-orange-600">
-                      {statsData.payment_status.deposit_paid}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center py-2">
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                      <span className="text-sm text-gray-600">Openstaand</span>
-                    </div>
-                    <span className="text-sm font-semibold text-red-600">
-                      {statsData.payment_status.unpaid}
-                    </span>
-                  </div>
+                <SectionTitle title="Betaalstatus" />
+                <div>
+                  <DashboardRow
+                    label="Betaald"
+                    value={statsData.payment_status.paid}
+                    statusColor="bg-green-500"
+                    valueColor="text-green-600"
+                  />
+                  <DashboardRow
+                    label="Aanbetaald"
+                    value={statsData.payment_status.deposit_paid}
+                    statusColor="bg-orange-500"
+                    valueColor="text-orange-600"
+                  />
+                  <DashboardRow
+                    label="Openstaand"
+                    value={statsData.payment_status.unpaid}
+                    statusColor="bg-red-500"
+                    valueColor="text-red-600"
+                    className="border-0"
+                  />
                 </div>
               </div>
 
               {/* Betaalmethodes */}
               <div className="bg-white rounded-xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Betaalmethodes</h3>
+                <SectionTitle title="Betaalmethodes" />
                 {statsData.payment_providers && statsData.payment_providers.length > 0 ? (
-                  <div className="space-y-2">
+                  <div>
                     {statsData.payment_providers.map((provider, index) => (
-                      <div key={index} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
-                        <span className="text-sm text-gray-600">{provider.provider}</span>
-                        <span className="text-sm font-semibold text-gray-900">{provider.count}</span>
-                      </div>
+                      <DashboardRow
+                        key={index}
+                        label={provider.provider}
+                        value={provider.count}
+                      />
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-sm">Geen data beschikbaar</p>
+                  <p className="text-gray-500 text-base">Geen data beschikbaar</p>
                 )}
               </div>
             </div>
           </>
         )}
-        </div>
+      </PageContainer>
     </div>
   )
 }

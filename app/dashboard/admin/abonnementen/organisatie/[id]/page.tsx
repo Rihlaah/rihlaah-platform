@@ -3,6 +3,9 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import AdminHeader from '@/components/ui/AdminHeader'
+import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import DataField from '@/components/ui/DataField'
 import { organizationSubscriptionService, subscriptionPlanService } from '@/lib/database'
 import type { OrganizationSubscriptionWithDetails, OrganizationSubscriptionFormData, SubscriptionPlan } from '@/lib/types'
 
@@ -157,9 +160,9 @@ export default function AbonnementProfielPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <AdminHeader currentPage="abonnement-profiel" />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">Abonnement niet gevonden</h1>
+            <PageTitle title="Abonnement niet gevonden" />
             <p className="text-gray-600 mb-8">Het opgevraagde abonnement kon niet worden gevonden.</p>
             <button
               onClick={() => router.push('/dashboard/admin/abonnementen')}
@@ -168,7 +171,7 @@ export default function AbonnementProfielPage() {
               Terug naar abonnementen
             </button>
           </div>
-        </main>
+        </PageContainer>
       </div>
     )
   }
@@ -177,7 +180,7 @@ export default function AbonnementProfielPage() {
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="abonnement-profiel" />
       
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         <div className="mb-8">
           <button
             onClick={() => router.push('/dashboard/admin/abonnementen')}
@@ -185,7 +188,7 @@ export default function AbonnementProfielPage() {
           >
             ← Terug naar abonnementen
           </button>
-          <h1 className="text-3xl font-bold text-gray-900">{subscription.organisatie?.bedrijfsnaam || 'Onbekende organisatie'}</h1>
+          <PageTitle title={subscription.organisatie?.bedrijfsnaam || 'Onbekende organisatie'} />
         </div>
 
         {error && (
@@ -283,46 +286,48 @@ export default function AbonnementProfielPage() {
           ) : (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Organisatie</label>
-                  <p className="text-gray-900">{subscription.organisatie?.bedrijfsnaam || 'Onbekend'}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Huidig plan</label>
-                  <p className="text-gray-900">{subscription.plan?.naam || 'Onbekend'}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Startdatum</label>
-                  <p className="text-gray-900">{formatDate(subscription.start_datum)}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Einddatum</label>
-                  <p className="text-gray-900">{formatDate(subscription.eind_datum)}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Status</label>
-                  <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                    subscription.status === 'actief' 
-                      ? 'bg-green-100 text-green-800' 
-                      : subscription.status === 'verlopen'
-                      ? 'bg-red-100 text-red-800'
-                      : subscription.status === 'geannuleerd'
-                      ? 'bg-gray-100 text-gray-800'
-                      : 'bg-yellow-100 text-yellow-800'
-                  }`}>
-                    {subscription.status.charAt(0).toUpperCase() + subscription.status.slice(1)}
-                  </span>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Prijs per pelgrim</label>
-                  <p className="text-gray-900">
-                    {subscription.custom_price_per_pax !== null 
+                <DataField 
+                  label="Organisatie" 
+                  value={subscription.organisatie?.bedrijfsnaam || 'Onbekend'} 
+                />
+                <DataField 
+                  label="Huidig plan" 
+                  value={subscription.plan?.naam || 'Onbekend'} 
+                />
+                <DataField 
+                  label="Startdatum" 
+                  value={formatDate(subscription.start_datum)} 
+                />
+                <DataField 
+                  label="Einddatum" 
+                  value={formatDate(subscription.eind_datum)} 
+                />
+                <DataField 
+                  label="Status" 
+                  value={
+                    <span className={`inline-flex px-3 py-1 text-base font-medium rounded-full ${
+                      subscription.status === 'actief' 
+                        ? 'bg-green-100 text-green-800' 
+                        : subscription.status === 'verlopen'
+                        ? 'bg-red-100 text-red-800'
+                        : subscription.status === 'geannuleerd'
+                        ? 'bg-gray-100 text-gray-800'
+                        : 'bg-yellow-100 text-yellow-800'
+                    }`}>
+                      {subscription.status.charAt(0).toUpperCase() + subscription.status.slice(1)}
+                    </span>
+                  } 
+                />
+                <DataField 
+                  label="Prijs per pelgrim" 
+                  value={
+                    subscription.custom_price_per_pax !== null 
                       ? `€${subscription.custom_price_per_pax.toFixed(2)} (Override)`
                       : subscription.plan?.price_per_pax !== undefined
                       ? `€${subscription.plan.price_per_pax.toFixed(2)} (Standaard)`
-                      : 'Niet ingesteld'}
-                  </p>
-                </div>
+                      : 'Niet ingesteld'
+                  } 
+                />
               </div>
               <div className="flex space-x-3">
                 <button
@@ -335,7 +340,7 @@ export default function AbonnementProfielPage() {
             </div>
           )}
         </div>
-      </main>
+      </PageContainer>
     </div>
   )
 }

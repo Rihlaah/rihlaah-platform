@@ -7,6 +7,10 @@ import { userService, tripService, roomTypeCountsService, roomAvailabilityServic
 import type { TripWithDetails, RoomTypeCount, RoomAvailability, RoomAssignment } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
+import DataField from '@/components/ui/DataField'
+import EditButton from '@/components/ui/EditButton'
 import InputField from '@/components/ui/InputField'
 import SelectField from '@/components/ui/SelectField'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
@@ -654,28 +658,28 @@ export default function RoomManagementPage() {
       <PageContainer>
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-yellow-400 mb-2">
-            {accommodation?.hotel_name}
-          </h1>
-          <p className="text-gray-600 text-lg">
-            <span className="font-bold">Check-in:</span> {accommodation?.check_in_date ? new Date(accommodation.check_in_date).toLocaleDateString('nl-NL') : ''}
-          </p>
-          <p className="text-gray-600 text-lg">
-            <span className="font-bold">Check-out:</span> {accommodation?.check_out_date ? new Date(accommodation.check_out_date).toLocaleDateString('nl-NL') : ''}
-          </p>
+          <PageTitle 
+            title={accommodation?.hotel_name || 'Kamerindeling'}
+            className="mb-4"
+          />
+          <div className="grid grid-cols-2 gap-4 max-w-md">
+            <DataField 
+              label="Check-in" 
+              value={accommodation?.check_in_date ? new Date(accommodation.check_in_date).toLocaleDateString('nl-NL') : 'Niet ingevuld'}
+            />
+            <DataField 
+              label="Check-out" 
+              value={accommodation?.check_out_date ? new Date(accommodation.check_out_date).toLocaleDateString('nl-NL') : 'Niet ingevuld'}
+            />
+          </div>
         </div>
 
         {/* Kamerbeschikbaarheid Section */}
         <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center mb-6">
-            <h2 className="text-xl font-semibold text-gray-800">Kamerbeschikbaarheid</h2>
+          <div className="flex items-center mb-6 gap-3">
+            <SectionTitle title="Kamerbeschikbaarheid" className="mb-0" />
             {trip?.status !== 'gearchiveerd' && (
-              <button
-                onClick={handleEditAvailability}
-                className="ml-2"
-              >
-                <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
-              </button>
+              <EditButton onClick={handleEditAvailability} />
             )}
           </div>
 
@@ -791,15 +795,12 @@ export default function RoomManagementPage() {
         {/* Kamerindeling Section */}
         <div className="bg-white rounded-lg shadow p-6 mb-6">
           <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center">
-              <h2 className="text-xl font-semibold text-gray-800">Kamerindeling</h2>
+            <div className="flex items-center gap-3">
+              <SectionTitle title="Kamerindeling" className="mb-0" />
               {roomAvailability.length > 0 && trip?.status !== 'gearchiveerd' && (
-                <button
+                <EditButton 
                   onClick={() => router.push(`/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}/bewerken`)}
-                  className="ml-2"
-                >
-                  <img src="/Edit_icon.png" alt="Edit" className="w-[25px] h-[30px]" />
-                </button>
+                />
               )}
             </div>
             <div className="flex items-center space-x-4">
@@ -873,9 +874,10 @@ export default function RoomManagementPage() {
         {/* Niet geplaatst in kamer Section - Only show if room data exists */}
         {roomTypeCounts.length > 0 && roomAvailability.length > 0 && (
           <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold text-gray-800 mb-6">
-              Niet geplaatst in kamer ({unassignedPilgrims.length})
-            </h2>
+            <SectionTitle 
+              title={`Niet geplaatst in kamer (${unassignedPilgrims.length})`}
+              className="mb-6"
+            />
             {unassignedPilgrims.length > 0 ? (
               <div className="space-y-2">
                 {unassignedPilgrims.map((pilgrim, index) => {

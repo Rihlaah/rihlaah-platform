@@ -3,6 +3,9 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import AdminHeader from '@/components/ui/AdminHeader'
+import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import DataField from '@/components/ui/DataField'
 import StandardModal from '@/components/ui/StandardModal'
 import { subscriptionPlanService } from '@/lib/database'
 import type { SubscriptionPlan, SubscriptionPlanFormData } from '@/lib/types'
@@ -162,7 +165,7 @@ export default function PlanProfielPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <AdminHeader currentPage="plan-profiel" />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-48 mb-8"></div>
             <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
@@ -173,7 +176,7 @@ export default function PlanProfielPage() {
               </div>
             </div>
           </div>
-        </main>
+        </PageContainer>
       </div>
     )
   }
@@ -182,7 +185,7 @@ export default function PlanProfielPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <AdminHeader currentPage="plan-profiel" />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="text-center">
             <h1 className="text-2xl font-bold text-gray-900 mb-4">Plan niet gevonden</h1>
             <p className="text-gray-600 mb-8">Het opgevraagde plan kon niet worden gevonden.</p>
@@ -193,7 +196,7 @@ export default function PlanProfielPage() {
               Terug naar abonnementen
             </button>
           </div>
-        </main>
+        </PageContainer>
       </div>
     )
   }
@@ -202,10 +205,8 @@ export default function PlanProfielPage() {
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="plan-profiel" />
       
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">{plan.naam}</h1>
-        </div>
+      <PageContainer>
+        <PageTitle title={plan.naam} />
 
         {error && (
           <div className="mb-6 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md">
@@ -340,34 +341,13 @@ export default function PlanProfielPage() {
           ) : (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Naam</label>
-                  <p className="text-gray-900">{plan.naam}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Prijs</label>
-                  <p className="text-gray-900">€{plan.prijs.toFixed(0)}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Prijs per pelgrim</label>
-                  <p className="text-gray-900">€{plan.price_per_pax?.toFixed(2) || '0.00'}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Organisatoren</label>
-                  <p className="text-gray-900">{plan.organisatoren === -1 ? 'Onbeperkt' : plan.organisatoren}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">Actieve reizen</label>
-                  <p className="text-gray-900">{plan.actieve_reizen === -1 ? 'Onbeperkt' : plan.actieve_reizen}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">E-mail support</label>
-                  <p className="text-gray-900">{plan.email_support}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-500 mb-1">24/7 Support</label>
-                  <p className="text-gray-900">{plan.support_24_7 ? 'Ja' : 'Nee'}</p>
-                </div>
+                <DataField label="Naam" value={plan.naam} />
+                <DataField label="Prijs" value={`€${plan.prijs.toFixed(0)}`} />
+                <DataField label="Prijs per pelgrim" value={`€${plan.price_per_pax?.toFixed(2) || '0.00'}`} />
+                <DataField label="Organisatoren" value={plan.organisatoren === -1 ? 'Onbeperkt' : plan.organisatoren.toString()} />
+                <DataField label="Actieve reizen" value={plan.actieve_reizen === -1 ? 'Onbeperkt' : plan.actieve_reizen.toString()} />
+                <DataField label="E-mail support" value={plan.email_support} />
+                <DataField label="24/7 Support" value={plan.support_24_7 ? 'Ja' : 'Nee'} />
               </div>
               <div className="flex space-x-3">
                 <button
@@ -387,7 +367,7 @@ export default function PlanProfielPage() {
             </div>
           )}
         </div>
-      </main>
+      </PageContainer>
 
       {/* Trip Limit Reduction Modal */}
       <StandardModal

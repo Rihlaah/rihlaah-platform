@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService } from '@/lib/database'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
 import InputField from '@/components/ui/InputField'
 import StandardModal from '@/components/ui/StandardModal'
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar'
@@ -665,9 +667,7 @@ export default function BoekingenInstellingenPage() {
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
           {/* Page Title */}
-          <h1 className="text-3xl font-bold text-gray-800 mb-8">
-            Boeking-instellingen
-          </h1>
+          <PageTitle title="Boeking-instellingen" className="mb-8" />
 
           {/* Success/Error Messages */}
           {success && (
@@ -686,7 +686,7 @@ export default function BoekingenInstellingenPage() {
             <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Welkomsttekst</h2>
+                  <SectionTitle title="Welkomsttekst" />
                   {editingSection !== 'welcome' && (
                     <button 
                       onClick={() => handleEditSection('welcome')}
@@ -733,7 +733,7 @@ export default function BoekingenInstellingenPage() {
             <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Branding</h2>
+                  <SectionTitle title="Branding" />
                   {editingSection !== 'branding' && (
                     <button 
                       onClick={() => handleEditSection('branding')}
@@ -916,7 +916,7 @@ export default function BoekingenInstellingenPage() {
             <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Reisinformatie-modal</h2>
+                  <SectionTitle title="Reisinformatie-modal" />
                   {editingSection !== 'modal' && (
                     <button 
                       onClick={() => handleEditSection('modal')}
@@ -1062,7 +1062,7 @@ export default function BoekingenInstellingenPage() {
             <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Personen</h2>
+                  <SectionTitle title="Personen" />
                   {editingSection !== 'personen' && (
                     <button 
                       onClick={() => handleEditSection('personen')}
@@ -1253,7 +1253,7 @@ export default function BoekingenInstellingenPage() {
             <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Standaard Kamerteksten</h2>
+                  <SectionTitle title="Standaard Kamerteksten" />
                   {editingSection !== 'standaard-kamerteksten' && (
                     <button 
                       onClick={() => handleEditSection('standaard-kamerteksten')}
@@ -1490,7 +1490,7 @@ export default function BoekingenInstellingenPage() {
             <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Extra's</h2>
+                  <SectionTitle title="Extra's" />
                   {editingSection !== 'extras' && (
                     <button 
                       onClick={() => handleEditSection('extras')}
@@ -1753,7 +1753,7 @@ export default function BoekingenInstellingenPage() {
             <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Aanbetaling</h2>
+                  <SectionTitle title="Aanbetaling" />
                   {editingSection !== 'aanbetaling' && (
                     <button 
                       onClick={() => handleEditSection('aanbetaling')}
@@ -1827,7 +1827,7 @@ export default function BoekingenInstellingenPage() {
             <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Betaalmethoden</h2>
+                  <SectionTitle title="Betaalmethoden" />
                   {editingSection !== 'betaalmethoden' && (
                     <button 
                       onClick={() => handleEditSection('betaalmethoden')}
@@ -1892,7 +1892,7 @@ export default function BoekingenInstellingenPage() {
             <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Reisinformatie</h2>
+                  <SectionTitle title="Reisinformatie" />
                   {editingSection !== 'reisinformatie' && (
                     <button 
                       onClick={() => handleEditSection('reisinformatie')}
@@ -1949,7 +1949,7 @@ export default function BoekingenInstellingenPage() {
             <div className="bg-white rounded-lg shadow p-6 border border-gray-200">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <h2 className="text-xl font-bold text-gray-800">Veelgestelde vragen</h2>
+                  <SectionTitle title="Veelgestelde vragen" />
                   {editingSection !== 'faq' && (
                     <button 
                       onClick={() => handleEditSection('faq')}

@@ -4,6 +4,9 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageTitle from '@/components/ui/PageTitle'
+import SectionTitle from '@/components/ui/SectionTitle'
+import DataField from '@/components/ui/DataField'
 import StandardModal from '@/components/ui/StandardModal'
 import BookingNotesSection from '@/components/ui/BookingNotesSection'
 import CancelBookingModal from '@/components/ui/CancelBookingModal'
@@ -591,61 +594,51 @@ export default function BookingDetailPage() {
       <div className="container mx-auto px-4 py-8">
         {/* Header Section */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-yellow-400">
-            Boeking #{booking.booking_number}
-          </h1>
+          <PageTitle 
+            title={`Boeking #${booking.booking_number}`}
+            className="mb-0"
+          />
         </div>
 
         {/* Hoofdboeker Card */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <h2 className="text-xl font-semibold mb-4 text-gray-800">Hoofdboeker</h2>
+          <SectionTitle title="Hoofdboeker" className="mb-4" />
           <div className="grid grid-cols-2 gap-8">
             {/* Left Column */}
             <div className="space-y-3">
-              <div>
-                <span className="text-base font-medium text-gray-700">Volledige naam: </span>
-                <span className="text-gray-900">
-                  {mainBooker?.first_name && mainBooker?.last_name
-                    ? `${mainBooker.first_name} ${mainBooker.last_name}`
-                    : 'Niet ingevuld'}
-                </span>
-              </div>
+              <DataField 
+                label="Volledige naam" 
+                value={mainBooker?.first_name && mainBooker?.last_name
+                  ? `${mainBooker.first_name} ${mainBooker.last_name}`
+                  : 'Niet ingevuld'}
+              />
               {mainBooker?.email && (
-                <div>
-                  <span className="text-base font-medium text-gray-700">Email: </span>
-                  <a href={`mailto:${mainBooker.email}`} className="text-gray-900 underline">
-                    {mainBooker.email}
-                  </a>
-                </div>
+                <DataField 
+                  label="Email" 
+                  value={<a href={`mailto:${mainBooker.email}`} className="text-gray-900 underline">{mainBooker.email}</a>}
+                />
               )}
               {mainBooker?.phone && (
-                <div>
-                  <span className="text-base font-medium text-gray-700">Telefoon: </span>
-                  <span className="text-gray-900">{mainBooker.phone}</span>
-                </div>
+                <DataField label="Telefoon" value={mainBooker.phone} />
               )}
             </div>
 
             {/* Right Column */}
             <div className="space-y-3">
-              <div>
-                <span className="text-base font-medium text-gray-700">Boekingsnummer: </span>
-                <span className="text-gray-900">{booking.booking_number}</span>
-              </div>
-              <div>
-                <span className="text-base font-medium text-gray-700">Boekingdatum: </span>
-                <span className="text-gray-900">{formatDate(booking.created_at)}</span>
-              </div>
-              <div>
-                <span className="text-base font-medium text-gray-700">Totale prijs: </span>
-                <span className="text-gray-900 font-semibold">{formatCurrency(booking.total_amount)}</span>
-              </div>
-              <div>
-                <span className="text-base font-medium text-gray-700">Betaalstatus: </span>
-                <span className={`${getPaymentStatusColor(booking.payment_status)} font-semibold`}>
-                  {getPaymentStatusText(booking.payment_status)}
-                </span>
-              </div>
+              <DataField label="Boekingsnummer" value={booking.booking_number} />
+              <DataField label="Boekingdatum" value={formatDate(booking.created_at)} />
+              <DataField 
+                label="Totale prijs" 
+                value={<span className="font-semibold">{formatCurrency(booking.total_amount)}</span>}
+              />
+              <DataField 
+                label="Betaalstatus" 
+                value={
+                  <span className={`${getPaymentStatusColor(booking.payment_status)} font-semibold`}>
+                    {getPaymentStatusText(booking.payment_status)}
+                  </span>
+                }
+              />
             </div>
           </div>
         </div>
@@ -653,7 +646,7 @@ export default function BookingDetailPage() {
         {/* Reis Card */}
         {trip && (
           <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4 text-gray-800">Reis</h2>
+            <SectionTitle title="Reis" className="mb-4" />
             <div className="space-y-3">
               <div>
                 <a href={`/dashboard/organisator/reizen/${trip.id}`} className="text-gray-900 underline">
@@ -678,7 +671,7 @@ export default function BookingDetailPage() {
 
         {/* Producten Card */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <h2 className="text-xl font-semibold mb-4 text-gray-800">Producten</h2>
+          <SectionTitle title="Producten" className="mb-4" />
           <div className="overflow-x-auto">
             <table className="w-full table-fixed">
               <thead>
@@ -860,7 +853,7 @@ export default function BookingDetailPage() {
         {/* Betalingen Card */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-gray-800">Betalingen</h2>
+            <SectionTitle title="Betalingen" className="mb-0" />
             <button
               onClick={openPaymentModal}
               disabled={getOutstandingAmount() === 0}
@@ -985,7 +978,7 @@ export default function BookingDetailPage() {
 
         {/* Pelgrims Card */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <h2 className="text-xl font-semibold mb-4 text-gray-800">Pelgrims</h2>
+          <SectionTitle title="Pelgrims" className="mb-4" />
           <div className="space-y-0">
             {booking.pilgrims && booking.pilgrims.length > 0 ? (
               <div className="overflow-x-auto">
@@ -1034,7 +1027,7 @@ export default function BookingDetailPage() {
 
         {/* Documents Card */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <h2 className="text-xl font-semibold mb-4 text-gray-800">Facturen & Creditnota's</h2>
+          <SectionTitle title="Facturen & Creditnota's" className="mb-4" />
           {(() => {
             if (!bookingDetail?.booking) {
               return (
@@ -1136,7 +1129,7 @@ export default function BookingDetailPage() {
 
         {/* Footer - Action Buttons */}
         <div className="bg-white rounded-xl shadow-sm p-6 mt-6">
-          <h2 className="text-xl font-semibold mb-4 text-gray-800">Beheer</h2>
+          <SectionTitle title="Beheer" className="mb-4" />
           {/* Toast message for resend email */}
           {resendMessage && (
             <div className={`mb-4 p-4 rounded-lg ${

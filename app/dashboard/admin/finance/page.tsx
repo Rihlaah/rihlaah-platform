@@ -6,8 +6,10 @@ import { supabase } from '@/lib/supabaseClient'
 import { checkUserRole } from '@/lib/authUtils'
 import { userService } from '@/lib/database'
 import AdminHeader from '@/components/ui/AdminHeader'
+import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import DashboardTable from '@/components/ui/DashboardTable'
 import { updateInvoiceStatus } from '@/lib/actions/finance'
-import Image from 'next/image'
 
 interface FinanceData {
   organization_id: string
@@ -205,21 +207,100 @@ export default function FinancePage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <AdminHeader currentPage="finance" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="text-center text-gray-600">Laden...</div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
+
+  const columns = [
+    {
+      header: 'Bedrijf',
+      render: (item: FinanceData) => (
+        <span className="font-medium text-gray-900">{item.bedrijfsnaam}</span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Boekingen',
+      render: (item: FinanceData) => (
+        <span className="text-gray-900">{item.aantal_boekingen}</span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Pelgrims',
+      render: (item: FinanceData) => (
+        <span className="text-gray-900">{item.aantal_pelgrims}</span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Vaste Kosten',
+      render: (item: FinanceData) => (
+        <span className="text-gray-900 tabular-nums">{formatCurrency(item.vaste_kosten)}</span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Variabele Kosten',
+      render: (item: FinanceData) => (
+        <span className="text-gray-900 tabular-nums">{formatCurrency(item.variabele_kosten)}</span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Totaal',
+      render: (item: FinanceData) => (
+        <span className="font-medium text-gray-900 tabular-nums">{formatCurrency(item.totaal_bedrag)}</span>
+      ),
+      className: 'text-left',
+    },
+    {
+      header: 'Status',
+      render: (item: FinanceData) => {
+        const updateKey = `${item.organization_id}-${selectedMonth}-${selectedYear}`
+        const isUpdating = updatingStatus === updateKey
+        
+        return (
+          <div className="flex items-center justify-center gap-2 mx-auto">
+            <select
+              value={item.invoice_status}
+              onChange={(e) =>
+                handleStatusChange(
+                  item.organization_id,
+                  e.target.value as 'open' | 'paid'
+                )
+              }
+              disabled={isUpdating}
+              onClick={(e) => e.stopPropagation()}
+              className={`px-3 py-2 text-base text-center rounded-lg border-2 font-medium cursor-pointer focus:ring-2 focus:ring-offset-1 focus:outline-none transition-colors ${
+                item.invoice_status === 'paid'
+                  ? 'bg-white border-green-500 text-green-700 hover:bg-green-50 focus:ring-green-400'
+                  : 'bg-white border-red-500 text-red-700 hover:bg-red-50 focus:ring-red-400'
+              } ${isUpdating ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              <option value="open">Onbetaald</option>
+              <option value="paid">Betaald</option>
+            </select>
+            {isUpdating && (
+              <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-yellow-400"></div>
+            )}
+          </div>
+        )
+      },
+    },
+  ]
 
   return (
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="finance" />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         {/* Header Section */}
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">Maandoverzicht</h2>
+          <PageTitle title="Maandoverzicht" />
           
           {/* Month/Year Selector */}
           <div className="flex items-center gap-3">
@@ -255,116 +336,25 @@ export default function FinancePage() {
           </div>
         )}
 
-        {/* Finance Table Card */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-          {dataLoading ? (
-            <div className="p-12 text-center text-gray-500">Laden...</div>
-          ) : financeData.length === 0 ? (
-            <div className="p-12 text-center text-gray-500">Geen data beschikbaar voor deze periode.</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-gray-200">
-                    <th className="text-left py-4 px-6 font-medium text-gray-800">
-                      <div className="flex items-center gap-2">
-                        Bedrijfsnaam
-                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </div>
-                    </th>
-                    <th className="text-left py-4 px-3 font-medium text-gray-800 w-32">
-                      Aantal boekingen
-                    </th>
-                    <th className="text-left py-4 px-3 font-medium text-gray-800 w-32">
-                      Aantal pelgrims
-                    </th>
-                    <th className="text-left py-4 px-6 font-medium text-gray-800">
-                      Vaste kosten
-                    </th>
-                    <th className="text-left py-4 px-6 font-medium text-gray-800">
-                      Variabele kosten
-                    </th>
-                    <th className="text-left py-4 px-6 font-medium text-gray-800">
-                      Totaalbedrag
-                    </th>
-                    <th className="text-left py-4 px-6 font-medium text-gray-800">
-                      Status factuur
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {financeData.map((item) => {
-                    const updateKey = `${item.organization_id}-${selectedMonth}-${selectedYear}`
-                    const isUpdating = updatingStatus === updateKey
-
-                    return (
-                      <tr key={item.organization_id} className="hover:bg-gray-50 transition-colors">
-                        <td className="py-4 px-6">
-                          <span className="font-medium text-gray-900">
-                            {item.bedrijfsnaam}
-                          </span>
-                        </td>
-                        <td className="py-4 px-3">
-                          <span className="text-gray-900">
-                            {item.aantal_boekingen}
-                          </span>
-                        </td>
-                        <td className="py-4 px-3">
-                          <span className="text-gray-900">
-                            {item.aantal_pelgrims}
-                          </span>
-                        </td>
-                        <td className="py-4 px-6">
-                          <span className="text-gray-900 tabular-nums">
-                            {formatCurrency(item.vaste_kosten)}
-                          </span>
-                        </td>
-                        <td className="py-4 px-6">
-                          <span className="text-gray-900 tabular-nums">
-                            {formatCurrency(item.variabele_kosten)}
-                          </span>
-                        </td>
-                        <td className="py-4 px-6">
-                          <span className="font-medium text-gray-900 tabular-nums">
-                            {formatCurrency(item.totaal_bedrag)}
-                          </span>
-                        </td>
-                        <td className="py-4 px-6">
-                          <div className="flex items-center gap-2">
-                            <select
-                              value={item.invoice_status}
-                              onChange={(e) =>
-                                handleStatusChange(
-                                  item.organization_id,
-                                  e.target.value as 'open' | 'paid'
-                                )
-                              }
-                              disabled={isUpdating}
-                              className={`px-3 py-2 rounded-lg border-2 font-medium cursor-pointer focus:ring-2 focus:ring-offset-1 focus:outline-none transition-colors ${
-                                item.invoice_status === 'paid'
-                                  ? 'bg-white border-green-500 text-green-700 hover:bg-green-50 focus:ring-green-400'
-                                  : 'bg-white border-red-500 text-red-700 hover:bg-red-50 focus:ring-red-400'
-                              } ${isUpdating ? 'opacity-50 cursor-not-allowed' : ''}`}
-                            >
-                              <option value="open">Onbetaald</option>
-                              <option value="paid">Betaald</option>
-                            </select>
-                            {isUpdating && (
-                              <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-yellow-400"></div>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
+        {/* Finance Table */}
+        {dataLoading ? (
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center text-gray-500">
+            Laden...
+          </div>
+        ) : financeData.length === 0 ? (
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center text-gray-500">
+            Geen data beschikbaar voor deze periode.
+          </div>
+        ) : (
+          <DashboardTable
+            data={financeData}
+            columns={columns}
+            loading={dataLoading}
+            getRowId={(item) => item.organization_id}
+            showActionColumn={false}
+          />
+        )}
+      </PageContainer>
     </div>
   )
 }

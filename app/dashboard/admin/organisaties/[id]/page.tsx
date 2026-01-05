@@ -9,7 +9,12 @@ import type { User } from "@supabase/supabase-js"
 import type { Organisatie, Organisator, OrganisatieFormData, OrganisatorFormData, SubscriptionPlan, OrganizationSubscriptionWithDetails, OrganizationSubscriptionFormData } from "@/lib/types"
 import Logo from "@/components/ui/Logo"
 import AdminHeader from "@/components/ui/AdminHeader"
+import PageContainer from "@/components/ui/PageContainer"
+import PageTitle from "@/components/ui/PageTitle"
+import SectionTitle from "@/components/ui/SectionTitle"
+import DataField from "@/components/ui/DataField"
 import StandardModal from "@/components/ui/StandardModal"
+import DashboardTable, { type Column } from "@/components/ui/DashboardTable"
 
 export default function OrganisatieProfilePage() {
   const [user, setUser] = useState<User | null>(null)
@@ -590,18 +595,55 @@ export default function OrganisatieProfilePage() {
     )
   }
 
+  // Define columns for organisators table
+  const organisatorColumns: Column<Organisator>[] = [
+    {
+      header: 'Voornaam',
+      accessor: 'voornaam',
+    },
+    {
+      header: 'Achternaam',
+      accessor: 'achternaam',
+    },
+    {
+      header: 'E-mailadres',
+      accessor: 'email',
+    },
+    {
+      header: 'Mobiel',
+      render: (item: Organisator) => (
+        <span className="text-base text-gray-900">{item.mobiel || '-'}</span>
+      ),
+    },
+    {
+      header: 'Status',
+      render: (item: Organisator) => (
+        <span className={`inline-flex items-center px-3 py-1 rounded-full text-base font-medium ${
+          item.status === 'actief' 
+            ? 'bg-green-100 text-green-800' 
+            : item.status === 'inactief'
+            ? 'bg-red-100 text-red-800'
+            : 'bg-yellow-100 text-yellow-800'
+        }`}>
+          {item.status}
+        </span>
+      ),
+    },
+  ]
+
+  const handleOrganisatorRowClick = (organisator: Organisator) => {
+    router.push(`/dashboard/admin/organisaties/${organisatie.id}/organisator/${organisator.id}`)
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header/Navigation */}
       <AdminHeader currentPage="organisaties" />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         {/* Page Header */}
         <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-800">{organisatie.bedrijfsnaam}</h1>
-            <p className="text-gray-600 mt-1">Organisatieprofiel</p>
-          </div>
+          <PageTitle title={organisatie.bedrijfsnaam} subtitle="Organisatieprofiel" />
           <div className="flex space-x-4">
             <button
               onClick={() => router.push("/dashboard/admin/organisaties")}
@@ -655,7 +697,7 @@ export default function OrganisatieProfilePage() {
           {/* Organisatiegegevens */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-800">Organisatiegegevens</h2>
+              <SectionTitle title="Organisatiegegevens" className="mb-0" />
               {editing && (
                 <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
@@ -663,9 +705,9 @@ export default function OrganisatieProfilePage() {
               )}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Bedrijfsnaam</label>
-                {editing ? (
+              {editing ? (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Bedrijfsnaam</label>
                   <input
                     type="text"
                     name="bedrijfsnaam"
@@ -673,13 +715,13 @@ export default function OrganisatieProfilePage() {
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
                   />
-                ) : (
-                  <p className="text-gray-800">{organisatie.bedrijfsnaam}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
-                {editing ? (
+                </div>
+              ) : (
+                <DataField label="Bedrijfsnaam" value={organisatie.bedrijfsnaam} />
+              )}
+              {editing ? (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
                   <input
                     type="text"
                     name="adres"
@@ -687,13 +729,13 @@ export default function OrganisatieProfilePage() {
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
                   />
-                ) : (
-                  <p className="text-gray-800">{organisatie.adres}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
-                {editing ? (
+                </div>
+              ) : (
+                <DataField label="Adres" value={organisatie.adres} />
+              )}
+              {editing ? (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
                   <input
                     type="email"
                     name="email"
@@ -701,10 +743,10 @@ export default function OrganisatieProfilePage() {
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400"
                   />
-                ) : (
-                  <p className="text-gray-800">{organisatie.email}</p>
-                )}
-              </div>
+                </div>
+              ) : (
+                <DataField label="E-mail adres" value={organisatie.email} />
+              )}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
                 {editing ? (
@@ -792,7 +834,7 @@ export default function OrganisatieProfilePage() {
           {/* Contactpersoon */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-800">Contactpersoon</h2>
+              <SectionTitle title="Contactpersoon" className="mb-0" />
               {editing && (
                 <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
@@ -859,7 +901,7 @@ export default function OrganisatieProfilePage() {
           {/* Facturatiegegevens */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-800">Facturatiegegevens</h2>
+              <SectionTitle title="Facturatiegegevens" className="mb-0" />
               {editing && (
                 <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
@@ -929,7 +971,7 @@ export default function OrganisatieProfilePage() {
           {/* Abonnementsplan */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-800">Abonnementsplan</h2>
+              <SectionTitle title="Abonnementsplan" className="mb-0" />
               <div className="flex items-center space-x-2">
                 {editingSubscription && (
                   <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
@@ -1086,7 +1128,7 @@ export default function OrganisatieProfilePage() {
         <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 mt-8">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-lg font-semibold text-gray-800">Organisator</h2>
+              <SectionTitle title="Organisator" className="mb-0" />
               <p className="text-sm text-gray-600 mt-1">
                 {organisatorLimit ? (
                   organisatorLimit.max === -1 
@@ -1169,53 +1211,12 @@ export default function OrganisatieProfilePage() {
 
           {/* Organisators Table */}
           {organisators.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-gray-200">
-                    <th className="text-left py-3 px-4 text-gray-800 font-medium">Voornaam</th>
-                    <th className="text-left py-3 px-4 text-gray-800 font-medium">Achternaam</th>
-                    <th className="text-left py-3 px-4 text-gray-800 font-medium">E-mail adres</th>
-                    <th className="text-left py-3 px-4 text-gray-800 font-medium">Mobiel</th>
-                    <th className="text-left py-3 px-4 text-gray-800 font-medium">Status</th>
-                    <th className="text-left py-3 px-4 text-gray-800 font-medium"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {organisators.map((organisator) => (
-                    <tr key={organisator.id} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="py-3 px-4 text-gray-800">{organisator.voornaam}</td>
-                      <td className="py-3 px-4 text-gray-800">{organisator.achternaam}</td>
-                      <td className="py-3 px-4 text-gray-800">{organisator.email}</td>
-                      <td className="py-3 px-4 text-gray-800">{organisator.mobiel || "-"}</td>
-                      <td className="py-3 px-4">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          organisator.status === 'actief' 
-                            ? 'bg-green-100 text-green-800' 
-                            : organisator.status === 'inactief'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-yellow-100 text-yellow-800'
-                        }`}>
-                          {organisator.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <button 
-                          onClick={() => router.push(`/dashboard/admin/organisaties/${organisatie.id}/organisator/${organisator.id}`)}
-                          className="text-yellow-400 hover:text-yellow-600 transition-colors"
-                        >
-                          <img 
-                            src="/Arrow_icon.png" 
-                            alt="Navigate" 
-                            className="w-[40px] h-[40px]"
-                          />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DashboardTable
+              data={organisators}
+              columns={organisatorColumns}
+              onRowClick={handleOrganisatorRowClick}
+              getRowId={(item) => item.id}
+            />
           ) : (
             <div className="text-center py-8 text-gray-500">
               <svg className="w-12 h-12 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1226,7 +1227,7 @@ export default function OrganisatieProfilePage() {
             </div>
           )}
         </div>
-      </main>
+      </PageContainer>
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (

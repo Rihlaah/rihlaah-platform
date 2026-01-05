@@ -9,6 +9,7 @@ import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import TripSettingsModal from '@/components/ui/TripSettingsModal'
 import StandardModal from '@/components/ui/StandardModal'
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
+import PageTitle from '@/components/ui/PageTitle'
 import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
 
 export default function ReizenPage() {
@@ -171,7 +172,7 @@ export default function ReizenPage() {
       render: (trip) => {
         const status = trip.status as 'gepland' | 'op_reis' | 'gearchiveerd'
         return (
-          <span className={`inline-flex px-2 py-1 text-sm font-semibold rounded-full ${getTripStatusColor(status)}`}>
+          <span className={`inline-flex px-3 py-1 text-base font-semibold rounded-full ${getTripStatusColor(status)}`}>
             {getTripStatusText(status)}
           </span>
         )
@@ -279,7 +280,7 @@ export default function ReizenPage() {
       <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-yellow-400">Reizen</h1>
+          <PageTitle title="Reizen" />
           
           <div className="flex items-center space-x-4">
             {/* Search */}
