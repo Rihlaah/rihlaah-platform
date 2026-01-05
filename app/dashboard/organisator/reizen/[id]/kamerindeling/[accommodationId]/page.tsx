@@ -886,19 +886,6 @@ export default function RoomManagementPage() {
                   
                   return (
                     <div key={index} className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg">
-                      {pilgrim.profielfoto_url ? (
-                        <img 
-                          src={pilgrim.profielfoto_url} 
-                          alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
-                          className="w-8 h-8 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center">
-                          <span className="text-gray-800 font-semibold text-xs">
-                            {pilgrim.voornaam?.charAt(0)?.toUpperCase()}
-                          </span>
-                        </div>
-                      )}
                       <div className="flex-1">
                         <span className="text-gray-800">
                           {pilgrim.voornaam} {pilgrim.achternaam}

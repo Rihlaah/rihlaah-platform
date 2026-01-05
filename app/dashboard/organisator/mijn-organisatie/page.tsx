@@ -10,6 +10,7 @@ import { userService, organisatieService, subscriptionPlanService, organizationS
 import { supabase } from '@/lib/supabaseClient'
 import { createAuthUser } from '@/lib/authAdmin'
 import type { Organisatie, UserWithOrganisatie, SubscriptionPlan, OrganizationSubscriptionWithDetails, Organisator } from '@/lib/types'
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
 
 function MijnOrganisatiePageContent() {
   const router = useRouter()
@@ -1100,7 +1101,7 @@ function MijnOrganisatiePageContent() {
               </div>
               
               <div className="mt-6">
-                <div className="text-yellow-400 text-sm">
+                <div className="text-yellow-400 text-base">
                   Wil je het huidige plan wijzigen? Neem contact op met jouw accountmanager.
                 </div>
               </div>
@@ -1199,53 +1200,48 @@ function MijnOrganisatiePageContent() {
 
               {/* Organisatoren Table */}
               {organisatoren.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-gray-200">
-                        <th className="text-left py-3 px-4 text-gray-800 font-medium">Voornaam</th>
-                        <th className="text-left py-3 px-4 text-gray-800 font-medium">Achternaam</th>
-                        <th className="text-left py-3 px-4 text-gray-800 font-medium">E-mail adres</th>
-                        <th className="text-left py-3 px-4 text-gray-800 font-medium">Mobiel</th>
-                        <th className="text-left py-3 px-4 text-gray-800 font-medium">Status</th>
-                        <th className="text-left py-3 px-4 text-gray-800 font-medium">Actie</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {organisatoren.map((organisator) => (
-                        <tr key={organisator.id} className="border-b border-gray-100 hover:bg-gray-50">
-                          <td className="py-3 px-4 text-gray-800">{organisator.voornaam}</td>
-                          <td className="py-3 px-4 text-gray-800">{organisator.achternaam}</td>
-                          <td className="py-3 px-4 text-gray-800">{organisator.email}</td>
-                          <td className="py-3 px-4 text-gray-800">{organisator.mobiel || "-"}</td>
-                          <td className="py-3 px-4">
-                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                              organisator.status === 'actief' 
-                                ? 'bg-green-100 text-green-800' 
-                                : organisator.status === 'inactief'
-                                ? 'bg-red-100 text-red-800'
-                                : 'bg-yellow-100 text-yellow-800'
-                            }`}>
-                              {organisator.status}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4">
-                            <button 
-                              onClick={() => handleEditOrganisator(organisator.id)}
-                              className="text-yellow-400 hover:text-yellow-600 transition-colors"
-                            >
-                              <img 
-                                src="/Arrow_icon.png" 
-                                alt="Navigate" 
-                                className="w-[40px] h-[40px]"
-                              />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                (() => {
+                  const columns: Column<Organisator>[] = [
+                    {
+                      header: 'Voornaam',
+                      accessor: 'voornaam',
+                    },
+                    {
+                      header: 'Achternaam',
+                      accessor: 'achternaam',
+                    },
+                    {
+                      header: 'E-mail adres',
+                      accessor: 'email',
+                    },
+                    {
+                      header: 'Mobiel',
+                      render: (organisator) => organisator.mobiel || '-',
+                    },
+                    {
+                      header: 'Status',
+                      render: (organisator) => (
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-base font-medium ${
+                          organisator.status === 'actief' 
+                            ? 'bg-green-100 text-green-800' 
+                            : organisator.status === 'inactief'
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-yellow-100 text-yellow-800'
+                        }`}>
+                          {organisator.status}
+                        </span>
+                      ),
+                    },
+                  ]
+
+                  return (
+                    <DashboardTable
+                      columns={columns}
+                      data={organisatoren}
+                      onRowClick={(organisator) => handleEditOrganisator(organisator.id)}
+                    />
+                  )
+                })()
               ) : (
                 <div className="text-center py-8 text-gray-500">
                   Geen organisatoren gevonden

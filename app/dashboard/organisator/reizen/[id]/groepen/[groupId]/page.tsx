@@ -13,6 +13,7 @@ import DataField from '@/components/ui/DataField'
 import EditButton from '@/components/ui/EditButton'
 import StandardModal from '@/components/ui/StandardModal'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
 
 export default function GroupDetailPage() {
   const params = useParams()
@@ -575,87 +576,83 @@ export default function GroupDetailPage() {
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-gray-200">
-                        <th className="text-center py-3 px-4 font-semibold text-gray-600"></th>
-                        <th 
-                          className="text-left py-3 px-4 font-semibold text-gray-600 cursor-pointer hover:text-gray-800 select-none"
-                          onClick={() => handleSort('voornaam')}
-                        >
-                          Voornaam
-                          {getSortIcon('voornaam')}
-                        </th>
-                        <th 
-                          className="text-left py-3 px-4 font-semibold text-gray-600 cursor-pointer hover:text-gray-800 select-none"
-                          onClick={() => handleSort('achternaam')}
-                        >
-                          Achternaam
-                          {getSortIcon('achternaam')}
-                        </th>
-                        <th className="text-left py-3 px-4 font-semibold text-gray-600">Groep</th>
-                        <th className="text-right py-3 px-4 font-semibold text-gray-600"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sortedPilgrims.map((pilgrim) => (
-                        <tr key={pilgrim.id} className="border-b border-gray-100 hover:bg-gray-50">
-                          <td className="py-4 px-4 text-center">
-                            <div className="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center mx-auto">
-                              <span className="text-gray-800 font-semibold text-sm">
-                                {pilgrim.voornaam.charAt(0).toUpperCase()}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="py-4 px-4 text-gray-800">{pilgrim.voornaam}</td>
-                          <td className="py-4 px-4 text-gray-800">{pilgrim.achternaam}</td>
-                          <td className="py-4 px-4">
-                            {isEditing ? (
-                              <select
-                                value={group.id}
-                                onChange={(e) => handleMovePilgrim(pilgrim.id, e.target.value)}
-                                disabled={movingPilgrim === pilgrim.id}
-                                className="w-full px-2 py-1 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none text-base focus:ring-0 focus:border-yellow-500 bg-transparent disabled:opacity-50"
-                              >
-                                {availableGroups.map((g) => (
-                                  <option key={g.id} value={g.id}>
-                                    {g.group_name} ({g.pilgrims?.length || 0}/{trip?.max_groepsgrootte || 15})
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <span className="text-gray-800">{group.group_name}</span>
-                            )}
-                          </td>
-                          <td className="py-4 px-4 text-right">
-                            <div className="flex items-center justify-end gap-8">
-                              {isEditing && (
-                                <button
-                                  onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
-                                  disabled={removingPilgrim === pilgrim.id}
-                                  className="px-3 py-1 text-base border border-red-500 text-red-500 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
-                                >
-                                  {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
-                                </button>
-                              )}
-                              <button
-                                onClick={() => router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`)}
-                                className="text-yellow-500 hover:text-yellow-600 transition-colors"
-                              >
-                                <img 
-                                  src="/Arrow_icon.png" 
-                                  alt="Navigate" 
-                                  className="w-[40px] h-[40px]"
-                                />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                (() => {
+                  const columns: Column<Pilgrim>[] = [
+                    {
+                      header: 'Voornaam',
+                      accessor: 'voornaam',
+                      sortable: true,
+                      field: 'voornaam',
+                    },
+                    {
+                      header: 'Achternaam',
+                      accessor: 'achternaam',
+                      sortable: true,
+                      field: 'achternaam',
+                    },
+                    {
+                      header: 'Groep',
+                      render: (pilgrim) => (
+                        isEditing ? (
+                          <select
+                            value={group.id}
+                            onChange={(e) => handleMovePilgrim(pilgrim.id, e.target.value)}
+                            disabled={movingPilgrim === pilgrim.id}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full px-2 py-1 border-b-2 border-yellow-400 border-t-0 border-l-0 border-r-0 rounded-none text-base focus:ring-0 focus:border-yellow-500 bg-transparent disabled:opacity-50"
+                          >
+                            {availableGroups.map((g) => (
+                              <option key={g.id} value={g.id}>
+                                {g.group_name} ({g.pilgrims?.length || 0}/{trip?.max_groepsgrootte || 15})
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className="text-gray-800">{group.group_name}</span>
+                        )
+                      ),
+                    },
+                    {
+                      header: '',
+                      render: (pilgrim) => (
+                        isEditing ? (
+                          <div className="flex items-center justify-end gap-8">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)
+                              }}
+                              disabled={removingPilgrim === pilgrim.id}
+                              className="px-3 py-1 text-base border border-red-500 text-red-500 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
+                            >
+                              {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
+                            </button>
+                          </div>
+                        ) : null
+                      ),
+                    },
+                  ]
+
+                  return (
+                    <DashboardTable
+                      columns={columns}
+                      data={sortedPilgrims}
+                      onRowClick={(pilgrim) => {
+                        if (!isEditing) {
+                          router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`)
+                        }
+                      }}
+                      onSort={(field) => {
+                        if (field === 'voornaam' || field === 'achternaam') {
+                          handleSort(field as 'voornaam' | 'achternaam')
+                        }
+                      }}
+                      sortField={sortField}
+                      sortDirection={sortDirection}
+                      showActionColumn={!isEditing}
+                    />
+                  )
+                })()
               )}
             </div>
           </div>

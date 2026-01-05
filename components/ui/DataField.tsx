@@ -9,7 +9,7 @@ interface DataFieldProps {
 export default function DataField({ label, value, className = '' }: DataFieldProps) {
   return (
     <div className={className}>
-      <label className="block text-sm font-medium text-gray-500 mb-1">
+      <label className="block text-lg font-bold text-gray-900 mb-1">
         {label}
       </label>
       <div className="block text-base text-gray-900 font-medium break-words">

@@ -10,6 +10,7 @@ import DataField from '@/components/ui/DataField'
 import StandardModal from '@/components/ui/StandardModal'
 import BookingNotesSection from '@/components/ui/BookingNotesSection'
 import CancelBookingModal from '@/components/ui/CancelBookingModal'
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
 import { Calendar, User, Mail, Phone, ChevronRight, MoreVertical, Link2, Wallet, Copy, Check, FileText, RefreshCw } from 'lucide-react'
 import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking'
 import Image from 'next/image'
@@ -672,140 +673,128 @@ export default function BookingDetailPage() {
         {/* Producten Card */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <SectionTitle title="Producten" className="mb-4" />
-          <div className="overflow-x-auto">
-            <table className="w-full table-fixed">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[40%]">Product</th>
-                  <th className="text-center py-3 px-4 text-base font-medium text-gray-500 w-[15%]">Aantal</th>
-                  <th className="text-right py-3 px-4 text-base font-medium text-gray-500 w-[22.5%]">Prijs</th>
-                  <th className="text-right py-3 px-4 text-base font-medium text-gray-500 w-[22.5%]">Subtotaal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {/* Room Selections - Generated from booking_pilgrims if available, otherwise fallback to room_selection */}
-                {(() => {
-                  // Helper functie om factuurregels te genereren op basis van booking_pilgrims
-                  const generateInvoiceLinesFromPilgrims = (
-                    bookingPilgrims: Array<{ person_type_label: string | null; preferred_roomtype: string | null }> | undefined,
-                    roomSelection: any[] | undefined,
-                    tripName: string | null
-                  ) => {
-                    if (!bookingPilgrims || bookingPilgrims.length === 0) {
-                      return []
-                    }
+          {(() => {
+            // Helper functie om factuurregels te genereren op basis van booking_pilgrims
+            const generateInvoiceLinesFromPilgrims = (
+              bookingPilgrims: Array<{ person_type_label: string | null; preferred_roomtype: string | null }> | undefined,
+              roomSelection: any[] | undefined,
+              tripName: string | null
+            ) => {
+              if (!bookingPilgrims || bookingPilgrims.length === 0) {
+                return []
+              }
 
-                    // Groepeer pelgrims op person_type_label + preferred_roomtype
-                    const grouped = new Map<string, { count: number; personTypeLabel: string; roomType: string }>()
-                    
-                    // Tel baby's apart (zij hebben geen preferred_roomtype)
-                    let babyCount = 0
-                    
-                    bookingPilgrims.forEach((pilgrim) => {
-                      const personTypeLabel = pilgrim.person_type_label || 'Volwassenen'
-                      const roomType = pilgrim.preferred_roomtype || ''
-                      
-                      // Check of dit een baby is (geen roomtype en person_type_label bevat "Baby")
-                      const isBaby = !roomType && (
-                        personTypeLabel.toLowerCase().includes('baby') || 
-                        personTypeLabel.toLowerCase().includes("baby's")
-                      )
-                      
-                      if (isBaby) {
-                        babyCount++
-                        return // Skip verder verwerken, baby's worden apart toegevoegd
-                      }
-                      
-                      if (!roomType) return // Skip andere pelgrims zonder roomtype
-                      
-                      const key = `${personTypeLabel}|${roomType}`
-                      const existing = grouped.get(key)
-                      
-                      if (existing) {
-                        existing.count++
-                      } else {
-                        grouped.set(key, {
-                          count: 1,
-                          personTypeLabel,
-                          roomType
-                        })
-                      }
-                    })
+              // Groepeer pelgrims op person_type_label + preferred_roomtype
+              const grouped = new Map<string, { count: number; personTypeLabel: string; roomType: string }>()
+              
+              // Tel baby's apart (zij hebben geen preferred_roomtype)
+              let babyCount = 0
+              
+              bookingPilgrims.forEach((pilgrim) => {
+                const personTypeLabel = pilgrim.person_type_label || 'Volwassenen'
+                const roomType = pilgrim.preferred_roomtype || ''
+                
+                // Check of dit een baby is (geen roomtype en person_type_label bevat "Baby")
+                const isBaby = !roomType && (
+                  personTypeLabel.toLowerCase().includes('baby') || 
+                  personTypeLabel.toLowerCase().includes("baby's")
+                )
+                
+                if (isBaby) {
+                  babyCount++
+                  return // Skip verder verwerken, baby's worden apart toegevoegd
+                }
+                
+                if (!roomType) return // Skip andere pelgrims zonder roomtype
+                
+                const key = `${personTypeLabel}|${roomType}`
+                const existing = grouped.get(key)
+                
+                if (existing) {
+                  existing.count++
+                } else {
+                  grouped.set(key, {
+                    count: 1,
+                    personTypeLabel,
+                    roomType
+                  })
+                }
+              })
 
-                    // Converteer naar array en genereer factuurregels
-                    const invoiceLines: Array<{
-                      label: string
-                      quantity: number
-                      unitPrice: number
-                      total: number
-                    }> = []
+              // Converteer naar array en genereer factuurregels
+              const invoiceLines: Array<{
+                label: string
+                quantity: number
+                unitPrice: number
+                total: number
+              }> = []
 
-                    grouped.forEach((group) => {
-                      // Zoek de prijs uit room_selection op basis van room_type_label
-                      const roomSelectionItem = roomSelection?.find(
-                        (room: any) => room.room_type_label === group.roomType
-                      )
-                      
-                      const unitPrice = roomSelectionItem?.unit_price_per_person || 0
-                      
-                      // Converteer person_type_label van meervoud naar enkelvoud voor weergave
-                      let displayPersonType = group.personTypeLabel
-                      if (displayPersonType === 'Volwassenen') {
-                        displayPersonType = 'Volwassene'
-                      } else if (displayPersonType === 'Kinderen') {
-                        displayPersonType = 'Kind'
-                      } else if (displayPersonType.endsWith('en')) {
-                        displayPersonType = displayPersonType.slice(0, -2)
-                      }
+              grouped.forEach((group) => {
+                // Zoek de prijs uit room_selection op basis van room_type_label
+                const roomSelectionItem = roomSelection?.find(
+                  (room: any) => room.room_type_label === group.roomType
+                )
+                
+                const unitPrice = roomSelectionItem?.unit_price_per_person || 0
+                
+                // Converteer person_type_label van meervoud naar enkelvoud voor weergave
+                let displayPersonType = group.personTypeLabel
+                if (displayPersonType === 'Volwassenen') {
+                  displayPersonType = 'Volwassene'
+                } else if (displayPersonType === 'Kinderen') {
+                  displayPersonType = 'Kind'
+                } else if (displayPersonType.endsWith('en')) {
+                  displayPersonType = displayPersonType.slice(0, -2)
+                }
 
-                      const label = tripName
-                        ? `${displayPersonType} - ${group.roomType}`
-                        : `${displayPersonType} - ${group.roomType}`
+                const label = tripName
+                  ? `${displayPersonType} - ${group.roomType}`
+                  : `${displayPersonType} - ${group.roomType}`
 
-                      invoiceLines.push({
-                        label,
-                        quantity: group.count,
-                        unitPrice,
-                        total: group.count * unitPrice
-                      })
-                    })
+                invoiceLines.push({
+                  label,
+                  quantity: group.count,
+                  unitPrice,
+                  total: group.count * unitPrice
+                })
+              })
 
-                    // Voeg baby's toe als aparte regel (prijs is €0 omdat baby's geen kamer nodig hebben)
-                    if (babyCount > 0) {
-                      invoiceLines.push({
-                        label: 'Baby (op kamer bij ouders)',
-                        quantity: babyCount,
-                        unitPrice: 0, // Baby's hebben geen prijs (of kunnen later worden aangepast)
-                        total: 0
-                      })
-                    }
+              // Voeg baby's toe als aparte regel (prijs is €0 omdat baby's geen kamer nodig hebben)
+              if (babyCount > 0) {
+                invoiceLines.push({
+                  label: 'Baby (op kamer bij ouders)',
+                  quantity: babyCount,
+                  unitPrice: 0, // Baby's hebben geen prijs (of kunnen later worden aangepast)
+                  total: 0
+                })
+              }
 
-                    return invoiceLines
-                  }
+              return invoiceLines
+            }
 
-                  // Try to generate from booking.pilgrims first
-                  const invoiceLines = booking.pilgrims && booking.pilgrims.length > 0
-                    ? generateInvoiceLinesFromPilgrims(
-                        booking.pilgrims,
-                        booking.room_selection,
-                        trip?.reisnaam || null
-                      )
-                    : null
+            // Generate product data
+            let productData: Array<{
+              label: string
+              quantity: number
+              unitPrice: number
+              total: number
+            }> = []
 
-                  if (invoiceLines && invoiceLines.length > 0) {
-                    // Use generated lines from booking_pilgrims
-                    return invoiceLines.map((line, index) => (
-                      <tr key={`room-${index}`} className="border-b border-gray-100">
-                        <td className="py-4 px-4 text-gray-900 w-[40%]">{line.label}</td>
-                        <td className="py-4 px-4 text-gray-900 text-center w-[15%]">{line.quantity}</td>
-                        <td className="py-4 px-4 text-gray-900 text-right w-[22.5%]">{formatCurrency(line.unitPrice)}</td>
-                        <td className="py-4 px-4 text-gray-900 text-right font-medium w-[22.5%]">{formatCurrency(line.total)}</td>
-                      </tr>
-                    ))
-                  } else {
-                    // Fallback to original room_selection logic
-                    return booking.room_selection && Array.isArray(booking.room_selection) && booking.room_selection.map((room: any, index: number) => {
-                  // Use snapshot data directly (no fallbacks)
+            // Try to generate from booking.pilgrims first
+            const invoiceLines = booking.pilgrims && booking.pilgrims.length > 0
+              ? generateInvoiceLinesFromPilgrims(
+                  booking.pilgrims,
+                  booking.room_selection,
+                  trip?.reisnaam || null
+                )
+              : null
+
+            if (invoiceLines && invoiceLines.length > 0) {
+              productData = invoiceLines
+            } else {
+              // Fallback to original room_selection logic
+              if (booking.room_selection && Array.isArray(booking.room_selection)) {
+                productData = booking.room_selection.map((room: any) => {
                   const roomTypeLabel = room.room_type_label
                   const quantity = room.quantity
                   const unitPricePerPerson = room.unit_price_per_person
@@ -816,38 +805,62 @@ export default function BookingDetailPage() {
                     ? `${trip.reisnaam} - ${roomTypeLabel}`
                     : roomTypeLabel
 
-                  return (
-                    <tr key={`room-${index}`} className="border-b border-gray-100">
-                      <td className="py-4 px-4 text-gray-900 w-[40%]">{productName}</td>
-                      <td className="py-4 px-4 text-gray-900 text-center w-[15%]">{quantity}</td>
-                      <td className="py-4 px-4 text-gray-900 text-right w-[22.5%]">{formatCurrency(unitPricePerPerson)}</td>
-                      <td className="py-4 px-4 text-gray-900 text-right font-medium w-[22.5%]">{formatCurrency(subtotal)}</td>
-                    </tr>
-                  )
-                    })
+                  return {
+                    label: productName,
+                    quantity,
+                    unitPrice: unitPricePerPerson,
+                    total: subtotal
                   }
-                })()}
+                })
+              }
+            }
 
-                {/* Extras Selections - Direct from snapshot */}
-                {booking.extras_selection && Array.isArray(booking.extras_selection) && booking.extras_selection.map((extra: any, index: number) => {
-                  // Use snapshot data directly (no fallbacks)
-                  const extraName = extra.name
-                  const quantity = extra.quantity
-                  const unitPrice = extra.unit_price
-                  const totalPrice = extra.total_price // Use stored total_price from snapshot
+            // Add extras
+            if (booking.extras_selection && Array.isArray(booking.extras_selection)) {
+              booking.extras_selection.forEach((extra: any) => {
+                productData.push({
+                  label: extra.name,
+                  quantity: extra.quantity,
+                  unitPrice: extra.unit_price,
+                  total: extra.total_price
+                })
+              })
+            }
 
-                  return (
-                    <tr key={`extra-${index}`} className="border-b border-gray-100">
-                      <td className="py-4 px-4 text-gray-900 w-[40%]">{extraName}</td>
-                      <td className="py-4 px-4 text-gray-900 text-center w-[15%]">{quantity}</td>
-                      <td className="py-4 px-4 text-gray-900 text-right w-[22.5%]">{formatCurrency(unitPrice)}</td>
-                      <td className="py-4 px-4 text-gray-900 text-right font-medium w-[22.5%]">{formatCurrency(totalPrice)}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+            const columns: Column<typeof productData[0]>[] = [
+              {
+                header: 'Product',
+                accessor: 'label',
+                className: 'text-left',
+              },
+              {
+                header: 'Aantal',
+                render: (item) => <span>{item.quantity}</span>,
+              },
+              {
+                header: 'Prijs',
+                className: 'text-center',
+                render: (item) => (
+                  <div className="text-center">{formatCurrency(item.unitPrice)}</div>
+                ),
+              },
+              {
+                header: 'Subtotaal',
+                className: 'text-center',
+                render: (item) => (
+                  <div className="text-center font-medium">{formatCurrency(item.total)}</div>
+                ),
+              },
+            ]
+
+            return (
+              <DashboardTable
+                columns={columns}
+                data={productData}
+                showActionColumn={false}
+              />
+            )
+          })()}
         </div>
 
         {/* Betalingen Card */}
@@ -905,124 +918,133 @@ export default function BookingDetailPage() {
           })()}
 
           {/* Deel B: De Betalingstabel */}
-          <div className="overflow-x-auto">
-            <table className="w-full table-fixed">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[12%]">Datum & tijd</th>
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[24%]">Transactie ID</th>
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[10%]">Soort betaling</th>
-                  <th className="text-right py-3 px-4 pr-12 text-base font-medium text-gray-500 w-[12%]">Bedrag</th>
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[12%]">Betaalmethode</th>
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[18%]">Omschrijving</th>
-                  <th className="text-left py-3 px-4 text-base font-medium text-gray-500 w-[8%]">Betaallink</th>
-                </tr>
-              </thead>
-              <tbody>
-                {booking.payments && booking.payments.length > 0 ? (
-                  booking.payments.map((payment: any) => (
-                    <tr key={payment.id} className="border-b border-gray-100">
-                      <td className="py-4 px-4 text-base text-gray-900 w-[12%] truncate">
-                        {formatDateTime(payment.created_at)}
-                      </td>
-                      <td className="py-4 px-4 text-base text-gray-900 w-[24%] break-all" title={payment.stripe_payment_intent_id || undefined}>
-                        {payment.stripe_payment_intent_id || '-'}
-                      </td>
-                      <td className="py-4 px-4 text-base text-gray-900 w-[10%]">
-                        {getPaymentTypeText(payment.payment_type)}
-                      </td>
-                      <td className="py-4 px-4 pr-12 text-base text-gray-900 text-right w-[12%] font-medium">
-                        {formatCurrency(payment.amount)}
-                      </td>
-                      <td className="py-4 px-4 text-base text-gray-900 w-[12%]">
-                        {formatPaymentProvider(payment.payment_provider)}
-                      </td>
-                      <td className="py-4 px-4 text-base text-gray-900 w-[18%]">
-                        {payment.description || '-'}
-                      </td>
-                      <td className="py-4 px-4 w-[8%]">
-                        {payment.payment_link && payment.payment_link.trim() !== '' ? (
-                          <button
-                            onClick={() => copyPaymentLinkToClipboard(payment.payment_link, payment.id)}
-                            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
-                            title="Kopieer betaallink"
-                          >
-                            <Image
-                              src="/Copy_icon.png"
-                              alt="Kopieer"
-                              width={20}
-                              height={20}
-                              className={copiedPaymentId === payment.id ? 'opacity-50' : ''}
-                            />
-                            {copiedPaymentId === payment.id && (
-                              <span className="text-sm text-green-600">Gekopieerd!</span>
-                            )}
-                          </button>
-                        ) : (
-                          <span className="text-gray-400">-</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={7} className="py-4 px-4 text-base text-gray-500 text-center">
-                      Geen betalingen gevonden
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          {booking.payments && booking.payments.length > 0 ? (
+            (() => {
+              const columns: Column<any>[] = [
+                {
+                  header: 'Datum & tijd',
+                  render: (payment) => (
+                    <span className="text-left truncate">{formatDateTime(payment.created_at)}</span>
+                  ),
+                  className: 'text-left',
+                },
+                {
+                  header: 'Transactie ID',
+                  render: (payment) => (
+                    <span className="text-left break-all" title={payment.stripe_payment_intent_id || undefined}>
+                      {payment.stripe_payment_intent_id || '-'}
+                    </span>
+                  ),
+                  className: 'text-left',
+                },
+                {
+                  header: 'Soort betaling',
+                  render: (payment) => getPaymentTypeText(payment.payment_type),
+                  className: 'text-left',
+                },
+                {
+                  header: 'Bedrag',
+                  render: (payment) => (
+                    <span className="text-right font-medium">{formatCurrency(payment.amount)}</span>
+                  ),
+                  className: 'text-right',
+                },
+                {
+                  header: 'Betaalmethode',
+                  render: (payment) => formatPaymentProvider(payment.payment_provider),
+                  className: 'text-left',
+                },
+                {
+                  header: 'Omschrijving',
+                  render: (payment) => payment.description || '-',
+                  className: 'text-left',
+                },
+                {
+                  header: 'Betaallink',
+                  className: 'text-center',
+                  render: (payment) => (
+                    <div className="flex justify-center">
+                      {payment.payment_link && payment.payment_link.trim() !== '' ? (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            copyPaymentLinkToClipboard(payment.payment_link, payment.id)
+                          }}
+                          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+                          title="Kopieer betaallink"
+                        >
+                          <Image
+                            src="/Copy_icon.png"
+                            alt="Kopieer"
+                            width={20}
+                            height={20}
+                            className={copiedPaymentId === payment.id ? 'opacity-50' : ''}
+                          />
+                          {copiedPaymentId === payment.id && (
+                            <span className="text-sm text-green-600">Gekopieerd!</span>
+                          )}
+                        </button>
+                      ) : (
+                        <span className="text-gray-400">-</span>
+                      )}
+                    </div>
+                  ),
+                },
+              ]
+
+              return (
+                <DashboardTable
+                  columns={columns}
+                  data={booking.payments}
+                  showActionColumn={false}
+                />
+              )
+            })()
+          ) : (
+            <div className="text-center py-4 text-base text-gray-500">
+              Geen betalingen gevonden
+            </div>
+          )}
         </div>
 
         {/* Pelgrims Card */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <SectionTitle title="Pelgrims" className="mb-4" />
-          <div className="space-y-0">
-            {booking.pilgrims && booking.pilgrims.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-gray-200">
-                      <th className="text-left py-3 px-4 text-base font-medium text-gray-500"></th>
-                      <th className="text-left py-3 px-4 text-base font-medium text-gray-500">Voornaam</th>
-                      <th className="text-left py-3 px-4 text-base font-medium text-gray-500">Achternaam</th>
-                      <th className="text-left py-3 px-4 text-base font-medium text-gray-500">E-mail adres</th>
-                      <th className="text-left py-3 px-4 text-base font-medium text-gray-500"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {booking.pilgrims.map((pilgrim) => (
-                      <tr
-                        key={pilgrim.id}
-                        className="border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer"
-                        onClick={() => {
-                          if (pilgrim.pilgrim_id) {
-                            router.push(`/dashboard/organisator/pelgrims/${pilgrim.pilgrim_id}`)
-                          }
-                        }}
-                      >
-                        <td className="py-3 px-4">
-                          <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-                            <User className="w-5 h-5 text-gray-600" />
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 text-gray-900">{pilgrim.first_name || '-'}</td>
-                        <td className="py-3 px-4 text-gray-900">{pilgrim.last_name || '-'}</td>
-                        <td className="py-3 px-4 text-gray-900">{pilgrim.pilgrim?.email || pilgrim.email || '-'}</td>
-                        <td className="py-3 px-4">
-                          <ChevronRight className="w-5 h-5 text-yellow-500" />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="text-gray-900 py-4">Geen pelgrims gevonden</div>
-            )}
-          </div>
+          {booking.pilgrims && booking.pilgrims.length > 0 ? (
+            (() => {
+              const columns: Column<any>[] = [
+                {
+                  header: 'Voornaam',
+                  render: (pilgrim) => pilgrim.first_name || '-',
+                  className: 'text-left',
+                },
+                {
+                  header: 'Achternaam',
+                  render: (pilgrim) => pilgrim.last_name || '-',
+                  className: 'text-left',
+                },
+                {
+                  header: 'E-mail adres',
+                  render: (pilgrim) => pilgrim.pilgrim?.email || pilgrim.email || '-',
+                  className: 'text-left',
+                },
+              ]
+
+              return (
+                <DashboardTable
+                  columns={columns}
+                  data={booking.pilgrims}
+                  onRowClick={(pilgrim) => {
+                    if (pilgrim.pilgrim_id) {
+                      router.push(`/dashboard/organisator/pelgrims/${pilgrim.pilgrim_id}`)
+                    }
+                  }}
+                />
+              )
+            })()
+          ) : (
+            <div className="text-gray-900 py-4">Geen pelgrims gevonden</div>
+          )}
         </div>
 
         {/* Documents Card */}

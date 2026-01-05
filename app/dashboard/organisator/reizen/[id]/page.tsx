@@ -23,6 +23,7 @@ import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolba
 import { resolveTripTemplate } from '@/utils/template.utils'
 import RichTextEditor, { RichTextEditorRef } from '@/components/ui/RichTextEditor'
 import { Copy } from 'lucide-react'
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
 
 export default function TripDetailPage() {
   const params = useParams()
@@ -2030,7 +2031,13 @@ export default function TripDetailPage() {
                       </select>
                     </>
                   ) : (
-                    <DataField label="Aantal steden" value={trip.aantal_steden || '2'} />
+                    (() => {
+                      // Calculate unique cities from accommodations
+                      const uniqueCities = trip.accommodations && trip.accommodations.length > 0
+                        ? new Set(trip.accommodations.map((acc: any) => acc.city).filter((city: string) => city && city.trim() !== '')).size
+                        : trip.aantal_steden || '2'
+                      return <DataField label="Aantal steden" value={uniqueCities} />
+                    })()
                   )}
                 </div>
                 <div>
@@ -2592,126 +2599,108 @@ export default function TripDetailPage() {
               
               {trip?.pilgrims && trip.pilgrims.length > 0 ? (
                 getFilteredPilgrims().length > 0 ? (
-                <div className="overflow-x-auto">
-                  {/* Header */}
-                  <div className="grid grid-cols-6 gap-4 py-4 border-b border-gray-200 text-lg text-gray-700 font-medium">
-                    <div className="flex justify-center items-center"></div>
-                    <div 
-                      className="flex justify-center items-center cursor-pointer hover:text-gray-900 transition-colors select-none"
-                      onClick={() => handleSort('voornaam')}
-                    >
-                      <span className="mr-1">Voornaam</span>
-                      {getSortIcon('voornaam')}
-                    </div>
-                    <div 
-                      className="flex justify-center items-center cursor-pointer hover:text-gray-900 transition-colors select-none"
-                      onClick={() => handleSort('achternaam')}
-                    >
-                      <span className="mr-1">Achternaam</span>
-                      {getSortIcon('achternaam')}
-                    </div>
-                    <div 
-                      className="flex justify-center items-center cursor-pointer hover:text-gray-900 transition-colors select-none"
-                      onClick={() => handleSort('group_name')}
-                    >
-                      <span className="mr-1">Groep</span>
-                      {getSortIcon('group_name')}
-                    </div>
-                    <div className="flex justify-center items-center"></div>
-                    <div className="flex justify-center items-center"></div>
-                  </div>
-                  
-                  {/* Rows */}
-                  {getCurrentPagePilgrims().map((pilgrim) => (
-                    <div key={pilgrim.id} className="grid grid-cols-6 gap-4 py-4 border-b border-gray-100 items-center">
-                      <div className="flex justify-center items-center">
-                        {pilgrim.profielfoto_url ? (
-                          <img 
-                            src={pilgrim.profielfoto_url} 
-                            alt={pilgrim.voornaam}
-                            className="h-12 w-12 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="h-12 w-12 rounded-full bg-yellow-400 flex items-center justify-center">
-                            <span className="text-gray-800 font-semibold text-lg">
-                              {pilgrim.voornaam.charAt(0).toUpperCase()}
-                            </span>
+                <>
+                  {(() => {
+                    const columns: Column<any>[] = [
+                      {
+                        header: 'Voornaam',
+                        accessor: 'voornaam',
+                        sortable: true,
+                        field: 'voornaam',
+                      },
+                      {
+                        header: 'Achternaam',
+                        accessor: 'achternaam',
+                        sortable: true,
+                        field: 'achternaam',
+                      },
+                      {
+                        header: 'Groep',
+                        render: (pilgrim) => (
+                          <span className="text-gray-800">{pilgrim.group_name || '-'}</span>
+                        ),
+                        sortable: true,
+                        field: 'group_name',
+                      },
+                      {
+                        header: '',
+                        render: (pilgrim) => (
+                          trip?.status !== 'gearchiveerd' ? (
+                            <div className="flex justify-center items-center">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)
+                                }}
+                                disabled={removingPilgrim === pilgrim.id}
+                                className="px-4 py-1.5 text-base border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
+                              </button>
+                            </div>
+                          ) : null
+                        ),
+                      },
+                    ]
+
+                    return (
+                      <>
+                        <DashboardTable
+                          columns={columns}
+                          data={getCurrentPagePilgrims()}
+                          onRowClick={(pilgrim) => {
+                            window.location.href = `/dashboard/organisator/pelgrims/${pilgrim.id}`
+                          }}
+                          onSort={(field) => {
+                            if (field === 'voornaam' || field === 'achternaam' || field === 'group_name') {
+                              handleSort(field as 'voornaam' | 'achternaam' | 'group_name')
+                            }
+                          }}
+                          sortField={sortField}
+                          sortDirection={sortDirection}
+                        />
+                        
+                        {/* Pagination */}
+                        {getTotalPages() > 1 && (
+                          <div className="flex items-center justify-center mt-6 space-x-2">
+                            {/* Previous button */}
+                            <button
+                              onClick={handlePreviousPage}
+                              disabled={currentPage === 1}
+                              className="px-3 py-2 text-lg font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              Vorige
+                            </button>
+                            
+                            {/* Page numbers */}
+                            {Array.from({ length: getTotalPages() }, (_, i) => i + 1).map((page) => (
+                              <button
+                                key={page}
+                                onClick={() => handlePageChange(page)}
+                                className={`px-3 py-2 text-lg font-medium rounded-md ${
+                                  currentPage === page
+                                    ? 'bg-yellow-400 text-gray-800'
+                                    : 'text-gray-500 bg-white border border-gray-300 hover:bg-gray-50'
+                                }`}
+                              >
+                                {page}
+                              </button>
+                            ))}
+                            
+                            {/* Next button */}
+                            <button
+                              onClick={handleNextPage}
+                              disabled={currentPage === getTotalPages()}
+                              className="px-3 py-2 text-lg font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              Volgende
+                            </button>
                           </div>
                         )}
-                      </div>
-                      <div className="flex justify-center items-center text-lg text-gray-900">{pilgrim.voornaam}</div>
-                      <div className="flex justify-center items-center text-lg text-gray-900">{pilgrim.achternaam}</div>
-                      <div className="flex justify-center items-center text-lg text-gray-600">
-                        {pilgrim.group_name ? (
-                          <span className="text-gray-800">{pilgrim.group_name}</span>
-                        ) : (
-                          '-'
-                        )}
-                      </div>
-                      <div className="flex justify-center items-center">
-                        {trip?.status !== 'gearchiveerd' && (
-                          <button
-                            onClick={() => handleRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`)}
-                            disabled={removingPilgrim === pilgrim.id}
-                            className="px-4 py-1.5 text-lg border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {removingPilgrim === pilgrim.id ? 'Verwijderen...' : 'Verwijder'}
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex justify-center items-center">
-                        <button
-                          onClick={() => window.location.href = `/dashboard/organisator/pelgrims/${pilgrim.id}`}
-                          className="text-yellow-400 hover:text-yellow-500"
-                        >
-                          <img 
-                            src="/Arrow_icon.png" 
-                            alt="Navigate" 
-                            className="w-[40px] h-[40px]"
-                          />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                  
-                  {/* Pagination */}
-                  {getTotalPages() > 1 && (
-                    <div className="flex items-center justify-center mt-6 space-x-2">
-                      {/* Previous button */}
-                      <button
-                        onClick={handlePreviousPage}
-                        disabled={currentPage === 1}
-                        className="px-3 py-2 text-lg font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        Vorige
-                      </button>
-                      
-                      {/* Page numbers */}
-                      {Array.from({ length: getTotalPages() }, (_, i) => i + 1).map((page) => (
-                        <button
-                          key={page}
-                          onClick={() => handlePageChange(page)}
-                          className={`px-3 py-2 text-lg font-medium rounded-md ${
-                            currentPage === page
-                              ? 'bg-yellow-400 text-gray-800'
-                              : 'text-gray-500 bg-white border border-gray-300 hover:bg-gray-50'
-                          }`}
-                        >
-                          {page}
-                        </button>
-                      ))}
-                      
-                      {/* Next button */}
-                      <button
-                        onClick={handleNextPage}
-                        disabled={currentPage === getTotalPages()}
-                        className="px-3 py-2 text-lg font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        Volgende
-                      </button>
-                    </div>
-                  )}
-                </div>
+                      </>
+                    )
+                  })()}
+                </>
                 ) : (
                   <p className="text-gray-500 text-center py-8">
                     Geen pelgrims gevonden die overeenkomen met je zoekopdracht.
