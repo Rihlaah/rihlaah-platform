@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 interface StatsData {
@@ -205,9 +206,9 @@ export default function StatistiekenPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="boekingen-statistieken" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="text-center">Laden...</div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -216,9 +217,9 @@ export default function StatistiekenPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="boekingen-statistieken" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="text-center text-red-600">{error}</div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -227,7 +228,7 @@ export default function StatistiekenPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="boekingen-statistieken" />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Statistieken</h1>
@@ -521,7 +522,7 @@ export default function StatistiekenPage() {
             </div>
           </>
         )}
-      </div>
+      </PageContainer>
     </div>
   )
 }

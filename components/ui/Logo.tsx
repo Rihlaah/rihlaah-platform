@@ -1,5 +1,9 @@
+'use client'
+
 import React from 'react'
-import Image from 'next/image'
+import { Lexend_Deca } from 'next/font/google'
+
+const lexend = Lexend_Deca({ subsets: ['latin'], weight: ['700'] })
 
 interface LogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
@@ -9,24 +13,24 @@ interface LogoProps {
 
 export default function Logo({ size = 'md', showTagline = true, className = '' }: LogoProps) {
   const sizeClasses = {
-    sm: 'w-24 h-12',
-    md: 'w-32 h-16',
-    lg: 'w-40 h-20',
-    xl: 'w-48 h-24',
-    '2xl': 'w-64 h-32'
+    sm: 'text-xl',
+    md: 'text-2xl',
+    lg: 'text-3xl',
+    xl: 'text-4xl',
+    '2xl': 'text-6xl'
   }
 
   return (
-    <div className={`${className}`}>
-      <Image
-        src="/Rihlah logo_met ondertitel_v4.png"
-        alt="Rihlaah Logo"
-        width={192}
-        height={96}
-        className={`${sizeClasses[size]} object-contain`}
-        priority
-        unoptimized
-      />
+    <div className={`flex flex-col ${className}`}>
+      <div className={`${lexend.className} ${sizeClasses[size]} font-bold tracking-tight`}>
+        <span className="text-[#393E45]">Rihlaah</span>
+        <span className="text-[#F4B201]">.</span>
+      </div>
+      {showTagline && (
+        <div className="uppercase text-[0.6rem] tracking-widest text-gray-400 mt-1">
+          YOUR RIHLAH, GUIDED WITH SAKINAH
+        </div>
+      )}
     </div>
   )
 }

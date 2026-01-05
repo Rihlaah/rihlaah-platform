@@ -183,7 +183,7 @@ export default function ReizenPage() {
 
   const handleTripClick = (trip: Trip) => {
     // Navigate to trip details page
-    router.push(`/dashboard/organisator/reizen/${tripId}`)
+    router.push(`/dashboard/organisator/reizen/${trip.id}`)
   }
 
   const handleNewTripClick = async () => {

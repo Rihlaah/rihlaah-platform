@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService, pilgrimService } from '@/lib/database'
 import type { Pilgrim } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
 
 export default function NieuwePelgrimPage() {
   const router = useRouter()
@@ -259,11 +260,11 @@ export default function NieuwePelgrimPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="pelgrims" />
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="flex justify-center items-center h-64">
             <div className="text-lg text-gray-600">Laden...</div>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -272,7 +273,7 @@ export default function NieuwePelgrimPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="pelgrims" />
       
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         {/* Page Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-yellow-400">Nieuwe pelgrim</h1>
@@ -605,7 +606,7 @@ export default function NieuwePelgrimPage() {
             </div>
           </form>
         </div>
-      </div>
+      </PageContainer>
     </div>
   )
 }

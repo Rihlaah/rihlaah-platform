@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { userService } from '@/lib/database'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
 import InputField from '@/components/ui/InputField'
 import StandardModal from '@/components/ui/StandardModal'
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar'
@@ -639,7 +640,7 @@ export default function BoekingenInstellingenPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="boekingen-instellingen" />
-        <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <PageContainer className="py-6">
           <div className="px-4 py-6 sm:px-0">
             <div className="animate-pulse">
               <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
@@ -652,7 +653,7 @@ export default function BoekingenInstellingenPage() {
               </div>
             </div>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -661,7 +662,7 @@ export default function BoekingenInstellingenPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="boekingen-instellingen" />
       
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+      <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
           {/* Page Title */}
           <h1 className="text-3xl font-bold text-gray-800 mb-8">
@@ -2103,7 +2104,7 @@ export default function BoekingenInstellingenPage() {
             </div>
           </div>
         </div>
-      </div>
+      </PageContainer>
     </div>
   )
 }

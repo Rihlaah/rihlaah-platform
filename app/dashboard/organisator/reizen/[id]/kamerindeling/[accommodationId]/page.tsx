@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService, tripService, roomTypeCountsService, roomAvailabilityService, roomAssignmentService, roomCopyService, unassignedPilgrimReasonsService } from '@/lib/database'
 import type { TripWithDetails, RoomTypeCount, RoomAvailability, RoomAssignment } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
 import InputField from '@/components/ui/InputField'
 import SelectField from '@/components/ui/SelectField'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
@@ -611,7 +612,7 @@ export default function RoomManagementPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="reizen" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
             <div className="h-10 bg-gray-200 rounded w-1/3 mb-6"></div>
@@ -622,7 +623,7 @@ export default function RoomManagementPage() {
               ))}
             </div>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -631,7 +632,7 @@ export default function RoomManagementPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="reizen" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
             <p className="text-red-800">{error}</p>
             <button
@@ -641,7 +642,7 @@ export default function RoomManagementPage() {
               Terug
             </button>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -650,7 +651,7 @@ export default function RoomManagementPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="reizen" />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-yellow-400 mb-2">
@@ -1009,7 +1010,7 @@ export default function RoomManagementPage() {
           cancelButtonText="Annuleren"
           isLoading={copying}
         />
-      </div>
+      </PageContainer>
     </div>
   )
 }

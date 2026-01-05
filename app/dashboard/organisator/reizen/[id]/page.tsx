@@ -7,6 +7,7 @@ import { userService, tripService, groupService, pilgrimService, roomAvailabilit
 import type { TripWithDetails } from '@/lib/types'
 import { airports, airlines, cities, getHotelsForCity } from '@/lib/travel-data'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import PilgrimImportModal from '@/components/ui/PilgrimImportModal'
 import StandardModal from '@/components/ui/StandardModal'
@@ -1786,14 +1787,14 @@ export default function TripDetailPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="reizen" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
             <div className="bg-white rounded-lg shadow p-8">
               <div className="h-64 bg-gray-200 rounded"></div>
             </div>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -1802,7 +1803,7 @@ export default function TripDetailPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="reizen" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="text-center">
             <h1 className="text-2xl font-bold text-gray-900">Reis niet gevonden</h1>
             <p className="text-gray-600 mt-2">De gevraagde reis kon niet worden gevonden.</p>
@@ -1813,7 +1814,7 @@ export default function TripDetailPage() {
               Terug naar reizen
             </button>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -1822,7 +1823,7 @@ export default function TripDetailPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="reizen" />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         {/* Page Header */}
         <div className="mb-8">
           {/* Tab Navigation */}
@@ -4988,7 +4989,7 @@ export default function TripDetailPage() {
             )}
           </div>
         )}
-      </div>
+      </PageContainer>
 
       {/* Delete Confirmation Modal */}
       <ConfirmationModal

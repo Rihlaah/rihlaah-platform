@@ -7,6 +7,7 @@ import { userService, pilgrimService } from '@/lib/database'
 import { resetPilgrimPassword } from '@/lib/actions/pilgrims'
 import type { Pilgrim } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import StandardModal from '@/components/ui/StandardModal'
 import NoteEditModal from '@/components/ui/NoteEditModal'
@@ -702,7 +703,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="pelgrims" />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         {/* Page Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-yellow-400">{pilgrim.voornaam} {pilgrim.achternaam}</h1>
@@ -1884,7 +1885,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             </div>
           </div>
         </div>
-      </div>
+      </PageContainer>
 
       {/* Delete Confirmation Modal */}
       <ConfirmationModal

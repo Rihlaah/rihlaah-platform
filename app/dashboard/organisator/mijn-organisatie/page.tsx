@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
 import { userService, organisatieService, subscriptionPlanService, organizationSubscriptionService, organisatorService } from '@/lib/database'
 import { supabase } from '@/lib/supabaseClient'
 import { createAuthUser } from '@/lib/authAdmin'
@@ -589,7 +590,7 @@ function MijnOrganisatiePageContent() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="mijn-organisatie" />
-        <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <PageContainer className="py-6">
           <div className="px-4 py-6 sm:px-0">
             <div className="animate-pulse">
               <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
@@ -612,7 +613,7 @@ function MijnOrganisatiePageContent() {
               </div>
             </div>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -621,13 +622,13 @@ function MijnOrganisatiePageContent() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="mijn-organisatie" />
-        <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <PageContainer className="py-6">
           <div className="px-4 py-6 sm:px-0">
             <div className="bg-red-50 border border-red-200 rounded-md p-4">
               <div className="text-red-700">{error}</div>
             </div>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -636,13 +637,13 @@ function MijnOrganisatiePageContent() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="mijn-organisatie" />
-        <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <PageContainer className="py-6">
           <div className="px-4 py-6 sm:px-0">
             <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
               <div className="text-yellow-700">Geen organisatie gekoppeld aan uw account.</div>
             </div>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -651,7 +652,7 @@ function MijnOrganisatiePageContent() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="mijn-organisatie" />
       
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+      <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
           {/* Page Title */}
           <h1 className="text-3xl font-bold text-yellow-400 mb-8">
@@ -1253,7 +1254,7 @@ function MijnOrganisatiePageContent() {
             </div>
           </div>
         </div>
-      </div>
+      </PageContainer>
 
     </div>
   )
@@ -1264,14 +1265,14 @@ export default function MijnOrganisatiePage() {
     <Suspense fallback={
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="mijn-organisatie" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-48 mb-6"></div>
             <div className="bg-white rounded-lg shadow p-6">
               <div className="h-64 bg-gray-200 rounded"></div>
             </div>
           </div>
-        </div>
+        </PageContainer>
       </div>
     }>
       <MijnOrganisatiePageContent />

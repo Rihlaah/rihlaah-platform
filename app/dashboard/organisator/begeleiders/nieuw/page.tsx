@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService } from '@/lib/database'
 import { createGuide } from '@/lib/actions/guides'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
 
 export default function NieuweBegeleiderPage() {
   const router = useRouter()
@@ -175,11 +176,11 @@ export default function NieuweBegeleiderPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="begeleiders" />
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="flex justify-center items-center h-64">
             <div className="text-lg text-gray-600">Laden...</div>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -188,7 +189,7 @@ export default function NieuweBegeleiderPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="begeleiders" />
       
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         {/* Page Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-yellow-400">Nieuwe begeleider</h1>
@@ -510,7 +511,7 @@ export default function NieuweBegeleiderPage() {
             </div>
           </form>
         </div>
-      </div>
+      </PageContainer>
     </div>
   )
 }

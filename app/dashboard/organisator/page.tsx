@@ -10,6 +10,7 @@ import type { Trip } from "@/lib/types"
 import Logo from "@/components/ui/Logo"
 import OrganisatorHeader from "@/components/ui/OrganisatorHeader"
 import TripCard from "@/components/ui/TripCard"
+import PageContainer from "@/components/ui/PageContainer"
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null)
@@ -246,7 +247,7 @@ export default function DashboardPage() {
       <OrganisatorHeader currentPage="dashboard" />
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer as="main">
         {/* Overview Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {/* Date and Weather Card */}
@@ -373,7 +374,7 @@ export default function DashboardPage() {
             )}
           </div>
         </div>
-      </main>
+      </PageContainer>
     </div>
   )
 }

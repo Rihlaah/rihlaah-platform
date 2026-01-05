@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService, tripService, roomAvailabilityService, roomAssignmentService, roomTypeCountsService } from '@/lib/database'
 import type { TripWithDetails, RoomAvailability, RoomAssignment } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 
 export default function EditRoomAssignmentPage() {
@@ -420,7 +421,7 @@ export default function EditRoomAssignmentPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="reizen" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
             <div className="h-10 bg-gray-200 rounded w-1/3 mb-6"></div>
@@ -431,7 +432,7 @@ export default function EditRoomAssignmentPage() {
               ))}
             </div>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -440,7 +441,7 @@ export default function EditRoomAssignmentPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="reizen" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageContainer>
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
             <p className="text-red-800">{error}</p>
             <button
@@ -450,7 +451,7 @@ export default function EditRoomAssignmentPage() {
               Terug
             </button>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -459,7 +460,7 @@ export default function EditRoomAssignmentPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="reizen" />
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageContainer>
         {/* Header */}
         <div className="mb-8">
           <div>
@@ -704,7 +705,7 @@ export default function EditRoomAssignmentPage() {
             </div>
           </div>
         </div>
-      </div>
+      </PageContainer>
       
       {/* Delete Room Confirmation Modal */}
       {showDeleteRoomModal && selectedRoom && (

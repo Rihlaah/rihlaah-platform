@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { userService, groupService, tripService, guideService } from '@/lib/database'
 import type { Group, Pilgrim, Guide, Trip } from '@/lib/types'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
 import StandardModal from '@/components/ui/StandardModal'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 
@@ -394,8 +395,7 @@ export default function GroupDetailPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader />
-        <div className="p-8">
-          <div className="max-w-7xl mx-auto">
+        <PageContainer>
             <div className="animate-pulse">
               <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
               <div className="bg-white rounded-lg shadow p-6">
@@ -403,8 +403,7 @@ export default function GroupDetailPage() {
                 <div className="h-4 bg-gray-200 rounded w-1/3"></div>
               </div>
             </div>
-          </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -413,13 +412,11 @@ export default function GroupDetailPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader />
-        <div className="p-8">
-          <div className="max-w-7xl mx-auto">
+        <PageContainer>
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
               <p className="text-red-600">{error}</p>
             </div>
-          </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -428,13 +425,11 @@ export default function GroupDetailPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader />
-        <div className="p-8">
-          <div className="max-w-7xl mx-auto">
+        <PageContainer>
             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
               <p className="text-yellow-600">Groep niet gevonden</p>
             </div>
-          </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -443,8 +438,7 @@ export default function GroupDetailPage() {
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader />
       
-      <div className="p-8">
-        <div className="max-w-7xl mx-auto">
+      <PageContainer>
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
@@ -659,8 +653,7 @@ export default function GroupDetailPage() {
               )}
             </div>
           </div>
-        </div>
-      </div>
+      </PageContainer>
 
       {/* Add Pilgrim Modal */}
       <StandardModal
