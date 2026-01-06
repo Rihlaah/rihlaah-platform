@@ -7,6 +7,76 @@ interface PageProps {
   searchParams: Promise<{ token?: string }>
 }
 
+// Helper function to fetch organization branding
+async function fetchOrganizationBranding(
+  supabase: any,
+  organisationId: string | null
+): Promise<{ settings: any; organisation: any }> {
+  if (!organisationId) {
+    return {
+      settings: DEFAULT_BRANDING,
+      organisation: DEFAULT_ORG_INFO,
+    }
+  }
+
+  try {
+    // Fetch organisation
+    const { data: organisation, error: orgError } = await supabase
+      .from('organisaties')
+      .select('id, bedrijfsnaam, email, telefoon')
+      .eq('id', organisationId)
+      .maybeSingle()
+
+    if (orgError || !organisation) {
+      console.error('[Complete Profile] Error fetching organisation:', orgError)
+      return {
+        settings: DEFAULT_BRANDING,
+        organisation: DEFAULT_ORG_INFO,
+      }
+    }
+
+    // Fetch organization booking settings
+    const { data: orgSettings, error: settingsError } = await supabase
+      .from('organization_booking_settings')
+      .select(`
+        branding_primary_color,
+        branding_button_color,
+        branding_background_color,
+        branding_header_background_color,
+        branding_logo_url,
+        branding_secondary_color
+      `)
+      .eq('organisatie_id', organisationId)
+      .maybeSingle()
+
+    if (settingsError) {
+      console.error('[Complete Profile] Error fetching settings:', settingsError)
+    }
+
+    const settings = {
+      branding_primary_color: orgSettings?.branding_button_color || orgSettings?.branding_primary_color || DEFAULT_BRANDING.branding_primary_color,
+      branding_header_background_color: orgSettings?.branding_header_background_color || DEFAULT_BRANDING.branding_header_background_color,
+      branding_background_color: orgSettings?.branding_background_color || DEFAULT_BRANDING.branding_background_color,
+      branding_logo_url: orgSettings?.branding_logo_url || DEFAULT_BRANDING.branding_logo_url,
+    }
+
+    return {
+      settings,
+      organisation: {
+        bedrijfsnaam: organisation.bedrijfsnaam || DEFAULT_ORG_INFO.bedrijfsnaam,
+        email: organisation.email || DEFAULT_ORG_INFO.email,
+        telefoon: organisation.telefoon || DEFAULT_ORG_INFO.telefoon,
+      },
+    }
+  } catch (error) {
+    console.error('[Complete Profile] Error in fetchOrganizationBranding:', error)
+    return {
+      settings: DEFAULT_BRANDING,
+      organisation: DEFAULT_ORG_INFO,
+    }
+  }
+}
+
 export default async function CompleteProfilePage({ searchParams }: PageProps) {
   const { token } = await searchParams
 
@@ -47,50 +117,65 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
     .eq('token', token)
     .single()
 
-  if (tokenError || !tokenData) {
+  // Helper function to render error page with branding
+  const renderErrorPage = async (
+    title: string,
+    message: string,
+    bookingId: string | null = null
+  ) => {
+    let organisationId: string | null = null
+
+    // Try to get organisation_id from booking if bookingId is available
+    if (bookingId) {
+      const { data: booking } = await supabase
+        .from('bookings')
+        .select('organisation_id')
+        .eq('id', bookingId)
+        .maybeSingle()
+      
+      if (booking?.organisation_id) {
+        organisationId = booking.organisation_id
+      }
+    }
+
+    const { settings, organisation } = await fetchOrganizationBranding(supabase, organisationId)
+
     return (
       <PublicPageLayout
-        settings={DEFAULT_BRANDING}
-        organisation={DEFAULT_ORG_INFO}
-        maxWidth="max-w-md"
+        settings={settings}
+        organisation={organisation}
+        maxWidth="max-w-2xl"
       >
-        <div className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Link niet meer geldig</h1>
-          <p className="text-gray-600">Deze link is niet meer geldig of bestaat niet.</p>
+        <div className="flex flex-col items-center justify-center py-12 text-center px-8">
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">{title}</h1>
+          <p className="text-gray-600 mb-6">{message}</p>
         </div>
       </PublicPageLayout>
+    )
+  }
+
+  if (tokenError || !tokenData) {
+    return await renderErrorPage(
+      'Link niet meer geldig',
+      'Deze link is niet meer geldig of bestaat niet.'
     )
   }
 
   // Step 2: Check if token is expired
   if (tokenData.expires_at && new Date(tokenData.expires_at) < new Date()) {
-    return (
-      <PublicPageLayout
-        settings={DEFAULT_BRANDING}
-        organisation={DEFAULT_ORG_INFO}
-        maxWidth="max-w-md"
-      >
-        <div className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Link verlopen</h1>
-          <p className="text-gray-600">Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link.</p>
-        </div>
-      </PublicPageLayout>
+    return await renderErrorPage(
+      'Link verlopen',
+      'Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link.',
+      tokenData.booking_id
     )
   }
 
   // Step 3: Check if token is already used
   if (tokenData.used_at) {
-    return (
-      <PublicPageLayout
-        settings={DEFAULT_BRANDING}
-        organisation={DEFAULT_ORG_INFO}
-        maxWidth="max-w-md"
-      >
-        <div className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Link al gebruikt</h1>
-          <p className="text-gray-600">Deze link is al gebruikt. Als u uw gegevens wilt aanpassen, neem dan contact op met uw reisorganisatie.</p>
-        </div>
-      </PublicPageLayout>
+    return await renderErrorPage(
+      'Link al gebruikt',
+      'Deze link is al gebruikt. Als u uw gegevens wilt aanpassen, neem dan contact op met uw reisorganisatie.',
+      tokenData.booking_id
     )
   }
 
@@ -149,17 +234,10 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
       hint: bookingError?.hint,
       code: bookingError?.code
     })
-    return (
-      <PublicPageLayout
-        settings={DEFAULT_BRANDING}
-        organisation={DEFAULT_ORG_INFO}
-        maxWidth="max-w-md"
-      >
-        <div className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Fout opgetreden</h1>
-          <p className="text-gray-600">Er is een fout opgetreden bij het ophalen van de boeking. Probeer het later opnieuw.</p>
-        </div>
-      </PublicPageLayout>
+    return await renderErrorPage(
+      'Fout opgetreden',
+      'Er is een fout opgetreden bij het ophalen van de boeking. Probeer het later opnieuw.',
+      tokenData.booking_id
     )
   }
 
@@ -167,17 +245,10 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
   const mainBooker = booking.booking_pilgrims?.find((p: any) => p.type === 'main')
 
   if (!mainBooker) {
-    return (
-      <PublicPageLayout
-        settings={DEFAULT_BRANDING}
-        organisation={DEFAULT_ORG_INFO}
-        maxWidth="max-w-md"
-      >
-        <div className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Gegevens niet gevonden</h1>
-          <p className="text-gray-600">De hoofdboeker gegevens konden niet worden gevonden.</p>
-        </div>
-      </PublicPageLayout>
+    return await renderErrorPage(
+      'Gegevens niet gevonden',
+      'De hoofdboeker gegevens konden niet worden gevonden.',
+      booking.id
     )
   }
 
@@ -206,17 +277,10 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
 
   if (orgError || !organisation) {
     console.error('[Complete Profile] Organisation not found:', orgError)
-    return (
-      <PublicPageLayout
-        settings={DEFAULT_BRANDING}
-        organisation={DEFAULT_ORG_INFO}
-        maxWidth="max-w-md"
-      >
-        <div className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Fout opgetreden</h1>
-          <p className="text-gray-600">Organisatie gegevens konden niet worden opgehaald.</p>
-        </div>
-      </PublicPageLayout>
+    return await renderErrorPage(
+      'Fout opgetreden',
+      'Organisatie gegevens konden niet worden opgehaald.',
+      booking.id
     )
   }
 
