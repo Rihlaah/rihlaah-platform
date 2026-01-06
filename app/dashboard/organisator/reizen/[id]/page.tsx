@@ -95,6 +95,19 @@ export default function TripDetailPage() {
   const [copiedUrl, setCopiedUrl] = useState(false)
   const reisinformatieEditorRef = useRef<RichTextEditorRef>(null)
   
+  // Bookings & Revenue state
+  const [bookings, setBookings] = useState<any[]>([])
+  const [loadingBookings, setLoadingBookings] = useState(false)
+  const [bookingStats, setBookingStats] = useState<{
+    totalBookings: number
+    totalPilgrims: number
+    totalRevenue: number
+  }>({
+    totalBookings: 0,
+    totalPilgrims: 0,
+    totalRevenue: 0
+  })
+  
   // Get tripId from params (renamed from id to tripId for consistency)
   const tripId = params.id as string
 
@@ -262,6 +275,13 @@ export default function TripDetailPage() {
     }
   }, [activeTab, tripId, user])
 
+  // Load bookings data when statistics tab is active
+  useEffect(() => {
+    if (activeTab === 'statistieken' && tripId && user) {
+      loadBookingStats()
+    }
+  }, [activeTab, tripId, user])
+
   // Smart prefill reisinformatie when booking settings are loaded
   useEffect(() => {
     if (bookingSettings && trip && !bookingSettingsLoading && editingBookingSection !== 'reisinformatie') {
@@ -416,6 +436,112 @@ export default function TripDetailPage() {
       setScheduleData(null)
     } finally {
       setLoadingSchedule(false)
+    }
+  }
+
+  // Load bookings and calculate statistics
+  const loadBookingStats = async () => {
+    if (!tripId || !user?.organisatie_id) return
+
+    setLoadingBookings(true)
+    try {
+      // Query bookings directly from database with booking_pilgrims
+      const { data: allBookings, error: bookingsError } = await supabase
+        .from('bookings')
+        .select(`
+          *,
+          booking_pilgrims(*)
+        `)
+        .eq('trip_id', tripId)
+        .eq('organisation_id', user.organisatie_id)
+        .order('created_at', { ascending: false })
+
+      if (bookingsError) {
+        throw new Error(`Failed to load bookings: ${bookingsError.message}`)
+      }
+
+      if (!allBookings || allBookings.length === 0) {
+        setBookings([])
+        setBookingStats({
+          totalBookings: 0,
+          totalPilgrims: 0,
+          totalRevenue: 0
+        })
+        return
+      }
+
+      // Filter out cancelled bookings for counting
+      const nonCancelledBookings = allBookings.filter(
+        (b: any) => b.booking_status !== 'cancelled' && b.booking_status !== 'geannuleerd'
+      )
+
+      // Calculate statistics
+      const totalBookings = nonCancelledBookings.length
+
+      // Count actual pilgrims from booking_pilgrims relationship
+      let totalPilgrims = 0
+      nonCancelledBookings.forEach((booking: any) => {
+        if (booking.booking_pilgrims && Array.isArray(booking.booking_pilgrims)) {
+          totalPilgrims += booking.booking_pilgrims.length
+        } else {
+          // Fallback to pilgrims_count if booking_pilgrims is not loaded
+          totalPilgrims += booking.pilgrims_count || 0
+        }
+      })
+
+      // Calculate total revenue
+      let totalRevenue = 0
+      
+      // Add revenue from non-cancelled bookings
+      nonCancelledBookings.forEach((b: any) => {
+        totalRevenue += Number(b.total_amount) || 0
+      })
+
+      // Get cancellation fees from credit notes for cancelled bookings (optional)
+      const cancelledBookingIds = allBookings
+        .filter((b: any) => b.booking_status === 'cancelled' || b.booking_status === 'geannuleerd')
+        .map((b: any) => b.id)
+
+      if (cancelledBookingIds.length > 0) {
+        const { data: creditNotes, error: creditNotesError } = await supabase
+          .from('invoices')
+          .select('booking_id, correction_amount')
+          .eq('type', 'credit_note')
+          .in('booking_id', cancelledBookingIds)
+          .gt('correction_amount', 0)
+
+        if (!creditNotesError && creditNotes) {
+          creditNotes.forEach((cn: any) => {
+            totalRevenue += Number(cn.correction_amount) || 0
+          })
+        }
+      }
+
+      // Sort bookings by created_at descending and take top 2
+      const recentBookings = [...allBookings]
+        .sort((a: any, b: any) => {
+          const dateA = new Date(a.created_at).getTime()
+          const dateB = new Date(b.created_at).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 2)
+
+      setBookings(recentBookings)
+      setBookingStats({
+        totalBookings,
+        totalPilgrims,
+        totalRevenue
+      })
+    } catch (error) {
+      console.error('Error loading booking stats:', error)
+      setBookings([])
+      setBookingStats({
+        totalBookings: 0,
+        totalPilgrims: 0,
+        totalRevenue: 0
+      })
+    } finally {
+      setLoadingBookings(false)
     }
   }
 
@@ -1275,6 +1401,16 @@ export default function TripDetailPage() {
   const formatTime = (timeString: string | null | undefined) => {
     if (!timeString) return '-'
     return timeString.substring(0, 5) // Remove seconds if present
+  }
+
+  const formatCurrency = (amount: number | null | undefined): string => {
+    if (amount === null || amount === undefined) return '€ 0,00'
+    return new Intl.NumberFormat('nl-NL', {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount)
   }
 
   const handleEditClick = (section: string) => {
@@ -2890,75 +3026,98 @@ export default function TripDetailPage() {
               <div className="bg-white rounded-lg shadow p-6 h-[450px] flex flex-col">
                 <SectionTitle title="Boekingen & Omzet" className="mb-6" />
                 
-                {/* Key Metrics */}
-                <div className="grid grid-cols-3 gap-4 mb-6">
-                  <div className="text-center">
-                    <div className="text-3xl font-bold text-yellow-400">19</div>
-                    <div className="text-lg text-gray-600">Aantal boekingen</div>
+                {loadingBookings ? (
+                  <div className="flex-1 flex items-center justify-center">
+                    <div className="flex items-center justify-center">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-400"></div>
+                      <span className="ml-2 text-gray-600">Laden...</span>
+                    </div>
                   </div>
-                  <div className="text-center">
-                    <div className="text-3xl font-bold text-yellow-400">39</div>
-                    <div className="text-lg text-gray-600">Aantal pelgrims</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-3xl font-bold text-yellow-400">€92.000</div>
-                    <div className="text-lg text-gray-600">Totale omzet</div>
-                  </div>
-                </div>
-
-                {/* Recent Bookings */}
-                <div className="flex-1 overflow-y-auto">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between py-2 border-b border-gray-100">
-                      <div className="flex-1">
-                        <div className="font-medium text-gray-900">#TT5663</div>
+                ) : (
+                  <>
+                    {/* Key Metrics */}
+                    <div className="grid grid-cols-3 gap-4 mb-6">
+                      <div className="text-center">
+                        <div className="text-3xl font-bold text-yellow-400">{bookingStats.totalBookings}</div>
+                        <div className="text-lg text-gray-600">Aantal boekingen</div>
                       </div>
-                      <div className="flex-1 text-center">
-                        <div className="text-lg text-gray-600">01-07-2025</div>
+                      <div className="text-center">
+                        <div className="text-3xl font-bold text-yellow-400">{bookingStats.totalPilgrims}</div>
+                        <div className="text-lg text-gray-600">Aantal pelgrims</div>
                       </div>
-                      <div className="flex-1 text-right">
-                        <div className="font-medium text-gray-900">€8.380</div>
-                      </div>
-                      <div className="ml-4">
-                        <img 
-                          src="/Arrow_icon.png" 
-                          alt="Navigate" 
-                          className="w-[40px] h-[40px]"
-                        />
+                      <div className="text-center">
+                        <div className="text-3xl font-bold text-yellow-400">{formatCurrency(bookingStats.totalRevenue)}</div>
+                        <div className="text-lg text-gray-600">Totale omzet</div>
                       </div>
                     </div>
-                    
-                    {[
-                      { id: '#TT5664', date: '02-07-2025', amount: '€7.920' },
-                      { id: '#TT5665', date: '03-07-2025', amount: '€9.150' }
-                    ].map((booking, index) => (
-                      <div key={index} className="flex items-center justify-between py-2 border-b border-gray-100">
-                        <div className="flex-1">
-                          <div className="font-medium text-gray-900">{booking.id}</div>
-                        </div>
-                        <div className="flex-1 text-center">
-                          <div className="text-lg text-gray-600">{booking.date}</div>
-                        </div>
-                        <div className="flex-1 text-right">
-                          <div className="font-medium text-gray-900">{booking.amount}</div>
-                        </div>
-                        <div className="ml-4">
-                          <img 
-                            src="/Arrow_icon.png" 
-                            alt="Navigate" 
-                            className="w-[40px] h-[40px]"
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
 
-                <div className="mt-4">
-                  <button className="text-yellow-400 hover:text-yellow-500 text-lg font-medium">
-                    Bekijk alle boekingen
-                  </button>
-                </div>
+                    {/* Recent Bookings */}
+                    <div className="flex-1">
+                      {bookings.length > 0 ? (
+                        (() => {
+                          const columns: Column<any>[] = [
+                            {
+                              header: 'Boekingsnr',
+                              render: (booking) => (
+                                <span className="font-medium text-gray-900">{booking.booking_number}</span>
+                              ),
+                            },
+                            {
+                              header: 'Datum',
+                              render: (booking) => (
+                                <span className="text-base text-gray-600">{formatDate(booking.created_at)}</span>
+                              ),
+                            },
+                            {
+                              header: 'Bedrag',
+                              render: (booking) => (
+                                <span className="font-medium text-gray-900">{formatCurrency(booking.total_amount)}</span>
+                              ),
+                            },
+                            {
+                              header: 'Status',
+                              render: (booking) => {
+                                const status = booking.booking_status
+                                if (status === 'confirmed') {
+                                  return <span className="text-base text-gray-900">Bevestigd</span>
+                                } else if (status === 'cancelled' || status === 'geannuleerd') {
+                                  return <span className="text-base text-gray-900">Geannuleerd</span>
+                                } else if (status === 'pending') {
+                                  return <span className="text-base font-medium text-orange-600">In behandeling</span>
+                                }
+                                return <span className="text-base text-gray-900">{status}</span>
+                              },
+                            },
+                          ]
+
+                          return (
+                            <DashboardTable
+                              columns={columns}
+                              data={bookings}
+                              onRowClick={(booking) => {
+                                router.push(`/dashboard/organisator/boekingen/${booking.id}`)
+                              }}
+                              showActionColumn={true}
+                            />
+                          )
+                        })()
+                      ) : (
+                        <div className="text-center py-8">
+                          <p className="text-gray-500">Geen boekingen gevonden</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-4">
+                      <button 
+                        onClick={() => router.push(`/dashboard/organisator/boekingen/overzicht?tripId=${tripId}`)}
+                        className="text-yellow-400 hover:text-yellow-500 text-lg font-medium"
+                      >
+                        Bekijk alle boekingen
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Medische en bijzondere behoeften */}
