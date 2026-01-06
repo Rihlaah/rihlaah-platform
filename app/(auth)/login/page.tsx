@@ -238,19 +238,6 @@ export default function LoginPage() {
             </Link>
           </div>
         </form>
-
-        {/* Sign up link */}
-        <div className="text-center mt-8">
-          <p className="text-lg-custom text-gray-500">
-            Nog geen account?{" "}
-            <Link 
-              href="/signup" 
-              className="text-yellow-600 hover:text-yellow-700 font-medium transition-colors"
-            >
-              Registreren
-            </Link>
-          </p>
-        </div>
       </div>
 
       <OrganisationSelectModal

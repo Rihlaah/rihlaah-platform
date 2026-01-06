@@ -627,7 +627,7 @@ export default function BookingDetailPage() {
             {/* Right Column */}
             <div className="space-y-3">
               <DataField label="Boekingsnummer" value={booking.booking_number} />
-              <DataField label="Boekingdatum" value={formatDate(booking.created_at)} />
+              <DataField label="Boekingdatum" value={formatDateTime(booking.created_at)} />
               <DataField 
                 label="Totale prijs" 
                 value={<span className="font-semibold">{formatCurrency(booking.total_amount)}</span>}
@@ -1168,7 +1168,7 @@ export default function BookingDetailPage() {
             <div className="relative group">
               <button
                 onClick={handleResendCompletionEmail}
-                disabled={isResendingEmail || completionToken?.used_at !== null || booking.booking_status === 'cancelled'}
+                disabled={isResendingEmail || completionToken?.used_at !== null || booking.booking_status !== 'confirmed'}
                 className="py-2 px-4 bg-yellow-400 text-black font-medium rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isResendingEmail ? 'Versturen...' : 'Stuur boekingsbevestiging opnieuw'}

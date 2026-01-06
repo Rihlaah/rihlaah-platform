@@ -1,19 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Image from 'next/image'
-import { Roboto } from 'next/font/google'
 import { CheckCircle, ChevronDown, ChevronUp, Info } from 'lucide-react'
 import { toast } from 'sonner'
 import SearchableSelect from '@/components/ui/SearchableSelect'
 import { NATIONALITIES } from '@/lib/constants/nationalities'
 import { MEDICAL_CONDITIONS } from '@/lib/constants/medical-conditions'
-
-const roboto = Roboto({ 
-  subsets: ['latin'], 
-  weight: ['300', '400', '500', '700'],
-  variable: '--font-roboto',
-})
 
 interface BookingPilgrim {
   id: string
@@ -729,128 +721,25 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
   // Success View
   if (isSubmitted) {
     return (
-      <div 
-        className={`min-h-screen flex flex-col w-full ${roboto.className}`}
-        style={{ backgroundColor: settings.backgroundColor }}
-      >
-        {/* 1. HEADER */}
-        <header className="relative w-full z-0">
-          <div 
-            className="w-full h-[600px] flex items-start justify-start pl-8 pt-12 md:pl-20 md:pt-16"
-            style={{ backgroundColor: settings.headerBackgroundColor }}
-          >
-            {settings.logoUrl && (
-              <div className="relative w-52 h-20 md:w-64 md:h-[104px]">
-                <Image 
-                  src={settings.logoUrl}
-                  alt="Organisation Logo"
-                  fill
-                  className="object-contain object-left"
-                  priority
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="w-full overflow-hidden leading-[0] -mt-[1px]">
-            <svg
-              className="relative block w-[calc(100%+1.3px)] h-[150px]" 
-              data-name="Layer 1"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 1200 150"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M0,0 L1200,0 L1200,20 Q600,150 0,20 Z"
-                style={{ fill: settings.headerBackgroundColor }}
-              ></path>
-            </svg>
-          </div>
-        </header>
-
-        {/* 2. MAIN CONTENT */}
-        <main className="flex-grow w-full relative z-10">
-          <div className="max-w-[896px] mx-auto px-4 sm:px-6 lg:px-8 relative z-30 -mt-[600px] mb-12">
-            <div className="bg-white rounded-[32px] shadow-xl p-12 text-center min-h-[500px] flex flex-col justify-center">
-              <div className="flex justify-center mb-6">
-                <CheckCircle className="w-24 h-24 text-green-500" />
-              </div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-4">
-                Djazaka Allahu khayran!
-              </h1>
-              <p className="text-lg text-gray-600 leading-relaxed">
-                Bedankt voor het invullen van uw gegevens. We hebben alle informatie ontvangen en zullen deze verwerken.
-                U ontvangt binnenkort een bevestiging per e-mail.
-              </p>
-            </div>
-          </div>
-        </main>
-
-        {/* 3. FOOTER */}
-        <footer 
-          className="w-full h-[200px] flex flex-col items-center justify-center text-white relative z-10 mt-auto"
-          style={{ backgroundColor: settings.headerBackgroundColor }}
-        >
-          <div className="text-center opacity-90">
-            <p className="font-medium mb-4 text-lg">&copy; {new Date().getFullYear()} {organisation.bedrijfsnaam}</p>
-            <div className="flex gap-6 text-sm opacity-70 justify-center">
-              <span className="hover:underline cursor-pointer">Algemene Voorwaarden</span>
-              <span>•</span>
-              <span className="hover:underline cursor-pointer">Privacybeleid</span>
-              <span>•</span>
-              <span className="hover:underline cursor-pointer">Contact</span>
-            </div>
-          </div>
-        </footer>
+      <div className="p-12 text-center min-h-[500px] flex flex-col justify-center">
+        <div className="flex justify-center mb-6">
+          <CheckCircle className="w-24 h-24 text-green-500" />
+        </div>
+        <h1 className="text-3xl font-bold text-gray-900 mb-4">
+          Djazaka Allahu khayran!
+        </h1>
+        <p className="text-lg text-gray-600 leading-relaxed">
+          Bedankt voor het invullen van uw gegevens. We hebben alle informatie ontvangen en zullen deze verwerken.
+          U ontvangt binnenkort een bevestiging per e-mail.
+        </p>
       </div>
     )
   }
 
   // Form View
   return (
-    <div 
-      className={`min-h-screen flex flex-col w-full ${roboto.className}`}
-      style={{ backgroundColor: settings.backgroundColor }}
-    >
-      {/* 1. HEADER */}
-      <header className="relative w-full z-0">
-        <div 
-          className="w-full h-[600px] flex items-start justify-start pl-8 pt-12 md:pl-20 md:pt-16"
-          style={{ backgroundColor: settings.headerBackgroundColor }}
-        >
-          {settings.logoUrl && (
-            <div className="relative w-52 h-20 md:w-64 md:h-[104px]">
-              <Image 
-                src={settings.logoUrl}
-                alt="Organisation Logo"
-                fill
-                className="object-contain object-left"
-                priority
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="w-full overflow-hidden leading-[0] -mt-[1px]">
-          <svg
-            className="relative block w-[calc(100%+1.3px)] h-[150px]" 
-            data-name="Layer 1"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 1200 150"
-            preserveAspectRatio="none"
-          >
-            <path
-              d="M0,0 L1200,0 L1200,20 Q600,150 0,20 Z"
-              style={{ fill: settings.headerBackgroundColor }}
-            ></path>
-          </svg>
-        </div>
-      </header>
-
-      {/* 2. MAIN CONTENT */}
-      <main className="flex-grow w-full relative z-10">
-        <div className="max-w-[896px] mx-auto px-4 sm:px-6 lg:px-8 relative z-30 -mt-[600px] mb-12">
-          <form onSubmit={handleSubmit}>
+    <div className="p-8">
+      <form onSubmit={handleSubmit}>
             {/* Welcome Card */}
             <div className="bg-white rounded-[32px] shadow-xl p-8 mb-8">
               <h1 className="text-3xl font-bold text-gray-900 mb-2">
@@ -1635,25 +1524,6 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
               </button>
             </div>
           </form>
-        </div>
-      </main>
-
-      {/* 3. FOOTER */}
-      <footer 
-        className="w-full h-[200px] flex flex-col items-center justify-center text-white relative z-10 mt-auto"
-        style={{ backgroundColor: settings.headerBackgroundColor }}
-      >
-        <div className="text-center opacity-90">
-          <p className="font-medium mb-4 text-lg">&copy; {new Date().getFullYear()} {organisation.bedrijfsnaam}</p>
-          <div className="flex gap-6 text-sm opacity-70 justify-center">
-            <span className="hover:underline cursor-pointer">Algemene Voorwaarden</span>
-            <span>•</span>
-            <span className="hover:underline cursor-pointer">Privacybeleid</span>
-            <span>•</span>
-            <span className="hover:underline cursor-pointer">Contact</span>
-          </div>
-        </div>
-      </footer>
     </div>
   )
 }

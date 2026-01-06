@@ -5,6 +5,7 @@ import TabNavigation from './TabNavigation'
 import { resolveTripTemplate } from '@/utils/template.utils'
 import BookingNotFound from '@/components/public/BookingNotFound'
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults'
+import PublicPageLayout from '@/components/public/PublicPageLayout'
 
 const roboto = Roboto({ 
   subsets: ['latin'], 
@@ -116,10 +117,10 @@ export default async function PublicBookingPage({ params }: PageProps) {
     .eq('organisatie_id', organisation.id)
     .maybeSingle()
 
-  // Get organisation name and website for footer and BookingNotFound
+  // Get organisation name, website, email, and telefoon for footer and BookingNotFound
   const { data: organisationData } = await supabase
     .from('organisaties')
-    .select('bedrijfsnaam, website')
+    .select('bedrijfsnaam, website, email, telefoon')
     .eq('id', organisation.id)
     .single()
 
@@ -350,53 +351,23 @@ export default async function PublicBookingPage({ params }: PageProps) {
   }).format(minPrice)
 
   return (
-    <div 
-      className={`min-h-screen flex flex-col w-full ${roboto.className}`}
-      style={{ backgroundColor }}
-    >
-      {/* 1. HEADER */}
-      <header className="relative w-full z-0">
-        {/* 1. Main Header Area - Nu VEEL hoger */}
-        <div 
-          className="w-full h-[600px] flex items-start justify-start pl-8 pt-12 md:pl-20 md:pt-16"
-          style={{ backgroundColor: headerBackgroundColor }}
-        >
-          {/* Logo */}
-          {logoUrl && (
-            <div className="relative w-52 h-20 md:w-64 md:h-[104px]">
-              <Image 
-                src={logoUrl}
-                alt="Organisation Logo"
-                fill
-                className="object-contain object-left"
-                priority
-              />
-            </div>
-          )}
-        </div>
-
-        {/* 2. De SVG Curve - Iets dieper voor balans */}
-        <div className="w-full overflow-hidden leading-[0] -mt-[1px]">
-          <svg
-            className="relative block w-[calc(100%+1.3px)] h-[150px]" 
-            data-name="Layer 1"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 1200 150"
-            preserveAspectRatio="none"
-          >
-            {/* Diepere curve: Q600,150 betekent dat het diepste punt op 150px ligt */}
-            <path
-              d="M0,0 L1200,0 L1200,20 Q600,150 0,20 Z"
-              style={{ fill: headerBackgroundColor }}
-            ></path>
-          </svg>
-        </div>
-      </header>
-
-      {/* 2. MAIN CONTENT */}
-      <main className="flex-grow w-full relative z-10">
+    <div className={roboto.className}>
+      <PublicPageLayout
+        settings={{
+          branding_primary_color: buttonColor,
+          branding_header_background_color: headerBackgroundColor,
+          branding_background_color: backgroundColor,
+          branding_logo_url: logoUrl,
+        }}
+        organisation={{
+          bedrijfsnaam: organisationName,
+          email: organisationData?.email || null,
+          telefoon: organisationData?.telefoon || null,
+        }}
+        maxWidth="max-w-7xl"
+      >
         {/* OVERLAPPING SECTIE */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-30 -mt-[570px] mb-12">
+        <div className="px-4 sm:px-6 lg:px-8 relative z-30 pt-8 pb-12">
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-stretch">
             
             {/* 1. Omslagfoto (LINKS) - 60% breedte */}
@@ -546,24 +517,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
           tripId={trip.id}
           organisationId={organisation.id}
         />
-      </main>
-
-      {/* 3. FOOTER (Rechthoekig) */}
-      <footer 
-        className="w-full h-[200px] flex flex-col items-center justify-center text-white relative z-10 mt-auto"
-        style={{ backgroundColor: headerBackgroundColor }}
-      >
-        <div className="text-center opacity-90">
-          <p className="font-medium mb-4 text-lg">&copy; {new Date().getFullYear()} {organisationName}</p>
-          <div className="flex gap-6 text-sm opacity-70 justify-center">
-            <span className="hover:underline cursor-pointer">Algemene Voorwaarden</span>
-            <span>•</span>
-            <span className="hover:underline cursor-pointer">Privacybeleid</span>
-            <span>•</span>
-            <span className="hover:underline cursor-pointer">Contact</span>
-          </div>
-        </div>
-      </footer>
+      </PublicPageLayout>
     </div>
   )
 }

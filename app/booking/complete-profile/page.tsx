@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import CompleteProfileForm from './CompleteProfileForm'
+import PublicPageLayout from '@/components/public/PublicPageLayout'
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults'
 
 interface PageProps {
   searchParams: Promise<{ token?: string }>
@@ -10,12 +12,16 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
 
   if (!token) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
+      <PublicPageLayout
+        settings={DEFAULT_BRANDING}
+        organisation={DEFAULT_ORG_INFO}
+        maxWidth="max-w-md"
+      >
+        <div className="p-8 text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Link ongeldig</h1>
           <p className="text-gray-600">Deze link is niet geldig. Controleer of u de volledige link heeft gebruikt.</p>
         </div>
-      </div>
+      </PublicPageLayout>
     )
   }
 
@@ -43,36 +49,48 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
 
   if (tokenError || !tokenData) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
+      <PublicPageLayout
+        settings={DEFAULT_BRANDING}
+        organisation={DEFAULT_ORG_INFO}
+        maxWidth="max-w-md"
+      >
+        <div className="p-8 text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Link niet meer geldig</h1>
           <p className="text-gray-600">Deze link is niet meer geldig of bestaat niet.</p>
         </div>
-      </div>
+      </PublicPageLayout>
     )
   }
 
   // Step 2: Check if token is expired
   if (tokenData.expires_at && new Date(tokenData.expires_at) < new Date()) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
+      <PublicPageLayout
+        settings={DEFAULT_BRANDING}
+        organisation={DEFAULT_ORG_INFO}
+        maxWidth="max-w-md"
+      >
+        <div className="p-8 text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Link verlopen</h1>
           <p className="text-gray-600">Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link.</p>
         </div>
-      </div>
+      </PublicPageLayout>
     )
   }
 
   // Step 3: Check if token is already used
   if (tokenData.used_at) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
+      <PublicPageLayout
+        settings={DEFAULT_BRANDING}
+        organisation={DEFAULT_ORG_INFO}
+        maxWidth="max-w-md"
+      >
+        <div className="p-8 text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Link al gebruikt</h1>
           <p className="text-gray-600">Deze link is al gebruikt. Als u uw gegevens wilt aanpassen, neem dan contact op met uw reisorganisatie.</p>
         </div>
-      </div>
+      </PublicPageLayout>
     )
   }
 
@@ -132,12 +150,16 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
       code: bookingError?.code
     })
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
+      <PublicPageLayout
+        settings={DEFAULT_BRANDING}
+        organisation={DEFAULT_ORG_INFO}
+        maxWidth="max-w-md"
+      >
+        <div className="p-8 text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Fout opgetreden</h1>
           <p className="text-gray-600">Er is een fout opgetreden bij het ophalen van de boeking. Probeer het later opnieuw.</p>
         </div>
-      </div>
+      </PublicPageLayout>
     )
   }
 
@@ -146,12 +168,16 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
 
   if (!mainBooker) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
+      <PublicPageLayout
+        settings={DEFAULT_BRANDING}
+        organisation={DEFAULT_ORG_INFO}
+        maxWidth="max-w-md"
+      >
+        <div className="p-8 text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Gegevens niet gevonden</h1>
           <p className="text-gray-600">De hoofdboeker gegevens konden niet worden gevonden.</p>
         </div>
-      </div>
+      </PublicPageLayout>
     )
   }
 
@@ -181,12 +207,16 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
   if (orgError || !organisation) {
     console.error('[Complete Profile] Organisation not found:', orgError)
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
+      <PublicPageLayout
+        settings={DEFAULT_BRANDING}
+        organisation={DEFAULT_ORG_INFO}
+        maxWidth="max-w-md"
+      >
+        <div className="p-8 text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Fout opgetreden</h1>
           <p className="text-gray-600">Organisatie gegevens konden niet worden opgehaald.</p>
         </div>
-      </div>
+      </PublicPageLayout>
     )
   }
 
@@ -224,7 +254,24 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
     secondaryColor,
   }
 
-  // Pass data to client component
-  return <CompleteProfileForm booking={booking} token={token} settings={settings} organisation={organisation} />
+  // Pass data to client component wrapped in PublicPageLayout
+  return (
+    <PublicPageLayout
+      settings={{
+        branding_primary_color: buttonColor,
+        branding_header_background_color: headerBackgroundColor,
+        branding_background_color: backgroundColor,
+        branding_logo_url: logoUrl,
+      }}
+      organisation={{
+        bedrijfsnaam: organisation.bedrijfsnaam || '',
+        email: organisation.email || null,
+        telefoon: organisation.telefoon || null,
+      }}
+      maxWidth="max-w-3xl"
+    >
+      <CompleteProfileForm booking={booking} token={token} settings={settings} organisation={organisation} />
+    </PublicPageLayout>
+  )
 }
 

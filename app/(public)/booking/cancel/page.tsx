@@ -1,9 +1,9 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
 import { Roboto } from 'next/font/google'
 import BookingNotFound from '@/components/public/BookingNotFound'
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults'
+import PublicPageLayout from '@/components/public/PublicPageLayout'
 
 const roboto = Roboto({ 
   subsets: ['latin'], 
@@ -161,35 +161,23 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
   const returnLink = `/book/${orgSlug}/${tripSlug}`
 
   return (
-    <div 
-      className={`min-h-screen flex flex-col w-full ${roboto.className}`}
-      style={{ backgroundColor }}
-    >
-      {/* 1. HEADER */}
-      <header className="relative w-full z-0">
-        {/* Main Header Area */}
+    <div className={roboto.className}>
+      <PublicPageLayout
+        settings={{
+          branding_primary_color: orgSettings?.branding_button_color || null,
+          branding_header_background_color: headerBackgroundColor,
+          branding_background_color: backgroundColor,
+          branding_logo_url: logoUrl,
+        }}
+        organisation={{
+          bedrijfsnaam: organisation.bedrijfsnaam || '',
+          email: organisation.email || null,
+          telefoon: organisation.telefoon || null,
+        }}
+        maxWidth="max-w-2xl"
+      >
         <div 
-          className="w-full h-[200px] flex items-center justify-center"
-          style={{ backgroundColor: headerBackgroundColor }}
-        >
-          {logoUrl && (
-            <div className="relative w-52 h-20 md:w-64 md:h-[104px]">
-              <Image 
-                src={logoUrl}
-                alt="Organisation Logo"
-                fill
-                className="object-contain"
-                priority
-              />
-            </div>
-          )}
-        </div>
-      </header>
-
-      {/* 2. MAIN CONTENT */}
-      <main className="flex-grow w-full relative z-10 flex items-center justify-center py-20">
-        <div 
-          className="max-w-3xl mx-auto mt-20 p-12 rounded-[32px] shadow-xl text-center"
+          className="p-12 text-center"
           style={{ backgroundColor: secondaryColor }}
         >
           {/* Het Rode Vlak (Betaling mislukt) */}
@@ -225,24 +213,7 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
             Terug naar reisinformatie
           </Link>
         </div>
-      </main>
-
-      {/* 3. FOOTER */}
-      <footer 
-        className="w-full h-[200px] flex flex-col items-center justify-center text-white relative z-10 mt-auto"
-        style={{ backgroundColor: headerBackgroundColor }}
-      >
-        <div className="text-center opacity-90">
-          <p className="font-medium mb-4 text-lg">&copy; {new Date().getFullYear()} {organisation.bedrijfsnaam}</p>
-          <div className="flex gap-6 text-sm opacity-70 justify-center">
-            <span className="hover:underline cursor-pointer">Algemene Voorwaarden</span>
-            <span>•</span>
-            <span className="hover:underline cursor-pointer">Privacybeleid</span>
-            <span>•</span>
-            <span className="hover:underline cursor-pointer">Contact</span>
-          </div>
-        </div>
-      </footer>
+      </PublicPageLayout>
     </div>
   )
 }
