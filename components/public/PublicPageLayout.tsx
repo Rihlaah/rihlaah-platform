@@ -18,6 +18,7 @@ interface PublicPageLayoutProps {
   children: ReactNode
   maxWidth?: string
   hideFooter?: boolean
+  useWhiteCard?: boolean
 }
 
 export default function PublicPageLayout({
@@ -26,6 +27,7 @@ export default function PublicPageLayout({
   children,
   maxWidth = 'max-w-4xl',
   hideFooter = false,
+  useWhiteCard = true,
 }: PublicPageLayoutProps) {
   // Default colors if not provided
   const backgroundColor = settings.branding_background_color || '#f3f4f6'
@@ -38,9 +40,31 @@ export default function PublicPageLayout({
       className="min-h-screen flex flex-col"
       style={{ backgroundColor }}
     >
-      {/* Header */}
+      {/* MOBIELE HEADER (Tot lg) */}
       <header 
-        className="w-full h-80 shadow-md relative z-0"
+        className="lg:hidden w-full h-[420px] shadow-md relative z-0 flex items-start justify-center pt-8"
+        style={{ backgroundColor: headerBackgroundColor }}
+      >
+        {logoUrl ? (
+          <div className="relative h-16 w-48">
+            <Image
+              src={logoUrl}
+              alt={`${organisationName} Logo`}
+              fill
+              className="object-contain"
+              priority
+            />
+          </div>
+        ) : (
+          <h1 className="text-xl font-bold text-gray-900 mt-4">
+            {organisationName}
+          </h1>
+        )}
+      </header>
+
+      {/* DESKTOP HEADER (Vanaf lg) - ONGEWIJZIGD */}
+      <header 
+        className="hidden lg:block w-full lg:h-[600px] shadow-md relative z-0"
         style={{ backgroundColor: headerBackgroundColor }}
       >
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-6">
@@ -64,10 +88,10 @@ export default function PublicPageLayout({
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 px-4 pb-8">
-        <div className={`${maxWidth} mx-auto relative z-10 -mt-40`}>
-          <div className="bg-white rounded-xl shadow-xl overflow-hidden">
+      {/* MAIN CONTENT */}
+      <main className="flex-1 px-4 pb-8 relative z-10">
+        <div className={`${maxWidth} mx-auto -mt-[300px] lg:-mt-[500px]`}>
+          <div className={useWhiteCard ? "bg-white rounded-xl shadow-xl overflow-hidden" : "bg-transparent"}>
             {children}
           </div>
         </div>
