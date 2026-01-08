@@ -520,11 +520,27 @@ export default function BookingSummary({
                       }
                     }}
                   />
+                  {/* MOBIEL: Alleen tekst (ruimtebesparend) */}
                   <button
                     type="button"
                     onClick={handleApplyDiscount}
                     disabled={isValidating || !discountCode.trim()}
-                    className={`px-4 py-2 rounded-lg font-medium transition-colors text-white whitespace-nowrap ${
+                    className={`lg:hidden px-3 py-2 font-bold whitespace-nowrap transition-opacity ${
+                      isValidating || !discountCode.trim()
+                        ? 'opacity-50 cursor-not-allowed'
+                        : 'hover:opacity-80'
+                    }`}
+                    style={{ color: buttonColor || '#000' }}
+                  >
+                    {isValidating ? '...' : 'Pas toe'}
+                  </button>
+
+                  {/* DESKTOP: Originele knop stijl */}
+                  <button
+                    type="button"
+                    onClick={handleApplyDiscount}
+                    disabled={isValidating || !discountCode.trim()}
+                    className={`hidden lg:block px-4 py-2 rounded-lg font-medium transition-colors text-white whitespace-nowrap ${
                       isValidating || !discountCode.trim()
                         ? 'opacity-50 cursor-not-allowed'
                         : 'hover:opacity-90'

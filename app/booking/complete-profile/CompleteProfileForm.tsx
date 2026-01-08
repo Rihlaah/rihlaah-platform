@@ -827,11 +827,11 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                             <h3 className="text-lg font-semibold text-gray-900 mb-4">Persoonsgegevens</h3>
                             <div className="space-y-4">
                               {/* Geslacht */}
-                              <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                <label className="text-base font-medium text-gray-700 pt-3">
+                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                <label className="text-base font-medium text-gray-700 lg:pt-3">
                                   Geslacht *
                                 </label>
-                                <div className="flex gap-12 pt-3">
+                                <div className="flex gap-12 lg:pt-3">
                                   <label className="flex items-center">
                                     <input
                                       type="radio"
@@ -862,8 +862,8 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                               </div>
 
                               {/* Voornaam */}
-                              <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                <label className="text-base font-medium text-gray-700 pt-3">
+                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                <label className="text-base font-medium text-gray-700 lg:pt-3">
                                   Voornaam *
                                 </label>
                                 <input
@@ -877,8 +877,8 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                               </div>
 
                               {/* Achternaam */}
-                              <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                <label className="text-base font-medium text-gray-700 pt-3">
+                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                <label className="text-base font-medium text-gray-700 lg:pt-3">
                                   Achternaam *
                                 </label>
                                 <input
@@ -892,23 +892,60 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                               </div>
 
                               {/* Geboortedatum */}
-                              <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                <label className="text-base font-medium text-gray-700 pt-3">
+                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                <label className="text-base font-medium text-gray-700 lg:pt-3">
                                   Geboortedatum *
                                 </label>
-                                <input
-                                  type="date"
-                                  value={pilgrimData.birthdate || ''}
-                                  onChange={(e) => updatePilgrimData(pilgrim.id, 'birthdate', e.target.value)}
-                                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
-                                  style={{ borderColor: settings.buttonColor }}
-                                  required
-                                />
+                                <div className="w-full">
+                                  {/* DESKTOP: Date Picker (Verborgen op mobiel) */}
+                                  <input
+                                    type="date"
+                                    // Toon alleen waarde als het geldig ISO formaat is (YYYY-MM-DD)
+                                    value={(pilgrimData.birthdate && /^\d{4}-\d{2}-\d{2}$/.test(pilgrimData.birthdate)) ? pilgrimData.birthdate : ''}
+                                    onChange={(e) => updatePilgrimData(pilgrim.id, 'birthdate', e.target.value)}
+                                    className="hidden lg:block w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                                    style={{ borderColor: settings.buttonColor }}
+                                    required
+                                  />
+                                  
+                                  {/* MOBIEL: Tekst Input (Verborgen op desktop) */}
+                                  <input
+                                    type="text"
+                                    placeholder="dd-mm-jjjj"
+                                    maxLength={10}
+                                    inputMode="numeric"
+                                    // Logica voor weergave: ISO naar DD-MM-YYYY conversie
+                                    value={(() => {
+                                      const val = pilgrimData.birthdate || '';
+                                      // Als waarde YYYY-MM-DD is (vanuit DB of desktop), toon als DD-MM-YYYY
+                                      if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+                                        const [y, m, d] = val.split('-');
+                                        return `${d}-${m}-${y}`;
+                                      }
+                                      // Anders toon de ruwe tekst (tijdens typen op mobiel)
+                                      return val;
+                                    })()}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      // Als gebruiker geldig DD-MM-YYYY typt, sla op als ISO YYYY-MM-DD
+                                      if (/^\d{2}-\d{2}-\d{4}$/.test(val)) {
+                                        const [d, m, y] = val.split('-');
+                                        updatePilgrimData(pilgrim.id, 'birthdate', `${y}-${m}-${d}`);
+                                      } else {
+                                        // Anders sla ruwe input op zodat typen niet blokkeert
+                                        updatePilgrimData(pilgrim.id, 'birthdate', val);
+                                      }
+                                    }}
+                                    className="lg:hidden w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                                    style={{ borderColor: settings.buttonColor }}
+                                    required
+                                  />
+                                </div>
                               </div>
 
                               {/* Nationaliteit */}
-                              <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                <label className="text-base font-medium text-gray-700 pt-3">
+                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                <label className="text-base font-medium text-gray-700 lg:pt-3">
                                   Nationaliteit *
                                 </label>
                                 <SearchableSelect
@@ -926,7 +963,7 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
 
                           {/* Contactgegevens */}
                           <div>
-                            <div className="grid grid-cols-[30%_60%] gap-4 items-center mb-4">
+                            <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-center mb-4">
                               <h3 className="text-lg font-semibold text-gray-900">Contactgegevens</h3>
                               
                               {!isMain && (
@@ -972,9 +1009,9 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                               {(!pilgrimData.useMainBookerData || isMain) && (
                                 <>
                                   {/* Email */}
-                                  <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                    <label className="text-base font-medium text-gray-700 pt-3">
-                                      E-mailadres {isMain ? '*' : ''}
+                                  <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                    <label className="text-base font-medium text-gray-700 lg:pt-3">
+                                      E-mailadres *
                                     </label>
                                     <input
                                       type="email"
@@ -982,14 +1019,14 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                                       onChange={(e) => updatePilgrimData(pilgrim.id, 'email', e.target.value)}
                                       className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
                                       style={{ borderColor: settings.buttonColor }}
-                                      required={isMain}
+                                      required
                                     />
                                   </div>
 
                                   {/* Mobiel */}
-                                  <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                    <label className="text-base font-medium text-gray-700 pt-3">
-                                      Mobiel {isMain ? '*' : ''}
+                                  <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                    <label className="text-base font-medium text-gray-700 lg:pt-3">
+                                      Mobiel *
                                     </label>
                                     <input
                                       type="tel"
@@ -997,7 +1034,7 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                                       onChange={(e) => updatePilgrimData(pilgrim.id, 'phone', e.target.value)}
                                       className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
                                       style={{ borderColor: settings.buttonColor }}
-                                      required={isMain}
+                                      required
                                     />
                                   </div>
                                 </>
@@ -1007,7 +1044,7 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
 
                           {/* Adresgegevens */}
                           <div>
-                            <div className="grid grid-cols-[30%_60%] gap-4 items-center mb-4">
+                            <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-center mb-4">
                               <h3 className="text-lg font-semibold text-gray-900">Adresgegevens</h3>
                               
                               {index > 0 && (
@@ -1034,8 +1071,8 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                               ) : (
                                 <>
                                   {/* Adres */}
-                                  <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                    <label className="text-base font-medium text-gray-700 pt-3">
+                                  <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                    <label className="text-base font-medium text-gray-700 lg:pt-3">
                                       Adres *
                                     </label>
                                     <input
@@ -1049,8 +1086,8 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                                   </div>
 
                                   {/* Postcode */}
-                                  <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                    <label className="text-base font-medium text-gray-700 pt-3">
+                                  <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                    <label className="text-base font-medium text-gray-700 lg:pt-3">
                                       Postcode *
                                     </label>
                                     <input
@@ -1064,8 +1101,8 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                                   </div>
 
                                   {/* Woonplaats */}
-                                  <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                    <label className="text-base font-medium text-gray-700 pt-3">
+                                  <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                    <label className="text-base font-medium text-gray-700 lg:pt-3">
                                       Woonplaats *
                                     </label>
                                     <input
@@ -1084,7 +1121,7 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
 
                           {/* Noodcontact */}
                           <div>
-                            <div className="grid grid-cols-[30%_60%] gap-4 items-center mb-4">
+                            <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-center mb-4">
                               <h3 className="text-lg font-semibold text-gray-900">Noodcontact</h3>
                               
                               {index > 0 && (
@@ -1111,8 +1148,8 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                               ) : (
                                 <>
                                   {/* Naam */}
-                                  <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                    <label className="text-base font-medium text-gray-700 pt-3">
+                                  <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                    <label className="text-base font-medium text-gray-700 lg:pt-3">
                                       Naam *
                                     </label>
                                     <input
@@ -1126,8 +1163,8 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                                   </div>
 
                                   {/* Relatie */}
-                                  <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                    <label className="text-base font-medium text-gray-700 pt-3">
+                                  <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                    <label className="text-base font-medium text-gray-700 lg:pt-3">
                                       Relatie *
                                     </label>
                                     <select
@@ -1145,8 +1182,8 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                                   </div>
 
                                   {/* Mobiel */}
-                                  <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                    <label className="text-base font-medium text-gray-700 pt-3">
+                                  <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                    <label className="text-base font-medium text-gray-700 lg:pt-3">
                                       Mobiel *
                                     </label>
                                     <input
@@ -1168,8 +1205,8 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                             <h3 className="text-lg font-semibold text-gray-900 mb-4">Paspoort</h3>
                             <div className="space-y-4">
                               {/* Paspoortnummer */}
-                              <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                <label className="text-base font-medium text-gray-700 pt-3">
+                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                <label className="text-base font-medium text-gray-700 lg:pt-3">
                                   Paspoortnummer *
                                 </label>
                                 <input
@@ -1183,24 +1220,59 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                               </div>
 
                               {/* Vervaldatum */}
-                              <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                <label className="text-base font-medium text-gray-700 pt-3">
+                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                <label className="text-base font-medium text-gray-700 lg:pt-3">
                                   Vervaldatum *
                                 </label>
-                                <input
-                                  type="date"
-                                  value={pilgrimData.passportExpiry || ''}
-                                  onChange={(e) => updatePilgrimData(pilgrim.id, 'passportExpiry', e.target.value)}
-                                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
-                                  style={{ borderColor: settings.buttonColor }}
-                                  required
-                                />
+                                <div className="w-full">
+                                  {/* DESKTOP: Date Picker (Verborgen op mobiel) */}
+                                  <input
+                                    type="date"
+                                    value={(pilgrimData.passportExpiry && /^\d{4}-\d{2}-\d{2}$/.test(pilgrimData.passportExpiry)) ? pilgrimData.passportExpiry : ''}
+                                    onChange={(e) => updatePilgrimData(pilgrim.id, 'passportExpiry', e.target.value)}
+                                    className="hidden lg:block w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                                    style={{ borderColor: settings.buttonColor }}
+                                    required
+                                  />
+
+                                  {/* MOBIEL: Tekst Input (Verborgen op desktop) */}
+                                  <input
+                                    type="text"
+                                    placeholder="dd-mm-jjjj"
+                                    maxLength={10}
+                                    inputMode="numeric"
+                                    // Logica voor weergave: ISO naar DD-MM-YYYY conversie
+                                    value={(() => {
+                                      const val = pilgrimData.passportExpiry || '';
+                                      // Als waarde YYYY-MM-DD is (vanuit DB of desktop), toon als DD-MM-YYYY
+                                      if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+                                        const [y, m, d] = val.split('-');
+                                        return `${d}-${m}-${y}`;
+                                      }
+                                      return val;
+                                    })()}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      // Als gebruiker geldig DD-MM-YYYY typt, sla op als ISO YYYY-MM-DD
+                                      if (/^\d{2}-\d{2}-\d{4}$/.test(val)) {
+                                        const [d, m, y] = val.split('-');
+                                        updatePilgrimData(pilgrim.id, 'passportExpiry', `${y}-${m}-${d}`);
+                                      } else {
+                                        // Anders sla ruwe input op zodat typen niet blokkeert
+                                        updatePilgrimData(pilgrim.id, 'passportExpiry', val);
+                                      }
+                                    }}
+                                    className="lg:hidden w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                                    style={{ borderColor: settings.buttonColor }}
+                                    required
+                                  />
+                                </div>
                               </div>
 
                               {/* Upload paspoort */}
-                              <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                <label className="text-base font-medium text-gray-700 pt-3">
-                                  Kopie paspoort
+                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                <label className="text-base font-medium text-gray-700 lg:pt-3">
+                                  Kopie paspoort *
                                 </label>
                                 <div className="relative">
                                   <input
@@ -1225,11 +1297,15 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                                       e.currentTarget.style.backgroundColor = 'transparent'
                                     }}
                                   >
-                                    {pilgrimData.passportFile 
-                                      ? `✓ ${pilgrimData.passportFile.name}` 
-                                      : pilgrimData.passportDocumentUrl
-                                      ? '✓ Document geüpload'
-                                      : 'Bestand kiezen'}
+                                    {pilgrimData.passportFile ? (
+                                      <span className="truncate max-w-[180px] block" title={pilgrimData.passportFile.name}>
+                                        ✓ {pilgrimData.passportFile.name}
+                                      </span>
+                                    ) : pilgrimData.passportDocumentUrl ? (
+                                      '✓ Document geüpload'
+                                    ) : (
+                                      'Bestand kiezen'
+                                    )}
                                   </label>
                                 </div>
                               </div>
@@ -1241,9 +1317,9 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                             <h3 className="text-lg font-semibold text-gray-900 mb-4">Medische en bijzondere behoeften</h3>
                             <div className="space-y-4">
                               {/* Medische aandoeningen */}
-                              <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                <label className="text-base font-medium text-gray-700 pt-3">
-                                  Medische aandoeningen
+                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                <label className="text-base font-medium text-gray-700 lg:pt-3">
+                                  Medische aandoeningen *
                                 </label>
                                 <SearchableSelect
                                   value={pilgrimData.medicalCondition || []}
@@ -1258,11 +1334,11 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                               </div>
 
                               {/* Rolstoelgebruik */}
-                              <div className="grid grid-cols-[30%_60%] gap-4 items-start">
-                                <label className="text-base font-medium text-gray-700 pt-3">
-                                  Rolstoelgebruik
+                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                <label className="text-base font-medium text-gray-700 lg:pt-3">
+                                  Rolstoelgebruik *
                                 </label>
-                                <div className="flex gap-12 pt-3">
+                                <div className="flex gap-12 lg:pt-3">
                                   <label className="flex items-center">
                                     <input
                                       type="radio"
@@ -1399,8 +1475,8 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                     const availableRoomsForPilgrim = getAvailableRoomOptionsForPilgrim(pilgrim.id)
                     
                     return (
-                      <div key={pilgrim.id} className="grid grid-cols-[30%_60%] gap-4 items-start">
-                        <label className="text-base font-medium text-gray-700 pt-3">
+                      <div key={pilgrim.id} className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:gap-4 lg:items-start">
+                                    <label className="text-base font-medium text-gray-700 lg:pt-3">
                           {pilgrimName}:
                         </label>
                         {isBaby ? (
@@ -1436,13 +1512,13 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
             )}
 
             {/* Submit Buttons */}
-            <div className="flex justify-center gap-4 mt-8">
+            <div className="flex flex-row justify-center gap-2 sm:gap-4 mt-8">
               {/* Tijdelijk Opslaan Button */}
               <button
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={isSavingDraft || isSubmitting}
-                className={`max-w-md py-4 px-6 rounded-xl font-bold text-lg transition-colors ${
+                className={`flex-1 sm:flex-none sm:w-auto max-w-md py-3 px-2 sm:px-6 rounded-lg lg:rounded-xl font-bold text-xs sm:text-base lg:text-lg transition-colors truncate ${
                   isSavingDraft || isSubmitting
                     ? 'opacity-50 cursor-not-allowed' 
                     : 'hover:opacity-90'
@@ -1454,9 +1530,9 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                 }}
               >
                 {isSavingDraft ? (
-                  <span className="flex items-center justify-center gap-2">
+                  <span className="flex items-center justify-center gap-1">
                     <svg
-                      className="animate-spin h-5 w-5"
+                      className="animate-spin h-4 w-4"
                       xmlns="http://www.w3.org/2000/svg"
                       fill="none"
                       viewBox="0 0 24 24"
@@ -1487,7 +1563,7 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
               <button
                 type="submit"
                 disabled={isSubmitting || isSavingDraft}
-                className={`max-w-md py-4 px-6 rounded-xl font-bold text-lg text-white transition-colors ${
+                className={`flex-1 sm:flex-none sm:w-auto max-w-md py-3 px-2 sm:px-6 rounded-lg lg:rounded-xl font-bold text-xs sm:text-base lg:text-lg text-white transition-colors truncate ${
                   isSubmitting || isSavingDraft
                     ? 'opacity-50 cursor-not-allowed' 
                     : 'hover:brightness-95'
@@ -1495,9 +1571,9 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                 style={{ backgroundColor: settings.buttonColor }}
               >
                 {isSubmitting ? (
-                  <span className="flex items-center justify-center gap-2">
+                  <span className="flex items-center justify-center gap-1">
                     <svg
-                      className="animate-spin h-5 w-5 text-white"
+                      className="animate-spin h-4 w-4 text-white"
                       xmlns="http://www.w3.org/2000/svg"
                       fill="none"
                       viewBox="0 0 24 24"
@@ -1516,7 +1592,7 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                       ></path>
                     </svg>
-                    Gegevens worden opgeslagen...
+                    Opslaan...
                   </span>
                 ) : (
                   'Gegevens opslaan'

@@ -232,6 +232,54 @@ export default function MobileBookingView({
 
   // Form Handlers
 
+  // Helper: Input Mask voor datum (DD-MM-YYYY)
+  const handleBirthdateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let val = e.target.value.replace(/\D/g, '') // Verwijder alles behalve cijfers
+    if (val.length > 8) val = val.slice(0, 8) // Max 8 cijfers
+
+    // Formatteer met streepjes
+    if (val.length > 4) {
+      val = `${val.slice(0, 2)}-${val.slice(2, 4)}-${val.slice(4)}`
+    } else if (val.length > 2) {
+      val = `${val.slice(0, 2)}-${val.slice(2)}`
+    }
+    
+    setGeboortedatum(val)
+    if (validationErrors.geboortedatum) setValidationErrors(prev => ({ ...prev, geboortedatum: '' }))
+  }
+
+  // Helper: Postcode formatter (Hoofdletters + Spatie strip optioneel)
+  const handlePostcodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value.toUpperCase()
+    setPostcode(val)
+    if (validationErrors.postcode) setValidationErrors(prev => ({ ...prev, postcode: '' }))
+  }
+
+  // Helper: Datum Validatie Check
+  const isValidDate = (dateString: string): boolean => {
+    // Regex check: DD-MM-YYYY
+    const regex = /^(\d{2})-(\d{2})-(\d{4})$/
+    if (!regex.test(dateString)) return false
+
+    const parts = dateString.split('-')
+    const day = parseInt(parts[0], 10)
+    const month = parseInt(parts[1], 10)
+    const year = parseInt(parts[2], 10)
+
+    // Basis ranges
+    if (year < 1900 || year > new Date().getFullYear()) return false
+    if (month == 0 || month > 12) return false
+
+    const monthLength = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+    // Schrikkeljaar check
+    if (year % 400 == 0 || (year % 100 != 0 && year % 4 == 0)) {
+      monthLength[1] = 29
+    }
+
+    return day > 0 && day <= monthLength[month - 1]
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
@@ -246,6 +294,23 @@ export default function MobileBookingView({
     if (!adres) newErrors.adres = 'Adres is verplicht'
     if (!postcode) newErrors.postcode = 'Postcode is verplicht'
     if (!plaats) newErrors.plaats = 'Woonplaats is verplicht'
+    
+    // Geboortedatum validatie
+    if (!geboortedatum) {
+      newErrors.geboortedatum = 'Geboortedatum is verplicht'
+    } else if (!isValidDate(geboortedatum)) {
+      newErrors.geboortedatum = 'Voer een geldige geboortedatum in (dd-mm-jjjj)'
+    }
+    
+    // Postcode validatie (alleen voor Nederland)
+    if (postcode && (land === 'NL' || land === 'Nederland')) {
+      const postcodeRegex = /^[0-9]{4}[A-Z]{2}$/
+      const cleanPostcode = postcode.replace(/\s/g, '') // Verwijder spaties
+      if (!postcodeRegex.test(cleanPostcode)) {
+        newErrors.postcode = 'Voer een geldige Nederlandse postcode in (1234AB)'
+      }
+    }
+    
     if (!termsAccepted) newErrors.termsAccepted = 'Je moet akkoord gaan met de voorwaarden'
     if (!paymentProvider) newErrors.paymentProvider = 'Kies een betaalmethode'
 
@@ -1381,10 +1446,7 @@ export default function MobileBookingView({
                       <input
                         type="text"
                         value={postcode}
-                        onChange={(e) => {
-                          setPostcode(e.target.value)
-                          if (validationErrors.postcode) setValidationErrors(prev => ({ ...prev, postcode: '' }))
-                        }}
+                        onChange={handlePostcodeChange}
                         placeholder="Voer uw postcode in"
                         className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.postcode ? 'ring-2 ring-red-500' : ''}`}
                         style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
@@ -1441,11 +1503,8 @@ export default function MobileBookingView({
                       <input
                         type="text"
                         value={geboortedatum}
-                        onChange={(e) => {
-                          setGeboortedatum(e.target.value)
-                          if (validationErrors.geboortedatum) setValidationErrors(prev => ({ ...prev, geboortedatum: '' }))
-                        }}
-                        placeholder="DD-MM-JJJJ"
+                        onChange={handleBirthdateChange}
+                        placeholder="dd-mm-jjjj"
                         maxLength={10}
                         className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.geboortedatum ? 'ring-2 ring-red-500' : ''}`}
                         style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
