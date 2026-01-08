@@ -247,11 +247,10 @@ export default function MobileBookingView({
     if (t.transport_date) importantDates.add(toYMD(t.transport_date))
   })
 
-  // Extract features from modalConfig (max 4 for mobile)
-  const features = [1, 2, 3, 4]
+  // Extract features from modalConfig (same as desktop: up to 5)
+  const features = [1, 2, 3, 4, 5]
     .map((num) => (modalConfig as any)?.[`text_field_${num}`])
     .filter(Boolean)
-    .slice(0, 4)
 
   // Format min price for display
   const formattedMinPrice = formattedPrice
@@ -345,7 +344,7 @@ export default function MobileBookingView({
                     className="flex items-baseline justify-end gap-0.5"
                     style={{ color: buttonColor || '#b8860b' }}
                   >
-                    <span className="text-sm font-bold">€</span>
+                    <span className="text-lg font-bold">€</span>
                     <span className="text-lg font-bold">{formattedMinPrice}</span>
                   </div>
                 </div>

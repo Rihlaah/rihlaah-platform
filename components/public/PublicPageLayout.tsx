@@ -42,7 +42,7 @@ export default function PublicPageLayout({
     >
       {/* MOBIELE HEADER (Tot lg) */}
       <header 
-        className="lg:hidden w-full h-[420px] shadow-md relative z-0 flex items-start justify-center pt-8"
+        className="lg:hidden w-full h-[260px] shadow-md relative z-0 flex items-start justify-center pt-8"
         style={{ backgroundColor: headerBackgroundColor }}
       >
         {logoUrl ? (
@@ -90,7 +90,7 @@ export default function PublicPageLayout({
 
       {/* MAIN CONTENT */}
       <main className="flex-1 px-4 pb-8 relative z-10">
-        <div className={`${maxWidth} mx-auto -mt-[300px] lg:-mt-[500px]`}>
+        <div className={`${maxWidth} mx-auto -mt-[140px] lg:-mt-[500px]`}>
           <div className={useWhiteCard ? "bg-white rounded-xl shadow-xl overflow-hidden" : "bg-transparent"}>
             {children}
           </div>
