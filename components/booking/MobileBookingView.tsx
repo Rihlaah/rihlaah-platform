@@ -264,14 +264,15 @@ export default function MobileBookingView({
       <div className="px-4 py-4">
         <div className="grid grid-cols-2 gap-3 h-[280px]">
           {/* LINKS: Foto (Hoog & Smal) */}
-          <div className="relative w-full h-full rounded-[22px] overflow-hidden shadow-sm">
+          <div className="relative w-full h-full rounded-[22px] overflow-hidden shadow-sm z-10 bg-white">
             {headerImageUrl ? (
               <Image
                 src={headerImageUrl}
                 alt="Trip"
                 fill
-                className="object-cover"
+                className="object-cover rounded-[22px]"
                 priority
+                sizes="(max-width: 768px) 50vw, 33vw"
               />
             ) : (
               <div className="w-full h-full bg-gray-200 flex items-center justify-center text-gray-400">
@@ -281,7 +282,7 @@ export default function MobileBookingView({
           </div>
 
           {/* RECHTS: Info Card (Wit) */}
-          <div className="bg-white rounded-[22px] p-3 shadow-md flex flex-col justify-between h-full">
+          <div className="bg-white rounded-[22px] overflow-hidden p-3 shadow-md flex flex-col justify-between h-full">
             <div>
               <h1 className="text-lg font-bold leading-tight mb-1">{trip.reisnaam}</h1>
               <p className="text-xs text-gray-500 mb-2">
