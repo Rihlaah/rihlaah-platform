@@ -2,7 +2,13 @@
 
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { Loader2, ChevronLeft, TriangleAlert } from 'lucide-react'
 import { DesktopBookingViewProps } from './DesktopBookingView'
+import BookingSummary from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingSummary'
+import SearchableSelect from '@/components/ui/SearchableSelect'
+import { COUNTRIES } from '@/lib/constants/countries'
 
 type Tab = 'booking' | 'info' | 'faq'
 
@@ -74,6 +80,46 @@ export default function MobileBookingView({
   const [selectedRooms, setSelectedRooms] = useState<Record<string, number>>({})
   const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>({})
   
+  // Booking Summary State
+  const [bookingStep, setBookingStep] = useState<1 | 2>(1)
+  const [paymentRegulation, setPaymentRegulation] = useState<'full' | 'deposit'>('full')
+  const [discountCodeId, setDiscountCodeId] = useState<string | null>(null)
+  const [discountAmount, setDiscountAmount] = useState<number>(0)
+  
+  // Form State (Exact als Desktop - Losse variabelen)
+  const router = useRouter()
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({})
+  const [aanhef, setAanhef] = useState<'heer' | 'mevrouw' | ''>('')
+  const [voornaam, setVoornaam] = useState<string>('')
+  const [achternaam, setAchternaam] = useState<string>('')
+  const [adres, setAdres] = useState<string>('')
+  const [postcode, setPostcode] = useState<string>('')
+  const [plaats, setPlaats] = useState<string>('')
+  const [land, setLand] = useState<string>('')
+  const [geboortedatum, setGeboortedatum] = useState<string>('')
+  const [telefoon, setTelefoon] = useState<string>('')
+  const [emailadres, setEmailadres] = useState<string>('')
+  const [paymentProvider, setPaymentProvider] = useState<string>('')
+  const [termsAccepted, setTermsAccepted] = useState(false)
+  
+  // Form Data State (Match Desktop) - Voor backwards compatibility
+  const formData = {
+    gender: aanhef === 'heer' ? 'man' : aanhef === 'mevrouw' ? 'vrouw' : 'man',
+    first_name: voornaam,
+    last_name: achternaam,
+    birthdate: geboortedatum,
+    nationality: 'NL',
+    address: adres,
+    zipcode: postcode,
+    city: plaats,
+    country: land,
+    email: emailadres,
+    phone: telefoon,
+    payment_method: paymentProvider,
+    terms_accepted: termsAccepted
+  }
+  
   // Initialize travelers state based on personsConfig
   useEffect(() => {
     if (!personsConfig) {
@@ -112,21 +158,66 @@ export default function MobileBookingView({
     }
   }, [personsConfig])
 
-  // Helper om traveler count te updaten
+  // --- LOGICA & VALIDATIE (Desktop Parity) ---
+
+  // Helper: Telt volwassenen en kinderen (geen baby's)
+  const getRelevantTravelersCount = (currentTravelers: Record<string, number>) => {
+    // Zoek dynamisch op basis van config of defaults
+    const adultsKey = Object.keys(currentTravelers).find(k => k.toLowerCase().includes('volwassen')) || 'Volwassenen'
+    const childrenKey = Object.keys(currentTravelers).find(k => k.toLowerCase().includes('kinder')) || 'Kinderen'
+    
+    return (currentTravelers[adultsKey] || 0) + (currentTravelers[childrenKey] || 0)
+  }
+
   const updateTraveler = (name: string, delta: number) => {
-    setTravelers((prev) => {
+    setTravelers(prev => {
       const current = prev[name] || 0
-      const newValue = Math.max(0, current + delta)
-      return { ...prev, [name]: newValue }
+      const newVal = current + delta
+      
+      if (newVal < 0) return prev
+
+      // Validatie: Minimaal 1 volwassene
+      if (name.toLowerCase().includes('volwassen') && newVal < 1) {
+         toast.error('Er moet minimaal 1 volwassene zijn.')
+         return prev
+      }
+
+      // Validatie: Als reizigers verminderen, check of kamers nog kloppen?
+      // Voor nu simpel houden: gewoon updaten. Kamervalidatie gebeurt bij kiezen kamers.
+      // Optioneel: Je zou hier selectedRooms kunnen resetten als newVal < huidigeBedden
+      
+      return { ...prev, [name]: newVal }
     })
   }
 
-  // Helper om room count te updaten
-  const updateRoom = (roomTypeCountId: string, delta: number) => {
-    setSelectedRooms((prev) => {
-      const current = prev[roomTypeCountId] || 0
-      const newValue = Math.max(0, current + delta)
-      return { ...prev, [roomTypeCountId]: newValue }
+  const updateRoom = (roomTypeId: string, delta: number) => {
+    // 1. Zoek de kamer om te checken of hij bestaat (en evt. andere checks)
+    const room = roomtypes.find(r => r.id === roomTypeId || r.room_type === roomTypeId)
+    if (!room) return
+
+    setSelectedRooms(prev => {
+      const currentCount = prev[roomTypeId] || 0
+      const newCount = currentCount + delta
+      
+      if (newCount < 0) return prev
+
+      // VALIDATIE: Check of we niet meer plekken selecteren dan er reizigers zijn
+      if (delta > 0) {
+        const totalPax = getRelevantTravelersCount(travelers)
+        
+        // Bereken hoeveel plekken er AL geselecteerd zijn (simpele som van de values)
+        const currentTotalSelected = Object.values(prev).reduce((sum, count) => sum + count, 0)
+        
+        // Nieuwe totaal aantal plekken
+        const newTotalSelected = currentTotalSelected + delta
+
+        if (newTotalSelected > totalPax) {
+          toast.error(`Je kunt maximaal ${totalPax} plekken selecteren voor ${totalPax} personen.`)
+          return prev
+        }
+      }
+
+      return { ...prev, [roomTypeId]: newCount }
     })
   }
 
@@ -137,6 +228,212 @@ export default function MobileBookingView({
       const newValue = Math.max(0, current + delta)
       return { ...prev, [code]: newValue }
     })
+  }
+
+  // Form Handlers
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+    setValidationErrors({})
+
+    // 1. Validatie (Gebruik losse state variabelen)
+    const newErrors: Record<string, string> = {}
+    if (!voornaam) newErrors.voornaam = 'Voornaam is verplicht'
+    if (!achternaam) newErrors.achternaam = 'Achternaam is verplicht'
+    if (!emailadres) newErrors.emailadres = 'E-mailadres is verplicht'
+    if (!telefoon) newErrors.telefoon = 'Telefoonnummer is verplicht'
+    if (!adres) newErrors.adres = 'Adres is verplicht'
+    if (!postcode) newErrors.postcode = 'Postcode is verplicht'
+    if (!plaats) newErrors.plaats = 'Woonplaats is verplicht'
+    if (!termsAccepted) newErrors.termsAccepted = 'Je moet akkoord gaan met de voorwaarden'
+    if (!paymentProvider) newErrors.paymentProvider = 'Kies een betaalmethode'
+
+    if (Object.keys(newErrors).length > 0) {
+      setValidationErrors(newErrors)
+      setIsSubmitting(false)
+      toast.error('Controleer de gemarkeerde velden')
+      return
+    }
+
+    // 2. Data voorbereiden (Exacte kopie van TabNavigation logica)
+    try {
+       // Converteer DD-MM-YYYY naar YYYY-MM-DD voor de API
+       let formattedBirthDate = geboortedatum
+       if (geboortedatum && geboortedatum.includes('-')) {
+         const parts = geboortedatum.split('-')
+         if (parts.length === 3) {
+           // parts[0] = dag, parts[1] = maand, parts[2] = jaar
+           formattedBirthDate = `${parts[2]}-${parts[1]}-${parts[0]}`
+         }
+       }
+
+       // Bereken totalen
+       const roomsAmount = Object.entries(selectedRooms).reduce((acc, [id, count]) => {
+          const room = roomtypes.find(r => r.id === id || r.room_type === id)
+          return acc + (count * (room?.price_per_person || 0))
+        }, 0)
+
+       const extrasAmount = Object.entries(selectedExtras).reduce((acc, [key, count]) => {
+          const match = key.match(/^extra-(\d+)-/)
+          if (match) {
+            const index = parseInt(match[1])
+            const activeExtras = extras.filter(extra => extra.is_active !== false)
+            const seen = new Map<string, { extra: any, originalIndex: number }>()
+            activeExtras.forEach((extra, idx) => {
+              const identifier = extra.code || extra.id || extra.name || `unnamed-${idx}`
+              if (!seen.has(identifier)) {
+                seen.set(identifier, { extra, originalIndex: idx })
+              }
+            })
+            const uniqueExtras = Array.from(seen.values())
+            const found = uniqueExtras.find(({ originalIndex }) => originalIndex === index)
+            const extra = found?.extra
+            
+            if (extra) {
+              const price = extra.price_per_person || extra.unit_price || 0
+              const priceType = extra.price_type || 'per_person'
+              if (priceType === 'per_booking') {
+                return count > 0 ? acc + price : acc
+              } else {
+                return acc + (count * price)
+              }
+            }
+          }
+          return acc
+        }, 0)
+
+       let totalAmount = roomsAmount + extrasAmount
+       if (discountCodeId && discountAmount > 0) {
+         totalAmount = Math.max(0, totalAmount - discountAmount)
+       }
+
+       const depositAmount = (depositEnabled && depositPercentage) 
+         ? totalAmount * (depositPercentage / 100) 
+         : null
+
+       // Room selection array bouwen
+       const roomSelection = Object.entries(selectedRooms)
+        .filter(([_, count]) => count > 0)
+        .map(([id, count]) => {
+          const room = roomtypes.find(r => r.id === id || r.room_type === id)
+          return {
+            room_type_count_id: id,
+            room_type: room?.room_type || '',
+            room_type_label: room?.room_type || '',
+            quantity: count
+          }
+        })
+
+       // Extras selection array bouwen
+       const extrasSelection = Object.entries(selectedExtras)
+        .filter(([_, count]) => count > 0)
+        .map(([key, count]) => {
+          const match = key.match(/^extra-(\d+)-/)
+          if (match) {
+            const index = parseInt(match[1])
+            const activeExtras = extras.filter(extra => extra.is_active !== false)
+            const seen = new Map<string, { extra: any, originalIndex: number }>()
+            activeExtras.forEach((extra, idx) => {
+              const identifier = extra.code || extra.id || extra.name || `unnamed-${idx}`
+              if (!seen.has(identifier)) {
+                seen.set(identifier, { extra, originalIndex: idx })
+              }
+            })
+            const uniqueExtras = Array.from(seen.values())
+            const found = uniqueExtras.find(({ originalIndex }) => originalIndex === index)
+            const extra = found?.extra
+            
+            if (extra) {
+              return {
+                extra_code: extra.code || extra.id || extra.name,
+                extra_name: extra.name || '',
+                quantity: count
+              }
+            }
+          }
+          return null
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null)
+
+      const bookingData = {
+        trip_id: tripId,
+        organisation_id: organisationId,
+        main_booker: {
+           aanhef: aanhef === 'heer' ? 'heer' : 'mevrouw',
+           voornaam: voornaam,
+           achternaam: achternaam,
+           adres: adres,
+           postcode: postcode,
+           plaats: plaats,
+           land: land || 'NL',
+           geboortedatum: formattedBirthDate,
+           telefoon: telefoon,
+           emailadres: emailadres,
+           gender: aanhef === 'heer' ? 'man' : 'vrouw'
+        },
+        travelers,
+        room_selection: roomSelection,
+        extras_selection: extrasSelection,
+        calculated_amounts: {
+           total_amount: totalAmount,
+           rooms_amount: roomsAmount,
+           extras_amount: extrasAmount,
+           deposit_amount: depositAmount
+        },
+        payment_method: paymentRegulation, // 'full' of 'deposit'
+        payment_provider: paymentProvider, // 'ideal', 'bancontact', etc.
+        pilgrims_count: totalTravelers,
+        discount_code_id: discountCodeId || null,
+        discount_amount: discountAmount || 0
+      }
+
+      // 3. API Call naar /api/booking/create
+      const createResponse = await fetch('/api/booking/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bookingData)
+      })
+
+      if (!createResponse.ok) {
+        const errorData = await createResponse.json().catch(() => ({ error: 'Unknown error' }))
+        throw new Error(errorData.error || 'Fout bij aanmaken van boeking')
+      }
+
+      const { booking } = await createResponse.json()
+      const bookingId = booking.id
+
+      // 4. Afhandeling betaling (Cash vs Online)
+      if (paymentProvider === 'cash' || paymentProvider === 'Contant betalen op kantoor') {
+         router.push(`/booking/success?booking_id=${bookingId}&method=cash`)
+      } else {
+         // Start Checkout
+         const checkoutResponse = await fetch(`/api/booking/${bookingId}/checkout`, {
+           method: 'POST',
+           headers: { 'Content-Type': 'application/json' },
+           body: JSON.stringify({
+             payment_method: paymentRegulation
+           })
+         })
+
+         if (!checkoutResponse.ok) {
+           throw new Error('Fout bij initiëren van betaling')
+         }
+
+         const { url } = await checkoutResponse.json()
+         if (url) {
+           window.location.href = url
+         } else {
+           throw new Error('Geen betaal-URL ontvangen')
+         }
+      }
+
+    } catch (error) {
+      console.error(error)
+      toast.error(error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   // Calculate prices
@@ -256,6 +553,31 @@ export default function MobileBookingView({
   const formattedMinPrice = formattedPrice
 
   const personsList = getPersonsList()
+
+  // Bereken totaal aantal reizigers (exclusief baby's voor bed-validatie, afhankelijk van config)
+  // We zoeken de namen op basis van de config of defaults
+  const adultsName = personsList.find(p => p.name.toLowerCase().includes('volwassen'))?.name || 'Volwassenen'
+  const childrenName = personsList.find(p => p.name.toLowerCase().includes('kind'))?.name || 'Kinderen'
+  const totalTravelers = (travelers[adultsName] || 0) + (travelers[childrenName] || 0)
+
+  // Totaal aantal geselecteerde plekken in kamers
+  const totalSelectedSpots = Object.values(selectedRooms).reduce((a, b) => a + b, 0)
+
+  // Realtime validatie check voor de button state
+  const isFormValid = 
+    aanhef !== '' &&
+    voornaam.trim() !== '' &&
+    achternaam.trim() !== '' &&
+    adres.trim() !== '' &&
+    postcode.trim() !== '' &&
+    plaats.trim() !== '' &&
+    land.trim() !== '' &&
+    geboortedatum !== '' &&
+    telefoon.trim() !== '' &&
+    emailadres.trim() !== '' &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailadres) && // Eenvoudige email regex
+    paymentProvider !== '' &&
+    termsAccepted
 
   return (
     <div className="pb-32">
@@ -401,27 +723,30 @@ export default function MobileBookingView({
 
       {/* 3. TAB CONTENT */}
       {activeTab === 'booking' && (
+        <>
+          {/* STAP 1: KAMERS & EXTRA'S */}
+          {bookingStep === 1 && (
         <div className="mt-4">
-          {/* Tijdlijn Sectie */}
-          <div className="mb-8">
-            <h2 className="font-bold text-lg mb-2 px-4">Zo ziet uw reis eruit</h2>
-            <p className="text-xs text-gray-500 px-4 mb-4">
+          {/* Tijdlijn Sectie (In wit vlak) */}
+          <div className="mx-4 mb-8 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+            <h2 className="font-bold text-lg mb-1">Zo ziet uw reis eruit</h2>
+            <p className="text-xs text-gray-500 mb-6">
               {trip.startdatum && trip.einddatum ? 
                 `${new Date(trip.startdatum).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })} t/m ${new Date(trip.einddatum).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` 
                 : ''}
             </p>
             
             {/* Scroll Container */}
-            <div className="overflow-x-auto no-scrollbar w-full px-4">
+            <div className="overflow-x-auto no-scrollbar w-full">
               <div 
                 className="relative bg-yellow-50/20 rounded-xl border border-gray-100/50"
-                    style={{
-                  height: '420px', // Vaste hoogte voor de chart (compact)
-                  width: `${Math.max(days.length * 65, 350)}px`, // 65px per dag
+                style={{
+                  height: '420px', 
+                  width: `${Math.max(days.length * 65, 350)}px`, 
                   minWidth: '100%'
                 }}
               >
-                 {/* 1. GRID & DATUMS (Achtergrondlaag) */}
+                 {/* 1. GRID & DATUMS */}
                  {days.map((day, i) => (
                    <div 
                      key={i} 
@@ -434,19 +759,17 @@ export default function MobileBookingView({
                    </div>
                  ))}
 
-                 {/* 2. ITEMS (Compact & Gestapeld) */}
+                 {/* 2. ITEMS (Huidige logica behouden) */}
                  {(() => {
                     const startMs = new Date(trip.startdatum).getTime()
                     const dayMs = 24 * 60 * 60 * 1000
-                    const colWidth = 65 // VEEL SMALLER
+                    const colWidth = 65
                     
-                    // Helper: Berekent pixels vanaf startdatum
                     const getPos = (dateStr: string | null) => {
                        if (!dateStr) return 0
                        const d = new Date(dateStr)
                        const dateNoon = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0).getTime()
                        const startNoon = new Date(new Date(trip.startdatum).getFullYear(), new Date(trip.startdatum).getMonth(), new Date(trip.startdatum).getDate(), 12, 0, 0).getTime()
-                       
                        const diff = dateNoon - startNoon
                        const daysDiff = Math.floor(diff / dayMs)
                        return Math.max(0, daysDiff) * colWidth
@@ -454,13 +777,11 @@ export default function MobileBookingView({
 
                     const toYMD = (dateStr: string) => dateStr ? new Date(dateStr).toISOString().split('T')[0] : ''
                     const itemStyle = { backgroundColor: buttonColor || '#b8860b' }
-
-                    // Base classes voor alle items: Verticale stack, gecentreerd, wrappende tekst
                     const baseItemClass = "absolute rounded-lg text-white px-1 py-1 flex flex-col items-center justify-center shadow-sm z-10 text-center leading-tight whitespace-normal overflow-hidden"
 
                     return (
                        <>
-                          {/* --- RIJ 1: VLUCHTEN (Top: 32px | Height: 80px) --- */}
+                          {/* RIJ 1: VLUCHTEN */}
                           {flights?.filter((f: any) => f.flight_type === 'heen' || f.flight_type === 'heenreis').map((f: any, idx: number) => (
                              <div 
                                key={`flight-heen-${idx}`}
@@ -476,29 +797,27 @@ export default function MobileBookingView({
 
                           {flights?.filter((f: any) => f.flight_type === 'terug' || f.flight_type === 'terugreis').map((f: any, idx: number) => {
                              const pos = getPos(trip.einddatum)
-                             return (
-                               <div 
+                return (
+                  <div
                                  key={`flight-terug-${idx}`}
                                  className={`${baseItemClass} top-8 h-20`}
                                  style={{ ...itemStyle, left: `${pos + 2}px`, width: `${colWidth - 4}px` }}
                                >
                                   <div className="relative w-5 h-5 mb-1 shrink-0">
                                      <Image src="/terugvlucht.png" alt="vlucht" fill className="object-contain brightness-0 invert" />
-                                  </div>
+                      </div>
                                   <span className="text-[9px] font-bold">Terugvlucht</span>
-                               </div>
+                    </div>
                              )
                           })}
 
-                          {/* --- RIJ 2: VERBLIJVEN (Top: 128px | Height: 80px) --- */}
+                          {/* RIJ 2: VERBLIJVEN */}
                           {accommodations?.map((acc: any, idx: number) => {
                              if (!acc.check_in_date || !acc.check_out_date) return null
-                             
                              const startPos = getPos(acc.check_in_date)
                              const endPos = getPos(acc.check_out_date)
                              let width = endPos - startPos
                              if (width < colWidth) width = colWidth
-
                              const nights = Math.round((new Date(acc.check_out_date).getTime() - new Date(acc.check_in_date).getTime()) / dayMs)
 
                              return (
@@ -515,18 +834,15 @@ export default function MobileBookingView({
                                        {acc.hotel_name || acc.city}
                                     </span>
                                   </div>
-                                  <div className="text-[8px] opacity-80 mt-auto">
-                                     {nights} nachten
-                    </div>
+                                  <div className="text-[8px] opacity-80 mt-auto">{nights} nachten</div>
                   </div>
                 )
               })}
 
-                          {/* --- RIJ 3: TRANSPORT (Top: 224px | Height: 80px) --- */}
+                          {/* RIJ 3: TRANSPORT */}
                           {transport?.filter((t: any) => t.route_name && t.route_name.startsWith('Hotel') && t.route_name.includes(' > Hotel')).map((t: any, idx: number) => {
                              if (!t.transport_date) return null
                              const pos = getPos(t.transport_date)
-                             
                              const transDateStr = toYMD(t.transport_date)
                              const originAcc = accommodations?.find((acc: any) => toYMD(acc.check_out_date) === transDateStr)
                              const destAcc = accommodations?.find((acc: any) => toYMD(acc.check_in_date) === transDateStr)
@@ -546,37 +862,30 @@ export default function MobileBookingView({
                                <div 
                                  key={`trans-${idx}`}
                                  className={`${baseItemClass} top-56 h-20`}
-                                 // AANGEPAST: Breedte gelijk aan 1 kolom (minus margin)
                                  style={{ ...itemStyle, left: `${pos + 2}px`, width: `${colWidth - 4}px`, zIndex: 30 }}
                                >
                                   <div className="relative w-5 h-5 mb-1 shrink-0">
                                      <Image src={t.transport_type === 'trein' ? '/trein.png' : '/bus.png'} alt="transport" fill className="object-contain brightness-0 invert" />
-                                  </div>
-                                  <span className="text-[8px] font-bold line-clamp-3 leading-tight">
-                                     {label}
-                                  </span>
+            </div>
+                                  <span className="text-[8px] font-bold line-clamp-3 leading-tight">{label}</span>
                                </div>
                              )
                           })}
 
-                          {/* --- RIJ 4: ACTIVITEITEN (Top: 320px | Height: 80px) --- */}
+                          {/* RIJ 4: ACTIVITEITEN */}
                           {activities?.filter((a: any) => (a.naam || a.activiteit_naam || '').toLowerCase().includes('umrah')).map((act: any, idx: number) => {
                              if (!act.datum) return null
                              const pos = getPos(act.datum)
-                             
                              return (
                                <div 
                                  key={`act-${idx}`}
                                  className={`${baseItemClass} top-80 h-20`}
-                                 // AANGEPAST: Breedte gelijk aan 1 kolom (minus margin)
                                  style={{ ...itemStyle, left: `${pos + 2}px`, width: `${colWidth - 4}px` }}
                                >
                                   <div className="relative w-5 h-5 mb-1 shrink-0">
                                      <Image src="/umrah.png" alt="umrah" fill className="object-contain brightness-0 invert" />
                                   </div>
-                                  <span className="text-[9px] font-bold line-clamp-3 leading-tight">
-                                     Verrichten van de Umrah
-                                  </span>
+                                  <span className="text-[9px] font-bold line-clamp-3 leading-tight">Verrichten van de Umrah</span>
                                </div>
                              )
                           })}
@@ -606,25 +915,39 @@ export default function MobileBookingView({
                       )}
                     </div>
 
-                    {/* Verticale Teller (Grijs vlakje) */}
-                    <div className="bg-gray-100 rounded-lg flex flex-col items-center justify-center w-10 h-16">
+                    {/* Verticale Teller (Design Match) */}
+                    <div 
+                      className="flex flex-col items-center justify-between w-12 h-24 rounded-xl shadow-sm border border-gray-100/50"
+                      style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
+                    >
+                      {/* Increment Button (Top) */}
                       <button
                         onClick={() => updateTraveler(person.name, 1)}
-                        className="h-1/3 w-full flex items-center justify-center text-gray-600 hover:bg-gray-200 rounded-t-lg transition-colors"
+                        className="h-9 w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors"
                         type="button"
+                        aria-label="Meer"
                       >
-                        <span className="text-lg">^</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="m18 15-6-6-6 6"/>
+                        </svg>
                       </button>
-                      <div className="h-1/3 flex items-center justify-center font-bold text-sm text-gray-900">
+
+                      {/* Count (Middle) */}
+                      <div className="flex-1 flex items-center justify-center font-bold text-gray-900 text-base">
                         {currentValue}
                       </div>
+
+                      {/* Decrement Button (Bottom) */}
                       <button
                         onClick={() => updateTraveler(person.name, -1)}
-                        className="h-1/3 w-full flex items-center justify-center text-gray-600 hover:bg-gray-200 rounded-b-lg transition-colors disabled:opacity-30"
+                        className="h-9 w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors disabled:opacity-30"
                         type="button"
                         disabled={currentValue <= 0}
+                        aria-label="Minder"
                       >
-                        <span className="text-lg">v</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="m6 9 6 6 6-6"/>
+                        </svg>
                       </button>
                     </div>
                   </div>
@@ -648,59 +971,99 @@ export default function MobileBookingView({
                     return (
                       <div
                         key={roomTypeCountId}
-                        className="mx-4 mb-4 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex h-28"
+                        className="mx-4 mb-4 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex min-h-[112px]"
                       >
-                        {/* LINKS: Foto */}
-                        <div className="w-24 h-full relative shrink-0">
+                        {/* LINKS: Foto (Gefikst) */}
+                        <div className="w-24 relative shrink-0 bg-gray-50">
                           {room.image_url ? (
                             <Image
                               src={room.image_url}
                               alt={room.room_type || 'Kamerfoto'}
                               fill
                               className="object-cover"
+                              sizes="96px"
                             />
                           ) : (
-                            <div className="w-full h-full bg-gray-100 flex items-center justify-center text-gray-400 text-xs">
-                              Geen foto
+                            <div className="w-full h-full flex items-center justify-center text-gray-300">
+                               {/* Placeholder icon of tekst */}
+                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
                             </div>
                           )}
                         </div>
 
-                        {/* MIDDEN: Info */}
+                        {/* MIDDEN: Info (Onder elkaar met vinkjes) */}
                         <div className="flex-1 p-3 flex flex-col justify-center min-w-0">
-                          <div className="font-bold text-sm truncate">{room.room_type}</div>
-                          <div className="text-[10px] text-gray-500 line-clamp-2 leading-tight my-1">
+                          <div className="font-bold text-sm truncate mb-1.5">{room.room_type}</div>
+                          
+                          {/* Features Lijst */}
+                          <div className="flex flex-col gap-1 mb-2">
                             {[room.description_1, room.description_2, room.description_3]
                               .filter(Boolean)
-                              .slice(0, 2)
-                              .join(' • ')}
+                              .map((desc: string, i: number) => (
+                                <div key={i} className="flex items-start gap-1.5">
+                                  {/* Vinkje Icon */}
+                                  <div className="mt-[3px] shrink-0">
+                                    <svg 
+                                      xmlns="http://www.w3.org/2000/svg" 
+                                      viewBox="0 0 24 24" 
+                                      fill="none" 
+                                      stroke="currentColor" 
+                                      strokeWidth="3" 
+                                      strokeLinecap="round" 
+                                      strokeLinejoin="round" 
+                                      className="w-2.5 h-2.5"
+                                      style={{ color: buttonColor || '#b8860b' }}
+                                    >
+                                      <polyline points="20 6 9 17 4 12" />
+                                    </svg>
                           </div>
-                          <div className="font-bold text-sm mt-auto">
+                                  <span className="text-[10px] text-gray-500 leading-tight">
+                                    {desc}
+                                  </span>
+                                </div>
+                              ))}
+                          </div>
+
+                          <div className="font-bold text-sm mt-auto pt-1">
                             € {new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(price)}{' '}
                             <span className="text-[10px] font-normal text-gray-400">p.p.</span>
                           </div>
                         </div>
 
                         {/* RECHTS: Verticale Teller */}
-                        <div className="w-12 border-l border-gray-50 flex items-center justify-center bg-gray-50/50">
-                          <div className="bg-white border border-gray-200 rounded-lg flex flex-col items-center justify-center w-8 h-16 shadow-sm">
+                        <div className="w-16 flex items-center justify-center bg-white pr-2 py-2 shrink-0">
+                            <div 
+                              className="flex flex-col items-center justify-between w-12 h-full min-h-[90px] rounded-xl shadow-sm border border-gray-100/50 overflow-hidden"
+                              style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
+                            >
+                              {/* Increment Button */}
                             <button
                               onClick={() => updateRoom(roomTypeCountId, 1)}
-                              className="h-1/3 w-full flex items-center justify-center text-gray-600 hover:bg-gray-50 rounded-t-lg transition-colors"
+                                className="h-1/3 min-h-[30px] w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors active:bg-black/5"
                               type="button"
+                                aria-label="Meer"
                             >
-                              <span className="text-xs">^</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="m18 15-6-6-6 6"/>
+                                </svg>
                             </button>
-                            <div className="h-1/3 flex items-center justify-center font-bold text-xs text-gray-900">
+
+                              {/* Count */}
+                              <div className="flex-1 flex items-center justify-center font-bold text-gray-900 text-base">
                               {currentCount}
                             </div>
+
+                              {/* Decrement Button */}
                             <button
                               onClick={() => updateRoom(roomTypeCountId, -1)}
-                              className="h-1/3 w-full flex items-center justify-center text-gray-600 hover:bg-gray-50 rounded-b-lg transition-colors disabled:opacity-30"
+                                className="h-1/3 min-h-[30px] w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors disabled:opacity-30 active:bg-black/5"
                               type="button"
                               disabled={currentCount <= 0}
+                                aria-label="Minder"
                             >
-                              <span className="text-xs">v</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="m6 9 6 6 6-6"/>
+                                </svg>
                             </button>
                           </div>
                         </div>
@@ -736,34 +1099,60 @@ export default function MobileBookingView({
                     return (
                       <div
                         key={extraKey}
-                        className="mx-4 mb-4 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex h-28"
+                        className="mx-4 mb-4 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex min-h-[112px]"
                       >
                         {/* LINKS: Foto */}
-                        <div className="w-24 h-full relative shrink-0">
+                        <div className="w-24 relative shrink-0 bg-gray-50">
                           {extra.image_url ? (
                             <Image
                               src={extra.image_url}
                               alt={extra.name || 'Extra foto'}
                               fill
                               className="object-cover"
+                              sizes="96px"
                             />
                           ) : (
-                            <div className="w-full h-full bg-gray-100 flex items-center justify-center text-gray-400 text-xs">
-                              Geen foto
+                            <div className="w-full h-full flex items-center justify-center text-gray-300">
+                               {/* Placeholder Icon (Sparkles) */}
+                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M9 3v4"/><path d="M3 5h4"/><path d="M3 9h4"/></svg>
                             </div>
                           )}
                         </div>
 
                         {/* MIDDEN: Info */}
                         <div className="flex-1 p-3 flex flex-col justify-center min-w-0">
-                          <div className="font-bold text-sm truncate">{extra.name}</div>
-                          <div className="text-[10px] text-gray-500 line-clamp-2 leading-tight my-1">
+                          <div className="font-bold text-sm truncate mb-1.5">{extra.name}</div>
+                          
+                          {/* Features Lijst (Onder elkaar met vinkjes) */}
+                          <div className="flex flex-col gap-1 mb-2">
                             {[extra.text_field_1, extra.text_field_2, extra.text_field_3]
                               .filter(Boolean)
-                              .slice(0, 2)
-                              .join(' • ')}
+                              .map((text: string, i: number) => (
+                                <div key={i} className="flex items-start gap-1.5">
+                                  {/* Vinkje Icon */}
+                                  <div className="mt-[3px] shrink-0">
+                                    <svg 
+                                      xmlns="http://www.w3.org/2000/svg" 
+                                      viewBox="0 0 24 24" 
+                                      fill="none" 
+                                      stroke="currentColor" 
+                                      strokeWidth="3" 
+                                      strokeLinecap="round" 
+                                      strokeLinejoin="round" 
+                                      className="w-2.5 h-2.5"
+                                      style={{ color: buttonColor || '#b8860b' }}
+                                    >
+                                      <polyline points="20 6 9 17 4 12" />
+                                    </svg>
                           </div>
-                          <div className="font-bold text-sm mt-auto">
+                                  <span className="text-[10px] text-gray-500 leading-tight">
+                                    {text}
+                                  </span>
+                                </div>
+                              ))}
+                          </div>
+
+                          <div className="font-bold text-sm mt-auto pt-1">
                             € {new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(price)}{' '}
                             <span className="text-[10px] font-normal text-gray-400">
                               {priceType === 'per_booking' ? 'per boeking' : 'p.p.'}
@@ -772,25 +1161,39 @@ export default function MobileBookingView({
                         </div>
 
                         {/* RECHTS: Verticale Teller */}
-                        <div className="w-12 border-l border-gray-50 flex items-center justify-center bg-gray-50/50">
-                          <div className="bg-white border border-gray-200 rounded-lg flex flex-col items-center justify-center w-8 h-16 shadow-sm">
+                        <div className="w-16 flex items-center justify-center bg-white pr-2 py-2 shrink-0">
+                            <div 
+                              className="flex flex-col items-center justify-between w-12 h-full min-h-[90px] rounded-xl shadow-sm border border-gray-100/50 overflow-hidden"
+                              style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
+                            >
+                              {/* Increment Button */}
                             <button
                               onClick={() => updateExtra(extraKey, 1)}
-                              className="h-1/3 w-full flex items-center justify-center text-gray-600 hover:bg-gray-50 rounded-t-lg transition-colors"
+                                className="h-1/3 min-h-[30px] w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors active:bg-black/5"
                               type="button"
+                                aria-label="Meer"
                             >
-                              <span className="text-xs">^</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="m18 15-6-6-6 6"/>
+                                </svg>
                             </button>
-                            <div className="h-1/3 flex items-center justify-center font-bold text-xs text-gray-900">
+
+                              {/* Count */}
+                              <div className="flex-1 flex items-center justify-center font-bold text-gray-900 text-base">
                               {currentCount}
                             </div>
+
+                              {/* Decrement Button */}
                             <button
                               onClick={() => updateExtra(extraKey, -1)}
-                              className="h-1/3 w-full flex items-center justify-center text-gray-600 hover:bg-gray-50 rounded-b-lg transition-colors disabled:opacity-30"
+                                className="h-1/3 min-h-[30px] w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors disabled:opacity-30 active:bg-black/5"
                               type="button"
                               disabled={currentCount <= 0}
+                                aria-label="Minder"
                             >
-                              <span className="text-xs">v</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="m6 9 6 6 6-6"/>
+                                </svg>
                             </button>
                           </div>
                         </div>
@@ -802,34 +1205,480 @@ export default function MobileBookingView({
             </div>
           )}
 
-          {/* Boekingssamenvatting */}
-          <div className="mx-4 mb-24 bg-yellow-50/30 rounded-2xl p-4 border border-yellow-100">
-            <h2 className="font-bold text-lg mb-4">Uw boeking</h2>
-            <div className="space-y-2">
-              {(() => {
-                const prices = calculatePrices()
-                return (
-                  <>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Subtotaal</span>
-                      <span className="font-semibold">{formatCurrency(prices.subTotal)}</span>
+          {/* 4. BOEKINGSSAMENVATTING (Desktop Component) */}
+          <div className="px-4 mb-8 mt-8">
+            <BookingSummary
+              tripName={trip.reisnaam}
+              startDate={trip.startdatum}
+              endDate={trip.einddatum}
+              durationDays={durationDays}
+              personsConfig={personsConfig}
+              travelers={travelers}
+              roomtypes={roomtypes}
+              selectedRooms={selectedRooms}
+              extras={extras}
+              selectedExtras={selectedExtras}
+              backgroundColor={backgroundColor}
+              buttonColor={buttonColor}
+              textColor={textColor}
+              headerBackgroundColor={headerBackgroundColor}
+              depositEnabled={depositEnabled}
+              depositPercentage={depositPercentage}
+              totalTravelers={totalTravelers}
+              totalSelectedSpots={totalSelectedSpots}
+              bookingStep={bookingStep}
+              setBookingStep={setBookingStep}
+              paymentRegulation={paymentRegulation}
+              setPaymentRegulation={setPaymentRegulation}
+              tripId={tripId}
+              organisationId={organisationId}
+              discountCodeId={discountCodeId}
+              discountAmount={discountAmount}
+              setDiscountCodeId={setDiscountCodeId}
+              setDiscountAmount={setDiscountAmount}
+            />
                     </div>
-                    {prices.discount > 0 && (
-                      <div className="flex justify-between text-sm text-green-600">
-                        <span>Korting</span>
-                        <span className="font-semibold">-{formatCurrency(prices.discount)}</span>
                       </div>
                     )}
-                    <div className="border-t border-yellow-200 pt-2 mt-2 flex justify-between">
-                      <span className="font-bold text-base">Totaal</span>
-                      <span className="font-bold text-base">{formatCurrency(prices.total)}</span>
+
+          {/* STAP 2: GEGEVENS HOOFDBOEKER */}
+          {bookingStep === 2 && (
+            <div className="pb-24 pt-4 min-h-screen bg-[#fcfcfc]">
+              
+              {/* 1. Terug knop (Buiten het witte vlak) */}
+              <div className="px-4 mb-4">
+                <button 
+                  onClick={() => {
+                    setBookingStep(1)
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                  className="flex items-center text-sm font-medium text-gray-600 hover:text-gray-900"
+                >
+                  <ChevronLeft className="w-4 h-4 mr-1" />
+                  Terug naar overzicht
+                </button>
                     </div>
-                  </>
-                )
-              })()}
+
+              {/* 2. Witte Kaart Container */}
+              <div className="mx-4 bg-white rounded-[32px] p-6 shadow-sm border border-gray-100">
+                
+                {/* Titel */}
+                <h2 className="text-2xl font-bold mb-6 text-gray-900">Voer uw gegevens in</h2>
+
+                {/* Waarschuwingsblok (Kleuren matchen TabNavigation.tsx) */}
+                <div className="bg-[#F9F4E8] rounded-xl p-4 flex items-start gap-3 mb-8">
+                  <TriangleAlert className="w-6 h-6 text-[#B89B5F] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-sm text-gray-900 mb-0.5">Let op!</p>
+                    <p className="text-xs text-gray-700 leading-relaxed">
+                      De gegevens moeten overeenkomen met de gegevens op uw paspoort!
+                    </p>
+                  </div>
+                </div>
+
+                <h3 className="font-bold text-gray-900 mb-6">Gegevens hoofdboeker</h3>
+
+                {/* Formulier (Grid Layout: Label Links, Input Rechts) */}
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  
+                  {/* Aanhef */}
+                  <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                    <label className="text-sm text-gray-700 font-bold">Aanhef</label>
+                    <div className="flex gap-4">
+                      {['heer', 'mevrouw'].map((type) => (
+                        <label key={type} className="flex items-center cursor-pointer">
+                          <input
+                            type="radio"
+                            name="aanhef"
+                            value={type}
+                            checked={aanhef === type}
+                            onChange={() => setAanhef(type as any)}
+                            className="sr-only"
+                          />
+                          <div 
+                            className={`w-4 h-4 rounded-full border-2 mr-2 flex items-center justify-center transition-colors ${aanhef === type ? '' : 'border-gray-300'}`}
+                            style={aanhef === type ? { borderColor: buttonColor || '#C5A065' } : {}}
+                          >
+                            {aanhef === type && (
+                              <div 
+                                className="w-2.5 h-2.5 rounded-full"
+                                style={{ backgroundColor: buttonColor || '#C5A065' }}
+                              />
+                            )}
+                          </div>
+                          <span className="text-sm text-gray-700 capitalize">
+                            {type === 'heer' ? 'De heer' : 'Mevrouw'}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Voornaam */}
+                  <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                    <label className="text-sm text-gray-700 font-bold">Voornaam</label>
+                    <div className="w-full">
+                      <input
+                        type="text"
+                        value={voornaam}
+                        onChange={(e) => {
+                          setVoornaam(e.target.value)
+                          if (validationErrors.voornaam) setValidationErrors(prev => ({ ...prev, voornaam: '' }))
+                        }}
+                        placeholder="Voer uw voornaam in"
+                        className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.voornaam ? 'ring-2 ring-red-500' : ''}`}
+                        style={{ 
+                          backgroundColor: headerBackgroundColor || '#F3F1EC',
+                          outlineColor: buttonColor || '#C5A065'
+                        }}
+                      />
+                      {validationErrors.voornaam && <p className="text-red-500 text-xs mt-1">{validationErrors.voornaam}</p>}
+                    </div>
+                  </div>
+
+                  {/* Achternaam */}
+                  <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                    <label className="text-sm text-gray-700 font-bold">Achternaam</label>
+                    <div className="w-full">
+                      <input
+                        type="text"
+                        value={achternaam}
+                        onChange={(e) => {
+                          setAchternaam(e.target.value)
+                          if (validationErrors.achternaam) setValidationErrors(prev => ({ ...prev, achternaam: '' }))
+                        }}
+                        placeholder="Voer uw achternaam in"
+                        className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.achternaam ? 'ring-2 ring-red-500' : ''}`}
+                        style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                      />
+                       {validationErrors.achternaam && <p className="text-red-500 text-xs mt-1">{validationErrors.achternaam}</p>}
+                    </div>
+                  </div>
+
+                  {/* Adres */}
+                  <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                    <label className="text-sm text-gray-700 font-bold">Adres</label>
+                    <div className="w-full">
+                      <input
+                        type="text"
+                        value={adres}
+                        onChange={(e) => {
+                          setAdres(e.target.value)
+                          if (validationErrors.adres) setValidationErrors(prev => ({ ...prev, adres: '' }))
+                        }}
+                        placeholder="Voer uw adres in"
+                        className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.adres ? 'ring-2 ring-red-500' : ''}`}
+                        style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                      />
+                      {validationErrors.adres && <p className="text-red-500 text-xs mt-1">{validationErrors.adres}</p>}
+                    </div>
+                  </div>
+
+                  {/* Postcode */}
+                  <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                    <label className="text-sm text-gray-700 font-bold">Postcode</label>
+                    <div className="w-full">
+                      <input
+                        type="text"
+                        value={postcode}
+                        onChange={(e) => {
+                          setPostcode(e.target.value)
+                          if (validationErrors.postcode) setValidationErrors(prev => ({ ...prev, postcode: '' }))
+                        }}
+                        placeholder="Voer uw postcode in"
+                        className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.postcode ? 'ring-2 ring-red-500' : ''}`}
+                        style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                      />
+                      {validationErrors.postcode && <p className="text-red-500 text-xs mt-1">{validationErrors.postcode}</p>}
+                    </div>
+                  </div>
+
+                  {/* Plaats */}
+                  <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                    <label className="text-sm text-gray-700 font-bold">Plaats</label>
+                    <div className="w-full">
+                      <input
+                        type="text"
+                        value={plaats}
+                        onChange={(e) => {
+                          setPlaats(e.target.value)
+                          if (validationErrors.plaats) setValidationErrors(prev => ({ ...prev, plaats: '' }))
+                        }}
+                        placeholder="Voer uw plaats in"
+                        className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.plaats ? 'ring-2 ring-red-500' : ''}`}
+                        style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                      />
+                      {validationErrors.plaats && <p className="text-red-500 text-xs mt-1">{validationErrors.plaats}</p>}
+                    </div>
+                  </div>
+
+                  {/* Land */}
+                  <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                    <label className="text-sm text-gray-700 font-bold">Land</label>
+                    <div 
+                      className={`w-full rounded-lg relative ${validationErrors.land ? 'ring-2 ring-red-500' : ''}`}
+                      style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                    >
+                      <SearchableSelect
+                        options={COUNTRIES}
+                        value={land}
+                        onChange={(val) => {
+                          setLand(typeof val === 'string' ? val : '')
+                          if (validationErrors.land) setValidationErrors(prev => ({ ...prev, land: '' }))
+                        }}
+                        placeholder="Selecteer uw land"
+                        className="w-full p-3 text-sm bg-transparent border-none shadow-none outline-none placeholder:text-gray-400"
+                        style={{ minHeight: '44px' }} // Zorgt voor minimale hoogte consistentie
+                      />
+                    </div>
+                  </div>
+                  {validationErrors.land && <div className="col-start-2"><p className="text-red-500 text-xs mt-1">{validationErrors.land}</p></div>}
+
+                  {/* Geboortedatum */}
+                  <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                    <label className="text-sm text-gray-700 font-bold">Geboortedatum</label>
+                    <div className="w-full">
+                      <input
+                        type="text"
+                        value={geboortedatum}
+                        onChange={(e) => {
+                          setGeboortedatum(e.target.value)
+                          if (validationErrors.geboortedatum) setValidationErrors(prev => ({ ...prev, geboortedatum: '' }))
+                        }}
+                        placeholder="DD-MM-JJJJ"
+                        maxLength={10}
+                        className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.geboortedatum ? 'ring-2 ring-red-500' : ''}`}
+                        style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                      />
+                      {validationErrors.geboortedatum && <p className="text-red-500 text-xs mt-1">{validationErrors.geboortedatum}</p>}
+                    </div>
+                  </div>
+
+                  {/* Telefoon */}
+                  <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                    <label className="text-sm text-gray-700 font-bold">Telefoon</label>
+                    <div className="w-full">
+                      <input
+                        type="tel"
+                        value={telefoon}
+                        onChange={(e) => {
+                          setTelefoon(e.target.value)
+                          if (validationErrors.telefoon) setValidationErrors(prev => ({ ...prev, telefoon: '' }))
+                        }}
+                        placeholder="Voer uw telefoonnummer in"
+                        className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.telefoon ? 'ring-2 ring-red-500' : ''}`}
+                        style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                      />
+                      {validationErrors.telefoon && <p className="text-red-500 text-xs mt-1">{validationErrors.telefoon}</p>}
+                    </div>
+                  </div>
+
+                  {/* E-mailadres */}
+                  <div className="grid grid-cols-[30%_70%] gap-4 items-center">
+                    <label className="text-sm text-gray-700 font-bold">E-mailadres</label>
+                    <div className="w-full">
+                      <input
+                        type="email"
+                        value={emailadres}
+                        onChange={(e) => {
+                          setEmailadres(e.target.value)
+                          if (validationErrors.emailadres) setValidationErrors(prev => ({ ...prev, emailadres: '' }))
+                        }}
+                        placeholder="Voer uw e-mailadres in"
+                        className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.emailadres ? 'ring-2 ring-red-500' : ''}`}
+                        style={{ backgroundColor: headerBackgroundColor || '#F3F1EC' }}
+                      />
+                      {validationErrors.emailadres && <p className="text-red-500 text-xs mt-1">{validationErrors.emailadres}</p>}
+                    </div>
+                  </div>
+
+                </form>
+              </div>
+
+              {/* Betaalmethoden Sectie (Onder de kaart) */}
+              <div className="mx-4 mt-8 bg-white rounded-[32px] p-6 shadow-sm border border-gray-100">
+                <h3 className="text-xl font-bold mb-6 text-gray-900">Betaalmethode</h3>
+                <div className="space-y-4">
+                  {/* iDEAL */}
+                  {(paymentProviders.ideal || paymentProviders.IDEAL || paymentProviders.ideal_payment) && (
+                    <label className="flex items-center cursor-pointer">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="ideal"
+                        checked={paymentProvider === 'ideal'}
+                        onChange={() => {
+                          setPaymentProvider('ideal')
+                          if (validationErrors.paymentProvider) setValidationErrors(prev => ({ ...prev, paymentProvider: '' }))
+                        }}
+                        className="sr-only"
+                      />
+                      <div 
+                        className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center shrink-0 ${paymentProvider === 'ideal' ? '' : 'border-gray-300'}`}
+                        style={paymentProvider === 'ideal' ? { borderColor: buttonColor || '#C5A065' } : {}}
+                      >
+                        {paymentProvider === 'ideal' && (
+                          <div 
+                            className="w-3 h-3 rounded-full"
+                            style={{ backgroundColor: buttonColor || '#C5A065' }}
+                          />
+                        )}
+                      </div>
+                      <span className={`flex-1 ${paymentProvider === 'ideal' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                        iDEAL
+                      </span>
+                      <img src="/ideal_icon.png" alt="iDEAL" className="h-6 w-auto object-contain" />
+                    </label>
+                  )}
+                  
+                  {/* Bancontact */}
+                  {(paymentProviders.bancontact || paymentProviders.Bancontact || paymentProviders.bancontact_payment) && (
+                    <label className="flex items-center cursor-pointer">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="bancontact"
+                        checked={paymentProvider === 'bancontact'}
+                        onChange={() => {
+                          setPaymentProvider('bancontact')
+                          if (validationErrors.paymentProvider) setValidationErrors(prev => ({ ...prev, paymentProvider: '' }))
+                        }}
+                        className="sr-only"
+                      />
+                      <div 
+                         className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center shrink-0 ${paymentProvider === 'bancontact' ? '' : 'border-gray-300'}`}
+                         style={paymentProvider === 'bancontact' ? { borderColor: buttonColor || '#C5A065' } : {}}
+                      >
+                        {paymentProvider === 'bancontact' && <div className="w-3 h-3 rounded-full" style={{ backgroundColor: buttonColor || '#C5A065' }} />}
+                      </div>
+                      <span className={`flex-1 ${paymentProvider === 'bancontact' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                        Bancontact
+                      </span>
+                      <img src="/bancontact_logo.png" alt="Bancontact" className="h-6 w-auto object-contain" />
+                    </label>
+                  )}
+
+                  {/* Credit-/Debetkaarten */}
+                  {(paymentProviders.credit_card || paymentProviders.credit_debit || paymentProviders['credit-/debetkaarten_(eer)'] || paymentProviders.creditcard || paymentProviders.credit__debetkaarten__eer_) && (
+                    <label className="flex items-center cursor-pointer">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="creditcard"
+                        checked={paymentProvider === 'creditcard'}
+                        onChange={() => {
+                          setPaymentProvider('creditcard')
+                          if (validationErrors.paymentProvider) setValidationErrors(prev => ({ ...prev, paymentProvider: '' }))
+                        }}
+                        className="sr-only"
+                      />
+                      <div 
+                        className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center shrink-0 ${paymentProvider === 'creditcard' ? '' : 'border-gray-300'}`}
+                        style={paymentProvider === 'creditcard' ? { borderColor: buttonColor || '#C5A065' } : {}}
+                      >
+                        {paymentProvider === 'creditcard' && (
+                          <div 
+                            className="w-3 h-3 rounded-full"
+                            style={{ backgroundColor: buttonColor || '#C5A065' }}
+                          />
+                        )}
+                      </div>
+                      <span className={`flex-1 ${paymentProvider === 'creditcard' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                        Credit-/Debetkaarten
+                      </span>
+                      <div className="flex gap-2 items-center">
+                        <img src="/mastercard_icon.png" alt="Mastercard" className="h-6 w-auto object-contain" />
+                        <img src="/visa_icon.png" alt="Visa" className="h-[14px] w-auto object-contain" />
+                      </div>
+                    </label>
+                  )}
+
+                  {/* Contant betalen */}
+                  {(paymentProviders.cash || paymentProviders.contant_betaling || paymentProviders.contante_betaling || paymentProviders['contante_betaling']) && (
+                    <label className="flex items-center cursor-pointer">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="cash"
+                        checked={paymentProvider === 'cash'}
+                        onChange={() => {
+                          setPaymentProvider('cash')
+                          if (validationErrors.paymentProvider) setValidationErrors(prev => ({ ...prev, paymentProvider: '' }))
+                        }}
+                        className="sr-only"
+                      />
+                      <div 
+                        className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center shrink-0 ${paymentProvider === 'cash' ? '' : 'border-gray-300'}`}
+                        style={paymentProvider === 'cash' ? { borderColor: buttonColor || '#C5A065' } : {}}
+                      >
+                        {paymentProvider === 'cash' && (
+                          <div 
+                            className="w-3 h-3 rounded-full"
+                            style={{ backgroundColor: buttonColor || '#C5A065' }}
+                          />
+                        )}
+                      </div>
+                      <span className={`flex-1 ${paymentProvider === 'cash' ? 'text-black font-bold' : 'text-gray-500'}`}>
+                        Contant betalen
+                      </span>
+                    </label>
+                  )}
+                </div>
+                {validationErrors.paymentProvider && <p className="text-red-500 text-xs mt-2">{validationErrors.paymentProvider}</p>}
+              </div>
+
+              {/* Voorwaarden & Submit Button */}
+              <div className="mx-4 mt-8 bg-white rounded-[32px] p-6 shadow-sm border border-gray-100">
+                {/* Voorwaarden */}
+                <label className={`flex items-start gap-3 cursor-pointer transition-colors ${validationErrors.termsAccepted ? 'bg-red-50 border border-red-100 rounded-xl p-4' : ''}`}>
+                  <div className="relative flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted}
+                      onChange={(e) => {
+                        setTermsAccepted(e.target.checked)
+                        if (validationErrors.termsAccepted) setValidationErrors(prev => ({ ...prev, termsAccepted: '' }))
+                      }}
+                      className="peer h-5 w-5 cursor-pointer appearance-none rounded border border-gray-300 transition-all"
+                      style={termsAccepted ? { borderColor: buttonColor || '#C5A065', backgroundColor: buttonColor || '#C5A065' } : {}}
+                    />
+                    <svg className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white opacity-0 peer-checked:opacity-100 transition-opacity" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  </div>
+                  <span className="text-sm text-gray-600 leading-snug">
+                    Ik ga akkoord met de <a href="#" className="underline text-gray-900 font-medium">algemene voorwaarden</a> en het <a href="#" className="underline text-gray-900 font-medium">privacybeleid</a>.
+                  </span>
+                </label>
+                {validationErrors.termsAccepted && <p className="text-red-500 text-xs mt-2 font-medium px-1">{validationErrors.termsAccepted}</p>}
+
+                {/* Submit Button */}
+                <div className="pt-6">
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    disabled={isSubmitting || !isFormValid}
+                    className={`w-full text-white font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center text-lg ${
+                      isSubmitting || !isFormValid 
+                        ? 'opacity-50 cursor-not-allowed shadow-none' 
+                        : 'hover:shadow-xl active:scale-[0.98]'
+                    }`}
+                    style={{ backgroundColor: buttonColor || '#bf9b30' }}
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                        Bezig met verwerken...
+                      </>
+                    ) : (
+                      'Boeken'
+                    )}
+                  </button>
             </div>
           </div>
         </div>
+          )}
+        </>
       )}
 
       {activeTab === 'info' && (
@@ -862,21 +1711,6 @@ export default function MobileBookingView({
         </div>
       )}
 
-      {/* Sticky Footer */}
-      {activeTab === 'booking' && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 z-50 shadow-lg">
-          <button
-            className="w-full bg-[#bf9b30] text-white font-bold py-3 rounded-xl hover:bg-[#a6892a] transition-colors"
-            type="button"
-            onClick={() => {
-              // TODO: Implement booking logic
-              console.log('Boeken clicked')
-            }}
-          >
-            Boeken
-          </button>
-        </div>
-      )}
     </div>
   )
 }
