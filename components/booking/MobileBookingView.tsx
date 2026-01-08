@@ -403,63 +403,187 @@ export default function MobileBookingView({
       {activeTab === 'booking' && (
         <div className="mt-4">
           {/* Tijdlijn Sectie */}
-          <div className="mb-6">
+          <div className="mb-8">
             <h2 className="font-bold text-lg mb-2 px-4">Zo ziet uw reis eruit</h2>
-            <div className="flex overflow-x-auto gap-2 px-4 pb-4 no-scrollbar">
-              {days.map((day, index) => {
-                const dateStr = toYMD(day)
-                const isImportant = importantDates.has(dateStr)
-                const dayStr = day.toLocaleDateString('nl-NL', { day: '2-digit', month: 'short' }).toLowerCase()
-                
-                // Find items for this day
-                const dayFlights = flights?.filter((f: any) => {
-                  if (f.flight_type === 'heen' || f.flight_type === 'heenreis') {
-                    return toYMD(trip.startdatum) === dateStr
-                  }
-                  if (f.flight_type === 'terug' || f.flight_type === 'terugreis') {
-                    return toYMD(trip.einddatum) === dateStr
-                  }
-                  return false
-                }) || []
-                
-                const dayAccommodations = accommodations?.filter((acc: any) => {
-                  if (!acc.check_in_date) return false
-                  return toYMD(acc.check_in_date) === dateStr
-                }) || []
-                
-                const dayActivities = activities?.filter((act: any) => {
-                  if (!act.datum) return false
-                  return toYMD(act.datum) === dateStr
-                }) || []
-
-                return (
-                  <div
-                    key={index}
-                    className="flex-shrink-0 w-24 bg-white rounded-lg p-2 shadow-sm border border-gray-100"
+            <p className="text-xs text-gray-500 px-4 mb-4">
+              {trip.startdatum && trip.einddatum ? 
+                `${new Date(trip.startdatum).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })} t/m ${new Date(trip.einddatum).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` 
+                : ''}
+            </p>
+            
+            {/* Scroll Container */}
+            <div className="overflow-x-auto no-scrollbar w-full px-4">
+              <div 
+                className="relative bg-yellow-50/20 rounded-xl border border-gray-100/50"
                     style={{
-                      backgroundColor: isImportant ? (buttonColor || '#fbbf24') : '#f9fafb',
-                      borderColor: isImportant ? (buttonColor || '#fbbf24') : '#e5e7eb'
-                    }}
-                  >
-                    {isImportant && (
-                      <div className="text-xs font-semibold text-center mb-2 text-white">
-                        {dayStr}
+                  height: '420px', // Vaste hoogte voor de chart (compact)
+                  width: `${Math.max(days.length * 65, 350)}px`, // 65px per dag
+                  minWidth: '100%'
+                }}
+              >
+                 {/* 1. GRID & DATUMS (Achtergrondlaag) */}
+                 {days.map((day, i) => (
+                   <div 
+                     key={i} 
+                     className="absolute top-0 bottom-0 border-r border-gray-100/50 flex flex-col items-center"
+                     style={{ left: `${i * 65}px`, width: '65px' }}
+                   >
+                      <div className="text-[10px] font-medium text-gray-400 mt-2">
+                        {day.toLocaleDateString('nl-NL', { day: '2-digit', month: 'short' })}
                       </div>
-                    )}
-                    <div className="space-y-1">
-                      {dayFlights.length > 0 && (
-                        <div className="text-[10px] text-white font-medium">✈️ Vlucht</div>
-                      )}
-                      {dayAccommodations.length > 0 && (
-                        <div className="text-[10px] text-white font-medium">🏨 Verblijf</div>
-                      )}
-                      {dayActivities.length > 0 && (
-                        <div className="text-[10px] text-white font-medium">🎯 Activiteit</div>
-                      )}
+                   </div>
+                 ))}
+
+                 {/* 2. ITEMS (Compact & Gestapeld) */}
+                 {(() => {
+                    const startMs = new Date(trip.startdatum).getTime()
+                    const dayMs = 24 * 60 * 60 * 1000
+                    const colWidth = 65 // VEEL SMALLER
+                    
+                    // Helper: Berekent pixels vanaf startdatum
+                    const getPos = (dateStr: string | null) => {
+                       if (!dateStr) return 0
+                       const d = new Date(dateStr)
+                       const dateNoon = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0).getTime()
+                       const startNoon = new Date(new Date(trip.startdatum).getFullYear(), new Date(trip.startdatum).getMonth(), new Date(trip.startdatum).getDate(), 12, 0, 0).getTime()
+                       
+                       const diff = dateNoon - startNoon
+                       const daysDiff = Math.floor(diff / dayMs)
+                       return Math.max(0, daysDiff) * colWidth
+                    }
+
+                    const toYMD = (dateStr: string) => dateStr ? new Date(dateStr).toISOString().split('T')[0] : ''
+                    const itemStyle = { backgroundColor: buttonColor || '#b8860b' }
+
+                    // Base classes voor alle items: Verticale stack, gecentreerd, wrappende tekst
+                    const baseItemClass = "absolute rounded-lg text-white px-1 py-1 flex flex-col items-center justify-center shadow-sm z-10 text-center leading-tight whitespace-normal overflow-hidden"
+
+                    return (
+                       <>
+                          {/* --- RIJ 1: VLUCHTEN (Top: 32px | Height: 80px) --- */}
+                          {flights?.filter((f: any) => f.flight_type === 'heen' || f.flight_type === 'heenreis').map((f: any, idx: number) => (
+                             <div 
+                               key={`flight-heen-${idx}`}
+                               className={`${baseItemClass} top-8 h-20`}
+                               style={{ ...itemStyle, left: `2px`, width: `${colWidth - 4}px` }}
+                             >
+                                <div className="relative w-5 h-5 mb-1 shrink-0">
+                                   <Image src="/heenvlucht.png" alt="vlucht" fill className="object-contain brightness-0 invert" />
+                                </div>
+                                <span className="text-[9px] font-bold">Heenvlucht</span>
+                             </div>
+                          ))}
+
+                          {flights?.filter((f: any) => f.flight_type === 'terug' || f.flight_type === 'terugreis').map((f: any, idx: number) => {
+                             const pos = getPos(trip.einddatum)
+                             return (
+                               <div 
+                                 key={`flight-terug-${idx}`}
+                                 className={`${baseItemClass} top-8 h-20`}
+                                 style={{ ...itemStyle, left: `${pos + 2}px`, width: `${colWidth - 4}px` }}
+                               >
+                                  <div className="relative w-5 h-5 mb-1 shrink-0">
+                                     <Image src="/terugvlucht.png" alt="vlucht" fill className="object-contain brightness-0 invert" />
+                                  </div>
+                                  <span className="text-[9px] font-bold">Terugvlucht</span>
+                               </div>
+                             )
+                          })}
+
+                          {/* --- RIJ 2: VERBLIJVEN (Top: 128px | Height: 80px) --- */}
+                          {accommodations?.map((acc: any, idx: number) => {
+                             if (!acc.check_in_date || !acc.check_out_date) return null
+                             
+                             const startPos = getPos(acc.check_in_date)
+                             const endPos = getPos(acc.check_out_date)
+                             let width = endPos - startPos
+                             if (width < colWidth) width = colWidth
+
+                             const nights = Math.round((new Date(acc.check_out_date).getTime() - new Date(acc.check_in_date).getTime()) / dayMs)
+
+                             return (
+                               <div 
+                                 key={`stay-${idx}`}
+                                 className={`${baseItemClass} top-32 h-20 z-20`}
+                                 style={{ ...itemStyle, left: `${startPos + 2}px`, width: `${width - 4}px` }}
+                               >
+                                  <div className="flex flex-col items-center mb-0.5 w-full">
+                                    <div className="relative w-4 h-4 mb-1 shrink-0">
+                                       <Image src="/verblijf.png" alt="verblijf" fill className="object-contain brightness-0 invert" />
+                                    </div>
+                                    <span className="text-[9px] font-bold line-clamp-2">
+                                       {acc.hotel_name || acc.city}
+                                    </span>
+                                  </div>
+                                  <div className="text-[8px] opacity-80 mt-auto">
+                                     {nights} nachten
                     </div>
                   </div>
                 )
               })}
+
+                          {/* --- RIJ 3: TRANSPORT (Top: 224px | Height: 80px) --- */}
+                          {transport?.filter((t: any) => t.route_name && t.route_name.startsWith('Hotel') && t.route_name.includes(' > Hotel')).map((t: any, idx: number) => {
+                             if (!t.transport_date) return null
+                             const pos = getPos(t.transport_date)
+                             
+                             const transDateStr = toYMD(t.transport_date)
+                             const originAcc = accommodations?.find((acc: any) => toYMD(acc.check_out_date) === transDateStr)
+                             const destAcc = accommodations?.find((acc: any) => toYMD(acc.check_in_date) === transDateStr)
+                             
+                             const fromCity = (originAcc?.city && originAcc.city.trim() !== '') ? originAcc.city : (originAcc?.hotel_name ? "Stad onbekend" : null)
+                             const toCity = (destAcc?.city && destAcc.city.trim() !== '') ? destAcc.city : (destAcc?.hotel_name ? "Stad onbekend" : null)
+
+                             let label = ""
+                             if (fromCity && toCity) {
+                                label = `${fromCity} > ${toCity}`
+                             } else {
+                                const parts = t.route_name.replace(/Hotel\s+/g, '').split('>')
+                                label = `${fromCity || parts[0]?.trim() || '?'} > ${toCity || parts[1]?.trim() || '?'}`
+                             }
+
+                             return (
+                               <div 
+                                 key={`trans-${idx}`}
+                                 className={`${baseItemClass} top-56 h-20`}
+                                 // AANGEPAST: Breedte gelijk aan 1 kolom (minus margin)
+                                 style={{ ...itemStyle, left: `${pos + 2}px`, width: `${colWidth - 4}px`, zIndex: 30 }}
+                               >
+                                  <div className="relative w-5 h-5 mb-1 shrink-0">
+                                     <Image src={t.transport_type === 'trein' ? '/trein.png' : '/bus.png'} alt="transport" fill className="object-contain brightness-0 invert" />
+                                  </div>
+                                  <span className="text-[8px] font-bold line-clamp-3 leading-tight">
+                                     {label}
+                                  </span>
+                               </div>
+                             )
+                          })}
+
+                          {/* --- RIJ 4: ACTIVITEITEN (Top: 320px | Height: 80px) --- */}
+                          {activities?.filter((a: any) => (a.naam || a.activiteit_naam || '').toLowerCase().includes('umrah')).map((act: any, idx: number) => {
+                             if (!act.datum) return null
+                             const pos = getPos(act.datum)
+                             
+                             return (
+                               <div 
+                                 key={`act-${idx}`}
+                                 className={`${baseItemClass} top-80 h-20`}
+                                 // AANGEPAST: Breedte gelijk aan 1 kolom (minus margin)
+                                 style={{ ...itemStyle, left: `${pos + 2}px`, width: `${colWidth - 4}px` }}
+                               >
+                                  <div className="relative w-5 h-5 mb-1 shrink-0">
+                                     <Image src="/umrah.png" alt="umrah" fill className="object-contain brightness-0 invert" />
+                                  </div>
+                                  <span className="text-[9px] font-bold line-clamp-3 leading-tight">
+                                     Verrichten van de Umrah
+                                  </span>
+                               </div>
+                             )
+                          })}
+                       </>
+                    )
+                 })()}
+              </div>
             </div>
           </div>
 
