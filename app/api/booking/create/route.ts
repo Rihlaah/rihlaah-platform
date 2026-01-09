@@ -388,6 +388,33 @@ export async function POST(req: NextRequest) {
 
     const booking = bookingResult[0]
 
+    // ------------------------------------------------------------------
+    // Trigger Alert voor Contante Betalingen
+    // ------------------------------------------------------------------
+    const isCash = payment_provider === 'cash' || 
+                   payment_provider === 'Contant betalen op kantoor' ||
+                   (typeof payment_provider === 'string' && payment_provider.toLowerCase().includes('contant'))
+
+    if (isCash) {
+      try {
+        await supabaseAdmin.from('org_alerts').insert({
+          organisatie_id: organisation_id,
+          trip_id: trip_id,
+          booking_id: booking.booking_id,
+          category: 'financieel',
+          urgency: 'middel',
+          title: 'Contante boeking verificatie',
+          message: `Nieuwe boeking #${booking.booking_number} geplaatst met 'Contant betalen'. Verifieer betaling.`,
+          action_link: `/dashboard/organisator/boekingen/${booking.booking_id}`,
+          is_resolved: false
+        })
+      } catch (alertError) {
+        // Log alleen als het misgaat, maar laat de boeking niet falen
+        console.error('[booking/create] Failed to create alert for cash booking:', alertError)
+      }
+    }
+    // ------------------------------------------------------------------
+
     return NextResponse.json({
       success: true,
       booking: {

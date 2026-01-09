@@ -1,0 +1,435 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { supabase } from '@/lib/supabaseClient'
+import { checkUserRole } from '@/lib/authUtils'
+import type { User } from '@supabase/supabase-js'
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
+import PageTitle from '@/components/ui/PageTitle'
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
+import { Check } from 'lucide-react'
+
+type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'Systeem'
+type AlertUrgency = 'hoog' | 'middel' | 'info'
+type AlertTab = 'actueel' | 'historie'
+
+interface Alert {
+  id: string
+  organisatie_id: string
+  category: AlertCategory
+  urgency: AlertUrgency
+  message: string
+  action_link: string | null
+  is_resolved: boolean
+  resolved_at: string | null
+  resolved_by: string | null
+  resolved_by_user: {
+    voornaam: string | null
+  } | null
+  created_at: string
+}
+
+export default function MeldingenPage() {
+  const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [organisatorUser, setOrganisatorUser] = useState<any>(null)
+  const [alerts, setAlerts] = useState<Alert[]>([])
+  const [loadingAlerts, setLoadingAlerts] = useState(false)
+  const [activeTab, setActiveTab] = useState<AlertTab>('actueel')
+  const [selectedCategories, setSelectedCategories] = useState<AlertCategory[]>([])
+  const router = useRouter()
+
+  // Statistics
+  const totalOpen = alerts.filter(a => !a.is_resolved).length
+  const highUrgency = alerts.filter(a => !a.is_resolved && a.urgency === 'hoog').length
+
+  useEffect(() => {
+    const getUser = async () => {
+      try {
+        const { data: { user }, error } = await supabase.auth.getUser()
+        
+        setUser(user)
+        setLoading(false)
+        
+        if (!user) {
+          router.push("/login")
+          return
+        }
+
+        // Check if user has organisator role
+        const organisatorUser = await checkUserRole('organisator')
+        
+        if (!organisatorUser) {
+          router.push("/login")
+          return
+        }
+
+        setOrganisatorUser(organisatorUser)
+        await loadAlerts(organisatorUser.organisatie_id)
+      } catch (err) {
+        console.error('Error getting user:', err)
+        setLoading(false)
+        router.push("/login")
+      }
+    }
+
+    getUser()
+  }, [router])
+
+  useEffect(() => {
+    if (organisatorUser) {
+      loadAlerts(organisatorUser.organisatie_id)
+    }
+  }, [activeTab, selectedCategories, organisatorUser])
+
+  const loadAlerts = async (organisatieId: string) => {
+    setLoadingAlerts(true)
+    try {
+      let query = supabase
+        .from('org_alerts')
+        .select('*')
+        .eq('organisatie_id', organisatieId)
+
+      // Filter by tab
+      if (activeTab === 'actueel') {
+        query = query.eq('is_resolved', false)
+      } else {
+        // Historie: resolved alerts from last 30 days
+        const thirtyDaysAgo = new Date()
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
+        query = query
+          .eq('is_resolved', true)
+          .gte('resolved_at', thirtyDaysAgo.toISOString())
+      }
+
+      // Note: Category filtering will be done in JavaScript after fetching (case-insensitive)
+
+      // For actueel: sort by urgency (custom order) then by created_at (oldest first)
+      // For historie: sort by resolved_at (newest first)
+      if (activeTab === 'actueel') {
+        query = query.order('created_at', { ascending: true })
+      } else {
+        query = query.order('resolved_at', { ascending: false })
+      }
+
+      const { data, error } = await query
+
+      if (error) {
+        console.error('Error loading alerts:', error)
+        return
+      }
+
+      // Get unique resolved_by user IDs
+      const resolvedByUserIds = [...new Set((data || [])
+        .filter((alert: any) => alert.resolved_by)
+        .map((alert: any) => alert.resolved_by))]
+
+      // Fetch user data for resolved_by users
+      let userDataMap: Record<string, { voornaam: string | null }> = {}
+      if (resolvedByUserIds.length > 0) {
+        const { data: usersData } = await supabase
+          .from('users')
+          .select('auth_user_id, voornaam')
+          .in('auth_user_id', resolvedByUserIds)
+
+        if (usersData) {
+          userDataMap = usersData.reduce((acc: Record<string, { voornaam: string | null }>, user: any) => {
+            acc[user.auth_user_id] = { voornaam: user.voornaam }
+            return acc
+          }, {})
+        }
+      }
+
+      // Transform data to match Alert interface
+      let transformedAlerts: Alert[] = (data || []).map((alert: any) => ({
+        ...alert,
+        resolved_by_user: alert.resolved_by ? (userDataMap[alert.resolved_by] || null) : null
+      }))
+
+      // Filter by categories (case-insensitive)
+      if (selectedCategories.length > 0) {
+        transformedAlerts = transformedAlerts.filter(alert => {
+          const matchesCategory = selectedCategories.some(cat => 
+            cat.toLowerCase() === alert.category.toLowerCase()
+          )
+          return matchesCategory
+        })
+      }
+
+      // Custom sort for actueel tab: urgency order (hoog > middel > info), then by date
+      if (activeTab === 'actueel') {
+        const urgencyOrder: Record<AlertUrgency, number> = {
+          hoog: 1,
+          middel: 2,
+          info: 3
+        }
+        transformedAlerts = transformedAlerts.sort((a, b) => {
+          const urgencyDiff = urgencyOrder[a.urgency] - urgencyOrder[b.urgency]
+          if (urgencyDiff !== 0) return urgencyDiff
+          return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        })
+      }
+
+      setAlerts(transformedAlerts)
+    } catch (error) {
+      console.error('Error loading alerts:', error)
+    } finally {
+      setLoadingAlerts(false)
+    }
+  }
+
+  const toggleAlertStatus = async (alertId: string, currentStatus: boolean) => {
+    if (!user) return
+
+    try {
+      const updateData = currentStatus
+        ? {
+            // Heropen: zet terug naar open
+            is_resolved: false,
+            resolved_at: null,
+            resolved_by: null
+          }
+        : {
+            // Sluit: markeer als afgehandeld
+            is_resolved: true,
+            resolved_at: new Date().toISOString(),
+            resolved_by: user.id
+          }
+
+      const { error } = await supabase
+        .from('org_alerts')
+        .update(updateData)
+        .eq('id', alertId)
+
+      if (error) {
+        console.error('Error toggling alert status:', error)
+        return
+      }
+
+      // Reload alerts
+      if (organisatorUser) {
+        await loadAlerts(organisatorUser.organisatie_id)
+      }
+    } catch (error) {
+      console.error('Error toggling alert status:', error)
+    }
+  }
+
+  const getUrgencyBadge = (urgency: AlertUrgency) => {
+    const styles = {
+      hoog: { bg: 'bg-red-100', text: 'text-red-700', label: 'Hoog' },
+      middel: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Middel' },
+      info: { bg: 'bg-blue-100', text: 'text-blue-700', label: 'Info' }
+    }
+    const style = styles[urgency] || styles.info
+    return (
+      <div className="flex items-center justify-center">
+        <span className={`px-3 py-1.5 rounded-full text-base font-medium w-fit ${style.bg} ${style.text}`}>
+          {style.label}
+        </span>
+      </div>
+    )
+  }
+
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return '-'
+    const date = new Date(dateString)
+    return date.toLocaleDateString('nl-NL', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
+  const categories: AlertCategory[] = ['Financieel', 'Operationeel', 'Documentatie', 'Systeem']
+
+  const columns: Column<Alert>[] = [
+    {
+      header: 'Urgentie',
+      render: (alert) => getUrgencyBadge(alert.urgency),
+      className: 'w-20'
+    },
+    {
+      header: 'Melding',
+      render: (alert) => (
+        <div className="text-left">
+          <div className="font-medium text-base text-gray-900">{alert.message}</div>
+          <div className="text-base text-gray-500 mt-1 capitalize">{alert.category}</div>
+        </div>
+      ),
+      className: 'text-left flex-1'
+    },
+    {
+      header: 'Datum',
+      render: (alert) => (
+        <div>
+          {activeTab === 'actueel' 
+            ? formatDate(alert.created_at)
+            : formatDate(alert.resolved_at)
+          }
+        </div>
+      )
+    },
+    {
+      header: '', // Lege header voor checkbox kolom
+      render: (alert) => {
+        const isResolved = alert.is_resolved
+        return (
+          <div className="flex justify-end">
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                toggleAlertStatus(alert.id, alert.is_resolved)
+              }}
+              className="p-1 rounded-full hover:bg-gray-100 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
+              title={isResolved ? "Heropen melding" : "Markeer als afgehandeld"}
+            >
+              <div
+                className={`w-6 h-6 rounded border-2 flex items-center justify-center transition-colors ${
+                  isResolved
+                    ? "bg-amber-500 border-amber-500 hover:bg-amber-600 hover:border-amber-600"
+                    : "border-gray-300 bg-white hover:border-amber-500"
+                }`}
+              >
+                {isResolved && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
+              </div>
+            </button>
+          </div>
+        )
+      },
+      className: 'w-12'
+    }
+  ]
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-500">Laden...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <OrganisatorHeader currentPage="dashboard" />
+
+      <PageContainer as="main">
+        <PageTitle title="Meldingen" />
+
+        {/* Statistics */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 max-w-3xl">
+          <div className="bg-white rounded-lg p-4 shadow-sm border border-gray-200 text-center">
+            <div className="text-base font-medium text-gray-600 mb-1">Totaal openstaand</div>
+            <div className="text-3xl font-bold text-gray-900">{totalOpen}</div>
+          </div>
+          <div className="bg-white rounded-lg p-4 shadow-sm border border-gray-200 text-center">
+            <div className="text-base font-medium text-gray-600 mb-1">Hoog urgent</div>
+            <div className="text-3xl font-bold text-red-600">{highUrgency}</div>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="mb-6">
+          <div className="border-b border-gray-200">
+            <nav className="-mb-px flex space-x-8">
+              <button
+                onClick={() => setActiveTab('actueel')}
+                className={`py-4 px-1 border-b-2 font-medium text-base ${
+                  activeTab === 'actueel'
+                    ? 'border-yellow-500 text-yellow-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                Actueel
+              </button>
+              <button
+                onClick={() => setActiveTab('historie')}
+                className={`py-4 px-1 border-b-2 font-medium text-base ${
+                  activeTab === 'historie'
+                    ? 'border-yellow-500 text-yellow-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                Historie
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        {/* Category Filters */}
+        <div className="mb-6">
+          <div className="flex flex-wrap gap-2">
+            {categories.map((category) => {
+              const isSelected = selectedCategories.includes(category)
+              return (
+                <button
+                  key={category}
+                  onClick={() => {
+                    if (isSelected) {
+                      setSelectedCategories(selectedCategories.filter(c => c !== category))
+                    } else {
+                      setSelectedCategories([...selectedCategories, category])
+                    }
+                  }}
+                  className={`px-4 py-2 rounded-lg text-base font-medium transition-colors ${
+                    isSelected
+                      ? 'bg-yellow-500 text-white'
+                      : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                  }`}
+                >
+                  {category}
+                </button>
+              )
+            })}
+            {selectedCategories.length > 0 && (
+              <button
+                onClick={() => setSelectedCategories([])}
+                className="px-4 py-2 rounded-lg text-base font-medium text-gray-600 hover:text-gray-800"
+              >
+                Wis filters
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Table */}
+        {loadingAlerts ? (
+          <DashboardTable
+            data={[]}
+            columns={columns}
+            loading={true}
+            showActionColumn={true}
+          />
+        ) : alerts.length === 0 ? (
+          <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-200 text-center">
+            <p className="text-gray-500">
+              {activeTab === 'actueel' 
+                ? 'Geen openstaande meldingen'
+                : 'Geen meldingen in de historie'
+              }
+            </p>
+          </div>
+        ) : (
+          <DashboardTable
+            data={alerts}
+            columns={columns}
+            loading={false}
+            showActionColumn={true}
+            onRowClick={(alert) => {
+              if (alert.action_link) {
+                router.push(alert.action_link)
+              }
+            }}
+          />
+        )}
+      </PageContainer>
+    </div>
+  )
+}
+

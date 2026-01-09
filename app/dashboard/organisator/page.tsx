@@ -13,6 +13,22 @@ import TripCard from "@/components/ui/TripCard"
 import PageContainer from "@/components/ui/PageContainer"
 import PageTitle from "@/components/ui/PageTitle"
 import SectionTitle from "@/components/ui/SectionTitle"
+import { formatDistanceToNow } from "date-fns"
+import { nl } from "date-fns/locale"
+
+type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'Systeem'
+type AlertUrgency = 'hoog' | 'middel' | 'info'
+
+interface Alert {
+  id: string
+  organisatie_id: string
+  category: AlertCategory
+  urgency: AlertUrgency
+  message: string
+  action_link: string | null
+  is_resolved: boolean
+  created_at: string
+}
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null)
@@ -48,6 +64,8 @@ export default function DashboardPage() {
     }
     return '24 Safar 1447 AH'
   })
+  const [alerts, setAlerts] = useState<Alert[]>([])
+  const [loadingAlerts, setLoadingAlerts] = useState(false)
   const router = useRouter()
 
   const fetchWeatherData = async () => {
@@ -143,6 +161,9 @@ export default function DashboardPage() {
         
         // Load weather data
         await fetchWeatherData()
+        
+        // Load alerts
+        await loadAlerts(organisatorUser.organisatie_id)
       } catch (err) {
         console.error('Organisator Dashboard: Error getting user:', err)
         setLoading(false)
@@ -212,6 +233,70 @@ export default function DashboardPage() {
       console.error('Error loading trips:', error)
     }
   }
+
+  const loadAlerts = async (organisatieId: string) => {
+    setLoadingAlerts(true)
+    try {
+      const { data, error } = await supabase
+        .from('org_alerts')
+        .select('*')
+        .eq('organisatie_id', organisatieId)
+        .eq('is_resolved', false)
+        .order('created_at', { ascending: false })
+        .limit(5)
+
+      if (error) {
+        console.error('Error loading alerts:', error)
+        return
+      }
+
+      // Sort by urgency (hoog > middel > info), then by date (newest first)
+      const urgencyOrder: Record<string, number> = {
+        hoog: 1,
+        middel: 2,
+        info: 3
+      }
+
+      const sortedAlerts = (data || []).sort((a, b) => {
+        const urgencyDiff = urgencyOrder[a.urgency] - urgencyOrder[b.urgency]
+        if (urgencyDiff !== 0) return urgencyDiff
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      })
+
+      setAlerts(sortedAlerts)
+    } catch (error) {
+      console.error('Error loading alerts:', error)
+    } finally {
+      setLoadingAlerts(false)
+    }
+  }
+
+  const handleResolveAlert = async (alertId: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (!user) return
+
+    try {
+      const { error } = await supabase
+        .from('org_alerts')
+        .update({
+          is_resolved: true,
+          resolved_at: new Date().toISOString(),
+          resolved_by: user.id
+        })
+        .eq('id', alertId)
+
+      if (error) {
+        console.error('Error resolving alert:', error)
+        return
+      }
+
+      // Optimistic UI update: remove alert from list
+      setAlerts(alerts.filter(alert => alert.id !== alertId))
+    } catch (error) {
+      console.error('Error resolving alert:', error)
+    }
+  }
+
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
@@ -288,54 +373,75 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Actions Card */}
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-            <SectionTitle title="Acties" />
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors cursor-pointer">
-                <span className="text-base font-medium text-gray-700">Reisschema aanmaken reizen week 18</span>
-                <img 
-                  src="/Arrow_icon.png" 
-                  alt="Navigate" 
-                  className="w-[40px] h-[40px]"
-                />
+          {/* Meldingen Card */}
+          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 lg:col-span-2">
+            <SectionTitle title="Meldingen" />
+            {loadingAlerts ? (
+              <div className="space-y-3">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="flex items-center justify-between p-3 bg-gray-50 rounded-md">
+                    <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4"></div>
+                    <div className="h-4 bg-gray-200 rounded animate-pulse w-6"></div>
+                  </div>
+                ))}
               </div>
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors cursor-pointer">
-                <span className="text-base font-medium text-gray-700">Begeleider toekennen aan reis 'Umrah29'</span>
-                <img 
-                  src="/Arrow_icon.png" 
-                  alt="Navigate" 
-                  className="w-[40px] h-[40px]"
-                />
+            ) : alerts.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                <p className="text-base">Geen openstaande meldingen</p>
               </div>
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors cursor-pointer">
-                <span className="text-base font-medium text-gray-700">Reizigers importeren reis 'Umrah29'</span>
-                <img 
-                  src="/Arrow_icon.png" 
-                  alt="Navigate" 
-                  className="w-[40px] h-[40px]"
-                />
-              </div>
-            </div>
-            <a href="#" className="block text-center text-base text-yellow-600 hover:text-yellow-700 mt-4 font-medium">
-              Alle acties
-            </a>
-          </div>
+            ) : (
+              <div className="space-y-3">
+                {alerts.map((alert) => {
+                  const urgencyColors: Record<string, string> = {
+                    hoog: 'bg-red-500',
+                    middel: 'bg-orange-500',
+                    info: 'bg-blue-500'
+                  }
+                  const urgencyColor = urgencyColors[alert.urgency] || 'bg-gray-500'
+                  
+                  return (
+                    <div
+                      key={alert.id}
+                      onClick={() => alert.action_link && router.push(alert.action_link)}
+                      className="flex items-center justify-between p-4 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors cursor-pointer group"
+                    >
+                      <div className="flex items-start gap-4 flex-1">
+                        {/* Urgentie indicator */}
+                        <div className={`mt-1.5 w-3 h-3 rounded-full ${urgencyColor} shrink-0`} />
+                        
+                        {/* Tekst Content */}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-base font-medium text-gray-900 leading-snug">
+                            {alert.message}
+                          </p>
+                          <p className="text-sm text-gray-500 mt-1">
+                            {formatDistanceToNow(new Date(alert.created_at), { 
+                              addSuffix: true, 
+                              locale: nl 
+                            })}
+                          </p>
+                        </div>
+                      </div>
 
-          {/* Recent Messages Card */}
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-            <SectionTitle title="Recente berichten" />
-            <div className="flex justify-center items-center">
-              <div className="relative">
-                <svg className="w-16 h-16 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
-                  <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
-                </svg>
-                <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-6 h-6 flex items-center justify-center font-bold">
-                  4
-                </div>
+                      {/* Arrow Icon - Groter gemaakt (w-8 h-8) */}
+                      <div className="ml-4 shrink-0">
+                        <img 
+                          src="/Arrow_icon.png" 
+                          alt="Bekijk detail" 
+                          className="w-8 h-8 object-contain opacity-80 group-hover:opacity-100 transition-opacity"
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
-            </div>
+            )}
+            <a 
+              href="/dashboard/organisator/meldingen" 
+              className="block text-center text-base text-yellow-600 hover:text-yellow-700 mt-4 font-medium"
+            >
+              Alle meldingen
+            </a>
           </div>
         </div>
 
