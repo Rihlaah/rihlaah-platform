@@ -9,9 +9,10 @@ interface PersonsSectionProps {
   backgroundColor?: string | null
   travelers: Record<string, number>
   updateTraveler: (name: string, delta: number) => void
+  isVolgeboekt?: boolean
 }
 
-export default function PersonsSection({ personsConfig, textColor, secondaryColor, backgroundColor, travelers, updateTraveler }: PersonsSectionProps) {
+export default function PersonsSection({ personsConfig, textColor, secondaryColor, backgroundColor, travelers, updateTraveler, isVolgeboekt = false }: PersonsSectionProps) {
   // Parse personsConfig and create default list if needed
   const getPersonsList = () => {
     if (!personsConfig) {
@@ -92,7 +93,7 @@ export default function PersonsSection({ personsConfig, textColor, secondaryColo
 
                   {/* RECHTS: Counter (Custom Style) */}
                   <div 
-                    className="rounded-2xl px-5 py-3 flex items-center gap-4 select-none"
+                    className={`rounded-2xl px-5 py-3 flex items-center gap-4 select-none ${isVolgeboekt ? 'opacity-50' : ''}`}
                     style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
                   >
                     {/* Het Getal */}
@@ -108,8 +109,9 @@ export default function PersonsSection({ personsConfig, textColor, secondaryColo
                       {/* Omhoog */}
                       <button 
                         onClick={() => updateTraveler(person.name, 1)}
-                        className="hover:opacity-60 transition-opacity"
+                        className={`hover:opacity-60 transition-opacity ${isVolgeboekt ? 'opacity-50 cursor-not-allowed' : ''}`}
                         type="button"
+                        disabled={isVolgeboekt}
                       >
                         <ChevronUp className="w-5 h-5" style={{ color: textColor || '#000' }} />
                       </button>
@@ -119,13 +121,13 @@ export default function PersonsSection({ personsConfig, textColor, secondaryColo
                         onClick={() => updateTraveler(person.name, -1)}
                         className="hover:opacity-60 transition-opacity"
                         type="button"
-                        disabled={currentValue <= 0}
+                        disabled={isVolgeboekt || currentValue <= 0}
                       >
                         <ChevronDown 
                           className="w-5 h-5" 
                           style={{ 
                             color: textColor || '#000', 
-                            opacity: currentValue <= 0 ? 0.3 : 1 
+                            opacity: (isVolgeboekt || currentValue <= 0) ? 0.3 : 1 
                           }} 
                         />
                       </button>

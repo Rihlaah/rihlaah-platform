@@ -77,7 +77,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
 
   const { data: tripBySlug, error: tripSlugError } = await supabase
     .from('trips')
-    .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving')
+    .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving, is_volgeboekt')
     .eq('slug', tripSlug)
     .eq('organisatie_id', organisation.id)
     .maybeSingle()
@@ -88,7 +88,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
     // Fallback: try reiscode
     const { data: tripByCode, error: codeError } = await supabase
       .from('trips')
-      .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving')
+      .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving, is_volgeboekt')
       .eq('reiscode', tripSlug)
       .eq('organisatie_id', organisation.id)
       .maybeSingle()
@@ -99,7 +99,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
       // Last resort: try reisnaam
       const { data: tripByName, error: nameError } = await supabase
         .from('trips')
-        .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving')
+        .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving, is_volgeboekt')
         .ilike('reisnaam', `%${tripSlug}%`)
         .eq('organisatie_id', organisation.id)
         .maybeSingle()

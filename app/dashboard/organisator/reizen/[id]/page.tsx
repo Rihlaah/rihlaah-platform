@@ -1333,6 +1333,22 @@ export default function TripDetailPage() {
       console.log('Response data.room_types:', data.data?.room_types)
       console.log('Response ok:', data.ok)
       
+      // Update is_volgeboekt in trips table if it was changed
+      if (bookingEditData.hasOwnProperty('is_volgeboekt')) {
+        const { error: tripUpdateError } = await supabase
+          .from('trips')
+          .update({ is_volgeboekt: bookingEditData.is_volgeboekt })
+          .eq('id', tripId)
+        
+        if (tripUpdateError) {
+          console.error('Error updating is_volgeboekt:', tripUpdateError)
+          throw new Error('Fout bij het bijwerken van uitverkocht status')
+        }
+        
+        // Reload trip to get updated is_volgeboekt value
+        await loadTrip()
+      }
+      
       setEditingBookingSection(null)
       setBookingEditData({})
       setBookingSettingsSuccess('Instellingen succesvol opgeslagen')
@@ -3548,7 +3564,8 @@ export default function TripDetailPage() {
                             setEditingBookingSection('bookable')
                             setBookingEditData({
                               enable_booking_url: bookingSettings?.trip_settings?.enable_booking_url || false,
-                              trip_is_bookable: bookingSettings?.trip_settings?.trip_is_bookable || false
+                              trip_is_bookable: bookingSettings?.trip_settings?.trip_is_bookable || false,
+                              is_volgeboekt: trip?.is_volgeboekt || false
                             })
                           }}
                         />
@@ -3597,6 +3614,31 @@ export default function TripDetailPage() {
                         <div className="flex items-center">
                           <div className={`w-11 h-6 rounded-full ${bookingSettings?.trip_settings?.trip_is_bookable ? 'bg-yellow-400' : 'bg-gray-200'}`}>
                             <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${bookingSettings?.trip_settings?.trip_is_bookable ? 'translate-x-5' : ''}`}></div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Reis uitverkocht */}
+                    <div className="flex items-center justify-between">
+                      <p className="font-bold text-gray-800">Reis uitverkocht</p>
+                      {editingBookingSection === 'bookable' ? (
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={bookingEditData.is_volgeboekt || false}
+                            onChange={(e) => setBookingEditData({
+                              ...bookingEditData,
+                              is_volgeboekt: e.target.checked
+                            })}
+                            className="sr-only peer"
+                          />
+                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-yellow-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-400"></div>
+                        </label>
+                      ) : (
+                        <div className="flex items-center">
+                          <div className={`w-11 h-6 rounded-full ${trip?.is_volgeboekt ? 'bg-yellow-400' : 'bg-gray-200'}`}>
+                            <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${trip?.is_volgeboekt ? 'translate-x-5' : ''}`}></div>
                           </div>
                         </div>
                       )}

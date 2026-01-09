@@ -32,6 +32,7 @@ interface BookingSummaryProps {
   discountAmount: number
   setDiscountCodeId: (id: string | null) => void
   setDiscountAmount: (amount: number) => void
+  isSoldOut?: boolean
 }
 
 export default function BookingSummary({
@@ -62,7 +63,8 @@ export default function BookingSummary({
   discountCodeId,
   discountAmount,
   setDiscountCodeId,
-  setDiscountAmount
+  setDiscountAmount,
+  isSoldOut = false
 }: BookingSummaryProps) {
   // Discount code state (local UI state only)
   const [discountCode, setDiscountCode] = useState<string>('')
@@ -426,7 +428,7 @@ export default function BookingSummary({
 
           {/* Betaalopties - Alleen tonen als er een keuze is (aanbetaling geactiveerd) */}
           {depositEnabled && depositPercentage && (
-            <div className="mt-6 space-y-3">
+            <div className={`mt-6 space-y-3 ${isSoldOut ? 'opacity-50 pointer-events-none' : ''}`}>
               <label className="flex items-center cursor-pointer">
                 <input
                   type="radio"
@@ -435,6 +437,7 @@ export default function BookingSummary({
                   checked={paymentRegulation === 'deposit'}
                   onChange={() => setPaymentRegulation('deposit')}
                   className="sr-only"
+                  disabled={isSoldOut}
                 />
                 <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
                   paymentRegulation === 'deposit' 
@@ -460,6 +463,7 @@ export default function BookingSummary({
                   checked={paymentRegulation === 'full'}
                   onChange={() => setPaymentRegulation('full')}
                   className="sr-only"
+                  disabled={isSoldOut}
                 />
                 <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
                   paymentRegulation === 'full' 
@@ -484,12 +488,13 @@ export default function BookingSummary({
               <button
                 type="button"
                 onClick={() => setShowDiscountInput(true)}
-                className="text-lg text-gray-600 hover:text-gray-800 underline cursor-pointer transition-colors"
+                className={`text-lg text-gray-600 hover:text-gray-800 underline cursor-pointer transition-colors ${isSoldOut ? 'opacity-50 pointer-events-none' : ''}`}
+                disabled={isSoldOut}
               >
                 Heb je een kortingscode?
               </button>
             ) : (
-              <div className="space-y-2">
+              <div className={`space-y-2 ${isSoldOut ? 'opacity-50 pointer-events-none' : ''}`}>
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -511,7 +516,7 @@ export default function BookingSummary({
                       }
                     }}
                     placeholder="Kortingscode"
-                    disabled={isValidating}
+                    disabled={isSoldOut || isValidating}
                     className="flex-1 max-w-[70%] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent text-gray-800 placeholder-gray-500 bg-white"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
@@ -524,9 +529,9 @@ export default function BookingSummary({
                   <button
                     type="button"
                     onClick={handleApplyDiscount}
-                    disabled={isValidating || !discountCode.trim()}
+                    disabled={isSoldOut || isValidating || !discountCode.trim()}
                     className={`lg:hidden px-3 py-2 font-bold whitespace-nowrap transition-opacity ${
-                      isValidating || !discountCode.trim()
+                      isSoldOut || isValidating || !discountCode.trim()
                         ? 'opacity-50 cursor-not-allowed'
                         : 'hover:opacity-80'
                     }`}
@@ -539,9 +544,9 @@ export default function BookingSummary({
                   <button
                     type="button"
                     onClick={handleApplyDiscount}
-                    disabled={isValidating || !discountCode.trim()}
+                    disabled={isSoldOut || isValidating || !discountCode.trim()}
                     className={`hidden lg:block px-4 py-2 rounded-lg font-medium transition-colors text-white whitespace-nowrap ${
-                      isValidating || !discountCode.trim()
+                      isSoldOut || isValidating || !discountCode.trim()
                         ? 'opacity-50 cursor-not-allowed'
                         : 'hover:opacity-90'
                     }`}

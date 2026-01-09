@@ -39,6 +39,7 @@ interface TabNavigationProps {
   paymentProviders?: any
   tripId?: string
   organisationId?: string
+  isVolgeboekt?: boolean
 }
 
 // Helper function to get array of days between start and end date
@@ -91,7 +92,7 @@ function getGridPosition(tripStartStr: string, itemDateStr: string, itemEndDateS
   return { colStart: Math.max(1, startDay), colSpan: span }
 }
 
-export default function TabNavigation({ buttonColor, longInfo, faq, textColor, startDate, endDate, headerBackgroundColor, backgroundColor, flights = [], accommodations = [], transport = [], activities = [], personsConfig, secondaryColor, tripName = '', durationDays = 0, depositEnabled = false, depositPercentage = null, roomtypes = [], extras = [], paymentProviders = {}, tripId, organisationId }: TabNavigationProps) {
+export default function TabNavigation({ buttonColor, longInfo, faq, textColor, startDate, endDate, headerBackgroundColor, backgroundColor, flights = [], accommodations = [], transport = [], activities = [], personsConfig, secondaryColor, tripName = '', durationDays = 0, depositEnabled = false, depositPercentage = null, roomtypes = [], extras = [], paymentProviders = {}, tripId, organisationId, isVolgeboekt = false }: TabNavigationProps) {
   const router = useRouter()
   const [travelers, setTravelers] = useState<Record<string, number>>({})
   const [selectedRooms, setSelectedRooms] = useState<Record<string, number>>({})
@@ -1022,6 +1023,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                             backgroundColor={backgroundColor}
                             travelers={travelers}
                             updateTraveler={updateTraveler}
+                            isVolgeboekt={isVolgeboekt}
                           />
                         </div>
                         
@@ -1035,6 +1037,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                             buttonColor={buttonColor}
                             selectedRooms={selectedRooms}
                             updateRoom={handleRoomChange}
+                            isVolgeboekt={isVolgeboekt}
                           />
                           
                         {/* 3. Extra's component */}
@@ -1046,6 +1049,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                           buttonColor={buttonColor}
                           selectedExtras={selectedExtras}
                           updateExtra={updateExtra}
+                          isVolgeboekt={isVolgeboekt}
                         />
                       </div>
                     </>
@@ -1366,6 +1370,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                     discountAmount={discountAmount}
                     setDiscountCodeId={setDiscountCodeId}
                     setDiscountAmount={setDiscountAmount}
+                    isSoldOut={isVolgeboekt}
                   />
                 </div>
             </div>

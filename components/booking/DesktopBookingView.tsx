@@ -8,6 +8,7 @@ export interface DesktopBookingViewProps {
     reisnaam: string
     startdatum: string
     einddatum: string
+    is_volgeboekt?: boolean
   }
   formattedStartDate: string
   formattedEndDate: string
@@ -134,10 +135,10 @@ export default function DesktopBookingView({
               >
                 {/* LINKS: Promotie Label */}
                 <div 
-                  className="font-bold text-2xl leading-tight max-w-[55%]"
-                  style={{ color: buttonColor || textColor }}
+                  className={`font-bold text-2xl leading-tight max-w-[55%] ${trip.is_volgeboekt ? 'text-red-500' : ''}`}
+                  style={trip.is_volgeboekt ? {} : { color: buttonColor || textColor }}
                 >
-                  {(modalConfig as any)?.promotion_label || "Unieke reis"}
+                  {trip.is_volgeboekt ? "Uitverkocht" : ((modalConfig as any)?.promotion_label || "Unieke reis")}
                 </div>
 
                 {/* RECHTS: Prijs Info */}
@@ -226,6 +227,7 @@ export default function DesktopBookingView({
         extras={extras}
         tripId={tripId}
         organisationId={organisationId}
+        isVolgeboekt={trip.is_volgeboekt}
       />
     </>
   )

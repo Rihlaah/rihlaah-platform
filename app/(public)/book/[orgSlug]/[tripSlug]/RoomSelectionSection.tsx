@@ -21,6 +21,7 @@ interface RoomSelectionSectionProps {
   buttonColor?: string | null
   selectedRooms: Record<string, number>
   updateRoom: (roomTypeCountId: string, delta: number) => void
+  isVolgeboekt?: boolean
 }
 
 export default function RoomSelectionSection({ 
@@ -30,7 +31,8 @@ export default function RoomSelectionSection({
   backgroundColor,
   buttonColor,
   selectedRooms,
-  updateRoom
+  updateRoom,
+  isVolgeboekt = false
 }: RoomSelectionSectionProps) {
   // Filter alleen boekbare kamers (is_bookable kan null zijn, behandel null als true)
   const bookableRooms = roomtypes.filter(room => {
@@ -116,7 +118,7 @@ export default function RoomSelectionSection({
 
                 {/* Counter */}
                 <div 
-                  className="rounded-2xl px-5 py-3 flex items-center gap-4"
+                  className={`rounded-2xl px-5 py-3 flex items-center gap-4 ${isVolgeboekt ? 'opacity-50' : ''}`}
                   style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
                 >
                   <span className="text-2xl font-bold w-6 text-center" style={{ color: textColor || '#000' }}>
@@ -125,22 +127,23 @@ export default function RoomSelectionSection({
                   <div className="flex flex-col gap-1">
                     <button 
                       onClick={() => updateRoom(roomTypeCountId, 1)}
-                      className="hover:opacity-60 transition-opacity"
+                      className={`hover:opacity-60 transition-opacity ${isVolgeboekt ? 'opacity-50 cursor-not-allowed' : ''}`}
                       type="button"
+                      disabled={isVolgeboekt}
                     >
                       <ChevronUp className="w-5 h-5" style={{ color: textColor || '#000' }} />
                     </button>
                     <button 
                       onClick={() => updateRoom(roomTypeCountId, -1)}
                       className="hover:opacity-60 transition-opacity"
-                      disabled={currentCount === 0}
+                      disabled={isVolgeboekt || currentCount === 0}
                       type="button"
                     >
                       <ChevronDown 
                         className="w-5 h-5" 
                         style={{ 
                           color: textColor || '#000', 
-                          opacity: currentCount === 0 ? 0.3 : 1 
+                          opacity: (isVolgeboekt || currentCount === 0) ? 0.3 : 1 
                         }} 
                       />
                     </button>
