@@ -3832,7 +3832,7 @@ export default function TripDetailPage() {
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Personen" />
                       {editingBookingSection !== 'personen' && (
-                        <button 
+                        <EditButton 
                           onClick={() => {
                             setEditingBookingSection('personen')
                             // Start with trip override if it exists, otherwise use merged (org default) as starting point
@@ -4019,7 +4019,7 @@ export default function TripDetailPage() {
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Kamertypes" />
                       {editingBookingSection !== 'kamertypes' && (
-                        <button 
+                        <EditButton 
                           onClick={() => {
                             setEditingBookingSection('kamertypes')
                             const roomtypesConfig = getMergedSetting('roomtypes_config_override', 'roomtypes_config', [])
@@ -4342,7 +4342,7 @@ export default function TripDetailPage() {
                     <div className="flex items-center space-x-3">
                       <SectionTitle title="Extra's" />
                       {editingBookingSection !== 'extras' && (
-                        <button 
+                        <EditButton 
                           onClick={() => {
                             setEditingBookingSection('extras')
                             // Start with trip override if it exists, otherwise use merged (org default) as starting point
