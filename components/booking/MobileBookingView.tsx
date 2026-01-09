@@ -1558,6 +1558,41 @@ export default function MobileBookingView({
                 </form>
               </div>
 
+              {/* 3. Uw Boeking Samenvatting (Stap 2) */}
+              <div className="mx-4 mt-8">
+                <BookingSummary
+                  tripName={trip.reisnaam}
+                  startDate={trip.startdatum}
+                  endDate={trip.einddatum}
+                  durationDays={durationDays}
+                  personsConfig={personsConfig}
+                  travelers={travelers}
+                  roomtypes={roomtypes}
+                  selectedRooms={selectedRooms}
+                  extras={extras}
+                  selectedExtras={selectedExtras}
+                  backgroundColor={backgroundColor}
+                  buttonColor={buttonColor}
+                  textColor={textColor}
+                  headerBackgroundColor={headerBackgroundColor}
+                  depositEnabled={depositEnabled}
+                  depositPercentage={depositPercentage}
+                  totalTravelers={totalTravelers}
+                  totalSelectedSpots={totalSelectedSpots}
+                  bookingStep={bookingStep}
+                  setBookingStep={setBookingStep}
+                  paymentRegulation={paymentRegulation}
+                  setPaymentRegulation={setPaymentRegulation}
+                  tripId={tripId}
+                  organisationId={organisationId}
+                  discountCodeId={discountCodeId}
+                  discountAmount={discountAmount}
+                  setDiscountCodeId={setDiscountCodeId}
+                  setDiscountAmount={setDiscountAmount}
+                  isSoldOut={isSoldOut}
+                />
+              </div>
+
               {/* Betaalmethoden Sectie (Onder de kaart) */}
               <div className="mx-4 mt-8 bg-white rounded-[32px] p-6 shadow-sm border border-gray-100">
                 <h3 className="text-xl font-bold mb-6 text-gray-900">Betaalmethode</h3>
