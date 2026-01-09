@@ -1764,8 +1764,15 @@ export default function MobileBookingView({
             <div className="space-y-4">
               {faq.map((item: any, index: number) => (
                 <div key={index} className="border-b border-gray-200 pb-4">
-                  <h3 className="font-bold text-gray-900 mb-2">{item.vraag}</h3>
-                  <p className="text-sm text-gray-600">{item.antwoord}</p>
+                  {/* Check op question OF vraag */}
+                  <h3 className="font-bold text-gray-900 mb-2">
+                    {item.question || item.vraag || `Vraag ${index + 1}`}
+                  </h3>
+                  {/* Check op answer OF antwoord */}
+                  <div 
+                    className="text-sm text-gray-600 prose prose-sm max-w-none"
+                    dangerouslySetInnerHTML={{ __html: item.answer || item.antwoord || 'Geen antwoord beschikbaar.' }}
+                  />
                 </div>
               ))}
             </div>
