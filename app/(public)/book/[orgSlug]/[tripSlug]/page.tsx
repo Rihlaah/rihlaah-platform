@@ -77,7 +77,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
 
   const { data: tripBySlug, error: tripSlugError } = await supabase
     .from('trips')
-    .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving, is_volgeboekt')
+    .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving')
     .eq('slug', tripSlug)
     .eq('organisatie_id', organisation.id)
     .maybeSingle()
@@ -88,7 +88,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
     // Fallback: try reiscode
     const { data: tripByCode, error: codeError } = await supabase
       .from('trips')
-      .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving, is_volgeboekt')
+      .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving')
       .eq('reiscode', tripSlug)
       .eq('organisatie_id', organisation.id)
       .maybeSingle()
@@ -99,7 +99,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
       // Last resort: try reisnaam
       const { data: tripByName, error: nameError } = await supabase
         .from('trips')
-        .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving, is_volgeboekt')
+        .select('id, reisnaam, reiscode, startdatum, einddatum, beschrijving')
         .ilike('reisnaam', `%${tripSlug}%`)
         .eq('organisatie_id', organisation.id)
         .maybeSingle()
@@ -143,10 +143,10 @@ export default async function PublicBookingPage({ params }: PageProps) {
     )
   }
 
-  // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override, deposit settings, roomtypes, extras, payment_providers, enable_booking_url, trip_is_bookable)
+  // 4. Get trip booking settings (for modal_config_override, longinfo_override, faq, persons_config_override, deposit settings, roomtypes, extras, payment_providers, enable_booking_url, trip_is_bookable, is_sold_out)
   const { data: tripSettings } = await supabase
     .from('trip_booking_settings')
-    .select('modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override, payment_providers, enable_booking_url, trip_is_bookable')
+    .select('modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override, payment_providers, enable_booking_url, trip_is_bookable, is_sold_out')
     .eq('trip_id', trip.id)
     .maybeSingle()
 
@@ -173,6 +173,9 @@ export default async function PublicBookingPage({ params }: PageProps) {
 
   // Check if trip is bookable
   const isBookable = tripSettings?.enable_booking_url && tripSettings?.trip_is_bookable
+  
+  // Get sold out status from trip booking settings
+  const isSoldOut = tripSettings?.is_sold_out || false
 
   // If trip is not bookable, show BookingNotFound component
   if (!isBookable) {
@@ -397,6 +400,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
             extras={extrasConfig}
             tripId={trip.id}
             organisationId={organisation.id}
+            isSoldOut={isSoldOut}
           />
         </div>
 
@@ -430,6 +434,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
             extras={extrasConfig}
             tripId={trip.id}
             organisationId={organisation.id}
+            isSoldOut={isSoldOut}
           />
         </div>
       </PublicPageLayout>

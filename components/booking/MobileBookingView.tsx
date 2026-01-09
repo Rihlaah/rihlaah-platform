@@ -71,6 +71,7 @@ export default function MobileBookingView({
   extras,
   tripId,
   organisationId,
+  isSoldOut = false,
 }: DesktopBookingViewProps) {
   // Tab state
   const [activeTab, setActiveTab] = useState<Tab>('booking')
@@ -712,10 +713,10 @@ export default function MobileBookingView({
               >
                 {/* LINKS: Label */}
                 <div 
-                  className={`font-bold text-[10px] uppercase tracking-wide leading-tight mr-1 ${trip.is_volgeboekt ? 'text-red-500' : ''}`}
-                  style={trip.is_volgeboekt ? {} : { color: buttonColor || '#b8860b' }}
+                  className={`font-bold text-[10px] uppercase tracking-wide leading-tight mr-1 ${isSoldOut ? 'text-red-500' : ''}`}
+                  style={isSoldOut ? {} : { color: buttonColor || '#b8860b' }}
                 >
-                  {trip.is_volgeboekt ? "Uitverkocht" : ((modalConfig as any)?.promotion_label || "Dikste deal!")}
+                  {isSoldOut ? "Uitverkocht" : ((modalConfig as any)?.promotion_label || "Dikste deal!")}
                 </div>
 
                 {/* RECHTS: Stack (Onder elkaar) */}
@@ -982,15 +983,15 @@ export default function MobileBookingView({
 
                     {/* Verticale Teller (Design Match) */}
                     <div 
-                      className={`flex flex-col items-center justify-between w-12 h-24 rounded-xl shadow-sm border border-gray-100/50 ${trip.is_volgeboekt ? 'opacity-50' : ''}`}
+                      className={`flex flex-col items-center justify-between w-12 h-24 rounded-xl shadow-sm border border-gray-100/50 ${isSoldOut ? 'opacity-50' : ''}`}
                       style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
                     >
                       {/* Increment Button (Top) */}
                       <button
                         onClick={() => updateTraveler(person.name, 1)}
-                        className={`h-9 w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors ${trip.is_volgeboekt ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        className={`h-9 w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors ${isSoldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
                         type="button"
-                        disabled={trip.is_volgeboekt}
+                        disabled={isSoldOut}
                         aria-label="Meer"
                       >
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1008,7 +1009,7 @@ export default function MobileBookingView({
                         onClick={() => updateTraveler(person.name, -1)}
                         className="h-9 w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors disabled:opacity-30"
                         type="button"
-                        disabled={trip.is_volgeboekt || currentValue <= 0}
+                        disabled={isSoldOut || currentValue <= 0}
                         aria-label="Minder"
                       >
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1099,15 +1100,15 @@ export default function MobileBookingView({
                         {/* RECHTS: Verticale Teller */}
                         <div className="w-16 flex items-center justify-center bg-white pr-2 py-2 shrink-0">
                             <div 
-                              className={`flex flex-col items-center justify-between w-12 h-full min-h-[90px] rounded-xl shadow-sm border border-gray-100/50 overflow-hidden ${trip.is_volgeboekt ? 'opacity-50' : ''}`}
+                              className={`flex flex-col items-center justify-between w-12 h-full min-h-[90px] rounded-xl shadow-sm border border-gray-100/50 overflow-hidden ${isSoldOut ? 'opacity-50' : ''}`}
                               style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
                             >
                               {/* Increment Button */}
                             <button
                               onClick={() => updateRoom(roomTypeCountId, 1)}
-                                className={`h-1/3 min-h-[30px] w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors active:bg-black/5 ${trip.is_volgeboekt ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                className={`h-1/3 min-h-[30px] w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors active:bg-black/5 ${isSoldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
                               type="button"
-                              disabled={trip.is_volgeboekt}
+                              disabled={isSoldOut}
                                 aria-label="Meer"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1125,7 +1126,7 @@ export default function MobileBookingView({
                               onClick={() => updateRoom(roomTypeCountId, -1)}
                                 className="h-1/3 min-h-[30px] w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors disabled:opacity-30 active:bg-black/5"
                               type="button"
-                              disabled={trip.is_volgeboekt || currentCount <= 0}
+                              disabled={isSoldOut || currentCount <= 0}
                                 aria-label="Minder"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1230,15 +1231,15 @@ export default function MobileBookingView({
                         {/* RECHTS: Verticale Teller */}
                         <div className="w-16 flex items-center justify-center bg-white pr-2 py-2 shrink-0">
                             <div 
-                              className={`flex flex-col items-center justify-between w-12 h-full min-h-[90px] rounded-xl shadow-sm border border-gray-100/50 overflow-hidden ${trip.is_volgeboekt ? 'opacity-50' : ''}`}
+                              className={`flex flex-col items-center justify-between w-12 h-full min-h-[90px] rounded-xl shadow-sm border border-gray-100/50 overflow-hidden ${isSoldOut ? 'opacity-50' : ''}`}
                               style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
                             >
                               {/* Increment Button */}
                             <button
                               onClick={() => updateExtra(extraKey, 1)}
-                                className={`h-1/3 min-h-[30px] w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors active:bg-black/5 ${trip.is_volgeboekt ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                className={`h-1/3 min-h-[30px] w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors active:bg-black/5 ${isSoldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
                               type="button"
-                              disabled={trip.is_volgeboekt}
+                              disabled={isSoldOut}
                                 aria-label="Meer"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1256,7 +1257,7 @@ export default function MobileBookingView({
                               onClick={() => updateExtra(extraKey, -1)}
                                 className="h-1/3 min-h-[30px] w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors disabled:opacity-30 active:bg-black/5"
                               type="button"
-                              disabled={trip.is_volgeboekt || currentCount <= 0}
+                              disabled={isSoldOut || currentCount <= 0}
                                 aria-label="Minder"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1304,7 +1305,7 @@ export default function MobileBookingView({
               discountAmount={discountAmount}
               setDiscountCodeId={setDiscountCodeId}
               setDiscountAmount={setDiscountAmount}
-              isSoldOut={trip.is_volgeboekt}
+              isSoldOut={isSoldOut}
             />
                     </div>
                       </div>

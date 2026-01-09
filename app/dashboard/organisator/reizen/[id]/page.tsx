@@ -1333,21 +1333,9 @@ export default function TripDetailPage() {
       console.log('Response data.room_types:', data.data?.room_types)
       console.log('Response ok:', data.ok)
       
-      // Update is_volgeboekt in trips table if it was changed
-      if (bookingEditData.hasOwnProperty('is_volgeboekt')) {
-        const { error: tripUpdateError } = await supabase
-          .from('trips')
-          .update({ is_volgeboekt: bookingEditData.is_volgeboekt })
-          .eq('id', tripId)
-        
-        if (tripUpdateError) {
-          console.error('Error updating is_volgeboekt:', tripUpdateError)
-          throw new Error('Fout bij het bijwerken van uitverkocht status')
-        }
-        
-        // Reload trip to get updated is_volgeboekt value
-        await loadTrip()
-      }
+      // Update is_sold_out in trip_booking_settings if it was changed
+      // This will be handled by the Edge Function, but we include it in the payload
+      // The Edge Function will update trip_booking_settings.is_sold_out
       
       setEditingBookingSection(null)
       setBookingEditData({})
@@ -3565,7 +3553,7 @@ export default function TripDetailPage() {
                             setBookingEditData({
                               enable_booking_url: bookingSettings?.trip_settings?.enable_booking_url || false,
                               trip_is_bookable: bookingSettings?.trip_settings?.trip_is_bookable || false,
-                              is_volgeboekt: trip?.is_volgeboekt || false
+                              is_sold_out: bookingSettings?.trip_settings?.is_sold_out || false
                             })
                           }}
                         />
@@ -3626,10 +3614,10 @@ export default function TripDetailPage() {
                         <label className="relative inline-flex items-center cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={bookingEditData.is_volgeboekt || false}
+                            checked={bookingEditData.is_sold_out || false}
                             onChange={(e) => setBookingEditData({
                               ...bookingEditData,
-                              is_volgeboekt: e.target.checked
+                              is_sold_out: e.target.checked
                             })}
                             className="sr-only peer"
                           />
@@ -3637,8 +3625,8 @@ export default function TripDetailPage() {
                         </label>
                       ) : (
                         <div className="flex items-center">
-                          <div className={`w-11 h-6 rounded-full ${trip?.is_volgeboekt ? 'bg-yellow-400' : 'bg-gray-200'}`}>
-                            <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${trip?.is_volgeboekt ? 'translate-x-5' : ''}`}></div>
+                          <div className={`w-11 h-6 rounded-full ${bookingSettings?.trip_settings?.is_sold_out ? 'bg-yellow-400' : 'bg-gray-200'}`}>
+                            <div className={`w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform ${bookingSettings?.trip_settings?.is_sold_out ? 'translate-x-5' : ''}`}></div>
                           </div>
                         </div>
                       )}

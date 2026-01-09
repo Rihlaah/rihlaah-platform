@@ -8,8 +8,8 @@ export interface DesktopBookingViewProps {
     reisnaam: string
     startdatum: string
     einddatum: string
-    is_volgeboekt?: boolean
   }
+  isSoldOut?: boolean
   formattedStartDate: string
   formattedEndDate: string
   durationDays: number
@@ -74,6 +74,7 @@ export default function DesktopBookingView({
   extras,
   tripId,
   organisationId,
+  isSoldOut = false,
 }: DesktopBookingViewProps) {
   return (
     <>
@@ -135,10 +136,10 @@ export default function DesktopBookingView({
               >
                 {/* LINKS: Promotie Label */}
                 <div 
-                  className={`font-bold text-2xl leading-tight max-w-[55%] ${trip.is_volgeboekt ? 'text-red-500' : ''}`}
-                  style={trip.is_volgeboekt ? {} : { color: buttonColor || textColor }}
+                  className={`font-bold text-2xl leading-tight max-w-[55%] ${isSoldOut ? 'text-red-500' : ''}`}
+                  style={isSoldOut ? {} : { color: buttonColor || textColor }}
                 >
-                  {trip.is_volgeboekt ? "Uitverkocht" : ((modalConfig as any)?.promotion_label || "Unieke reis")}
+                  {isSoldOut ? "Uitverkocht" : ((modalConfig as any)?.promotion_label || "Unieke reis")}
                 </div>
 
                 {/* RECHTS: Prijs Info */}
@@ -227,7 +228,7 @@ export default function DesktopBookingView({
         extras={extras}
         tripId={tripId}
         organisationId={organisationId}
-        isVolgeboekt={trip.is_volgeboekt}
+        isVolgeboekt={isSoldOut}
       />
     </>
   )
