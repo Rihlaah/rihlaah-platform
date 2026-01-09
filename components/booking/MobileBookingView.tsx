@@ -161,13 +161,12 @@ export default function MobileBookingView({
 
   // --- LOGICA & VALIDATIE (Desktop Parity) ---
 
-  // Helper: Telt volwassenen en kinderen (geen baby's)
+  // Helper: Telt alle reizigers behalve baby's (generaliseert voor custom types zoals Senioren, Gehandicapten, etc.)
   const getRelevantTravelersCount = (currentTravelers: Record<string, number>) => {
-    // Zoek dynamisch op basis van config of defaults
-    const adultsKey = Object.keys(currentTravelers).find(k => k.toLowerCase().includes('volwassen')) || 'Volwassenen'
-    const childrenKey = Object.keys(currentTravelers).find(k => k.toLowerCase().includes('kinder')) || 'Kinderen'
-    
-    return (currentTravelers[adultsKey] || 0) + (currentTravelers[childrenKey] || 0)
+    // Loop door alle keys en tel alles op behalve keys die 'baby' bevatten (case-insensitive)
+    return Object.entries(currentTravelers).reduce((acc, [key, count]) => {
+      return key.toLowerCase().includes('baby') ? acc : acc + count
+    }, 0)
   }
 
   const updateTraveler = (name: string, delta: number) => {
@@ -620,11 +619,11 @@ export default function MobileBookingView({
 
   const personsList = getPersonsList()
 
-  // Bereken totaal aantal reizigers (exclusief baby's voor bed-validatie, afhankelijk van config)
-  // We zoeken de namen op basis van de config of defaults
-  const adultsName = personsList.find(p => p.name.toLowerCase().includes('volwassen'))?.name || 'Volwassenen'
-  const childrenName = personsList.find(p => p.name.toLowerCase().includes('kind'))?.name || 'Kinderen'
-  const totalTravelers = (travelers[adultsName] || 0) + (travelers[childrenName] || 0)
+  // Bereken totaal aantal reizigers (exclusief baby's voor bed-validatie)
+  // Generaliseert voor alle custom types zoals Senioren, Gehandicapten, etc.
+  const totalTravelers = Object.entries(travelers).reduce((acc, [key, count]) => {
+    return key.toLowerCase().includes('baby') ? acc : acc + count
+  }, 0)
 
   // Totaal aantal geselecteerde plekken in kamers
   const totalSelectedSpots = Object.values(selectedRooms).reduce((a, b) => a + b, 0)

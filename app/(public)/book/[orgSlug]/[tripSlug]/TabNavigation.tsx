@@ -282,8 +282,10 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
 
   // Bereken totalen voor validatie
   const getTotalTravelers = () => {
-    // Baby's tellen niet mee voor bedden
-    return (travelers['Volwassenen'] || 0) + (travelers['Kinderen'] || 0)
+    // Telt iedereen mee behalve types met 'baby' in de naam
+    return Object.entries(travelers).reduce((acc, [key, count]) => {
+      return key.toLowerCase().includes('baby') ? acc : acc + count
+    }, 0)
   }
 
   // Bereken totaal aantal geselecteerde plekken (gewoon de som van alle values)
@@ -302,8 +304,8 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
     // Bereken hoeveel plekken er NU al verdeeld zijn (gewoon de som van de values)
     const currentAssignedSpots = Object.values(selectedRooms).reduce((a, b) => a + b, 0)
     
-    // Bereken totaal aantal reizigers (excl baby)
-    const totalTravelers = (travelers['Volwassenen'] || 0) + (travelers['Kinderen'] || 0)
+    // Bereken totaal aantal reizigers (excl baby) - gebruik helper functie
+    const totalTravelers = getTotalTravelers()
 
     // Check 1: Eerst personen invullen
     if (totalTravelers === 0) {

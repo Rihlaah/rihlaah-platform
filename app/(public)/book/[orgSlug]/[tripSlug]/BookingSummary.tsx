@@ -719,22 +719,19 @@ export default function BookingSummary({
 
               {/* Tabel Rijen */}
               <div className="space-y-2">
-                {/* Rijen voor kamers - Greedy Allocation voor Volwassenen/Kinderen + Baby's */}
+                {/* Rijen voor kamers - Generieke Allocation Queue voor alle person types (behalve baby's) */}
                 {(() => {
-                  // Get person type names from config or use defaults
-                  const personsList = getPersonsList()
-                  const adultsName = personsList.find(p => p.name.toLowerCase().includes('volwassen'))?.name || 'Volwassenen'
-                  const childrenName = personsList.find(p => p.name.toLowerCase().includes('kind'))?.name || 'Kinderen'
-                  const babiesName = personsList.find(p => p.name.toLowerCase().includes('baby'))?.name || "Baby's"
+                  // Maak allocation queue: kopieer travelers maar filter baby's eruit
+                  let remainingTravelers: Record<string, number> = {}
+                  let totalBabies = 0
                   
-                  // Get counts from travelers
-                  const totalAdults = travelers[adultsName] || 0
-                  const totalChildren = travelers[childrenName] || 0
-                  const totalBabies = travelers[babiesName] || 0
-                  
-                  // Track remaining persons to allocate
-                  let remainingAdults = totalAdults
-                  let remainingChildren = totalChildren
+                  Object.entries(travelers).forEach(([key, count]) => {
+                    if (key.toLowerCase().includes('baby')) {
+                      totalBabies += count
+                    } else {
+                      remainingTravelers[key] = count
+                    }
+                  })
                   
                   // Generate invoice lines for each room type
                   const invoiceLines: Array<{
@@ -761,62 +758,49 @@ export default function BookingSummary({
                     // We need to allocate these persons across rooms using greedy allocation
                     let personsToAllocate = roomQuantity
                     
-                    // Allocate persons across rooms using greedy allocation
+                    // Allocate persons across rooms using queue-based allocation
                     while (personsToAllocate > 0) {
                       const personsInThisRoom = Math.min(occupancy, personsToAllocate)
+                      let remainingSpaceInRoom = personsInThisRoom
                       
-                      // Determine how many adults go in this room
-                      const countAdults = Math.min(remainingAdults, personsInThisRoom)
-                      // Determine how many children go in this room (remaining space after adults)
-                      const availableSpace = personsInThisRoom - countAdults
-                      const countChildren = Math.min(remainingChildren, availableSpace)
-                      
-                      // Update remaining counts
-                      remainingAdults -= countAdults
-                      remainingChildren -= countChildren
-                      personsToAllocate -= (countAdults + countChildren)
-                      
-                      // Generate invoice lines (only if we have persons to allocate)
-                      if (countAdults > 0) {
-                        // Convert "Volwassenen" to "Volwassene" (remove "en", add "e")
-                        const adultLabel = adultsName === 'Volwassenen' ? 'Volwassene' : 
-                                         (adultsName.endsWith('en') ? adultsName.slice(0, -2) + 'e' : adultsName)
-                        const label = `${adultLabel} - ${roomTypeLabel}`
-                        // Check if we already have a line for this room type and person type
-                        const existingLine = invoiceLines.find(
-                          line => line.label === label && line.roomType === roomTypeLabel
-                        )
-                        if (existingLine) {
-                          existingLine.quantity += countAdults
-                        } else {
-                          invoiceLines.push({
-                            label: label,
-                            quantity: countAdults,
-                            price: roomPricePerPerson,
-                            roomType: roomTypeLabel
-                          })
+                      // Loop door alle person types in volgorde (queue-aanpak)
+                      for (const [personType, remainingCount] of Object.entries(remainingTravelers)) {
+                        if (remainingSpaceInRoom <= 0) break
+                        if (remainingCount <= 0) continue
+                        
+                        // Bepaal hoeveel van dit type in de kamer passen
+                        const countToAdd = Math.min(remainingCount, remainingSpaceInRoom)
+                        
+                        // Update remaining counts
+                        remainingTravelers[personType] -= countToAdd
+                        remainingSpaceInRoom -= countToAdd
+                        personsToAllocate -= countToAdd
+                        
+                        // Generate invoice line (only if we have persons to allocate)
+                        if (countToAdd > 0) {
+                          // Gebruik direct het personType zonder aanpassingen
+                          const label = `${personType} - ${roomTypeLabel}`
+                          
+                          // Check if we already have a line for this room type and person type
+                          const existingLine = invoiceLines.find(
+                            line => line.label === label && line.roomType === roomTypeLabel
+                          )
+                          if (existingLine) {
+                            existingLine.quantity += countToAdd
+                          } else {
+                            invoiceLines.push({
+                              label: label,
+                              quantity: countToAdd,
+                              price: roomPricePerPerson,
+                              roomType: roomTypeLabel
+                            })
+                          }
                         }
                       }
-                      if (countChildren > 0) {
-                        // Convert "Kinderen" to "Kind" (remove "eren")
-                        const childLabel = childrenName === 'Kinderen' ? 'Kind' : 
-                                        (childrenName.endsWith('eren') ? childrenName.slice(0, -4) : 
-                                         (childrenName.endsWith('en') ? childrenName.slice(0, -2) : childrenName))
-                        const label = `${childLabel} - ${roomTypeLabel}`
-                        // Check if we already have a line for this room type and person type
-                        const existingLine = invoiceLines.find(
-                          line => line.label === label && line.roomType === roomTypeLabel
-                        )
-                        if (existingLine) {
-                          existingLine.quantity += countChildren
-                        } else {
-                          invoiceLines.push({
-                            label: label,
-                            quantity: countChildren,
-                            price: roomPricePerPerson,
-                            roomType: roomTypeLabel
-                          })
-                        }
+                      
+                      // Safety check: als er nog ruimte is maar geen personen meer, stop de loop
+                      if (remainingSpaceInRoom === personsInThisRoom) {
+                        break
                       }
                     }
                   })
