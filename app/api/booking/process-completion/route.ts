@@ -570,7 +570,8 @@ export async function POST(request: NextRequest) {
             email,
             pilgrim_id,
             pilgrims!left(
-              email
+              email,
+              paspoort_vervaldatum
             )
           )
         `)
@@ -720,6 +721,69 @@ export async function POST(request: NextRequest) {
           } else {
             console.log(`[process-completion] User status is inactive for ${email}, skipping activation email (cronjob will handle later)`)
           }
+
+          // ------------------------------------------------------------------
+          // NIEUW: Early Warning Paspoort Check (Melding #5 - Early Warning)
+          // ------------------------------------------------------------------
+          try {
+            const trip = bookingData.trip as any
+            if (!trip?.einddatum) {
+              console.log(`[process-completion] No trip end date available for passport check, skipping`)
+            } else {
+              // Haal de meest recente paspoort_vervaldatum op uit de pilgrims tabel
+              const { data: pilgrimData, error: pilgrimDataError } = await supabaseAdmin
+                .from('pilgrims')
+                .select('paspoort_vervaldatum, voornaam, achternaam')
+                .eq('id', pilgrim.pilgrim_id)
+                .single()
+
+              if (pilgrimDataError) {
+                console.error(`[process-completion] Error fetching pilgrim data for passport check:`, pilgrimDataError)
+              } else if (pilgrimData) {
+                const passportExpiryDate = pilgrimData.paspoort_vervaldatum
+                
+                if (!passportExpiryDate) {
+                  console.log(`[process-completion] No passport expiry date for pilgrim ${pilgrim.pilgrim_id}, skipping passport check`)
+                } else {
+                  // Bereken vereiste vervaldatum: trip.einddatum + 6 maanden
+                  const tripEndDate = new Date(trip.einddatum)
+                  tripEndDate.setHours(0, 0, 0, 0)
+                  const requiredPassportExpiryDate = new Date(tripEndDate)
+                  requiredPassportExpiryDate.setMonth(requiredPassportExpiryDate.getMonth() + 6)
+
+                  // Check of paspoort verloopt binnen 6 maanden na reis einde
+                  const passportExpiry = new Date(passportExpiryDate)
+                  passportExpiry.setHours(0, 0, 0, 0)
+
+                  if (passportExpiry <= requiredPassportExpiryDate) {
+                    const pilgrimName = `${pilgrimData.voornaam || pilgrim.first_name} ${pilgrimData.achternaam || pilgrim.last_name}`.trim()
+                    const tripName = trip.reisnaam || 'uw reis'
+
+                    console.log(`[process-completion] Early warning: Passport expires too soon for pilgrim ${pilgrimName}`)
+
+                    await supabaseAdmin.from('org_alerts').insert({
+                      organisatie_id: organisationId,
+                      trip_id: trip.id,
+                      booking_id: result.booking_id,
+                      pilgrim_id: pilgrim.pilgrim_id,
+                      category: 'documentatie',
+                      urgency: 'hoog',
+                      title: 'Paspoort risico (Early Warning)',
+                      message: `Pelgrim ${pilgrimName} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: ${tripName}.`,
+                      action_link: `/dashboard/organisator/pelgrims/${pilgrim.pilgrim_id}`,
+                      is_resolved: false
+                    })
+
+                    console.log(`[process-completion] ✅ Early warning alert created for pilgrim ${pilgrimName}`)
+                  }
+                }
+              }
+            }
+          } catch (passportCheckError) {
+            // Non-critical error - log but don't fail the booking completion
+            console.error('[process-completion] Error in passport early warning check (non-critical):', passportCheckError)
+          }
+          // ------------------------------------------------------------------
         }
       }
     } catch (activationError: any) {
