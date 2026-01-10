@@ -307,19 +307,15 @@ serve(async (req) => {
 
         console.log(`[CronReminders] ✅ ${reminder.reminderType} reminder sent successfully to ${reminder.customerEmail}`);
         results.push({ success: true, reminderType: reminder.reminderType, email: reminder.customerEmail });
-
-        // Wacht 1 seconde voor de volgende request om de API niet te overbelasten
-        if (index < remindersToSend.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
       } catch (error: any) {
         console.error(`[CronReminders] ❌ Failed to send ${reminder.reminderType} reminder to ${reminder.customerEmail}:`, error);
         results.push({ success: false, reminderType: reminder.reminderType, email: reminder.customerEmail, error: error.message });
+      }
 
-        // Wacht ook bij errors om rate limits te voorkomen
-        if (index < remindersToSend.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
+      // Rate limit delay: wait 2 seconds before sending next email (max 2 per second)
+      if (index < remindersToSend.length - 1) {
+        console.log(`[CronReminders] Waiting 2 seconds before sending next mail...`);
+        await new Promise((resolve) => setTimeout(resolve, 2000));
       }
     }
 
