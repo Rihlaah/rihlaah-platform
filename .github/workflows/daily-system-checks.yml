@@ -3,7 +3,7 @@ name: Daily System Checks
 on:
   schedule:
     # Dagelijks om 15:27 UTC (16:27 NL tijd)
-    - cron: '05 18 * * *'
+    - cron: '06 19 * * *'
   workflow_dispatch: # Optioneel: handmatig triggeren
 
 jobs:
