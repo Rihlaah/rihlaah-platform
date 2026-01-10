@@ -315,11 +315,11 @@ export default function MeldingenPage() {
       header: 'Melding',
       render: (alert) => (
         <div className="text-left">
-          <div className="font-medium text-base text-gray-900">{alert.message}</div>
+          <div className="font-medium text-base text-gray-900 break-words whitespace-normal">{alert.message}</div>
           <div className="text-base text-gray-500 mt-1 capitalize">{alert.category}</div>
         </div>
       ),
-      className: 'text-left flex-1'
+      className: 'text-left whitespace-normal'
     },
     {
       header: 'Datum',

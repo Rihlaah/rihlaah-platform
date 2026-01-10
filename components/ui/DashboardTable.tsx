@@ -97,12 +97,16 @@ export default function DashboardTable<T extends Record<string, any>>({
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              {columns.map((col, idx) => (
+              {columns.map((col, idx) => {
+                // Extract width classes from className for th element
+                const widthClasses = col.className?.match(/\b(w-\d+|w-full|w-auto|min-w-\d+|max-w-\S+)\b/g)?.join(' ') || ''
+                const otherClasses = col.className?.replace(/text-left/g, '').replace(/\b(w-\d+|w-full|w-auto|min-w-\d+|max-w-\S+|whitespace-\S+)\b/g, '').trim() || ''
+                return (
                 <th
                   key={idx}
                   className={`px-6 py-3 text-center text-base font-medium text-gray-500 uppercase tracking-wider align-middle ${
                     col.sortable ? 'cursor-pointer hover:bg-gray-100' : ''
-                  } ${col.className?.replace(/text-left/g, '') || ''}`}
+                  } ${widthClasses} ${otherClasses}`}
                   onClick={() => col.sortable && col.field && handleSort(col.field)}
                 >
                   <div className="flex items-center justify-center gap-2">
@@ -124,7 +128,8 @@ export default function DashboardTable<T extends Record<string, any>>({
                     )}
                   </div>
                 </th>
-              ))}
+                )
+              })}
               {showActionColumn && (
                 <th className="pr-6 py-3 text-right text-base font-medium text-gray-500 uppercase tracking-wider align-middle sticky right-0 z-10 shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] bg-gray-50">
                 </th>
@@ -151,12 +156,15 @@ export default function DashboardTable<T extends Record<string, any>>({
                       content = null
                     }
 
+                    // Extract width classes and whitespace classes from className for td element
+                    const tdWidthClasses = col.className?.match(/\b(w-\d+|w-full|w-auto|min-w-\d+|max-w-\S+)\b/g)?.join(' ') || ''
+                    const tdWhitespaceClass = col.className?.includes('whitespace-normal') ? 'whitespace-normal' : 'whitespace-nowrap'
+                    const tdOtherClasses = col.className?.replace(/text-left/g, '').replace(/\b(w-\d+|w-full|w-auto|min-w-\d+|max-w-\S+|whitespace-\S+)\b/g, '').trim() || ''
+                    
                     return (
                       <td
                         key={idx}
-                        className={`px-6 py-4 text-base text-gray-900 text-center align-middle ${
-                          col.className?.includes('whitespace-normal') ? 'whitespace-normal' : 'whitespace-nowrap'
-                        } ${col.className?.replace(/text-left/g, '') || ''}`}
+                        className={`px-6 py-4 text-base text-gray-900 text-center align-middle ${tdWhitespaceClass} ${tdWidthClasses} ${tdOtherClasses}`}
                       >
                         {content}
                       </td>

@@ -201,6 +201,206 @@ async function checkOverduePayments(supabaseAdmin: any) {
   }
 }
 
+/**
+ * Check for visa requirements and create alerts
+ * Finds pilgrims on trips starting within the next 14 days with invalid or missing visa documents
+ */
+async function checkVisaRequirements(supabaseAdmin: any) {
+  console.log('[DailyChecks] Starting visa requirements check...')
+
+  // Calculate date range (today to 14 days from now, start of day)
+  const now = new Date()
+  const today = new Date(now)
+  today.setHours(0, 0, 0, 0)
+  const todayString = today.toISOString().split('T')[0] // YYYY-MM-DD
+
+  const fourteenDaysFromNow = new Date(now)
+  fourteenDaysFromNow.setDate(fourteenDaysFromNow.getDate() + 14)
+  fourteenDaysFromNow.setHours(23, 59, 59, 999) // End of day
+  const fourteenDaysFromNowString = fourteenDaysFromNow.toISOString().split('T')[0] // YYYY-MM-DD
+
+  console.log(`[DailyChecks] Looking for trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
+
+  // Fetch trips that start within the next 14 days (excluding cancelled trips)
+  const { data: trips, error: tripsError } = await supabaseAdmin
+    .from('trips')
+    .select(`
+      id,
+      reisnaam,
+      startdatum,
+      einddatum,
+      organisatie_id,
+      status
+    `)
+    .gte('startdatum', todayString)
+    .lte('startdatum', fourteenDaysFromNowString)
+    .neq('status', 'geannuleerd')
+
+  if (tripsError) {
+    console.error('[DailyChecks] Error fetching trips:', tripsError)
+    return {
+      success: false,
+      error: tripsError.message,
+      alertsCreated: 0,
+    }
+  }
+
+  if (!trips || trips.length === 0) {
+    console.log('[DailyChecks] No trips found to check')
+    return {
+      success: true,
+      alertsCreated: 0,
+      checked: 0,
+    }
+  }
+
+  console.log(`[DailyChecks] Found ${trips.length} trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
+
+  let alertsCreated = 0
+  let alertsSkipped = 0
+  let pilgrimsChecked = 0
+
+  // Process each trip
+  for (const trip of trips) {
+    try {
+      // Fetch all pilgrims for this trip via trip_pilgrims
+      const { data: tripPilgrims, error: tripPilgrimsError } = await supabaseAdmin
+        .from('trip_pilgrims')
+        .select(`
+          pilgrim_id,
+          pilgrim:pilgrims(
+            id,
+            voornaam,
+            achternaam,
+            visum_status,
+            visum_vervaldatum,
+            organisatie_id
+          )
+        `)
+        .eq('trip_id', trip.id)
+
+      if (tripPilgrimsError) {
+        console.error(`[DailyChecks] Error fetching pilgrims for trip ${trip.id}:`, tripPilgrimsError)
+        continue
+      }
+
+      if (!tripPilgrims || tripPilgrims.length === 0) {
+        console.log(`[DailyChecks] No pilgrims found for trip ${trip.id}`)
+        continue
+      }
+
+      // Process each pilgrim
+      for (const tripPilgrim of tripPilgrims) {
+        const pilgrim = tripPilgrim.pilgrim as any
+        if (!pilgrim) continue
+
+        pilgrimsChecked++
+
+        // Validate visa requirements
+        const issues: string[] = []
+
+        // Check A: visum_status must be 'Geldig'
+        if (pilgrim.visum_status !== 'Geldig') {
+          issues.push(`Visumstatus is '${pilgrim.visum_status}' in plaats van 'Geldig'`)
+        }
+
+        // Check B: visum_vervaldatum must be filled AND after trip.einddatum
+        if (!pilgrim.visum_vervaldatum) {
+          issues.push('Visum vervaldatum ontbreekt')
+        } else {
+          const visaExpiryDate = new Date(pilgrim.visum_vervaldatum)
+          visaExpiryDate.setHours(0, 0, 0, 0)
+          const tripEndDate = new Date(trip.einddatum)
+          tripEndDate.setHours(0, 0, 0, 0)
+
+          if (visaExpiryDate <= tripEndDate) {
+            issues.push(`Visum vervalt op ${pilgrim.visum_vervaldatum}, maar reis eindigt op ${trip.einddatum}`)
+          }
+        }
+
+        // Check C: There must be a document in pilgrim_documents with document_type = 'visum'
+        const { data: visaDocuments, error: documentsError } = await supabaseAdmin
+          .from('pilgrim_documents')
+          .select('id')
+          .eq('pilgrim_id', pilgrim.id)
+          .eq('document_type', 'visum')
+          .limit(1)
+
+        if (documentsError) {
+          console.error(`[DailyChecks] Error checking documents for pilgrim ${pilgrim.id}:`, documentsError)
+          // Continue processing, but log the error
+        }
+
+        if (!visaDocuments || visaDocuments.length === 0) {
+          issues.push('Visum document ontbreekt in documenten')
+        }
+
+        // If there are issues, check if alert already exists
+        if (issues.length > 0) {
+          // Check if there's already an open (unresolved) alert for this pilgrim and trip
+          const { data: existingAlert, error: checkError } = await supabaseAdmin
+            .from('org_alerts')
+            .select('id')
+            .eq('trip_id', trip.id)
+            .eq('pilgrim_id', pilgrim.id)
+            .eq('category', 'documentatie')
+            .eq('title', 'Visum ontbreekt of ongeldig')
+            .eq('is_resolved', false)
+            .maybeSingle()
+
+          if (checkError) {
+            console.error(`[DailyChecks] Error checking existing alert for pilgrim ${pilgrim.id} on trip ${trip.id}:`, checkError)
+            continue
+          }
+
+          // If there's already an open alert, skip (don't create duplicate)
+          if (existingAlert) {
+            console.log(`[DailyChecks] Open alert already exists for pilgrim ${pilgrim.id} on trip ${trip.id}, skipping`)
+            alertsSkipped++
+            continue
+          }
+
+          // Create alert
+          const pilgrimName = `${pilgrim.voornaam} ${pilgrim.achternaam}`.trim()
+          const issuesText = issues.join('; ')
+
+          const { error: insertError } = await supabaseAdmin
+            .from('org_alerts')
+            .insert({
+              organisatie_id: trip.organisatie_id,
+              trip_id: trip.id,
+              pilgrim_id: pilgrim.id,
+              category: 'documentatie',
+              urgency: 'hoog',
+              title: 'Visum ontbreekt of ongeldig',
+              message: `Voor pelgrim ${pilgrimName} is de visumstatus niet in orde voor reis: ${trip.reisnaam}. ${issuesText}`,
+              action_link: `/dashboard/organisator/pelgrims/${pilgrim.id}`,
+              is_resolved: false,
+            })
+
+          if (insertError) {
+            console.error(`[DailyChecks] Error creating alert for pilgrim ${pilgrim.id} on trip ${trip.id}:`, insertError)
+            continue
+          }
+
+          console.log(`[DailyChecks] ✅ Alert created for pilgrim ${pilgrimName} (${pilgrim.id}) on trip ${trip.reisnaam}`)
+          alertsCreated++
+        }
+      }
+    } catch (error: any) {
+      console.error(`[DailyChecks] Error processing trip ${trip.id}:`, error)
+      continue
+    }
+  }
+
+  return {
+    success: true,
+    alertsCreated,
+    alertsSkipped,
+    checked: pilgrimsChecked,
+  }
+}
+
 export async function GET(req: NextRequest) {
   const startTime = Date.now()
 
@@ -253,8 +453,12 @@ export async function GET(req: NextRequest) {
     const paymentCheckResult = await checkOverduePayments(supabaseAdmin)
 
     // =====================================================
+    // Step 2: Check Visa Requirements (Melding #4)
+    // =====================================================
+    const visaCheckResult = await checkVisaRequirements(supabaseAdmin)
+
+    // =====================================================
     // TODO: Add more checks here in the future:
-    // - Step 2: Check Visa expiration (Melding #4)
     // - Step 3: Check Passport expiration (Melding #5)
     // =====================================================
 
@@ -267,7 +471,7 @@ export async function GET(req: NextRequest) {
         duration: `${duration}ms`,
         results: {
           overduePayments: paymentCheckResult,
-          // Future checks will be added here
+          visaRequirements: visaCheckResult,
         },
       },
       { status: 200 }
