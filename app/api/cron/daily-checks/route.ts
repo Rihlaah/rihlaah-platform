@@ -401,6 +401,204 @@ async function checkVisaRequirements(supabaseAdmin: any) {
   }
 }
 
+/**
+ * Check for passport validity and create alerts
+ * Finds pilgrims on trips starting within the next 14 days with invalid or missing passport documents
+ * Validates that passport expires at least 6 months after trip end date
+ */
+async function checkPassportValidity(supabaseAdmin: any) {
+  console.log('[DailyChecks] Starting passport validity check...')
+
+  // Calculate date range (today to 14 days from now, start of day)
+  const now = new Date()
+  const today = new Date(now)
+  today.setHours(0, 0, 0, 0)
+  const todayString = today.toISOString().split('T')[0] // YYYY-MM-DD
+
+  const fourteenDaysFromNow = new Date(now)
+  fourteenDaysFromNow.setDate(fourteenDaysFromNow.getDate() + 14)
+  fourteenDaysFromNow.setHours(23, 59, 59, 999) // End of day
+  const fourteenDaysFromNowString = fourteenDaysFromNow.toISOString().split('T')[0] // YYYY-MM-DD
+
+  console.log(`[DailyChecks] Looking for trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
+
+  // Fetch trips that start within the next 14 days (excluding cancelled trips)
+  const { data: trips, error: tripsError } = await supabaseAdmin
+    .from('trips')
+    .select(`
+      id,
+      reisnaam,
+      startdatum,
+      einddatum,
+      organisatie_id,
+      status
+    `)
+    .gte('startdatum', todayString)
+    .lte('startdatum', fourteenDaysFromNowString)
+    .neq('status', 'geannuleerd')
+
+  if (tripsError) {
+    console.error('[DailyChecks] Error fetching trips:', tripsError)
+    return {
+      success: false,
+      error: tripsError.message,
+      alertsCreated: 0,
+    }
+  }
+
+  if (!trips || trips.length === 0) {
+    console.log('[DailyChecks] No trips found to check')
+    return {
+      success: true,
+      alertsCreated: 0,
+      checked: 0,
+    }
+  }
+
+  console.log(`[DailyChecks] Found ${trips.length} trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
+
+  let alertsCreated = 0
+  let alertsSkipped = 0
+  let pilgrimsChecked = 0
+
+  // Process each trip
+  for (const trip of trips) {
+    try {
+      // Fetch all pilgrims for this trip via trip_pilgrims
+      const { data: tripPilgrims, error: tripPilgrimsError } = await supabaseAdmin
+        .from('trip_pilgrims')
+        .select(`
+          pilgrim_id,
+          pilgrim:pilgrims(
+            id,
+            voornaam,
+            achternaam,
+            paspoort_vervaldatum,
+            organisatie_id
+          )
+        `)
+        .eq('trip_id', trip.id)
+
+      if (tripPilgrimsError) {
+        console.error(`[DailyChecks] Error fetching pilgrims for trip ${trip.id}:`, tripPilgrimsError)
+        continue
+      }
+
+      if (!tripPilgrims || tripPilgrims.length === 0) {
+        console.log(`[DailyChecks] No pilgrims found for trip ${trip.id}`)
+        continue
+      }
+
+      // Calculate required passport expiry date (trip end date + 6 months)
+      const tripEndDate = new Date(trip.einddatum)
+      tripEndDate.setHours(0, 0, 0, 0)
+      const requiredPassportExpiryDate = new Date(tripEndDate)
+      requiredPassportExpiryDate.setMonth(requiredPassportExpiryDate.getMonth() + 6)
+
+      // Process each pilgrim
+      for (const tripPilgrim of tripPilgrims) {
+        const pilgrim = tripPilgrim.pilgrim as any
+        if (!pilgrim) continue
+
+        pilgrimsChecked++
+
+        // Validate passport requirements
+        const issues: string[] = []
+
+        // Check A: paspoort_vervaldatum must be filled AND must be after (trip.einddatum + 6 months)
+        if (!pilgrim.paspoort_vervaldatum) {
+          issues.push('Paspoort vervaldatum ontbreekt')
+        } else {
+          const passportExpiryDate = new Date(pilgrim.paspoort_vervaldatum)
+          passportExpiryDate.setHours(0, 0, 0, 0)
+
+          if (passportExpiryDate <= requiredPassportExpiryDate) {
+            issues.push(`Paspoort vervalt op ${pilgrim.paspoort_vervaldatum}, maar moet minimaal 6 maanden na reis einde (${requiredPassportExpiryDate.toISOString().split('T')[0]}) geldig zijn`)
+          }
+        }
+
+        // Check B: There must be a document in pilgrim_documents with document_type = 'passport'
+        const { data: passportDocuments, error: documentsError } = await supabaseAdmin
+          .from('pilgrim_documents')
+          .select('id')
+          .eq('pilgrim_id', pilgrim.id)
+          .eq('document_type', 'passport')
+          .limit(1)
+
+        if (documentsError) {
+          console.error(`[DailyChecks] Error checking documents for pilgrim ${pilgrim.id}:`, documentsError)
+          // Continue processing, but log the error
+        }
+
+        if (!passportDocuments || passportDocuments.length === 0) {
+          issues.push('Paspoort document ontbreekt in documenten')
+        }
+
+        // If there are issues, check if alert already exists
+        if (issues.length > 0) {
+          // Check if there's already an open (unresolved) alert for this pilgrim and trip
+          const { data: existingAlert, error: checkError } = await supabaseAdmin
+            .from('org_alerts')
+            .select('id')
+            .eq('trip_id', trip.id)
+            .eq('pilgrim_id', pilgrim.id)
+            .eq('category', 'documentatie')
+            .eq('title', 'Paspoort probleem')
+            .eq('is_resolved', false)
+            .maybeSingle()
+
+          if (checkError) {
+            console.error(`[DailyChecks] Error checking existing alert for pilgrim ${pilgrim.id} on trip ${trip.id}:`, checkError)
+            continue
+          }
+
+          // If there's already an open alert, skip (don't create duplicate)
+          if (existingAlert) {
+            console.log(`[DailyChecks] Open alert already exists for pilgrim ${pilgrim.id} on trip ${trip.id}, skipping`)
+            alertsSkipped++
+            continue
+          }
+
+          // Create alert
+          const pilgrimName = `${pilgrim.voornaam} ${pilgrim.achternaam}`.trim()
+
+          const { error: insertError } = await supabaseAdmin
+            .from('org_alerts')
+            .insert({
+              organisatie_id: trip.organisatie_id,
+              trip_id: trip.id,
+              pilgrim_id: pilgrim.id,
+              category: 'documentatie',
+              urgency: 'hoog',
+              title: 'Paspoort probleem',
+              message: `Voor pelgrim ${pilgrimName} verloopt het paspoort binnen 6 maanden na reis of het document ontbreekt.`,
+              action_link: `/dashboard/organisator/pelgrims/${pilgrim.id}`,
+              is_resolved: false,
+            })
+
+          if (insertError) {
+            console.error(`[DailyChecks] Error creating alert for pilgrim ${pilgrim.id} on trip ${trip.id}:`, insertError)
+            continue
+          }
+
+          console.log(`[DailyChecks] ✅ Alert created for pilgrim ${pilgrimName} (${pilgrim.id}) on trip ${trip.reisnaam}`)
+          alertsCreated++
+        }
+      }
+    } catch (error: any) {
+      console.error(`[DailyChecks] Error processing trip ${trip.id}:`, error)
+      continue
+    }
+  }
+
+  return {
+    success: true,
+    alertsCreated,
+    alertsSkipped,
+    checked: pilgrimsChecked,
+  }
+}
+
 export async function GET(req: NextRequest) {
   const startTime = Date.now()
 
@@ -458,9 +656,9 @@ export async function GET(req: NextRequest) {
     const visaCheckResult = await checkVisaRequirements(supabaseAdmin)
 
     // =====================================================
-    // TODO: Add more checks here in the future:
-    // - Step 3: Check Passport expiration (Melding #5)
+    // Step 3: Check Passport Validity (Melding #5)
     // =====================================================
+    const passportCheckResult = await checkPassportValidity(supabaseAdmin)
 
     const duration = Date.now() - startTime
 
@@ -472,6 +670,7 @@ export async function GET(req: NextRequest) {
         results: {
           overduePayments: paymentCheckResult,
           visaRequirements: visaCheckResult,
+          passportValidity: passportCheckResult,
         },
       },
       { status: 200 }
