@@ -278,7 +278,8 @@ export async function POST(request: NextRequest) {
         used_at,
         bookings!inner(
           organisation_id,
-          version
+          version,
+          trip_id
         )
       `
       )
@@ -305,6 +306,7 @@ export async function POST(request: NextRequest) {
 
     const organisationId = (tokenData.bookings as any)?.organisation_id
     const bookingVersion = (tokenData.bookings as any)?.version
+    const tripId = (tokenData.bookings as any)?.trip_id
 
     if (!organisationId) {
       console.error('[process-completion] No organisation_id found for booking')
@@ -507,6 +509,36 @@ export async function POST(request: NextRequest) {
     }
 
     const result = rpcResult[0]
+
+    // ------------------------------------------------------------------
+    // NIEUW: Trigger Alert voor Rolstoelgebruik (Melding #2)
+    // ------------------------------------------------------------------
+    const wheelchairPilgrims = enrichedPilgrims.filter((p: any) => p.wheelchair_usage)
+
+    if (wheelchairPilgrims.length > 0) {
+      try {
+        const names = wheelchairPilgrims
+          .map((p: any) => `${p.first_name} ${p.last_name}`.trim())
+          .join(', ')
+        
+        console.log('[process-completion] Wheelchair usage detected for:', names)
+
+        await supabaseAdmin.from('org_alerts').insert({
+          organisatie_id: organisationId,
+          trip_id: tripId,
+          booking_id: result.booking_id,
+          category: 'operationeel',
+          urgency: 'middel',
+          title: 'Speciale zorg: Rolstoel',
+          message: `Rolstoel nodig voor: ${names}. Regel assistentie op locatie.`,
+          action_link: `/dashboard/organisator/boekingen/${result.booking_id}`,
+          is_resolved: false
+        })
+      } catch (alertError) {
+        console.error('[process-completion] Failed to create wheelchair alert:', alertError)
+      }
+    }
+    // ------------------------------------------------------------------
 
     // Step 5: Migrate draft documents to final location
     try {
