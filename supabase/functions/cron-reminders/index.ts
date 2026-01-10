@@ -258,61 +258,73 @@ serve(async (req) => {
     }
 
     // =====================================================
-    // Step 3: Send reminders (parallel)
+    // Step 3: Send reminders (serial with delay)
     // =====================================================
-    const results = await Promise.allSettled(
-      remindersToSend.map(async (reminder) => {
-        try {
-          const completionLink = `${siteUrl}/booking/complete-profile?token=${reminder.token}`;
-          const apiUrl = `${siteUrl}/api/internal/send-profile-reminder`;
+    const results: Array<{ success: boolean; reminderType: string; email: string; error?: string }> = [];
 
-          console.log(`[CronReminders] Sending ${reminder.reminderType} reminder to ${reminder.customerEmail}`);
+    for (const [index, reminder] of remindersToSend.entries()) {
+      try {
+        console.log(`[CronReminders] Sending email ${index + 1}/${remindersToSend.length} to ${reminder.customerEmail}`);
 
-          const emailResponse = await fetch(apiUrl, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-admin-secret": adminSecret,
-            },
-            body: JSON.stringify({
-              tokenId: reminder.tokenId,
-              customerEmail: reminder.customerEmail,
-              customerName: reminder.customerName,
-              bookingNumber: reminder.bookingNumber,
-              completionLink,
-              expiresInHours: reminder.expiresInHours,
-              organisationId: reminder.organisationId,
-            }),
-          });
+        const completionLink = `${siteUrl}/booking/complete-profile?token=${reminder.token}`;
+        const apiUrl = `${siteUrl}/api/internal/send-profile-reminder`;
 
-          if (!emailResponse.ok) {
-            const errorText = await emailResponse.text();
-            throw new Error(`Email API returned ${emailResponse.status}: ${errorText}`);
-          }
+        console.log(`[CronReminders] Sending ${reminder.reminderType} reminder to ${reminder.customerEmail}`);
 
-          // Update reminder flag in database
-          const updateField = `reminder_${reminder.reminderType}_sent`;
-          const { error: updateError } = await supabase
-            .from("booking_completion_tokens")
-            .update({ [updateField]: true })
-            .eq("id", reminder.tokenId);
+        const emailResponse = await fetch(apiUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-admin-secret": adminSecret,
+          },
+          body: JSON.stringify({
+            tokenId: reminder.tokenId,
+            customerEmail: reminder.customerEmail,
+            customerName: reminder.customerName,
+            bookingNumber: reminder.bookingNumber,
+            completionLink,
+            expiresInHours: reminder.expiresInHours,
+            organisationId: reminder.organisationId,
+          }),
+        });
 
-          if (updateError) {
-            console.error(`[CronReminders] Failed to update ${updateField} for token ${reminder.tokenId}:`, updateError);
-            // Don't throw - email was sent, just logging failed
-          }
-
-          console.log(`[CronReminders] ✅ ${reminder.reminderType} reminder sent successfully to ${reminder.customerEmail}`);
-          return { success: true, reminderType: reminder.reminderType, email: reminder.customerEmail };
-        } catch (error: any) {
-          console.error(`[CronReminders] ❌ Failed to send ${reminder.reminderType} reminder to ${reminder.customerEmail}:`, error);
-          return { success: false, reminderType: reminder.reminderType, email: reminder.customerEmail, error: error.message };
+        if (!emailResponse.ok) {
+          const errorText = await emailResponse.text();
+          throw new Error(`Email API returned ${emailResponse.status}: ${errorText}`);
         }
-      })
-    );
+
+        // Update reminder flag in database
+        const updateField = `reminder_${reminder.reminderType}_sent`;
+        const { error: updateError } = await supabase
+          .from("booking_completion_tokens")
+          .update({ [updateField]: true })
+          .eq("id", reminder.tokenId);
+
+        if (updateError) {
+          console.error(`[CronReminders] Failed to update ${updateField} for token ${reminder.tokenId}:`, updateError);
+          // Don't throw - email was sent, just logging failed
+        }
+
+        console.log(`[CronReminders] ✅ ${reminder.reminderType} reminder sent successfully to ${reminder.customerEmail}`);
+        results.push({ success: true, reminderType: reminder.reminderType, email: reminder.customerEmail });
+
+        // Wacht 1 seconde voor de volgende request om de API niet te overbelasten
+        if (index < remindersToSend.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+      } catch (error: any) {
+        console.error(`[CronReminders] ❌ Failed to send ${reminder.reminderType} reminder to ${reminder.customerEmail}:`, error);
+        results.push({ success: false, reminderType: reminder.reminderType, email: reminder.customerEmail, error: error.message });
+
+        // Wacht ook bij errors om rate limits te voorkomen
+        if (index < remindersToSend.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+      }
+    }
 
     // Count successes and failures
-    const successful = results.filter((r) => r.status === "fulfilled" && r.value.success).length;
+    const successful = results.filter((r) => r.success).length;
     const failed = results.length - successful;
 
     console.log(`[CronReminders] Completed: ${successful} successful, ${failed} failed`);
@@ -323,7 +335,7 @@ serve(async (req) => {
         message: `Processed ${remindersToSend.length} reminders`,
         sent: successful,
         failed,
-        results: results.map((r) => r.status === "fulfilled" ? r.value : { error: "Promise rejected" }),
+        results: results,
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

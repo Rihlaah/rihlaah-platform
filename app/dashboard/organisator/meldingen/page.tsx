@@ -39,6 +39,8 @@ export default function MeldingenPage() {
   const [loadingAlerts, setLoadingAlerts] = useState(false)
   const [activeTab, setActiveTab] = useState<AlertTab>('actueel')
   const [selectedCategories, setSelectedCategories] = useState<AlertCategory[]>([])
+  const [sortField, setSortField] = useState<string | null>(null)
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc')
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -53,6 +55,29 @@ export default function MeldingenPage() {
       }
     }
   }, [searchParams])
+
+  // Reset sorting when tab changes
+  useEffect(() => {
+    // Set default sort field based on active tab
+    if (activeTab === 'actueel') {
+      setSortField('created_at')
+      setSortDirection('desc') // Nieuw naar oud
+    } else {
+      setSortField('resolved_at')
+      setSortDirection('desc') // Nieuw naar oud
+    }
+  }, [activeTab])
+
+  const handleSort = (field: string) => {
+    if (sortField === field) {
+      // Toggle direction if same field
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+    } else {
+      // Set new field with default direction desc (nieuw naar oud)
+      setSortField(field)
+      setSortDirection('desc')
+    }
+  }
 
   // Statistics
   const totalOpen = alerts.filter(a => !a.is_resolved).length
@@ -95,7 +120,7 @@ export default function MeldingenPage() {
     if (organisatorUser) {
       loadAlerts(organisatorUser.organisatie_id)
     }
-  }, [activeTab, selectedCategories, organisatorUser])
+  }, [activeTab, selectedCategories, sortField, sortDirection, organisatorUser])
 
   const loadAlerts = async (organisatieId: string) => {
     setLoadingAlerts(true)
@@ -119,12 +144,20 @@ export default function MeldingenPage() {
 
       // Note: Category filtering will be done in JavaScript after fetching (case-insensitive)
 
-      // For actueel: sort by urgency (custom order) then by created_at (oldest first)
-      // For historie: sort by resolved_at (newest first)
-      if (activeTab === 'actueel') {
-        query = query.order('created_at', { ascending: true })
+      // Apply sorting based on sortField and sortDirection
+      // Default sorting is handled in useEffect, but we apply it here if set
+      if (sortField) {
+        const sortAscending = sortDirection === 'asc'
+        if (sortField === 'created_at' || sortField === 'resolved_at') {
+          query = query.order(sortField, { ascending: sortAscending })
+        }
       } else {
-        query = query.order('resolved_at', { ascending: false })
+        // Fallback: default sorting if sortField not set yet
+        if (activeTab === 'actueel') {
+          query = query.order('created_at', { ascending: false }) // Nieuw naar oud
+        } else {
+          query = query.order('resolved_at', { ascending: false }) // Nieuw naar oud
+        }
       }
 
       const { data, error } = await query
@@ -171,8 +204,17 @@ export default function MeldingenPage() {
         })
       }
 
-      // Custom sort for actueel tab: urgency order (hoog > middel > info), then by date
-      if (activeTab === 'actueel') {
+      // Apply client-side sorting
+      if (sortField === 'created_at' || sortField === 'resolved_at') {
+        // Sort by date field (user clicked on Datum column)
+        transformedAlerts = transformedAlerts.sort((a, b) => {
+          const dateField = sortField === 'created_at' ? 'created_at' : 'resolved_at'
+          const dateA = new Date(a[dateField]).getTime()
+          const dateB = new Date(b[dateField]).getTime()
+          return sortDirection === 'asc' ? dateA - dateB : dateB - dateA
+        })
+      } else if (activeTab === 'actueel') {
+        // Default sorting for actueel tab: urgency first, then date (nieuw naar oud)
         const urgencyOrder: Record<AlertUrgency, number> = {
           hoog: 1,
           middel: 2,
@@ -181,7 +223,10 @@ export default function MeldingenPage() {
         transformedAlerts = transformedAlerts.sort((a, b) => {
           const urgencyDiff = urgencyOrder[a.urgency] - urgencyOrder[b.urgency]
           if (urgencyDiff !== 0) return urgencyDiff
-          return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+          // Then sort by date (nieuw naar oud = desc)
+          const dateA = new Date(a.created_at).getTime()
+          const dateB = new Date(b.created_at).getTime()
+          return dateB - dateA // Nieuw naar oud
         })
       }
 
@@ -278,6 +323,8 @@ export default function MeldingenPage() {
     },
     {
       header: 'Datum',
+      field: activeTab === 'actueel' ? 'created_at' : 'resolved_at',
+      sortable: true,
       render: (alert) => (
         <div>
           {activeTab === 'actueel' 
@@ -434,6 +481,9 @@ export default function MeldingenPage() {
             columns={columns}
             loading={false}
             showActionColumn={true}
+            onSort={handleSort}
+            sortField={sortField}
+            sortDirection={sortDirection}
             onRowClick={(alert) => {
               if (alert.action_link) {
                 router.push(alert.action_link)
