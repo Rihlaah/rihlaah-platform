@@ -4,10 +4,11 @@ import { NextResponse, type NextRequest } from 'next/server'
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname
 
-  // 1. Skip auth voor interne routes en webhooks (gebruikt x-admin-secret header voor authenticatie)
+  // 1. Skip auth voor interne routes, webhooks en cron jobs (gebruiken eigen authenticatie)
   if (
     pathname.startsWith('/api/internal') || 
-    pathname.startsWith('/api/webhooks')
+    pathname.startsWith('/api/webhooks') ||
+    pathname.startsWith('/api/cron')
   ) {
     return NextResponse.next();
   }

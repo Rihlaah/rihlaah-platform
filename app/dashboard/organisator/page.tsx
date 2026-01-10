@@ -66,6 +66,7 @@ export default function DashboardPage() {
   })
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [loadingAlerts, setLoadingAlerts] = useState(false)
+  const [totalAlertsCount, setTotalAlertsCount] = useState(0)
   const router = useRouter()
 
   const fetchWeatherData = async () => {
@@ -237,17 +238,24 @@ export default function DashboardPage() {
   const loadAlerts = async (organisatieId: string) => {
     setLoadingAlerts(true)
     try {
-      const { data, error } = await supabase
+      const { data, error, count } = await supabase
         .from('org_alerts')
-        .select('*')
+        .select('*', { count: 'exact' })
         .eq('organisatie_id', organisatieId)
         .eq('is_resolved', false)
         .order('created_at', { ascending: false })
-        .limit(5)
+        .limit(10)
 
       if (error) {
         console.error('Error loading alerts:', error)
         return
+      }
+
+      // Set total count
+      if (count !== null) {
+        setTotalAlertsCount(count)
+      } else {
+        setTotalAlertsCount(0)
       }
 
       // Sort by urgency (hoog > middel > info), then by date (newest first)
@@ -375,7 +383,7 @@ export default function DashboardPage() {
 
           {/* Meldingen Card */}
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 lg:col-span-2">
-            <SectionTitle title="Meldingen" />
+            <SectionTitle title={`Meldingen (${totalAlertsCount})`} />
             {loadingAlerts ? (
               <div className="space-y-3">
                 {[...Array(3)].map((_, i) => (
@@ -391,7 +399,7 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="space-y-3">
-                {alerts.map((alert) => {
+                {alerts.slice(0, 2).map((alert) => {
                   const urgencyColors: Record<string, string> = {
                     hoog: 'bg-red-500',
                     middel: 'bg-orange-500',
