@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { checkUserRole } from '@/lib/authUtils'
 import type { User } from '@supabase/supabase-js'
@@ -40,6 +40,19 @@ export default function MeldingenPage() {
   const [activeTab, setActiveTab] = useState<AlertTab>('actueel')
   const [selectedCategories, setSelectedCategories] = useState<AlertCategory[]>([])
   const router = useRouter()
+  const searchParams = useSearchParams()
+
+  // Read URL parameter and set filter
+  useEffect(() => {
+    const categoryParam = searchParams.get('category')
+    if (categoryParam) {
+      // Validate that it's a valid category
+      const validCategories: AlertCategory[] = ['Financieel', 'Operationeel', 'Documentatie', 'Systeem']
+      if (validCategories.includes(categoryParam as AlertCategory)) {
+        setSelectedCategories([categoryParam as AlertCategory])
+      }
+    }
+  }, [searchParams])
 
   // Statistics
   const totalOpen = alerts.filter(a => !a.is_resolved).length

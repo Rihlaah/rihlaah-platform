@@ -67,6 +67,12 @@ export default function DashboardPage() {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [loadingAlerts, setLoadingAlerts] = useState(false)
   const [totalAlertsCount, setTotalAlertsCount] = useState(0)
+  const [categoryCounts, setCategoryCounts] = useState({ 
+    Financieel: 0, 
+    Operationeel: 0, 
+    Documentatie: 0, 
+    Systeem: 0 
+  })
   const router = useRouter()
 
   const fetchWeatherData = async () => {
@@ -244,7 +250,6 @@ export default function DashboardPage() {
         .eq('organisatie_id', organisatieId)
         .eq('is_resolved', false)
         .order('created_at', { ascending: false })
-        .limit(10)
 
       if (error) {
         console.error('Error loading alerts:', error)
@@ -257,6 +262,34 @@ export default function DashboardPage() {
       } else {
         setTotalAlertsCount(0)
       }
+
+      // Calculate counts per category
+      const counts = {
+        Financieel: 0,
+        Operationeel: 0,
+        Documentatie: 0,
+        Systeem: 0
+      }
+
+      // Map database categories (lowercase) to state keys (capitalized)
+      const categoryMap: Record<string, keyof typeof counts> = {
+        'financieel': 'Financieel',
+        'operationeel': 'Operationeel',
+        'documentatie': 'Documentatie',
+        'systeem': 'Systeem'
+      }
+
+      if (data) {
+        data.forEach((alert: any) => {
+          const dbCategory = alert.category?.toLowerCase() || ''
+          const mappedCategory = categoryMap[dbCategory]
+          if (mappedCategory) {
+            counts[mappedCategory]++
+          }
+        })
+      }
+
+      setCategoryCounts(counts)
 
       // Sort by urgency (hoog > middel > info), then by date (newest first)
       const urgencyOrder: Record<string, number> = {
@@ -385,63 +418,56 @@ export default function DashboardPage() {
           <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 lg:col-span-2">
             <SectionTitle title={`Meldingen (${totalAlertsCount})`} />
             {loadingAlerts ? (
-              <div className="space-y-3">
-                {[...Array(3)].map((_, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 bg-gray-50 rounded-md">
-                    <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4"></div>
-                    <div className="h-4 bg-gray-200 rounded animate-pulse w-6"></div>
+              <div className="grid grid-cols-4 gap-4">
+                {[...Array(4)].map((_, i) => (
+                  <div key={i} className="flex flex-col items-center justify-center p-4 rounded-lg border border-gray-100">
+                    <div className="w-10 h-10 bg-gray-200 rounded animate-pulse mb-2"></div>
+                    <div className="h-3 bg-gray-200 rounded animate-pulse w-16 mb-1"></div>
+                    <div className="h-6 bg-gray-200 rounded animate-pulse w-8"></div>
                   </div>
                 ))}
               </div>
-            ) : alerts.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                <p className="text-base">Geen openstaande meldingen</p>
-              </div>
             ) : (
-              <div className="space-y-3">
-                {alerts.slice(0, 2).map((alert) => {
-                  const urgencyColors: Record<string, string> = {
-                    hoog: 'bg-red-500',
-                    middel: 'bg-orange-500',
-                    info: 'bg-blue-500'
-                  }
-                  const urgencyColor = urgencyColors[alert.urgency] || 'bg-gray-500'
-                  
-                  return (
-                    <div
-                      key={alert.id}
-                      onClick={() => alert.action_link && router.push(alert.action_link)}
-                      className="flex items-center justify-between p-4 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors cursor-pointer group"
-                    >
-                      <div className="flex items-start gap-4 flex-1">
-                        {/* Urgentie indicator */}
-                        <div className={`mt-1.5 w-3 h-3 rounded-full ${urgencyColor} shrink-0`} />
-                        
-                        {/* Tekst Content */}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-base font-medium text-gray-900 leading-snug">
-                            {alert.message}
-                          </p>
-                          <p className="text-sm text-gray-500 mt-1">
-                            {formatDistanceToNow(new Date(alert.created_at), { 
-                              addSuffix: true, 
-                              locale: nl 
-                            })}
-                          </p>
-                        </div>
-                      </div>
+              <div className="grid grid-cols-4 gap-4">
+                {/* Financieel */}
+                <div
+                  onClick={() => router.push('/dashboard/organisator/meldingen?category=Financieel')}
+                  className="flex flex-col items-center justify-center p-4 rounded-lg border border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer"
+                >
+                  <img src="/finance_icon.png" alt="Financieel" className="w-10 h-10 mb-2 object-contain" />
+                  <span className="text-xs text-gray-500 uppercase tracking-wide font-medium">Financieel</span>
+                  <span className="text-2xl font-bold text-gray-900 mt-1">{categoryCounts.Financieel}</span>
+                </div>
 
-                      {/* Arrow Icon - Groter gemaakt (w-8 h-8) */}
-                      <div className="ml-4 shrink-0">
-                        <img 
-                          src="/Arrow_icon.png" 
-                          alt="Bekijk detail" 
-                          className="w-8 h-8 object-contain opacity-80 group-hover:opacity-100 transition-opacity"
-                        />
-                      </div>
-                    </div>
-                  )
-                })}
+                {/* Operationeel */}
+                <div
+                  onClick={() => router.push('/dashboard/organisator/meldingen?category=Operationeel')}
+                  className="flex flex-col items-center justify-center p-4 rounded-lg border border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer"
+                >
+                  <img src="/operations_icon.png" alt="Operationeel" className="w-10 h-10 mb-2 object-contain" />
+                  <span className="text-xs text-gray-500 uppercase tracking-wide font-medium">Operationeel</span>
+                  <span className="text-2xl font-bold text-gray-900 mt-1">{categoryCounts.Operationeel}</span>
+                </div>
+
+                {/* Documentatie */}
+                <div
+                  onClick={() => router.push('/dashboard/organisator/meldingen?category=Documentatie')}
+                  className="flex flex-col items-center justify-center p-4 rounded-lg border border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer"
+                >
+                  <img src="/documentation_icon.png" alt="Documentatie" className="w-10 h-10 mb-2 object-contain" />
+                  <span className="text-xs text-gray-500 uppercase tracking-wide font-medium">Documentatie</span>
+                  <span className="text-2xl font-bold text-gray-900 mt-1">{categoryCounts.Documentatie}</span>
+                </div>
+
+                {/* Systeem */}
+                <div
+                  onClick={() => router.push('/dashboard/organisator/meldingen?category=Systeem')}
+                  className="flex flex-col items-center justify-center p-4 rounded-lg border border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer"
+                >
+                  <img src="/systemerror_icon.png" alt="Systeem" className="w-10 h-10 mb-2 object-contain" />
+                  <span className="text-xs text-gray-500 uppercase tracking-wide font-medium">Systeem</span>
+                  <span className="text-2xl font-bold text-gray-900 mt-1">{categoryCounts.Systeem}</span>
+                </div>
               </div>
             )}
             <a 
