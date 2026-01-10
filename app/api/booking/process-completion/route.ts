@@ -784,6 +784,51 @@ export async function POST(request: NextRequest) {
             console.error('[process-completion] Error in passport early warning check (non-critical):', passportCheckError)
           }
           // ------------------------------------------------------------------
+
+          // ------------------------------------------------------------------
+          // NIEUW: Visum Aanvraag Taak (Melding: Visum aanvraag starten)
+          // ------------------------------------------------------------------
+          try {
+            const trip = bookingData.trip as any
+            
+            // Haal volledige naam op (prioriteer pilgrims tabel, fallback naar booking_pilgrims)
+            const { data: pilgrimNameData, error: pilgrimNameError } = await supabaseAdmin
+              .from('pilgrims')
+              .select('voornaam, achternaam')
+              .eq('id', pilgrim.pilgrim_id)
+              .single()
+
+            let fullName: string
+            if (pilgrimNameError || !pilgrimNameData) {
+              // Fallback naar booking_pilgrims data
+              fullName = `${pilgrim.first_name || ''} ${pilgrim.last_name || ''}`.trim()
+            } else {
+              fullName = `${pilgrimNameData.voornaam || ''} ${pilgrimNameData.achternaam || ''}`.trim()
+            }
+
+            if (!fullName) {
+              console.log(`[process-completion] Could not determine full name for pilgrim ${pilgrim.pilgrim_id}, skipping visa alert`)
+            } else {
+              await supabaseAdmin.from('org_alerts').insert({
+                organisatie_id: organisationId,
+                trip_id: trip?.id || null,
+                booking_id: result.booking_id,
+                pilgrim_id: pilgrim.pilgrim_id,
+                category: 'operationeel',
+                urgency: 'middel',
+                title: 'Visum aanvraag starten',
+                message: `Gegevens compleet voor pelgrim ${fullName}. Start de visumprocedure.`,
+                action_link: `/dashboard/organisator/pelgrims/${pilgrim.pilgrim_id}`,
+                is_resolved: false
+              })
+
+              console.log(`[process-completion] ✅ Visa application alert created for pilgrim ${fullName}`)
+            }
+          } catch (visaAlertError) {
+            // Non-critical error - log but don't fail the booking completion
+            console.error('[process-completion] Error creating visa application alert (non-critical):', visaAlertError)
+          }
+          // ------------------------------------------------------------------
         }
       }
     } catch (activationError: any) {
