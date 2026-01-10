@@ -22,7 +22,7 @@ jobs:
           echo "🔄 Calling Daily Checks API: ${API_URL}"
           echo "⏰ Time: $(date -u +"%Y-%m-%d %H:%M:%S UTC")"
           
-          RESPONSE=$(curl -s -w "\n%{http_code}" --fail \
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             -H "Content-Type: application/json" \
             "${API_URL}")
@@ -35,7 +35,7 @@ jobs:
           echo "📄 Response Body:"
           echo "$HTTP_BODY" | jq '.' || echo "$HTTP_BODY"
           
-          # Check for errors (curl --fail already handles this, but we log for clarity)
+          # Check for errors
           if [ "$HTTP_CODE" -ne 200 ]; then
             echo "❌ Error: API returned HTTP ${HTTP_CODE}"
             exit 1
