@@ -32,12 +32,12 @@ serve(async (req) => {
     // SECURITY CHECK: Verify Authorization header
     // =====================================================
     const authHeader = req.headers.get("Authorization");
-    const expectedSecret = Deno.env.get("CRON_SECRET");
+    const expectedSecret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     
     if (!expectedSecret) {
-      console.error("[CheckAbandonedBookings] CRON_SECRET not configured");
+      console.error("[CheckAbandonedBookings] SUPABASE_SERVICE_ROLE_KEY not configured");
       return new Response(
-        JSON.stringify({ error: { message: "Server configuration error" } }),
+        JSON.stringify({ error: { message: "Server configuration error - Service Key not configured" } }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
           status: 500,
