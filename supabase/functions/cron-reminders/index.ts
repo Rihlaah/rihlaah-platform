@@ -60,10 +60,23 @@ serve(async (req) => {
 
     console.log("[CronReminders] Security check passed, processing reminders...");
 
-    // Initialize Supabase client
+    // Initialize Supabase client with explicit headers for service_role authentication
+    // Both 'apikey' and 'Authorization' headers are required for Supabase API calls
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false,
+        },
+        global: {
+          headers: {
+            apikey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+            Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!}`,
+          },
+        },
+      }
     );
 
     const siteUrl = Deno.env.get("SITE_URL") || Deno.env.get("NEXT_PUBLIC_SITE_URL") || "https://app.rihlaah.com";
