@@ -10,6 +10,35 @@ jobs:
   check-abandoned-bookings:
     runs-on: ubuntu-latest
     steps:
+      - name: Debug Secrets
+        run: |
+          echo "Checking variables..."
+          echo "SUPABASE_URL Length: ${#SUPABASE_URL}"
+          echo "SUPABASE_KEY Length: ${#SUPABASE_KEY}"
+          echo "CRON_SECRET Length: ${#CRON_SECRET}"
+          
+          if [ "${#SUPABASE_URL}" -lt 10 ]; then
+            echo "❌ ERROR: SUPABASE_URL seems empty or too short"
+          else
+            echo "✅ SUPABASE_URL seems present"
+          fi
+
+          if [ "${#SUPABASE_KEY}" -lt 50 ]; then
+             echo "❌ ERROR: SUPABASE_SERVICE_ROLE_KEY seems invalid (too short). It should be a long JWT starting with 'ey'."
+          else
+             echo "✅ SUPABASE_SERVICE_ROLE_KEY seems present (length ok)"
+          fi
+          
+          if [ "${#CRON_SECRET}" -lt 10 ]; then
+            echo "❌ ERROR: CRON_SECRET seems empty or too short"
+          else
+            echo "✅ CRON_SECRET seems present"
+          fi
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CRON_SECRET: ${{ secrets.NEXT_APP_CRON_SECRET }}
+      
       - name: Call Check Abandoned Bookings Edge Function
         env:
           CRON_SECRET: ${{ secrets.NEXT_APP_CRON_SECRET }}
