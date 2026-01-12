@@ -599,6 +599,163 @@ async function checkPassportValidity(supabaseAdmin: any) {
   }
 }
 
+/**
+ * Check for missing guides in groups and create alerts
+ * Finds groups on trips starting within the next 14 days without assigned guides
+ */
+async function checkMissingGuides(supabaseAdmin: any) {
+  console.log('[DailyChecks] Starting missing guides check...')
+
+  // Calculate date range (today to 14 days from now, start of day)
+  const now = new Date()
+  const today = new Date(now)
+  today.setHours(0, 0, 0, 0)
+  const todayString = today.toISOString().split('T')[0] // YYYY-MM-DD
+
+  const fourteenDaysFromNow = new Date(now)
+  fourteenDaysFromNow.setDate(fourteenDaysFromNow.getDate() + 14)
+  fourteenDaysFromNow.setHours(23, 59, 59, 999) // End of day
+  const fourteenDaysFromNowString = fourteenDaysFromNow.toISOString().split('T')[0] // YYYY-MM-DD
+
+  console.log(`[DailyChecks] Looking for trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
+
+  // Fetch trips that start within the next 14 days (excluding cancelled trips)
+  const { data: trips, error: tripsError } = await supabaseAdmin
+    .from('trips')
+    .select(`
+      id,
+      reisnaam,
+      startdatum,
+      organisatie_id,
+      status
+    `)
+    .gte('startdatum', todayString)
+    .lte('startdatum', fourteenDaysFromNowString)
+    .neq('status', 'geannuleerd')
+
+  if (tripsError) {
+    console.error('[DailyChecks] Error fetching trips:', tripsError)
+    return {
+      success: false,
+      error: tripsError.message,
+      alertsCreated: 0,
+    }
+  }
+
+  if (!trips || trips.length === 0) {
+    console.log('[DailyChecks] No trips found to check')
+    return {
+      success: true,
+      alertsCreated: 0,
+      checked: 0,
+    }
+  }
+
+  console.log(`[DailyChecks] Found ${trips.length} trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
+
+  let alertsCreated = 0
+  let alertsSkipped = 0
+  let groupsChecked = 0
+
+  // Process each trip
+  for (const trip of trips) {
+    try {
+      // Fetch all groups for this trip without a guide
+      const { data: groups, error: groupsError } = await supabaseAdmin
+        .from('groups')
+        .select(`
+          id,
+          group_name,
+          guide_id
+        `)
+        .eq('trip_id', trip.id)
+        .is('guide_id', null)
+
+      if (groupsError) {
+        console.error(`[DailyChecks] Error fetching groups for trip ${trip.id}:`, groupsError)
+        continue
+      }
+
+      if (!groups || groups.length === 0) {
+        console.log(`[DailyChecks] All groups for trip ${trip.id} have guides assigned`)
+        continue
+      }
+
+      // Calculate days until trip start
+      const tripStartDate = new Date(trip.startdatum)
+      tripStartDate.setHours(0, 0, 0, 0)
+      const todayDate = new Date(today)
+      todayDate.setHours(0, 0, 0, 0)
+      
+      const timeDiff = tripStartDate.getTime() - todayDate.getTime()
+      const daysUntilStart = Math.ceil(timeDiff / (1000 * 60 * 60 * 24))
+
+      // Determine urgency based on days until start
+      const urgency = daysUntilStart <= 7 ? 'hoog' : 'middel'
+
+      // Process each group without a guide
+      for (const group of groups) {
+        groupsChecked++
+
+        // Check if there's already an open (unresolved) alert for this trip and group
+        const { data: existingAlert, error: checkError } = await supabaseAdmin
+          .from('org_alerts')
+          .select('id')
+          .eq('trip_id', trip.id)
+          .eq('category', 'operationeel')
+          .eq('title', 'Geen begeleider toegewezen')
+          .eq('is_resolved', false)
+          .like('message', `%Groep '${group.group_name}'%`)
+          .maybeSingle()
+
+        if (checkError) {
+          console.error(`[DailyChecks] Error checking existing alert for group ${group.id} on trip ${trip.id}:`, checkError)
+          continue
+        }
+
+        // If there's already an open alert, skip (don't create duplicate)
+        if (existingAlert) {
+          console.log(`[DailyChecks] Open alert already exists for group ${group.group_name} on trip ${trip.id}, skipping`)
+          alertsSkipped++
+          continue
+        }
+
+        // Create alert
+        const { error: insertError } = await supabaseAdmin
+          .from('org_alerts')
+          .insert({
+            organisatie_id: trip.organisatie_id,
+            trip_id: trip.id,
+            category: 'operationeel',
+            urgency: urgency,
+            title: 'Geen begeleider toegewezen',
+            message: `Groep '${group.group_name}' van reis '${trip.reisnaam}' heeft nog geen begeleider. Vertrek over ${daysUntilStart} dagen.`,
+            action_link: `/dashboard/organisator/reizen/${trip.id}`,
+            is_resolved: false,
+          })
+
+        if (insertError) {
+          console.error(`[DailyChecks] Error creating alert for group ${group.id} on trip ${trip.id}:`, insertError)
+          continue
+        }
+
+        console.log(`[DailyChecks] ✅ Alert created for group ${group.group_name} (${group.id}) on trip ${trip.reisnaam} (urgency: ${urgency})`)
+        alertsCreated++
+      }
+    } catch (error: any) {
+      console.error(`[DailyChecks] Error processing trip ${trip.id}:`, error)
+      continue
+    }
+  }
+
+  return {
+    success: true,
+    alertsCreated,
+    alertsSkipped,
+    checked: groupsChecked,
+  }
+}
+
 export async function GET(req: NextRequest) {
   const startTime = Date.now()
 
@@ -660,6 +817,11 @@ export async function GET(req: NextRequest) {
     // =====================================================
     const passportCheckResult = await checkPassportValidity(supabaseAdmin)
 
+    // =====================================================
+    // Step 4: Check Missing Guides (Melding #6)
+    // =====================================================
+    const missingGuidesResult = await checkMissingGuides(supabaseAdmin)
+
     const duration = Date.now() - startTime
 
     return NextResponse.json(
@@ -671,6 +833,7 @@ export async function GET(req: NextRequest) {
           overduePayments: paymentCheckResult,
           visaRequirements: visaCheckResult,
           passportValidity: passportCheckResult,
+          missingGuides: missingGuidesResult,
         },
       },
       { status: 200 }
