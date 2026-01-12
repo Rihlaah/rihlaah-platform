@@ -11,7 +11,7 @@ import PageTitle from '@/components/ui/PageTitle'
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
 import { Check } from 'lucide-react'
 
-type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'Systeem'
+type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'PaymentFailed'
 type AlertUrgency = 'hoog' | 'middel' | 'info'
 type AlertTab = 'actueel' | 'historie'
 
@@ -49,7 +49,7 @@ export default function MeldingenPage() {
     const categoryParam = searchParams.get('category')
     if (categoryParam) {
       // Validate that it's a valid category
-      const validCategories: AlertCategory[] = ['Financieel', 'Operationeel', 'Documentatie', 'Systeem']
+      const validCategories: AlertCategory[] = ['Financieel', 'Operationeel', 'Documentatie', 'PaymentFailed']
       if (validCategories.includes(categoryParam as AlertCategory)) {
         setSelectedCategories([categoryParam as AlertCategory])
       }
@@ -189,17 +189,28 @@ export default function MeldingenPage() {
       }
 
       // Transform data to match Alert interface
+      // Map database category 'payment_failed' to frontend 'PaymentFailed'
       let transformedAlerts: Alert[] = (data || []).map((alert: any) => ({
         ...alert,
+        category: alert.category === 'payment_failed' ? 'PaymentFailed' : alert.category.charAt(0).toUpperCase() + alert.category.slice(1).toLowerCase() as AlertCategory,
         resolved_by_user: alert.resolved_by ? (userDataMap[alert.resolved_by] || null) : null
       }))
 
       // Filter by categories (case-insensitive)
       if (selectedCategories.length > 0) {
         transformedAlerts = transformedAlerts.filter(alert => {
-          const matchesCategory = selectedCategories.some(cat => 
-            cat.toLowerCase() === alert.category.toLowerCase()
-          )
+          // Map frontend category names to database category names
+          const categoryMap: Record<string, string> = {
+            'Financieel': 'financieel',
+            'Operationeel': 'operationeel',
+            'Documentatie': 'documentatie',
+            'PaymentFailed': 'payment_failed'
+          }
+          const dbCategory = categoryMap[alert.category] || alert.category.toLowerCase()
+          const matchesCategory = selectedCategories.some(cat => {
+            const selectedDbCategory = categoryMap[cat] || cat.toLowerCase()
+            return selectedDbCategory === dbCategory
+          })
           return matchesCategory
         })
       }
@@ -303,7 +314,7 @@ export default function MeldingenPage() {
     })
   }
 
-  const categories: AlertCategory[] = ['Financieel', 'Operationeel', 'Documentatie', 'Systeem']
+  const categories: AlertCategory[] = ['Financieel', 'Operationeel', 'Documentatie', 'PaymentFailed']
 
   const columns: Column<Alert>[] = [
     {
@@ -316,7 +327,9 @@ export default function MeldingenPage() {
       render: (alert) => (
         <div className="text-left">
           <div className="font-medium text-base text-gray-900 break-words whitespace-normal">{alert.message}</div>
-          <div className="text-base text-gray-500 mt-1 capitalize">{alert.category}</div>
+          <div className="text-base text-gray-500 mt-1">
+            {alert.category === 'PaymentFailed' ? 'Mislukte betaling' : alert.category.charAt(0).toUpperCase() + alert.category.slice(1).toLowerCase()}
+          </div>
         </div>
       ),
       className: 'text-left whitespace-normal'
@@ -439,11 +452,15 @@ export default function MeldingenPage() {
                   }}
                   className={`px-4 py-2 rounded-lg text-base font-medium transition-colors ${
                     isSelected
-                      ? 'bg-yellow-500 text-white'
-                      : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                      ? category === 'PaymentFailed' 
+                        ? 'bg-red-500 text-white'
+                        : 'bg-yellow-500 text-white'
+                      : category === 'PaymentFailed'
+                        ? 'bg-white text-red-700 border border-red-300 hover:bg-red-50'
+                        : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
                   }`}
                 >
-                  {category}
+                  {category === 'PaymentFailed' ? 'Mislukte betaling' : category}
                 </button>
               )
             })}
