@@ -756,6 +756,240 @@ async function checkMissingGuides(supabaseAdmin: any) {
   }
 }
 
+/**
+ * Check for incomplete room assignments and create alerts
+ * Finds trips starting within the next 14 days where not all pilgrims are assigned to rooms for all accommodations
+ */
+async function checkRoomingStatus(supabaseAdmin: any) {
+  console.log('[DailyChecks] Starting rooming status check...')
+
+  // Calculate date range (today to 14 days from now, start of day)
+  const now = new Date()
+  const today = new Date(now)
+  today.setHours(0, 0, 0, 0)
+  const todayString = today.toISOString().split('T')[0] // YYYY-MM-DD
+
+  const fourteenDaysFromNow = new Date(now)
+  fourteenDaysFromNow.setDate(fourteenDaysFromNow.getDate() + 14)
+  fourteenDaysFromNow.setHours(23, 59, 59, 999) // End of day
+  const fourteenDaysFromNowString = fourteenDaysFromNow.toISOString().split('T')[0] // YYYY-MM-DD
+
+  console.log(`[DailyChecks] Looking for trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
+
+  // Fetch trips that start within the next 14 days (excluding cancelled trips)
+  const { data: trips, error: tripsError } = await supabaseAdmin
+    .from('trips')
+    .select(`
+      id,
+      reisnaam,
+      startdatum,
+      organisatie_id,
+      status
+    `)
+    .gte('startdatum', todayString)
+    .lte('startdatum', fourteenDaysFromNowString)
+    .neq('status', 'geannuleerd')
+
+  if (tripsError) {
+    console.error('[DailyChecks] Error fetching trips:', tripsError)
+    return {
+      success: false,
+      error: tripsError.message,
+      alertsCreated: 0,
+    }
+  }
+
+  if (!trips || trips.length === 0) {
+    console.log('[DailyChecks] No trips found to check')
+    return {
+      success: true,
+      alertsCreated: 0,
+      checked: 0,
+    }
+  }
+
+  console.log(`[DailyChecks] Found ${trips.length} trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
+
+  let alertsCreated = 0
+  let alertsSkipped = 0
+  let accommodationsChecked = 0
+
+  // Process each trip
+  for (const trip of trips) {
+    try {
+      // Fetch all pilgrims for this trip
+      const { data: allPilgrims, error: pilgrimsError } = await supabaseAdmin
+        .from('trip_pilgrims')
+        .select('pilgrim_id')
+        .eq('trip_id', trip.id)
+
+      if (pilgrimsError) {
+        console.error(`[DailyChecks] Error fetching pilgrims for trip ${trip.id}:`, pilgrimsError)
+        continue
+      }
+
+      if (!allPilgrims || allPilgrims.length === 0) {
+        console.log(`[DailyChecks] No pilgrims found for trip ${trip.id}, skipping rooming check`)
+        continue
+      }
+
+      const pilgrimIds = allPilgrims.map((p: any) => p.pilgrim_id).filter(Boolean)
+
+      // Fetch all accommodations for this trip
+      const { data: accommodations, error: accommodationsError } = await supabaseAdmin
+        .from('trip_accommodations')
+        .select(`
+          id,
+          hotel_name,
+          city
+        `)
+        .eq('trip_id', trip.id)
+
+      if (accommodationsError) {
+        console.error(`[DailyChecks] Error fetching accommodations for trip ${trip.id}:`, accommodationsError)
+        continue
+      }
+
+      if (!accommodations || accommodations.length === 0) {
+        console.log(`[DailyChecks] No accommodations found for trip ${trip.id}, skipping rooming check`)
+        continue
+      }
+
+      // Calculate days until trip start for urgency
+      const tripStartDate = new Date(trip.startdatum)
+      tripStartDate.setHours(0, 0, 0, 0)
+      const todayDate = new Date(today)
+      todayDate.setHours(0, 0, 0, 0)
+      
+      const timeDiff = tripStartDate.getTime() - todayDate.getTime()
+      const daysUntilStart = Math.ceil(timeDiff / (1000 * 60 * 60 * 24))
+
+      // Determine urgency based on days until start
+      const urgency = daysUntilStart <= 7 ? 'hoog' : 'middel'
+
+      // Check if there's already an open alert for this trip
+      const { data: existingAlert, error: checkError } = await supabaseAdmin
+        .from('org_alerts')
+        .select('id')
+        .eq('trip_id', trip.id)
+        .eq('category', 'operationeel')
+        .eq('title', 'Kamerindeling incompleet')
+        .eq('is_resolved', false)
+        .maybeSingle()
+
+      if (checkError) {
+        console.error(`[DailyChecks] Error checking existing alert for trip ${trip.id}:`, checkError)
+        // Continue processing, but log the error
+      }
+
+      // If there's already an open alert, skip (one alert per trip is enough)
+      if (existingAlert) {
+        console.log(`[DailyChecks] Open rooming alert already exists for trip ${trip.id}, skipping`)
+        alertsSkipped++
+        accommodationsChecked += accommodations.length
+        continue
+      }
+
+      // Process each accommodation
+      let hasIncompleteRooming = false
+      let incompleteAccommodations: Array<{ hotel_name: string; city: string; missingCount: number }> = []
+
+      for (const accommodation of accommodations) {
+        accommodationsChecked++
+
+        // Step 1: Fetch all room_availability IDs for this accommodation
+        const { data: roomAvailabilities, error: roomAvailError } = await supabaseAdmin
+          .from('room_availability')
+          .select('id')
+          .eq('accommodation_id', accommodation.id)
+
+        if (roomAvailError) {
+          console.error(`[DailyChecks] Error fetching room availability for accommodation ${accommodation.id}:`, roomAvailError)
+          continue
+        }
+
+        if (!roomAvailabilities || roomAvailabilities.length === 0) {
+          // No rooms available for this accommodation, all pilgrims are missing
+          hasIncompleteRooming = true
+          incompleteAccommodations.push({
+            hotel_name: accommodation.hotel_name,
+            city: accommodation.city,
+            missingCount: pilgrimIds.length
+          })
+          continue
+        }
+
+        const roomAvailabilityIds = roomAvailabilities.map((ra: any) => ra.id)
+
+        // Step 2: Fetch all room assignments for these room availability IDs
+        const { data: assignments, error: assignmentsError } = await supabaseAdmin
+          .from('room_assignments')
+          .select('pilgrim_id')
+          .in('room_availability_id', roomAvailabilityIds)
+
+        if (assignmentsError) {
+          console.error(`[DailyChecks] Error fetching room assignments for accommodation ${accommodation.id}:`, assignmentsError)
+          continue
+        }
+
+        // Get list of assigned pilgrim IDs for this accommodation
+        const assignedPilgrimIds = (assignments || []).map((a: any) => a.pilgrim_id).filter(Boolean)
+
+        // Find missing pilgrims (pilgrims in trip_pilgrims but not in assignments)
+        const missingPilgrimIds = pilgrimIds.filter((pid: string) => !assignedPilgrimIds.includes(pid))
+
+        if (missingPilgrimIds.length > 0) {
+          hasIncompleteRooming = true
+          incompleteAccommodations.push({
+            hotel_name: accommodation.hotel_name,
+            city: accommodation.city,
+            missingCount: missingPilgrimIds.length
+          })
+        }
+      }
+
+      // Create alert if any accommodation has incomplete rooming
+      if (hasIncompleteRooming) {
+        // Create a summary message for all incomplete accommodations
+        const accommodationMessages = incompleteAccommodations.map(acc => 
+          `${acc.hotel_name} (${acc.city}): ${acc.missingCount} pelgrim(s)`
+        ).join('; ')
+
+        const { error: insertError } = await supabaseAdmin
+          .from('org_alerts')
+          .insert({
+            organisatie_id: trip.organisatie_id,
+            trip_id: trip.id,
+            category: 'operationeel',
+            urgency: urgency,
+            title: 'Kamerindeling incompleet',
+            message: `Kamerindeling is niet compleet voor reis '${trip.reisnaam}'. ${accommodationMessages} nog niet ingedeeld.`,
+            action_link: `/dashboard/organisator/reizen/${trip.id}`,
+            is_resolved: false,
+          })
+
+        if (insertError) {
+          console.error(`[DailyChecks] Error creating rooming alert for trip ${trip.id}:`, insertError)
+          continue
+        }
+
+        console.log(`[DailyChecks] ✅ Rooming alert created for trip ${trip.reisnaam} (${incompleteAccommodations.length} accommodations incomplete)`)
+        alertsCreated++
+      }
+    } catch (error: any) {
+      console.error(`[DailyChecks] Error processing trip ${trip.id}:`, error)
+      continue
+    }
+  }
+
+  return {
+    success: true,
+    alertsCreated,
+    alertsSkipped,
+    checked: accommodationsChecked,
+  }
+}
+
 export async function GET(req: NextRequest) {
   const startTime = Date.now()
 
@@ -822,6 +1056,11 @@ export async function GET(req: NextRequest) {
     // =====================================================
     const missingGuidesResult = await checkMissingGuides(supabaseAdmin)
 
+    // =====================================================
+    // Step 5: Check Rooming Status (Melding #7)
+    // =====================================================
+    const roomingStatusResult = await checkRoomingStatus(supabaseAdmin)
+
     const duration = Date.now() - startTime
 
     return NextResponse.json(
@@ -834,6 +1073,7 @@ export async function GET(req: NextRequest) {
           visaRequirements: visaCheckResult,
           passportValidity: passportCheckResult,
           missingGuides: missingGuidesResult,
+          roomingStatus: roomingStatusResult,
         },
       },
       { status: 200 }
