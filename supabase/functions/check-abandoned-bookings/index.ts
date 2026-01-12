@@ -1,6 +1,6 @@
 // Edge Function: Check Abandoned Bookings
 // POST /functions/v1/check-abandoned-bookings
-// Checks for bookings that were started but not completed within 15 minutes
+// Checks for bookings that were started but not completed within 10 minutes
 // Triggered by GitHub Actions cron job (every 10 minutes)
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -79,15 +79,15 @@ serve(async (req) => {
       },
     });
 
-    // Calculate time range: bookings created between (now - 24 hours) and (now - 15 minutes)
+    // Calculate time range: bookings created between (now - 24 hours) and (now - 10 minutes)
     const now = new Date();
     const twentyFourHoursAgo = new Date(now);
     twentyFourHoursAgo.setHours(twentyFourHoursAgo.getHours() - 24);
     
-    const fifteenMinutesAgo = new Date(now);
-    fifteenMinutesAgo.setMinutes(fifteenMinutesAgo.getMinutes() - 15);
+    const tenMinutesAgo = new Date(now);
+    tenMinutesAgo.setMinutes(tenMinutesAgo.getMinutes() - 10);
 
-    console.log(`[CheckAbandonedBookings] Looking for bookings created between ${twentyFourHoursAgo.toISOString()} and ${fifteenMinutesAgo.toISOString()}`);
+    console.log(`[CheckAbandonedBookings] Looking for bookings created between ${twentyFourHoursAgo.toISOString()} and ${tenMinutesAgo.toISOString()}`);
 
     // Fetch abandoned bookings
     const { data: bookings, error: bookingsError } = await supabaseAdmin
@@ -102,7 +102,7 @@ serve(async (req) => {
       .eq('booking_status', 'pending')
       .eq('payment_status', 'unpaid')
       .gte('created_at', twentyFourHoursAgo.toISOString())
-      .lte('created_at', fifteenMinutesAgo.toISOString())
+      .lte('created_at', tenMinutesAgo.toISOString())
 
     if (bookingsError) {
       console.error("[CheckAbandonedBookings] Error fetching bookings:", bookingsError);
@@ -174,7 +174,7 @@ serve(async (req) => {
             category: 'payment_failed',
             urgency: 'hoog',
             title: 'Betaling niet afgerond',
-            message: `Boeking ${booking.booking_number} is gestart maar na 15 minuten nog niet betaald. Neem contact op met de klant.`,
+            message: `Boeking ${booking.booking_number} is gestart maar na 10 minuten nog niet betaald. Neem contact op met de klant.`,
             action_link: `/dashboard/organisator/boekingen/${booking.id}`,
             is_resolved: false,
           })
