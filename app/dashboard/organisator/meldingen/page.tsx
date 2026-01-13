@@ -452,12 +452,8 @@ export default function MeldingenPage() {
                   }}
                   className={`px-4 py-2 rounded-lg text-base font-medium transition-colors ${
                     isSelected
-                      ? category === 'PaymentFailed' 
-                        ? 'bg-red-500 text-white'
-                        : 'bg-yellow-500 text-white'
-                      : category === 'PaymentFailed'
-                        ? 'bg-white text-red-700 border border-red-300 hover:bg-red-50'
-                        : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                      ? 'bg-yellow-500 text-white'
+                      : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
                   }`}
                 >
                   {category === 'PaymentFailed' ? 'Mislukte betaling' : category}

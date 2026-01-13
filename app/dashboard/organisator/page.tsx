@@ -462,7 +462,7 @@ export default function DashboardPage() {
                 {/* Mislukte betaling */}
                 <div
                   onClick={() => router.push('/dashboard/organisator/meldingen?category=PaymentFailed')}
-                  className="flex flex-col items-center justify-center p-4 rounded-lg border border-red-200 hover:bg-red-50 transition-colors cursor-pointer bg-red-50/30"
+                  className="flex flex-col items-center justify-center p-4 rounded-lg border border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer"
                 >
                   <img src="/payment_failed_icon.png" alt="Mislukte betaling" className="w-10 h-10 mb-2 object-contain" onError={(e) => {
                     // Fallback to Lucide icon if image not found
@@ -470,13 +470,15 @@ export default function DashboardPage() {
                     const parent = e.currentTarget.parentElement
                     if (parent && !parent.querySelector('.lucide-icon')) {
                       const icon = document.createElement('div')
-                      icon.className = 'lucide-icon w-10 h-10 mb-2 flex items-center justify-center text-red-600'
+                      icon.className = 'lucide-icon w-10 h-10 mb-2 flex items-center justify-center text-gray-500'
                       icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
                       parent.insertBefore(icon, e.currentTarget.nextSibling)
                     }
                   }} />
-                  <span className="text-xs text-red-600 uppercase tracking-wide font-medium">Mislukte betaling</span>
-                  <span className="text-2xl font-bold text-red-600 mt-1">{categoryCounts.PaymentFailed}</span>
+                  <span className="text-xs text-gray-500 uppercase tracking-wide font-medium">Mislukte betaling</span>
+                  <span className={`text-2xl font-bold mt-1 ${categoryCounts.PaymentFailed > 0 ? 'text-red-600' : 'text-gray-900'}`}>
+                    {categoryCounts.PaymentFailed}
+                  </span>
                 </div>
               </div>
             )}
