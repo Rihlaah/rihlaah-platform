@@ -10,27 +10,6 @@ jobs:
   check-abandoned-bookings:
     runs-on: ubuntu-latest
     steps:
-      - name: Debug Secrets
-        run: |
-          echo "Checking variables..."
-          echo "SUPABASE_URL Length: ${#SUPABASE_URL}"
-          echo "SERVICE_KEY Length: ${#SERVICE_KEY}"
-          
-          if [ "${#SUPABASE_URL}" -lt 10 ]; then
-            echo "❌ ERROR: SUPABASE_URL seems empty or too short"
-          else
-            echo "✅ SUPABASE_URL seems present"
-          fi
-
-          if [ "${#SERVICE_KEY}" -lt 50 ]; then
-             echo "❌ ERROR: SUPABASE_SERVICE_ROLE_KEY seems invalid (too short). It should be a long JWT starting with 'ey'."
-          else
-             echo "✅ SUPABASE_SERVICE_ROLE_KEY seems present (length ok)"
-          fi
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      
       - name: Call Check Abandoned Bookings Edge Function
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
