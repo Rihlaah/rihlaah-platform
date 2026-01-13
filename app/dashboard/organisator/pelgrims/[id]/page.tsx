@@ -1156,6 +1156,168 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             )}
           </div>
 
+          {/* Documenten Section */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-gray-800">Documenten</h2>
+              <button 
+                onClick={() => setShowDocumentUpload(!showDocumentUpload)}
+                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+              >
+                Upload
+              </button>
+            </div>
+
+            {/* Document Upload Form */}
+            {showDocumentUpload && (
+              <div className="mb-6 p-4 bg-gray-50 rounded-lg border">
+                <h3 className="text-md font-medium text-gray-900 mb-4">Nieuw document uploaden</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Document naam</label>
+                    <input
+                      type="text"
+                      id="documentName"
+                      placeholder="bijv. Paspoort, Visum, Certificaat"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Document type</label>
+                    <select
+                      id="documentType"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    >
+                      <option value="">Selecteer type</option>
+                      <option value="paspoort">Paspoort</option>
+                      <option value="visum">Visum</option>
+                      <option value="certificaat">Certificaat</option>
+                      <option value="verzekering">Verzekering</option>
+                      <option value="overig">Overig</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Bestand</label>
+                    <input
+                      type="file"
+                      id="documentFile"
+                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                      className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yellow-400 file:text-gray-800 hover:file:bg-yellow-500"
+                    />
+                  </div>
+                </div>
+                <div className="mt-4 flex justify-end space-x-2">
+                  <button
+                    onClick={() => setShowDocumentUpload(false)}
+                    className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    Annuleren
+                  </button>
+                  <button
+                    onClick={() => {
+                      const fileInput = document.getElementById('documentFile') as HTMLInputElement
+                      if (fileInput?.files?.[0]) {
+                        const event = { target: fileInput } as any
+                        handleDocumentUpload(event)
+                      }
+                    }}
+                    disabled={uploadingDocument}
+                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50"
+                  >
+                    {uploadingDocument ? 'Uploaden...' : 'Uploaden'}
+                  </button>
+                </div>
+              </div>
+            )}
+            {uploadingDocument && (
+              <div className="mt-3 text-sm text-gray-600">
+                Document wordt geüpload...
+              </div>
+            )}
+
+            {/* Documents Table */}
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Naam
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                      Uploaddatum
+                    </th>
+                    <th scope="col" className="relative px-6 py-3">
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {documents.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-6 py-4 whitespace-nowrap text-gray-500 text-center">
+                        Geen documenten gevonden.
+                      </td>
+                    </tr>
+                  ) : (
+                    documents.map((document) => (
+                      <tr key={document.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {document.document_name}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                          {formatDateTime(document.upload_date)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap font-medium">
+                          <div className="flex justify-end items-center space-x-4" style={{ marginRight: '50px' }}>
+                            <button 
+                              onClick={() => window.open(document.document_url, '_blank')}
+                              className="text-yellow-400 hover:text-yellow-500 transition-colors"
+                              title="Document bekijken"
+                            >
+                              <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              </svg>
+                            </button>
+                            <div className="relative">
+                              <input
+                                type="file"
+                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx"
+                                onChange={(e) => handleDocumentOverwrite(document.id, e)}
+                                disabled={overwritingDocument === document.id}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                id={`overwrite-${document.id}`}
+                              />
+                              <button 
+                                className={`text-yellow-400 hover:text-yellow-500 transition-colors ${overwritingDocument === document.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                title="Document overschrijven"
+                                disabled={overwritingDocument === document.id}
+                              >
+                                <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0l-2-2m2 2l2-2" />
+                                </svg>
+                              </button>
+                            </div>
+                            <button 
+                              onClick={() => handleDeleteDocument(document.id)}
+                              disabled={deletingDocument === document.id}
+                              className={`text-red-500 hover:text-red-600 transition-colors ${deletingDocument === document.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              title="Document verwijderen"
+                            >
+                              <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                              </svg>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           {/* Medical and Special Needs */}
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
@@ -1614,168 +1776,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
               organisationId={user.organisatie_id} 
             />
           )}
-
-          {/* Documenten Section */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-800">Documenten</h2>
-              <button 
-                onClick={() => setShowDocumentUpload(!showDocumentUpload)}
-                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
-              >
-                Upload
-              </button>
-            </div>
-
-            {/* Document Upload Form */}
-            {showDocumentUpload && (
-              <div className="mb-6 p-4 bg-gray-50 rounded-lg border">
-                <h3 className="text-md font-medium text-gray-900 mb-4">Nieuw document uploaden</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Document naam</label>
-                    <input
-                      type="text"
-                      id="documentName"
-                      placeholder="bijv. Paspoort, Visum, Certificaat"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Document type</label>
-                    <select
-                      id="documentType"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                    >
-                      <option value="">Selecteer type</option>
-                      <option value="paspoort">Paspoort</option>
-                      <option value="visum">Visum</option>
-                      <option value="certificaat">Certificaat</option>
-                      <option value="verzekering">Verzekering</option>
-                      <option value="overig">Overig</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Bestand</label>
-                    <input
-                      type="file"
-                      id="documentFile"
-                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                      className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yellow-400 file:text-gray-800 hover:file:bg-yellow-500"
-                    />
-                  </div>
-                </div>
-                <div className="mt-4 flex justify-end space-x-2">
-                  <button
-                    onClick={() => setShowDocumentUpload(false)}
-                    className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
-                    Annuleren
-                  </button>
-                  <button
-                    onClick={() => {
-                      const fileInput = document.getElementById('documentFile') as HTMLInputElement
-                      if (fileInput?.files?.[0]) {
-                        const event = { target: fileInput } as any
-                        handleDocumentUpload(event)
-                      }
-                    }}
-                    disabled={uploadingDocument}
-                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50"
-                  >
-                    {uploadingDocument ? 'Uploaden...' : 'Uploaden'}
-                  </button>
-                </div>
-              </div>
-            )}
-            {uploadingDocument && (
-              <div className="mt-3 text-sm text-gray-600">
-                Document wordt geüpload...
-              </div>
-            )}
-
-            {/* Documents Table */}
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
-                      Naam
-                    </th>
-                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
-                      Uploaddatum
-                    </th>
-                    <th scope="col" className="relative px-6 py-3">
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {documents.length === 0 ? (
-                    <tr>
-                      <td colSpan={3} className="px-6 py-4 whitespace-nowrap text-gray-500 text-center">
-                        Geen documenten gevonden.
-                      </td>
-                    </tr>
-                  ) : (
-                    documents.map((document) => (
-                      <tr key={document.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                          {document.document_name}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                          {formatDateTime(document.upload_date)}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap font-medium">
-                          <div className="flex justify-end items-center space-x-4" style={{ marginRight: '50px' }}>
-                            <button 
-                              onClick={() => window.open(document.document_url, '_blank')}
-                              className="text-yellow-400 hover:text-yellow-500 transition-colors"
-                              title="Document bekijken"
-                            >
-                              <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                              </svg>
-                            </button>
-                            <div className="relative">
-                              <input
-                                type="file"
-                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx"
-                                onChange={(e) => handleDocumentOverwrite(document.id, e)}
-                                disabled={overwritingDocument === document.id}
-                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                id={`overwrite-${document.id}`}
-                              />
-                              <button 
-                                className={`text-yellow-400 hover:text-yellow-500 transition-colors ${overwritingDocument === document.id ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                title="Document overschrijven"
-                                disabled={overwritingDocument === document.id}
-                              >
-                                <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0l-2-2m2 2l2-2" />
-                                </svg>
-                              </button>
-                            </div>
-                            <button 
-                              onClick={() => handleDeleteDocument(document.id)}
-                              disabled={deletingDocument === document.id}
-                              className={`text-red-500 hover:text-red-600 transition-colors ${deletingDocument === document.id ? 'opacity-50 cursor-not-allowed' : ''}`}
-                              title="Document verwijderen"
-                            >
-                              <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                              </svg>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
 
           {/* Account Information */}
           <div className="bg-white rounded-lg shadow p-6">
