@@ -460,7 +460,26 @@ export async function POST(request: NextRequest) {
 
     console.log('[process-completion] Enriched pilgrims:', enrichedPilgrims.length)
 
+    // =====================================================
+    // DEBUG: Log complete payload before RPC call
+    // =====================================================
+    console.log('[process-completion] ==========================================')
+    console.log('[process-completion] DEBUG: Full enrichedPilgrims payload:')
+    console.log(JSON.stringify(enrichedPilgrims, null, 2))
+    console.log('[process-completion] ==========================================')
+    
+    // Check specifically for preferred_roomtype in each pilgrim
+    enrichedPilgrims.forEach((pilgrim: any, index: number) => {
+      console.log(`[process-completion] Pilgrim ${index + 1} (booking_pilgrim_id: ${pilgrim.booking_pilgrim_id}):`)
+      console.log(`  - preferred_roomtype: ${pilgrim.preferred_roomtype || 'MISSING/NULL'}`)
+      console.log(`  - assignedRoom: ${pilgrim.assignedRoom || 'MISSING/NULL'}`)
+      console.log(`  - email: ${pilgrim.email || 'NULL'}`)
+      console.log(`  - first_name: ${pilgrim.first_name || 'NULL'}`)
+    })
+    console.log('[process-completion] ==========================================')
+
     // Step 4: Database Opslag (RPC Call)
+    console.log('[process-completion] Calling RPC with token:', token.substring(0, 10) + '...')
     const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('rpc_complete_booking_with_pilgrims', {
       p_token: token,
       p_pilgrims_data: enrichedPilgrims,

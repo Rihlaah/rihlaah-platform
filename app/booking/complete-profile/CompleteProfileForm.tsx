@@ -420,6 +420,7 @@ export default function CompleteProfileForm({ booking, token, settings, organisa
           visum_status: null, // Not in form yet, but API expects it
           medical_conditions: cleanValue(pilgrimFormData.medicalCondition) || null, // Array or null
           wheelchair_usage: pilgrimFormData.wheelchair || false,
+          preferred_roomtype: cleanValue(pilgrimFormData.assignedRoom) || null,
           auth_user_id: null, // Will be set by backend
           noodcontact_naam: cleanValue(pilgrimFormData.emergencyContactName) || null,
           noodcontact_mobiel: cleanValue(pilgrimFormData.emergencyContactPhone) || null,
