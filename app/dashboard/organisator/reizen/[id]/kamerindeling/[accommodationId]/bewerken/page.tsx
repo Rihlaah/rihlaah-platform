@@ -91,14 +91,16 @@ export default function EditRoomAssignmentPage() {
     }
   }
 
-  const loadRoomData = async () => {
+  const loadRoomData = async (showLoader: boolean = true) => {
     try {
-      setLoading(true)
+      if (showLoader) {
+        setLoading(true)
+      }
       
       // Load room availability with assignments
-      console.log('Loading room data after deletion...')
+      console.log('Loading room data...')
       const rooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
-      console.log('Rooms loaded after deletion:', rooms)
+      console.log('Rooms loaded:', rooms)
       setRoomAvailability(rooms)
       
       // Calculate unassigned pilgrims
@@ -121,9 +123,14 @@ export default function EditRoomAssignmentPage() {
       
     } catch (error) {
       console.error('Error loading room data:', error)
-      setError('Fout bij het laden van kamergegevens')
+      // Alleen error tonen als loader zichtbaar is (niet bij background reload)
+      if (showLoader) {
+        setError('Fout bij het laden van kamergegevens')
+      }
     } finally {
-      setLoading(false)
+      if (showLoader) {
+        setLoading(false)
+      }
     }
   }
 
@@ -340,35 +347,80 @@ export default function EditRoomAssignmentPage() {
       return
     }
 
+    // Snapshot maken voor rollback
+    const previousRooms = [...roomAvailability]
+    const previousUnassigned = [...unassignedPilgrims]
+    const previousSelectedRoom = selectedRoom ? { ...selectedRoom } : null
+
     try {
       setSaving(true)
       
-      // Get user name for the reason
+      // 1. Optimistic Update: Vind de assignment en pelgrim data
+      const assignmentToRemove = selectedRoom?.assignments?.find(a => a.id === assignmentId)
+      if (!assignmentToRemove || !assignmentToRemove.pilgrim) {
+        throw new Error('Assignment not found')
+      }
+
+      const pilgrimToUnassign = assignmentToRemove.pilgrim
+
+      // 2. Update Room Availability: Verwijder assignment uit de kamer
+      setRoomAvailability(prev => prev.map(room => {
+        if (room.id === selectedRoom?.id) {
+          return {
+            ...room,
+            assignments: room.assignments?.filter(a => a.id !== assignmentId) || []
+          }
+        }
+        return room
+      }))
+
+      // 3. Update Unassigned Pilgrims: Voeg pelgrim toe aan unassigned lijst
+      setUnassignedPilgrims(prev => {
+        // Check of pelgrim al in de lijst zit (voorkom duplicaten)
+        if (prev.some(p => p.id === pilgrimId)) {
+          return prev
+        }
+        return [...prev, pilgrimToUnassign]
+      })
+
+      // 4. Update Selected Room: Verwijder assignment uit selected room
+      if (selectedRoom) {
+        setSelectedRoom(prev => {
+          if (!prev) return null
+          return {
+            ...prev,
+            assignments: prev.assignments?.filter(a => a.id !== assignmentId) || []
+          }
+        })
+      }
+
+      // 5. API Call: Verwijder pelgrim uit database
       const userName = user?.voornaam && user?.achternaam ? `${user.voornaam} ${user.achternaam}` : 'organisator'
       const reason = `Handmatig uit kamer verwijderd door ${userName}`
       
-      // Remove pilgrim from room with reason
       await roomAssignmentService.removePilgrimWithReason(assignmentId, reason)
       
-      // Reload data
-      await loadRoomData()
-      
-      // Notify parent page that data has changed
+      // 6. Notify parent page that data has changed
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('roomDataChanged'))
       }
-      
-      // Update selected room with fresh data
-      if (selectedRoom) {
-        const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
-        const updatedSelectedRoom = updatedRooms.find(room => room.id === selectedRoom.id)
-        if (updatedSelectedRoom) {
-          setSelectedRoom(updatedSelectedRoom)
-        }
-      }
+
+      // 7. Optioneel: Stil herladen op achtergrond om sync te houden (zonder loader)
+      loadRoomData(false).catch(err => {
+        console.error('Background reload failed:', err)
+        // Non-blocking, gebruiker ziet al de update
+      })
       
     } catch (error) {
       console.error('Error removing pilgrim:', error)
+      
+      // Rollback bij fout
+      setRoomAvailability(previousRooms)
+      setUnassignedPilgrims(previousUnassigned)
+      if (previousSelectedRoom) {
+        setSelectedRoom(previousSelectedRoom)
+      }
+      
       setError('Fout bij het verwijderen van pelgrim')
     } finally {
       setSaving(false)
@@ -389,30 +441,101 @@ export default function EditRoomAssignmentPage() {
       setError('Deze kamer is vol')
       return
     }
-    
+
+    // Snapshot maken voor rollback
+    const previousRooms = [...roomAvailability]
+    const previousUnassigned = [...unassignedPilgrims]
+    const previousSelectedRoom = selectedRoom ? { ...selectedRoom } : null
+
     try {
       setSaving(true)
       
-      // Add pilgrim to room
-      await roomAssignmentService.assignPilgrim({
+      // 1. Optimistic Update: Vind de pelgrim in unassigned lijst
+      const pilgrim = unassignedPilgrims.find(p => p.id === pilgrimId)
+      if (!pilgrim) {
+        throw new Error('Pilgrim not found in unassigned list')
+      }
+
+      // 2. Maak temporary assignment object (wordt later vervangen door echte ID)
+      const tempAssignment = {
+        id: `temp-${Date.now()}-${pilgrimId}`, // Temporary ID
+        room_availability_id: selectedRoom.id,
+        pilgrim_id: pilgrimId,
+        assigned_at: new Date().toISOString(),
+        assigned_by: null,
+        pilgrim: pilgrim
+      }
+
+      // 3. Update Unassigned Pilgrims: Verwijder pelgrim uit unassigned lijst
+      setUnassignedPilgrims(prev => prev.filter(p => p.id !== pilgrimId))
+
+      // 4. Update Room Availability: Voeg assignment toe aan de juiste kamer
+      setRoomAvailability(prev => prev.map(room => {
+        if (room.id === selectedRoom.id) {
+          return {
+            ...room,
+            assignments: [...(room.assignments || []), tempAssignment]
+          }
+        }
+        return room
+      }))
+
+      // 5. Update Selected Room: Voeg assignment toe aan selected room
+      setSelectedRoom(prev => {
+        if (!prev) return null
+        return {
+          ...prev,
+          assignments: [...(prev.assignments || []), tempAssignment]
+        }
+      })
+
+      // 6. API Call: Voeg pelgrim toe aan database
+      const assignmentResult = await roomAssignmentService.assignPilgrim({
         room_availability_id: selectedRoom.id,
         pilgrim_id: pilgrimId
       })
-      
-      // Reload data
-      await loadRoomData()
-      
-      // Update selected room with fresh data
-      if (selectedRoom) {
-        const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
-        const updatedSelectedRoom = updatedRooms.find(room => room.id === selectedRoom.id)
-        if (updatedSelectedRoom) {
-          setSelectedRoom(updatedSelectedRoom)
-        }
+
+      // 7. Vervang temporary assignment met echte assignment data
+      if (assignmentResult) {
+        setRoomAvailability(prev => prev.map(room => {
+          if (room.id === selectedRoom.id) {
+            return {
+              ...room,
+              assignments: room.assignments?.map(a => 
+                a.id === tempAssignment.id ? assignmentResult : a
+              ) || []
+            }
+          }
+          return room
+        }))
+
+        setSelectedRoom(prev => {
+          if (!prev) return null
+          return {
+            ...prev,
+            assignments: prev.assignments?.map(a => 
+              a.id === tempAssignment.id ? assignmentResult : a
+            ) || []
+          }
+        })
       }
+
+      // 8. Optioneel: Stil herladen op achtergrond om sync te houden (zonder loader)
+      loadRoomData(false).catch(err => {
+        console.error('Background reload failed:', err)
+        // Non-blocking, gebruiker ziet al de update
+      })
       
     } catch (error) {
       console.error('Error adding pilgrim:', error)
+      
+      // Rollback bij fout
+      setRoomAvailability(previousRooms)
+      setUnassignedPilgrims(previousUnassigned)
+      if (previousSelectedRoom) {
+        setSelectedRoom(previousSelectedRoom)
+      }
+      
       setError('Fout bij het toevoegen van pelgrim')
     } finally {
       setSaving(false)
