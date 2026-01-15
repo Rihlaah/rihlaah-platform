@@ -721,151 +721,6 @@ async function checkRoomingStatus(supabaseAdmin: any) {
   return { success: true, alertsCreated: 0, alertsSkipped: 0, checked: 0 }
 }
 
-async function checkUnpricedRooms(supabaseAdmin: any) {
-  console.log('[DailyChecks] Starting unpriced rooms check...')
-
-  // Fetch room_type_counts with count > 0 but no valid price
-  const { data: unpricedRooms, error: roomsError } = await supabaseAdmin
-    .from('room_type_counts')
-    .select(`
-      id,
-      room_type,
-      count,
-      price_per_person,
-      accommodation_id,
-      trip_accommodations!inner(
-        id,
-        trip_id,
-        trips!inner(
-          id,
-          reisnaam,
-          organisatie_id,
-          status
-        )
-      )
-    `)
-    .gt('count', 0)
-    .or('price_per_person.is.null,price_per_person.lte.0')
-
-  if (roomsError) {
-    console.error('[DailyChecks] Error fetching unpriced rooms:', roomsError)
-    return {
-      success: false,
-      error: roomsError.message,
-      notificationsCreated: 0,
-    }
-  }
-
-  if (!unpricedRooms || unpricedRooms.length === 0) {
-    console.log('[DailyChecks] No unpriced rooms found')
-    return {
-      success: true,
-      notificationsCreated: 0,
-      notificationsSkipped: 0,
-      checked: 0,
-    }
-  }
-
-  console.log(`[DailyChecks] Found ${unpricedRooms.length} unpriced room types`)
-
-  // Filter out archived and cancelled trips
-  const activeUnpricedRooms = unpricedRooms.filter((room: any) => {
-    const trip = room.trip_accommodations?.trips
-    return trip && 
-           trip.status !== 'gearchiveerd' && 
-           trip.status !== 'geannuleerd'
-  })
-
-  console.log(`[DailyChecks] Found ${activeUnpricedRooms.length} unpriced rooms in active trips`)
-
-  if (activeUnpricedRooms.length === 0) {
-    return {
-      success: true,
-      notificationsCreated: 0,
-      notificationsSkipped: 0,
-      checked: unpricedRooms.length,
-    }
-  }
-
-  let notificationsCreated = 0
-  let notificationsSkipped = 0
-
-  // Process each unpriced room
-  for (const room of activeUnpricedRooms) {
-    try {
-      const trip = room.trip_accommodations?.trips
-      if (!trip) {
-        console.warn(`[DailyChecks] No trip data for room ${room.id}, skipping`)
-        continue
-      }
-
-      // FIX 1: Add 'metadata' to selection to prevent undefined error
-      const { data: existingNotifications, error: checkError } = await supabaseAdmin
-        .from('notifications')
-        .select('id, metadata') 
-        .eq('organization_id', trip.organisatie_id)
-        .eq('title', 'Kamertype mist prijs')
-        .eq('is_read', false)
-      
-      if (checkError) {
-        console.error(`[DailyChecks] Error checking existing notifications for trip ${trip.id}:`, checkError)
-        continue
-      }
-
-      // Filter in-memory to check metadata for trip_id and room_type match
-      const existingNotification = existingNotifications?.find((notif: any) => {
-        const metadata = notif.metadata || {}
-        return metadata.trip_id === trip.id && metadata.room_type === room.room_type
-      })
-
-      // If there's already an unread notification, skip (anti-spam)
-      if (existingNotification) {
-        console.log(`[DailyChecks] Unread notification already exists for trip ${trip.id} room ${room.room_type}, skipping`)
-        notificationsSkipped++
-        continue
-      }
-
-      // Create notification
-      const { error: insertError } = await supabaseAdmin
-        .from('notifications')
-        .insert({
-          organization_id: trip.organisatie_id,
-          type: 'financial',
-          // FIX 2: Change 'medium' to 'middel' (database enum match)
-          urgency: 'middel', 
-          title: 'Kamertype mist prijs',
-          message: `Let op: Kamertype '${room.room_type}' bij reis '${trip.reisnaam}' heeft voorraad maar geen prijs. Kamertype wordt nu niet getoond op boekingpagina.`,
-          link: `/dashboard/organisator/reizen/${trip.id}/instellingen/boeking`,
-          is_read: false,
-          metadata: {
-            trip_id: trip.id,
-            room_type: room.room_type,
-            accommodation_id: room.accommodation_id,
-            room_type_count_id: room.id,
-          },
-        })
-
-      if (insertError) {
-        console.error(`[DailyChecks] Error creating notification for trip ${trip.id} room ${room.room_type}:`, insertError)
-        continue
-      }
-
-      console.log(`[DailyChecks] ✅ Notification created for trip ${trip.reisnaam} room type ${room.room_type}`)
-      notificationsCreated++
-    } catch (error: any) {
-      console.error(`[DailyChecks] Error processing unpriced room ${room.id}:`, error)
-      continue
-    }
-  }
-
-  return {
-    success: true,
-    notificationsCreated,
-    notificationsSkipped,
-    checked: activeUnpricedRooms.length,
-  }
-}
-
 /**
  * Check for unpriced rooms and create notifications
  * Finds room_type_counts with count > 0 but price_per_person <= 0 or NULL
@@ -949,59 +804,55 @@ async function checkUnpricedRooms(supabaseAdmin: any) {
         continue
       }
 
-      // Check if there's already an unread notification for this trip and room type
-      // We check for notifications with matching trip_id AND room_type in metadata
-      const { data: existingNotifications, error: checkError } = await supabaseAdmin
-        .from('notifications')
-        .select('id')
-        .eq('organization_id', trip.organisatie_id)
+      // Check if there's already an unresolved alert for this trip and room type
+      // We check for alerts with matching trip_id AND room_type in message
+      const { data: existingAlerts, error: checkError } = await supabaseAdmin
+        .from('org_alerts')
+        .select('id, message')
+        .eq('organisatie_id', trip.organisatie_id)
+        .eq('trip_id', trip.id)
         .eq('title', 'Kamertype mist prijs')
-        .eq('is_read', false)
+        .eq('is_resolved', false)
       
       if (checkError) {
-        console.error(`[DailyChecks] Error checking existing notifications for trip ${trip.id}:`, checkError)
+        console.error(`[DailyChecks] Error checking existing alerts for trip ${trip.id}:`, checkError)
         // Continue processing other rooms even if check fails
         continue
       }
 
-      // Filter in-memory to check metadata for trip_id and room_type match
-      const existingNotification = existingNotifications?.find((notif: any) => {
-        const metadata = notif.metadata || {}
-        return metadata.trip_id === trip.id && metadata.room_type === room.room_type
+      // Filter in-memory to check if message contains this specific room_type
+      // Since there's no metadata column, we check the message content
+      const existingAlert = existingAlerts?.find((alert: any) => {
+        return alert.message && alert.message.includes(`'${room.room_type}'`)
       })
 
-      // If there's already an unread notification, skip (anti-spam)
-      if (existingNotification) {
-        console.log(`[DailyChecks] Unread notification already exists for trip ${trip.id} room ${room.room_type}, skipping`)
+      // If there's already an unresolved alert, skip (anti-spam)
+      if (existingAlert) {
+        console.log(`[DailyChecks] Unresolved alert already exists for trip ${trip.id} room ${room.room_type}, skipping`)
         notificationsSkipped++
         continue
       }
 
-      // Create notification
+      // Create alert
       const { error: insertError } = await supabaseAdmin
-        .from('notifications')
+        .from('org_alerts')
         .insert({
-          organization_id: trip.organisatie_id,
-          type: 'financial',
-          urgency: 'medium',
+          organisatie_id: trip.organisatie_id,
+          trip_id: trip.id,
+          category: 'financieel',
+          urgency: 'middel',
           title: 'Kamertype mist prijs',
           message: `Let op: Kamertype '${room.room_type}' bij reis '${trip.reisnaam}' heeft voorraad maar geen prijs. Kamertype wordt nu niet getoond op boekingpagina.`,
-          link: `/dashboard/organisator/reizen/${trip.id}/instellingen/boeking`,
-          is_read: false,
-          metadata: {
-            trip_id: trip.id,
-            room_type: room.room_type,
-            accommodation_id: room.accommodation_id,
-            room_type_count_id: room.id,
-          },
+          action_link: `/dashboard/organisator/reizen/${trip.id}/instellingen/boeking`,
+          is_resolved: false,
         })
 
       if (insertError) {
-        console.error(`[DailyChecks] Error creating notification for trip ${trip.id} room ${room.room_type}:`, insertError)
+        console.error(`[DailyChecks] Error creating alert for trip ${trip.id} room ${room.room_type}:`, insertError)
         continue
       }
 
-      console.log(`[DailyChecks] ✅ Notification created for trip ${trip.reisnaam} room type ${room.room_type}`)
+      console.log(`[DailyChecks] ✅ Alert created for trip ${trip.reisnaam} room type ${room.room_type}`)
       notificationsCreated++
     } catch (error: any) {
       console.error(`[DailyChecks] Error processing unpriced room ${room.id}:`, error)
@@ -1053,7 +904,6 @@ export async function GET(req: NextRequest) {
     const passportCheckResult = await checkPassportValidity(supabaseAdmin)
     const missingGuidesResult = await checkMissingGuides(supabaseAdmin)
     const roomingStatusResult = await checkRoomingStatus(supabaseAdmin)
-    const unpricedRoomsResult = await checkUnpricedRooms(supabaseAdmin)
 
     // =====================================================
     // Step 6: Check Unpriced Rooms (Melding #8)
