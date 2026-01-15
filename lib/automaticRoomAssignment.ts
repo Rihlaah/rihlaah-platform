@@ -85,20 +85,30 @@ export class AutomaticRoomAssignmentService {
         }
       }
 
-      console.log(`🧩 Processing ${unassignedPilgrims.length} unassigned pilgrims...`)
+      // Stap 2.5: Splits pelgrims in standard en baby's
+      const standardPilgrims = unassignedPilgrims.filter(p => p.room_type_booked !== null && p.room_type_booked !== undefined)
+      const babyPilgrims = unassignedPilgrims.filter(p => p.room_type_booked === null || p.room_type_booked === undefined)
+
+      console.log(`🧩 Processing ${standardPilgrims.length} standard pilgrims and ${babyPilgrims.length} babies...`)
 
       // Stap 3: Pre-process de kamers (wat is de huidige status?)
       // We bouwen een in-memory representatie van de kamers
       const roomState = this.buildRoomState(rooms, existingAssignments, pilgrims)
 
-      // Stap 4: Run het algoritme
+      // Stap 4: Run het algoritme (alleen op standard pilgrims)
       const newAssignments: AssignmentResult[] = []
       
-      // We groeperen de pelgrims eerst per gewenst kamertype
-      const pilgrimsByRoomType = this.groupPilgrimsByRoomType(unassignedPilgrims)
+      // We groeperen de pelgrims eerst per gewenst kamertype (alleen standard pilgrims)
+      const pilgrimsByRoomType = this.groupPilgrimsByRoomType(standardPilgrims)
 
       for (const [roomType, typePilgrims] of Object.entries(pilgrimsByRoomType)) {
         this.processRoomType(roomType, typePilgrims, roomState, newAssignments)
+      }
+
+      // Stap 5: Assign Babies (na alle standard assignments)
+      if (babyPilgrims.length > 0) {
+        console.log(`👶 Processing ${babyPilgrims.length} babies...`)
+        this.assignBabies(babyPilgrims, newAssignments, existingAssignments, pilgrims)
       }
 
       // Stap 5: Sla resultaten op in bulk
@@ -111,8 +121,9 @@ export class AutomaticRoomAssignmentService {
 
       console.timeEnd('AutoAssignment')
       
-      // Calculate unassigned pilgrims
-      const unassignedCount = unassignedPilgrims.length - newAssignments.length
+      // Calculate unassigned pilgrims (only count standard pilgrims, babies are always assigned if co-travelers have room)
+      const totalProcessed = standardPilgrims.length + babyPilgrims.length
+      const unassignedCount = totalProcessed - newAssignments.length
       
       return { 
         success: true,
@@ -273,6 +284,66 @@ export class AutomaticRoomAssignmentService {
       // Kamer blijft open (is_locked = false) voor anderen van zelfde geslacht,
       // tenzij hij vol is (dat checkt de capaciteitscheck later)
     }
+  }
+
+  // ==========================================
+  // Baby Assignment Logic
+  // ==========================================
+
+  /**
+   * Wijs baby's toe aan dezelfde kamer als hun medereizigers (ouders).
+   * Baby's tellen niet mee voor occupancy.
+   */
+  private assignBabies(
+    babyPilgrims: PilgrimForAssignment[],
+    newAssignments: AssignmentResult[],
+    existingAssignments: any[],
+    allPilgrims: PilgrimForAssignment[]
+  ) {
+    // Maak een lookup map voor booking_number -> room_availability_id
+    // Combineer zowel nieuwe als bestaande assignments
+    const bookingToRoomMap = new Map<string, string>()
+
+    // Eerst: kijk in bestaande assignments
+    existingAssignments.forEach(assignment => {
+      // Vind de pelgrim die bij deze assignment hoort
+      const pilgrim = allPilgrims.find(p => p.id === assignment.pilgrim_id)
+      if (pilgrim && pilgrim.booking_number) {
+        // Als deze booking nog geen kamer heeft, sla hem op
+        if (!bookingToRoomMap.has(pilgrim.booking_number)) {
+          bookingToRoomMap.set(pilgrim.booking_number, assignment.room_availability_id)
+        }
+      }
+    })
+
+    // Dan: kijk in nieuwe assignments
+    newAssignments.forEach(assignment => {
+      // Vind de pelgrim die bij deze assignment hoort
+      const pilgrim = allPilgrims.find(p => p.id === assignment.pilgrim_id)
+      if (pilgrim && pilgrim.booking_number) {
+        // Als deze booking nog geen kamer heeft, sla hem op
+        if (!bookingToRoomMap.has(pilgrim.booking_number)) {
+          bookingToRoomMap.set(pilgrim.booking_number, assignment.room_availability_id)
+        }
+      }
+    })
+
+    // Wijs nu baby's toe aan dezelfde kamer als hun medereizigers
+    babyPilgrims.forEach(baby => {
+      const bookingNumber = baby.booking_number || 'unknown_' + baby.id
+      const roomId = bookingToRoomMap.get(bookingNumber)
+
+      if (roomId) {
+        // Medereizigers hebben een kamer, wijs baby toe aan dezelfde kamer
+        newAssignments.push({
+          pilgrim_id: baby.id,
+          room_availability_id: roomId
+        })
+        console.log(`👶 Assigned baby ${baby.first_name} ${baby.last_name} to room (booking: ${bookingNumber})`)
+      } else {
+        console.log(`⚠️ Baby ${baby.first_name} ${baby.last_name} has no co-travelers with room assignment (booking: ${bookingNumber})`)
+      }
+    })
   }
 
   // ==========================================

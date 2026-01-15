@@ -904,7 +904,17 @@ export default function RoomManagementPage() {
                       ))}
                     </div>
                     <div className="col-span-2 text-gray-800 text-center">
-                      {room.assignments?.length || 0}/{room.max_occupancy}
+                      {(() => {
+                        const assignments = room.assignments || []
+                        const bedUsers = assignments.filter(a => a.pilgrim?.room_type_booked !== null && a.pilgrim?.room_type_booked !== undefined).length
+                        const babies = assignments.filter(a => a.pilgrim?.room_type_booked === null || a.pilgrim?.room_type_booked === undefined).length
+                        return (
+                          <>
+                            {bedUsers}/{room.max_occupancy}
+                            {babies > 0 && <span className="text-gray-500 ml-1">+ {babies} {babies === 1 ? 'baby' : "baby's"}</span>}
+                          </>
+                        )
+                      })()}
                     </div>
                   </div>
                 ))

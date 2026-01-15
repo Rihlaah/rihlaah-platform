@@ -435,12 +435,23 @@ export default function EditRoomAssignmentPage() {
       return
     }
     
-    // Check if room has space
-    const currentOccupancy = selectedRoom.assignments?.length || 0
-    if (currentOccupancy >= selectedRoom.max_occupancy) {
-      setError('Deze kamer is vol')
-      return
+    // Check if room has space (only count bed-users, not babies)
+    // First, check if the pilgrim being added is a baby
+    const pilgrim = unassignedPilgrims.find(p => p.id === pilgrimId)
+    const isBaby = !pilgrim?.room_type_booked || pilgrim.room_type_booked === null
+    
+    if (!isBaby) {
+      // For non-babies, check if there's space for bed-users
+      const bedUsers = (selectedRoom.assignments || []).filter(
+        a => a.pilgrim?.room_type_booked !== null && a.pilgrim?.room_type_booked !== undefined
+      ).length
+      
+      if (bedUsers >= selectedRoom.max_occupancy) {
+        setError('Deze kamer is vol')
+        return
+      }
     }
+    // Babies can always be added (they don't count for occupancy)
 
     // Snapshot maken voor rollback
     const previousRooms = [...roomAvailability]
@@ -663,7 +674,17 @@ export default function EditRoomAssignmentPage() {
                           ))}
                         </td>
                         <td className="py-3 px-4 text-center text-gray-800">
-                          {room.assignments?.length || 0}/{room.max_occupancy}
+                          {(() => {
+                            const assignments = room.assignments || []
+                            const bedUsers = assignments.filter(a => a.pilgrim?.room_type_booked !== null && a.pilgrim?.room_type_booked !== undefined).length
+                            const babies = assignments.filter(a => a.pilgrim?.room_type_booked === null || a.pilgrim?.room_type_booked === undefined).length
+                            return (
+                              <>
+                                {bedUsers}/{room.max_occupancy}
+                                {babies > 0 && <span className="text-gray-500 ml-1">+ {babies} {babies === 1 ? 'baby' : "baby's"}</span>}
+                              </>
+                            )
+                          })()}
                         </td>
                         <td className="py-3 px-4 text-center w-16">
                           <img src="/Arrow_icon.png" alt="Select" className="w-7 h-7 mx-auto" />
@@ -751,7 +772,17 @@ export default function EditRoomAssignmentPage() {
                   <>
                     <div className="flex justify-between items-center mb-4">
                       <span className="text-base text-gray-600">
-                        Bezetting: {selectedRoom.assignments?.length || 0}/{selectedRoom.max_occupancy}
+                        {(() => {
+                          const assignments = selectedRoom.assignments || []
+                          const bedUsers = assignments.filter(a => a.pilgrim?.room_type_booked !== null && a.pilgrim?.room_type_booked !== undefined).length
+                          const babies = assignments.filter(a => a.pilgrim?.room_type_booked === null || a.pilgrim?.room_type_booked === undefined).length
+                          return (
+                            <>
+                              Bezetting: {bedUsers}/{selectedRoom.max_occupancy}
+                              {babies > 0 && <span className="text-gray-500 ml-1">+ {babies} {babies === 1 ? 'baby' : "baby's"}</span>}
+                            </>
+                          )
+                        })()}
                       </span>
                     </div>
                     
@@ -815,9 +846,24 @@ export default function EditRoomAssignmentPage() {
                         </span>
                         <button
                           onClick={() => handleAddPilgrim(pilgrim.id)}
-                          disabled={saving || !selectedRoom || (selectedRoom.assignments?.length || 0) >= selectedRoom.max_occupancy}
+                          disabled={saving || !selectedRoom || (() => {
+                            // Check if room is full (only for non-babies)
+                            const isBaby = !pilgrim.room_type_booked || pilgrim.room_type_booked === null
+                            if (isBaby) return false // Babies can always be added
+                            const bedUsers = (selectedRoom.assignments || []).filter(
+                              a => a.pilgrim?.room_type_booked !== null && a.pilgrim?.room_type_booked !== undefined
+                            ).length
+                            return bedUsers >= selectedRoom.max_occupancy
+                          })()}
                           className="text-green-500 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors p-1 rounded hover:bg-green-50"
-                          title={!selectedRoom ? "Selecteer eerst een kamer" : (selectedRoom.assignments?.length || 0) >= selectedRoom.max_occupancy ? "Kamer is vol" : "Pelgrim toevoegen aan kamer"}
+                          title={!selectedRoom ? "Selecteer eerst een kamer" : (() => {
+                            const isBaby = !pilgrim.room_type_booked || pilgrim.room_type_booked === null
+                            if (isBaby) return "Baby toevoegen aan kamer"
+                            const bedUsers = (selectedRoom.assignments || []).filter(
+                              a => a.pilgrim?.room_type_booked !== null && a.pilgrim?.room_type_booked !== undefined
+                            ).length
+                            return bedUsers >= selectedRoom.max_occupancy ? "Kamer is vol" : "Pelgrim toevoegen aan kamer"
+                          })()}
                         >
                           <img src="/Plus_icon.png" alt="Toevoegen" className="w-5 h-5" />
                         </button>

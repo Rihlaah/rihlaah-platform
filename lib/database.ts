@@ -5024,10 +5024,11 @@ export const tripService = {
       pilgrimGroupMap.set(gp.pilgrim_id, gp.group?.group_name || null)
     })
 
-    // Add group information to pilgrims
+    // Add group information and room_type_booked to pilgrims
     const pilgrimsWithGroups = tripPilgrims?.map(tp => ({
       ...tp.pilgrim,
-      group_name: pilgrimGroupMap.get(tp.pilgrim.id) || null
+      group_name: pilgrimGroupMap.get(tp.pilgrim.id) || null,
+      room_type_booked: tp.room_type_booked || null // Add room_type_booked from trip_pilgrims
     })) || []
 
     return {
@@ -6920,6 +6921,19 @@ export const roomAvailabilityService = {
   async getByAccommodationId(accommodationId: string) {
     console.log('Getting room availability for accommodation:', accommodationId)
     
+    // First, get trip_id from accommodation
+    const { data: accommodation, error: accError } = await supabase
+      .from('trip_accommodations')
+      .select('trip_id')
+      .eq('id', accommodationId)
+      .single()
+
+    if (accError || !accommodation) {
+      throw new Error(`Accommodation not found: ${accError?.message || 'Unknown error'}`)
+    }
+
+    const tripId = accommodation.trip_id
+    
     const { data, error } = await supabase
       .from('room_availability')
       .select(`
@@ -6935,7 +6949,11 @@ export const roomAvailabilityService = {
             achternaam,
             email,
             mobiel,
-            profielfoto_url
+            profielfoto_url,
+            trip_pilgrims(
+              trip_id,
+              room_type_booked
+            )
           )
         )
       `)
@@ -6945,6 +6963,26 @@ export const roomAvailabilityService = {
     if (error) {
       console.error('Supabase error getting room availability:', error)
       throw new Error(`Database error: ${error.message}`)
+    }
+
+    // Map trip_pilgrims data to pilgrim objects in assignments (filter by trip_id)
+    if (data) {
+      data.forEach(room => {
+        if (room.assignments) {
+          room.assignments.forEach((assignment: any) => {
+            if (assignment.pilgrim && assignment.pilgrim.trip_pilgrims) {
+              const tripPilgrims = Array.isArray(assignment.pilgrim.trip_pilgrims) 
+                ? assignment.pilgrim.trip_pilgrims 
+                : [assignment.pilgrim.trip_pilgrims]
+              // Find the trip_pilgrims record that matches this trip_id
+              const tripPilgrim = tripPilgrims.find((tp: any) => tp.trip_id === tripId)
+              assignment.pilgrim.room_type_booked = tripPilgrim?.room_type_booked || null
+              // Remove trip_pilgrims from pilgrim object (cleanup)
+              delete assignment.pilgrim.trip_pilgrims
+            }
+          })
+        }
+      })
     }
 
     console.log('Room availability found:', data?.length || 0)
@@ -7122,6 +7160,19 @@ export const roomAssignmentService = {
   async getByAccommodationId(accommodationId: string) {
     console.log('Getting room assignments for accommodation:', accommodationId)
     
+    // First, get trip_id from accommodation
+    const { data: accommodation, error: accError } = await supabase
+      .from('trip_accommodations')
+      .select('trip_id')
+      .eq('id', accommodationId)
+      .single()
+
+    if (accError || !accommodation) {
+      throw new Error(`Accommodation not found: ${accError?.message || 'Unknown error'}`)
+    }
+
+    const tripId = accommodation.trip_id
+    
     const { data, error } = await supabase
       .from('room_assignments')
       .select(`
@@ -7132,7 +7183,11 @@ export const roomAssignmentService = {
           achternaam,
           email,
           mobiel,
-          profielfoto_url
+          profielfoto_url,
+          trip_pilgrims(
+            trip_id,
+            room_type_booked
+          )
         ),
         room:room_availability(
           id,
@@ -7149,6 +7204,22 @@ export const roomAssignmentService = {
       throw new Error(`Database error: ${error.message}`)
     }
 
+    // Map trip_pilgrims data to pilgrim object (filter by trip_id)
+    if (data) {
+      data.forEach(assignment => {
+        if (assignment.pilgrim && assignment.pilgrim.trip_pilgrims) {
+          const tripPilgrims = Array.isArray(assignment.pilgrim.trip_pilgrims) 
+            ? assignment.pilgrim.trip_pilgrims 
+            : [assignment.pilgrim.trip_pilgrims]
+          // Find the trip_pilgrims record that matches this trip_id
+          const tripPilgrim = tripPilgrims.find((tp: any) => tp.trip_id === tripId)
+          assignment.pilgrim.room_type_booked = tripPilgrim?.room_type_booked || null
+          // Remove trip_pilgrims from pilgrim object (cleanup)
+          delete assignment.pilgrim.trip_pilgrims
+        }
+      })
+    }
+
     console.log('Room assignments found for accommodation:', data?.length || 0)
     return data || []
   },
@@ -7156,6 +7227,27 @@ export const roomAssignmentService = {
   // Get room assignments for a room
   async getByRoomId(roomId: string) {
     console.log('Getting room assignments for room:', roomId)
+    
+    // First, get accommodation_id and trip_id from room
+    const { data: room, error: roomError } = await supabase
+      .from('room_availability')
+      .select(`
+        accommodation_id,
+        trip_accommodations!inner(
+          trip_id
+        )
+      `)
+      .eq('id', roomId)
+      .single()
+
+    if (roomError || !room) {
+      throw new Error(`Room not found: ${roomError?.message || 'Unknown error'}`)
+    }
+
+    const tripId = room.trip_accommodations?.trip_id
+    if (!tripId) {
+      throw new Error('Trip ID not found for room')
+    }
     
     const { data, error } = await supabase
       .from('room_assignments')
@@ -7167,7 +7259,11 @@ export const roomAssignmentService = {
           achternaam,
           email,
           mobiel,
-          profielfoto_url
+          profielfoto_url,
+          trip_pilgrims(
+            trip_id,
+            room_type_booked
+          )
         )
       `)
       .eq('room_availability_id', roomId)
@@ -7176,6 +7272,22 @@ export const roomAssignmentService = {
     if (error) {
       console.error('Supabase error getting room assignments:', error)
       throw new Error(`Database error: ${error.message}`)
+    }
+
+    // Map trip_pilgrims data to pilgrim object (filter by trip_id)
+    if (data) {
+      data.forEach(assignment => {
+        if (assignment.pilgrim && assignment.pilgrim.trip_pilgrims) {
+          const tripPilgrims = Array.isArray(assignment.pilgrim.trip_pilgrims) 
+            ? assignment.pilgrim.trip_pilgrims 
+            : [assignment.pilgrim.trip_pilgrims]
+          // Find the trip_pilgrims record that matches this trip_id
+          const tripPilgrim = tripPilgrims.find((tp: any) => tp.trip_id === tripId)
+          assignment.pilgrim.room_type_booked = tripPilgrim?.room_type_booked || null
+          // Remove trip_pilgrims from pilgrim object (cleanup)
+          delete assignment.pilgrim.trip_pilgrims
+        }
+      })
     }
 
     console.log('Room assignments found:', data?.length || 0)
