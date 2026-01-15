@@ -95,6 +95,9 @@ export default function TripDetailPage() {
   const [copiedUrl, setCopiedUrl] = useState(false)
   const reisinformatieEditorRef = useRef<RichTextEditorRef>(null)
   
+  // Zero price confirmation modal state
+  const [showZeroPriceModal, setShowZeroPriceModal] = useState(false)
+  
   // Bookings & Revenue state
   const [bookings, setBookings] = useState<any[]>([])
   const [loadingBookings, setLoadingBookings] = useState(false)
@@ -884,6 +887,18 @@ export default function TripDetailPage() {
     }))
   }
 
+  // Zero price confirmation handlers
+  const confirmZeroPriceUpdate = async () => {
+    setShowZeroPriceModal(false)
+    // Execute the save after confirmation
+    await executeSaveBookingSettings()
+  }
+
+  const cancelZeroPriceUpdate = () => {
+    setShowZeroPriceModal(false)
+    // User can now correct the price before saving again
+  }
+
   // Insert template variable handler
   const handleInsertTemplateVariable = (variable: string) => {
     if (reisinformatieEditorRef.current) {
@@ -1166,7 +1181,8 @@ export default function TripDetailPage() {
   }
 
   // Save booking settings
-  const saveBookingSettings = async () => {
+  // Execute the actual save (called after zero-price confirmation or directly if no zero prices)
+  const executeSaveBookingSettings = async () => {
     if (!tripId || !user) return
 
     try {
@@ -1355,6 +1371,27 @@ export default function TripDetailPage() {
     } finally {
       setBookingSettingsSaving(false)
     }
+  }
+
+  // Handle save button click - check for zero prices first
+  const saveBookingSettings = async () => {
+    if (!tripId || !user) return
+
+    // Check if there are any room types with price_per_person === 0, null, or empty
+    const roomTypes = bookingEditData.room_types || []
+    const hasZeroPrice = roomTypes.some((rt: any) => {
+      const price = rt.price_per_person
+      return price === 0 || price === null || price === undefined || price === '' || (typeof price === 'string' && price.trim() === '')
+    })
+
+    if (hasZeroPrice) {
+      // Show confirmation modal
+      setShowZeroPriceModal(true)
+      return
+    }
+
+    // No zero prices, proceed with save
+    await executeSaveBookingSettings()
   }
 
   const handleRefreshSchedule = async () => {
@@ -5159,6 +5196,18 @@ export default function TripDetailPage() {
         confirmButtonText="Overschrijven"
         cancelButtonText="Annuleren"
         requireTextInput={false}
+      />
+
+      {/* Zero Price Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={showZeroPriceModal}
+        title="Kamerprijs op €0 zetten?"
+        message="Je hebt kamertypes met een prijs van €0,00. Deze worden niet getoond op de boekingspagina. Wil je doorgaan?"
+        onConfirm={confirmZeroPriceUpdate}
+        onCancel={cancelZeroPriceUpdate}
+        confirmButtonText="Bevestig"
+        cancelButtonText="Annuleer"
+        isLoading={bookingSettingsSaving}
       />
 
       {/* Pilgrim Import Modal */}
