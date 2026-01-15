@@ -343,9 +343,22 @@ serve(async (req) => {
           roomTypeUpdate.price_per_person = roomType.price_per_person;
         }
 
-        // Update is_bookable if provided
-        if (roomType.is_bookable !== undefined) {
-          roomTypeUpdate.is_bookable = roomType.is_bookable;
+        // Security: Auto-hide room if price is 0 or null
+        // Determine the effective price value (new value or existing value from DB)
+        const effectivePrice = roomTypeUpdate.price_per_person !== undefined
+          ? roomTypeUpdate.price_per_person
+          : roomTypeData?.price_per_person;
+        
+        // If price is <= 0 or null/undefined, force is_bookable = false
+        if (effectivePrice === null || effectivePrice === undefined || effectivePrice <= 0) {
+          // No valid price: force is_bookable = false
+          roomTypeUpdate.is_bookable = false;
+          console.log(`Auto-hiding room type ${roomType.id}: price is ${effectivePrice} (must be > 0 to be bookable)`);
+        } else {
+          // Valid price (> 0): respect user's is_bookable value
+          if (roomType.is_bookable !== undefined) {
+            roomTypeUpdate.is_bookable = roomType.is_bookable;
+          }
         }
 
         // Update description fields - always update if present in payload

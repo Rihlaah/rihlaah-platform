@@ -234,6 +234,8 @@ export default async function PublicBookingPage({ params }: PageProps) {
       .from('room_type_counts')
       .select('*')
       .in('accommodation_id', accommodationIds)
+      .gt('price_per_person', 0)  // Security: Alleen kamers met prijs > 0
+      .eq('is_bookable', true)     // Security: Alleen boekbare kamers
 
     // Merge roomtypes: trip override OR org default OR direct from DB
     const tripRoomtypesConfig = tripSettings?.roomtypes_config_override || null

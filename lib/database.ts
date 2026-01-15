@@ -6585,27 +6585,26 @@ export const roomTypeCountsService = {
       }
     }
     
-    // Update room type counts
-    console.log('=== UPDATING ROOM TYPE COUNTS ===')
+    // Update room type counts - SMART SYNC (preserves prices and other fields)
+    console.log('=== UPDATING ROOM TYPE COUNTS (SMART SYNC) ===')
     
-    // Get existing counts BEFORE deleting them (needed for fallback reconstruction)
+    // Step 1: Haal bestaande data op (inclusief id en room_type voor mapping)
     const existingCountsData = await this.getByAccommodationId(accommodationId)
-    console.log('Existing counts before deletion:', existingCountsData)
+    console.log('Existing counts data:', existingCountsData)
     
-    console.log('Deleting existing room type counts for accommodation:', accommodationId)
+    // Maak een map van bestaande records voor snelle lookup (key: room_type, value: record)
+    const existingCountsMap = new Map<string, typeof existingCountsData[0]>()
+    existingCountsData.forEach(existing => {
+      existingCountsMap.set(existing.room_type, existing)
+    })
+    console.log('Existing counts map:', Array.from(existingCountsMap.entries()).map(([type, data]) => ({
+      room_type: type,
+      id: data.id,
+      count: data.count,
+      price_per_person: data.price_per_person
+    })))
     
-    const { error: deleteError } = await supabase
-      .from('room_type_counts')
-      .delete()
-      .eq('accommodation_id', accommodationId)
-
-    if (deleteError) {
-      console.error('Supabase error deleting room type counts:', deleteError)
-      throw new Error(`Database error: ${deleteError.message}`)
-    }
-
-    // Insert new counts - we need to calculate the final counts, not just additions
-    // Also preserve remarks from the input data
+    // Step 2: Bereken finalCounts (de gewenste eindstaat)
     const finalCounts = new Map<string, { count: number; remarks: string | null }>()
     
     // Create a map of new counts with remarks from the input
@@ -6620,12 +6619,10 @@ export const roomTypeCountsService = {
     }
     
     // Build final counts map - prioritize new data from roomTypeCounts input
-    // This ensures that all new values (count and remarks) are applied correctly
     console.log('Building final counts from new data:', newCountsWithRemarks)
     
     if (roomTypeCounts && roomTypeCounts.length > 0) {
       // If roomTypeCounts is provided, use it directly as the target state
-      // The target state already accounts for all removals/additions, so we don't need to apply them again
       console.log('Using roomTypeCounts as target state (already includes all changes)')
       for (const [roomType, newData] of newCountsWithRemarks) {
         finalCounts.set(roomType, { 
@@ -6635,11 +6632,10 @@ export const roomTypeCountsService = {
       }
       console.log('Final finalCounts from target state:', Array.from(finalCounts.entries()))
     } else {
-      // Fallback: Reconstruct from existing data + changes (when roomTypeCounts is not provided)
+      // Fallback: Reconstruct from existing data + changes
       console.log('No roomTypeCounts provided, reconstructing from existing data + changes')
-      console.log('Existing counts for reconstruction:', existingCountsData)
       
-      // Build base from existing counts (saved before deletion)
+      // Build base from existing counts
       for (const existing of existingCountsData) {
         finalCounts.set(existing.room_type, {
           count: existing.count,
@@ -6668,10 +6664,9 @@ export const roomTypeCountsService = {
       console.log('Applying removals:', changes.removals || [])
       for (const removal of changes.removals || []) {
         const current = finalCounts.get(removal.room_type) || { count: 0, remarks: null }
-        const newCount = Math.max(0, current.count - 1) // Subtract 1 room, but don't go below 0
+        const newCount = Math.max(0, current.count - 1)
         console.log(`Removing 1 from ${removal.room_type}: ${current.count} - 1 = ${newCount}`)
         if (newCount > 0) {
-          // Preserve remarks when removing
           const remarks = newCountsWithRemarks.get(removal.room_type)?.remarks ?? current.remarks
           finalCounts.set(removal.room_type, { count: newCount, remarks })
         } else {
@@ -6681,37 +6676,123 @@ export const roomTypeCountsService = {
       console.log('Final finalCounts after reconstruction:', Array.from(finalCounts.entries()))
     }
     
-    const countsToInsert = Array.from(finalCounts.entries()).map(([roomType, data]) => ({
-      accommodation_id: accommodationId,
-      room_type: roomType,
-      count: data.count,
-      remarks: data.remarks
-    }))
-
-    console.log('Counts to insert:', countsToInsert)
-    console.log('Counts to insert details:', countsToInsert.map(cti => ({
-      accommodation_id: cti.accommodation_id,
-      room_type: cti.room_type,
-      count: cti.count,
-      remarks: cti.remarks
-    })))
-
-    if (countsToInsert.length > 0) {
-      console.log('Inserting new room type counts:', countsToInsert)
-      const { data, error } = await supabase
-        .from('room_type_counts')
-        .insert(countsToInsert)
-        .select()
-
-      if (error) {
-        console.error('Supabase error creating room type counts:', error)
-        throw new Error(`Database error: ${error.message}`)
+    // Step 3: Smart Sync - UPDATE, INSERT, DELETE
+    
+    // 3a. UPDATE: Bestaande room_types (behoud ID en prijzen!)
+    const updatesToPerform: Array<{ id: string; count: number; remarks: string | null }> = []
+    for (const [roomType, data] of finalCounts.entries()) {
+      const existing = existingCountsMap.get(roomType)
+      if (existing) {
+        // Bestaand record: UPDATE alleen count en remarks (prijzen blijven behouden)
+        updatesToPerform.push({
+          id: existing.id,
+          count: data.count,
+          remarks: data.remarks
+        })
+      }
+    }
+    
+    if (updatesToPerform.length > 0) {
+      console.log(`Updating ${updatesToPerform.length} existing room type counts (preserving prices)`)
+      
+      // Voer updates parallel uit voor performance
+      const updatePromises = updatesToPerform.map(update => 
+        supabase
+          .from('room_type_counts')
+          .update({
+            count: update.count,
+            remarks: update.remarks,
+            updated_at: new Date().toISOString()
+            // ⚠️ NIET price_per_person, is_bookable, description_1/2/3 updaten!
+            // Die blijven zoals ze zijn (behouden)
+          })
+          .eq('id', update.id)
+          .select()
+      )
+      
+      const updateResults = await Promise.all(updatePromises)
+      
+      // Check for errors
+      for (let i = 0; i < updateResults.length; i++) {
+        const { error } = updateResults[i]
+        if (error) {
+          console.error(`Error updating room type count ${updatesToPerform[i].id}:`, error)
+          throw new Error(`Database error updating room type count: ${error.message}`)
+        }
       }
       
-      console.log('Successfully inserted room type counts:', data)
-    } else {
-      console.log('No room type counts to insert')
+      console.log(`Successfully updated ${updatesToPerform.length} room type counts`)
     }
+    
+    // 3b. INSERT: Nieuwe room_types (die nog niet bestaan)
+    const insertsToPerform: Array<{
+      accommodation_id: string
+      room_type: string
+      count: number
+      remarks: string | null
+      price_per_person: number | null
+      is_bookable: boolean
+    }> = []
+    
+    for (const [roomType, data] of finalCounts.entries()) {
+      const existing = existingCountsMap.get(roomType)
+      if (!existing) {
+        // Nieuw record: INSERT met veilige defaults
+        // ⚠️ Veiligheidsmaatregel: Nieuwe kamertypes zijn standaard NIET boekbaar en hebben geen prijs
+        insertsToPerform.push({
+          accommodation_id: accommodationId,
+          room_type: roomType,
+          count: data.count,
+          remarks: data.remarks,
+          price_per_person: 0,  // Standaard 0 (niet gratis boekbaar)
+          is_bookable: false    // Standaard niet zichtbaar op /book
+        })
+      }
+    }
+    
+    if (insertsToPerform.length > 0) {
+      console.log(`Inserting ${insertsToPerform.length} new room type counts`)
+      
+      const { data: insertedData, error: insertError } = await supabase
+        .from('room_type_counts')
+        .insert(insertsToPerform)
+        .select()
+      
+      if (insertError) {
+        console.error('Supabase error inserting room type counts:', insertError)
+        throw new Error(`Database error: ${insertError.message}`)
+      }
+      
+      console.log(`Successfully inserted ${insertedData?.length || 0} new room type counts`)
+    }
+    
+    // 3c. DELETE: Room_types die niet meer in finalCounts voorkomen
+    const deletesToPerform: string[] = []
+    for (const existing of existingCountsData) {
+      if (!finalCounts.has(existing.room_type)) {
+        // Dit room_type bestaat niet meer in de gewenste staat -> DELETE
+        deletesToPerform.push(existing.id)
+      }
+    }
+    
+    if (deletesToPerform.length > 0) {
+      console.log(`Deleting ${deletesToPerform.length} removed room type counts`)
+      
+      const { error: deleteError } = await supabase
+        .from('room_type_counts')
+        .delete()
+        .in('id', deletesToPerform)
+      
+      if (deleteError) {
+        console.error('Supabase error deleting room type counts:', deleteError)
+        throw new Error(`Database error: ${deleteError.message}`)
+      }
+      
+      console.log(`Successfully deleted ${deletesToPerform.length} room type counts`)
+    }
+    
+    console.log('=== SMART SYNC COMPLETE ===')
+    console.log(`Updated: ${updatesToPerform.length}, Inserted: ${insertsToPerform.length}, Deleted: ${deletesToPerform.length}`)
   },
 
   // Confirm and apply room changes (called after user confirmation)
