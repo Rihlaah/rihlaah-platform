@@ -38,6 +38,9 @@ export default function RoomManagementPage() {
   const [showRoomAssignmentButton, setShowRoomAssignmentButton] = useState(false)
   const [showRoomRemovalModal, setShowRoomRemovalModal] = useState(false)
   const [pendingRoomChanges, setPendingRoomChanges] = useState<any>(null)
+  const [isSavingAvailability, setIsSavingAvailability] = useState(false)
+  const [isAssigningRooms, setIsAssigningRooms] = useState(false)
+  const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false)
   
   // Copy functionality states
   const [showCopyModal, setShowCopyModal] = useState(false)
@@ -331,8 +334,11 @@ export default function RoomManagementPage() {
     if (trip?.status === 'gearchiveerd') {
       setError('Kamerbeschikbaarheid van gearchiveerde reizen kan niet worden bewerkt')
       setEditingAvailability(false)
+      setIsSavingAvailability(false)
       return
     }
+    
+    setIsSavingAvailability(true)
     
     try {
       console.log('=== SAVING ROOM AVAILABILITY ===')
@@ -356,6 +362,7 @@ export default function RoomManagementPage() {
       // Check if confirmation is needed
       if (result && typeof result === 'object' && 'needsConfirmation' in result && result.needsConfirmation) {
         console.log('Confirmation needed for room changes')
+        setIsSavingAvailability(false) // Stop loading before showing modal
         setPendingRoomChanges(result)
         setShowRoomRemovalModal(true)
         return
@@ -370,6 +377,8 @@ export default function RoomManagementPage() {
     } catch (error: any) {
       console.error('Error saving room availability:', error)
       setError(error.message || 'Er is een fout opgetreden bij het opslaan van de kamerbeschikbaarheid')
+    } finally {
+      setIsSavingAvailability(false)
     }
   }
 
@@ -418,8 +427,11 @@ export default function RoomManagementPage() {
   }
 
   const handleAutomaticRoomAssignment = async () => {
+    setIsAssigningRooms(true)
+    
     if (trip?.status === 'gearchiveerd') {
       setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt')
+      setIsAssigningRooms(false)
       return
     }
     
@@ -478,13 +490,15 @@ export default function RoomManagementPage() {
     } catch (error: any) {
       console.error('Error in automatic room assignment:', error)
       setError(error.message || 'Er is een fout opgetreden bij de automatische kamerindeling')
+    } finally {
+      setIsAssigningRooms(false)
     }
   }
 
   const handleConfirmRoomRemoval = async () => {
+    setIsConfirmingRemoval(true)
+    
     try {
-      setShowRoomRemovalModal(false)
-      
       // Apply the pending changes
       await roomTypeCountsService.confirmRoomChanges(accommodationId, pendingRoomChanges)
       
@@ -492,11 +506,17 @@ export default function RoomManagementPage() {
       await loadRoomTypeCounts()
       await loadRoomAvailability()
       
+      // Close the removal modal after successful operation
+      setShowRoomRemovalModal(false)
+      
       // Show confirmation modal for room assignment
       setShowConfirmationModal(true)
     } catch (error: any) {
       console.error('Error confirming room removal:', error)
       setError(error.message || 'Er is een fout opgetreden bij het verwijderen van de kamers')
+      // Keep modal open on error so user can see the error or try again
+    } finally {
+      setIsConfirmingRemoval(false)
     }
   }
 
@@ -733,9 +753,20 @@ export default function RoomManagementPage() {
                   </button>
                   <button
                     onClick={handleSaveAvailability}
-                    className="px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
+                    disabled={isSavingAvailability}
+                    className="flex items-center px-4 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
                   >
-                    Opslaan
+                    {isSavingAvailability ? (
+                      <>
+                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-800" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Bezig...
+                      </>
+                    ) : (
+                      'Opslaan'
+                    )}
                   </button>
                 </div>
               </div>
@@ -807,9 +838,20 @@ export default function RoomManagementPage() {
               {showRoomAssignmentButton && trip?.status !== 'gearchiveerd' && (
                 <button
                   onClick={handleStartRoomAssignment}
-                  className="px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 font-medium transition-colors"
+                  disabled={isAssigningRooms}
+                  className="flex items-center px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 font-medium transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
                 >
-                  Kamers indelen
+                  {isAssigningRooms ? (
+                    <>
+                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Bezig...
+                    </>
+                  ) : (
+                    'Kamers indelen'
+                  )}
                 </button>
               )}
               {roomAvailability.length > 0 && (
@@ -915,6 +957,7 @@ export default function RoomManagementPage() {
           message={`De volgende kamers worden verwijderd: ${pendingRoomChanges?.affectedRooms?.map((room: any) => `Kamer ${room.room_number} (${room.room_type})`).join(', ') || 'Onbekend'}. ${pendingRoomChanges?.totalAffectedPilgrims || 0} pelgrims worden uit hun kamer gehaald.`}
           confirmButtonText="Verwijderen"
           cancelButtonText="Annuleren"
+          isLoading={isConfirmingRemoval}
         />
 
         {/* Room Assignment Confirmation Modal */}
@@ -926,6 +969,7 @@ export default function RoomManagementPage() {
           message="De pelgrims zijn reeds toegevoegd en de kamerbeschikbaarheid is ingevoerd. Wil je nu de automatische kamerverdeling starten op basis van deze gegevens?"
           confirmButtonText="Start"
           cancelButtonText="Later"
+          isLoading={isAssigningRooms}
         />
 
         {/* Copy Room Data Selection Modal */}

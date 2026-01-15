@@ -6349,6 +6349,7 @@ export const roomTypeCountsService = {
       return {
         needsConfirmation: true,
         changes: changes, // Include the changes object
+        roomTypeCounts: roomTypeCounts, // CRUCIAAL: Geef de target state mee voor correcte rebuild
         affectedRooms: roomsToRemoveWithPilgrims,
         totalAffectedPilgrims: roomsToRemoveWithPilgrims.reduce((sum, room) => 
           sum + (room.assignments?.length || 0), 0
@@ -6440,64 +6441,154 @@ export const roomTypeCountsService = {
     count: number
     remarks?: string
   }>) {
-    console.log('=== APPLYING ROOM CHANGES ===')
+    console.log('=== APPLYING ROOM CHANGES (BULK OPERATIONS) ===')
     console.log('Changes to apply:', changes)
     
+    // Single archived check at the beginning (all rooms belong to the same accommodation)
+    await checkTripArchivedViaAccommodation(accommodationId)
+    
     // Handle removals (rooms will be removed, pilgrims moved to unassigned)
-    console.log(`Removing ${changes.removals?.length || 0} rooms`)
-    for (const room of changes.removals || []) {
-      console.log(`Removing room ${room.room_number} (${room.room_type})`)
-      // Remove all assignments for this room
-      if (room.assignments && room.assignments.length > 0) {
-        console.log(`Removing ${room.assignments.length} assignments from room ${room.room_number}`)
-        for (const assignment of room.assignments) {
-          await roomAssignmentService.removePilgrim(assignment.id)
+    const removals = changes.removals || []
+    console.log(`Removing ${removals.length} rooms`)
+    
+    if (removals.length > 0) {
+      // Collect all assignment IDs for bulk delete
+      const assignmentIdsToDelete: string[] = []
+      const roomIdsToDelete: string[] = []
+      
+      for (const room of removals) {
+        console.log(`Preparing removal of room ${room.room_number} (${room.room_type})`)
+        
+        // Collect assignment IDs
+        if (room.assignments && room.assignments.length > 0) {
+          console.log(`Collecting ${room.assignments.length} assignments from room ${room.room_number}`)
+          for (const assignment of room.assignments) {
+            assignmentIdsToDelete.push(assignment.id)
+          }
         }
+        
+        // Collect room IDs
+        roomIdsToDelete.push(room.id)
       }
-      // Delete the room
-      await roomAvailabilityService.delete(room.id)
+      
+      // Bulk delete assignments
+      if (assignmentIdsToDelete.length > 0) {
+        console.log(`Bulk deleting ${assignmentIdsToDelete.length} room assignments`)
+        
+        // Bulk delete assignments (archived check already done at function start)
+        const { error: assignmentsDeleteError } = await supabase
+          .from('room_assignments')
+          .delete()
+          .in('id', assignmentIdsToDelete)
+        
+        if (assignmentsDeleteError) {
+          console.error('Supabase error bulk deleting room assignments:', assignmentsDeleteError)
+          throw new Error(`Database error: ${assignmentsDeleteError.message}`)
+        }
+        
+        console.log(`Successfully bulk deleted ${assignmentIdsToDelete.length} room assignments`)
+      }
+      
+      // Bulk delete rooms (archived check already done at function start)
+      console.log(`Bulk deleting ${roomIdsToDelete.length} rooms`)
+      const { error: roomsDeleteError } = await supabase
+        .from('room_availability')
+        .delete()
+        .in('id', roomIdsToDelete)
+      
+      if (roomsDeleteError) {
+        console.error('Supabase error bulk deleting rooms:', roomsDeleteError)
+        throw new Error(`Database error: ${roomsDeleteError.message}`)
+      }
+      
+      console.log(`Successfully bulk deleted ${roomIdsToDelete.length} rooms`)
     }
     
     // Handle additions (create new rooms)
-    console.log(`Adding ${changes.additions?.length || 0} room types`)
-    const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
-    const existingRoomNumbers = new Set(existingRooms.map(room => room.room_number))
-    console.log('Existing room numbers before additions:', Array.from(existingRoomNumbers))
+    const additions = changes.additions || []
+    console.log(`Adding ${additions.length} room types`)
     
-    let roomNumber = 1
-    for (const addition of changes.additions || []) {
-      console.log(`Adding ${addition.count} rooms of type ${addition.room_type}`)
-      const roomCapacity = parseInt(addition.room_type.split('-')[0])
+    if (additions.length > 0) {
+      // Get existing rooms once
+      const existingRooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
       
-      for (let i = 0; i < addition.count; i++) {
-        // Find next available room number
-        let nextRoomNumber = roomNumber.toString().padStart(3, '0')
-        while (existingRoomNumbers.has(nextRoomNumber)) {
-          roomNumber++
-          nextRoomNumber = roomNumber.toString().padStart(3, '0')
+      // Create a Set of existing room numbers as integers (for gap filling)
+      const existingRoomNumberInts = new Set<number>()
+      for (const room of existingRooms) {
+        const roomNum = parseInt(room.room_number)
+        if (!isNaN(roomNum)) {
+          existingRoomNumberInts.add(roomNum)
+        }
+      }
+      console.log('Existing room numbers (integers) before additions:', Array.from(existingRoomNumberInts).sort((a, b) => a - b))
+      
+      // Generate all new rooms in memory
+      const newRooms: Array<{
+        accommodation_id: string
+        room_number: string
+        room_type: string
+        max_occupancy: number
+        is_available: boolean
+      }> = []
+      
+      // Start from 1 to fill gaps
+      let currentRoomNumber = 1
+      
+      for (const addition of additions) {
+        console.log(`Preparing ${addition.count} rooms of type ${addition.room_type}`)
+        const roomCapacity = parseInt(addition.room_type.split('-')[0])
+        
+        for (let i = 0; i < addition.count; i++) {
+          // Find first available room number (starting from 1, filling gaps)
+          while (existingRoomNumberInts.has(currentRoomNumber)) {
+            currentRoomNumber++
+          }
+          
+          // Format as string with leading zeros
+          const nextRoomNumber = currentRoomNumber.toString().padStart(3, '0')
+          
+          console.log(`Preparing room ${nextRoomNumber} (${addition.room_type}) - filling gap`)
+          
+          newRooms.push({
+            accommodation_id: accommodationId,
+            room_number: nextRoomNumber,
+            room_type: addition.room_type,
+            max_occupancy: roomCapacity,
+            is_available: true
+          })
+          
+          // Add to Set so next iteration skips this number
+          existingRoomNumberInts.add(currentRoomNumber)
+          currentRoomNumber++
+        }
+      }
+      
+      // Bulk insert all new rooms
+      if (newRooms.length > 0) {
+        console.log(`Bulk inserting ${newRooms.length} new rooms`)
+        const { data: createdRooms, error: insertError } = await supabase
+          .from('room_availability')
+          .insert(newRooms)
+          .select()
+        
+        if (insertError) {
+          console.error('Supabase error bulk inserting rooms:', insertError)
+          throw new Error(`Database error: ${insertError.message}`)
         }
         
-        console.log(`Creating room ${nextRoomNumber} (${addition.room_type})`)
-        
-        const roomData = {
-          accommodation_id: accommodationId,
-          room_number: nextRoomNumber,
-          room_type: addition.room_type,
-          max_occupancy: roomCapacity,
-          is_available: true
+        console.log(`Successfully bulk inserted ${createdRooms?.length || 0} rooms`)
+        if (createdRooms) {
+          createdRooms.forEach(room => {
+            console.log(`Created room: ${room.id}, ${room.room_number}`)
+          })
         }
-        
-        const createdRoom = await roomAvailabilityService.create(roomData)
-        console.log('Created room:', createdRoom.id, createdRoom.room_number)
-        existingRoomNumbers.add(nextRoomNumber)
-        roomNumber++
       }
     }
     
     // Update room type counts
     console.log('=== UPDATING ROOM TYPE COUNTS ===')
     
-    // Get existing counts BEFORE deleting them
+    // Get existing counts BEFORE deleting them (needed for fallback reconstruction)
     const existingCountsData = await this.getByAccommodationId(accommodationId)
     console.log('Existing counts before deletion:', existingCountsData)
     
@@ -6532,44 +6623,63 @@ export const roomTypeCountsService = {
     // This ensures that all new values (count and remarks) are applied correctly
     console.log('Building final counts from new data:', newCountsWithRemarks)
     
-    // First, add all room types from the new input data (this is the source of truth)
-    for (const [roomType, newData] of newCountsWithRemarks) {
-      finalCounts.set(roomType, { 
-        count: newData.count, 
-        remarks: newData.remarks 
-      })
-    }
-    
-    // Note: We don't need to apply additions/removals to the count here because
-    // the newData already contains the final desired count.
-    // The additions/removals are only used to modify the actual room_availability records.
-    // However, we still need to handle the case where there are no changes (count stays same)
-    // but remarks might have changed - this is already handled above by setting from newData.
-    console.log('After additions finalCounts:', Array.from(finalCounts.entries()))
-    
-    // Apply updates - use the new count and remarks from input
-    console.log('Applying updates:', changes.updates || [])
-    for (const update of changes.updates || []) {
-      const remarks = newCountsWithRemarks.get(update.room_type)?.remarks ?? null
-      finalCounts.set(update.room_type, { count: update.count, remarks })
-    }
-    console.log('After updates finalCounts:', Array.from(finalCounts.entries()))
-    
-    // Apply removals - subtract from existing counts instead of deleting
-    console.log('Applying removals:', changes.removals || [])
-    for (const removal of changes.removals || []) {
-      const current = finalCounts.get(removal.room_type) || { count: 0, remarks: null }
-      const newCount = Math.max(0, current.count - 1) // Subtract 1 room, but don't go below 0
-      console.log(`Removing 1 from ${removal.room_type}: ${current.count} - 1 = ${newCount}`)
-      if (newCount > 0) {
-        // Preserve remarks when removing
-        const remarks = newCountsWithRemarks.get(removal.room_type)?.remarks ?? current.remarks
-        finalCounts.set(removal.room_type, { count: newCount, remarks })
-      } else {
-        finalCounts.delete(removal.room_type)
+    if (roomTypeCounts && roomTypeCounts.length > 0) {
+      // If roomTypeCounts is provided, use it directly as the target state
+      // The target state already accounts for all removals/additions, so we don't need to apply them again
+      console.log('Using roomTypeCounts as target state (already includes all changes)')
+      for (const [roomType, newData] of newCountsWithRemarks) {
+        finalCounts.set(roomType, { 
+          count: newData.count, 
+          remarks: newData.remarks 
+        })
       }
+      console.log('Final finalCounts from target state:', Array.from(finalCounts.entries()))
+    } else {
+      // Fallback: Reconstruct from existing data + changes (when roomTypeCounts is not provided)
+      console.log('No roomTypeCounts provided, reconstructing from existing data + changes')
+      console.log('Existing counts for reconstruction:', existingCountsData)
+      
+      // Build base from existing counts (saved before deletion)
+      for (const existing of existingCountsData) {
+        finalCounts.set(existing.room_type, {
+          count: existing.count,
+          remarks: existing.remarks
+        })
+      }
+      
+      // Apply additions
+      console.log('Applying additions:', changes.additions || [])
+      for (const addition of changes.additions || []) {
+        const current = finalCounts.get(addition.room_type) || { count: 0, remarks: null }
+        finalCounts.set(addition.room_type, {
+          count: current.count + addition.count,
+          remarks: addition.remarks || current.remarks
+        })
+      }
+      
+      // Apply updates
+      console.log('Applying updates:', changes.updates || [])
+      for (const update of changes.updates || []) {
+        const remarks = newCountsWithRemarks.get(update.room_type)?.remarks ?? null
+        finalCounts.set(update.room_type, { count: update.count, remarks })
+      }
+      
+      // Apply removals - subtract from existing counts
+      console.log('Applying removals:', changes.removals || [])
+      for (const removal of changes.removals || []) {
+        const current = finalCounts.get(removal.room_type) || { count: 0, remarks: null }
+        const newCount = Math.max(0, current.count - 1) // Subtract 1 room, but don't go below 0
+        console.log(`Removing 1 from ${removal.room_type}: ${current.count} - 1 = ${newCount}`)
+        if (newCount > 0) {
+          // Preserve remarks when removing
+          const remarks = newCountsWithRemarks.get(removal.room_type)?.remarks ?? current.remarks
+          finalCounts.set(removal.room_type, { count: newCount, remarks })
+        } else {
+          finalCounts.delete(removal.room_type)
+        }
+      }
+      console.log('Final finalCounts after reconstruction:', Array.from(finalCounts.entries()))
     }
-    console.log('Final finalCounts after all changes:', Array.from(finalCounts.entries()))
     
     const countsToInsert = Array.from(finalCounts.entries()).map(([roomType, data]) => ({
       accommodation_id: accommodationId,
@@ -6609,6 +6719,7 @@ export const roomTypeCountsService = {
     console.log('Confirming room changes:', confirmationData)
     console.log('Confirmation data keys:', Object.keys(confirmationData))
     console.log('Confirmation data.changes:', confirmationData.changes)
+    console.log('Confirmation data.roomTypeCounts:', confirmationData.roomTypeCounts)
     
     // Extract the actual changes from the confirmation data
     const changes = confirmationData.changes || {
@@ -6617,13 +6728,18 @@ export const roomTypeCountsService = {
       updates: []
     }
     
+    // Haal de bewaarde target state op (cruciaal voor correcte rebuild van room_type_counts)
+    const targetRoomTypeCounts = confirmationData.roomTypeCounts
+    
     console.log('Extracted changes for application:', changes)
+    console.log('Target room type counts:', targetRoomTypeCounts)
     console.log('Changes keys:', Object.keys(changes))
     console.log('Changes.additions:', changes.additions)
     console.log('Changes.removals:', changes.removals)
     console.log('Changes.updates:', changes.updates)
     
-    await this.applyRoomChanges(accommodationId, changes)
+    // Geef targetRoomTypeCounts mee als 3e argument zodat de tabel correct herbouwd wordt
+    await this.applyRoomChanges(accommodationId, changes, targetRoomTypeCounts)
     return await this.getByAccommodationId(accommodationId)
   },
 
