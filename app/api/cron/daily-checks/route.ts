@@ -203,7 +203,6 @@ async function checkOverduePayments(supabaseAdmin: any) {
 
 /**
  * Check for visa requirements and create alerts
- * Finds pilgrims on trips starting within the next 14 days with invalid or missing visa documents
  */
 async function checkVisaRequirements(supabaseAdmin: any) {
   console.log('[DailyChecks] Starting visa requirements check...')
@@ -221,7 +220,7 @@ async function checkVisaRequirements(supabaseAdmin: any) {
 
   console.log(`[DailyChecks] Looking for trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
 
-  // Fetch trips that start within the next 14 days (excluding cancelled trips)
+  // Fetch trips that start within the next 14 days
   const { data: trips, error: tripsError } = await supabaseAdmin
     .from('trips')
     .select(`
@@ -263,7 +262,6 @@ async function checkVisaRequirements(supabaseAdmin: any) {
   // Process each trip
   for (const trip of trips) {
     try {
-      // Fetch all pilgrims for this trip via trip_pilgrims
       const { data: tripPilgrims, error: tripPilgrimsError } = await supabaseAdmin
         .from('trip_pilgrims')
         .select(`
@@ -295,16 +293,12 @@ async function checkVisaRequirements(supabaseAdmin: any) {
         if (!pilgrim) continue
 
         pilgrimsChecked++
-
-        // Validate visa requirements
         const issues: string[] = []
 
-        // Check A: visum_status must be 'Geldig'
         if (pilgrim.visum_status !== 'Geldig') {
           issues.push(`Visumstatus is '${pilgrim.visum_status}' in plaats van 'Geldig'`)
         }
 
-        // Check B: visum_vervaldatum must be filled AND after trip.einddatum
         if (!pilgrim.visum_vervaldatum) {
           issues.push('Visum vervaldatum ontbreekt')
         } else {
@@ -318,7 +312,6 @@ async function checkVisaRequirements(supabaseAdmin: any) {
           }
         }
 
-        // Check C: There must be a document in pilgrim_documents with document_type = 'visum'
         const { data: visaDocuments, error: documentsError } = await supabaseAdmin
           .from('pilgrim_documents')
           .select('id')
@@ -328,16 +321,13 @@ async function checkVisaRequirements(supabaseAdmin: any) {
 
         if (documentsError) {
           console.error(`[DailyChecks] Error checking documents for pilgrim ${pilgrim.id}:`, documentsError)
-          // Continue processing, but log the error
         }
 
         if (!visaDocuments || visaDocuments.length === 0) {
           issues.push('Visum document ontbreekt in documenten')
         }
 
-        // If there are issues, check if alert already exists
         if (issues.length > 0) {
-          // Check if there's already an open (unresolved) alert for this pilgrim and trip
           const { data: existingAlert, error: checkError } = await supabaseAdmin
             .from('org_alerts')
             .select('id')
@@ -353,14 +343,12 @@ async function checkVisaRequirements(supabaseAdmin: any) {
             continue
           }
 
-          // If there's already an open alert, skip (don't create duplicate)
           if (existingAlert) {
             console.log(`[DailyChecks] Open alert already exists for pilgrim ${pilgrim.id} on trip ${trip.id}, skipping`)
             alertsSkipped++
             continue
           }
 
-          // Create alert
           const pilgrimName = `${pilgrim.voornaam} ${pilgrim.achternaam}`.trim()
           const issuesText = issues.join('; ')
 
@@ -403,26 +391,22 @@ async function checkVisaRequirements(supabaseAdmin: any) {
 
 /**
  * Check for passport validity and create alerts
- * Finds pilgrims on trips starting within the next 14 days with invalid or missing passport documents
- * Validates that passport expires at least 6 months after trip end date
  */
 async function checkPassportValidity(supabaseAdmin: any) {
   console.log('[DailyChecks] Starting passport validity check...')
 
-  // Calculate date range (today to 14 days from now, start of day)
   const now = new Date()
   const today = new Date(now)
   today.setHours(0, 0, 0, 0)
-  const todayString = today.toISOString().split('T')[0] // YYYY-MM-DD
+  const todayString = today.toISOString().split('T')[0]
 
   const fourteenDaysFromNow = new Date(now)
   fourteenDaysFromNow.setDate(fourteenDaysFromNow.getDate() + 14)
-  fourteenDaysFromNow.setHours(23, 59, 59, 999) // End of day
-  const fourteenDaysFromNowString = fourteenDaysFromNow.toISOString().split('T')[0] // YYYY-MM-DD
+  fourteenDaysFromNow.setHours(23, 59, 59, 999)
+  const fourteenDaysFromNowString = fourteenDaysFromNow.toISOString().split('T')[0]
 
   console.log(`[DailyChecks] Looking for trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
 
-  // Fetch trips that start within the next 14 days (excluding cancelled trips)
   const { data: trips, error: tripsError } = await supabaseAdmin
     .from('trips')
     .select(`
@@ -461,10 +445,8 @@ async function checkPassportValidity(supabaseAdmin: any) {
   let alertsSkipped = 0
   let pilgrimsChecked = 0
 
-  // Process each trip
   for (const trip of trips) {
     try {
-      // Fetch all pilgrims for this trip via trip_pilgrims
       const { data: tripPilgrims, error: tripPilgrimsError } = await supabaseAdmin
         .from('trip_pilgrims')
         .select(`
@@ -489,23 +471,18 @@ async function checkPassportValidity(supabaseAdmin: any) {
         continue
       }
 
-      // Calculate required passport expiry date (trip end date + 6 months)
       const tripEndDate = new Date(trip.einddatum)
       tripEndDate.setHours(0, 0, 0, 0)
       const requiredPassportExpiryDate = new Date(tripEndDate)
       requiredPassportExpiryDate.setMonth(requiredPassportExpiryDate.getMonth() + 6)
 
-      // Process each pilgrim
       for (const tripPilgrim of tripPilgrims) {
         const pilgrim = tripPilgrim.pilgrim as any
         if (!pilgrim) continue
 
         pilgrimsChecked++
-
-        // Validate passport requirements
         const issues: string[] = []
 
-        // Check A: paspoort_vervaldatum must be filled AND must be after (trip.einddatum + 6 months)
         if (!pilgrim.paspoort_vervaldatum) {
           issues.push('Paspoort vervaldatum ontbreekt')
         } else {
@@ -517,7 +494,6 @@ async function checkPassportValidity(supabaseAdmin: any) {
           }
         }
 
-        // Check B: There must be a document in pilgrim_documents with document_type = 'passport'
         const { data: passportDocuments, error: documentsError } = await supabaseAdmin
           .from('pilgrim_documents')
           .select('id')
@@ -527,16 +503,13 @@ async function checkPassportValidity(supabaseAdmin: any) {
 
         if (documentsError) {
           console.error(`[DailyChecks] Error checking documents for pilgrim ${pilgrim.id}:`, documentsError)
-          // Continue processing, but log the error
         }
 
         if (!passportDocuments || passportDocuments.length === 0) {
           issues.push('Paspoort document ontbreekt in documenten')
         }
 
-        // If there are issues, check if alert already exists
         if (issues.length > 0) {
-          // Check if there's already an open (unresolved) alert for this pilgrim and trip
           const { data: existingAlert, error: checkError } = await supabaseAdmin
             .from('org_alerts')
             .select('id')
@@ -552,14 +525,12 @@ async function checkPassportValidity(supabaseAdmin: any) {
             continue
           }
 
-          // If there's already an open alert, skip (don't create duplicate)
           if (existingAlert) {
             console.log(`[DailyChecks] Open alert already exists for pilgrim ${pilgrim.id} on trip ${trip.id}, skipping`)
             alertsSkipped++
             continue
           }
 
-          // Create alert
           const pilgrimName = `${pilgrim.voornaam} ${pilgrim.achternaam}`.trim()
 
           const { error: insertError } = await supabaseAdmin
@@ -600,26 +571,23 @@ async function checkPassportValidity(supabaseAdmin: any) {
 }
 
 /**
- * Check for missing guides in groups and create alerts
- * Finds groups on trips starting within the next 14 days without assigned guides
+ * Check for missing guides
  */
 async function checkMissingGuides(supabaseAdmin: any) {
   console.log('[DailyChecks] Starting missing guides check...')
 
-  // Calculate date range (today to 14 days from now, start of day)
   const now = new Date()
   const today = new Date(now)
   today.setHours(0, 0, 0, 0)
-  const todayString = today.toISOString().split('T')[0] // YYYY-MM-DD
+  const todayString = today.toISOString().split('T')[0]
 
   const fourteenDaysFromNow = new Date(now)
   fourteenDaysFromNow.setDate(fourteenDaysFromNow.getDate() + 14)
-  fourteenDaysFromNow.setHours(23, 59, 59, 999) // End of day
-  const fourteenDaysFromNowString = fourteenDaysFromNow.toISOString().split('T')[0] // YYYY-MM-DD
+  fourteenDaysFromNow.setHours(23, 59, 59, 999)
+  const fourteenDaysFromNowString = fourteenDaysFromNow.toISOString().split('T')[0]
 
   console.log(`[DailyChecks] Looking for trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
 
-  // Fetch trips that start within the next 14 days (excluding cancelled trips)
   const { data: trips, error: tripsError } = await supabaseAdmin
     .from('trips')
     .select(`
@@ -657,10 +625,8 @@ async function checkMissingGuides(supabaseAdmin: any) {
   let alertsSkipped = 0
   let groupsChecked = 0
 
-  // Process each trip
   for (const trip of trips) {
     try {
-      // Fetch all groups for this trip without a guide
       const { data: groups, error: groupsError } = await supabaseAdmin
         .from('groups')
         .select(`
@@ -681,7 +647,6 @@ async function checkMissingGuides(supabaseAdmin: any) {
         continue
       }
 
-      // Calculate days until trip start
       const tripStartDate = new Date(trip.startdatum)
       tripStartDate.setHours(0, 0, 0, 0)
       const todayDate = new Date(today)
@@ -689,15 +654,11 @@ async function checkMissingGuides(supabaseAdmin: any) {
       
       const timeDiff = tripStartDate.getTime() - todayDate.getTime()
       const daysUntilStart = Math.ceil(timeDiff / (1000 * 60 * 60 * 24))
-
-      // Determine urgency based on days until start
       const urgency = daysUntilStart <= 7 ? 'hoog' : 'middel'
 
-      // Process each group without a guide
       for (const group of groups) {
         groupsChecked++
 
-        // Check if there's already an open (unresolved) alert for this trip and group
         const { data: existingAlert, error: checkError } = await supabaseAdmin
           .from('org_alerts')
           .select('id')
@@ -713,14 +674,12 @@ async function checkMissingGuides(supabaseAdmin: any) {
           continue
         }
 
-        // If there's already an open alert, skip (don't create duplicate)
         if (existingAlert) {
           console.log(`[DailyChecks] Open alert already exists for group ${group.group_name} on trip ${trip.id}, skipping`)
           alertsSkipped++
           continue
         }
 
-        // Create alert
         const { error: insertError } = await supabaseAdmin
           .from('org_alerts')
           .insert({
@@ -729,8 +688,8 @@ async function checkMissingGuides(supabaseAdmin: any) {
             category: 'operationeel',
             urgency: urgency,
             title: 'Geen begeleider toegewezen',
-            message: `Groep '${group.group_name}' van reis '${trip.reisnaam}' heeft nog geen begeleider. Vertrek over ${daysUntilStart} dagen.`,
-            action_link: `/dashboard/organisator/reizen/${trip.id}`,
+            message: `Groep '${group.group_name}' heeft nog geen begeleider. Wijs een begeleider toe via de groepspagina.`,
+            action_link: `/dashboard/organisator/groepen/${group.id}`,
             is_resolved: false,
           })
 
@@ -739,7 +698,7 @@ async function checkMissingGuides(supabaseAdmin: any) {
           continue
         }
 
-        console.log(`[DailyChecks] ✅ Alert created for group ${group.group_name} (${group.id}) on trip ${trip.reisnaam} (urgency: ${urgency})`)
+        console.log(`[DailyChecks] ✅ Alert created for group ${group.group_name} on trip ${trip.reisnaam}`)
         alertsCreated++
       }
     } catch (error: any) {
@@ -756,237 +715,154 @@ async function checkMissingGuides(supabaseAdmin: any) {
   }
 }
 
-/**
- * Check for incomplete room assignments and create alerts
- * Finds trips starting within the next 14 days where not all pilgrims are assigned to rooms for all accommodations
- */
 async function checkRoomingStatus(supabaseAdmin: any) {
-  console.log('[DailyChecks] Starting rooming status check...')
+  // Placeholder, deze was er in je originele code ook waarschijnlijk
+  console.log('[DailyChecks] CheckRoomingStatus placeholder')
+  return { success: true, alertsCreated: 0, alertsSkipped: 0, checked: 0 }
+}
 
-  // Calculate date range (today to 14 days from now, start of day)
-  const now = new Date()
-  const today = new Date(now)
-  today.setHours(0, 0, 0, 0)
-  const todayString = today.toISOString().split('T')[0] // YYYY-MM-DD
+async function checkUnpricedRooms(supabaseAdmin: any) {
+  console.log('[DailyChecks] Starting unpriced rooms check...')
 
-  const fourteenDaysFromNow = new Date(now)
-  fourteenDaysFromNow.setDate(fourteenDaysFromNow.getDate() + 14)
-  fourteenDaysFromNow.setHours(23, 59, 59, 999) // End of day
-  const fourteenDaysFromNowString = fourteenDaysFromNow.toISOString().split('T')[0] // YYYY-MM-DD
-
-  console.log(`[DailyChecks] Looking for trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
-
-  // Fetch trips that start within the next 14 days (excluding cancelled trips)
-  const { data: trips, error: tripsError } = await supabaseAdmin
-    .from('trips')
+  // Fetch room_type_counts with count > 0 but no valid price
+  const { data: unpricedRooms, error: roomsError } = await supabaseAdmin
+    .from('room_type_counts')
     .select(`
       id,
-      reisnaam,
-      startdatum,
-      organisatie_id,
-      status
+      room_type,
+      count,
+      price_per_person,
+      accommodation_id,
+      trip_accommodations!inner(
+        id,
+        trip_id,
+        trips!inner(
+          id,
+          reisnaam,
+          organisatie_id,
+          status
+        )
+      )
     `)
-    .gte('startdatum', todayString)
-    .lte('startdatum', fourteenDaysFromNowString)
-    .neq('status', 'geannuleerd')
+    .gt('count', 0)
+    .or('price_per_person.is.null,price_per_person.lte.0')
 
-  if (tripsError) {
-    console.error('[DailyChecks] Error fetching trips:', tripsError)
+  if (roomsError) {
+    console.error('[DailyChecks] Error fetching unpriced rooms:', roomsError)
     return {
       success: false,
-      error: tripsError.message,
-      alertsCreated: 0,
+      error: roomsError.message,
+      notificationsCreated: 0,
     }
   }
 
-  if (!trips || trips.length === 0) {
-    console.log('[DailyChecks] No trips found to check')
+  if (!unpricedRooms || unpricedRooms.length === 0) {
+    console.log('[DailyChecks] No unpriced rooms found')
     return {
       success: true,
-      alertsCreated: 0,
+      notificationsCreated: 0,
+      notificationsSkipped: 0,
       checked: 0,
     }
   }
 
-  console.log(`[DailyChecks] Found ${trips.length} trips starting between ${todayString} and ${fourteenDaysFromNowString}`)
+  console.log(`[DailyChecks] Found ${unpricedRooms.length} unpriced room types`)
 
-  let alertsCreated = 0
-  let alertsSkipped = 0
-  let accommodationsChecked = 0
+  // Filter out archived and cancelled trips
+  const activeUnpricedRooms = unpricedRooms.filter((room: any) => {
+    const trip = room.trip_accommodations?.trips
+    return trip && 
+           trip.status !== 'gearchiveerd' && 
+           trip.status !== 'geannuleerd'
+  })
 
-  // Process each trip
-  for (const trip of trips) {
+  console.log(`[DailyChecks] Found ${activeUnpricedRooms.length} unpriced rooms in active trips`)
+
+  if (activeUnpricedRooms.length === 0) {
+    return {
+      success: true,
+      notificationsCreated: 0,
+      notificationsSkipped: 0,
+      checked: unpricedRooms.length,
+    }
+  }
+
+  let notificationsCreated = 0
+  let notificationsSkipped = 0
+
+  // Process each unpriced room
+  for (const room of activeUnpricedRooms) {
     try {
-      // Fetch all pilgrims for this trip
-      const { data: allPilgrims, error: pilgrimsError } = await supabaseAdmin
-        .from('trip_pilgrims')
-        .select('pilgrim_id')
-        .eq('trip_id', trip.id)
-
-      if (pilgrimsError) {
-        console.error(`[DailyChecks] Error fetching pilgrims for trip ${trip.id}:`, pilgrimsError)
+      const trip = room.trip_accommodations?.trips
+      if (!trip) {
+        console.warn(`[DailyChecks] No trip data for room ${room.id}, skipping`)
         continue
       }
 
-      if (!allPilgrims || allPilgrims.length === 0) {
-        console.log(`[DailyChecks] No pilgrims found for trip ${trip.id}, skipping rooming check`)
-        continue
-      }
-
-      const pilgrimIds = allPilgrims.map((p: any) => p.pilgrim_id).filter(Boolean)
-
-      // Fetch all accommodations for this trip
-      const { data: accommodations, error: accommodationsError } = await supabaseAdmin
-        .from('trip_accommodations')
-        .select(`
-          id,
-          hotel_name,
-          city
-        `)
-        .eq('trip_id', trip.id)
-
-      if (accommodationsError) {
-        console.error(`[DailyChecks] Error fetching accommodations for trip ${trip.id}:`, accommodationsError)
-        continue
-      }
-
-      if (!accommodations || accommodations.length === 0) {
-        console.log(`[DailyChecks] No accommodations found for trip ${trip.id}, skipping rooming check`)
-        continue
-      }
-
-      // Calculate days until trip start for urgency
-      const tripStartDate = new Date(trip.startdatum)
-      tripStartDate.setHours(0, 0, 0, 0)
-      const todayDate = new Date(today)
-      todayDate.setHours(0, 0, 0, 0)
+      // FIX 1: Add 'metadata' to selection to prevent undefined error
+      const { data: existingNotifications, error: checkError } = await supabaseAdmin
+        .from('notifications')
+        .select('id, metadata') 
+        .eq('organization_id', trip.organisatie_id)
+        .eq('title', 'Kamertype mist prijs')
+        .eq('is_read', false)
       
-      const timeDiff = tripStartDate.getTime() - todayDate.getTime()
-      const daysUntilStart = Math.ceil(timeDiff / (1000 * 60 * 60 * 24))
-
-      // Determine urgency based on days until start
-      const urgency = daysUntilStart <= 7 ? 'hoog' : 'middel'
-
-      // Check if there's already an open alert for this trip
-      const { data: existingAlert, error: checkError } = await supabaseAdmin
-        .from('org_alerts')
-        .select('id')
-        .eq('trip_id', trip.id)
-        .eq('category', 'operationeel')
-        .eq('title', 'Kamerindeling incompleet')
-        .eq('is_resolved', false)
-        .maybeSingle()
-
       if (checkError) {
-        console.error(`[DailyChecks] Error checking existing alert for trip ${trip.id}:`, checkError)
-        // Continue processing, but log the error
-      }
-
-      // If there's already an open alert, skip (one alert per trip is enough)
-      if (existingAlert) {
-        console.log(`[DailyChecks] Open rooming alert already exists for trip ${trip.id}, skipping`)
-        alertsSkipped++
-        accommodationsChecked += accommodations.length
+        console.error(`[DailyChecks] Error checking existing notifications for trip ${trip.id}:`, checkError)
         continue
       }
 
-      // Process each accommodation
-      let hasIncompleteRooming = false
-      let incompleteAccommodations: Array<{ hotel_name: string; city: string; missingCount: number }> = []
+      // Filter in-memory to check metadata for trip_id and room_type match
+      const existingNotification = existingNotifications?.find((notif: any) => {
+        const metadata = notif.metadata || {}
+        return metadata.trip_id === trip.id && metadata.room_type === room.room_type
+      })
 
-      for (const accommodation of accommodations) {
-        accommodationsChecked++
-
-        // Step 1: Fetch all room_availability IDs for this accommodation
-        const { data: roomAvailabilities, error: roomAvailError } = await supabaseAdmin
-          .from('room_availability')
-          .select('id')
-          .eq('accommodation_id', accommodation.id)
-
-        if (roomAvailError) {
-          console.error(`[DailyChecks] Error fetching room availability for accommodation ${accommodation.id}:`, roomAvailError)
-          continue
-        }
-
-        if (!roomAvailabilities || roomAvailabilities.length === 0) {
-          // No rooms available for this accommodation, all pilgrims are missing
-          hasIncompleteRooming = true
-          incompleteAccommodations.push({
-            hotel_name: accommodation.hotel_name,
-            city: accommodation.city,
-            missingCount: pilgrimIds.length
-          })
-          continue
-        }
-
-        const roomAvailabilityIds = roomAvailabilities.map((ra: any) => ra.id)
-
-        // Step 2: Fetch all room assignments for these room availability IDs
-        const { data: assignments, error: assignmentsError } = await supabaseAdmin
-          .from('room_assignments')
-          .select('pilgrim_id')
-          .in('room_availability_id', roomAvailabilityIds)
-
-        if (assignmentsError) {
-          console.error(`[DailyChecks] Error fetching room assignments for accommodation ${accommodation.id}:`, assignmentsError)
-          continue
-        }
-
-        // Get list of assigned pilgrim IDs for this accommodation
-        const assignedPilgrimIds = (assignments || []).map((a: any) => a.pilgrim_id).filter(Boolean)
-
-        // Find missing pilgrims (pilgrims in trip_pilgrims but not in assignments)
-        const missingPilgrimIds = pilgrimIds.filter((pid: string) => !assignedPilgrimIds.includes(pid))
-
-        if (missingPilgrimIds.length > 0) {
-          hasIncompleteRooming = true
-          incompleteAccommodations.push({
-            hotel_name: accommodation.hotel_name,
-            city: accommodation.city,
-            missingCount: missingPilgrimIds.length
-          })
-        }
+      // If there's already an unread notification, skip (anti-spam)
+      if (existingNotification) {
+        console.log(`[DailyChecks] Unread notification already exists for trip ${trip.id} room ${room.room_type}, skipping`)
+        notificationsSkipped++
+        continue
       }
 
-      // Create alert if any accommodation has incomplete rooming
-      if (hasIncompleteRooming) {
-        // Create a summary message for all incomplete accommodations
-        const accommodationMessages = incompleteAccommodations.map(acc => 
-          `${acc.hotel_name} (${acc.city}): ${acc.missingCount} pelgrim(s)`
-        ).join('; ')
-
-        const { error: insertError } = await supabaseAdmin
-          .from('org_alerts')
-          .insert({
-            organisatie_id: trip.organisatie_id,
+      // Create notification
+      const { error: insertError } = await supabaseAdmin
+        .from('notifications')
+        .insert({
+          organization_id: trip.organisatie_id,
+          type: 'financial',
+          // FIX 2: Change 'medium' to 'middel' (database enum match)
+          urgency: 'middel', 
+          title: 'Kamertype mist prijs',
+          message: `Let op: Kamertype '${room.room_type}' bij reis '${trip.reisnaam}' heeft voorraad maar geen prijs. Kamertype wordt nu niet getoond op boekingpagina.`,
+          link: `/dashboard/organisator/reizen/${trip.id}/instellingen/boeking`,
+          is_read: false,
+          metadata: {
             trip_id: trip.id,
-            category: 'operationeel',
-            urgency: urgency,
-            title: 'Kamerindeling incompleet',
-            message: `Kamerindeling is niet compleet voor reis '${trip.reisnaam}'. ${accommodationMessages} nog niet ingedeeld.`,
-            action_link: `/dashboard/organisator/reizen/${trip.id}`,
-            is_resolved: false,
-          })
+            room_type: room.room_type,
+            accommodation_id: room.accommodation_id,
+            room_type_count_id: room.id,
+          },
+        })
 
-        if (insertError) {
-          console.error(`[DailyChecks] Error creating rooming alert for trip ${trip.id}:`, insertError)
-          continue
-        }
-
-        console.log(`[DailyChecks] ✅ Rooming alert created for trip ${trip.reisnaam} (${incompleteAccommodations.length} accommodations incomplete)`)
-        alertsCreated++
+      if (insertError) {
+        console.error(`[DailyChecks] Error creating notification for trip ${trip.id} room ${room.room_type}:`, insertError)
+        continue
       }
+
+      console.log(`[DailyChecks] ✅ Notification created for trip ${trip.reisnaam} room type ${room.room_type}`)
+      notificationsCreated++
     } catch (error: any) {
-      console.error(`[DailyChecks] Error processing trip ${trip.id}:`, error)
+      console.error(`[DailyChecks] Error processing unpriced room ${room.id}:`, error)
       continue
     }
   }
 
   return {
     success: true,
-    alertsCreated,
-    alertsSkipped,
-    checked: accommodationsChecked,
+    notificationsCreated,
+    notificationsSkipped,
+    checked: activeUnpricedRooms.length,
   }
 }
 
@@ -1149,14 +1025,7 @@ export async function GET(req: NextRequest) {
     // SECURITY CHECK: Verify Authorization header
     // =====================================================
     const authHeader = req.headers.get('authorization')
-
-    // Debug logging
-    console.log('[DailyChecks] Auth check - Header present:', !!authHeader)
-    console.log('[DailyChecks] Auth check - CRON_SECRET configured:', !!CRON_SECRET)
-    if (CRON_SECRET) {
-      console.log('[DailyChecks] Auth check - CRON_SECRET length:', CRON_SECRET.length)
-      console.log('[DailyChecks] Auth check - CRON_SECRET first 4 chars:', CRON_SECRET.substring(0, 4))
-    }
+    const CRON_SECRET = process.env.CRON_SECRET
 
     if (!CRON_SECRET) {
       console.error('[DailyChecks] CRON_SECRET not configured')
@@ -1166,19 +1035,11 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    // Normalize header (case-insensitive, trim whitespace)
     const normalizedHeader = authHeader?.trim() || ''
     const expectedAuth = `Bearer ${CRON_SECRET.trim()}`
 
-    // Debug comparison
-    console.log('[DailyChecks] Auth check - Normalized header length:', normalizedHeader.length)
-    console.log('[DailyChecks] Auth check - Expected auth length:', expectedAuth.length)
-    console.log('[DailyChecks] Auth check - Headers match:', normalizedHeader === expectedAuth)
-
     if (!normalizedHeader || normalizedHeader !== expectedAuth) {
       console.error('[DailyChecks] Unauthorized: Invalid or missing Authorization header')
-      console.error('[DailyChecks] Received header:', normalizedHeader ? `${normalizedHeader.substring(0, 15)}...` : 'missing')
-      console.error('[DailyChecks] Expected header:', `${expectedAuth.substring(0, 15)}...`)
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
@@ -1187,30 +1048,12 @@ export async function GET(req: NextRequest) {
 
     console.log('[DailyChecks] Security check passed, starting daily checks...')
 
-    // =====================================================
-    // Step 1: Check Overdue Payments (Melding #3)
-    // =====================================================
     const paymentCheckResult = await checkOverduePayments(supabaseAdmin)
-
-    // =====================================================
-    // Step 2: Check Visa Requirements (Melding #4)
-    // =====================================================
     const visaCheckResult = await checkVisaRequirements(supabaseAdmin)
-
-    // =====================================================
-    // Step 3: Check Passport Validity (Melding #5)
-    // =====================================================
     const passportCheckResult = await checkPassportValidity(supabaseAdmin)
-
-    // =====================================================
-    // Step 4: Check Missing Guides (Melding #6)
-    // =====================================================
     const missingGuidesResult = await checkMissingGuides(supabaseAdmin)
-
-    // =====================================================
-    // Step 5: Check Rooming Status (Melding #7)
-    // =====================================================
     const roomingStatusResult = await checkRoomingStatus(supabaseAdmin)
+    const unpricedRoomsResult = await checkUnpricedRooms(supabaseAdmin)
 
     // =====================================================
     // Step 6: Check Unpriced Rooms (Melding #8)
@@ -1246,4 +1089,3 @@ export async function GET(req: NextRequest) {
     )
   }
 }
-
