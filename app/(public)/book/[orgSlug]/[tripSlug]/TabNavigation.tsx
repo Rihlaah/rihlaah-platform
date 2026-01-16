@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -12,6 +12,7 @@ import RoomSelectionSection from './RoomSelectionSection'
 import ExtrasSection from './ExtrasSection'
 import SearchableSelect from '@/components/ui/SearchableSelect'
 import { COUNTRIES } from '@/lib/constants/countries'
+import { useBookingAnalytics } from '@/hooks/useBookingAnalytics'
 
 type Tab = 'booking' | 'info' | 'faq'
 
@@ -94,6 +95,10 @@ function getGridPosition(tripStartStr: string, itemDateStr: string, itemEndDateS
 
 export default function TabNavigation({ buttonColor, longInfo, faq, textColor, startDate, endDate, headerBackgroundColor, backgroundColor, flights = [], accommodations = [], transport = [], activities = [], personsConfig, secondaryColor, tripName = '', durationDays = 0, depositEnabled = false, depositPercentage = null, roomtypes = [], extras = [], paymentProviders = {}, tripId, organisationId, isVolgeboekt = false }: TabNavigationProps) {
   const router = useRouter()
+  
+  // Initialize analytics tracking
+  const { trackEvent } = useBookingAnalytics(tripId || '')
+  
   const [travelers, setTravelers] = useState<Record<string, number>>({})
   const [selectedRooms, setSelectedRooms] = useState<Record<string, number>>({})
   const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>({})
@@ -121,6 +126,14 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
   
   // Validation errors state
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({})
+  const hasTrackedFormInteraction = useRef(false)
+  
+  // Reset form interaction tracking when moving to step 2
+  useEffect(() => {
+    if (bookingStep === 2) {
+      hasTrackedFormInteraction.current = false
+    }
+  }, [bookingStep])
   
   // Validation function
   const validateForm = (): boolean => {
@@ -267,6 +280,12 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
     setTravelers((prev) => {
       const current = prev[name] || 0
       const newValue = Math.max(0, current + delta)
+      
+      // Track interaction_start when user starts interacting (count > 0)
+      if (newValue > 0 && current === 0 && tripId) {
+        trackEvent('interaction_start', { source: 'persons', personType: name }).catch(console.error)
+      }
+      
       return { ...prev, [name]: newValue }
     })
   }
@@ -326,6 +345,14 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
 
     // Update toegestaan
     updateRoom(roomId, delta)
+    
+    // Track interaction_start when user starts selecting rooms (count > 0)
+    if (delta > 0 && tripId) {
+      const currentCount = selectedRooms[roomId] || 0
+      if (currentCount === 0) {
+        trackEvent('interaction_start', { source: 'rooms', roomId }).catch(console.error)
+      }
+    }
   }
 
   // Helper om extra count te updaten
@@ -1026,6 +1053,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                             travelers={travelers}
                             updateTraveler={updateTraveler}
                             isVolgeboekt={isVolgeboekt}
+                            trackEvent={trackEvent}
                           />
                         </div>
                         
@@ -1040,6 +1068,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                             selectedRooms={selectedRooms}
                             updateRoom={handleRoomChange}
                             isVolgeboekt={isVolgeboekt}
+                            trackEvent={trackEvent}
                           />
                           
                         {/* 3. Extra's component */}
@@ -1052,6 +1081,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                           selectedExtras={selectedExtras}
                           updateExtra={updateExtra}
                           isVolgeboekt={isVolgeboekt}
+                          trackEvent={trackEvent}
                         />
                       </div>
                     </>
@@ -1089,6 +1119,11 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                                     onChange={() => {
                                       setAanhef('heer')
                                       setValidationErrors(prev => ({ ...prev, aanhef: '' }))
+                                      // Track interaction_details_form on first interaction
+                                      if (!hasTrackedFormInteraction.current && trackEvent) {
+                                        hasTrackedFormInteraction.current = true
+                                        trackEvent('interaction_details_form', { field: 'aanhef' }).catch(console.error)
+                                      }
                                     }}
                                     className="sr-only"
                                   />
@@ -1110,6 +1145,11 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                                     onChange={() => {
                                       setAanhef('mevrouw')
                                       setValidationErrors(prev => ({ ...prev, aanhef: '' }))
+                                      // Track interaction_details_form on first interaction
+                                      if (!hasTrackedFormInteraction.current && trackEvent) {
+                                        hasTrackedFormInteraction.current = true
+                                        trackEvent('interaction_details_form', { field: 'aanhef' }).catch(console.error)
+                                      }
                                     }}
                                     className="sr-only"
                                   />
@@ -1139,6 +1179,18 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                                 onChange={(e) => {
                                   setVoornaam(e.target.value)
                                   setValidationErrors(prev => ({ ...prev, voornaam: '' }))
+                                  // Track interaction_details_form on first interaction
+                                  if (!hasTrackedFormInteraction.current && trackEvent) {
+                                    hasTrackedFormInteraction.current = true
+                                    trackEvent('interaction_details_form', { field: 'voornaam' }).catch(console.error)
+                                  }
+                                }}
+                                onFocus={() => {
+                                  // Track interaction_details_form on first focus
+                                  if (!hasTrackedFormInteraction.current && trackEvent) {
+                                    hasTrackedFormInteraction.current = true
+                                    trackEvent('interaction_details_form', { field: 'voornaam' }).catch(console.error)
+                                  }
                                 }}
                                 placeholder="Voer uw voornaam in"
                                 className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
@@ -1162,6 +1214,18 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                                 onChange={(e) => {
                                   setAchternaam(e.target.value)
                                   setValidationErrors(prev => ({ ...prev, achternaam: '' }))
+                                  // Track interaction_details_form on first interaction
+                                  if (!hasTrackedFormInteraction.current && trackEvent) {
+                                    hasTrackedFormInteraction.current = true
+                                    trackEvent('interaction_details_form', { field: 'achternaam' }).catch(console.error)
+                                  }
+                                }}
+                                onFocus={() => {
+                                  // Track interaction_details_form on first focus
+                                  if (!hasTrackedFormInteraction.current && trackEvent) {
+                                    hasTrackedFormInteraction.current = true
+                                    trackEvent('interaction_details_form', { field: 'achternaam' }).catch(console.error)
+                                  }
                                 }}
                                 placeholder="Voer uw achternaam in"
                                 className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
@@ -1185,6 +1249,18 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                                 onChange={(e) => {
                                   setAdres(e.target.value)
                                   setValidationErrors(prev => ({ ...prev, adres: '' }))
+                                  // Track interaction_details_form on first interaction
+                                  if (!hasTrackedFormInteraction.current && trackEvent) {
+                                    hasTrackedFormInteraction.current = true
+                                    trackEvent('interaction_details_form', { field: 'adres' }).catch(console.error)
+                                  }
+                                }}
+                                onFocus={() => {
+                                  // Track interaction_details_form on first focus
+                                  if (!hasTrackedFormInteraction.current && trackEvent) {
+                                    hasTrackedFormInteraction.current = true
+                                    trackEvent('interaction_details_form', { field: 'adres' }).catch(console.error)
+                                  }
                                 }}
                                 placeholder="Voer uw adres in"
                                 className={`rounded-lg px-4 py-3 w-full text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-[#C5A065] focus:outline-none border-0 ${
@@ -1343,37 +1419,38 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
 
                 {/* RECHTER KOLOM (40% - col-span-2) */}
                 <div className={`lg:col-span-2 flex flex-col ${bookingStep === 1 ? '' : 'h-full'}`}>
-                  <BookingSummary
-                    tripName={tripName}
-                    startDate={startDate}
-                    endDate={endDate}
-                    durationDays={durationDays}
-                    personsConfig={personsConfig}
-                    travelers={travelers}
-                    roomtypes={roomtypes}
-                    selectedRooms={selectedRooms}
-                    extras={extras}
-                    selectedExtras={selectedExtras}
-                    backgroundColor={backgroundColor}
-                    buttonColor={buttonColor}
-                    textColor={textColor}
-                    headerBackgroundColor={headerBackgroundColor}
-                    depositEnabled={depositEnabled}
-                    depositPercentage={depositPercentage}
-                    totalTravelers={getTotalTravelers()}
-                    totalSelectedSpots={getTotalSelectedSpots()}
-                    bookingStep={bookingStep}
-                    setBookingStep={setBookingStep}
-                    paymentRegulation={paymentRegulation}
-                    setPaymentRegulation={setPaymentRegulation}
-                    tripId={tripId || ''}
-                    organisationId={organisationId || ''}
-                    discountCodeId={discountCodeId}
-                    discountAmount={discountAmount}
-                    setDiscountCodeId={setDiscountCodeId}
-                    setDiscountAmount={setDiscountAmount}
-                    isSoldOut={isVolgeboekt}
-                  />
+                        <BookingSummary
+                          tripName={tripName}
+                          startDate={startDate}
+                          endDate={endDate}
+                          durationDays={durationDays}
+                          personsConfig={personsConfig}
+                          travelers={travelers}
+                          roomtypes={roomtypes}
+                          selectedRooms={selectedRooms}
+                          extras={extras}
+                          selectedExtras={selectedExtras}
+                          backgroundColor={backgroundColor}
+                          buttonColor={buttonColor}
+                          textColor={textColor}
+                          headerBackgroundColor={headerBackgroundColor}
+                          depositEnabled={depositEnabled}
+                          depositPercentage={depositPercentage}
+                          totalTravelers={getTotalTravelers()}
+                          totalSelectedSpots={getTotalSelectedSpots()}
+                          bookingStep={bookingStep}
+                          setBookingStep={setBookingStep}
+                          paymentRegulation={paymentRegulation}
+                          setPaymentRegulation={setPaymentRegulation}
+                          tripId={tripId || ''}
+                          organisationId={organisationId || ''}
+                          discountCodeId={discountCodeId}
+                          discountAmount={discountAmount}
+                          setDiscountCodeId={setDiscountCodeId}
+                          setDiscountAmount={setDiscountAmount}
+                          isSoldOut={isVolgeboekt}
+                          trackEvent={trackEvent}
+                        />
                 </div>
             </div>
 
@@ -1393,7 +1470,13 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                             name="paymentMethod"
                             value="ideal"
                             checked={paymentProvider === 'ideal'}
-                            onChange={() => setPaymentProvider('ideal')}
+                            onChange={() => {
+                              setPaymentProvider('ideal')
+                              // Track interaction_payment_method
+                              if (trackEvent) {
+                                trackEvent('interaction_payment_method', { method: 'ideal' }).catch(console.error)
+                              }
+                            }}
                             className="sr-only"
                           />
                           <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
@@ -1421,7 +1504,13 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                             name="paymentMethod"
                             value="bancontact"
                             checked={paymentProvider === 'bancontact'}
-                            onChange={() => setPaymentProvider('bancontact')}
+                            onChange={() => {
+                              setPaymentProvider('bancontact')
+                              // Track interaction_payment_method
+                              if (trackEvent) {
+                                trackEvent('interaction_payment_method', { method: 'bancontact' }).catch(console.error)
+                              }
+                            }}
                             className="sr-only"
                           />
                           <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
@@ -1449,7 +1538,13 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                             name="paymentMethod"
                             value="creditcard"
                             checked={paymentProvider === 'creditcard'}
-                            onChange={() => setPaymentProvider('creditcard')}
+                            onChange={() => {
+                              setPaymentProvider('creditcard')
+                              // Track interaction_payment_method
+                              if (trackEvent) {
+                                trackEvent('interaction_payment_method', { method: 'creditcard' }).catch(console.error)
+                              }
+                            }}
                             className="sr-only"
                           />
                           <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${
@@ -1480,7 +1575,13 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                             name="paymentMethod"
                             value="cash"
                             checked={paymentProvider === 'cash'}
-                            onChange={() => setPaymentProvider('cash')}
+                            onChange={() => {
+                              setPaymentProvider('cash')
+                              // Track interaction_payment_method
+                              if (trackEvent) {
+                                trackEvent('interaction_payment_method', { method: 'cash' }).catch(console.error)
+                              }
+                            }}
                             className="sr-only"
                           />
                           <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center ${

@@ -10,9 +10,10 @@ interface PersonsSectionProps {
   travelers: Record<string, number>
   updateTraveler: (name: string, delta: number) => void
   isVolgeboekt?: boolean
+  trackEvent?: (eventType: string, metadata?: Record<string, any>) => Promise<void>
 }
 
-export default function PersonsSection({ personsConfig, textColor, secondaryColor, backgroundColor, travelers, updateTraveler, isVolgeboekt = false }: PersonsSectionProps) {
+export default function PersonsSection({ personsConfig, textColor, secondaryColor, backgroundColor, travelers, updateTraveler, isVolgeboekt = false, trackEvent }: PersonsSectionProps) {
   // Parse personsConfig and create default list if needed
   const getPersonsList = () => {
     if (!personsConfig) {
@@ -108,7 +109,13 @@ export default function PersonsSection({ personsConfig, textColor, secondaryColo
                     <div className="flex flex-col gap-1">
                       {/* Omhoog */}
                       <button 
-                        onClick={() => updateTraveler(person.name, 1)}
+                        onClick={() => {
+                          updateTraveler(person.name, 1)
+                          // Track interaction_persons when delta > 0
+                          if (trackEvent) {
+                            trackEvent('interaction_persons', { personType: person.name, delta: 1 }).catch(console.error)
+                          }
+                        }}
                         className={`hover:opacity-60 transition-opacity ${isVolgeboekt ? 'opacity-50 cursor-not-allowed' : ''}`}
                         type="button"
                         disabled={isVolgeboekt}

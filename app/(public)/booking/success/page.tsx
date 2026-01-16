@@ -4,6 +4,7 @@ import { Roboto } from 'next/font/google'
 import BookingNotFound from '@/components/public/BookingNotFound'
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults'
 import PublicPageLayout from '@/components/public/PublicPageLayout'
+import BookingSuccessTracker from './BookingSuccessTracker'
 
 const roboto = Roboto({ 
   subsets: ['latin'], 
@@ -362,6 +363,9 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
         }}
         maxWidth="max-w-2xl"
       >
+        {/* Analytics Tracker */}
+        <BookingSuccessTracker tripId={booking.trip_id} />
+        
         <div 
           className="p-12 text-center"
           style={{ backgroundColor: secondaryColor }}

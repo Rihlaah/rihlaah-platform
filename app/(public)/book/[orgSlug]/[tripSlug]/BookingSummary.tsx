@@ -33,6 +33,7 @@ interface BookingSummaryProps {
   setDiscountCodeId: (id: string | null) => void
   setDiscountAmount: (amount: number) => void
   isSoldOut?: boolean
+  trackEvent?: (eventType: string, metadata?: Record<string, any>) => Promise<void>
 }
 
 export default function BookingSummary({
@@ -64,7 +65,8 @@ export default function BookingSummary({
   discountAmount,
   setDiscountCodeId,
   setDiscountAmount,
-  isSoldOut = false
+  isSoldOut = false,
+  trackEvent
 }: BookingSummaryProps) {
   // Discount code state (local UI state only)
   const [discountCode, setDiscountCode] = useState<string>('')
@@ -435,7 +437,13 @@ export default function BookingSummary({
                   name="paymentMethod"
                   value="deposit"
                   checked={paymentRegulation === 'deposit'}
-                  onChange={() => setPaymentRegulation('deposit')}
+                  onChange={() => {
+                    setPaymentRegulation('deposit')
+                    // Track interaction_payment_schedule
+                    if (trackEvent) {
+                      trackEvent('interaction_payment_schedule', { method: 'deposit' }).catch(console.error)
+                    }
+                  }}
                   className="sr-only"
                   disabled={isSoldOut}
                 />
@@ -461,7 +469,13 @@ export default function BookingSummary({
                   name="paymentMethod"
                   value="full"
                   checked={paymentRegulation === 'full'}
-                  onChange={() => setPaymentRegulation('full')}
+                  onChange={() => {
+                    setPaymentRegulation('full')
+                    // Track interaction_payment_schedule
+                    if (trackEvent) {
+                      trackEvent('interaction_payment_schedule', { method: 'full' }).catch(console.error)
+                    }
+                  }}
                   className="sr-only"
                   disabled={isSoldOut}
                 />
@@ -590,6 +604,17 @@ export default function BookingSummary({
               if (totalTravelers === 0 || totalSelectedSpots !== totalTravelers) {
                 return // Button is disabled, maar voor de zekerheid
               }
+              
+              // Track step_1_completed (only when validation passes and user goes to step 2)
+              if (trackEvent) {
+                trackEvent('step_1_completed', {
+                  totalTravelers,
+                  totalSelectedSpots,
+                  selectedRooms: Object.keys(selectedRooms).filter(k => selectedRooms[k] > 0).length,
+                  selectedExtras: Object.keys(selectedExtras).filter(k => selectedExtras[k] > 0).length,
+                }).catch(console.error)
+              }
+              
               setBookingStep(2)
               window.scrollTo({ top: 0, behavior: 'smooth' })
             } else {

@@ -22,6 +22,7 @@ interface RoomSelectionSectionProps {
   selectedRooms: Record<string, number>
   updateRoom: (roomTypeCountId: string, delta: number) => void
   isVolgeboekt?: boolean
+  trackEvent?: (eventType: string, metadata?: Record<string, any>) => Promise<void>
 }
 
 export default function RoomSelectionSection({ 
@@ -32,7 +33,8 @@ export default function RoomSelectionSection({
   buttonColor,
   selectedRooms,
   updateRoom,
-  isVolgeboekt = false
+  isVolgeboekt = false,
+  trackEvent
 }: RoomSelectionSectionProps) {
   // Filter alleen boekbare kamers (is_bookable kan null zijn, behandel null als true)
   const bookableRooms = roomtypes.filter(room => {
@@ -126,7 +128,13 @@ export default function RoomSelectionSection({
                   </span>
                   <div className="flex flex-col gap-1">
                     <button 
-                      onClick={() => updateRoom(roomTypeCountId, 1)}
+                      onClick={() => {
+                        updateRoom(roomTypeCountId, 1)
+                        // Track interaction_rooms when delta > 0
+                        if (trackEvent) {
+                          trackEvent('interaction_rooms', { roomTypeCountId, delta: 1 }).catch(console.error)
+                        }
+                      }}
                       className={`hover:opacity-60 transition-opacity ${isVolgeboekt ? 'opacity-50 cursor-not-allowed' : ''}`}
                       type="button"
                       disabled={isVolgeboekt}

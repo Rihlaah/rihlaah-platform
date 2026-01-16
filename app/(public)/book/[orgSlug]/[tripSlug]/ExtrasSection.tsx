@@ -25,6 +25,7 @@ interface ExtrasSectionProps {
   selectedExtras: Record<string, number>
   updateExtra: (code: string, delta: number) => void
   isVolgeboekt?: boolean
+  trackEvent?: (eventType: string, metadata?: Record<string, any>) => Promise<void>
 }
 
 export default function ExtrasSection({ 
@@ -35,7 +36,8 @@ export default function ExtrasSection({
   buttonColor,
   selectedExtras,
   updateExtra,
-  isVolgeboekt = false
+  isVolgeboekt = false,
+  trackEvent
 }: ExtrasSectionProps) {
   // Filter alleen actieve extra's en verwijder duplicaten
   const activeExtras = extras.filter(extra => extra.is_active !== false)
@@ -137,7 +139,13 @@ export default function ExtrasSection({
                   </span>
                   <div className="flex flex-col gap-1">
                     <button 
-                      onClick={() => updateExtra(extraKey, 1)}
+                      onClick={() => {
+                        updateExtra(extraKey, 1)
+                        // Track interaction_extras when delta > 0
+                        if (trackEvent) {
+                          trackEvent('interaction_extras', { extraKey, delta: 1 }).catch(console.error)
+                        }
+                      }}
                       className={`hover:opacity-60 transition-opacity ${isVolgeboekt ? 'opacity-50 cursor-not-allowed' : ''}`}
                       type="button"
                       disabled={isVolgeboekt}
