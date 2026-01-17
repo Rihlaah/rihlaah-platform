@@ -60,19 +60,39 @@ export function useBookingAnalytics(tripId: string): UseBookingAnalyticsReturn {
   const hasLoggedInteractionDetailsForm = useRef(false)
   const hasLoggedInteractionPaymentMethod = useRef(false)
 
-  // Detect device type based on window width
+  // Detect device type with improved tablet detection
   const detectDeviceType = (): DeviceType => {
     if (typeof window === 'undefined') return 'desktop'
     
+    const ua = navigator.userAgent
     const width = window.innerWidth
+
+    // 1. Check specifieke tablet strings in User Agent
+    const isTabletUA = /(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i.test(ua)
     
-    if (width < 768) {
-      return 'mobile'
-    } else if (width < 1024) {
+    // 2. CRUCIAAL: Check voor iPadOS 13+ (Doet zich voor als Macintosh, maar heeft touch)
+    // Als het 'Macintosh' is EN maxTouchPoints > 0, is het een iPad.
+    const isIpadOS = /macintosh/i.test(ua) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1
+
+    if (isTabletUA || isIpadOS) {
       return 'tablet'
-    } else {
-      return 'desktop'
     }
+
+    // 3. Check mobiele strings
+    const isMobileUA = /Mobile|Android|iP(hone|od)|IEMobile|BlackBerry|Kindle|Silk-Accelerated|(hpw|web)OS|Opera M(obi|ini)/.test(ua)
+    
+    if (isMobileUA) {
+      return 'mobile'
+    }
+
+    // 4. Fallback op schermbreedte (voor gevallen waar UA onduidelijk is)
+    // Mobile: < 768px
+    // Tablet: >= 768px en < 1024px
+    // Desktop: >= 1024px
+    if (width < 768) return 'mobile'
+    if (width >= 768 && width < 1024) return 'tablet'
+
+    return 'desktop'
   }
 
   // Initialize session and device type on mount
