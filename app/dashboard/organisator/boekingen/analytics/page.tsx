@@ -8,7 +8,7 @@ import PageContainer from '@/components/ui/PageContainer'
 import PageTitle from '@/components/ui/PageTitle'
 import SectionTitle from '@/components/ui/SectionTitle'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts'
-import { Eye, MousePointerClick, ShoppingCart, Percent, ArrowDown, Users, Home, FileText, CreditCard } from 'lucide-react'
+import { Eye, MousePointerClick, ShoppingCart, Percent, ArrowDown, Users, Home, FileText, CreditCard, Plus, Utensils, Luggage, IdCard, BedSingle, Monitor, Smartphone, Tablet } from 'lucide-react'
 import MultiSelect from '@/components/ui/MultiSelect'
 
 interface AnalyticsEvent {
@@ -90,7 +90,7 @@ function FunnelStepBar({ label, count, percentage, icon }: FunnelStepBarProps) {
   return (
     <div 
       ref={containerRef}
-      className="relative w-full h-16 rounded-lg border-2 border-yellow-500 bg-white overflow-hidden"
+      className="relative w-full h-16 rounded-lg border-2 border-yellow-500 bg-yellow-500/15 overflow-hidden"
     >
       {/* LAAG 1: Achtergrond (Wit) - Zichtbaar bij 0% vulling of het lege deel */}
       <div className="absolute inset-0 flex items-center justify-between px-6 text-yellow-600">
@@ -141,18 +141,87 @@ function FunnelStepBar({ label, count, percentage, icon }: FunnelStepBarProps) {
   )
 }
 
+// StatBar Component (for extras list)
+interface StatBarProps {
+  label: string
+  count: number
+  percentage: number
+  icon: React.ReactNode
+  unitLabel?: string
+}
+
+function StatBar({ label, count, percentage, icon, unitLabel = 'boekingen' }: StatBarProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [containerWidth, setContainerWidth] = useState<number>(0)
+
+  useEffect(() => {
+    const updateWidth = () => {
+      if (containerRef.current) {
+        setContainerWidth(containerRef.current.offsetWidth)
+      }
+    }
+
+    updateWidth()
+    window.addEventListener('resize', updateWidth)
+    return () => window.removeEventListener('resize', updateWidth)
+  }, [])
+
+  return (
+    <div 
+      ref={containerRef}
+      className="relative w-full h-14 rounded-lg border-2 border-yellow-500 bg-yellow-500/15 overflow-hidden"
+    >
+      {/* LAAG 1: Achtergrond (Geel 15% opacity) - Zichtbaar bij 0% vulling of het lege deel */}
+      <div className="absolute inset-0 flex items-center justify-between px-6 text-yellow-600">
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <div className="text-yellow-500 flex-shrink-0">
+            {icon}
+          </div>
+          <div className="min-w-0">
+            <div className="font-semibold text-base truncate">{label}</div>
+            <div className="text-base opacity-80">{count} {unitLabel}</div>
+          </div>
+        </div>
+        <div className="text-right flex-shrink-0 ml-4">
+          <div className="text-xl font-bold">{formatPercentage(percentage)}%</div>
+        </div>
+      </div>
+
+      {/* LAAG 2: Vulling (Geel) - Zichtbaar bij vulling, ligt BOVENOP laag 1 */}
+      <div 
+        className="absolute top-0 left-0 h-full bg-yellow-500 overflow-hidden transition-all duration-500 ease-out"
+        style={{ width: `${percentage}%` }}
+      >
+        <div 
+          className="absolute top-0 left-0 h-full flex items-center justify-between px-6 text-white"
+          style={{ 
+            width: containerWidth > 0 ? `${containerWidth}px` : '100%'
+          }}
+        >
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="text-white opacity-90 flex-shrink-0">
+              {icon}
+            </div>
+            <div className="min-w-0">
+              <div className="font-semibold text-base truncate">{label}</div>
+              <div className="text-base opacity-90">{count} {unitLabel}</div>
+            </div>
+          </div>
+          <div className="text-right flex-shrink-0 ml-4">
+            <div className="text-xl font-bold">{formatPercentage(percentage)}%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // FunnelStepsList Component
 interface FunnelStepsListProps {
   steps: FunnelStep[]
-  secondaryStats: {
-    extras: number
-    paymentSchedule: number
-    paymentMethod: number
-  }
-  roomsCount: number
 }
 
-function FunnelStepsList({ steps, secondaryStats, roomsCount }: FunnelStepsListProps) {
+function FunnelStepsList({ steps }: FunnelStepsListProps) {
   const getStepIcon = (label: string) => {
     if (label.includes('Pagina')) return <Eye className="w-5 h-5" />
     if (label.includes('Personen')) return <Users className="w-5 h-5" />
@@ -163,107 +232,50 @@ function FunnelStepsList({ steps, secondaryStats, roomsCount }: FunnelStepsListP
     return <MousePointerClick className="w-5 h-5" />
   }
 
-  const getExtrasEngagementRate = () => {
-    if (roomsCount === 0) return 0
-    return parseFloat(((secondaryStats.extras / roomsCount) * 100).toFixed(2))
-  }
-
-  const getPaymentScheduleRate = () => {
-    const step1Completed = steps.find(s => s.label === 'Klik "Naar Gegevens"')?.count || 0
-    if (step1Completed === 0) return 0
-    return parseFloat(((secondaryStats.paymentSchedule / step1Completed) * 100).toFixed(2))
-  }
-
-  // Find step indices for positioning side stats
-  const roomsStepIndex = steps.findIndex(s => s.label === 'Kamer Selectie')
-  const detailsStepIndex = steps.findIndex(s => s.label === 'Gegevens Invullen')
-  const viewsCount = steps.find(s => s.label === 'Pagina Bekeken')?.count || 0
-
-  // Calculate max width for funnel (100% = full width)
-  const maxFunnelWidth = '100%'
-
   return (
-    <div className="flex gap-8 items-start w-full">
-      {/* Main Funnel (Left Side) */}
-      <div className="flex-1 min-w-0 max-w-full">
-        <div className="space-y-0 w-full max-w-full">
-          {steps.map((step, index) => {
-            const nextStep = steps[index + 1]
-            
-            // BEREKENING: Absolute verschil in procentpunten (bereken direct vanuit counts om afrondingsfouten te voorkomen)
-            // Bijv: (8 - 3) / 8 * 100 = 62.5%
-            let dropOffAbsolute = 0
-            if (nextStep && step.count > 0) {
-              const dropOffValue = ((step.count - nextStep.count) / step.count) * 100
-              dropOffAbsolute = Math.max(0, parseFloat(dropOffValue.toFixed(2)))
-            }
-            const hasHighDropOff = dropOffAbsolute > 5
+    <div className="w-full max-w-full">
+      <div className="space-y-0 w-full max-w-full">
+        {steps.map((step, index) => {
+          const nextStep = steps[index + 1]
+          
+          // BEREKENING: Absolute verschil in procentpunten (bereken direct vanuit counts om afrondingsfouten te voorkomen)
+          // Bijv: (8 - 3) / 8 * 100 = 62.5%
+          let dropOffAbsolute = 0
+          if (nextStep && step.count > 0) {
+            const dropOffValue = ((step.count - nextStep.count) / step.count) * 100
+            dropOffAbsolute = Math.max(0, parseFloat(dropOffValue.toFixed(2)))
+          }
+          const hasHighDropOff = dropOffAbsolute > 5
 
-            return (
-              <div key={step.label} className="relative flex flex-col items-stretch w-full">
-                {/* 1. De Balk (FunnelStepBar) */}
-                <div className="w-full z-20">
-                  <FunnelStepBar
-                    label={step.label}
-                    count={step.count}
-                    percentage={step.percentage}
-                    icon={getStepIcon(step.label)}
-                  />
-                </div>
-
-                {/* 2. De Pijl (Tussen Huidig en Volgend) */}
-                {nextStep && (
-                  <div className="flex flex-col items-center justify-center py-2 z-10">
-                    <ArrowDown className={`w-4 h-4 ${hasHighDropOff ? 'text-red-500' : 'text-gray-400'}`} />
-                    {dropOffAbsolute > 0 && (
-                      <span className={`text-xs font-bold mt-1 ${hasHighDropOff ? 'text-red-500' : 'text-gray-500'}`}>
-                        -{formatPercentage(dropOffAbsolute)}%
-                      </span>
-                    )}
-                  </div>
-                )}
+          return (
+            <div key={step.label} className="relative flex flex-col items-stretch w-full">
+              {/* 1. De Balk (FunnelStepBar) */}
+              <div className="w-full z-20">
+                <FunnelStepBar
+                  label={step.label}
+                  count={step.count}
+                  percentage={step.percentage}
+                  icon={getStepIcon(step.label)}
+                />
               </div>
-            )
-          })}
-        </div>
-      </div>
 
-      {/* Side Stats (Right Side) */}
-      <div className="w-64 flex-shrink-0 space-y-4 sticky top-8">
-        {/* Extra's Stat */}
-        {secondaryStats.extras > 0 && roomsStepIndex >= 0 && (
-          <div className="bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-300 rounded-xl p-5 shadow-md">
-            <div className="flex items-center gap-3 mb-3">
-              <span className="text-3xl">🧩</span>
-              <span className="text-base font-semibold text-gray-800">Extra's</span>
+              {/* 2. De Pijl (Tussen Huidig en Volgend) */}
+              {nextStep && (
+                <div className="flex flex-col items-center justify-center py-4 z-10">
+                  <ArrowDown className={`w-4 h-4 ${hasHighDropOff ? 'text-red-500' : 'text-gray-400'}`} />
+                  <span 
+                    className={`text-base font-bold mt-2 ${
+                      hasHighDropOff ? 'text-red-500' : 'text-gray-500'
+                    } ${dropOffAbsolute > 0 ? 'visible' : 'invisible'}`}
+                  >
+                    {/* We renderen altijd tekst om de hoogte te reserveren, ook als hij invisible is */}
+                    {dropOffAbsolute > 0 ? `-${formatPercentage(dropOffAbsolute)}%` : '-0%'}
+                  </span>
+                </div>
+              )}
             </div>
-            <div className="text-4xl font-bold text-blue-600 mb-2">
-              {formatPercentage(getExtrasEngagementRate())}%
-            </div>
-            <div className="text-sm text-gray-700 leading-relaxed">
-              <strong>{secondaryStats.extras}</strong> van <strong>{roomsCount}</strong> bekeek extra's
-            </div>
-            <div className="mt-2 text-xs text-gray-600 italic">
-              (Optioneel - geen drop-off)
-            </div>
-          </div>
-        )}
-
-        {/* Payment Schedule Stat */}
-        {secondaryStats.paymentSchedule > 0 && detailsStepIndex >= 0 && (
-          <div className="bg-gradient-to-br from-green-50 to-green-100 border-2 border-green-300 rounded-xl p-5 shadow-md">
-            <div className="flex items-center gap-3 mb-3">
-              <span className="text-3xl">💰</span>
-              <span className="text-base font-semibold text-gray-800">Betaalregeling</span>
-            </div>
-            <div className="text-4xl font-bold text-green-600 mb-2">
-              {formatPercentage(getPaymentScheduleRate())}%
-            </div>
-            <div className="text-sm text-gray-700 leading-relaxed">
-              <strong>{secondaryStats.paymentSchedule}</strong> koos voor aanbetaling
-            </div>
-          </div>
-        )}
+          )
+        })}
       </div>
     </div>
   )
@@ -310,7 +322,7 @@ export default function BookingAnalyticsPage() {
       } finally {
         setLoading(false)
       }
-    }
+  }
 
     getUser()
   }, [router])
@@ -339,7 +351,7 @@ export default function BookingAnalyticsPage() {
         })
         setTrips(sortedTrips)
       }
-    } catch (error) {
+  } catch (error) {
       console.error('Error loading trips:', error)
     }
   }
@@ -471,7 +483,7 @@ export default function BookingAnalyticsPage() {
       // Get all bookings for this organisation (for heatmap - smaller dataset)
       const { data: bookings, error: bookingsError } = await supabase
         .from('bookings')
-        .select('id, created_at, trip_id, booking_status')
+        .select('id, created_at, trip_id, booking_status, extras_selection')
         .eq('organisation_id', user.organisatie_id)
         .in('trip_id', activeTripIds)
         .in('booking_status', ['confirmed', 'cancelled']) // Exclude pending bookings
@@ -573,7 +585,7 @@ export default function BookingAnalyticsPage() {
         percentage: views > 0 ? parseFloat(((paymentMethod / views) * 100).toFixed(2)) : 0,
       },
       {
-        label: 'Klik op "Boeken"',
+        label: 'Geklikt op "Boeken"',
         count: clickBook,
         percentage: views > 0 ? parseFloat(((clickBook / views) * 100).toFixed(2)) : 0,
       },
@@ -723,6 +735,136 @@ export default function BookingAnalyticsPage() {
     return [`${value} (${formatPercentage(percentage)}%)`, 'Aantal']
   }
 
+  // Helper functions for bottom grid charts
+  const getExtrasChartData = () => {
+    if (!analyticsData) return []
+    const roomsCount = analyticsData.funnelSteps.find(s => s.label === 'Kamer Selectie')?.count || 0
+    const extrasCount = analyticsData.secondaryStats.extras
+    
+    if (roomsCount === 0) return []
+    
+    return [
+      { name: 'Kamers Geselecteerd', value: roomsCount },
+      { name: "Extra's Bekeken", value: extrasCount },
+    ]
+  }
+
+  const getPaymentScheduleChartData = () => {
+    if (!analyticsData) return []
+    const step1Completed = analyticsData.funnelSteps.find(s => s.label === 'Klik "Naar Gegevens"')?.count || 0
+    const paymentScheduleCount = analyticsData.secondaryStats.paymentSchedule
+    
+    if (step1Completed === 0) return []
+    
+    return [
+      { name: 'Mogelijkheden', value: step1Completed },
+      { name: 'Keuze gemaakt', value: paymentScheduleCount },
+    ]
+  }
+
+  const getPaymentMethodChartData = () => {
+    if (!analyticsData) return []
+    const paymentMethodStep = analyticsData.funnelSteps.find(s => s.label === 'Betaalmethode geselecteerd')?.count || 0
+    const paymentMethodCount = analyticsData.secondaryStats.paymentMethod
+    
+    if (paymentMethodStep === 0) return []
+    
+    return [
+      { name: 'Checkout', value: paymentMethodStep },
+      { name: 'Selectie', value: paymentMethodCount },
+    ]
+  }
+
+  // Helper function to get extras statistics from bookings
+  const getExtrasStats = (bookings: any[]): Array<{ label: string; count: number; percentage: number }> => {
+    const { start, end } = getDateRange()
+    
+    // Filter bookings by date range and trip
+    const filteredBookings = bookings.filter(booking => {
+      const bookingDate = new Date(booking.created_at)
+      const isWithinDateRange = bookingDate >= new Date(start) && bookingDate <= new Date(end)
+      const matchesTrip = selectedTripIds.length === 0 || selectedTripIds.includes(booking.trip_id)
+      return isWithinDateRange && matchesTrip
+    })
+
+    if (filteredBookings.length === 0) return []
+
+    // Initialize counter object
+    const extrasCount: Record<string, number> = {}
+
+    // Loop through bookings and count extras
+    filteredBookings.forEach(booking => {
+      if (!booking.extras_selection) return
+
+      let extras: any[] = []
+      try {
+        // Parse JSON string if it's a string
+        if (typeof booking.extras_selection === 'string') {
+          extras = JSON.parse(booking.extras_selection)
+        } else {
+          extras = booking.extras_selection
+        }
+      } catch (e) {
+        console.error('Error parsing extras_selection:', e)
+        return
+      }
+
+      // Count each extra (count bookings, not quantity)
+      if (Array.isArray(extras)) {
+        extras.forEach((item: any) => {
+          if (item && item.name) {
+            extrasCount[item.name] = (extrasCount[item.name] || 0) + 1
+          }
+        })
+      }
+
+    })
+    // Convert to array and calculate percentages
+    const totalBookings = filteredBookings.length
+    const stats = Object.entries(extrasCount).map(([name, count]) => ({
+      label: name,
+      count,
+      percentage: totalBookings > 0 ? parseFloat(((count / totalBookings) * 100).toFixed(2)) : 0
+    }))
+
+    // Sort by percentage (highest first)
+    return stats.sort((a, b) => b.percentage - a.percentage)
+  }
+
+  // Helper function to get device statistics
+  const getDeviceStats = (): Array<{ label: string; count: number; percentage: number; icon: React.ReactNode }> => {
+    if (!analyticsData) return []
+
+    const { mobile, desktop, tablet } = analyticsData.deviceDistribution
+    const total = mobile + desktop + tablet
+
+    if (total === 0) return []
+
+    const stats = [
+      {
+        label: 'Desktop',
+        count: desktop,
+        percentage: parseFloat(((desktop / total) * 100).toFixed(2)),
+        icon: <Monitor className="w-5 h-5" />
+      },
+      {
+        label: 'Mobiel',
+        count: mobile,
+        percentage: parseFloat(((mobile / total) * 100).toFixed(2)),
+        icon: <Smartphone className="w-5 h-5" />
+      },
+      {
+        label: 'Tablet',
+        count: tablet,
+        percentage: parseFloat(((tablet / total) * 100).toFixed(2)),
+        icon: <Tablet className="w-5 h-5" />
+      }
+    ]
+
+    // Sort by percentage (highest first)
+    return stats.sort((a, b) => b.percentage - a.percentage)
+  }
+
   if (loading && !analyticsData) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -744,6 +886,28 @@ export default function BookingAnalyticsPage() {
       </div>
     )
   }
+
+  // Helper function to get icon for extra based on label
+  const getExtraIcon = (label: string) => {
+    const lowerLabel = label.toLowerCase();
+    
+    // Mapping logica
+    if (lowerLabel.includes('diner') || lowerLabel.includes('eten')) {
+      return <Utensils className="w-5 h-5" />;
+    }
+    if (lowerLabel.includes('bagage') || lowerLabel.includes('koffer') || lowerLabel.includes('baggage')) {
+      return <Luggage className="w-5 h-5" />;
+    }
+    if (lowerLabel.includes('paspoort') || lowerLabel.includes('visum')) {
+      return <IdCard className="w-5 h-5" />;
+    }
+    if (lowerLabel.includes('babybed') || lowerLabel.includes('kinderbed') || lowerLabel.includes('bedje')) {
+      return <BedSingle className="w-5 h-5" />;
+    }
+    
+    // Default fallback
+    return <Plus className="w-5 h-5" />;
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -865,8 +1029,6 @@ export default function BookingAnalyticsPage() {
               <div className="w-full">
                 <FunnelStepsList 
                   steps={analyticsData.funnelSteps}
-                  secondaryStats={analyticsData.secondaryStats}
-                  roomsCount={analyticsData.funnelSteps.find(s => s.label === 'Kamer Selectie')?.count || 0}
                 />
               </div>
             </div>
@@ -943,41 +1105,105 @@ export default function BookingAnalyticsPage() {
               </div>
             </div>
 
-            {/* Chart Section */}
-            <div className="mb-8">
-              {/* Secondary Chart - Devices */}
-              <div className="bg-white rounded-xl shadow-sm p-6 w-1/2">
+            {/* Bottom Stats Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+              {/* Kaart 1: Apparaten */}
+              <div className="bg-white rounded-xl shadow-sm p-6 flex flex-col h-[400px]">
                 <SectionTitle title="Apparaten" className="mb-6" />
-                <ResponsiveContainer width="100%" height={400}>
-                  <BarChart data={getDeviceChartData()}>
+                <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+                  {(() => {
+                    const stats = getDeviceStats()
+                    
+                    if (stats.length === 0) {
+                      return (
+                        <div className="h-full flex items-center justify-center text-gray-400 italic">
+                          Geen data beschikbaar.
+                        </div>
+                      )
+                    }
+
+                    return stats.map((device) => (
+                      <StatBar 
+                        key={device.label}
+                        label={device.label}
+                        count={device.count}
+                        percentage={device.percentage}
+                        icon={device.icon}
+                        unitLabel="sessies"
+                      />
+                    ))
+                  })()}
+                </div>
+              </div>
+
+              {/* Kaart 2: Extra's */}
+              <div className="bg-white rounded-xl shadow-sm p-6 flex flex-col h-[400px]">
+                <SectionTitle title="Geboekte extra's" className="mb-6" />
+                <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+                  {(() => {
+                    const stats = getExtrasStats(allBookings)
+                    
+                    if (stats.length === 0) {
+                      return (
+                        <div className="h-full flex items-center justify-center text-gray-400 italic">
+                          Geen extra's geboekt in deze periode.
+                        </div>
+                      )
+                    }
+
+                    return stats.map((extra) => (
+                      <StatBar 
+                        key={extra.label}
+                        label={extra.label}
+                        count={extra.count}
+                        percentage={extra.percentage}
+                        icon={getExtraIcon(extra.label)} 
+                      />
+                    ))
+                  })()}
+                </div>
+              </div>
+
+              {/* Kaart 3: Betaalregelingen */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <SectionTitle title="Betaalregeling Keuze" className="mb-6" />
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={getPaymentScheduleChartData()}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="name" />
                     <YAxis 
                       allowDecimals={false}
-                      domain={[0, (dataMax: number) => Math.ceil(dataMax) + 1]}
+                      domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.2)]}
                     />
-                    <Tooltip formatter={formatDeviceTooltip} />
-                    <Bar dataKey="value" fill="#eab308">
+                    <Tooltip />
+                    <Bar dataKey="value" fill="#10b981">
                       <LabelList 
                         dataKey="value" 
-                        formatter={formatDeviceLabel}
                         position="top"
                         offset={15}
-                        content={({ value, x, y, width }: any) => {
-                          if (!value) return null
-                          return (
-                            <text
-                              x={x + width / 2}
-                              y={y - 5}
-                              fill="#000"
-                              fontSize="14"
-                              textAnchor="middle"
-                              style={{ zIndex: 10, pointerEvents: 'none' }}
-                            >
-                              {formatDeviceLabel(value)}
-                            </text>
-                          )
-                        }}
+                      />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Kaart 4: Betaalproviders */}
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <SectionTitle title="Betaalproviders Start" className="mb-6" />
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={getPaymentMethodChartData()}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis 
+                      allowDecimals={false}
+                      domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.2)]}
+                    />
+                    <Tooltip />
+                    <Bar dataKey="value" fill="#a855f7">
+                      <LabelList 
+                        dataKey="value" 
+                        position="top"
+                        offset={15}
                       />
                     </Bar>
                   </BarChart>
