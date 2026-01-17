@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
@@ -9,7 +9,7 @@ import PageTitle from '@/components/ui/PageTitle'
 import SectionTitle from '@/components/ui/SectionTitle'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts'
 import { Eye, MousePointerClick, ShoppingCart, Percent, ArrowDown, Users, Home, FileText, CreditCard } from 'lucide-react'
-import SelectField from '@/components/ui/SelectField'
+import MultiSelect from '@/components/ui/MultiSelect'
 
 interface AnalyticsEvent {
   event_type: string
@@ -183,10 +183,10 @@ function FunnelStepsList({ steps, secondaryStats, roomsCount }: FunnelStepsListP
   const maxFunnelWidth = '100%'
 
   return (
-    <div className="flex gap-8 items-start">
+    <div className="flex gap-8 items-start w-full">
       {/* Main Funnel (Left Side) */}
-      <div className="flex-1">
-        <div className="space-y-0">
+      <div className="flex-1 min-w-0 max-w-full">
+        <div className="space-y-0 w-full max-w-full">
           {steps.map((step, index) => {
             const nextStep = steps[index + 1]
             
@@ -200,7 +200,7 @@ function FunnelStepsList({ steps, secondaryStats, roomsCount }: FunnelStepsListP
             const hasHighDropOff = dropOffAbsolute > 5
 
             return (
-              <div key={step.label} className="relative flex flex-col items-center">
+              <div key={step.label} className="relative flex flex-col items-stretch w-full">
                 {/* 1. De Balk (FunnelStepBar) */}
                 <div className="w-full z-20">
                   <FunnelStepBar
@@ -229,7 +229,7 @@ function FunnelStepsList({ steps, secondaryStats, roomsCount }: FunnelStepsListP
       </div>
 
       {/* Side Stats (Right Side) */}
-      <div className="w-72 space-y-4 sticky top-8">
+      <div className="w-64 flex-shrink-0 space-y-4 sticky top-8">
         {/* Extra's Stat */}
         {secondaryStats.extras > 0 && roomsStepIndex >= 0 && (
           <div className="bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-300 rounded-xl p-5 shadow-md">
@@ -276,9 +276,9 @@ export default function BookingAnalyticsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(null)
-  const [allEvents, setAllEvents] = useState<AnalyticsEvent[]>([])
+  const [allBookings, setAllBookings] = useState<any[]>([])
   const [trips, setTrips] = useState<Trip[]>([])
-  const [selectedTripId, setSelectedTripId] = useState<string>('all')
+  const [selectedTripIds, setSelectedTripIds] = useState<string[]>([])
   const [dateRange, setDateRange] = useState<DateRange>('year')
   const [customStartDate, setCustomStartDate] = useState<string>('')
   const [customEndDate, setCustomEndDate] = useState<string>('')
@@ -356,12 +356,6 @@ export default function BookingAnalyticsPage() {
     }
   }, [user, dateRange, customStartDate, customEndDate])
 
-  useEffect(() => {
-    // Recalculate analytics when trip filter changes
-    if (allEvents.length > 0 || allEvents.length === 0) {
-      calculateAnalytics(allEvents)
-    }
-  }, [selectedTripId])
 
   const getDateRange = (): { start: string; end: string } => {
     const now = new Date()
@@ -435,27 +429,63 @@ export default function BookingAnalyticsPage() {
         .eq('organisatie_id', user.organisatie_id)
 
       if (!orgTrips || orgTrips.length === 0) {
-        setAllEvents([])
-        calculateAnalytics([])
+        setAllBookings([])
+        calculateAnalyticsFromRPC(null, null, [])
         return
       }
 
       const tripIds = orgTrips.map(t => t.id)
+      const { start, end } = getDateRange()
 
-      // Get all events for these trips
-      const { data: events, error: eventsError } = await supabase
-        .from('booking_analytics_events')
-        .select('event_type, device_type, session_id, trip_id, created_at')
-        .in('trip_id', tripIds)
-        .order('created_at', { ascending: false })
+      // Determine active trip IDs: empty array means all trips
+      const activeTripIds = selectedTripIds.length === 0 ? tripIds : selectedTripIds
 
-      if (eventsError) {
-        console.error('Error loading analytics:', eventsError)
-        setError('Fout bij het laden van analytics data')
+      // Get funnel data via RPC (server-side aggregation)
+      const { data: funnelData, error: funnelError } = await supabase
+        .rpc('get_analytics_funnel', {
+          p_trip_ids: activeTripIds,
+          p_start_date: start,
+          p_end_date: end
+        })
+
+      if (funnelError) {
+        console.error('Error loading funnel analytics:', funnelError)
+        setError('Fout bij het laden van funnel analytics')
         return
       }
 
-      setAllEvents(events || [])
+      // Get device data via RPC (server-side aggregation)
+      const { data: deviceData, error: deviceError } = await supabase
+        .rpc('get_analytics_devices', {
+          p_trip_ids: activeTripIds,
+          p_start_date: start,
+          p_end_date: end
+        })
+
+      if (deviceError) {
+        console.error('Error loading device analytics:', deviceError)
+        setError('Fout bij het laden van device analytics')
+        return
+      }
+
+      // Get all bookings for this organisation (for heatmap - smaller dataset)
+      const { data: bookings, error: bookingsError } = await supabase
+        .from('bookings')
+        .select('id, created_at, trip_id, booking_status')
+        .eq('organisation_id', user.organisatie_id)
+        .in('trip_id', activeTripIds)
+        .in('booking_status', ['confirmed', 'cancelled']) // Exclude pending bookings
+        .order('created_at', { ascending: false })
+
+      if (bookingsError) {
+        console.error('Error loading bookings:', bookingsError)
+        // Don't fail completely, just log the error
+      }
+
+      setAllBookings(bookings || [])
+      
+      // Calculate analytics from RPC data
+      calculateAnalyticsFromRPC(funnelData || [], deviceData || [], bookings || [])
     } catch (error: any) {
       console.error('Error loading analytics:', error)
       setError(error.message || 'Er is een fout opgetreden bij het laden van de analytics')
@@ -464,58 +494,53 @@ export default function BookingAnalyticsPage() {
     }
   }
 
-  const calculateAnalytics = (events: AnalyticsEvent[]) => {
+  // New function to calculate analytics from RPC data (server-side aggregated)
+  const calculateAnalyticsFromRPC = (
+    funnelData: Array<{ event_type: string; unique_sessions: number }> | null,
+    deviceData: Array<{ device_type: string; unique_sessions: number }> | null,
+    bookings: any[] = []
+  ) => {
     const { start, end } = getDateRange()
 
-    // Filter events by date range and trip
-    const filteredEvents = events.filter(event => {
-      const eventDate = new Date(event.created_at)
-      const isWithinDateRange = eventDate >= new Date(start) && eventDate <= new Date(end)
-      const matchesTrip = selectedTripId === 'all' || event.trip_id === selectedTripId
-      return isWithinDateRange && matchesTrip
+    // Filter bookings by date range (trip filtering is already done server-side)
+    const filteredBookings = bookings.filter(booking => {
+      const bookingDate = new Date(booking.created_at)
+      const isWithinDateRange = bookingDate >= new Date(start) && bookingDate <= new Date(end)
+      return isWithinDateRange
     })
 
-    // Get unique sessions per event type (for main flow)
-    const uniqueSessionsByEvent: Record<string, Set<string>> = {
-      view_page: new Set(),
-      interaction_start: new Set(),
-      interaction_persons: new Set(),
-      interaction_rooms: new Set(),
-      interaction_extras: new Set(),
-      step_1_completed: new Set(),
-      interaction_details_form: new Set(),
-      interaction_payment_schedule: new Set(),
-      interaction_payment_method: new Set(),
-      step2_details: new Set(),
-      purchase_completed: new Set(),
+    // Map RPC funnel data to counts object for easy access
+    const eventCounts: Record<string, number> = {}
+    if (funnelData) {
+      funnelData.forEach((row) => {
+        eventCounts[row.event_type] = row.unique_sessions || 0
+      })
     }
 
-    filteredEvents.forEach((event) => {
-      if (event.event_type && event.session_id) {
-        uniqueSessionsByEvent[event.event_type]?.add(event.session_id)
-      }
-    })
-
     // Calculate main funnel metrics (backwards compatible)
+    const views = eventCounts.view_page || 0
     const funnel = {
-      views: uniqueSessionsByEvent.view_page.size,
-      interactions: uniqueSessionsByEvent.interaction_start.size,
-      checkouts: uniqueSessionsByEvent.step2_details.size,
-      sales: uniqueSessionsByEvent.purchase_completed.size,
+      views: views,
+      interactions: eventCounts.interaction_persons || 0,
+      checkouts: eventCounts.step2_details || 0,
+      sales: filteredBookings.length, // Use real bookings
     }
 
     // Calculate granular funnel steps
-    const views = uniqueSessionsByEvent.view_page.size
-    const persons = uniqueSessionsByEvent.interaction_persons.size
-    const rooms = uniqueSessionsByEvent.interaction_rooms.size
-    const step1Completed = uniqueSessionsByEvent.step_1_completed.size
-    const detailsForm = uniqueSessionsByEvent.interaction_details_form.size
-    const purchase = uniqueSessionsByEvent.purchase_completed.size
+    const persons = eventCounts.interaction_persons || 0
+    const rooms = eventCounts.interaction_rooms || 0
+    const step1Completed = eventCounts.step_1_completed || 0
+    const detailsForm = eventCounts.interaction_details_form || 0
+    const paymentMethod = eventCounts.interaction_payment_method || 0
+    
+    // NEW: Click on "Book" - measure intent (click_book or purchase_attempt)
+    const clickBook = (eventCounts.click_book || 0) + (eventCounts.purchase_attempt || 0)
+    
+    // UPDATE: Use real bookings for completed bookings
+    const completedBookings = filteredBookings.length
 
     // Build funnel steps - ALL percentages relative to views (Stap 1)
     // This creates the funnel shape (wide at top, narrow at bottom)
-    const paymentMethod = uniqueSessionsByEvent.interaction_payment_method.size
-    
     const funnelSteps: FunnelStep[] = [
       {
         label: 'Pagina bekeken',
@@ -548,37 +573,37 @@ export default function BookingAnalyticsPage() {
         percentage: views > 0 ? parseFloat(((paymentMethod / views) * 100).toFixed(2)) : 0,
       },
       {
+        label: 'Klik op "Boeken"',
+        count: clickBook,
+        percentage: views > 0 ? parseFloat(((clickBook / views) * 100).toFixed(2)) : 0,
+      },
+      {
         label: 'Boeking voltooid',
-        count: purchase,
-        percentage: views > 0 ? parseFloat(((purchase / views) * 100).toFixed(2)) : 0,
+        count: completedBookings,
+        percentage: views > 0 ? parseFloat(((completedBookings / views) * 100).toFixed(2)) : 0,
       },
     ]
 
     // Secondary stats (optional engagement)
     const secondaryStats = {
-      extras: uniqueSessionsByEvent.interaction_extras.size,
-      paymentSchedule: uniqueSessionsByEvent.interaction_payment_schedule.size,
-      paymentMethod: uniqueSessionsByEvent.interaction_payment_method.size,
+      extras: eventCounts.interaction_extras || 0,
+      paymentSchedule: eventCounts.interaction_payment_schedule || 0,
+      paymentMethod: eventCounts.interaction_payment_method || 0,
     }
 
-    // Calculate device distribution (based on view_page events)
+    // Map RPC device data to device distribution
     const deviceCounts = { mobile: 0, desktop: 0, tablet: 0 }
-    const deviceSessions = new Set<string>()
-
-    filteredEvents
-      .filter(e => e.event_type === 'view_page')
-      .forEach((event) => {
-        if (event.session_id && !deviceSessions.has(event.session_id)) {
-          deviceSessions.add(event.session_id)
-          if (event.device_type === 'mobile') deviceCounts.mobile++
-          else if (event.device_type === 'desktop') deviceCounts.desktop++
-          else if (event.device_type === 'tablet') deviceCounts.tablet++
-        }
+    if (deviceData) {
+      deviceData.forEach((row) => {
+        if (row.device_type === 'mobile') deviceCounts.mobile = row.unique_sessions || 0
+        else if (row.device_type === 'desktop') deviceCounts.desktop = row.unique_sessions || 0
+        else if (row.device_type === 'tablet') deviceCounts.tablet = row.unique_sessions || 0
       })
+    }
 
     // Calculate conversion rate
-    const conversionRate = funnel.views > 0 
-      ? (funnel.sales / funnel.views) * 100 
+    const conversionRate = views > 0 
+      ? (completedBookings / views) * 100 
       : 0
 
     setAnalyticsData({
@@ -591,10 +616,11 @@ export default function BookingAnalyticsPage() {
   }
 
   useEffect(() => {
-    if (allEvents.length > 0 || allEvents.length === 0) {
-      calculateAnalytics(allEvents)
+    // Reload analytics when filters change
+    if (user?.organisatie_id) {
+      loadAnalytics()
     }
-  }, [allEvents, dateRange, customStartDate, customEndDate, selectedTripId])
+  }, [user, dateRange, customStartDate, customEndDate, selectedTripIds])
 
   const getFunnelChartData = () => {
     if (!analyticsData) return []
@@ -626,6 +652,60 @@ export default function BookingAnalyticsPage() {
     return analyticsData.deviceDistribution.mobile + 
            analyticsData.deviceDistribution.desktop + 
            analyticsData.deviceDistribution.tablet
+  }
+
+  // Heatmap data calculation - Use real bookings, not events
+  const heatmapData = useMemo(() => {
+    const { start, end } = getDateRange()
+    
+    // Filter bookings by date range and trip
+    const filteredBookings = allBookings.filter(booking => {
+      const bookingDate = new Date(booking.created_at)
+      const isWithinDateRange = bookingDate >= new Date(start) && bookingDate <= new Date(end)
+      const matchesTrip = selectedTripIds.length === 0 || selectedTripIds.includes(booking.trip_id)
+      return isWithinDateRange && matchesTrip
+    })
+
+    // Initialize matrix: 7 days (rows) x 24 hours (columns)
+    const matrix: number[][] = Array(7).fill(null).map(() => Array(24).fill(0))
+    
+    // Day names (Monday = 0, Sunday = 6)
+    const dayNames = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo']
+    
+    // Process each booking
+    filteredBookings.forEach(booking => {
+      const date = new Date(booking.created_at)
+      // getDay() returns 0=Sunday, 1=Monday, ..., 6=Saturday
+      // Convert to: 0=Monday, 1=Tuesday, ..., 6=Sunday
+      let dayIndex = date.getDay() - 1
+      if (dayIndex < 0) dayIndex = 6 // Sunday becomes 6
+      
+      const hour = date.getHours() // 0-23
+      
+      matrix[dayIndex][hour]++
+    })
+    
+    // Find max count for color intensity
+    const maxCount = Math.max(...matrix.flat(), 1)
+    
+    return {
+      matrix,
+      dayNames,
+      maxCount,
+    }
+  }, [allBookings, dateRange, customStartDate, customEndDate, selectedTripIds])
+
+  // Helper to get color class based on count
+  const getHeatmapColor = (count: number, maxCount: number): string => {
+    if (count === 0) return 'bg-gray-50'
+    
+    const ratio = count / maxCount
+    
+    if (ratio >= 0.8) return 'bg-red-600'
+    if (ratio >= 0.6) return 'bg-red-500'
+    if (ratio >= 0.4) return 'bg-red-400'
+    if (ratio >= 0.2) return 'bg-red-300'
+    return 'bg-red-100'
   }
 
   const formatDeviceLabel = (value: any) => {
@@ -677,18 +757,19 @@ export default function BookingAnalyticsPage() {
           {/* Filters */}
           <div className="flex items-center gap-4">
             {/* Trip Selector */}
-            <SelectField
-              value={selectedTripId}
-              onChange={(value) => setSelectedTripId(value)}
-              options={[
-                { value: 'all', label: 'Alle reizen' },
-                ...trips.map(trip => ({
+            <div className="w-[300px]">
+              <MultiSelect
+                options={trips.map(trip => ({
                   value: trip.id,
                   label: trip.reisnaam
-                }))
-              ]}
-              placeholder="Selecteer reis"
-            />
+                }))}
+                selectedValues={selectedTripIds}
+                onChange={setSelectedTripIds}
+                placeholder="Alle reizen"
+                singularLabel="reis"
+                pluralLabel="reizen"
+              />
+            </div>
             
             {/* Date Range Selector */}
             <select
@@ -781,11 +862,85 @@ export default function BookingAnalyticsPage() {
             {/* Funnel Steps List */}
             <div className="bg-white rounded-xl shadow-sm p-6 mb-8">
               <SectionTitle title="Boekingsfunnel" className="mb-6" />
-              <FunnelStepsList 
-                steps={analyticsData.funnelSteps}
-                secondaryStats={analyticsData.secondaryStats}
-                roomsCount={analyticsData.funnelSteps.find(s => s.label === 'Kamer Selectie')?.count || 0}
-              />
+              <div className="w-full">
+                <FunnelStepsList 
+                  steps={analyticsData.funnelSteps}
+                  secondaryStats={analyticsData.secondaryStats}
+                  roomsCount={analyticsData.funnelSteps.find(s => s.label === 'Kamer Selectie')?.count || 0}
+                />
+              </div>
+            </div>
+
+            {/* Heatmap Section */}
+            <div className="mb-8">
+              <div className="bg-white rounded-xl shadow-sm p-6">
+                <SectionTitle title="Boekingsmomenten (Heatmap)" className="mb-6" />
+                <div className="overflow-x-auto">
+                  <div className="inline-block min-w-full">
+                    {/* Hour labels (top row) */}
+                    <div className="grid grid-cols-[80px_repeat(24,1fr)] gap-1 mb-2">
+                      <div className="text-sm text-gray-500 font-medium"></div>
+                      {Array.from({ length: 24 }, (_, i) => (
+                        <div 
+                          key={i} 
+                          className="text-sm text-gray-500 text-center font-medium"
+                        >
+                          {i.toString().padStart(2, '0')}
+                        </div>
+                      ))}
+                    </div>
+                    
+                    {/* Heatmap cells */}
+                    {heatmapData.dayNames.map((dayName, dayIndex) => (
+                      <div 
+                        key={dayIndex} 
+                        className="grid grid-cols-[80px_repeat(24,1fr)] gap-1 mb-1"
+                      >
+                        {/* Day label */}
+                        <div className="text-sm text-gray-700 font-medium flex items-center">
+                          {dayName}
+                        </div>
+                        
+                        {/* Hour cells */}
+                        {Array.from({ length: 24 }, (_, hour) => {
+                          const count = heatmapData.matrix[dayIndex][hour]
+                          const colorClass = getHeatmapColor(count, heatmapData.maxCount)
+                          // Determine text color: white for dark cells (red-500, red-600), gray for light cells
+                          const textColor = colorClass.includes('red-500') || colorClass.includes('red-600') 
+                            ? 'text-white' 
+                            : 'text-gray-700'
+                          const dayFullName = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'][dayIndex]
+                          const tooltip = `${dayFullName} ${hour.toString().padStart(2, '0')}:00 - ${(hour + 1).toString().padStart(2, '0')}:00: ${count} ${count === 1 ? 'boeking' : 'boekingen'}`
+                          
+                          return (
+                            <div
+                              key={hour}
+                              className={`${colorClass} min-w-[30px] min-h-[30px] rounded-sm border border-gray-200 flex items-center justify-center text-sm font-medium ${textColor} cursor-pointer hover:opacity-80 transition-opacity`}
+                              title={tooltip}
+                            >
+                              {count > 0 && count <= 9 ? count : count > 9 ? '9+' : ''}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                
+                {/* Legend */}
+                <div className="mt-6 flex items-center justify-center gap-4 text-xs text-gray-600">
+                  <span>Minder</span>
+                  <div className="flex gap-1">
+                    <div className="w-4 h-4 bg-gray-50 border border-gray-200 rounded-sm"></div>
+                    <div className="w-4 h-4 bg-red-100 border border-gray-200 rounded-sm"></div>
+                    <div className="w-4 h-4 bg-red-300 border border-gray-200 rounded-sm"></div>
+                    <div className="w-4 h-4 bg-red-400 border border-gray-200 rounded-sm"></div>
+                    <div className="w-4 h-4 bg-red-500 border border-gray-200 rounded-sm"></div>
+                    <div className="w-4 h-4 bg-red-600 border border-gray-200 rounded-sm"></div>
+                  </div>
+                  <span>Meer</span>
+                </div>
+              </div>
             </div>
 
             {/* Chart Section */}
