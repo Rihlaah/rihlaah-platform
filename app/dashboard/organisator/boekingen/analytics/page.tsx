@@ -713,11 +713,26 @@ export default function BookingAnalyticsPage() {
     
     const ratio = count / maxCount
     
-    if (ratio >= 0.8) return 'bg-red-600'
-    if (ratio >= 0.6) return 'bg-red-500'
-    if (ratio >= 0.4) return 'bg-red-400'
-    if (ratio >= 0.2) return 'bg-red-300'
-    return 'bg-red-100'
+    // Base color: #F4B201 (RGB: 244, 178, 1)
+    // We'll create a gradient from light to dark around this color
+    if (ratio >= 0.8) {
+      // Darkest: mix with black (80% base, 20% black)
+      return 'bg-[#C28F01]' // Darker variant
+    }
+    if (ratio >= 0.6) {
+      // Dark: mix with black (60% base, 40% black)
+      return 'bg-[#D99F01]' // Medium-dark variant
+    }
+    if (ratio >= 0.4) {
+      // Base color
+      return 'bg-[#F4B201]'
+    }
+    if (ratio >= 0.2) {
+      // Light: mix with white (60% base, 40% white)
+      return 'bg-[#F7C84D]' // Light variant
+    }
+    // Lightest: mix with white (40% base, 60% white)
+    return 'bg-[#F9D87A]' // Very light variant
   }
 
   const formatDeviceLabel = (value: any) => {
@@ -1067,8 +1082,8 @@ export default function BookingAnalyticsPage() {
                         {Array.from({ length: 24 }, (_, hour) => {
                           const count = heatmapData.matrix[dayIndex][hour]
                           const colorClass = getHeatmapColor(count, heatmapData.maxCount)
-                          // Determine text color: white for dark cells (red-500, red-600), gray for light cells
-                          const textColor = colorClass.includes('red-500') || colorClass.includes('red-600') 
+                          // Determine text color: white for dark cells (#C28F01, #D99F01), gray for light cells
+                          const textColor = colorClass.includes('#C28F01') || colorClass.includes('#D99F01') 
                             ? 'text-white' 
                             : 'text-gray-700'
                           const dayFullName = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'][dayIndex]
@@ -1089,16 +1104,16 @@ export default function BookingAnalyticsPage() {
                   </div>
                 </div>
                 
-                {/* Legend */}
+                                {/* Legend */}
                 <div className="mt-6 flex items-center justify-center gap-4 text-xs text-gray-600">
                   <span>Minder</span>
                   <div className="flex gap-1">
                     <div className="w-4 h-4 bg-gray-50 border border-gray-200 rounded-sm"></div>
-                    <div className="w-4 h-4 bg-red-100 border border-gray-200 rounded-sm"></div>
-                    <div className="w-4 h-4 bg-red-300 border border-gray-200 rounded-sm"></div>
-                    <div className="w-4 h-4 bg-red-400 border border-gray-200 rounded-sm"></div>
-                    <div className="w-4 h-4 bg-red-500 border border-gray-200 rounded-sm"></div>
-                    <div className="w-4 h-4 bg-red-600 border border-gray-200 rounded-sm"></div>
+                    <div className="w-4 h-4 bg-[#F9D87A] border border-gray-200 rounded-sm"></div>
+                    <div className="w-4 h-4 bg-[#F7C84D] border border-gray-200 rounded-sm"></div>
+                    <div className="w-4 h-4 bg-[#F4B201] border border-gray-200 rounded-sm"></div>
+                    <div className="w-4 h-4 bg-[#D99F01] border border-gray-200 rounded-sm"></div>
+                    <div className="w-4 h-4 bg-[#C28F01] border border-gray-200 rounded-sm"></div>
                   </div>
                   <span>Meer</span>
                 </div>
