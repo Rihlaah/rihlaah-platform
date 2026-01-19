@@ -483,7 +483,7 @@ export default function BookingAnalyticsPage() {
       // Get all bookings for this organisation (for heatmap - smaller dataset)
       const { data: bookings, error: bookingsError } = await supabase
         .from('bookings')
-        .select('id, created_at, trip_id, booking_status, extras_selection')
+        .select('id, created_at, trip_id, booking_status, extras_selection, payment_method')
         .eq('organisation_id', user.organisatie_id)
         .in('trip_id', activeTripIds)
         .in('booking_status', ['confirmed', 'cancelled']) // Exclude pending bookings
@@ -880,6 +880,66 @@ export default function BookingAnalyticsPage() {
     return stats.sort((a, b) => b.percentage - a.percentage)
   }
 
+  // Helper function to get payment statistics
+  const getPaymentStats = (): Array<{ label: string; count: number; percentage: number; icon: React.ReactNode; unitLabel: string }> => {
+    if (!analyticsData) return []
+
+    const { start, end } = getDateRange()
+    
+    // Filter bookings by date range and trip
+    const filteredBookings = allBookings.filter(booking => {
+      const bookingDate = new Date(booking.created_at)
+      const isWithinDateRange = bookingDate >= new Date(start) && bookingDate <= new Date(end)
+      const matchesTrip = selectedTripIds.length === 0 || selectedTripIds.includes(booking.trip_id)
+      return isWithinDateRange && matchesTrip
+    })
+
+    // Count payment methods
+    let fullyPaid = 0
+    let depositPaid = 0
+
+    filteredBookings.forEach(booking => {
+      if (booking.payment_method === 'deposit') {
+        depositPaid++
+      } else {
+        fullyPaid++
+      }
+    })
+
+    // Get interaction data (sessions, not bookings)
+    const interestInDeposit = analyticsData.secondaryStats.paymentSchedule || 0
+    const totalBookings = filteredBookings.length
+    const totalViews = analyticsData.funnel.views
+
+    // Calculate percentages
+    const stats = [
+      {
+        label: 'Volledig betaald',
+        count: fullyPaid,
+        percentage: totalBookings > 0 ? parseFloat(((fullyPaid / totalBookings) * 100).toFixed(2)) : 0,
+        icon: <CreditCard className="w-5 h-5" />,
+        unitLabel: 'boekingen'
+      },
+      {
+        label: 'Aanbetaald',
+        count: depositPaid,
+        percentage: totalBookings > 0 ? parseFloat(((depositPaid / totalBookings) * 100).toFixed(2)) : 0,
+        icon: <Percent className="w-5 h-5" />,
+        unitLabel: 'boekingen'
+      },
+      {
+        label: 'Interesse in aanbetaling',
+        count: interestInDeposit,
+        percentage: totalViews > 0 ? parseFloat(((interestInDeposit / totalViews) * 100).toFixed(2)) : 0,
+        icon: <MousePointerClick className="w-5 h-5" />,
+        unitLabel: 'sessies'
+      }
+    ]
+
+    // Sort by count (highest first)
+    return stats.sort((a, b) => b.count - a.count)
+  }
+
   if (loading && !analyticsData) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -1179,27 +1239,36 @@ export default function BookingAnalyticsPage() {
                 </div>
               </div>
 
-              {/* Kaart 3: Betaalregelingen */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <SectionTitle title="Betaalregeling Keuze" className="mb-6" />
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={getPaymentScheduleChartData()}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis 
-                      allowDecimals={false}
-                      domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.2)]}
-                    />
-                    <Tooltip />
-                    <Bar dataKey="value" fill="#10b981">
-                      <LabelList 
-                        dataKey="value" 
-                        position="top"
-                        offset={15}
+              {/* Kaart 3: Aanbetaling vs. volledige betaling */}
+              <div className="bg-white rounded-xl shadow-sm p-6 flex flex-col h-[400px]">
+                <SectionTitle title="Aanbetaling vs. volledige betaling" className="mb-6" />
+                <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+                  {(() => {
+                    const stats = getPaymentStats()
+                    
+                    // Check of er data is (boekingen OF interacties)
+                    const hasData = stats.some(s => s.count > 0)
+
+                    if (!hasData) {
+                      return (
+                        <div className="h-full flex items-center justify-center text-gray-400 italic">
+                          Geen data beschikbaar.
+                        </div>
+                      )
+                    }
+
+                    return stats.map((item) => (
+                      <StatBar 
+                        key={item.label}
+                        label={item.label}
+                        count={item.count}
+                        percentage={item.percentage}
+                        icon={item.icon}
+                        unitLabel={item.unitLabel}
                       />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                    ))
+                  })()}
+                </div>
               </div>
 
               {/* Kaart 4: Betaalproviders */}
