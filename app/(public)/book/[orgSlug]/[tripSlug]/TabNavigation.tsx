@@ -433,7 +433,10 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
       return
     }
 
-    setIsBooking(true)
+    // Track intentie tot boeken (Desktop)
+    trackEvent('purchase_attempt').catch(console.error)
+
+    // Track intentie tot boeken (Desktop)    setIsBooking(true)
 
     try {
       // paymentRegulation is already 'full' or 'deposit', no normalization needed

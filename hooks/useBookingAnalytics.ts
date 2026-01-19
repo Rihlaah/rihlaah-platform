@@ -27,6 +27,7 @@ export type EventType =
   | 'interaction_details_form'
   | 'interaction_payment_method'
   | 'step2_details' 
+  | 'purchase_attempt'
   | 'purchase_completed' 
   | 'drop_off'
 

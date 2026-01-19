@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Loader2, ChevronLeft, TriangleAlert } from 'lucide-react'
+import { useBookingAnalytics } from '@/hooks/useBookingAnalytics'
 import { DesktopBookingViewProps } from './DesktopBookingView'
 import BookingSummary from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingSummary'
 import SearchableSelect from '@/components/ui/SearchableSelect'
@@ -90,6 +91,9 @@ export default function MobileBookingView({
   // Form State (Exact als Desktop - Losse variabelen)
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  
+  // Initialize analytics tracking
+  const { trackEvent } = useBookingAnalytics(tripId || '')
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({})
   const [aanhef, setAanhef] = useState<'heer' | 'mevrouw' | ''>('')
   const [voornaam, setVoornaam] = useState<string>('')
@@ -320,6 +324,9 @@ export default function MobileBookingView({
       toast.error('Controleer de gemarkeerde velden')
       return
     }
+
+    // Track intentie tot boeken
+    trackEvent('purchase_attempt').catch(console.error)
 
     // 2. Data voorbereiden (Exacte kopie van TabNavigation logica)
     try {
