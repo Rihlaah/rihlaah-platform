@@ -1120,7 +1120,6 @@ export default function BookingAnalyticsPage() {
     const interestMap: Record<string, number> = {}
 
     // 1. Verwerk Sales (Bookings)
-    // Filter bookings eerst op datum/trip
     const { start, end } = getDateRange()
     const activeBookings = allBookings.filter(b => {
       const d = new Date(b.created_at)
@@ -1130,33 +1129,49 @@ export default function BookingAnalyticsPage() {
 
     activeBookings.forEach(booking => {
       try {
-        const selection = JSON.parse(booking.room_selection || '[]')
+        // FIX: Veilige parsing. Supabase geeft JSON soms als string, soms als object terug.
+        let selection: any[] = []
+        if (typeof booking.room_selection === 'string') {
+          selection = JSON.parse(booking.room_selection || '[]')
+        } else if (Array.isArray(booking.room_selection)) {
+          selection = booking.room_selection
+        }
+
         selection.forEach((item: any) => {
-          // Gebruik label of type als sleutel. Fallback naar 'Onbekend'
-          const name = item.room_type_label || item.room_type || 'Onbekend'
-          salesMap[name] = (salesMap[name] || 0) + (item.quantity || 0)
+          // Check of item geldig is
+          if (!item) return
+
+          // FIX: Probeer eerst te matchen op ID voor consistentie met Interesse data
+          let name = 'Onbekend'
+          
+          if (item.room_type_count_id && roomMapping[item.room_type_count_id]) {
+            // Match op ID (Dit koppelt de sale aan dezelfde balk als de interesse)
+            name = roomMapping[item.room_type_count_id]
+          } else {
+            // Fallback: Gebruik label als ID niet gevonden wordt
+            const rawLabel = item.room_type_label || item.room_type || ''
+            name = roomMapping[rawLabel] || rawLabel || 'Onbekend'
+          }
+
+          // FIX: Tel 1 boeking, ongeacht de hoeveelheid kamers in die boeking
+          salesMap[name] = (salesMap[name] || 0) + 1
         })
       } catch (e) {
-        // negeer parse errors
+        console.error("Fout bij verwerken kamer stats voor boeking:", booking.id, e)
       }
     })
 
-    // 2. Verwerk Interest (RPC Data) en Normaliseer ID's naar Namen
+    // 2. Verwerk Interest (RPC Data)
     if (roomStats) {
       roomStats.forEach((item: any) => {
         const rawLabel = item.room_type
-        
-        // CRUCIAAL: Check of het label een ID is die we kunnen vertalen via roomMapping
-        // Zo ja, gebruik de vertaling. Zo nee, gebruik het origineel.
+        // Check of het label een ID is die we kunnen vertalen via roomMapping
         const name = roomMapping[rawLabel] || rawLabel
-        
-        // Tel op bij eventueel bestaande data voor deze naam (merge ID data met Naam data)
         interestMap[name] = (interestMap[name] || 0) + item.unique_sessions
       })
     }
 
     // 3. Combineer tot unieke lijst
-    // We starten met allKnownRooms (de configuratie) en voegen eventuele extra's toe die uit events/bookings komen
     const allNames = new Set([
       ...allKnownRooms, 
       ...Object.keys(salesMap), 
@@ -1167,16 +1182,19 @@ export default function BookingAnalyticsPage() {
     allNames.forEach(name => {
       if (name === 'Onbekend') return
       
+      // Filter UUID's die niet vertaald konden worden (opschoning)
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(name)
+      if (isUUID) return
+
       const sales = salesMap[name] || 0
       const interest = interestMap[name] || 0
       
-      // Bereken conversie (sales / interest * 100)
+      // Bereken conversie
       let conversion = 0
       if (interest > 0) {
         conversion = (sales / interest) * 100
       } else if (sales > 0) {
-        // Edge case: Wel sales, geen interest gemeten (bijv. oude data of directe url bezoekers)
-        // We zetten conversie op 100% om deling door 0 te voorkomen
+        // Wel sales, geen interesse gemeten (bijv. directe link) -> 100% conversie
         conversion = 100 
       }
 
@@ -1188,20 +1206,16 @@ export default function BookingAnalyticsPage() {
       })
     })
 
-    // 4. Sorteer op kamernaam (1-persoons, 2-persoons, etc.)
-    // Helper functie om nummer uit kamernaam te halen
+    // 4. Sorteer op kamernaam (nummers eerst)
     const getRoomNumber = (name: string): number => {
       const match = name.match(/(\d+)/)
-      return match ? parseInt(match[1], 10) : 999 // Geen nummer gevonden = achteraan
+      return match ? parseInt(match[1], 10) : 999 
     }
     
     return result.sort((a, b) => {
       const numA = getRoomNumber(a.label)
       const numB = getRoomNumber(b.label)
-      if (numA !== numB) {
-        return numA - numB // Sorteer op nummer (1, 2, 3, ...)
-      }
-      // Als nummers gelijk zijn, sorteer alfabetisch
+      if (numA !== numB) return numA - numB
       return a.label.localeCompare(b.label)
     })
   }
@@ -1211,11 +1225,6 @@ export default function BookingAnalyticsPage() {
     if (!seconds) return '0m'
     const m = Math.floor(seconds / 60)
     const s = Math.round(seconds % 60)
-    if (m >= 60) {
-        const h = Math.floor(m / 60)
-        const remM = m % 60
-        return `${h}u ${remM}m`
-    }
     return `${m}m ${s}s`
   }
 
@@ -1608,7 +1617,7 @@ export default function BookingAnalyticsPage() {
                         key={item.label}
                         label={item.label}
                         count={item.sales}
-                        unitLabel={`sales (van ${item.interest} geïnteresseerden)`}
+                        unitLabel={`boekingen (van ${item.interest} geïnteresseerden)`}
                         percentage={item.conversion}
                         icon={<BedSingle className="w-5 h-5" />}
                       />
@@ -1641,12 +1650,12 @@ export default function BookingAnalyticsPage() {
                           <div className={`font-semibold ${getTimeInsight(timeStats.avg).color}`}>
                               {getTimeInsight(timeStats.avg).label}
                           </div>
-                          <div className={`text-xs ${getTimeInsight(timeStats.avg).color} opacity-80`}>
+                          <div className={`text-base ${getTimeInsight(timeStats.avg).color} opacity-80`}>
                               {getTimeInsight(timeStats.avg).desc}
                           </div>
                       </div>
                       
-                      <div className="mt-4 text-xs text-center text-gray-400">
+                      <div className="mt-4 text-base text-center text-gray-400">
                           Gebaseerd op {timeStats.count} metingen
                       </div>
                   </div>
