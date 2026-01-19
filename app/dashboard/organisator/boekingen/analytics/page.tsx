@@ -8,7 +8,7 @@ import PageContainer from '@/components/ui/PageContainer'
 import PageTitle from '@/components/ui/PageTitle'
 import SectionTitle from '@/components/ui/SectionTitle'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts'
-import { Eye, MousePointerClick, ShoppingCart, Percent, ArrowDown, Users, Home, FileText, CreditCard, Plus, Utensils, Luggage, IdCard, BedSingle, Monitor, Smartphone, Tablet } from 'lucide-react'
+import { Eye, MousePointerClick, ShoppingCart, Percent, ArrowDown, Users, Home, FileText, CreditCard, Plus, Utensils, Luggage, IdCard, BedSingle, Monitor, Smartphone, Tablet, Landmark, Wallet } from 'lucide-react'
 import MultiSelect from '@/components/ui/MultiSelect'
 
 interface AnalyticsEvent {
@@ -146,11 +146,12 @@ interface StatBarProps {
   label: string
   count: number
   percentage: number
-  icon: React.ReactNode
+  icon: React.ReactNode      // Standaard icoon (voor lichte achtergrond)
+  activeIcon?: React.ReactNode // NIEUW: Icoon voor op de gevulde balk (wit)
   unitLabel?: string
 }
 
-function StatBar({ label, count, percentage, icon, unitLabel = 'boekingen' }: StatBarProps) {
+function StatBar({ label, count, percentage, icon, activeIcon, unitLabel = 'boekingen' }: StatBarProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [containerWidth, setContainerWidth] = useState<number>(0)
 
@@ -200,7 +201,8 @@ function StatBar({ label, count, percentage, icon, unitLabel = 'boekingen' }: St
         >
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <div className="text-white opacity-90 flex-shrink-0">
-              {icon}
+              {/* Gebruik activeIcon als die er is, anders fallback naar icon (voor Lucide icons) */}
+              {activeIcon || icon}
             </div>
             <div className="min-w-0">
               <div className="font-semibold text-base truncate">{label}</div>
@@ -291,6 +293,7 @@ export default function BookingAnalyticsPage() {
   const [allBookings, setAllBookings] = useState<any[]>([])
   const [trips, setTrips] = useState<Trip[]>([])
   const [selectedTripIds, setSelectedTripIds] = useState<string[]>([])
+  const [orgSettings, setOrgSettings] = useState<any>(null)
   const [dateRange, setDateRange] = useState<DateRange>('year')
   const [customStartDate, setCustomStartDate] = useState<string>('')
   const [customEndDate, setCustomEndDate] = useState<string>('')
@@ -483,7 +486,7 @@ export default function BookingAnalyticsPage() {
       // Get all bookings for this organisation (for heatmap - smaller dataset)
       const { data: bookings, error: bookingsError } = await supabase
         .from('bookings')
-        .select('id, created_at, trip_id, booking_status, extras_selection, payment_method')
+        .select('id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider')
         .eq('organisation_id', user.organisatie_id)
         .in('trip_id', activeTripIds)
         .in('booking_status', ['confirmed', 'cancelled']) // Exclude pending bookings
@@ -495,6 +498,15 @@ export default function BookingAnalyticsPage() {
       }
 
       setAllBookings(bookings || [])
+      
+      // Haal organisatie settings op voor de betaalmethoden configuratie
+      const { data: settingsData } = await supabase
+        .from('organization_booking_settings')
+        .select('payment_providers_default')
+        .eq('organisatie_id', user.organisatie_id)
+        .single()
+      
+      setOrgSettings(settingsData)
       
       // Calculate analytics from RPC data
       calculateAnalyticsFromRPC(funnelData || [], deviceData || [], bookings || [])
@@ -764,33 +776,7 @@ export default function BookingAnalyticsPage() {
     ]
   }
 
-  const getPaymentScheduleChartData = () => {
-    if (!analyticsData) return []
-    const step1Completed = analyticsData.funnelSteps.find(s => s.label === 'Klik "Naar Gegevens"')?.count || 0
-    const paymentScheduleCount = analyticsData.secondaryStats.paymentSchedule
-    
-    if (step1Completed === 0) return []
-    
-    return [
-      { name: 'Mogelijkheden', value: step1Completed },
-      { name: 'Keuze gemaakt', value: paymentScheduleCount },
-    ]
-  }
-
-  const getPaymentMethodChartData = () => {
-    if (!analyticsData) return []
-    const paymentMethodStep = analyticsData.funnelSteps.find(s => s.label === 'Betaalmethode geselecteerd')?.count || 0
-    const paymentMethodCount = analyticsData.secondaryStats.paymentMethod
-    
-    if (paymentMethodStep === 0) return []
-    
-    return [
-      { name: 'Checkout', value: paymentMethodStep },
-      { name: 'Selectie', value: paymentMethodCount },
-    ]
-  }
-
-  // Helper function to get extras statistics from bookings
+// Helper function to get extras statistics from bookings
   const getExtrasStats = (bookings: any[]): Array<{ label: string; count: number; percentage: number }> => {
     const { start, end } = getDateRange()
     
@@ -938,6 +924,100 @@ export default function BookingAnalyticsPage() {
 
     // Sort by count (highest first)
     return stats.sort((a, b) => b.count - a.count)
+  }
+
+  // Helper function to get payment provider statistics based on CONFIGURATION
+  const getPaymentProviderStats = (): Array<{ label: string; count: number; percentage: number; icon: React.ReactNode; unitLabel: string }> => {
+    // 1. Filter bookings op datum/trip (zoals altijd)
+    const { start, end } = getDateRange()
+    const filteredBookings = allBookings.filter(booking => {
+      const bookingDate = new Date(booking.created_at)
+      const isWithinDateRange = bookingDate >= new Date(start) && bookingDate <= new Date(end)
+      const matchesTrip = selectedTripIds.length === 0 || selectedTripIds.includes(booking.trip_id)
+      return isWithinDateRange && matchesTrip
+    })
+
+    // 2. Definieer mappings: Database Setting Key -> UI Label & Match Keys voor Bookings
+    // Type definitie uitgebreid met activeIcon
+    const providerConfig: Record<string, { label: string, icon: React.ReactNode, activeIcon?: React.ReactNode, matchKeys: string[] }> = {
+      'ideal': { 
+        label: 'iDEAL', 
+        // Gekleurd voor lichte achtergrond
+        icon: <img src="/ideal_coloricon_analytics.png" alt="iDEAL" className="w-5 h-5 object-contain" />, 
+        // Wit voor donkere achtergrond
+        activeIcon: <img src="/ideal_icon_analytics.png" alt="iDEAL" className="w-5 h-5 object-contain" />,
+        matchKeys: ['ideal'] 
+      },
+      'bancontact': { 
+        label: 'Bancontact', 
+        icon: <CreditCard className="w-5 h-5" />, 
+        // Geen activeIcon nodig voor Lucide components (die kleuren automatisch mee via text-white)
+        matchKeys: ['bancontact', 'mistercash'] 
+      },
+      'credit__debetkaarten__eer_': { 
+        label: 'Creditcard', 
+        icon: <img src="/cc_coloricon_analytics.png" alt="Creditcard" className="w-5 h-5 object-contain" />, 
+        activeIcon: <img src="/cc_icon_analytics.png" alt="Creditcard" className="w-5 h-5 object-contain" />,
+        matchKeys: ['creditcard', 'credit', 'visa', 'mastercard'] 
+      },
+      'contante_betaling': { 
+        label: 'Contant', 
+        icon: <img src="/cash_coloricon_analytics.png" alt="Contant" className="w-5 h-5 object-contain" />, 
+        activeIcon: <img src="/cash_icon_analytics.png" alt="Contant" className="w-5 h-5 object-contain" />,
+        matchKeys: ['cash', 'contant', 'deposit'] 
+      },
+      'sofort': { label: 'Sofort', icon: <Landmark className="w-5 h-5" />, matchKeys: ['sofort'] },
+      'giropay': { label: 'Giropay', icon: <Landmark className="w-5 h-5" />, matchKeys: ['giropay'] },
+    }
+
+    // 3. Bouw de statistieken op basis van de settings
+    const activeStats: any[] = []
+    
+    // Check of we settings hebben
+    if (orgSettings?.payment_providers_default) {
+      let defaults = orgSettings.payment_providers_default
+      
+      // Parse JSON indien nodig
+      if (typeof defaults === 'string') {
+        try { defaults = JSON.parse(defaults) } catch (e) { defaults = {} }
+      }
+
+      // Loop door alle keys in de settings
+      Object.keys(defaults).forEach(key => {
+        // Als de betaalmethode op TRUE staat in de settings
+        if (defaults[key] === true) {
+          // Haal config op of gebruik fallback
+          const config = providerConfig[key] || { 
+            label: key, 
+            icon: <Wallet className="w-5 h-5" />, 
+            matchKeys: [key] 
+          }
+
+          // Tel hoe vaak deze methode voorkomt in de gefilterde boekingen
+          const count = filteredBookings.filter(b => {
+             const provider = (b.payment_provider || '').toLowerCase()
+             return config.matchKeys.some(k => provider.includes(k))
+          }).length
+
+          const total = filteredBookings.length
+          
+          activeStats.push({
+            label: config.label,
+            count: count,
+            percentage: total > 0 ? parseFloat(((count / total) * 100).toFixed(2)) : 0,
+            icon: config.icon,
+            activeIcon: config.activeIcon,
+            unitLabel: 'boekingen'
+          })
+        }
+      })
+    } else {
+       // Fallback: Als settings nog niet geladen zijn, return lege array (of oude logica)
+       return [] 
+    }
+
+    // 4. Sorteer: Eerst op aantal (hoog-laag), daarna alfabetisch
+    return activeStats.sort((a, b) => b.count - a.count)
   }
 
   if (loading && !analyticsData) {
@@ -1271,27 +1351,35 @@ export default function BookingAnalyticsPage() {
                 </div>
               </div>
 
-              {/* Kaart 4: Betaalproviders */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <SectionTitle title="Betaalproviders Start" className="mb-6" />
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={getPaymentMethodChartData()}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis 
-                      allowDecimals={false}
-                      domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.2)]}
-                    />
-                    <Tooltip />
-                    <Bar dataKey="value" fill="#a855f7">
-                      <LabelList 
-                        dataKey="value" 
-                        position="top"
-                        offset={15}
+              {/* Kaart 4: Betaalmethoden */}
+              <div className="bg-white rounded-xl shadow-sm p-6 flex flex-col h-[400px]">
+                <SectionTitle title="Betaalmethoden" className="mb-6" />
+                <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+                  {(() => {
+                    const stats = getPaymentProviderStats()
+                    
+                    // Toon empty state alleen als er écht niets te tonen is (geen settings geladen)
+                    if (stats.length === 0 && !loading) {
+                      return (
+                        <div className="h-full flex items-center justify-center text-gray-400 italic">
+                          Geen betaalmethoden geconfigureerd.
+                        </div>
+                      )
+                    }
+
+                    return stats.map((item) => (
+                      <StatBar 
+                        key={item.label}
+                        label={item.label}
+                        count={item.count}
+                        percentage={item.percentage}
+                        icon={item.icon}
+                        activeIcon={item.activeIcon}
+                        unitLabel="boekingen"
                       />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                    ))
+                  })()}
+                </div>
               </div>
             </div>
           </>
