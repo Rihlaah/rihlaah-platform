@@ -132,7 +132,7 @@ export default function RoomSelectionSection({
                         updateRoom(roomTypeCountId, 1)
                         // Track interaction_rooms when delta > 0
                         if (trackEvent) {
-                          trackEvent('interaction_rooms', { roomTypeCountId, delta: 1 }).catch(console.error)
+                          trackEvent('interaction_rooms', { roomTypeCountId, roomType: room.room_type, delta: 1 }).catch(console.error)
                         }
                       }}
                       className={`hover:opacity-60 transition-opacity ${isVolgeboekt ? 'opacity-50 cursor-not-allowed' : ''}`}

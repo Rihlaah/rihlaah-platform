@@ -294,6 +294,9 @@ export default function BookingAnalyticsPage() {
   const [trips, setTrips] = useState<Trip[]>([])
   const [selectedTripIds, setSelectedTripIds] = useState<string[]>([])
   const [orgSettings, setOrgSettings] = useState<any>(null)
+  const [roomStats, setRoomStats] = useState<any[]>([])
+  const [roomMapping, setRoomMapping] = useState<Record<string, string>>({})
+  const [allKnownRooms, setAllKnownRooms] = useState<string[]>([])
   const [dateRange, setDateRange] = useState<DateRange>('year')
   const [customStartDate, setCustomStartDate] = useState<string>('')
   const [customEndDate, setCustomEndDate] = useState<string>('')
@@ -483,10 +486,25 @@ export default function BookingAnalyticsPage() {
         return
       }
 
+      // Get room interest stats via RPC
+      const { data: roomInterestData, error: roomInterestError } = await supabase
+        .rpc('get_room_interest_stats', {
+          p_trip_ids: activeTripIds,
+          p_start_date: start,
+          p_end_date: end
+        })
+
+      if (roomInterestError) {
+        console.error('Error loading room interest stats:', roomInterestError)
+        // Don't fail completely, just log the error
+      }
+
+      setRoomStats(roomInterestData || [])
+
       // Get all bookings for this organisation (for heatmap - smaller dataset)
       const { data: bookings, error: bookingsError } = await supabase
         .from('bookings')
-        .select('id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider')
+        .select('id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider, room_selection')
         .eq('organisation_id', user.organisatie_id)
         .in('trip_id', activeTripIds)
         .in('booking_status', ['confirmed', 'cancelled']) // Exclude pending bookings
@@ -499,14 +517,66 @@ export default function BookingAnalyticsPage() {
 
       setAllBookings(bookings || [])
       
+      // Haal kamernamen op om ID's te vertalen naar leesbare labels
+      const tripIdsToFetch = selectedTripIds.length > 0 ? selectedTripIds : tripIds
+      
+      let roomData = null
+      if (tripIdsToFetch.length > 0) {
+        const { data } = await supabase
+          .from('room_type_counts')
+          .select('id, room_type')
+          .in('trip_id', tripIdsToFetch)
+        roomData = data
+      }
+      
       // Haal organisatie settings op voor de betaalmethoden configuratie
       const { data: settingsData } = await supabase
         .from('organization_booking_settings')
-        .select('payment_providers_default')
+        .select('payment_providers_default, default_room_config')
         .eq('organisatie_id', user.organisatie_id)
         .single()
       
+      // Combineer kamers uit Trip Data en Organisatie Settings
+      const knownRoomsSet = new Set<string>()
+      const mapping: Record<string, string> = {}
+
+      // 1. Voeg kamers toe uit de Trip Data (room_type_counts)
+      if (roomData) {
+        roomData.forEach((r: any) => { 
+          if (r.id && r.room_type) {
+            mapping[r.id] = r.room_type 
+            knownRoomsSet.add(r.room_type)
+          }
+        })
+      }
+      setRoomMapping(mapping)
+
+      // 2. Voeg kamers toe uit de Organisatie Settings (default_room_config)
+      if (settingsData?.default_room_config) {
+        try {
+          let defaults = settingsData.default_room_config
+          // Parse JSON als het een string is
+          if (typeof defaults === 'string') {
+            defaults = JSON.parse(defaults)
+          }
+          
+          // Als het een array is, loop er doorheen en voeg de namen toe
+          if (Array.isArray(defaults)) {
+            defaults.forEach((room: any) => {
+              if (room.name) {
+                knownRoomsSet.add(room.name)
+              }
+            })
+          }
+        } catch (e) {
+          console.error('Fout bij parsen default_room_config', e)
+        }
+      }
+
       setOrgSettings(settingsData)
+      
+      // Update de state met de gecombineerde unieke lijst
+      setAllKnownRooms(Array.from(knownRoomsSet))
       
       // Calculate analytics from RPC data
       calculateAnalyticsFromRPC(funnelData || [], deviceData || [], bookings || [])
@@ -1020,6 +1090,99 @@ export default function BookingAnalyticsPage() {
     return activeStats.sort((a, b) => b.count - a.count)
   }
 
+  // Helper function to get room performance statistics (popularity vs conversion)
+  // Helper om Sales & Interest per kamer te combineren en normaliseren
+  const getRoomPerformanceStats = () => {
+    const salesMap: Record<string, number> = {}
+    const interestMap: Record<string, number> = {}
+
+    // 1. Verwerk Sales (Bookings)
+    // Filter bookings eerst op datum/trip
+    const { start, end } = getDateRange()
+    const activeBookings = allBookings.filter(b => {
+      const d = new Date(b.created_at)
+      return d >= new Date(start) && d <= new Date(end) && 
+             (selectedTripIds.length === 0 || selectedTripIds.includes(b.trip_id))
+    })
+
+    activeBookings.forEach(booking => {
+      try {
+        const selection = JSON.parse(booking.room_selection || '[]')
+        selection.forEach((item: any) => {
+          // Gebruik label of type als sleutel. Fallback naar 'Onbekend'
+          const name = item.room_type_label || item.room_type || 'Onbekend'
+          salesMap[name] = (salesMap[name] || 0) + (item.quantity || 0)
+        })
+      } catch (e) {
+        // negeer parse errors
+      }
+    })
+
+    // 2. Verwerk Interest (RPC Data) en Normaliseer ID's naar Namen
+    if (roomStats) {
+      roomStats.forEach((item: any) => {
+        const rawLabel = item.room_type
+        
+        // CRUCIAAL: Check of het label een ID is die we kunnen vertalen via roomMapping
+        // Zo ja, gebruik de vertaling. Zo nee, gebruik het origineel.
+        const name = roomMapping[rawLabel] || rawLabel
+        
+        // Tel op bij eventueel bestaande data voor deze naam (merge ID data met Naam data)
+        interestMap[name] = (interestMap[name] || 0) + item.unique_sessions
+      })
+    }
+
+    // 3. Combineer tot unieke lijst
+    // We starten met allKnownRooms (de configuratie) en voegen eventuele extra's toe die uit events/bookings komen
+    const allNames = new Set([
+      ...allKnownRooms, 
+      ...Object.keys(salesMap), 
+      ...Object.keys(interestMap)
+    ])
+    const result: any[] = []
+
+    allNames.forEach(name => {
+      if (name === 'Onbekend') return
+      
+      const sales = salesMap[name] || 0
+      const interest = interestMap[name] || 0
+      
+      // Bereken conversie (sales / interest * 100)
+      let conversion = 0
+      if (interest > 0) {
+        conversion = (sales / interest) * 100
+      } else if (sales > 0) {
+        // Edge case: Wel sales, geen interest gemeten (bijv. oude data of directe url bezoekers)
+        // We zetten conversie op 100% om deling door 0 te voorkomen
+        conversion = 100 
+      }
+
+      result.push({
+        label: name,
+        sales,
+        interest,
+        conversion: parseFloat(conversion.toFixed(2))
+      })
+    })
+
+    // 4. Sorteer op kamernaam (1-persoons, 2-persoons, etc.)
+    // Helper functie om nummer uit kamernaam te halen
+    const getRoomNumber = (name: string): number => {
+      const match = name.match(/(\d+)/)
+      return match ? parseInt(match[1], 10) : 999 // Geen nummer gevonden = achteraan
+    }
+    
+    return result.sort((a, b) => {
+      const numA = getRoomNumber(a.label)
+      const numB = getRoomNumber(b.label)
+      if (numA !== numB) {
+        return numA - numB // Sorteer op nummer (1, 2, 3, ...)
+      }
+      // Als nummers gelijk zijn, sorteer alfabetisch
+      return a.label.localeCompare(b.label)
+    })
+  }
+
   if (loading && !analyticsData) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -1376,6 +1539,35 @@ export default function BookingAnalyticsPage() {
                         icon={item.icon}
                         activeIcon={item.activeIcon}
                         unitLabel="boekingen"
+                      />
+                    ))
+                  })()}
+                </div>
+              </div>
+
+              {/* Kaart 5: Kamer Populariteit vs. Conversie */}
+              <div className="bg-white rounded-xl shadow-sm p-6 flex flex-col h-[400px]">
+                <SectionTitle title="Kamer populariteit vs. conversie" className="mb-6" />
+                <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+                  {(() => {
+                    const stats = getRoomPerformanceStats()
+                    
+                    if (stats.length === 0) {
+                      return (
+                        <div className="h-full flex items-center justify-center text-gray-400 italic">
+                          Geen data beschikbaar.
+                        </div>
+                      )
+                    }
+
+                    return stats.map((item) => (
+                      <StatBar
+                        key={item.label}
+                        label={item.label}
+                        count={item.sales}
+                        unitLabel={`sales (van ${item.interest} geïnteresseerden)`}
+                        percentage={item.conversion}
+                        icon={<BedSingle className="w-5 h-5" />}
                       />
                     ))
                   })()}
