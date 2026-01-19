@@ -8,7 +8,7 @@ import PageContainer from '@/components/ui/PageContainer'
 import PageTitle from '@/components/ui/PageTitle'
 import SectionTitle from '@/components/ui/SectionTitle'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts'
-import { Eye, MousePointerClick, ShoppingCart, Percent, ArrowDown, Users, Home, FileText, CreditCard, Plus, Utensils, Luggage, IdCard, BedSingle, Monitor, Smartphone, Tablet, Landmark, Wallet } from 'lucide-react'
+import { Eye, MousePointerClick, ShoppingCart, Percent, ArrowDown, Users, Home, FileText, CreditCard, Plus, Utensils, Luggage, IdCard, BedSingle, Monitor, Smartphone, Tablet, Landmark, Wallet, Clock, Timer } from 'lucide-react'
 import MultiSelect from '@/components/ui/MultiSelect'
 
 interface AnalyticsEvent {
@@ -297,6 +297,7 @@ export default function BookingAnalyticsPage() {
   const [roomStats, setRoomStats] = useState<any[]>([])
   const [roomMapping, setRoomMapping] = useState<Record<string, string>>({})
   const [allKnownRooms, setAllKnownRooms] = useState<string[]>([])
+  const [timeStats, setTimeStats] = useState<{avg: number, count: number} | null>(null)
   const [dateRange, setDateRange] = useState<DateRange>('year')
   const [customStartDate, setCustomStartDate] = useState<string>('')
   const [customEndDate, setCustomEndDate] = useState<string>('')
@@ -500,6 +501,28 @@ export default function BookingAnalyticsPage() {
       }
 
       setRoomStats(roomInterestData || [])
+
+      // Haal Time to Convert stats op
+      const { data: timeData, error: timeError } = await supabase
+        .rpc('get_time_to_convert', {
+          p_trip_ids: activeTripIds,
+          p_start_date: start,
+          p_end_date: end
+        })
+      
+      if (timeError) {
+        console.error('Error loading time to convert stats:', timeError)
+        // Don't fail completely, just log the error
+      }
+      
+      if (timeData && timeData.length > 0) {
+        setTimeStats({
+          avg: timeData[0].avg_seconds,
+          count: timeData[0].total_conversions
+        })
+      } else {
+        setTimeStats(null)
+      }
 
       // Get all bookings for this organisation (for heatmap - smaller dataset)
       const { data: bookings, error: bookingsError } = await supabase
@@ -1183,6 +1206,26 @@ export default function BookingAnalyticsPage() {
     })
   }
 
+  // Helper functie om seconden om te zetten naar tekst (bijv. "4m 12s")
+  const formatDuration = (seconds: number) => {
+    if (!seconds) return '0m'
+    const m = Math.floor(seconds / 60)
+    const s = Math.round(seconds % 60)
+    if (m >= 60) {
+        const h = Math.floor(m / 60)
+        const remM = m % 60
+        return `${h}u ${remM}m`
+    }
+    return `${m}m ${s}s`
+  }
+
+  const getTimeInsight = (seconds: number) => {
+    const minutes = seconds / 60
+    if (minutes < 10) return { label: 'Snelle beslissers', desc: 'Bezoekers beslissen in een impuls', color: 'text-green-600', bg: 'bg-green-50' }
+    if (minutes < 30) return { label: 'Gemiddeld', desc: 'Normale lees- en boektijd', color: 'text-yellow-600', bg: 'bg-yellow-50' }
+    return { label: 'Uitgebreide oriëntatie', desc: 'Bezoekers twijfelen of lezen veel', color: 'text-blue-600', bg: 'bg-blue-50' }
+  }
+
   if (loading && !analyticsData) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -1572,6 +1615,47 @@ export default function BookingAnalyticsPage() {
                     ))
                   })()}
                 </div>
+              </div>
+
+              {/* Kaart 6: Time to Convert */}
+              <div className="bg-white rounded-xl shadow-sm p-6 flex flex-col justify-between">
+                <SectionTitle title="Beslissingstijd" className="mb-4" />
+                
+                {timeStats && timeStats.count > 0 ? (
+                  <div className="flex flex-col h-full justify-center">
+                      <div className="flex items-center gap-3 mb-2">
+                          <div className={`p-3 rounded-full ${getTimeInsight(timeStats.avg).bg}`}>
+                              <Clock className={`w-6 h-6 ${getTimeInsight(timeStats.avg).color}`} />
+                          </div>
+                          <div>
+                              <div className="text-3xl font-bold text-gray-900">
+                                  {formatDuration(timeStats.avg)}
+                              </div>
+                              <div className="text-sm text-gray-500">
+                                  gemiddeld per boeking
+                              </div>
+                          </div>
+                      </div>
+                      
+                      <div className={`mt-4 px-4 py-3 rounded-lg ${getTimeInsight(timeStats.avg).bg} border border-transparent`}>
+                          <div className={`font-semibold ${getTimeInsight(timeStats.avg).color}`}>
+                              {getTimeInsight(timeStats.avg).label}
+                          </div>
+                          <div className={`text-xs ${getTimeInsight(timeStats.avg).color} opacity-80`}>
+                              {getTimeInsight(timeStats.avg).desc}
+                          </div>
+                      </div>
+                      
+                      <div className="mt-4 text-xs text-center text-gray-400">
+                          Gebaseerd op {timeStats.count} metingen
+                      </div>
+                  </div>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center text-gray-400 italic">
+                      <Timer className="w-8 h-8 mb-2 opacity-20" />
+                      <div>Nog geen data beschikbaar</div>
+                  </div>
+                )}
               </div>
             </div>
           </>
