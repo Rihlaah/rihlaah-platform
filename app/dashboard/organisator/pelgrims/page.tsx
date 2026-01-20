@@ -23,6 +23,7 @@ export default function PelgrimsPage() {
   const [page, setPage] = useState(0)
   const [totalCount, setTotalCount] = useState(0)
   const totalCountRef = useRef(0)
+  const abortControllerRef = useRef<AbortController | null>(null)
   const router = useRouter()
 
   useEffect(() => {
@@ -59,7 +60,7 @@ export default function PelgrimsPage() {
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm)
-    }, 500) // Wacht 500ms na de laatste toetsaanslag
+    }, 300) // Wacht 300ms na de laatste toetsaanslag
 
     return () => {
       clearTimeout(handler)
@@ -72,94 +73,115 @@ export default function PelgrimsPage() {
   }, [debouncedSearchTerm])
 
   const fetchPilgrims = useCallback(async () => {
+    // 1. Annuleer vorig lopend request (belangrijk voor snel typen)
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
+    }
+    // Maak nieuwe controller
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+    const signal = controller.signal
+
     try {
       setLoading(true)
       
       const term = debouncedSearchTerm ? `%${debouncedSearchTerm}%` : null
-      const searchFilter = term ? `voornaam.ilike.${term},achternaam.ilike.${term},email.ilike.${term},mobiel.ilike.${term}` : null
       
-      // --- STAP 1: Haal de 'Kale' Pelgrims op (Razendsnel via Index) ---
+      // --- FASE 1: DATA OPHALEN (Snel) ---
+      // We wachten hierop, want dit moet de gebruiker direct zien
       let dataQuery = supabase
         .from('pilgrims')
-        .select('id, voornaam, achternaam, email, mobiel, profielfoto_url, created_at') // GEEN joins hier!
+        .select('id, voornaam, achternaam, email, mobiel, profielfoto_url, created_at')
         .eq('organisatie_id', user.organisatie_id)
         .range(page * PAGE_SIZE, (page * PAGE_SIZE) + PAGE_SIZE - 1)
 
-      if (searchFilter) dataQuery = dataQuery.or(searchFilter)
+      // Gebruik de snelle search_text kolom
+      if (term) {
+        dataQuery = dataQuery.ilike('search_text', term)
+      }
       
       // Sortering
       if (sortField && ['voornaam', 'achternaam', 'email'].includes(sortField)) {
          dataQuery = dataQuery.order(sortField, { ascending: sortDirection === 'asc' })
       } else {
-         // Matcht met idx_pilgrims_org_created_at_desc
          dataQuery = dataQuery.order('created_at', { ascending: false })
       }
 
-      // --- STAP 2: Count Query (Alleen indien nodig) ---
-      // We tellen alleen als we op pagina 0 zitten of nog geen totaal hebben
-      const shouldCount = page === 0 || totalCountRef.current === 0
+      // Execute Data Query
+      const { data: basicPilgrims, error: dataError } = await dataQuery
       
-      let countPromise
-      if (shouldCount) {
-        let countQuery = supabase
-          .from('pilgrims')
-          .select('id', { count: 'exact', head: true })
-          .eq('organisatie_id', user.organisatie_id)
+      // Check abort voordat we verder gaan
+      if (signal.aborted) return
+      
+      if (dataError) throw dataError
+      
+      // --- FASE 1.5: HYDRATION (Reizen ophalen) ---
+      let enrichedPilgrims = (basicPilgrims || []) as any[]
 
-        if (searchFilter) {
-          countQuery = countQuery.or(searchFilter)
-        }
+      if (enrichedPilgrims.length > 0) {
+        const pilgrimIds = enrichedPilgrims.map(p => p.id)
         
-        countPromise = countQuery
-      } else {
-        countPromise = Promise.resolve({ count: null, error: null })
-      }
-
-      // Voer Stap 1 en 2 parallel uit
-      const [dataRes, countRes] = await Promise.all([dataQuery, countPromise])
-
-      if (dataRes.error) throw dataRes.error
-      if (countRes.error) throw countRes.error
-
-      const basicPilgrims = dataRes.data || []
-
-      // --- STAP 3: 'Hydrate' de data (Haal reizen op voor deze 50 IDs) ---
-      let enrichedPilgrims = basicPilgrims as any[]
-
-      if (basicPilgrims.length > 0) {
-        const pilgrimIds = basicPilgrims.map(p => p.id)
-        
-        // Haal alleen de reizen op die horen bij de zichtbare pelgrims
         const { data: tripData } = await supabase
           .from('trip_pilgrims')
           .select('pilgrim_id, trips ( reisnaam, status )')
           .in('pilgrim_id', pilgrimIds)
         
-        // Maak een lookup map
         const tripsMap: Record<string, any[]> = {}
         tripData?.forEach((item: any) => {
            if (!tripsMap[item.pilgrim_id]) tripsMap[item.pilgrim_id] = []
            tripsMap[item.pilgrim_id].push(item)
         })
 
-        // Voeg samen in geheugen
-        enrichedPilgrims = basicPilgrims.map(p => ({
+        enrichedPilgrims = enrichedPilgrims.map(p => ({
           ...p,
           trip_pilgrims: tripsMap[p.id] || []
         }))
       }
 
+      // Check abort voordat we UI updaten
+      if (signal.aborted) return
+
+      // *** CRUCIAAL: Update UI direct! ***
+      // We wachten NIET op de count query. De gebruiker ziet nu resultaat.
       setPilgrims(enrichedPilgrims as Pilgrim[])
+      setLoading(false) 
+
+      // --- FASE 2: ACHTERGROND TELLING (Langzamer) ---
+      // Alleen nodig als we nog geen totaal hebben of op pagina 0 zitten (nieuwe zoekopdracht)
+      const shouldCount = page === 0 || totalCountRef.current === 0
       
-      if (countRes.count !== null) {
-        setTotalCount(countRes.count)
-        totalCountRef.current = countRes.count
+      if (shouldCount) {
+        let countQuery = supabase
+          .from('pilgrims')
+          .select('id', { count: 'exact', head: true })
+          .eq('organisatie_id', user.organisatie_id)
+
+        if (term) {
+          countQuery = countQuery.ilike('search_text', term)
+        }
+        
+        // Fire-and-forget promise (blokkeert de UI niet)
+        countQuery.then(({ count, error }) => {
+          // Check abort voordat we state updaten
+          if (signal.aborted) return
+          if (!error && count !== null) {
+            setTotalCount(count)
+            // Update ref voor consistentie
+            totalCountRef.current = count
+          }
+        }).catch(err => {
+            // Negeer abort errors in de count, log echte errors
+            if (err.name !== 'AbortError') console.error('Count error:', err)
+        })
       }
 
-    } catch (error) {
+    } catch (error: any) {
+      // Negeer foutmeldingen die komen door onze eigen abort actie
+      if (error.name === 'AbortError') {
+        return
+      }
       console.error('Error fetching pilgrims:', error)
       setError('Er is een fout opgetreden bij het ophalen van de pelgrims.')
-    } finally {
       setLoading(false)
     }
   }, [user, page, debouncedSearchTerm, sortField, sortDirection])
