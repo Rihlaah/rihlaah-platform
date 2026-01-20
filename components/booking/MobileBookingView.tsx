@@ -182,34 +182,31 @@ export default function MobileBookingView({
   }
 
   const updateTraveler = (name: string, delta: number) => {
-    setTravelers(prev => {
-      const current = prev[name] || 0
-      const newVal = current + delta
-      
-      if (newVal < 0) return prev
+    // 1. Bereken waarden vooraf
+    const current = travelers[name] || 0
+    const newValue = current + delta
+    
+    // Checks
+    if (newValue < 0) return
 
-      // Validatie: Minimaal 1 volwassene
-      if (name.toLowerCase().includes('volwassen') && newVal < 1) {
-         toast.error('Er moet minimaal 1 volwassene zijn.')
-         return prev
+    // Validatie
+    if (name.toLowerCase().includes('volwassen') && newValue < 1) {
+       toast.error('Er moet minimaal 1 volwassene zijn.')
+       return
+    }
+
+    // 2. Tracking (Side Effect - Buiten de setter!)
+    if (tripId && trackEvent) {
+      // Track start
+      if (newValue > 0 && current === 0) {
+         trackEvent('interaction_start', { source: 'persons', personType: name }).catch(console.error)
       }
+      // Track interactie
+      trackEvent('interaction_persons', { delta, personType: name }).catch(console.error)
+    }
 
-      // FIX: Tracking toevoegen
-      if (tripId && trackEvent) {
-        // Track start (eerste interactie met personen)
-        if (newVal > 0 && current === 0) {
-          trackEvent('interaction_start', { source: 'persons', personType: name }).catch(console.error)
-        }
-        // Track wijziging
-        trackEvent('interaction_persons', { delta, personType: name }).catch(console.error)
-      }
-
-      // Validatie: Als reizigers verminderen, check of kamers nog kloppen?
-      // Voor nu simpel houden: gewoon updaten. Kamervalidatie gebeurt bij kiezen kamers.
-      // Optioneel: Je zou hier selectedRooms kunnen resetten als newVal < huidigeBedden
-      
-      return { ...prev, [name]: newVal }
-    })
+    // 3. Update State
+    setTravelers(prev => ({ ...prev, [name]: newValue }))
   }
 
   const updateRoom = (roomTypeId: string, delta: number) => {

@@ -276,17 +276,23 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
   }, [land, postcode])
 
   // Helper om traveler count te updaten
+  // Helper om traveler count te updaten
   const updateTraveler = (name: string, delta: number) => {
+    // 1. Bereken nieuwe waarden op basis van huidige state (buiten de setter)
+    const current = travelers[name] || 0
+    const newValue = Math.max(0, current + delta)
+
+    // 2. Voer Tracking uit (Side Effect - mag nu wel)
+    if (tripId && newValue > 0 && current === 0) {
+      trackEvent('interaction_start', { source: 'persons', personType: name }).catch(console.error)
+    }
+
+    // 3. Update State (Pure update)
     setTravelers((prev) => {
-      const current = prev[name] || 0
-      const newValue = Math.max(0, current + delta)
-      
-      // Track interaction_start when user starts interacting (count > 0)
-      if (newValue > 0 && current === 0 && tripId) {
-        trackEvent('interaction_start', { source: 'persons', personType: name }).catch(console.error)
-      }
-      
-      return { ...prev, [name]: newValue }
+      // We berekenen het hier opnieuw voor de zekerheid (thread safety), 
+      // maar zonder side effects.
+      const cur = prev[name] || 0
+      return { ...prev, [name]: Math.max(0, cur + delta) }
     })
   }
 
