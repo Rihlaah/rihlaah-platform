@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -94,6 +94,7 @@ export default function MobileBookingView({
   
   // Initialize analytics tracking
   const { trackEvent } = useBookingAnalytics(tripId || '')
+  const hasTrackedFormInteraction = useRef(false)
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({})
   const [aanhef, setAanhef] = useState<'heer' | 'mevrouw' | ''>('')
   const [voornaam, setVoornaam] = useState<string>('')
@@ -163,6 +164,13 @@ export default function MobileBookingView({
     }
   }, [personsConfig])
 
+  // Reset form interaction tracking when moving to step 2
+  useEffect(() => {
+    if (bookingStep === 2) {
+      hasTrackedFormInteraction.current = false
+    }
+  }, [bookingStep])
+
   // --- LOGICA & VALIDATIE (Desktop Parity) ---
 
   // Helper: Telt alle reizigers behalve baby's (generaliseert voor custom types zoals Senioren, Gehandicapten, etc.)
@@ -184,6 +192,16 @@ export default function MobileBookingView({
       if (name.toLowerCase().includes('volwassen') && newVal < 1) {
          toast.error('Er moet minimaal 1 volwassene zijn.')
          return prev
+      }
+
+      // FIX: Tracking toevoegen
+      if (tripId && trackEvent) {
+        // Track start (eerste interactie met personen)
+        if (newVal > 0 && current === 0) {
+          trackEvent('interaction_start', { source: 'persons', personType: name }).catch(console.error)
+        }
+        // Track wijziging
+        trackEvent('interaction_persons', { delta, personType: name }).catch(console.error)
       }
 
       // Validatie: Als reizigers verminderen, check of kamers nog kloppen?
@@ -1320,6 +1338,7 @@ export default function MobileBookingView({
               setDiscountCodeId={setDiscountCodeId}
               setDiscountAmount={setDiscountAmount}
               isSoldOut={isSoldOut}
+              trackEvent={trackEvent}
             />
                     </div>
                       </div>
@@ -1376,7 +1395,14 @@ export default function MobileBookingView({
                             name="aanhef"
                             value={type}
                             checked={aanhef === type}
-                            onChange={() => setAanhef(type as any)}
+                            onChange={() => {
+                              setAanhef(type as any)
+                              // FIX: Tracking toevoegen
+                              if (!hasTrackedFormInteraction.current && trackEvent) {
+                                hasTrackedFormInteraction.current = true
+                                trackEvent('interaction_details_form', { field: 'aanhef' }).catch(console.error)
+                              }
+                            }}
                             className="sr-only"
                           />
                           <div 
@@ -1408,6 +1434,11 @@ export default function MobileBookingView({
                         onChange={(e) => {
                           setVoornaam(e.target.value)
                           if (validationErrors.voornaam) setValidationErrors(prev => ({ ...prev, voornaam: '' }))
+                          // FIX: Tracking toevoegen
+                          if (!hasTrackedFormInteraction.current && trackEvent) {
+                            hasTrackedFormInteraction.current = true
+                            trackEvent('interaction_details_form', { field: 'voornaam' }).catch(console.error)
+                          }
                         }}
                         placeholder="Voer uw voornaam in"
                         className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.voornaam ? 'ring-2 ring-red-500' : ''}`}
@@ -1430,6 +1461,11 @@ export default function MobileBookingView({
                         onChange={(e) => {
                           setAchternaam(e.target.value)
                           if (validationErrors.achternaam) setValidationErrors(prev => ({ ...prev, achternaam: '' }))
+                          // FIX: Tracking toevoegen
+                          if (!hasTrackedFormInteraction.current && trackEvent) {
+                            hasTrackedFormInteraction.current = true
+                            trackEvent('interaction_details_form', { field: 'achternaam' }).catch(console.error)
+                          }
                         }}
                         placeholder="Voer uw achternaam in"
                         className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.achternaam ? 'ring-2 ring-red-500' : ''}`}
@@ -1449,6 +1485,11 @@ export default function MobileBookingView({
                         onChange={(e) => {
                           setAdres(e.target.value)
                           if (validationErrors.adres) setValidationErrors(prev => ({ ...prev, adres: '' }))
+                          // FIX: Tracking toevoegen
+                          if (!hasTrackedFormInteraction.current && trackEvent) {
+                            hasTrackedFormInteraction.current = true
+                            trackEvent('interaction_details_form', { field: 'adres' }).catch(console.error)
+                          }
                         }}
                         placeholder="Voer uw adres in"
                         className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.adres ? 'ring-2 ring-red-500' : ''}`}
@@ -1561,6 +1602,11 @@ export default function MobileBookingView({
                         onChange={(e) => {
                           setEmailadres(e.target.value)
                           if (validationErrors.emailadres) setValidationErrors(prev => ({ ...prev, emailadres: '' }))
+                          // FIX: Tracking toevoegen
+                          if (!hasTrackedFormInteraction.current && trackEvent) {
+                            hasTrackedFormInteraction.current = true
+                            trackEvent('interaction_details_form', { field: 'emailadres' }).catch(console.error)
+                          }
                         }}
                         placeholder="Voer uw e-mailadres in"
                         className={`w-full p-3 rounded-lg text-sm border-none focus:ring-1 ${validationErrors.emailadres ? 'ring-2 ring-red-500' : ''}`}
@@ -1605,6 +1651,7 @@ export default function MobileBookingView({
                   setDiscountCodeId={setDiscountCodeId}
                   setDiscountAmount={setDiscountAmount}
                   isSoldOut={isSoldOut}
+                  trackEvent={trackEvent}
                 />
               </div>
 
@@ -1623,6 +1670,10 @@ export default function MobileBookingView({
                         onChange={() => {
                           setPaymentProvider('ideal')
                           if (validationErrors.paymentProvider) setValidationErrors(prev => ({ ...prev, paymentProvider: '' }))
+                          // FIX: Tracking toevoegen
+                          if (trackEvent) {
+                            trackEvent('interaction_payment_method', { method: 'ideal' }).catch(console.error)
+                          }
                         }}
                         className="sr-only"
                       />
@@ -1655,6 +1706,10 @@ export default function MobileBookingView({
                         onChange={() => {
                           setPaymentProvider('bancontact')
                           if (validationErrors.paymentProvider) setValidationErrors(prev => ({ ...prev, paymentProvider: '' }))
+                          // FIX: Tracking toevoegen
+                          if (trackEvent) {
+                            trackEvent('interaction_payment_method', { method: 'bancontact' }).catch(console.error)
+                          }
                         }}
                         className="sr-only"
                       />
@@ -1682,6 +1737,10 @@ export default function MobileBookingView({
                         onChange={() => {
                           setPaymentProvider('creditcard')
                           if (validationErrors.paymentProvider) setValidationErrors(prev => ({ ...prev, paymentProvider: '' }))
+                          // FIX: Tracking toevoegen
+                          if (trackEvent) {
+                            trackEvent('interaction_payment_method', { method: 'creditcard' }).catch(console.error)
+                          }
                         }}
                         className="sr-only"
                       />
@@ -1717,6 +1776,10 @@ export default function MobileBookingView({
                         onChange={() => {
                           setPaymentProvider('cash')
                           if (validationErrors.paymentProvider) setValidationErrors(prev => ({ ...prev, paymentProvider: '' }))
+                          // FIX: Tracking toevoegen
+                          if (trackEvent) {
+                            trackEvent('interaction_payment_method', { method: 'cash' }).catch(console.error)
+                          }
                         }}
                         className="sr-only"
                       />
