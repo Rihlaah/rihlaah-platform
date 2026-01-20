@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { userService } from '@/lib/database'
@@ -9,14 +9,20 @@ import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
 import PageTitle from '@/components/ui/PageTitle'
 
+const PAGE_SIZE = 50
+
 export default function PelgrimsPage() {
   const [user, setUser] = useState<any>(null)
   const [pilgrims, setPilgrims] = useState<Pilgrim[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('')
   const [sortField, setSortField] = useState<string | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+  const [page, setPage] = useState(0)
+  const [totalCount, setTotalCount] = useState(0)
+  const totalCountRef = useRef(0)
   const router = useRouter()
 
   useEffect(() => {
@@ -44,42 +50,126 @@ export default function PelgrimsPage() {
     getUser()
   }, [router])
 
+  // Synchroniseer totalCountRef met totalCount
   useEffect(() => {
-    if (user) {
-      fetchPilgrims()
-    }
-  }, [user])
+    totalCountRef.current = totalCount
+  }, [totalCount])
 
-  const fetchPilgrims = async () => {
+  // Debounce searchTerm naar debouncedSearchTerm
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm)
+    }, 500) // Wacht 500ms na de laatste toetsaanslag
+
+    return () => {
+      clearTimeout(handler)
+    }
+  }, [searchTerm])
+
+  // Reset pagina wanneer debouncedSearchTerm verandert
+  useEffect(() => {
+    setPage(0)
+  }, [debouncedSearchTerm])
+
+  const fetchPilgrims = useCallback(async () => {
     try {
       setLoading(true)
-      const { data, error } = await supabase
+      
+      const term = debouncedSearchTerm ? `%${debouncedSearchTerm}%` : null
+      const searchFilter = term ? `voornaam.ilike.${term},achternaam.ilike.${term},email.ilike.${term},mobiel.ilike.${term}` : null
+      
+      // --- STAP 1: Haal de 'Kale' Pelgrims op (Razendsnel via Index) ---
+      let dataQuery = supabase
         .from('pilgrims')
-        .select(`
-          id,
-          voornaam,
-          achternaam,
-          email,
-          mobiel,
-          profielfoto_url,
-          trip_pilgrims (
-            trips (
-              reisnaam,
-              status
-            )
-          )
-        `)
+        .select('id, voornaam, achternaam, email, mobiel, profielfoto_url, created_at') // GEEN joins hier!
         .eq('organisatie_id', user.organisatie_id)
+        .range(page * PAGE_SIZE, (page * PAGE_SIZE) + PAGE_SIZE - 1)
 
-      if (error) throw error
-      setPilgrims((data || []) as unknown as Pilgrim[])
+      if (searchFilter) dataQuery = dataQuery.or(searchFilter)
+      
+      // Sortering
+      if (sortField && ['voornaam', 'achternaam', 'email'].includes(sortField)) {
+         dataQuery = dataQuery.order(sortField, { ascending: sortDirection === 'asc' })
+      } else {
+         // Matcht met idx_pilgrims_org_created_at_desc
+         dataQuery = dataQuery.order('created_at', { ascending: false })
+      }
+
+      // --- STAP 2: Count Query (Alleen indien nodig) ---
+      // We tellen alleen als we op pagina 0 zitten of nog geen totaal hebben
+      const shouldCount = page === 0 || totalCountRef.current === 0
+      
+      let countPromise
+      if (shouldCount) {
+        let countQuery = supabase
+          .from('pilgrims')
+          .select('id', { count: 'exact', head: true })
+          .eq('organisatie_id', user.organisatie_id)
+
+        if (searchFilter) {
+          countQuery = countQuery.or(searchFilter)
+        }
+        
+        countPromise = countQuery
+      } else {
+        countPromise = Promise.resolve({ count: null, error: null })
+      }
+
+      // Voer Stap 1 en 2 parallel uit
+      const [dataRes, countRes] = await Promise.all([dataQuery, countPromise])
+
+      if (dataRes.error) throw dataRes.error
+      if (countRes.error) throw countRes.error
+
+      const basicPilgrims = dataRes.data || []
+
+      // --- STAP 3: 'Hydrate' de data (Haal reizen op voor deze 50 IDs) ---
+      let enrichedPilgrims = basicPilgrims as any[]
+
+      if (basicPilgrims.length > 0) {
+        const pilgrimIds = basicPilgrims.map(p => p.id)
+        
+        // Haal alleen de reizen op die horen bij de zichtbare pelgrims
+        const { data: tripData } = await supabase
+          .from('trip_pilgrims')
+          .select('pilgrim_id, trips ( reisnaam, status )')
+          .in('pilgrim_id', pilgrimIds)
+        
+        // Maak een lookup map
+        const tripsMap: Record<string, any[]> = {}
+        tripData?.forEach((item: any) => {
+           if (!tripsMap[item.pilgrim_id]) tripsMap[item.pilgrim_id] = []
+           tripsMap[item.pilgrim_id].push(item)
+        })
+
+        // Voeg samen in geheugen
+        enrichedPilgrims = basicPilgrims.map(p => ({
+          ...p,
+          trip_pilgrims: tripsMap[p.id] || []
+        }))
+      }
+
+      setPilgrims(enrichedPilgrims as Pilgrim[])
+      
+      if (countRes.count !== null) {
+        setTotalCount(countRes.count)
+        totalCountRef.current = countRes.count
+      }
+
     } catch (error) {
       console.error('Error fetching pilgrims:', error)
       setError('Er is een fout opgetreden bij het ophalen van de pelgrims.')
     } finally {
       setLoading(false)
     }
-  }
+  }, [user, page, debouncedSearchTerm, sortField, sortDirection])
+
+  // Fetch pilgrims wanneer dependencies veranderen
+  useEffect(() => {
+    if (user) {
+      fetchPilgrims()
+    }
+  }, [user, fetchPilgrims])
 
   const handleSort = (field: string) => {
     if (sortField === field) {
@@ -89,76 +179,6 @@ export default function PelgrimsPage() {
       setSortDirection('asc')
     }
   }
-
-  const filteredPilgrims = pilgrims.filter(pilgrim => {
-    if (!searchTerm.trim()) {
-      return true // Show all pilgrims if search is empty
-    }
-    
-    const search = searchTerm.toLowerCase().trim()
-    const voornaam = (pilgrim.voornaam || '').toLowerCase().trim()
-    const achternaam = (pilgrim.achternaam || '').toLowerCase().trim()
-    const email = (pilgrim.email || '').toLowerCase().trim()
-    const mobiel = (pilgrim.mobiel || '').toLowerCase().trim()
-    
-    // Search only in voornaam, achternaam, email, and mobiel - must start with search term
-    return voornaam.startsWith(search) || 
-           achternaam.startsWith(search) || 
-           email.startsWith(search) ||
-           mobiel.startsWith(search)
-  })
-
-  const sortedPilgrims = [...filteredPilgrims].sort((a, b) => {
-    let aValue: any, bValue: any
-
-    switch (sortField) {
-      case 'voornaam':
-        // Handle null/undefined values - sort them to the end
-        if (!a.voornaam && !b.voornaam) return 0
-        if (!a.voornaam) return 1
-        if (!b.voornaam) return -1
-        aValue = a.voornaam.toLowerCase()
-        bValue = b.voornaam.toLowerCase()
-        break
-      case 'achternaam':
-        // Handle null/undefined values - sort them to the end
-        if (!a.achternaam && !b.achternaam) return 0
-        if (!a.achternaam) return 1
-        if (!b.achternaam) return -1
-        aValue = a.achternaam.toLowerCase()
-        bValue = b.achternaam.toLowerCase()
-        break
-      case 'email':
-        // Handle null/undefined values - sort them to the end
-        if (!a.email && !b.email) return 0
-        if (!a.email) return 1
-        if (!b.email) return -1
-        aValue = a.email.toLowerCase()
-        bValue = b.email.toLowerCase()
-        break
-      case 'reizen':
-        // Sort by number of trips, then by trip name
-        const aTrips = (a as any).trip_pilgrims || []
-        const bTrips = (b as any).trip_pilgrims || []
-        if (aTrips.length !== bTrips.length) {
-          aValue = aTrips.length
-          bValue = bTrips.length
-        } else {
-          // If same number of trips, sort by first trip name
-          const aFirstTrip = aTrips[0]?.trips?.reisnaam || ''
-          const bFirstTrip = bTrips[0]?.trips?.reisnaam || ''
-          aValue = aFirstTrip.toLowerCase()
-          bValue = bFirstTrip.toLowerCase()
-        }
-        break
-      default:
-        return 0
-    }
-
-    if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1
-    if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1
-    return 0
-  })
 
   // Define columns for DashboardTable
   const columns: Column<Pilgrim & { trip_pilgrims?: any[] }>[] = [
@@ -279,7 +299,7 @@ export default function PelgrimsPage() {
         {/* Page Header */}
         <div className="flex justify-between items-center mb-8">
           <div>
-            <PageTitle title="Pelgrims" subtitle={`${pilgrims.length} pelgrims`} />
+            <PageTitle title="Pelgrims" subtitle={`${totalCount} pelgrims`} />
           </div>
           
           <div className="flex items-center space-x-4">
@@ -311,7 +331,7 @@ export default function PelgrimsPage() {
 
         {/* Pilgrims Table */}
         <DashboardTable
-          data={sortedPilgrims}
+          data={pilgrims}
           columns={columns}
           onSort={handleSort}
           sortField={sortField}
@@ -320,13 +340,44 @@ export default function PelgrimsPage() {
           loading={false}
         />
 
-        {sortedPilgrims.length === 0 && !loading && (
+        {pilgrims.length === 0 && !loading && (
           <div className="text-center py-12">
             {searchTerm.trim() ? (
-              <p className="text-gray-500 text-base">Geen pelgrims gevonden die beginnen met "{searchTerm}"</p>
-            ) : pilgrims.length === 0 ? (
+              <p className="text-gray-500 text-base">Geen pelgrims gevonden voor "{searchTerm}"</p>
+            ) : (
               <p className="text-gray-500 text-base">Geen pelgrims gevonden</p>
-            ) : null}
+            )}
+          </div>
+        )}
+
+        {/* Paginatie Controls */}
+        {totalCount > PAGE_SIZE && (
+          <div className="flex items-center justify-center gap-4 mt-6">
+            <button
+              onClick={() => setPage(page - 1)}
+              disabled={page === 0}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                page === 0
+                  ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                  : 'bg-yellow-400 text-white hover:bg-yellow-500'
+              }`}
+            >
+              Vorige
+            </button>
+            <span className="text-gray-700 font-medium">
+              Pagina {page + 1} van {Math.ceil(totalCount / PAGE_SIZE)}
+            </span>
+            <button
+              onClick={() => setPage(page + 1)}
+              disabled={(page + 1) * PAGE_SIZE >= totalCount}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                (page + 1) * PAGE_SIZE >= totalCount
+                  ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                  : 'bg-yellow-400 text-white hover:bg-yellow-500'
+              }`}
+            >
+              Volgende
+            </button>
           </div>
         )}
       </div>
