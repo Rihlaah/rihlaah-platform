@@ -54,7 +54,7 @@ export function useBookingAnalytics(tripId: string): UseBookingAnalyticsReturn {
   const hasLoggedView = useRef(false)
   const hasLoggedInteraction = useRef(false)
   const hasLoggedInteractionPersons = useRef(false)
-  const hasLoggedInteractionRooms = useRef(false)
+  const loggedRoomInteractionIds = useRef<Set<string>>(new Set())
   const hasLoggedInteractionExtras = useRef(false)
   const hasLoggedInteractionPaymentSchedule = useRef(false)
   const hasLoggedStep1Completed = useRef(false)
@@ -137,11 +137,43 @@ export function useBookingAnalytics(tripId: string): UseBookingAnalyticsReturn {
       return
     }
 
-    // Prevent duplicate events (1x per session)
+    // Special handling for interaction_rooms: deduplicate per room ID
+    if (eventType === 'interaction_rooms') {
+      // Extract room identifier from metadata (prefer roomTypeCountId, fallback to roomType)
+      const roomId = metadata?.roomTypeCountId || metadata?.roomType
+      
+      if (!roomId) {
+        console.warn('interaction_rooms event missing room identifier in metadata')
+        return
+      }
+
+      // Check if this specific room has already been logged in this session
+      if (loggedRoomInteractionIds.current.has(roomId)) {
+        return // Already logged this room in this session
+      }
+
+      // Mark this room as logged
+      loggedRoomInteractionIds.current.add(roomId)
+
+      try {
+        await logAnalyticsEvent({
+          tripId,
+          sessionId,
+          eventType,
+          deviceType,
+          metadata: metadata || null,
+        })
+      } catch (error) {
+        console.error(`Failed to log ${eventType} event:`, error)
+        // Don't throw error to prevent breaking user experience
+      }
+      return
+    }
+
+    // Prevent duplicate events (1x per session) for other event types
     const deduplicationMap: Record<string, React.MutableRefObject<boolean>> = {
       'interaction_start': hasLoggedInteraction,
       'interaction_persons': hasLoggedInteractionPersons,
-      'interaction_rooms': hasLoggedInteractionRooms,
       'interaction_extras': hasLoggedInteractionExtras,
       'interaction_payment_schedule': hasLoggedInteractionPaymentSchedule,
       'step_1_completed': hasLoggedStep1Completed,

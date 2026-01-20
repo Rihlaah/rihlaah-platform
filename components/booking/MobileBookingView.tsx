@@ -1111,7 +1111,15 @@ export default function MobileBookingView({
                             >
                               {/* Increment Button */}
                             <button
-                              onClick={() => updateRoom(roomTypeCountId, 1)}
+                              onClick={() => {
+                                updateRoom(roomTypeCountId, 1)
+                                // FIX: Track interaction_rooms event ook in mobiele weergave
+                                trackEvent('interaction_rooms', { 
+                                  roomTypeCountId, 
+                                  roomType: room.room_type, 
+                                  delta: 1 
+                                }).catch(console.error)
+                              }}
                                 className={`h-1/3 min-h-[30px] w-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors active:bg-black/5 ${isSoldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
                               type="button"
                               disabled={isSoldOut}
