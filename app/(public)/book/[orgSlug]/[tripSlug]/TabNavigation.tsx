@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ChevronLeft, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, TriangleAlert, Loader2 } from 'lucide-react'
 import { ErrorToast } from '@/components/ui/ErrorToast'
 import PersonsSection from './PersonsSection'
 import BookingSummary from './BookingSummary'
@@ -420,6 +420,7 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
 
   // Handle booking submission
   const handleBooking = async () => {
+    // 1. Validatie checks
     if (!validateForm() || !termsAccepted) {
       return
     }
@@ -434,15 +435,16 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
 
     if (!tripId || !organisationId) {
       toast.custom(() => (
-        <ErrorToast message="Boeking kan niet worden aangemaakt. Probeer de pagina te verversen." />
+        <ErrorToast message="Boeking mislukt: Data ontbreekt" />
       ), { duration: 4000 })
       return
     }
 
-    // Track intentie tot boeken (Desktop)
+    // 2. Start Loading
+    setIsBooking(true)
+    
+    // Track intentie
     trackEvent('purchase_attempt').catch(console.error)
-
-    // Track intentie tot boeken (Desktop)    setIsBooking(true)
 
     try {
       // paymentRegulation is already 'full' or 'deposit', no normalization needed
@@ -623,9 +625,11 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
       toast.custom(() => (
         <ErrorToast message={error instanceof Error ? error.message : 'Er is een fout opgetreden bij het boeken'} />
       ), { duration: 4000 })
-    } finally {
+      
+      // 4. RESET ALLEEN BIJ ERROR
       setIsBooking(false)
-    }
+    } 
+    // GEEN finally blok!
   }
 
   const [activeTab, setActiveTab] = useState<Tab>('booking')
@@ -1645,14 +1649,21 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
 
                     {/* Boeken Knop */}
                     <button
-                      className={`w-full py-4 rounded-xl text-white font-bold text-xl mt-6 shadow-lg transform active:scale-[0.99] transition-all ${
+                      className={`w-full py-4 rounded-xl text-white font-bold text-xl mt-6 shadow-lg transform active:scale-[0.99] transition-all flex items-center justify-center gap-2 ${
                         !termsAccepted || !paymentProvider || isBooking ? 'opacity-50 cursor-not-allowed' : ''
                       }`}
                       style={{ backgroundColor: buttonColor || '#000' }}
                       disabled={!termsAccepted || !paymentProvider || isBooking}
                       onClick={handleBooking}
                     >
-                      {isBooking ? 'Bezig met boeken...' : 'Boeken'}
+                      {isBooking ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          Verwerken...
+                        </>
+                      ) : (
+                        'Boeken'
+                      )}
                     </button>
                     {validationErrors.terms && (
                       <p className="text-red-600 text-sm mt-2">{validationErrors.terms}</p>

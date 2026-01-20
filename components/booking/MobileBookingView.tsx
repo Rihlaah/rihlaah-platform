@@ -518,9 +518,10 @@ export default function MobileBookingView({
     } catch (error) {
       console.error(error)
       toast.error(error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden')
-    } finally {
+      // RESET ALLEEN BIJ ERROR
       setIsSubmitting(false)
     }
+    // GEEN finally blok!
   }
 
   // Calculate prices
