@@ -1,7 +1,7 @@
 # Regressie Testplan - Rihlaah MVP
 
 **Versie:** 1.0  
-**Datum:** 2025-01-13  
+**Datum:** 20-01-2026  
 **Status:** Handmatig uitvoerbaar  
 **Basis:** Codebase scan na merge van `feat/booking-analytics-funnel-tracking` → `main`
 
