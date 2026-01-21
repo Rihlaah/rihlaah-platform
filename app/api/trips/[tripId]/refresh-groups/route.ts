@@ -30,6 +30,7 @@ interface GroupState {
 }
 
 interface Assignment {
+  trip_id: string
   group_id: string
   pilgrim_id: string
 }
@@ -285,6 +286,7 @@ export async function POST(
           // Perfect fit! Assign entire cluster
           for (const pilgrimId of remainingPilgrims) {
             assignments.push({
+              trip_id: tripId,
               group_id: targetGroup.id,
               pilgrim_id: pilgrimId
             })
@@ -322,6 +324,7 @@ export async function POST(
 
             for (const pilgrimId of pilgrimsToAssign) {
               assignments.push({
+                trip_id: tripId,
                 group_id: targetGroup.id,
                 pilgrim_id: pilgrimId
               })
