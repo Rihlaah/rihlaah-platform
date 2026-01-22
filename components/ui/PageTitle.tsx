@@ -13,7 +13,7 @@ export default function PageTitle({ title, subtitle, className = '' }: PageTitle
         {title}
       </h1>
       {subtitle && (
-        <p className="mt-2 text-base text-gray-600">
+        <p className="mt-2 text-lg text-gray-600">
           {subtitle}
         </p>
       )}

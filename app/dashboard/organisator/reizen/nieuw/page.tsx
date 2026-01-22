@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { userService, tripService, guideService } from '@/lib/database'
 import type { TripFormData, Guide } from '@/lib/types'
 import { airports, airlines, cities, getHotelsForCity } from '@/lib/travel-data'
+import { Plane, Bus, Train, Hotel, MapPin, Clock, Edit2 } from 'lucide-react'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageTitle from '@/components/ui/PageTitle'
 import SectionTitle from '@/components/ui/SectionTitle'
@@ -18,7 +19,7 @@ interface TripCreationData {
   begeleider_id: string
   aantal_steden: number
   
-  // Step 2: Cities and hotels
+  // Step 2: Cities and hotels (now part of timeline)
   cities: Array<{
     city: string
     hotel_name: string
@@ -26,6 +27,9 @@ interface TripCreationData {
     check_out_date: string
     check_in_time: string
     check_out_time: string
+    nights: number  // Aantal nachten
+    check_in_time_override?: boolean  // Of gebruiker tijd heeft aangepast
+    check_out_time_override?: boolean
   }>
   
   // Step 3: Outbound flight
@@ -52,13 +56,26 @@ interface TripCreationData {
     flight_date: string
   }
   
-  // Step 5: Transport
+  // Step 5: Transport (now part of timeline)
   transport: Array<{
     route_name: string
     transport_type: string
     transport_date: string
     transport_time: string
   }>
+  
+  // Transport modes tussen steden (voor trein generator)
+  transportModes: Array<{
+    mode: 'bus' | 'train' | ''
+    trainDepartureTime?: string  // Alleen voor trein
+    busDepartureTime?: string    // Alleen voor bus
+  }>
+  
+  // Airport transfer tijden (aanpasbaar)
+  arrivalTransferTime: string
+  arrivalTransferOverride: boolean
+  departureTransferTime: string
+  departureTransferOverride: boolean
 }
 
 export default function NieuweReisPage() {
@@ -77,8 +94,8 @@ export default function NieuweReisPage() {
     begeleider_id: '',
     aantal_steden: 2,
     cities: [
-      { city: '', hotel_name: '', check_in_date: '', check_out_date: '', check_in_time: '', check_out_time: '' },
-      { city: '', hotel_name: '', check_in_date: '', check_out_date: '', check_in_time: '', check_out_time: '' }
+      { city: '', hotel_name: '', check_in_date: '', check_out_date: '', check_in_time: '', check_out_time: '', nights: 0 },
+      { city: '', hotel_name: '', check_in_date: '', check_out_date: '', check_in_time: '', check_out_time: '', nights: 0 }
     ],
     heenvlucht: {
       flight_type: '',
@@ -100,11 +117,15 @@ export default function NieuweReisPage() {
       arrival_time: '',
       flight_date: ''
     },
-    transport: [
-      { route_name: 'Luchthaven aankomst > Hotel stad 1', transport_type: '', transport_date: '', transport_time: '' },
-      { route_name: 'Hotel stad 1 > Hotel stad 2', transport_type: '', transport_date: '', transport_time: '' },
-      { route_name: 'Hotel stad 2 > Luchthaven vertrek', transport_type: '', transport_date: '', transport_time: '' }
-    ]
+    transport: [],
+    transportModes: [
+      { mode: '' },
+      { mode: '' }
+    ],
+    arrivalTransferTime: '',
+    arrivalTransferOverride: false,
+    departureTransferTime: '',
+    departureTransferOverride: false
   })
 
 
@@ -142,6 +163,26 @@ export default function NieuweReisPage() {
 
   }, [router])
 
+  // Auto-calculate logistics when relevant data changes (only in Step 5)
+  useEffect(() => {
+    if (currentStep === 5 && formData.heenvlucht.arrival_time && formData.terugvlucht.departure_time && formData.startdatum) {
+      calculateLogistics()
+    }
+  }, [
+    formData.heenvlucht.arrival_time,
+    formData.terugvlucht.departure_time,
+    formData.startdatum,
+    formData.einddatum,
+    formData.aantal_steden,
+    formData.transportModes,
+    formData.cities.map(c => c.nights).join(','), // Watch nights changes
+    formData.arrivalTransferTime,
+    formData.arrivalTransferOverride,
+    formData.departureTransferTime,
+    formData.departureTransferOverride,
+    currentStep
+  ])
+
 
   const handleInputChange = (field: string, value: any) => {
     setFormData(prev => {
@@ -165,13 +206,22 @@ export default function NieuweReisPage() {
               check_in_date: '',
               check_out_date: '',
               check_in_time: '',
-              check_out_time: ''
+              check_out_time: '',
+              nights: 0
             })
           }
           newData.cities = newCities
+          
+          // Also update transportModes array
+          const newTransportModes = [...prev.transportModes]
+          for (let i = prev.transportModes.length; i < newAantalSteden - 1; i++) {
+            newTransportModes.push({ mode: '' })
+          }
+          newData.transportModes = newTransportModes
         } else if (newAantalSteden < currentCities.length) {
           // Remove excess city objects
           newData.cities = currentCities.slice(0, newAantalSteden)
+          newData.transportModes = prev.transportModes.slice(0, newAantalSteden - 1)
         }
       }
       
@@ -179,13 +229,90 @@ export default function NieuweReisPage() {
     })
   }
 
-  const handleCityChange = (index: number, field: string, value: string) => {
+  const handleCityChange = (index: number, field: string, value: string | number) => {
     setFormData(prev => ({
       ...prev,
       cities: prev.cities.map((city, i) => 
         i === index ? { ...city, [field]: value } : city
       )
     }))
+  }
+
+  const handleTransportModeChange = (index: number, mode: 'bus' | 'train' | '', time?: string) => {
+    setFormData(prev => {
+      // 1. Update de transport modus en tijd
+      const newTransportModes = prev.transportModes.map((tm, i) => 
+        i === index ? { 
+          ...tm, 
+          mode,
+          ...(mode === 'bus' ? { busDepartureTime: time || '' } : {}),
+          ...(mode === 'train' ? { trainDepartureTime: time || '' } : {})
+        } : tm
+      )
+
+      // 2. CRUCIAAL: Reset de check-out override van de vertrekstad.
+      // Als de gebruiker de transporttijd aanpast, moet de check-out tijd van het hotel
+      // daarvoor weer automatisch berekend worden (override opheffen).
+      const newCities = prev.cities.map((city, i) => 
+        i === index 
+          ? { ...city, check_out_time_override: false } // Reset de blokkade zodat calculator zijn werk kan doen
+          : city
+      )
+
+      return {
+        ...prev,
+        transportModes: newTransportModes,
+        cities: newCities
+      }
+    })
+  }
+
+  const handleTimeOverride = (cityIndex: number, field: 'check_in_time' | 'check_out_time', value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      cities: prev.cities.map((city, i) => 
+        i === cityIndex ? { 
+          ...city, 
+          [field]: value,
+          [`${field}_override`]: true
+        } : city
+      )
+    }))
+  }
+
+  const handleTransferOverride = (type: 'arrival' | 'departure', time: string) => {
+    setFormData(prev => {
+      // Basis update voor de transfer tijd
+      const updates: any = {
+        [type === 'arrival' ? 'arrivalTransferTime' : 'departureTransferTime']: time,
+        [type === 'arrival' ? 'arrivalTransferOverride' : 'departureTransferOverride']: time !== '' && time !== null
+      }
+
+      // CRUCIAAL: Als we de 'arrival' transfer aanpassen, resetten we de override van Stad 1.
+      // Hierdoor forceert de calculateLogistics (useEffect) direct hierna de nieuwe berekende tijd.
+      if (type === 'arrival' && prev.cities.length > 0) {
+        updates.cities = prev.cities.map((city, index) => 
+          index === 0 
+            ? { ...city, check_in_time_override: false } // Reset de blokkade
+            : city
+        )
+      }
+      
+      // NIEUWE LOGICA: Voor vertrek (Laatste Hotel Check-out reset)
+      else if (type === 'departure' && prev.cities.length > 0) {
+        const lastCityIndex = prev.aantal_steden - 1
+        updates.cities = prev.cities.map((city, index) => 
+          index === lastCityIndex 
+            ? { ...city, check_out_time_override: false } // Reset de blokkade
+            : city
+        )
+      }
+
+      return {
+        ...prev,
+        ...updates
+      }
+    })
   }
 
 
@@ -278,9 +405,292 @@ export default function NieuweReisPage() {
     }))
   }
 
+  // Helper: Add hours to time string (HH:mm format) - kept for backward compatibility
+  const addHoursToTime = (timeStr: string, hours: number): string => {
+    if (!timeStr) return ''
+    const [h, m] = timeStr.split(':').map(Number)
+    const date = new Date()
+    date.setHours(h + hours, m, 0, 0)
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+  }
+
+  // Helper: Add days to date string (YYYY-MM-DD format)
+  const addDaysToDate = (dateStr: string, days: number): string => {
+    if (!dateStr) return ''
+    const date = new Date(dateStr)
+    date.setDate(date.getDate() + days)
+    return date.toISOString().split('T')[0]
+  }
+
+  // New helper: Calculate date and time with rollover support
+  const calculateDateTime = (baseDate: string, baseTime: string, hoursToAdd: number): { date: string, time: string } => {
+    if (!baseDate || !baseTime) return { date: baseDate, time: baseTime }
+    
+    // Create a date object from the base date and time
+    // Use UTC to avoid timezone issues
+    const [year, month, day] = baseDate.split('-').map(Number)
+    const [hours, minutes] = baseTime.split(':').map(Number)
+    
+    // Create date object in local timezone
+    const dateObj = new Date(year, month - 1, day, hours, minutes, 0, 0)
+    
+    // Add hours (can be negative)
+    dateObj.setHours(dateObj.getHours() + hoursToAdd)
+    
+    // Extract the new date and time
+    const newYear = dateObj.getFullYear()
+    const newMonth = String(dateObj.getMonth() + 1).padStart(2, '0')
+    const newDay = String(dateObj.getDate()).padStart(2, '0')
+    const newHours = String(dateObj.getHours()).padStart(2, '0')
+    const newMinutes = String(dateObj.getMinutes()).padStart(2, '0')
+    
+    return {
+      date: `${newYear}-${newMonth}-${newDay}`,
+      time: `${newHours}:${newMinutes}`
+    }
+  }
+
+  // Helper: Format time for display
+  const formatTime = (timeStr: string): string => {
+    if (!timeStr) return ''
+    return timeStr
+  }
+
+  // Main logistics calculator
+  const calculateLogistics = () => {
+    if (!formData.heenvlucht.arrival_time || !formData.terugvlucht.departure_time || !formData.startdatum) {
+      return // Not enough data yet
+    }
+
+    setFormData(prev => {
+      const newData = { ...prev }
+      const aantalSteden = prev.aantal_steden
+      const transportRecords: Array<{ route_name: string; transport_type: string; transport_date: string; transport_time: string }> = []
+
+      // STEP A: START - Airport > Hotel 1
+      const arrivalTime = prev.heenvlucht.arrival_time
+      const arrivalDate = prev.heenvlucht.flight_date || prev.startdatum
+      
+      // 1. Calculate automatic default (+1u) - Dit werkt al goed
+      const transferResult = calculateDateTime(arrivalDate, arrivalTime, 1)
+      const calculatedArrivalTime = transferResult.time
+      const calculatedArrivalDate = transferResult.date
+      
+      // 2. Determine FINAL time & date based on override
+      let finalArrivalTime = calculatedArrivalTime
+      let finalArrivalDate = calculatedArrivalDate
+
+      if (prev.arrivalTransferOverride && prev.arrivalTransferTime) {
+        finalArrivalTime = prev.arrivalTransferTime
+        
+        // SMART DATE ROLLOVER LOGIC:
+        // Convert both times to minutes to compare them strictly
+        const [flightH, flightM] = arrivalTime.split(':').map(Number)
+        const [transH, transM] = finalArrivalTime.split(':').map(Number)
+        const flightMinutes = flightH * 60 + flightM
+        const transMinutes = transH * 60 + transM
+        
+        // LOGICA: Als de handmatige tijd (01:05) kleiner is dan aankomsttijd (23:05),
+        // dan gaan we er vanuit dat dit de volgende ochtend is.
+        if (transMinutes < flightMinutes) {
+          finalArrivalDate = addDaysToDate(arrivalDate, 1)
+        } else {
+          finalArrivalDate = arrivalDate
+        }
+      } else {
+        // No override? Sync state with calculated values
+        newData.arrivalTransferTime = calculatedArrivalTime
+      }
+      
+      // 3. Push Transport Record with CORRECT Date
+      transportRecords.push({
+        route_name: `${prev.heenvlucht.arrival_airport} > ${prev.cities[0]?.hotel_name || prev.cities[0]?.city || 'Hotel Stad 1'}`,
+        transport_type: 'Bus',
+        transport_date: finalArrivalDate, // <--- Cruciaal: Gebruik de slimme datum
+        transport_time: finalArrivalTime
+      })
+
+      // 4. Hotel 1 Check-in: Dependent on Bus Transfer Time (+2h)
+      if (newData.cities[0]) {
+        // Gebruik de (eventueel aangepaste) bustijd als basis voor hotel check-in
+        const hotel1CheckInResult = calculateDateTime(finalArrivalDate, finalArrivalTime, 2)
+        const hotel1CheckInTime = hotel1CheckInResult.time
+        const hotel1CheckInDate = hotel1CheckInResult.date
+        
+        // Calculate check-out based on nights
+        const nights = newData.cities[0].nights > 0 ? newData.cities[0].nights : 3
+        const hotel1CheckOutDate = addDaysToDate(hotel1CheckInDate, nights)
+        
+        newData.cities[0] = {
+          ...newData.cities[0],
+          check_in_date: hotel1CheckInDate,
+          check_in_time: newData.cities[0].check_in_time_override ? newData.cities[0].check_in_time : hotel1CheckInTime,
+          check_out_date: hotel1CheckOutDate,
+          check_out_time: newData.cities[0].check_out_time_override ? newData.cities[0].check_out_time : '' 
+        }
+      }
+
+      // STEP B: TUSSENREIS - Between cities
+      for (let i = 0; i < aantalSteden - 1; i++) {
+        const transportMode = prev.transportModes[i] || { mode: '' }
+        const fromCity = prev.cities[i]
+        const toCity = prev.cities[i + 1]
+        
+        if (!fromCity || !toCity) continue
+
+        // Get the check-out date from the previous city
+        const busDate = fromCity.check_out_date || addDaysToDate(prev.startdatum, (i + 1) * 3)
+
+        if (transportMode.mode === 'bus') {
+          // Bus: Simple transport
+          const busDepartureTime = transportMode.busDepartureTime || ''
+          
+          // Only create records and calculate times if departure time is set
+          if (busDepartureTime) {
+            transportRecords.push({
+              route_name: `${fromCity.hotel_name || fromCity.city || `Hotel Stad ${i + 1}`} > ${toCity.hotel_name || toCity.city || `Hotel Stad ${i + 2}`}`,
+              transport_type: 'Bus',
+              transport_date: busDate,
+              transport_time: busDepartureTime
+            })
+
+            // Hotel 1 Check-out = Bus departure time
+            if (newData.cities[i] && !newData.cities[i].check_out_time_override) {
+              newData.cities[i].check_out_time = busDepartureTime
+            }
+
+            // Hotel 2 Check-in = Bus departure + 8u (with date rollover)
+            const hotel2CheckInResult = calculateDateTime(busDate, busDepartureTime, 8)
+            const hotel2CheckInTime = hotel2CheckInResult.time
+            const hotel2CheckInDate = hotel2CheckInResult.date
+            const nights = newData.cities[i + 1].nights > 0 ? newData.cities[i + 1].nights : 3
+            const hotel2CheckOutDate = addDaysToDate(hotel2CheckInDate, nights)
+
+            if (newData.cities[i + 1]) {
+              newData.cities[i + 1] = {
+                ...newData.cities[i + 1],
+                check_in_date: hotel2CheckInDate,
+                check_in_time: newData.cities[i + 1].check_in_time_override ? newData.cities[i + 1].check_in_time : hotel2CheckInTime,
+                check_out_date: hotel2CheckOutDate,
+                check_out_time: newData.cities[i + 1].check_out_time_override ? newData.cities[i + 1].check_out_time : ''
+              }
+            }
+          }
+        } else if (transportMode.mode === 'train') {
+          // Trein: 3 records (Bus-Trein-Bus)
+          const trainDepartureTime = transportMode.trainDepartureTime || ''
+          
+          // Only create records and calculate times if departure time is set
+          if (trainDepartureTime) {
+            // Bus 1: Hotel A > Station A (Treintijd - 3u) with date rollover
+            const bus1Result = calculateDateTime(busDate, trainDepartureTime, -3)
+            const bus1Time = bus1Result.time
+            const bus1Date = bus1Result.date
+            
+            transportRecords.push({
+              route_name: `${fromCity.hotel_name || fromCity.city || `Hotel Stad ${i + 1}`} > Station ${fromCity.city || `Stad ${i + 1}`}`,
+              transport_type: 'Bus',
+              transport_date: bus1Date,
+              transport_time: bus1Time
+            })
+
+            // Hotel 1 Check-out = Bus 1 time
+            if (newData.cities[i] && !newData.cities[i].check_out_time_override) {
+              newData.cities[i].check_out_time = bus1Time
+            }
+
+            // Trein: Station A > Station B
+            transportRecords.push({
+              route_name: `Station ${fromCity.city} > Station ${toCity.city}`,
+              transport_type: 'Trein',
+              transport_date: busDate, // Train uses the original date
+              transport_time: trainDepartureTime
+            })
+
+            // Bus 2: Station B > Hotel B (Treintijd + 3u) with date rollover
+            const bus2Result = calculateDateTime(busDate, trainDepartureTime, 3)
+            const bus2Time = bus2Result.time
+            const bus2Date = bus2Result.date
+            
+            transportRecords.push({
+              route_name: `Station ${toCity.city || `Stad ${i + 2}`} > ${toCity.hotel_name || toCity.city || `Hotel Stad ${i + 2}`}`,
+              transport_type: 'Bus',
+              transport_date: bus2Date,
+              transport_time: bus2Time
+            })
+
+            // Hotel 2 Check-in = Bus 2 arrival + 1u (Treintijd + 4u) with date rollover
+            const hotel2CheckInResult = calculateDateTime(busDate, trainDepartureTime, 4)
+            const hotel2CheckInTime = hotel2CheckInResult.time
+            const hotel2CheckInDate = hotel2CheckInResult.date
+            const nights = newData.cities[i + 1].nights > 0 ? newData.cities[i + 1].nights : 3
+            const hotel2CheckOutDate = addDaysToDate(hotel2CheckInDate, nights)
+
+            if (newData.cities[i + 1]) {
+              newData.cities[i + 1] = {
+                ...newData.cities[i + 1],
+                check_in_date: hotel2CheckInDate,
+                check_in_time: newData.cities[i + 1].check_in_time_override ? newData.cities[i + 1].check_in_time : hotel2CheckInTime,
+                check_out_date: hotel2CheckOutDate,
+                check_out_time: newData.cities[i + 1].check_out_time_override ? newData.cities[i + 1].check_out_time : ''
+              }
+            }
+          }
+        }
+      }
+
+      // STEP C: EINDE - Hotel Last > Airport (Backward Calculation)
+      const lastCityIndex = aantalSteden - 1
+      const lastCity = prev.cities[lastCityIndex]
+      if (lastCity) {
+        const departureTime = prev.terugvlucht.departure_time
+        const departureDate = prev.terugvlucht.flight_date || prev.einddatum
+        
+        // Calculate pickup time (-7u) with date rollover support
+        const pickupResult = calculateDateTime(departureDate, departureTime, -7)
+        const calculatedDepartureTime = pickupResult.time
+        const calculatedDepartureDate = pickupResult.date
+        const finalDepartureTime = prev.departureTransferOverride ? prev.departureTransferTime : calculatedDepartureTime
+        const finalDepartureDate = prev.departureTransferOverride ? departureDate : calculatedDepartureDate
+
+        // Update departureTransferTime if no override
+        if (!prev.departureTransferOverride) {
+          newData.departureTransferTime = calculatedDepartureTime
+        }
+
+        transportRecords.push({
+          route_name: `${lastCity.hotel_name || lastCity.city || `Hotel Stad ${lastCityIndex + 1}`} > ${prev.terugvlucht.departure_airport}`,
+          transport_type: 'Bus',
+          transport_date: finalDepartureDate,
+          transport_time: finalDepartureTime
+        })
+
+        // Hotel Last Check-out = Transport time and date
+        if (newData.cities[lastCityIndex] && !newData.cities[lastCityIndex].check_out_time_override) {
+          newData.cities[lastCityIndex].check_out_time = finalDepartureTime
+          // Also update check-out date if it's different
+          if (newData.cities[lastCityIndex].check_out_date !== finalDepartureDate) {
+            newData.cities[lastCityIndex].check_out_date = finalDepartureDate
+          }
+        }
+      }
+
+      newData.transport = transportRecords
+      return newData
+    })
+  }
+
   const nextStep = () => {
-    if (currentStep < 5) {
-      setCurrentStep(currentStep + 1)
+    if (currentStep < 5) {  // Changed to 5 steps
+      const newStep = currentStep + 1
+      setCurrentStep(newStep)
+      
+      // Trigger logistics calculation when entering step 5
+      if (newStep === 5) {
+        setTimeout(() => {
+          calculateLogistics()
+        }, 100) // Small delay to ensure state is updated
+      }
     }
   }
 
@@ -451,8 +861,8 @@ export default function NieuweReisPage() {
               currentStep === 1 ? 'Reisgegevens' :
               currentStep === 2 ? 'Heenvlucht' :
               currentStep === 3 ? 'Terugvlucht' :
-              currentStep === 4 ? 'Steden en hotels' :
-              'Transport'
+              currentStep === 4 ? 'Verblijf & Route' :
+              'Logistieke Tijdlijn'
             }`}
           />
         </div>
@@ -469,52 +879,52 @@ export default function NieuweReisPage() {
           {currentStep === 1 && (
             <div className="space-y-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-lg text-gray-700 mb-2">
                   Reisnaam
                 </label>
                 <input
                   type="text"
                   value={formData.reisnaam}
                   onChange={(e) => handleInputChange('reisnaam', e.target.value)}
-                  className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                  className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
                   placeholder="Bijv. Umrah december 2025"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Startdatum
                   </label>
                   <input
                     type="date"
                     value={formData.startdatum}
                     onChange={(e) => handleInputChange('startdatum', e.target.value)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Einddatum
                   </label>
                   <input
                     type="date"
                     value={formData.einddatum}
                     onChange={(e) => handleInputChange('einddatum', e.target.value)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Begeleider
                   </label>
                   <select
                     value={formData.begeleider_id}
                     onChange={(e) => handleInputChange('begeleider_id', e.target.value)}
-                    className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value="">Selecteer begeleider</option>
                     {guides.map((guide) => (
@@ -525,13 +935,13 @@ export default function NieuweReisPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Aantal steden
                   </label>
                   <select
                     value={formData.aantal_steden || 2}
                     onChange={(e) => handleInputChange('aantal_steden', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value={1}>1</option>
                     <option value={2}>2</option>
@@ -549,33 +959,33 @@ export default function NieuweReisPage() {
             <div className="space-y-6">
               <div className="grid grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Vluchtnummer
                   </label>
                   <input
                     type="text"
                     value={formData.heenvlucht.flight_number}
                     onChange={(e) => handleFlightChange('heen', 'flight_number', e.target.value)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                    placeholder="Bijv. SV215"
+                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                    placeholder="Vluchtnummer"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Datum
                   </label>
                   <input
                     type="date"
                     value={formData.heenvlucht.flight_date || formData.startdatum}
                     onChange={(e) => handleFlightChange('heen', 'flight_date', e.target.value)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
                   />
                 </div>
                 <div className="flex items-end">
                   <button
                     type="button"
                     onClick={() => fetchFlightData('heen')}
-                    className="px-4 py-2 bg-white border-2 border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors font-medium"
+                    className="px-4 py-3 text-lg bg-white border-2 border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
                   >
                     Haal op
                   </button>
@@ -584,13 +994,13 @@ export default function NieuweReisPage() {
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Vluchttype
                   </label>
                   <select
                     value={formData.heenvlucht.flight_type}
                     onChange={(e) => handleFlightChange('heen', 'flight_type', e.target.value)}
-                    className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value="">Selecteer vluchttype</option>
                     <option value="Direct">Direct</option>
@@ -601,13 +1011,13 @@ export default function NieuweReisPage() {
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Vertrek luchthaven
                   </label>
                   <select
                     value={formData.heenvlucht.departure_airport}
                     onChange={(e) => handleFlightChange('heen', 'departure_airport', e.target.value)}
-                    className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value="">Selecteer luchthaven</option>
                     {airports.map((airport) => (
@@ -618,13 +1028,13 @@ export default function NieuweReisPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Aankomst luchthaven
                   </label>
                   <select
                     value={formData.heenvlucht.arrival_airport}
                     onChange={(e) => handleFlightChange('heen', 'arrival_airport', e.target.value)}
-                    className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value="">Selecteer luchthaven</option>
                     {airports.map((airport) => (
@@ -638,26 +1048,26 @@ export default function NieuweReisPage() {
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Vertrektijd
                   </label>
                   <input
                     type="time"
                     value={formData.heenvlucht.departure_time}
                     onChange={(e) => handleFlightChange('heen', 'departure_time', e.target.value)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
                     placeholder="uu:mm"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Aankomsttijd
                   </label>
                   <input
                     type="time"
                     value={formData.heenvlucht.arrival_time}
                     onChange={(e) => handleFlightChange('heen', 'arrival_time', e.target.value)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
                     placeholder="uu:mm"
                   />
                 </div>
@@ -665,13 +1075,13 @@ export default function NieuweReisPage() {
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Airline
                   </label>
                   <select
                     value={formData.heenvlucht.airline}
                     onChange={(e) => handleFlightChange('heen', 'airline', e.target.value)}
-                    className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value="">Selecteer airline</option>
                     {airlines.map((airline) => (
@@ -690,33 +1100,33 @@ export default function NieuweReisPage() {
             <div className="space-y-6">
               <div className="grid grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Vluchtnummer
                   </label>
                   <input
                     type="text"
                     value={formData.terugvlucht.flight_number}
                     onChange={(e) => handleFlightChange('terug', 'flight_number', e.target.value)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                    placeholder="Bijv. SV214"
+                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                    placeholder="Vluchtnummer"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Datum
                   </label>
                   <input
                     type="date"
                     value={formData.terugvlucht.flight_date || formData.einddatum}
                     onChange={(e) => handleFlightChange('terug', 'flight_date', e.target.value)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
                   />
                 </div>
                 <div className="flex items-end">
                   <button
                     type="button"
                     onClick={() => fetchFlightData('terug')}
-                    className="px-4 py-2 bg-white border-2 border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors font-medium"
+                    className="px-4 py-3 text-lg bg-white border-2 border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
                   >
                     Haal op
                   </button>
@@ -725,13 +1135,13 @@ export default function NieuweReisPage() {
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Vluchttype
                   </label>
                   <select
                     value={formData.terugvlucht.flight_type}
                     onChange={(e) => handleFlightChange('terug', 'flight_type', e.target.value)}
-                    className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value="">Selecteer vluchttype</option>
                     <option value="Direct">Direct</option>
@@ -742,13 +1152,13 @@ export default function NieuweReisPage() {
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Vertrek luchthaven
                   </label>
                   <select
                     value={formData.terugvlucht.departure_airport}
                     onChange={(e) => handleFlightChange('terug', 'departure_airport', e.target.value)}
-                    className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value="">Selecteer luchthaven</option>
                     {airports.map((airport) => (
@@ -759,13 +1169,13 @@ export default function NieuweReisPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Aankomst luchthaven
                   </label>
                   <select
                     value={formData.terugvlucht.arrival_airport}
                     onChange={(e) => handleFlightChange('terug', 'arrival_airport', e.target.value)}
-                    className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value="">Selecteer luchthaven</option>
                     {airports.map((airport) => (
@@ -779,26 +1189,26 @@ export default function NieuweReisPage() {
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Vertrektijd
                   </label>
                   <input
                     type="time"
                     value={formData.terugvlucht.departure_time}
                     onChange={(e) => handleFlightChange('terug', 'departure_time', e.target.value)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
                     placeholder="uu:mm"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Aankomsttijd
                   </label>
                   <input
                     type="time"
                     value={formData.terugvlucht.arrival_time}
                     onChange={(e) => handleFlightChange('terug', 'arrival_time', e.target.value)}
-                    className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
                     placeholder="uu:mm"
                   />
                 </div>
@@ -806,13 +1216,13 @@ export default function NieuweReisPage() {
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-lg text-gray-700 mb-2">
                     Airline
                   </label>
                   <select
                     value={formData.terugvlucht.airline}
                     onChange={(e) => handleFlightChange('terug', 'airline', e.target.value)}
-                    className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   >
                     <option value="">Selecteer airline</option>
                     {airlines.map((airline) => (
@@ -826,21 +1236,26 @@ export default function NieuweReisPage() {
             </div>
           )}
 
-          {/* Step 4: Cities and Hotels */}
+          {/* Step 4: Verblijf & Route (Configuratie) */}
           {currentStep === 4 && (
             <div className="space-y-8">
+              <p className="text-base text-gray-600 mb-6">
+                Bepaal de structuur van uw reis. Selecteer voor elke stad het hotel en het aantal nachten.
+              </p>
+              
               {formData.cities.slice(0, formData.aantal_steden).map((city, index) => (
-                <div key={index} className="border border-gray-200 rounded-lg p-6">
-                  <SectionTitle title={`Stad ${index + 1}`} />
-                  <div className="grid grid-cols-2 gap-6">
+                <div key={index} className="border border-gray-200 rounded-lg p-6 bg-white">
+                  <SectionTitle title={`Verblijf Stad ${index + 1}`} />
+                  
+                  <div className="grid grid-cols-3 gap-6 mt-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <label className="block text-lg text-gray-700 mb-2">
                         Stad
                       </label>
                       <select
                         value={city.city}
                         onChange={(e) => handleCityChange(index, 'city', e.target.value)}
-                        className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                       >
                         <option value="">Selecteer stad</option>
                         {cities.map((cityOption) => (
@@ -850,14 +1265,16 @@ export default function NieuweReisPage() {
                         ))}
                       </select>
                     </div>
+                    
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <label className="block text-lg text-gray-700 mb-2">
                         Hotel
                       </label>
                       <select
                         value={city.hotel_name}
                         onChange={(e) => handleCityChange(index, 'hotel_name', e.target.value)}
-                        className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        disabled={!city.city}
                       >
                         <option value="">Selecteer hotel</option>
                         {getHotelsForCity(city.city).map((hotel) => (
@@ -867,45 +1284,19 @@ export default function NieuweReisPage() {
                         ))}
                       </select>
                     </div>
+                    
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Check-in
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Aantal nachten
                       </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="date"
-                          value={city.check_in_date}
-                          onChange={(e) => handleCityChange(index, 'check_in_date', e.target.value)}
-                          className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                          placeholder="dd-mm-jjjj"
-                        />
-                        <input
-                          type="time"
-                          value={city.check_in_time}
-                          onChange={(e) => handleCityChange(index, 'check_in_time', e.target.value)}
-                          className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Check-out
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="date"
-                          value={city.check_out_date}
-                          onChange={(e) => handleCityChange(index, 'check_out_date', e.target.value)}
-                          className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                          placeholder="dd-mm-jjjj"
-                        />
-                        <input
-                          type="time"
-                          value={city.check_out_time}
-                          onChange={(e) => handleCityChange(index, 'check_out_time', e.target.value)}
-                          className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                        />
-                      </div>
+                      <input
+                        type="number"
+                        min="0"
+                        value={city.nights || ''}
+                        onChange={(e) => handleCityChange(index, 'nights', e.target.value === '' ? 0 : parseInt(e.target.value) || 0)}
+                        className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        placeholder="Aantal nachten"
+                      />
                     </div>
                   </div>
                 </div>
@@ -913,56 +1304,360 @@ export default function NieuweReisPage() {
             </div>
           )}
 
-          {/* Step 5: Transport */}
+          {/* Step 5: Logistieke Tijdlijn */}
           {currentStep === 5 && (
-            <div className="space-y-8">
-              {formData.transport.map((transport, index) => (
-                <div key={index} className="border border-gray-200 rounded-lg p-6">
-                  <SectionTitle title={transport.route_name} />
-                  <div className="grid grid-cols-3 gap-6">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Transporttype
-                      </label>
-                      <select
-                        value={transport.transport_type}
-                        onChange={(e) => handleTransportChange(index, 'transport_type', e.target.value)}
-                        className="w-full px-3 py-2 border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                      >
-                        <option value="">Selecteer transporttype</option>
-                        <option value="Bus">Bus</option>
-                        <option value="Trein">Trein</option>
-                        <option value="Taxi">Taxi</option>
-                        <option value="Privé auto">Privé auto</option>
-                      </select>
+            <div className="space-y-6">
+              {/* Timeline Container */}
+              <div className="relative">
+                {/* Vertical Timeline Line */}
+                <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-yellow-400"></div>
+
+                {/* Timeline Items */}
+                <div className="space-y-8">
+                  {/* Start: Airport Arrival */}
+                  {formData.heenvlucht.arrival_time && (
+                    <div className="relative flex items-start gap-6">
+                      <div className="relative z-10 flex items-center justify-center w-16 h-16 bg-yellow-400 rounded-full border-4 border-white shadow-lg">
+                        <Plane className="w-6 h-6 text-white" />
+                      </div>
+                      <div className="flex-1 pt-2">
+                        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                          <div className="flex items-center gap-2 mb-2">
+                            <MapPin className="w-5 h-5 text-gray-500" />
+                            <span className="text-lg text-gray-900">{formData.heenvlucht.arrival_airport}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-lg text-gray-700">
+                            <Clock className="w-5 h-5" />
+                            <span>Aankomst: {formatTime(formData.heenvlucht.arrival_time)}</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Datum
-                      </label>
-                      <input
-                        type="date"
-                        value={transport.transport_date}
-                        onChange={(e) => handleTransportChange(index, 'transport_date', e.target.value)}
-                        className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                        placeholder="dd-mm-jjjj"
-                      />
+                  )}
+
+                  {/* Transfer: Airport -> Hotel Stad 1 */}
+                  {formData.heenvlucht.arrival_time && (
+                    <div className="relative flex items-start gap-6">
+                      <div className="relative z-10 flex items-center justify-center w-16 h-16 bg-gray-200 rounded-full border-4 border-white">
+                        <Bus className="w-6 h-6 text-gray-600" />
+                      </div>
+                      <div className="flex-1 pt-2">
+                        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                          <label className="block text-lg text-gray-900 mb-3">
+                            Transport naar {formData.cities[0]?.hotel_name || 'Hotel Stad 1'}
+                          </label>
+                          
+                          <div className="flex gap-4 mb-4">
+                            <div className="flex-1 px-4 py-3 rounded-lg border-2 border-yellow-400 bg-yellow-50 text-yellow-700 flex justify-center items-center text-lg">
+                              <Bus className="w-6 h-6 mr-2" />
+                              Bus Transfer
+                            </div>
+                            <div className="flex-1"></div> {/* Spacer om layout gelijk te houden */}
+                          </div>
+
+                          <div>
+                            <label className="block text-lg text-gray-700 mb-2">
+                              Vertrektijd (Na douane & bagage)
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="time"
+                                value={formData.arrivalTransferTime}
+                                onChange={(e) => handleTransferOverride('arrival', e.target.value)}
+                                className="flex-1 px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                              />
+                              {formData.arrivalTransferOverride && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleTransferOverride('arrival', '')}
+                                  className="px-3 py-3 border border-yellow-400 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-yellow-50 transition-colors"
+                                  title="Reset naar automatische berekening (+1u)"
+                                >
+                                  <Edit2 className="w-5 h-5" />
+                                </button>
+                              )}
+                            </div>
+                            <p className="text-base text-gray-500 mt-2">
+                              {formData.arrivalTransferOverride 
+                                ? "Handmatig aangepast" 
+                                : "Automatisch berekend (+1u na landing)"}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Tijd
-                      </label>
-                      <input
-                        type="time"
-                        value={transport.transport_time}
-                        onChange={(e) => handleTransportChange(index, 'transport_time', e.target.value)}
-                        className="w-full px-3 py-2 border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                        placeholder="uu:mm"
-                      />
+                  )}
+
+                  {/* Cities Loop */}
+                  {formData.cities.slice(0, formData.aantal_steden).map((city, index) => (
+                    <div key={index} className="space-y-6">
+                      {/* Accommodation Card */}
+                      <div className="relative flex items-start gap-6">
+                        <div className="relative z-10 flex items-center justify-center w-16 h-16 bg-yellow-400 rounded-full border-4 border-white shadow-lg">
+                          <Hotel className="w-6 h-6 text-white" />
+                        </div>
+                        <div className="flex-1 pt-2">
+                          <div className="bg-white rounded-lg p-6 border-2 border-yellow-400 shadow-sm">
+                            <div className="flex items-center justify-between mb-4">
+                              <h2 className="text-xl font-semibold text-gray-900">
+                                Stad {index + 1}{city.city ? ` - ${city.city}` : ''}
+                              </h2>
+                              <button
+                                type="button"
+                                onClick={() => setCurrentStep(4)}
+                                className="text-base text-yellow-600 hover:text-yellow-700 flex items-center gap-1"
+                              >
+                                <Edit2 className="w-5 h-5" />
+                                Wijzig
+                              </button>
+                            </div>
+                            
+                            {/* Read-only configuratie info */}
+                            <div className="grid grid-cols-3 gap-4 mt-4 mb-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                              <div>
+                                <label className="block text-sm uppercase tracking-wide text-gray-500 mb-1">
+                                  Stad
+                                </label>
+                                <p className="text-lg text-gray-900">
+                                  {city.city || 'Niet geselecteerd'}
+                                </p>
+                              </div>
+                              <div>
+                                <label className="block text-sm uppercase tracking-wide text-gray-500 mb-1">
+                                  Hotel
+                                </label>
+                                <p className="text-lg text-gray-900">
+                                  {city.hotel_name || 'Niet geselecteerd'}
+                                </p>
+                              </div>
+                              <div>
+                                <label className="block text-sm uppercase tracking-wide text-gray-500 mb-1">
+                                  Aantal nachten
+                                </label>
+                                <p className="text-lg text-gray-900">
+                                  {city.nights > 0 ? `${city.nights} ${city.nights === 1 ? 'nacht' : 'nachten'}` : 'Niet ingevuld'}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Check-in/out times (read-only with override) */}
+                            <div className="grid grid-cols-2 gap-4 mt-4">
+                              <div>
+                                <label className="block text-lg text-gray-700 mb-2">
+                                  Check-in
+                                </label>
+                                <div className="flex gap-2">
+                                  <input
+                                    type="date"
+                                    value={city.check_in_date}
+                                    readOnly
+                                    className="flex-1 px-3 py-3 text-lg border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
+                                  />
+                                  <input
+                                    type="time"
+                                    value={city.check_in_time}
+                                    onChange={(e) => handleTimeOverride(index, 'check_in_time', e.target.value)}
+                                    className="flex-1 px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                                  />
+                                </div>
+                              </div>
+                              <div>
+                                <label className="block text-lg text-gray-700 mb-2">
+                                  Check-out
+                                </label>
+                                <div className="flex gap-2">
+                                  <input
+                                    type="date"
+                                    value={city.check_out_date}
+                                    readOnly
+                                    className="flex-1 px-3 py-3 text-lg border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
+                                  />
+                                  <input
+                                    type="time"
+                                    value={city.check_out_time}
+                                    onChange={(e) => handleTimeOverride(index, 'check_out_time', e.target.value)}
+                                    disabled={!city.check_out_time && !city.check_out_time_override && index !== formData.aantal_steden - 1}
+                                    title={(!city.check_out_time && !city.check_out_time_override && index !== formData.aantal_steden - 1) ? "Selecteer eerst het transport hieronder om de tijd te berekenen" : "Pas aan om te overrulen"}
+                                    className="flex-1 px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-400 disabled:border-gray-200 disabled:cursor-not-allowed"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Transport Connector (between cities) */}
+                      {index < formData.aantal_steden - 1 && (
+                        <div className="relative flex items-start gap-6">
+                          <div className="relative z-10 flex items-center justify-center w-16 h-16 bg-gray-200 rounded-full border-4 border-white">
+                            <Bus className="w-6 h-6 text-gray-600" />
+                          </div>
+                          <div className="flex-1 pt-2">
+                            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                              <label className="block text-lg text-gray-900 mb-3">
+                                Transport tussen {city.hotel_name || city.city || `Stad ${index + 1}`} en {formData.cities[index + 1]?.hotel_name || formData.cities[index + 1]?.city || `Stad ${index + 2}`}
+                              </label>
+                              
+                              <div className="flex gap-4 mb-4">
+                                <button
+                                  type="button"
+                                  onClick={() => handleTransportModeChange(index, 'bus', '')}
+                                  className={`flex-1 px-4 py-3 rounded-lg border-2 transition-colors text-lg ${
+                                    formData.transportModes[index]?.mode === 'bus'
+                                      ? 'border-yellow-400 bg-yellow-50 text-yellow-700'
+                                      : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                                  }`}
+                                >
+                                  <Bus className="w-6 h-6 mx-auto mb-1" />
+                                  Bus
+                                </button>
+                                
+                                <button
+                                  type="button"
+                                  onClick={() => handleTransportModeChange(index, 'train', '')}
+                                  className={`flex-1 px-4 py-3 rounded-lg border-2 transition-colors text-lg ${
+                                    formData.transportModes[index]?.mode === 'train'
+                                      ? 'border-yellow-400 bg-yellow-50 text-yellow-700'
+                                      : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                                  }`}
+                                >
+                                  <Train className="w-6 h-6 mx-auto mb-1" />
+                                  Trein
+                                </button>
+                              </div>
+
+                              {/* Transport time input */}
+                              {formData.transportModes[index]?.mode && (
+                                <div>
+                                  <label className="block text-lg text-gray-700 mb-2">
+                                    {formData.transportModes[index]?.mode === 'train' ? 'Vertrektijd Trein' : 'Vertrektijd Bus'}
+                                  </label>
+                                  <input
+                                    type="time"
+                                    value={formData.transportModes[index]?.mode === 'train' 
+                                      ? (formData.transportModes[index]?.trainDepartureTime || '')
+                                      : (formData.transportModes[index]?.busDepartureTime || '')
+                                    }
+                                    onChange={(e) => handleTransportModeChange(
+                                      index, 
+                                      formData.transportModes[index]?.mode || '', 
+                                      e.target.value
+                                    )}
+                                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                                  />
+                                </div>
+                              )}
+
+                              {/* Train detail view (3 steps) */}
+                              {formData.transportModes[index]?.mode === 'train' && (
+                                <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                                  <p className="text-lg text-blue-900 mb-3">Trein Generator - 3 stappen:</p>
+                                  <div className="space-y-2 text-lg text-blue-800">
+                                    {formData.transportModes[index]?.trainDepartureTime ? (
+                                      <>
+                                        <div className="flex items-center gap-2">
+                                          <Bus className="w-5 h-5" />
+                                          <span>1. Bus: Hotel → Station ({addHoursToTime(formData.transportModes[index].trainDepartureTime, -3)})</span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                          <Train className="w-5 h-5" />
+                                          <span>2. Trein: Station → Station ({formData.transportModes[index].trainDepartureTime})</span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                          <Bus className="w-5 h-5" />
+                                          <span>3. Bus: Station → Hotel ({addHoursToTime(formData.transportModes[index].trainDepartureTime, 3)})</span>
+                                        </div>
+                                      </>
+                                    ) : (
+                                      <p className="text-sm text-blue-600 italic">Vul eerst de vertrektijd in om de stappen te zien</p>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  ))}
+
+                  {/* Transfer: Hotel Laatst -> Airport */}
+                  {formData.terugvlucht.departure_time && formData.cities.length > 0 && (
+                    <div className="relative flex items-start gap-6">
+                      <div className="relative z-10 flex items-center justify-center w-16 h-16 bg-gray-200 rounded-full border-4 border-white">
+                        <Bus className="w-6 h-6 text-gray-600" />
+                      </div>
+                      <div className="flex-1 pt-2">
+                        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                          <label className="block text-lg text-gray-900 mb-3">
+                            Transport naar {formData.terugvlucht.departure_airport}
+                            {formData.cities[formData.aantal_steden - 1]?.hotel_name && ` (van ${formData.cities[formData.aantal_steden - 1].hotel_name})`}
+                          </label>
+                          
+                          <div className="flex gap-4 mb-4">
+                            <div className="flex-1 px-4 py-3 rounded-lg border-2 border-yellow-400 bg-yellow-50 text-yellow-700 flex justify-center items-center text-lg">
+                              <Bus className="w-6 h-6 mr-2" />
+                              Bus Transfer
+                            </div>
+                            <div className="flex-1"></div> {/* Spacer om layout gelijk te houden */}
+                          </div>
+
+                          <div>
+                            <label className="block text-lg text-gray-700 mb-2">
+                              Vertrektijd (Voor vlucht)
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="time"
+                                value={formData.departureTransferTime}
+                                onChange={(e) => handleTransferOverride('departure', e.target.value)}
+                                className="flex-1 px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                              />
+                              {formData.departureTransferOverride && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleTransferOverride('departure', '')}
+                                  className="px-3 py-3 border border-yellow-400 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-yellow-50 transition-colors"
+                                  title="Reset naar automatische berekening (-7u)"
+                                >
+                                  <Edit2 className="w-5 h-5" />
+                                </button>
+                              )}
+                            </div>
+                            <p className="text-base text-gray-500 mt-2">
+                              {formData.departureTransferOverride 
+                                ? "Handmatig aangepast" 
+                                : "Automatisch berekend (-7u voor vlucht vertrek)"}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* End: Airport Departure */}
+                  {formData.terugvlucht.departure_time && (
+                    <div className="relative flex items-start gap-6">
+                      <div className="relative z-10 flex items-center justify-center w-16 h-16 bg-yellow-400 rounded-full border-4 border-white shadow-lg">
+                        <Plane className="w-6 h-6 text-white rotate-180" />
+                      </div>
+                      <div className="flex-1 pt-2">
+                        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                          <div className="flex items-center gap-2 mb-2">
+                            <MapPin className="w-5 h-5 text-gray-500" />
+                            <span className="text-lg text-gray-900">{formData.terugvlucht.departure_airport}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-lg text-gray-700">
+                            <Clock className="w-5 h-5" />
+                            <span>Vertrek: {formatTime(formData.terugvlucht.departure_time)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ))}
+              </div>
             </div>
           )}
 
@@ -972,7 +1667,7 @@ export default function NieuweReisPage() {
               {currentStep > 1 && (
                 <button
                   onClick={prevStep}
-                  className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                  className="px-6 py-3 text-lg border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
                 >
                   Vorige
                 </button>
@@ -981,14 +1676,14 @@ export default function NieuweReisPage() {
             <div className="flex space-x-4">
               <button
                 onClick={() => router.push('/dashboard/organisator/reizen')}
-                className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                className="px-6 py-3 text-lg border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
               >
                 Annuleer
               </button>
               {currentStep < 5 ? (
                 <button
                   onClick={nextStep}
-                  className="px-6 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors font-medium"
+                  className="px-6 py-3 text-lg bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors"
                 >
                   Verder
                 </button>
@@ -996,7 +1691,7 @@ export default function NieuweReisPage() {
                 <button
                   onClick={handleSubmit}
                   disabled={saving}
-                  className="px-6 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors font-medium disabled:opacity-50"
+                  className="px-6 py-3 text-lg bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50"
                 >
                   {saving ? 'Aanmaken...' : 'Aanmaken'}
                 </button>
