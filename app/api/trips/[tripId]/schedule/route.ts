@@ -434,23 +434,30 @@ function generateActivitiesFromTripData(trip: any) {
     // Transport date should match either:
     // - The heenvlucht date (startdatum), OR
     // - The check_in_date of the first accommodation
-    const transportFromAirport = sortedTransport.find((t: any) => {
+    const transportsFromAirport = sortedTransport.filter((t: any) => {
       const transportDate = dayjs(t.transport_date)
       const heenvluchtDate = startDate
       const checkInDate = dayjs(firstAccommodation.check_in_date)
       
       // Match if transport date is same as heenvlucht date or check-in date
-      return transportDate.isSame(heenvluchtDate) || transportDate.isSame(checkInDate)
+      return transportDate.isSame(heenvluchtDate, 'day') || transportDate.isSame(checkInDate, 'day')
     })
 
-    if (transportFromAirport) {
-      addActivity({
-        reis_id: trip.id,
-        datum: transportFromAirport.transport_date,
-        tijd: transportFromAirport.transport_time,
-        naam: `Reis van luchthaven naar ${firstAccommodation.city}`,
-        omschrijving: `${transportFromAirport.transport_type}reis van de luchthaven naar ${firstAccommodation.city}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-        opmerkingen: null
+    if (transportsFromAirport.length > 0) {
+      // Sorteer op tijd voor correcte volgorde
+      transportsFromAirport.sort((a: any, b: any) => a.transport_time.localeCompare(b.transport_time))
+
+      // Maak voor elk transport een activiteit
+      transportsFromAirport.forEach((transport: any) => {
+        addActivity({
+          reis_id: trip.id,
+          datum: transport.transport_date,
+          tijd: transport.transport_time,
+          // Gebruik route_name uit database (bijv. "Airport > Hotel Stad 1")
+          naam: transport.route_name || `Reis van luchthaven naar ${firstAccommodation.city}`,
+          omschrijving: `${transport.transport_type}reis van de luchthaven naar ${firstAccommodation.city}. ${transport.route_name ? `Route: ${transport.route_name}. ` : ''}Houd de app in de gaten voor verdere instructies van je begeleider.`,
+          opmerkingen: null
+        })
       })
     }
   }
@@ -490,19 +497,26 @@ function generateActivitiesFromTripData(trip: any) {
       opmerkingen: null
     })
 
-    // Transport tussen accommodaties
-    const transportBetweenAccommodations = sortedTransport.find((t: any) => 
-      dayjs(t.transport_date).isSame(dayjs(firstAccommodation.check_out_date))
+    // Transport tussen accommodaties - Zoek ALLE transporten op de uitcheck-dag
+    const transportsOnCheckoutDay = sortedTransport.filter((t: any) => 
+      dayjs(t.transport_date).isSame(dayjs(firstAccommodation.check_out_date), 'day')
     )
 
-    if (transportBetweenAccommodations) {
-      addActivity({
-        reis_id: trip.id,
-        datum: transportBetweenAccommodations.transport_date,
-        tijd: transportBetweenAccommodations.transport_time,
-        naam: `Reis van ${firstAccommodation.city} naar ${secondAccommodation.city}`,
-        omschrijving: `${transportBetweenAccommodations.transport_type}reis van ${firstAccommodation.city} naar ${secondAccommodation.city}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-        opmerkingen: null
+    if (transportsOnCheckoutDay.length > 0) {
+      // Sorteer op tijd voor correcte volgorde
+      transportsOnCheckoutDay.sort((a: any, b: any) => a.transport_time.localeCompare(b.transport_time))
+
+      // Maak voor elk transport een activiteit
+      transportsOnCheckoutDay.forEach((transport: any) => {
+        addActivity({
+          reis_id: trip.id,
+          datum: transport.transport_date,
+          tijd: transport.transport_time,
+          // Gebruik route_name uit database (bijv. "Hotel Stad 1 > Station Stad 1" of "Station Stad 1 > Station Stad 2")
+          naam: transport.route_name || `Reis van ${firstAccommodation.city} naar ${secondAccommodation.city}`,
+          omschrijving: `${transport.transport_type}reis. ${transport.route_name ? `Route: ${transport.route_name}. ` : ''}Houd de app in de gaten voor verdere instructies van je begeleider.`,
+          opmerkingen: null
+        })
       })
     }
 
@@ -526,19 +540,26 @@ function generateActivitiesFromTripData(trip: any) {
       opmerkingen: null
     })
 
-    // Transport naar luchthaven
-    const transportToAirport = sortedTransport.find((t: any) => 
-      dayjs(t.transport_date).isSame(dayjs(secondAccommodation.check_out_date))
+    // Transport naar luchthaven - Zoek ALLE transporten op de uitcheck-dag
+    const transportsToAirport = sortedTransport.filter((t: any) => 
+      dayjs(t.transport_date).isSame(dayjs(secondAccommodation.check_out_date), 'day')
     )
 
-    if (transportToAirport) {
-      addActivity({
-        reis_id: trip.id,
-        datum: transportToAirport.transport_date,
-        tijd: transportToAirport.transport_time,
-        naam: `Reis naar luchthaven ${secondAccommodation.city}`,
-        omschrijving: `${transportToAirport.transport_type}reis naar Prince Mohammad Bin Abdulaziz Airport. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-        opmerkingen: null
+    if (transportsToAirport.length > 0) {
+      // Sorteer op tijd voor correcte volgorde
+      transportsToAirport.sort((a: any, b: any) => a.transport_time.localeCompare(b.transport_time))
+
+      // Maak voor elk transport een activiteit
+      transportsToAirport.forEach((transport: any) => {
+        addActivity({
+          reis_id: trip.id,
+          datum: transport.transport_date,
+          tijd: transport.transport_time,
+          // Gebruik route_name uit database (bijv. "Hotel Stad 2 > Airport")
+          naam: transport.route_name || `Reis naar luchthaven ${secondAccommodation.city}`,
+          omschrijving: `${transport.transport_type}reis naar Prince Mohammad Bin Abdulaziz Airport. ${transport.route_name ? `Route: ${transport.route_name}. ` : ''}Houd de app in de gaten voor verdere instructies van je begeleider.`,
+          opmerkingen: null
+        })
       })
     }
   } else if (sortedAccommodations.length === 1) {
@@ -554,19 +575,26 @@ function generateActivitiesFromTripData(trip: any) {
       opmerkingen: null
     })
 
-    // Transport naar luchthaven
-    const transportToAirport = sortedTransport.find((t: any) => 
-      dayjs(t.transport_date).isSame(dayjs(accommodation.check_out_date))
+    // Transport naar luchthaven - Zoek ALLE transporten op de uitcheck-dag
+    const transportsToAirport = sortedTransport.filter((t: any) => 
+      dayjs(t.transport_date).isSame(dayjs(accommodation.check_out_date), 'day')
     )
 
-    if (transportToAirport) {
-      addActivity({
-        reis_id: trip.id,
-        datum: transportToAirport.transport_date,
-        tijd: transportToAirport.transport_time,
-        naam: `Reis naar luchthaven ${accommodation.city}`,
-        omschrijving: `${transportToAirport.transport_type}reis naar Prince Mohammad Bin Abdulaziz Airport. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-        opmerkingen: null
+    if (transportsToAirport.length > 0) {
+      // Sorteer op tijd voor correcte volgorde
+      transportsToAirport.sort((a: any, b: any) => a.transport_time.localeCompare(b.transport_time))
+
+      // Maak voor elk transport een activiteit
+      transportsToAirport.forEach((transport: any) => {
+        addActivity({
+          reis_id: trip.id,
+          datum: transport.transport_date,
+          tijd: transport.transport_time,
+          // Gebruik route_name uit database (bijv. "Hotel Stad 1 > Airport")
+          naam: transport.route_name || `Reis naar luchthaven ${accommodation.city}`,
+          omschrijving: `${transport.transport_type}reis naar Prince Mohammad Bin Abdulaziz Airport. ${transport.route_name ? `Route: ${transport.route_name}. ` : ''}Houd de app in de gaten voor verdere instructies van je begeleider.`,
+          opmerkingen: null
+        })
       })
     }
   }
