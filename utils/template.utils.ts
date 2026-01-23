@@ -33,8 +33,22 @@ function formatDateDutch(date: string | Date | undefined | null): string {
  * - {{einddatum}} -> formatted end date (e.g., "23 november 2025")
  * - {{dagen}} -> trip.aantal_dagen
  * - {{nachten}} -> trip.aantal_dagen - 1 (minimum 0)
- * - {{vlucht_heen}} -> airline of first flight with flight_type === 'heen' or 'heenreis' (case-insensitive)
- * - {{vlucht_terug}} -> airline of first flight with flight_type === 'terug' or 'terugreis' (case-insensitive)
+ * - {{vlucht_heen}} -> airline of first flight segment with flight_type === 'heen' or 'heenreis' (case-insensitive)
+ * - {{vlucht_terug}} -> airline of first flight segment with flight_type === 'terug' or 'terugreis' (case-insensitive)
+ * - {{vlucht_heen_vertrek_luchthaven}} -> departure airport of first heenvlucht segment
+ * - {{vlucht_heen_aankomst_luchthaven}} -> arrival airport of last heenvlucht segment
+ * - {{vlucht_heen_vertrektijd}} -> departure time of first heenvlucht segment
+ * - {{vlucht_heen_aankomsttijd}} -> arrival time of last heenvlucht segment
+ * - {{vlucht_heen_airline}} -> airline of first heenvlucht segment (same as {{vlucht_heen}})
+ * - {{vlucht_heen_route}} -> full route string (e.g., "Amsterdam → Istanbul → Jeddah")
+ * - {{vlucht_heen_volledig}} -> full flight details (e.g., "SV215 (AMS-IST) 10:00-15:00, SV216 (IST-JED) 17:00-20:00")
+ * - {{vlucht_terug_vertrek_luchthaven}} -> departure airport of first terugvlucht segment
+ * - {{vlucht_terug_aankomst_luchthaven}} -> arrival airport of last terugvlucht segment
+ * - {{vlucht_terug_vertrektijd}} -> departure time of first terugvlucht segment
+ * - {{vlucht_terug_aankomsttijd}} -> arrival time of last terugvlucht segment
+ * - {{vlucht_terug_airline}} -> airline of first terugvlucht segment (same as {{vlucht_terug}})
+ * - {{vlucht_terug_route}} -> full route string
+ * - {{vlucht_terug_volledig}} -> full flight details
  * - {{hotel_mekka}} -> hotel_name of first accommodation where city contains 'Mekka' or 'Makkah' (case insensitive)
  * - {{hotel_medina}} -> hotel_name of first accommodation where city contains 'Madinah' or 'Medina' (case insensitive)
  * - {{nachten_mekka}} -> total nights in Mekka/Makkah (sum of all accommodations in that city)
@@ -67,16 +81,70 @@ export function resolveTripTemplate(
     return String(value)
   }
 
-  // Helper function to find flight by type (supports multiple possible values for backward compatibility)
-  const findFlightByType = (possibleTypes: string[]): any => {
-    if (!Array.isArray(flights) || flights.length === 0) return null
-    if (!Array.isArray(possibleTypes) || possibleTypes.length === 0) return null
+  // Helper function to find flights by type and sort by leg_order
+  const getFlightsByType = (possibleTypes: string[]): any[] => {
+    if (!Array.isArray(flights) || flights.length === 0) return []
+    if (!Array.isArray(possibleTypes) || possibleTypes.length === 0) return []
     
-    return flights.find((flight: any) => {
+    const matchingFlights = flights.filter((flight: any) => {
       if (!flight || !flight.flight_type) return false
       const flightType = String(flight.flight_type).toLowerCase().trim()
       return possibleTypes.some(type => flightType === type.toLowerCase().trim())
-    }) || null
+    })
+    
+    // Sort by leg_order (ascending), fallback to 1 if not present
+    return matchingFlights.sort((a: any, b: any) => {
+      const orderA = a.leg_order || 1
+      const orderB = b.leg_order || 1
+      return orderA - orderB
+    })
+  }
+
+  // Helper function to find first flight by type (backward compatibility)
+  const findFlightByType = (possibleTypes: string[]): any => {
+    const sortedFlights = getFlightsByType(possibleTypes)
+    return sortedFlights.length > 0 ? sortedFlights[0] : null
+  }
+
+  // Helper function to extract airport code from full airport name (e.g., "Amsterdam - Amsterdam Airport Schiphol" -> "AMS")
+  const extractAirportCode = (airportName: string): string => {
+    if (!airportName) return ''
+    // Try to extract common patterns
+    const match = airportName.match(/\b([A-Z]{3})\b/)
+    if (match) return match[1]
+    // Fallback: take first 3 letters of first word
+    const firstWord = airportName.split(' ')[0]
+    return firstWord.substring(0, 3).toUpperCase()
+  }
+
+  // Helper function to generate route string from flight segments
+  const generateRouteString = (segments: any[]): string => {
+    if (!segments || segments.length === 0) return ''
+    if (segments.length === 1) {
+      const s = segments[0]
+      return `${s.departure_airport || ''} → ${s.arrival_airport || ''}`
+    }
+    // Multi-leg: show all airports
+    const airports = [
+      segments[0].departure_airport || '',
+      ...segments.map((s: any) => s.arrival_airport || '')
+    ].filter(Boolean)
+    return airports.join(' → ')
+  }
+
+  // Helper function to generate full flight details string
+  const generateFullFlightDetails = (segments: any[]): string => {
+    if (!segments || segments.length === 0) return ''
+    
+    return segments.map((s: any) => {
+      const depCode = extractAirportCode(s.departure_airport || '')
+      const arrCode = extractAirportCode(s.arrival_airport || '')
+      const route = depCode && arrCode ? `${depCode}-${arrCode}` : `${s.departure_airport || ''} → ${s.arrival_airport || ''}`
+      const times = s.departure_time && s.arrival_time 
+        ? `${s.departure_time}-${s.arrival_time}`
+        : s.departure_time || ''
+      return `${s.flight_number || 'N/A'} (${route}) ${times}`
+    }).join(', ')
   }
 
   // Helper function to find accommodation by city (case insensitive, contains match)
@@ -221,17 +289,75 @@ export function resolveTripTemplate(
   resolved = resolved.replace(/\{\{dagen\}\}/g, dagen)
   resolved = resolved.replace(/\{\{nachten\}\}/g, nachten)
 
-  // Replace {{vlucht_heen}}
-  // Search for 'heen' first (database format), fallback to 'heenreis' for backward compatibility
-  const heenvlucht = findFlightByType(['heen', 'heenreis'])
-  const vluchtHeen = heenvlucht?.airline ? getValue(heenvlucht.airline) : ''
+  // Get sorted flight segments
+  const heenvluchtSegments = getFlightsByType(['heen', 'heenreis'])
+  const terugvluchtSegments = getFlightsByType(['terug', 'terugreis'])
+
+  // Replace {{vlucht_heen}} - Airline of first segment (backward compatible)
+  const firstHeenvlucht = heenvluchtSegments.length > 0 ? heenvluchtSegments[0] : null
+  const vluchtHeen = firstHeenvlucht?.airline ? getValue(firstHeenvlucht.airline) : ''
   resolved = resolved.replace(/\{\{vlucht_heen\}\}/g, vluchtHeen)
 
-  // Replace {{vlucht_terug}}
-  // Search for 'terug' first (database format), fallback to 'terugreis' for backward compatibility
-  const terugvlucht = findFlightByType(['terug', 'terugreis'])
-  const vluchtTerug = terugvlucht?.airline ? getValue(terugvlucht.airline) : ''
+  // Replace {{vlucht_terug}} - Airline of first segment (backward compatible)
+  const firstTerugvlucht = terugvluchtSegments.length > 0 ? terugvluchtSegments[0] : null
+  const vluchtTerug = firstTerugvlucht?.airline ? getValue(firstTerugvlucht.airline) : ''
   resolved = resolved.replace(/\{\{vlucht_terug\}\}/g, vluchtTerug)
+
+  // Replace {{vlucht_heen_vertrek_luchthaven}} - Departure airport of first segment
+  const heenVertrekLuchthaven = firstHeenvlucht?.departure_airport ? getValue(firstHeenvlucht.departure_airport) : ''
+  resolved = resolved.replace(/\{\{vlucht_heen_vertrek_luchthaven\}\}/g, heenVertrekLuchthaven)
+
+  // Replace {{vlucht_heen_aankomst_luchthaven}} - Arrival airport of last segment
+  const lastHeenvlucht = heenvluchtSegments.length > 0 ? heenvluchtSegments[heenvluchtSegments.length - 1] : null
+  const heenAankomstLuchthaven = lastHeenvlucht?.arrival_airport ? getValue(lastHeenvlucht.arrival_airport) : ''
+  resolved = resolved.replace(/\{\{vlucht_heen_aankomst_luchthaven\}\}/g, heenAankomstLuchthaven)
+
+  // Replace {{vlucht_heen_vertrektijd}} - Departure time of first segment
+  const heenVertrektijd = firstHeenvlucht?.departure_time ? getValue(firstHeenvlucht.departure_time) : ''
+  resolved = resolved.replace(/\{\{vlucht_heen_vertrektijd\}\}/g, heenVertrektijd)
+
+  // Replace {{vlucht_heen_aankomsttijd}} - Arrival time of last segment
+  const heenAankomsttijd = lastHeenvlucht?.arrival_time ? getValue(lastHeenvlucht.arrival_time) : ''
+  resolved = resolved.replace(/\{\{vlucht_heen_aankomsttijd\}\}/g, heenAankomsttijd)
+
+  // Replace {{vlucht_heen_airline}} - Airline of first segment (same as {{vlucht_heen}} for consistency)
+  resolved = resolved.replace(/\{\{vlucht_heen_airline\}\}/g, vluchtHeen)
+
+  // Replace {{vlucht_heen_route}} - Full route string (e.g., "Amsterdam → Istanbul → Jeddah")
+  const heenRoute = generateRouteString(heenvluchtSegments)
+  resolved = resolved.replace(/\{\{vlucht_heen_route\}\}/g, heenRoute)
+
+  // Replace {{vlucht_heen_volledig}} - Full flight details (e.g., "SV215 (AMS-IST) 10:00-15:00, SV216 (IST-JED) 17:00-20:00")
+  const heenVolledig = generateFullFlightDetails(heenvluchtSegments)
+  resolved = resolved.replace(/\{\{vlucht_heen_volledig\}\}/g, heenVolledig)
+
+  // Replace {{vlucht_terug_vertrek_luchthaven}} - Departure airport of first segment
+  const terugVertrekLuchthaven = firstTerugvlucht?.departure_airport ? getValue(firstTerugvlucht.departure_airport) : ''
+  resolved = resolved.replace(/\{\{vlucht_terug_vertrek_luchthaven\}\}/g, terugVertrekLuchthaven)
+
+  // Replace {{vlucht_terug_aankomst_luchthaven}} - Arrival airport of last segment
+  const lastTerugvlucht = terugvluchtSegments.length > 0 ? terugvluchtSegments[terugvluchtSegments.length - 1] : null
+  const terugAankomstLuchthaven = lastTerugvlucht?.arrival_airport ? getValue(lastTerugvlucht.arrival_airport) : ''
+  resolved = resolved.replace(/\{\{vlucht_terug_aankomst_luchthaven\}\}/g, terugAankomstLuchthaven)
+
+  // Replace {{vlucht_terug_vertrektijd}} - Departure time of first segment
+  const terugVertrektijd = firstTerugvlucht?.departure_time ? getValue(firstTerugvlucht.departure_time) : ''
+  resolved = resolved.replace(/\{\{vlucht_terug_vertrektijd\}\}/g, terugVertrektijd)
+
+  // Replace {{vlucht_terug_aankomsttijd}} - Arrival time of last segment
+  const terugAankomsttijd = lastTerugvlucht?.arrival_time ? getValue(lastTerugvlucht.arrival_time) : ''
+  resolved = resolved.replace(/\{\{vlucht_terug_aankomsttijd\}\}/g, terugAankomsttijd)
+
+  // Replace {{vlucht_terug_airline}} - Airline of first segment (same as {{vlucht_terug}} for consistency)
+  resolved = resolved.replace(/\{\{vlucht_terug_airline\}\}/g, vluchtTerug)
+
+  // Replace {{vlucht_terug_route}} - Full route string
+  const terugRoute = generateRouteString(terugvluchtSegments)
+  resolved = resolved.replace(/\{\{vlucht_terug_route\}\}/g, terugRoute)
+
+  // Replace {{vlucht_terug_volledig}} - Full flight details
+  const terugVolledig = generateFullFlightDetails(terugvluchtSegments)
+  resolved = resolved.replace(/\{\{vlucht_terug_volledig\}\}/g, terugVolledig)
 
   // Replace {{hotel_mekka}}
   const mekkaAccommodation = findAccommodationByCity(['mekka', 'makkah'])

@@ -11,6 +11,18 @@ import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageTitle from '@/components/ui/PageTitle'
 import SectionTitle from '@/components/ui/SectionTitle'
 
+// Definieer eerst een losse type voor de form data van een vlucht segment
+export interface FlightSegmentData {
+  flight_type: string
+  flight_number: string
+  departure_airport: string
+  airline: string
+  departure_time: string
+  arrival_airport: string
+  arrival_time: string
+  flight_date?: string // Optioneel, vaak gekoppeld aan startdatum
+}
+
 interface TripCreationData {
   // Step 1: Basic trip info
   reisnaam: string
@@ -32,29 +44,11 @@ interface TripCreationData {
     check_out_time_override?: boolean
   }>
   
-  // Step 3: Outbound flight
-  heenvlucht: {
-    flight_type: string
-    flight_number: string
-    departure_airport: string
-    airline: string
-    departure_time: string
-    arrival_airport: string
-    arrival_time: string
-    flight_date: string
-  }
+  // Step 3: Outbound flight - Nu arrays van segmenten!
+  heenvlucht: FlightSegmentData[]
   
-  // Step 4: Return flight
-  terugvlucht: {
-    flight_type: string
-    flight_number: string
-    departure_airport: string
-    airline: string
-    departure_time: string
-    arrival_airport: string
-    arrival_time: string
-    flight_date: string
-  }
+  // Step 4: Return flight - Nu arrays van segmenten!
+  terugvlucht: FlightSegmentData[]
   
   // Step 5: Transport (now part of timeline)
   transport: Array<{
@@ -97,8 +91,9 @@ export default function NieuweReisPage() {
       { city: '', hotel_name: '', check_in_date: '', check_out_date: '', check_in_time: '', check_out_time: '', nights: 0 },
       { city: '', hotel_name: '', check_in_date: '', check_out_date: '', check_in_time: '', check_out_time: '', nights: 0 }
     ],
-    heenvlucht: {
-      flight_type: '',
+    // Nu arrays met één initieel segment
+    heenvlucht: [{
+      flight_type: 'Direct',
       flight_number: '',
       departure_airport: '',
       airline: '',
@@ -106,9 +101,9 @@ export default function NieuweReisPage() {
       arrival_airport: '',
       arrival_time: '',
       flight_date: ''
-    },
-    terugvlucht: {
-      flight_type: '',
+    }],
+    terugvlucht: [{
+      flight_type: 'Direct',
       flight_number: '',
       departure_airport: '',
       airline: '',
@@ -116,7 +111,7 @@ export default function NieuweReisPage() {
       arrival_airport: '',
       arrival_time: '',
       flight_date: ''
-    },
+    }],
     transport: [],
     transportModes: [
       { mode: '' },
@@ -165,12 +160,27 @@ export default function NieuweReisPage() {
 
   // Auto-calculate logistics when relevant data changes (only in Step 5)
   useEffect(() => {
-    if (currentStep === 5 && formData.heenvlucht.arrival_time && formData.terugvlucht.departure_time && formData.startdatum) {
+    // Check if we have valid flight data for logistics calculation
+    const lastHeenvlucht = formData.heenvlucht[formData.heenvlucht.length - 1]
+    const firstTerugvlucht = formData.terugvlucht[0]
+    
+    if (currentStep === 5 && 
+        formData.heenvlucht.length > 0 && 
+        lastHeenvlucht?.arrival_time && 
+        formData.terugvlucht.length > 0 && 
+        firstTerugvlucht?.departure_time && 
+        formData.startdatum) {
       calculateLogistics()
     }
   }, [
-    formData.heenvlucht.arrival_time,
-    formData.terugvlucht.departure_time,
+    // Watch last segment of heenvlucht (for arrival)
+    formData.heenvlucht[formData.heenvlucht.length - 1]?.arrival_time,
+    formData.heenvlucht[formData.heenvlucht.length - 1]?.arrival_airport,
+    formData.heenvlucht.length, // Watch for array length changes
+    // Watch first segment of terugvlucht (for departure)
+    formData.terugvlucht[0]?.departure_time,
+    formData.terugvlucht[0]?.departure_airport,
+    formData.terugvlucht.length, // Watch for array length changes
     formData.startdatum,
     formData.einddatum,
     formData.aantal_steden,
@@ -316,14 +326,57 @@ export default function NieuweReisPage() {
   }
 
 
-  const handleFlightChange = (type: 'heen' | 'terug', field: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [type === 'heen' ? 'heenvlucht' : 'terugvlucht']: {
-        ...prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht'],
-        [field]: value
+  const handleFlightChange = (type: 'heen' | 'terug', index: number, field: string, value: string) => {
+    setFormData(prev => {
+      const flights = prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht']
+      const newFlights = flights.map((flight, i) => 
+        i === index ? { ...flight, [field]: value } : flight
+      )
+      return {
+        ...prev,
+        [type === 'heen' ? 'heenvlucht' : 'terugvlucht']: newFlights
       }
-    }))
+    })
+  }
+
+  const addFlightSegment = (type: 'heen' | 'terug') => {
+    setFormData(prev => {
+      const flights = prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht']
+      const lastFlight = flights[flights.length - 1]
+      
+      // Slimme default: departure_airport van nieuw segment = arrival_airport van vorige
+      const newSegment: FlightSegmentData = {
+        flight_type: '',
+        flight_number: '',
+        departure_airport: lastFlight?.arrival_airport || '',
+        airline: '',
+        departure_time: '',
+        arrival_airport: '',
+        arrival_time: '',
+        flight_date: lastFlight?.flight_date || (type === 'heen' ? prev.startdatum : prev.einddatum)
+      }
+      
+      return {
+        ...prev,
+        [type === 'heen' ? 'heenvlucht' : 'terugvlucht']: [...flights, newSegment]
+      }
+    })
+  }
+
+  const removeFlightSegment = (type: 'heen' | 'terug', index: number) => {
+    setFormData(prev => {
+      const flights = prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht']
+      
+      // Zorg dat er altijd minimaal 1 segment overblijft
+      if (flights.length <= 1) {
+        return prev
+      }
+      
+      return {
+        ...prev,
+        [type === 'heen' ? 'heenvlucht' : 'terugvlucht']: flights.filter((_, i) => i !== index)
+      }
+    })
   }
 
   // Helper function to convert DD-MM-YYYY to YYYY-MM-DD
@@ -341,8 +394,14 @@ export default function NieuweReisPage() {
     return dateString // Return as is if not a recognized format
   }
 
-  const fetchFlightData = async (type: 'heen' | 'terug') => {
-    const flightData = formData[type === 'heen' ? 'heenvlucht' : 'terugvlucht']
+  const fetchFlightData = async (type: 'heen' | 'terug', index: number) => {
+    const flights = formData[type === 'heen' ? 'heenvlucht' : 'terugvlucht']
+    const flightData = flights[index]
+    
+    if (!flightData) {
+      alert('Vlucht segment niet gevonden')
+      return
+    }
     
     // Get the actual date value (either from flight_date or fallback to startdatum/einddatum)
     const rawDate = flightData.flight_date || (type === 'heen' ? formData.startdatum : formData.einddatum)
@@ -350,6 +409,7 @@ export default function NieuweReisPage() {
     
     console.log('Fetching flight data:', {
       type,
+      index,
       flight_number: flightData.flight_number,
       flight_date: flightData.flight_date,
       startdatum: formData.startdatum,
@@ -374,18 +434,25 @@ export default function NieuweReisPage() {
           return
         }
         
-        setFormData(prev => ({
-          ...prev,
-          [type === 'heen' ? 'heenvlucht' : 'terugvlucht']: {
-            ...prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht'],
-            airline: data.airline || '',
-            departure_airport: data.departure_airport || '',
-            arrival_airport: data.arrival_airport || '',
-            departure_time: data.departure_time || '',
-            arrival_time: data.arrival_time || '',
-            flight_type: data.flight_type === 'direct' ? 'Direct' : 'Met overstap'
+        setFormData(prev => {
+          const currentFlights = prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht']
+          const newFlights = currentFlights.map((flight, i) => 
+            i === index ? {
+              ...flight,
+              airline: data.airline || '',
+              departure_airport: data.departure_airport || '',
+              arrival_airport: data.arrival_airport || '',
+              departure_time: data.departure_time || '',
+              arrival_time: data.arrival_time || '',
+              flight_type: data.flight_type === 'direct' ? 'Direct' : 'Met overstap'
+            } : flight
+          )
+          
+          return {
+            ...prev,
+            [type === 'heen' ? 'heenvlucht' : 'terugvlucht']: newFlights
           }
-        }))
+        })
       } else {
         const errorData = await response.json()
         alert(`Fout bij ophalen vluchtgegevens: ${errorData.error || response.statusText}`)
@@ -456,9 +523,57 @@ export default function NieuweReisPage() {
     return timeStr
   }
 
+  // Helper: Generate route string from flight segments
+  const generateRouteString = (segments: FlightSegmentData[]): string => {
+    if (!segments || segments.length === 0) return ''
+    if (segments.length === 1) {
+      return `${segments[0].departure_airport} → ${segments[0].arrival_airport}`
+    }
+    // Multi-leg: show all airports
+    const airports = [
+      segments[0].departure_airport,
+      ...segments.map(s => s.arrival_airport)
+    ]
+    return airports.join(' → ')
+  }
+
+  // Helper: Generate flight details string (compact format)
+  const generateFlightDetails = (segments: FlightSegmentData[]): string => {
+    if (!segments || segments.length === 0) return ''
+    if (segments.length === 1) {
+      const s = segments[0]
+      return `${s.flight_number || 'N/A'} (${s.departure_airport?.split(' - ')[0] || ''}-${s.arrival_airport?.split(' - ')[0] || ''})`
+    }
+    // Multi-leg: show all segments
+    return segments.map((s, i) => {
+      const dep = s.departure_airport?.split(' - ')[0] || ''
+      const arr = s.arrival_airport?.split(' - ')[0] || ''
+      return `${s.flight_number || 'N/A'} (${dep}-${arr})`
+    }).join(' • ')
+  }
+
   // Main logistics calculator
   const calculateLogistics = () => {
-    if (!formData.heenvlucht.arrival_time || !formData.terugvlucht.departure_time || !formData.startdatum) {
+    // Veiligheid: Check of er vluchten zijn
+    if (!formData.heenvlucht || formData.heenvlucht.length === 0) {
+      return // Not enough data yet
+    }
+    if (!formData.terugvlucht || formData.terugvlucht.length === 0) {
+      return // Not enough data yet
+    }
+    if (!formData.startdatum) {
+      return // Not enough data yet
+    }
+
+    // Selecteer laatste segment voor aankomst (heenvlucht)
+    const lastHeenvlucht = formData.heenvlucht[formData.heenvlucht.length - 1]
+    if (!lastHeenvlucht?.arrival_time) {
+      return // Not enough data yet
+    }
+
+    // Selecteer eerste segment voor vertrek (terugvlucht)
+    const firstTerugvlucht = formData.terugvlucht[0]
+    if (!firstTerugvlucht?.departure_time) {
       return // Not enough data yet
     }
 
@@ -468,8 +583,10 @@ export default function NieuweReisPage() {
       const transportRecords: Array<{ route_name: string; transport_type: string; transport_date: string; transport_time: string }> = []
 
       // STEP A: START - Airport > Hotel 1
-      const arrivalTime = prev.heenvlucht.arrival_time
-      const arrivalDate = prev.heenvlucht.flight_date || prev.startdatum
+      // Gebruik laatste segment voor aankomst (definitieve multi-leg logic)
+      const lastHeenvluchtSegment = prev.heenvlucht[prev.heenvlucht.length - 1]
+      const arrivalTime = lastHeenvluchtSegment.arrival_time
+      const arrivalDate = lastHeenvluchtSegment.flight_date || prev.startdatum
       
       // 1. Calculate automatic default (+1u) - Dit werkt al goed
       const transferResult = calculateDateTime(arrivalDate, arrivalTime, 1)
@@ -504,7 +621,7 @@ export default function NieuweReisPage() {
       
       // 3. Push Transport Record with CORRECT Date
       transportRecords.push({
-        route_name: `${prev.heenvlucht.arrival_airport} > ${prev.cities[0]?.hotel_name || prev.cities[0]?.city || 'Hotel Stad 1'}`,
+        route_name: `${lastHeenvluchtSegment.arrival_airport} > ${prev.cities[0]?.hotel_name || prev.cities[0]?.city || 'Hotel Stad 1'}`,
         transport_type: 'Bus',
         transport_date: finalArrivalDate, // <--- Cruciaal: Gebruik de slimme datum
         transport_time: finalArrivalTime
@@ -640,11 +757,13 @@ export default function NieuweReisPage() {
       }
 
       // STEP C: EINDE - Hotel Last > Airport (Backward Calculation)
+      // Gebruik eerste segment voor vertrek (definitieve multi-leg logic)
       const lastCityIndex = aantalSteden - 1
       const lastCity = prev.cities[lastCityIndex]
       if (lastCity) {
-        const departureTime = prev.terugvlucht.departure_time
-        const departureDate = prev.terugvlucht.flight_date || prev.einddatum
+        const firstTerugvluchtSegment = prev.terugvlucht[0]
+        const departureTime = firstTerugvluchtSegment.departure_time
+        const departureDate = firstTerugvluchtSegment.flight_date || prev.einddatum
         
         // Calculate pickup time (-7u) with date rollover support
         const pickupResult = calculateDateTime(departureDate, departureTime, -7)
@@ -659,7 +778,7 @@ export default function NieuweReisPage() {
         }
 
         transportRecords.push({
-          route_name: `${lastCity.hotel_name || lastCity.city || `Hotel Stad ${lastCityIndex + 1}`} > ${prev.terugvlucht.departure_airport}`,
+          route_name: `${lastCity.hotel_name || lastCity.city || `Hotel Stad ${lastCityIndex + 1}`} > ${firstTerugvluchtSegment.departure_airport}`,
           transport_type: 'Bus',
           transport_date: finalDepartureDate,
           transport_time: finalDepartureTime
@@ -763,28 +882,36 @@ export default function NieuweReisPage() {
       const result = await response.json()
       const newTrip = result.trip
 
-      // Create flights
-      await tripService.createFlight(newTrip.id, {
-        flight_type: 'heen',
-        connection_type: formData.heenvlucht.flight_type === 'Direct' ? 'direct' : 'met_overstap',
-        airline: formData.heenvlucht.airline,
-        flight_number: formData.heenvlucht.flight_number,
-        departure_time: formData.heenvlucht.departure_time,
-        departure_airport: formData.heenvlucht.departure_airport,
-        arrival_airport: formData.heenvlucht.arrival_airport,
-        arrival_time: formData.heenvlucht.arrival_time
-      })
+      // Create flights - Loop through all segments
+      for (let i = 0; i < formData.heenvlucht.length; i++) {
+        const segment = formData.heenvlucht[i]
+        await tripService.createFlight(newTrip.id, {
+          flight_type: 'heen',
+          leg_order: i + 1, // 1-based index
+          connection_type: segment.flight_type === 'Direct' ? 'direct' : 'met_overstap',
+          airline: segment.airline,
+          flight_number: segment.flight_number,
+          departure_time: segment.departure_time,
+          departure_airport: segment.departure_airport,
+          arrival_airport: segment.arrival_airport,
+          arrival_time: segment.arrival_time
+        })
+      }
 
-      await tripService.createFlight(newTrip.id, {
-        flight_type: 'terug',
-        connection_type: formData.terugvlucht.flight_type === 'Direct' ? 'direct' : 'met_overstap',
-        airline: formData.terugvlucht.airline,
-        flight_number: formData.terugvlucht.flight_number,
-        departure_time: formData.terugvlucht.departure_time,
-        departure_airport: formData.terugvlucht.departure_airport,
-        arrival_airport: formData.terugvlucht.arrival_airport,
-        arrival_time: formData.terugvlucht.arrival_time
-      })
+      for (let i = 0; i < formData.terugvlucht.length; i++) {
+        const segment = formData.terugvlucht[i]
+        await tripService.createFlight(newTrip.id, {
+          flight_type: 'terug',
+          leg_order: i + 1, // 1-based index
+          connection_type: segment.flight_type === 'Direct' ? 'direct' : 'met_overstap',
+          airline: segment.airline,
+          flight_number: segment.flight_number,
+          departure_time: segment.departure_time,
+          departure_airport: segment.departure_airport,
+          arrival_airport: segment.arrival_airport,
+          arrival_time: segment.arrival_time
+        })
+      }
 
       // Create accommodations
       for (const city of formData.cities) {
@@ -957,282 +1084,336 @@ export default function NieuweReisPage() {
           {/* Step 2: Outbound Flight */}
           {currentStep === 2 && (
             <div className="space-y-6">
-              <div className="grid grid-cols-3 gap-6">
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Vluchtnummer
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.heenvlucht.flight_number}
-                    onChange={(e) => handleFlightChange('heen', 'flight_number', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                    placeholder="Vluchtnummer"
-                  />
-                </div>
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Datum
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.heenvlucht.flight_date || formData.startdatum}
-                    onChange={(e) => handleFlightChange('heen', 'flight_date', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                  />
-                </div>
-                <div className="flex items-end">
-                  <button
-                    type="button"
-                    onClick={() => fetchFlightData('heen')}
-                    className="px-4 py-3 text-lg bg-white border-2 border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
-                  >
-                    Haal op
-                  </button>
-                </div>
-              </div>
+              {formData.heenvlucht.map((segment, index) => (
+                <div key={index} className="border border-gray-200 rounded-lg p-4 mb-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xl font-semibold text-gray-900">
+                      {formData.heenvlucht.length > 1 ? `Vlucht ${index + 1}` : 'Heenvlucht'}
+                    </h3>
+                    {formData.heenvlucht.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeFlightSegment('heen', index)}
+                        className="px-3 py-2 text-sm text-red-600 border border-red-300 rounded-lg hover:bg-red-50 transition-colors"
+                      >
+                        Verwijder
+                      </button>
+                    )}
+                  </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Vluchttype
-                  </label>
-                  <select
-                    value={formData.heenvlucht.flight_type}
-                    onChange={(e) => handleFlightChange('heen', 'flight_type', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer vluchttype</option>
-                    <option value="Direct">Direct</option>
-                    <option value="Met overstap">Met overstap</option>
-                  </select>
-                </div>
-              </div>
+                  <div className="grid grid-cols-3 gap-6 mb-4">
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Vluchtnummer
+                      </label>
+                      <input
+                        type="text"
+                        value={segment.flight_number}
+                        onChange={(e) => handleFlightChange('heen', index, 'flight_number', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                        placeholder="Vluchtnummer"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Datum
+                      </label>
+                      <input
+                        type="date"
+                        value={segment.flight_date || formData.startdatum}
+                        onChange={(e) => handleFlightChange('heen', index, 'flight_date', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        onClick={() => fetchFlightData('heen', index)}
+                        className="px-4 py-3 text-lg bg-white border-2 border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
+                      >
+                        Haal op
+                      </button>
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Vertrek luchthaven
-                  </label>
-                  <select
-                    value={formData.heenvlucht.departure_airport}
-                    onChange={(e) => handleFlightChange('heen', 'departure_airport', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer luchthaven</option>
-                    {airports.map((airport) => (
-                      <option key={airport.value} value={airport.value}>
-                        {airport.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Aankomst luchthaven
-                  </label>
-                  <select
-                    value={formData.heenvlucht.arrival_airport}
-                    onChange={(e) => handleFlightChange('heen', 'arrival_airport', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer luchthaven</option>
-                    {airports.map((airport) => (
-                      <option key={airport.value} value={airport.value}>
-                        {airport.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                  <div className="grid grid-cols-2 gap-6 mb-4">
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Vluchttype
+                      </label>
+                      <select
+                        value={segment.flight_type}
+                        onChange={(e) => handleFlightChange('heen', index, 'flight_type', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="">Selecteer vluchttype</option>
+                        <option value="Direct">Direct</option>
+                        <option value="Met overstap">Met overstap</option>
+                      </select>
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Vertrektijd
-                  </label>
-                  <input
-                    type="time"
-                    value={formData.heenvlucht.departure_time}
-                    onChange={(e) => handleFlightChange('heen', 'departure_time', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                    placeholder="uu:mm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Aankomsttijd
-                  </label>
-                  <input
-                    type="time"
-                    value={formData.heenvlucht.arrival_time}
-                    onChange={(e) => handleFlightChange('heen', 'arrival_time', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                    placeholder="uu:mm"
-                  />
-                </div>
-              </div>
+                  <div className="grid grid-cols-2 gap-6 mb-4">
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Vertrek luchthaven
+                      </label>
+                      <select
+                        value={segment.departure_airport}
+                        onChange={(e) => handleFlightChange('heen', index, 'departure_airport', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="">Selecteer luchthaven</option>
+                        {airports.map((airport) => (
+                          <option key={airport.value} value={airport.value}>
+                            {airport.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Aankomst luchthaven
+                      </label>
+                      <select
+                        value={segment.arrival_airport}
+                        onChange={(e) => handleFlightChange('heen', index, 'arrival_airport', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="">Selecteer luchthaven</option>
+                        {airports.map((airport) => (
+                          <option key={airport.value} value={airport.value}>
+                            {airport.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Airline
-                  </label>
-                  <select
-                    value={formData.heenvlucht.airline}
-                    onChange={(e) => handleFlightChange('heen', 'airline', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer airline</option>
-                    {airlines.map((airline) => (
-                      <option key={airline.value} value={airline.value}>
-                        {airline.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="grid grid-cols-2 gap-6 mb-4">
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Vertrektijd
+                      </label>
+                      <input
+                        type="time"
+                        value={segment.departure_time}
+                        onChange={(e) => handleFlightChange('heen', index, 'departure_time', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                        placeholder="uu:mm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Aankomsttijd
+                      </label>
+                      <input
+                        type="time"
+                        value={segment.arrival_time}
+                        onChange={(e) => handleFlightChange('heen', index, 'arrival_time', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                        placeholder="uu:mm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Airline
+                      </label>
+                      <select
+                        value={segment.airline}
+                        onChange={(e) => handleFlightChange('heen', index, 'airline', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="">Selecteer airline</option>
+                        {airlines.map((airline) => (
+                          <option key={airline.value} value={airline.value}>
+                            {airline.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => addFlightSegment('heen')}
+                className="w-full px-4 py-3 text-lg bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors font-medium"
+              >
+                + Vlucht toevoegen
+              </button>
             </div>
           )}
 
           {/* Step 3: Return Flight */}
           {currentStep === 3 && (
             <div className="space-y-6">
-              <div className="grid grid-cols-3 gap-6">
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Vluchtnummer
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.terugvlucht.flight_number}
-                    onChange={(e) => handleFlightChange('terug', 'flight_number', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                    placeholder="Vluchtnummer"
-                  />
-                </div>
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Datum
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.terugvlucht.flight_date || formData.einddatum}
-                    onChange={(e) => handleFlightChange('terug', 'flight_date', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                  />
-                </div>
-                <div className="flex items-end">
-                  <button
-                    type="button"
-                    onClick={() => fetchFlightData('terug')}
-                    className="px-4 py-3 text-lg bg-white border-2 border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
-                  >
-                    Haal op
-                  </button>
-                </div>
-              </div>
+              {formData.terugvlucht.map((segment, index) => (
+                <div key={index} className="border border-gray-200 rounded-lg p-4 mb-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xl font-semibold text-gray-900">
+                      {formData.terugvlucht.length > 1 ? `Vlucht ${index + 1}` : 'Terugvlucht'}
+                    </h3>
+                    {formData.terugvlucht.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeFlightSegment('terug', index)}
+                        className="px-3 py-2 text-sm text-red-600 border border-red-300 rounded-lg hover:bg-red-50 transition-colors"
+                      >
+                        Verwijder
+                      </button>
+                    )}
+                  </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Vluchttype
-                  </label>
-                  <select
-                    value={formData.terugvlucht.flight_type}
-                    onChange={(e) => handleFlightChange('terug', 'flight_type', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer vluchttype</option>
-                    <option value="Direct">Direct</option>
-                    <option value="Met overstap">Met overstap</option>
-                  </select>
-                </div>
-              </div>
+                  <div className="grid grid-cols-3 gap-6 mb-4">
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Vluchtnummer
+                      </label>
+                      <input
+                        type="text"
+                        value={segment.flight_number}
+                        onChange={(e) => handleFlightChange('terug', index, 'flight_number', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                        placeholder="Vluchtnummer"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Datum
+                      </label>
+                      <input
+                        type="date"
+                        value={segment.flight_date || formData.einddatum}
+                        onChange={(e) => handleFlightChange('terug', index, 'flight_date', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        onClick={() => fetchFlightData('terug', index)}
+                        className="px-4 py-3 text-lg bg-white border-2 border-yellow-400 text-yellow-400 rounded-lg hover:bg-yellow-50 transition-colors"
+                      >
+                        Haal op
+                      </button>
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Vertrek luchthaven
-                  </label>
-                  <select
-                    value={formData.terugvlucht.departure_airport}
-                    onChange={(e) => handleFlightChange('terug', 'departure_airport', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer luchthaven</option>
-                    {airports.map((airport) => (
-                      <option key={airport.value} value={airport.value}>
-                        {airport.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Aankomst luchthaven
-                  </label>
-                  <select
-                    value={formData.terugvlucht.arrival_airport}
-                    onChange={(e) => handleFlightChange('terug', 'arrival_airport', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer luchthaven</option>
-                    {airports.map((airport) => (
-                      <option key={airport.value} value={airport.value}>
-                        {airport.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                  <div className="grid grid-cols-2 gap-6 mb-4">
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Vluchttype
+                      </label>
+                      <select
+                        value={segment.flight_type}
+                        onChange={(e) => handleFlightChange('terug', index, 'flight_type', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="">Selecteer vluchttype</option>
+                        <option value="Direct">Direct</option>
+                        <option value="Met overstap">Met overstap</option>
+                      </select>
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Vertrektijd
-                  </label>
-                  <input
-                    type="time"
-                    value={formData.terugvlucht.departure_time}
-                    onChange={(e) => handleFlightChange('terug', 'departure_time', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                    placeholder="uu:mm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Aankomsttijd
-                  </label>
-                  <input
-                    type="time"
-                    value={formData.terugvlucht.arrival_time}
-                    onChange={(e) => handleFlightChange('terug', 'arrival_time', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
-                    placeholder="uu:mm"
-                  />
-                </div>
-              </div>
+                  <div className="grid grid-cols-2 gap-6 mb-4">
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Vertrek luchthaven
+                      </label>
+                      <select
+                        value={segment.departure_airport}
+                        onChange={(e) => handleFlightChange('terug', index, 'departure_airport', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="">Selecteer luchthaven</option>
+                        {airports.map((airport) => (
+                          <option key={airport.value} value={airport.value}>
+                            {airport.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Aankomst luchthaven
+                      </label>
+                      <select
+                        value={segment.arrival_airport}
+                        onChange={(e) => handleFlightChange('terug', index, 'arrival_airport', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="">Selecteer luchthaven</option>
+                        {airports.map((airport) => (
+                          <option key={airport.value} value={airport.value}>
+                            {airport.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-lg text-gray-700 mb-2">
-                    Airline
-                  </label>
-                  <select
-                    value={formData.terugvlucht.airline}
-                    onChange={(e) => handleFlightChange('terug', 'airline', e.target.value)}
-                    className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer airline</option>
-                    {airlines.map((airline) => (
-                      <option key={airline.value} value={airline.value}>
-                        {airline.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="grid grid-cols-2 gap-6 mb-4">
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Vertrektijd
+                      </label>
+                      <input
+                        type="time"
+                        value={segment.departure_time}
+                        onChange={(e) => handleFlightChange('terug', index, 'departure_time', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                        placeholder="uu:mm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Aankomsttijd
+                      </label>
+                      <input
+                        type="time"
+                        value={segment.arrival_time}
+                        onChange={(e) => handleFlightChange('terug', index, 'arrival_time', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border-b-2 border-yellow-400 focus:outline-none focus:border-yellow-500"
+                        placeholder="uu:mm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-lg text-gray-700 mb-2">
+                        Airline
+                      </label>
+                      <select
+                        value={segment.airline}
+                        onChange={(e) => handleFlightChange('terug', index, 'airline', e.target.value)}
+                        className="w-full px-3 py-3 text-lg border border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      >
+                        <option value="">Selecteer airline</option>
+                        {airlines.map((airline) => (
+                          <option key={airline.value} value={airline.value}>
+                            {airline.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => addFlightSegment('terug')}
+                className="w-full px-4 py-3 text-lg bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors font-medium"
+              >
+                + Vlucht toevoegen
+              </button>
             </div>
           )}
 
@@ -1315,20 +1496,37 @@ export default function NieuweReisPage() {
                 {/* Timeline Items */}
                 <div className="space-y-8">
                   {/* Start: Airport Arrival */}
-                  {formData.heenvlucht.arrival_time && (
+                  {formData.heenvlucht.length > 0 && formData.heenvlucht[formData.heenvlucht.length - 1]?.arrival_time && (
                     <div className="relative flex items-start gap-6">
                       <div className="relative z-10 flex items-center justify-center w-16 h-16 bg-yellow-400 rounded-full border-4 border-white shadow-lg">
                         <Plane className="w-6 h-6 text-white" />
                       </div>
                       <div className="flex-1 pt-2">
                         <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                          <div className="flex items-center gap-2 mb-2">
-                            <MapPin className="w-5 h-5 text-gray-500" />
-                            <span className="text-lg text-gray-900">{formData.heenvlucht.arrival_airport}</span>
+                          <div className="mb-3">
+                            <h3 className="text-lg font-semibold text-gray-900 mb-2">Heenvlucht</h3>
+                            <div className="flex items-center gap-2 mb-2">
+                              <MapPin className="w-5 h-5 text-gray-500" />
+                              <span className="text-lg text-gray-900">{generateRouteString(formData.heenvlucht)}</span>
+                            </div>
+                            {formData.heenvlucht.length > 1 && (
+                              <div className="text-base text-gray-600 mb-2">
+                                {generateFlightDetails(formData.heenvlucht)}
+                              </div>
+                            )}
                           </div>
-                          <div className="flex items-center gap-2 text-lg text-gray-700">
-                            <Clock className="w-5 h-5" />
-                            <span>Aankomst: {formatTime(formData.heenvlucht.arrival_time)}</span>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="flex items-center gap-2 text-lg text-gray-700">
+                              <Clock className="w-5 h-5" />
+                              <span>Vertrek: {formatTime(formData.heenvlucht[0]?.departure_time || '')}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-lg text-gray-700">
+                              <Clock className="w-5 h-5" />
+                              <span>Aankomst: {formatTime(formData.heenvlucht[formData.heenvlucht.length - 1]?.arrival_time || '')}</span>
+                            </div>
+                          </div>
+                          <div className="mt-2 text-base text-gray-600">
+                            <span className="font-medium">Aankomst luchthaven:</span> {formData.heenvlucht[formData.heenvlucht.length - 1]?.arrival_airport || ''}
                           </div>
                         </div>
                       </div>
@@ -1336,7 +1534,7 @@ export default function NieuweReisPage() {
                   )}
 
                   {/* Transfer: Airport -> Hotel Stad 1 */}
-                  {formData.heenvlucht.arrival_time && (
+                  {formData.heenvlucht.length > 0 && formData.heenvlucht[formData.heenvlucht.length - 1]?.arrival_time && (
                     <div className="relative flex items-start gap-6">
                       <div className="relative z-10 flex items-center justify-center w-16 h-16 bg-gray-200 rounded-full border-4 border-white">
                         <Bus className="w-6 h-6 text-gray-600" />
@@ -1583,7 +1781,7 @@ export default function NieuweReisPage() {
                   ))}
 
                   {/* Transfer: Hotel Laatst -> Airport */}
-                  {formData.terugvlucht.departure_time && formData.cities.length > 0 && (
+                  {formData.terugvlucht.length > 0 && formData.terugvlucht[0]?.departure_time && formData.cities.length > 0 && (
                     <div className="relative flex items-start gap-6">
                       <div className="relative z-10 flex items-center justify-center w-16 h-16 bg-gray-200 rounded-full border-4 border-white">
                         <Bus className="w-6 h-6 text-gray-600" />
@@ -1591,7 +1789,7 @@ export default function NieuweReisPage() {
                       <div className="flex-1 pt-2">
                         <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                           <label className="block text-lg text-gray-900 mb-3">
-                            Transport naar {formData.terugvlucht.departure_airport}
+                            Transport naar {formData.terugvlucht[0]?.departure_airport || 'Luchthaven'}
                             {formData.cities[formData.aantal_steden - 1]?.hotel_name && ` (van ${formData.cities[formData.aantal_steden - 1].hotel_name})`}
                           </label>
                           
@@ -1637,20 +1835,37 @@ export default function NieuweReisPage() {
                   )}
 
                   {/* End: Airport Departure */}
-                  {formData.terugvlucht.departure_time && (
+                  {formData.terugvlucht.length > 0 && formData.terugvlucht[0]?.departure_time && (
                     <div className="relative flex items-start gap-6">
                       <div className="relative z-10 flex items-center justify-center w-16 h-16 bg-yellow-400 rounded-full border-4 border-white shadow-lg">
                         <Plane className="w-6 h-6 text-white rotate-180" />
                       </div>
                       <div className="flex-1 pt-2">
                         <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                          <div className="flex items-center gap-2 mb-2">
-                            <MapPin className="w-5 h-5 text-gray-500" />
-                            <span className="text-lg text-gray-900">{formData.terugvlucht.departure_airport}</span>
+                          <div className="mb-3">
+                            <h3 className="text-lg font-semibold text-gray-900 mb-2">Terugvlucht</h3>
+                            <div className="flex items-center gap-2 mb-2">
+                              <MapPin className="w-5 h-5 text-gray-500" />
+                              <span className="text-lg text-gray-900">{generateRouteString(formData.terugvlucht)}</span>
+                            </div>
+                            {formData.terugvlucht.length > 1 && (
+                              <div className="text-base text-gray-600 mb-2">
+                                {generateFlightDetails(formData.terugvlucht)}
+                              </div>
+                            )}
                           </div>
-                          <div className="flex items-center gap-2 text-lg text-gray-700">
-                            <Clock className="w-5 h-5" />
-                            <span>Vertrek: {formatTime(formData.terugvlucht.departure_time)}</span>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="flex items-center gap-2 text-lg text-gray-700">
+                              <Clock className="w-5 h-5" />
+                              <span>Vertrek: {formatTime(formData.terugvlucht[0]?.departure_time || '')}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-lg text-gray-700">
+                              <Clock className="w-5 h-5" />
+                              <span>Aankomst: {formatTime(formData.terugvlucht[formData.terugvlucht.length - 1]?.arrival_time || '')}</span>
+                            </div>
+                          </div>
+                          <div className="mt-2 text-base text-gray-600">
+                            <span className="font-medium">Vertrek luchthaven:</span> {formData.terugvlucht[0]?.departure_airport || ''}
                           </div>
                         </div>
                       </div>

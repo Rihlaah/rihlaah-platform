@@ -342,6 +342,7 @@ export interface TripFlight {
   id: string
   trip_id: string
   flight_type: 'heen' | 'terug'
+  leg_order: number // Order of flight segment within a trip and flight type (1 = first segment, 2 = second segment, etc.)
   connection_type: 'direct' | 'met_overstap'
   airline: string
   flight_number: string

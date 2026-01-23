@@ -405,26 +405,49 @@ function generateActivitiesFromTripData(trip: any) {
     new Date(a.check_in_date).getTime() - new Date(b.check_in_date).getTime()
   ) || []
 
-  // Sort flights by type (heen first, terug last)
-  const heenvlucht = trip.flights?.find((f: any) => f.flight_type === 'heen')
-  const terugvlucht = trip.flights?.find((f: any) => f.flight_type === 'terug')
+  // Sort flights by type and leg_order
+  const heenvluchtSegments = trip.flights
+    ?.filter((f: any) => f.flight_type === 'heen')
+    .sort((a: any, b: any) => (a.leg_order || 1) - (b.leg_order || 1)) || []
+  
+  const terugvluchtSegments = trip.flights
+    ?.filter((f: any) => f.flight_type === 'terug')
+    .sort((a: any, b: any) => (a.leg_order || 1) - (b.leg_order || 1)) || []
 
   // Sort transport by date
   const sortedTransport = trip.transport?.sort((a: any, b: any) => 
     new Date(a.transport_date).getTime() - new Date(b.transport_date).getTime()
   ) || []
 
-  // 1. Heenvlucht (if exists)
-  if (heenvlucht) {
+  // 1. Heenvlucht segments - Create activity for each segment
+  heenvluchtSegments.forEach((segment: any, index: number) => {
+    // Determine activity name based on segment position
+    let activityName = 'Heenvlucht'
+    if (heenvluchtSegments.length > 1) {
+      if (index === 0) {
+        activityName = 'Heenvlucht'
+      } else {
+        // Extract city name from arrival airport (e.g., "Istanbul - Airport" -> "Istanbul")
+        const arrivalCity = segment.arrival_airport?.split(' - ')[0] || segment.arrival_airport || 'Tussenstop'
+        activityName = `Vlucht naar ${arrivalCity}`
+      }
+    }
+
+    // Use startDate for all heenvlucht segments (database doesn't have flight_date per segment)
+    // For multi-leg flights, all segments typically happen on the same day (startdatum)
+    // If a segment arrives the next day, the date would need to be calculated based on departure time
+    // For now, we use startDate for simplicity
+    const segmentDate = startDate.format('YYYY-MM-DD')
+    
     addActivity({
       reis_id: trip.id,
-      datum: startDate.format('YYYY-MM-DD'),
-      tijd: heenvlucht.departure_time,
-      naam: 'Heenvlucht',
-      omschrijving: `Vlucht van ${heenvlucht.departure_airport} naar ${heenvlucht.arrival_airport} met ${heenvlucht.airline} ${heenvlucht.flight_number}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
+      datum: segmentDate,
+      tijd: segment.departure_time,
+      naam: activityName,
+      omschrijving: `Vlucht ${segment.flight_number || 'N/A'} met ${segment.airline || 'N/A'} van ${segment.departure_airport || 'N/A'} naar ${segment.arrival_airport || 'N/A'}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       opmerkingen: null
     })
-  }
+  })
 
   // 2. Transport van luchthaven naar eerste accommodatie
   if (sortedAccommodations.length > 0) {
@@ -432,15 +455,16 @@ function generateActivitiesFromTripData(trip: any) {
     
     // Look for transport from airport to first accommodation
     // Transport date should match either:
-    // - The heenvlucht date (startdatum), OR
+    // - The startDate (heenvlucht arrival date), OR
     // - The check_in_date of the first accommodation
+    const heenvluchtArrivalDate = startDate
+    
     const transportsFromAirport = sortedTransport.filter((t: any) => {
       const transportDate = dayjs(t.transport_date)
-      const heenvluchtDate = startDate
       const checkInDate = dayjs(firstAccommodation.check_in_date)
       
-      // Match if transport date is same as heenvlucht date or check-in date
-      return transportDate.isSame(heenvluchtDate, 'day') || transportDate.isSame(checkInDate, 'day')
+      // Match if transport date is same as heenvlucht arrival date or check-in date
+      return transportDate.isSame(heenvluchtArrivalDate, 'day') || transportDate.isSame(checkInDate, 'day')
     })
 
     if (transportsFromAirport.length > 0) {
@@ -599,17 +623,35 @@ function generateActivitiesFromTripData(trip: any) {
     }
   }
 
-  // 6. Terugvlucht (if exists)
-  if (terugvlucht) {
+  // 6. Terugvlucht segments - Create activity for each segment
+  terugvluchtSegments.forEach((segment: any, index: number) => {
+    // Determine activity name based on segment position
+    let activityName = 'Terugvlucht'
+    if (terugvluchtSegments.length > 1) {
+      if (index === 0) {
+        activityName = 'Terugvlucht'
+      } else {
+        // Extract city name from arrival airport (e.g., "Istanbul - Airport" -> "Istanbul")
+        const arrivalCity = segment.arrival_airport?.split(' - ')[0] || segment.arrival_airport || 'Tussenstop'
+        activityName = `Vlucht naar ${arrivalCity}`
+      }
+    }
+
+    // Use endDate for all terugvlucht segments (database doesn't have flight_date per segment)
+    // For multi-leg flights, all segments typically happen on the same day (einddatum)
+    // If a segment arrives the next day, the date would need to be calculated based on departure time
+    // For now, we use endDate for simplicity
+    const segmentDate = endDate.format('YYYY-MM-DD')
+    
     addActivity({
       reis_id: trip.id,
-      datum: endDate.format('YYYY-MM-DD'),
-      tijd: terugvlucht.departure_time,
-      naam: 'Terugvlucht',
-      omschrijving: `Vlucht van ${terugvlucht.departure_airport} naar ${terugvlucht.arrival_airport} met ${terugvlucht.airline} ${terugvlucht.flight_number}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
+      datum: segmentDate,
+      tijd: segment.departure_time,
+      naam: activityName,
+      omschrijving: `Vlucht ${segment.flight_number || 'N/A'} met ${segment.airline || 'N/A'} van ${segment.departure_airport || 'N/A'} naar ${segment.arrival_airport || 'N/A'}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       opmerkingen: null
     })
-  }
+  })
 
   return activities
 }

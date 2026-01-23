@@ -22,7 +22,7 @@ import TripSchedule from '@/components/TripSchedule'
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar'
 import { resolveTripTemplate } from '@/utils/template.utils'
 import RichTextEditor, { RichTextEditorRef } from '@/components/ui/RichTextEditor'
-import { Copy } from 'lucide-react'
+import { Copy, Plane, Edit2 } from 'lucide-react'
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
 
 export default function TripDetailPage() {
@@ -61,6 +61,10 @@ export default function TripDetailPage() {
   const [loadingRoomOccupancy, setLoadingRoomOccupancy] = useState(false)
   const [medicalNeedsData, setMedicalNeedsData] = useState<any>(null)
   const [loadingMedicalNeeds, setLoadingMedicalNeeds] = useState(false)
+  
+  // Flight editing state
+  const [editingFlight, setEditingFlight] = useState<any | null>(null)
+  const [isSavingFlight, setIsSavingFlight] = useState(false)
   
   // Schedule state
   const [scheduleData, setScheduleData] = useState<any>(null)
@@ -1485,11 +1489,14 @@ export default function TripDetailPage() {
         flights: trip.flights.map(flight => ({
           id: flight.id,
           flight_type: flight.flight_type,
+          leg_order: flight.leg_order,
+          connection_type: flight.connection_type,
           airline: flight.airline,
           flight_number: flight.flight_number,
           departure_time: flight.departure_time,
           departure_airport: flight.departure_airport,
-          arrival_airport: flight.arrival_airport
+          arrival_airport: flight.arrival_airport,
+          arrival_time: flight.arrival_time
         }))
       })
     } else if (section === 'verblijf' && trip) {
@@ -1669,6 +1676,42 @@ export default function TripDetailPage() {
     setDeletedAccommodationIds([])
     setShowDeleteAccommodationModal(false)
     setAccommodationsToDelete([])
+  }
+
+  const handleSaveFlight = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingFlight) return
+    
+    setIsSavingFlight(true)
+    try {
+      // 1. Update in Database
+      const { error } = await supabase
+        .from('trip_flights')
+        .update({
+          airline: editingFlight.airline,
+          flight_number: editingFlight.flight_number,
+          departure_airport: editingFlight.departure_airport,
+          arrival_airport: editingFlight.arrival_airport,
+          departure_time: editingFlight.departure_time,
+          arrival_time: editingFlight.arrival_time
+        })
+        .eq('id', editingFlight.id)
+
+      if (error) throw error
+
+      // 2. Update Local State (zodat je de wijziging direct ziet zonder refresh)
+      setTrip(prev => prev ? {
+        ...prev,
+        flights: prev.flights.map(f => f.id === editingFlight.id ? editingFlight : f)
+      } : null)
+      
+      setEditingFlight(null)
+    } catch (error) {
+      console.error('Error updating flight:', error)
+      alert('Kon vlucht niet opslaan')
+    } finally {
+      setIsSavingFlight(false)
+    }
   }
 
   const handleDeleteTrip = () => {
@@ -2001,6 +2044,16 @@ export default function TripDetailPage() {
     )
   }
 
+  // --- FIX: Definieer vluchtlijsten voor weergave ---
+  const outboundFlights = trip?.flights
+    ? trip.flights.filter(f => f.flight_type === 'heen').sort((a, b) => (a.leg_order || 1) - (b.leg_order || 1))
+    : []
+
+  const returnFlights = trip?.flights
+    ? trip.flights.filter(f => f.flight_type === 'terug').sort((a, b) => (a.leg_order || 1) - (b.leg_order || 1))
+    : []
+  // ------------------------------------------------
+
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="reizen" />
@@ -2235,9 +2288,6 @@ export default function TripDetailPage() {
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
                   <SectionTitle title="Vlucht" className="mb-0 border-b-2 border-yellow-400 pb-2" />
-                  {editingSection !== 'vlucht' && trip?.status !== 'gearchiveerd' && (
-                    <EditButton onClick={() => handleEditClick('vlucht')} />
-                  )}
                 </div>
                 {editingSection === 'vlucht' && (
                   <div className="flex items-center space-x-2">
@@ -2259,176 +2309,149 @@ export default function TripDetailPage() {
 
               {trip.flights.length > 0 ? (
                 <div className="space-y-6">
-                  {trip.flights.map((flight, index) => (
-                    <div key={flight.id} className="border border-gray-200 rounded-lg p-4">
-                      <SectionTitle 
-                        title={index === 0 ? 'Heenvlucht' : 'Terugvlucht'} 
-                        className="mb-4" 
-                      />
-                      <div className="grid grid-cols-[minmax(200px,400px)_auto_1fr_auto_1fr] gap-y-6">
-                        {/* Kolom 1: Vluchttype, Vertrektijd, Vertrek luchthaven */}
-                        <div className="space-y-6 max-w-[400px]">
-                          <div>
-                            <p className="text-lg font-bold text-gray-900">Vluchttype</p>
-                            {editingSection === 'vlucht' ? (
-                              <select
-                                value={editData.flights?.[index]?.connection_type || flight.connection_type}
-                                onChange={(e) => {
-                                  const newFlights = [...editData.flights]
-                                  newFlights[index] = {...newFlights[index], connection_type: e.target.value}
-                                  setEditData({...editData, flights: newFlights})
-                                }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                              >
-                                <option value="direct">Direct</option>
-                                <option value="met_overstap">Met overstap</option>
-                              </select>
-                            ) : (
-                              <p className="text-lg text-gray-900">{flight.connection_type === 'direct' ? 'Direct' : 'Met overstap'}</p>
-                            )}
-                          </div>
-                          <div>
-                            <p className="text-lg font-bold text-gray-900">Vertrektijd</p>
-                            {editingSection === 'vlucht' ? (
-                              <input
-                                type="time"
-                                value={editData.flights?.[index]?.departure_time || flight.departure_time}
-                                onChange={(e) => {
-                                  const newFlights = [...editData.flights]
-                                  newFlights[index] = {...newFlights[index], departure_time: e.target.value}
-                                  setEditData({...editData, flights: newFlights})
-                                }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                              />
-                            ) : (
-                              <p className="text-lg text-gray-900">{formatTime(flight.departure_time)}</p>
-                            )}
-                          </div>
-                          <div>
-                            <p className="text-lg font-bold text-gray-900">Vertrek luchthaven</p>
-                            {editingSection === 'vlucht' ? (
-                              <select
-                                value={editData.flights?.[index]?.departure_airport || flight.departure_airport}
-                                onChange={(e) => {
-                                  const newFlights = [...editData.flights]
-                                  newFlights[index] = {...newFlights[index], departure_airport: e.target.value}
-                                  setEditData({...editData, flights: newFlights})
-                                }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                              >
-                                {airports.map((airport) => (
-                                  <option key={airport.value} value={airport.value}>
-                                    {airport.label}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <p className="text-lg text-gray-900">{flight.departure_airport}</p>
-                            )}
-                          </div>
+                  {/* --- START VLUCHT WEERGAVE (UPDATED UI) --- */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    {/* KOLOM 1: HEENVLUCHT(EN) */}
+                    <div>
+                      <h4 className="text-lg font-normal text-gray-700 mb-3 flex items-center gap-2">
+                        <Plane className="w-5 h-5" /> Heenvlucht
+                      </h4>
+                      
+                      {outboundFlights.length > 0 ? (
+                        <div className="space-y-4">
+                          {outboundFlights.map((flight) => (
+                            <div key={flight.id} className="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:border-yellow-400 transition-colors">
+                              <div className="flex justify-between items-start mb-4">
+                                <div className="flex items-center gap-3">
+                                  <span className="font-semibold text-gray-900 text-base">{flight.airline}</span>
+                                  <span className="px-2.5 py-1 rounded-md bg-gray-100 text-gray-700 text-sm font-medium border border-gray-200">
+                                    {flight.flight_number}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {flight.leg_order > 1 && (
+                                    <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
+                                      Deel {flight.leg_order}
+                                    </span>
+                                  )}
+                                  {/* DEZE KNOP OPENT DE MODAL */}
+                                  <button 
+                                    onClick={() => setEditingFlight(flight)}
+                                    className="p-1.5 text-gray-400 hover:text-yellow-600 hover:bg-yellow-50 rounded-lg transition-colors"
+                                    title="Vlucht wijzigen"
+                                  >
+                                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
+                                  </button>
+                                </div>
+                              </div>
+                              
+                              <div className="flex items-center justify-between">
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-xl font-bold text-gray-900">{flight.departure_time?.slice(0, 5)}</div>
+                                  <div className="text-sm text-gray-600 mt-1 truncate" title={flight.departure_airport}>
+                                    {flight.departure_airport}
+                                  </div>
+                                </div>
+                                
+                                <div className="px-4 flex flex-col items-center justify-center">
+                                  <div className="flex items-center gap-1">
+                                    <div className="w-2 h-2 rounded-full bg-gray-300"></div>
+                                    <div className="w-12 h-[2px] bg-gray-300"></div>
+                                    <Plane className="w-4 h-4 text-gray-400 transform rotate-90" />
+                                    <div className="w-12 h-[2px] bg-gray-300"></div>
+                                    <div className="w-2 h-2 rounded-full bg-yellow-400"></div>
+                                  </div>
+                                </div>
+                                
+                                <div className="flex-1 min-w-0 text-right">
+                                  <div className="text-xl font-bold text-gray-900">{flight.arrival_time?.slice(0, 5)}</div>
+                                  <div className="text-sm text-gray-600 mt-1 truncate" title={flight.arrival_airport}>
+                                    {flight.arrival_airport}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
                         </div>
-                        
-                        {/* Spacer tussen kolom 1 en 2 (2.25x de normale ruimte) */}
-                        <div className="w-27"></div>
-                        
-                        {/* Kolom 2: Airline, Aankomsttijd, Aankomst luchthaven */}
-                        <div className="space-y-6">
-                          <div>
-                            <p className="text-lg font-bold text-gray-900">Airline</p>
-                            {editingSection === 'vlucht' ? (
-                              <select
-                                value={editData.flights?.[index]?.airline || flight.airline}
-                                onChange={(e) => {
-                                  const newFlights = [...editData.flights]
-                                  newFlights[index] = {...newFlights[index], airline: e.target.value}
-                                  setEditData({...editData, flights: newFlights})
-                                }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                              >
-                                <option value="">Selecteer airline</option>
-                                {airlines.map((airline) => (
-                                  <option key={airline.value} value={airline.value}>
-                                    {airline.label}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <p className="text-lg text-gray-900">{flight.airline}</p>
-                            )}
-                          </div>
-                          <div>
-                            <p className="text-lg font-bold text-gray-900">Aankomsttijd</p>
-                            {editingSection === 'vlucht' ? (
-                              <input
-                                type="time"
-                                value={editData.flights?.[index]?.arrival_time || flight.arrival_time}
-                                onChange={(e) => {
-                                  const newFlights = [...editData.flights]
-                                  newFlights[index] = {...newFlights[index], arrival_time: e.target.value}
-                                  setEditData({...editData, flights: newFlights})
-                                }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                              />
-                            ) : (
-                              <p className="text-lg text-gray-900">{formatTime(flight.arrival_time)}</p>
-                            )}
-                          </div>
-                          <div>
-                            <p className="text-lg font-bold text-gray-900">Aankomst luchthaven</p>
-                            {editingSection === 'vlucht' ? (
-                              <select
-                                value={editData.flights?.[index]?.arrival_airport || flight.arrival_airport}
-                                onChange={(e) => {
-                                  const newFlights = [...editData.flights]
-                                  newFlights[index] = {...newFlights[index], arrival_airport: e.target.value}
-                                  setEditData({...editData, flights: newFlights})
-                                }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                              >
-                                {airports.map((airport) => (
-                                  <option key={airport.value} value={airport.value}>
-                                    {airport.label}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <p className="text-lg text-gray-900">{flight.arrival_airport}</p>
-                            )}
-                          </div>
+                      ) : (
+                        <div className="p-6 bg-white rounded-xl border border-gray-200 text-center text-gray-500 text-sm italic shadow-sm">
+                          Geen heenvlucht informatie beschikbaar
                         </div>
-                        
-                        {/* Spacer tussen kolom 2 en 3 (normale ruimte) */}
-                        <div className="w-12"></div>
-                        
-                        {/* Kolom 3: Vluchtnummer */}
-                        <div className="space-y-6">
-                          <div>
-                            <p className="text-lg font-bold text-gray-900">Vluchtnummer</p>
-                            {editingSection === 'vlucht' ? (
-                              <input
-                                type="text"
-                                value={editData.flights?.[index]?.flight_number ?? ''}
-                                onChange={(e) => {
-                                  const newFlights = [...(editData.flights || [])]
-                                  if (!newFlights[index]) {
-                                    newFlights[index] = {...flight}
-                                  }
-                                  newFlights[index] = {...newFlights[index], flight_number: e.target.value}
-                                  setEditData({...editData, flights: newFlights})
-                                }}
-                                className="text-lg text-gray-900 bg-white border border-gray-300 rounded px-2 py-1 w-full h-9"
-                              />
-                            ) : (
-                              <p className="text-lg text-gray-900">{flight.flight_number}</p>
-                            )}
-                          </div>
-                          {/* Lege ruimte om alignment te behouden */}
-                          <div></div>
-                          <div></div>
-                        </div>
-                      </div>
+                      )}
                     </div>
-                  ))}
+
+                    {/* KOLOM 2: TERUGVLUCHT(EN) */}
+                    <div>
+                      <h4 className="text-lg font-normal text-gray-700 mb-3 flex items-center gap-2">
+                        <Plane className="w-5 h-5 transform rotate-180" /> Terugvlucht
+                      </h4>
+                      
+                      {returnFlights.length > 0 ? (
+                        <div className="space-y-4">
+                          {returnFlights.map((flight) => (
+                            <div key={flight.id} className="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:border-yellow-400 transition-colors">
+                              <div className="flex justify-between items-start mb-4">
+                                <div className="flex items-center gap-3">
+                                  <span className="font-semibold text-gray-900 text-base">{flight.airline}</span>
+                                  <span className="px-2.5 py-1 rounded-md bg-gray-100 text-gray-700 text-sm font-medium border border-gray-200">
+                                    {flight.flight_number}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {flight.leg_order > 1 && (
+                                    <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
+                                      Deel {flight.leg_order}
+                                    </span>
+                                  )}
+                                  {/* DEZE KNOP OPENT DE MODAL */}
+                                  <button 
+                                    onClick={() => setEditingFlight(flight)}
+                                    className="p-1.5 text-gray-400 hover:text-yellow-600 hover:bg-yellow-50 rounded-lg transition-colors"
+                                    title="Vlucht wijzigen"
+                                  >
+                                    <img src="/Edit_icon.png" alt="Bewerken" className="w-5 h-5" />
+                                  </button>
+                                </div>
+                              </div>
+                              
+                              <div className="flex items-center justify-between">
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-xl font-bold text-gray-900">{flight.departure_time?.slice(0, 5)}</div>
+                                  <div className="text-sm text-gray-600 mt-1 truncate" title={flight.departure_airport}>
+                                    {flight.departure_airport}
+                                  </div>
+                                </div>
+                                
+                                <div className="px-4 flex flex-col items-center justify-center">
+                                  <div className="flex items-center gap-1">
+                                    <div className="w-2 h-2 rounded-full bg-gray-300"></div>
+                                    <div className="w-12 h-[2px] bg-gray-300"></div>
+                                    <Plane className="w-4 h-4 text-gray-400 transform rotate-90" />
+                                    <div className="w-12 h-[2px] bg-gray-300"></div>
+                                    <div className="w-2 h-2 rounded-full bg-yellow-400"></div>
+                                  </div>
+                                </div>
+                                
+                                <div className="flex-1 min-w-0 text-right">
+                                  <div className="text-xl font-bold text-gray-900">{flight.arrival_time?.slice(0, 5)}</div>
+                                  <div className="text-sm text-gray-600 mt-1 truncate" title={flight.arrival_airport}>
+                                    {flight.arrival_airport}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="p-6 bg-white rounded-xl border border-gray-200 text-center text-gray-500 text-sm italic shadow-sm">
+                          Geen terugvlucht informatie beschikbaar
+                        </div>
+                      )}
+                    </div>
+
+                  </div>
+                  {/* --- EINDE VLUCHT WEERGAVE --- */}
                 </div>
               ) : (
                 <p className="text-gray-500">Geen vluchtinformatie beschikbaar</p>
@@ -5521,6 +5544,102 @@ export default function TripDetailPage() {
           </div>
         </div>
       </StandardModal>
+
+      {/* --- EDIT FLIGHT MODAL --- */}
+      {editingFlight && (
+        <StandardModal
+          title="Vlucht wijzigen"
+          isOpen={!!editingFlight}
+          onClose={() => setEditingFlight(null)}
+          width="2xl"
+          showCloseX={false}
+          showCloseButton={false}
+        >
+          <form onSubmit={handleSaveFlight} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-base font-medium text-gray-700 mb-1">Airline</label>
+                <select 
+                  className="w-full px-3 py-2 border-2 border-yellow-500 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-500"
+                  value={editingFlight.airline}
+                  onChange={e => setEditingFlight({...editingFlight, airline: e.target.value})}
+                >
+                  {airlines.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-base font-medium text-gray-700 mb-1">Vluchtnummer</label>
+                <input 
+                  type="text" 
+                  className="w-full px-3 py-2 border-2 border-yellow-500 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-500"
+                  value={editingFlight.flight_number}
+                  onChange={e => setEditingFlight({...editingFlight, flight_number: e.target.value})}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-base font-medium text-gray-700 mb-1">Vertrektijd</label>
+                <input 
+                  type="time"
+                  className="w-full px-3 py-2 border-2 border-yellow-500 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-500"
+                  value={editingFlight.departure_time}
+                  onChange={e => setEditingFlight({...editingFlight, departure_time: e.target.value})}
+                />
+              </div>
+              <div>
+                <label className="block text-base font-medium text-gray-700 mb-1">Aankomsttijd</label>
+                <input 
+                  type="time"
+                  className="w-full px-3 py-2 border-2 border-yellow-500 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-500"
+                  value={editingFlight.arrival_time}
+                  onChange={e => setEditingFlight({...editingFlight, arrival_time: e.target.value})}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-base font-medium text-gray-700 mb-1">Vertrek luchthaven</label>
+              <select 
+                className="w-full px-3 py-2 border-2 border-yellow-500 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-500"
+                value={editingFlight.departure_airport}
+                onChange={e => setEditingFlight({...editingFlight, departure_airport: e.target.value})}
+              >
+                {airports.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-base font-medium text-gray-700 mb-1">Aankomst luchthaven</label>
+              <select 
+                className="w-full px-3 py-2 border-2 border-yellow-500 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-500"
+                value={editingFlight.arrival_airport}
+                onChange={e => setEditingFlight({...editingFlight, arrival_airport: e.target.value})}
+              >
+                {airports.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+              </select>
+            </div>
+
+            <div className="flex justify-end gap-3 mt-6 pt-4">
+              <button 
+                type="button" 
+                onClick={() => setEditingFlight(null)} 
+                className="px-4 py-2 text-yellow-500 bg-white border-2 border-yellow-500 rounded-lg hover:bg-yellow-50 font-medium transition-colors"
+              >
+                Annuleren
+              </button>
+              <button 
+                type="submit" 
+                disabled={isSavingFlight} 
+                className="px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-gray-900 rounded-lg font-medium transition-colors disabled:opacity-50"
+              >
+                {isSavingFlight ? 'Opslaan...' : 'Opslaan'}
+              </button>
+            </div>
+          </form>
+        </StandardModal>
+      )}
     </div>
   )
 }
