@@ -322,12 +322,14 @@ export default async function PublicBookingPage({ params }: PageProps) {
       .from('trip_flights')
       .select('*')
       .eq('trip_id', trip.id)
-      .order('departure_time', { ascending: true }),
+      .order('flight_type', { ascending: true })
+      .order('leg_order', { ascending: true }),
     supabase
       .from('trip_transport')
       .select('*')
       .eq('trip_id', trip.id)
-      .order('transport_date', { ascending: true }),
+      .order('transport_date', { ascending: true })
+      .order('transport_time', { ascending: true }),
     supabase
       .from('activiteiten')
       .select('*')

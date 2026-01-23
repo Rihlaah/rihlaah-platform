@@ -44,6 +44,26 @@ const toYMD = (d: string | Date): string => {
   return `${year}-${month}-${day}`
 }
 
+// Helper om te bepalen of transport intercity is (grote verplaatsing tussen steden)
+const isIntercityTransport = (t: any) => {
+  if (!t.route_name) return false
+  const lowerName = t.route_name.toLowerCase()
+  const type = (t.transport_type || '').toLowerCase()
+
+  // 1. Filter Airport transfers eruit
+  if (lowerName.includes('airport') || lowerName.includes('luchthaven')) return false
+
+  // 2. Als het een TREIN is: Altijd tonen (dit is de rit tussen stations)
+  if (type === 'trein') return true
+
+  // 3. Als het BUS (of overig) is:
+  // Filter eruit als het een ritje naar het station is
+  if (lowerName.includes('station')) return false
+
+  // 4. Wat overblijft is Hotel > Hotel busvervoer (Intercity)
+  return true
+}
+
 export default function MobileBookingView({
   trip,
   formattedStartDate,
@@ -628,7 +648,7 @@ export default function MobileBookingView({
   activities?.forEach((act: any) => {
     if (act.datum) importantDates.add(toYMD(act.datum))
   })
-  transport?.filter((t: any) => t.route_name && t.route_name.startsWith('Hotel') && t.route_name.includes(' > Hotel')).forEach((t: any) => {
+  transport?.filter((t: any) => isIntercityTransport(t)).forEach((t: any) => {
     if (t.transport_date) importantDates.add(toYMD(t.transport_date))
   })
 
@@ -862,41 +882,74 @@ export default function MobileBookingView({
                        const daysDiff = Math.floor(diff / dayMs)
                        return Math.max(0, daysDiff) * colWidth
                     }
-
-                    const toYMD = (dateStr: string) => dateStr ? new Date(dateStr).toISOString().split('T')[0] : ''
                     const itemStyle = { backgroundColor: buttonColor || '#b8860b' }
                     const baseItemClass = "absolute rounded-lg text-white px-1 py-1 flex flex-col items-center justify-center shadow-sm z-10 text-center leading-tight whitespace-normal overflow-hidden"
 
                     return (
                        <>
                           {/* RIJ 1: VLUCHTEN */}
-                          {flights?.filter((f: any) => f.flight_type === 'heen' || f.flight_type === 'heenreis').map((f: any, idx: number) => (
-                             <div 
-                               key={`flight-heen-${idx}`}
-                               className={`${baseItemClass} top-8 h-20`}
-                               style={{ ...itemStyle, left: `2px`, width: `${colWidth - 4}px` }}
-                             >
-                                <div className="relative w-5 h-5 mb-1 shrink-0">
-                                   <Image src="/heenvlucht.png" alt="vlucht" fill className="object-contain brightness-0 invert" />
-                                </div>
-                                <span className="text-[9px] font-bold">Heenvlucht</span>
-                             </div>
-                          ))}
-
-                          {flights?.filter((f: any) => f.flight_type === 'terug' || f.flight_type === 'terugreis').map((f: any, idx: number) => {
-                             const pos = getPos(trip.einddatum)
-                return (
-                  <div
-                                 key={`flight-terug-${idx}`}
-                                 className={`${baseItemClass} top-8 h-20`}
-                                 style={{ ...itemStyle, left: `${pos + 2}px`, width: `${colWidth - 4}px` }}
-                               >
-                                  <div className="relative w-5 h-5 mb-1 shrink-0">
-                                     <Image src="/terugvlucht.png" alt="vlucht" fill className="object-contain brightness-0 invert" />
-                      </div>
-                                  <span className="text-[9px] font-bold">Terugvlucht</span>
-                    </div>
-                             )
+                          {days.map((day, dayIndex) => {
+                            const dayStr = toYMD(day)
+                            
+                            // Filter alle heenvluchten op deze dag
+                            const dailyHeenFlights = flights?.filter((f: any) => {
+                              if (f.flight_type !== 'heen' && f.flight_type !== 'heenreis') return false
+                              const flightDate = f.flight_date || trip.startdatum
+                              return flightDate ? toYMD(flightDate) === dayStr : false
+                            }) || []
+                            
+                            // Filter alle terugvluchten op deze dag
+                            const dailyTerugFlights = flights?.filter((f: any) => {
+                              if (f.flight_type !== 'terug' && f.flight_type !== 'terugreis') return false
+                              const flightDate = f.flight_date || trip.einddatum
+                              return flightDate ? toYMD(flightDate) === dayStr : false
+                            }) || []
+                            
+                            const pos = getPos(dayStr)
+                            let topOffset = 8
+                            
+                            return (
+                              <div key={`flights-day-${dayIndex}`}>
+                                {/* Heenvluchten voor deze dag */}
+                                {dailyHeenFlights.map((f: any, idx: number) => {
+                                  const currentTop = topOffset
+                                  // Gebruik min-h in plaats van vaste h, en verhoog offset met werkelijke hoogte + spacing
+                                  const itemHeight = 80 // min-h-[80px] = 80px
+                                  topOffset += itemHeight + 4 // 4px spacing tussen items
+                                  return (
+                                    <div 
+                                      key={`flight-heen-${dayIndex}-${idx}`}
+                                      className={`${baseItemClass} min-h-[80px] h-auto`}
+                                      style={{ ...itemStyle, left: `${pos + 2}px`, width: `${colWidth - 4}px`, top: `${currentTop}px` }}
+                                    >
+                                      <div className="relative w-4 h-4 mb-1 shrink-0">
+                                        <Image src="/heenvlucht.png" alt="vlucht" fill className="object-contain brightness-0 invert" />
+                                      </div>
+                                      <span className="text-[9px] font-bold leading-tight">Heenvlucht{dailyHeenFlights.length > 1 ? ` ${idx + 1}` : ''}</span>
+                                    </div>
+                                  )
+                                })}
+                                
+                                {/* Terugvluchten voor deze dag */}
+                                {dailyTerugFlights.map((f: any, idx: number) => {
+                                  const currentTop = topOffset
+                                  const itemHeight = 80
+                                  topOffset += itemHeight + 4
+                                  return (
+                                    <div
+                                      key={`flight-terug-${dayIndex}-${idx}`}
+                                      className={`${baseItemClass} min-h-[80px] h-auto`}
+                                      style={{ ...itemStyle, left: `${pos + 2}px`, width: `${colWidth - 4}px`, top: `${currentTop}px` }}
+                                    >
+                                      <div className="relative w-4 h-4 mb-1 shrink-0">
+                                        <Image src="/terugvlucht.png" alt="vlucht" fill className="object-contain brightness-0 invert" />
+                                      </div>
+                                      <span className="text-[9px] font-bold leading-tight">Terugvlucht{dailyTerugFlights.length > 1 ? ` ${idx + 1}` : ''}</span>
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            )
                           })}
 
                           {/* RIJ 2: VERBLIJVEN */}
@@ -928,36 +981,59 @@ export default function MobileBookingView({
               })}
 
                           {/* RIJ 3: TRANSPORT */}
-                          {transport?.filter((t: any) => t.route_name && t.route_name.startsWith('Hotel') && t.route_name.includes(' > Hotel')).map((t: any, idx: number) => {
-                             if (!t.transport_date) return null
-                             const pos = getPos(t.transport_date)
-                             const transDateStr = toYMD(t.transport_date)
-                             const originAcc = accommodations?.find((acc: any) => toYMD(acc.check_out_date) === transDateStr)
-                             const destAcc = accommodations?.find((acc: any) => toYMD(acc.check_in_date) === transDateStr)
-                             
-                             const fromCity = (originAcc?.city && originAcc.city.trim() !== '') ? originAcc.city : (originAcc?.hotel_name ? "Stad onbekend" : null)
-                             const toCity = (destAcc?.city && destAcc.city.trim() !== '') ? destAcc.city : (destAcc?.hotel_name ? "Stad onbekend" : null)
+                          {days.map((day, dayIndex) => {
+                            const dayStr = toYMD(day)
+                            
+                            // Filter alle intercity transport items op deze dag
+                            const dailyTransports = transport?.filter((t: any) => {
+                              if (!t.transport_date) return false
+                              if (!isIntercityTransport(t)) return false
+                              return toYMD(t.transport_date) === dayStr
+                            }) || []
+                            
+                            if (dailyTransports.length === 0) return null
+                            
+                            const pos = getPos(dayStr)
+                            let topOffset = 224 // Start positie voor transport rij (top-56 = 224px)
+                            
+                            return (
+                              <div key={`transport-day-${dayIndex}`}>
+                                {dailyTransports.map((t: any, idx: number) => {
+                                  const currentTop = topOffset
+                                  topOffset += 24 // Stapel verticaal met 24px tussenruimte
+                                  
+                                  const transDateStr = toYMD(t.transport_date)
+                                  const originAcc = accommodations?.find((acc: any) => toYMD(acc.check_out_date) === transDateStr)
+                                  const destAcc = accommodations?.find((acc: any) => toYMD(acc.check_in_date) === transDateStr)
+                                  
+                                  const fromCity = (originAcc?.city && originAcc.city.trim() !== '') ? originAcc.city : (originAcc?.hotel_name ? "Stad onbekend" : null)
+                                  const toCity = (destAcc?.city && destAcc.city.trim() !== '') ? destAcc.city : (destAcc?.hotel_name ? "Stad onbekend" : null)
 
-                             let label = ""
-                             if (fromCity && toCity) {
-                                label = `${fromCity} > ${toCity}`
-                             } else {
-                                const parts = t.route_name.replace(/Hotel\s+/g, '').split('>')
-                                label = `${fromCity || parts[0]?.trim() || '?'} > ${toCity || parts[1]?.trim() || '?'}`
-                             }
+                                  let label = ""
+                                  if (fromCity && toCity) {
+                                    label = `${fromCity} → ${toCity}`
+                                  } else {
+                                    // Verwijder "Station " uit de naam voor nettere weergave en gebruik → in plaats van >
+                                    let cleanedRoute = t.route_name.replace(/Station\s+/gi, '').replace(/\s*>\s*/g, ' → ').replace(/Hotel\s+/gi, '')
+                                    const parts = cleanedRoute.split(/→/)
+                                    label = `${fromCity || parts[0]?.trim() || '?'} → ${toCity || parts[1]?.trim() || '?'}`
+                                  }
 
-                             return (
-                               <div 
-                                 key={`trans-${idx}`}
-                                 className={`${baseItemClass} top-56 h-20`}
-                                 style={{ ...itemStyle, left: `${pos + 2}px`, width: `${colWidth - 4}px`, zIndex: 30 }}
-                               >
-                                  <div className="relative w-5 h-5 mb-1 shrink-0">
-                                     <Image src={t.transport_type === 'trein' ? '/trein.png' : '/bus.png'} alt="transport" fill className="object-contain brightness-0 invert" />
-            </div>
-                                  <span className="text-[8px] font-bold line-clamp-3 leading-tight">{label}</span>
-                               </div>
-                             )
+                                  return (
+                                    <div 
+                                      key={`trans-${dayIndex}-${idx}`}
+                                      className={`${baseItemClass} h-20`}
+                                      style={{ ...itemStyle, left: `${pos + 2}px`, width: `${colWidth - 4}px`, top: `${currentTop}px`, zIndex: 30 }}
+                                    >
+                                      <div className="relative w-5 h-5 mb-1 shrink-0">
+                                        <Image src={t.transport_type === 'trein' ? '/trein.png' : '/bus.png'} alt="transport" fill className="object-contain brightness-0 invert" />
+                                      </div>
+                                      <span className="text-[8px] font-bold line-clamp-3 leading-tight">{label}</span>
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            )
                           })}
 
                           {/* RIJ 4: ACTIVITEITEN */}

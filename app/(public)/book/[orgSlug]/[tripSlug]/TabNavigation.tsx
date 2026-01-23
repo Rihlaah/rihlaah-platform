@@ -656,6 +656,26 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
     return `${year}-${month}-${day}`
   }
 
+  // Helper om te bepalen of transport intercity is (grote verplaatsing tussen steden)
+  const isIntercityTransport = (t: any) => {
+    if (!t.route_name) return false
+    const lowerName = t.route_name.toLowerCase()
+    const type = (t.transport_type || '').toLowerCase()
+
+    // 1. Filter Airport transfers eruit
+    if (lowerName.includes('airport') || lowerName.includes('luchthaven')) return false
+
+    // 2. Als het een TREIN is: Altijd tonen (dit is de rit tussen stations)
+    if (type === 'trein') return true
+
+    // 3. Als het BUS (of overig) is:
+    // Filter eruit als het een ritje naar het station is
+    if (lowerName.includes('station')) return false
+
+    // 4. Wat overblijft is Hotel > Hotel busvervoer (Intercity)
+    return true
+  }
+
   // Determine important dates - nieuwe regels
   const importantDates = new Set<string>()
 
@@ -680,8 +700,8 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
     if (act.datum) importantDates.add(toYMD(act.datum))
   })
 
-  // REGEL 5: Transport (ALLEEN de gefilterde Hotel-naar-Hotel transfers!)
-  transport?.filter((t: any) => t.route_name && t.route_name.startsWith('Hotel') && t.route_name.includes(' > Hotel')).forEach((t: any) => {
+  // REGEL 5: Transport (ALLEEN intercity transport: grote verplaatsing tussen steden)
+  transport?.filter((t: any) => isIntercityTransport(t)).forEach((t: any) => {
     if (t.transport_date) importantDates.add(toYMD(t.transport_date))
   })
 
@@ -820,54 +840,68 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                     {/* ------------------------------------------------------------------ */}
                     {/* RIJ 2: VLUCHTEN */}
                     {/* ------------------------------------------------------------------ */}
-                    {flights?.filter((f: any) => f.flight_type === 'heen' || f.flight_type === 'heenreis').map((flight: any, i: number) => {
-                      // Heenvlucht is altijd op de startdatum van de trip
-                      const pos = startDate ? getGridPosition(startDate, startDate) : { colStart: 1, colSpan: 1 }
+                    {days.map((day, dayIndex) => {
+                      const dayStr = toYMD(day)
+                      
+                      // Filter alle heenvluchten op deze dag (gebruik departure_time datum)
+                      const dailyHeenFlights = flights?.filter((f: any) => {
+                        if (f.flight_type !== 'heen' && f.flight_type !== 'heenreis') return false
+                        // Gebruik flight_date als die bestaat, anders startdatum
+                        const flightDate = f.flight_date || startDate
+                        return flightDate ? toYMD(flightDate) === dayStr : false
+                      }) || []
+                      
+                      // Filter alle terugvluchten op deze dag (gebruik departure_time datum)
+                      const dailyTerugFlights = flights?.filter((f: any) => {
+                        if (f.flight_type !== 'terug' && f.flight_type !== 'terugreis') return false
+                        // Gebruik flight_date als die bestaat, anders einddatum
+                        const flightDate = f.flight_date || endDate
+                        return flightDate ? toYMD(flightDate) === dayStr : false
+                      }) || []
+                      
+                      const pos = startDate ? getGridPosition(startDate, dayStr) : { colStart: 1, colSpan: 1 }
+                      
                       return (
-                        <div 
-                          key={`flight-heen-${i}`}
-                          className="relative z-10 mx-2 my-1 px-3 py-2 rounded-lg shadow-sm flex items-center gap-2 overflow-hidden transition-all hover:scale-[1.02] cursor-default text-white text-sm font-bold leading-tight"
-                          style={{ 
-                            gridColumn: `${pos.colStart} / span 1`, 
-                            gridRow: '2',
-                            backgroundColor: buttonColor || '#000'
-                          }}
-                        >
-                          {/* Plane Icon */}
-                          <Image 
-                            src="/heenvlucht.png" 
-                            alt="Vlucht" 
-                            width={16} 
-                            height={16} 
-                            className="w-4 h-4 shrink-0 brightness-0 invert" 
-                          />
-                          <span>Heenvlucht</span>
-                        </div>
-                      )
-                    })}
-
-                    {flights?.filter((f: any) => f.flight_type === 'terug' || f.flight_type === 'terugreis').map((flight: any, i: number) => {
-                      // Terugvlucht is altijd op de einddatum van de trip
-                      const pos = startDate && endDate ? getGridPosition(startDate, endDate) : { colStart: 1, colSpan: 1 }
-                      return (
-                        <div 
-                          key={`flight-terug-${i}`}
-                          className="relative z-10 mx-2 my-1 px-3 py-2 rounded-lg shadow-sm flex items-center gap-2 overflow-hidden transition-all hover:scale-[1.02] cursor-default text-white text-sm font-bold leading-tight"
-                          style={{ 
-                            gridColumn: `${pos.colStart} / span 1`, 
-                            gridRow: '2',
-                            backgroundColor: buttonColor || '#000'
-                          }}
-                        >
-                          {/* Plane Icon */}
-                          <Image 
-                            src="/terugvlucht.png" 
-                            alt="Vlucht" 
-                            width={16} 
-                            height={16} 
-                            className="w-4 h-4 shrink-0 brightness-0 invert" 
-                          />
-                          <span>Terugvlucht</span>
+                        <div key={`flights-day-${dayIndex}`} className="relative" style={{ gridColumn: `${pos.colStart} / span 1`, gridRow: '2' }}>
+                          <div className="flex flex-col gap-1">
+                            {/* Heenvluchten voor deze dag */}
+                            {dailyHeenFlights.map((flight: any, i: number) => (
+                              <div 
+                                key={`flight-heen-${dayIndex}-${i}`}
+                                className="relative z-10 mx-2 my-1 px-3 py-2 rounded-lg shadow-sm flex items-center gap-2 overflow-hidden transition-all hover:scale-[1.02] cursor-default text-white text-sm font-bold leading-tight"
+                                style={{ backgroundColor: buttonColor || '#000' }}
+                              >
+                                {/* Plane Icon */}
+                                <Image 
+                                  src="/heenvlucht.png" 
+                                  alt="Vlucht" 
+                                  width={16} 
+                                  height={16} 
+                                  className="w-4 h-4 shrink-0 brightness-0 invert" 
+                                />
+                                <span>Heenvlucht{dailyHeenFlights.length > 1 ? ` ${i + 1}` : ''}</span>
+                              </div>
+                            ))}
+                            
+                            {/* Terugvluchten voor deze dag */}
+                            {dailyTerugFlights.map((flight: any, i: number) => (
+                              <div 
+                                key={`flight-terug-${dayIndex}-${i}`}
+                                className="relative z-10 mx-2 my-1 px-3 py-2 rounded-lg shadow-sm flex items-center gap-2 overflow-hidden transition-all hover:scale-[1.02] cursor-default text-white text-sm font-bold leading-tight"
+                                style={{ backgroundColor: buttonColor || '#000' }}
+                              >
+                                {/* Plane Icon */}
+                                <Image 
+                                  src="/terugvlucht.png" 
+                                  alt="Vlucht" 
+                                  width={16} 
+                                  height={16} 
+                                  className="w-4 h-4 shrink-0 brightness-0 invert" 
+                                />
+                                <span>Terugvlucht{dailyTerugFlights.length > 1 ? ` ${i + 1}` : ''}</span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )
                     })}
@@ -916,66 +950,82 @@ export default function TabNavigation({ buttonColor, longInfo, faq, textColor, s
                     {/* ------------------------------------------------------------------ */}
                     {/* RIJ 4: TRANSPORT (ALLEEN HOTEL > HOTEL) */}
                     {/* ------------------------------------------------------------------ */}
-                    {transport?.filter((t: any) => t.route_name && t.route_name.startsWith('Hotel') && t.route_name.includes(' > Hotel')).map((trans: any, i: number) => {
-                      if (!trans.transport_date) return null
-                      const pos = startDate ? getGridPosition(startDate, trans.transport_date) : { colStart: 1, colSpan: 1 }
+                    {days.map((day, dayIndex) => {
+                      const dayStr = toYMD(day)
                       
-                      // 1. Datum strings normaliseren (eerste 10 karakters: YYYY-MM-DD)
-                      const transDateStr = String(trans.transport_date).substring(0, 10)
-
-                      // 2. Zoek Origin (Hotel waar check-out == transport datum)
-                      const originAcc = accommodations?.find((acc: any) => {
-                        if (!acc.check_out_date) return false
-                        return String(acc.check_out_date).substring(0, 10) === transDateStr
-                      })
+                      // Filter alle intercity transport items op deze dag
+                      const dailyTransports = transport?.filter((t: any) => {
+                        if (!t.transport_date) return false
+                        if (!isIntercityTransport(t)) return false
+                        return toYMD(t.transport_date) === dayStr
+                      }) || []
                       
-                      // 3. Zoek Destination (Hotel waar check-in == transport datum)
-                      const destAcc = accommodations?.find((acc: any) => {
-                        if (!acc.check_in_date) return false
-                        return String(acc.check_in_date).substring(0, 10) === transDateStr
-                      })
-
-                      // 4. Bepaal namen (Prioriteit: City uit DB -> "Stad onbekend" (debug) -> Hotelnaam -> Fallback parsing)
-                      // We gebruiken 'trim()' om zeker te zijn dat leestekens geen issues geven
-                      const fromCity = (originAcc?.city && originAcc.city.trim() !== '') 
-                        ? originAcc.city 
-                        : (originAcc?.hotel_name ? "Stad onbekend" : null)
-                      const toCity = (destAcc?.city && destAcc.city.trim() !== '') 
-                        ? destAcc.city 
-                        : (destAcc?.hotel_name ? "Stad onbekend" : null)
-
-                      let routeLabel = ""
+                      if (dailyTransports.length === 0) return null
                       
-                      if (fromCity && toCity) {
-                        // Happy flow: We hebben beide accommodaties gevonden
-                        routeLabel = `Reis van ${fromCity} naar ${toCity}`
-                      } else {
-                        // Fallback: Als match mislukt, probeer de route_name te parsen
-                        const parts = trans.route_name.replace(/Hotel\s+/g, '').split('>')
-                        const rawFrom = parts[0]?.trim() || "Start"
-                        const rawTo = parts[1]?.trim() || "Eind"
-                        routeLabel = `Reis van ${fromCity || rawFrom} naar ${toCity || rawTo}`
-                      }
+                      const pos = startDate ? getGridPosition(startDate, dayStr) : { colStart: 1, colSpan: 1 }
                       
                       return (
-                        <div 
-                          key={`trans-${i}`}
-                          className="relative z-10 mx-2 my-1 px-3 py-2 rounded-lg shadow-sm flex items-center gap-2 overflow-hidden transition-all hover:scale-[1.02] cursor-default text-white text-sm font-bold leading-tight"
-                          style={{ 
-                            gridColumn: `${pos.colStart} / span 1`, 
-                            gridRow: '4',
-                            backgroundColor: buttonColor || '#000'
-                          }}
-                        >
-                          {/* Transport Icon */}
-                          <Image 
-                            src={trans.transport_type && trans.transport_type.toLowerCase() === 'trein' ? '/trein.png' : '/bus.png'} 
-                            alt="Transport" 
-                            width={16} 
-                            height={16} 
-                            className="w-4 h-4 shrink-0 brightness-0 invert" 
-                          />
-                          <span>{routeLabel}</span>
+                        <div key={`transport-day-${dayIndex}`} className="relative" style={{ gridColumn: `${pos.colStart} / span 1`, gridRow: '4' }}>
+                          <div className="flex flex-col gap-1">
+                            {dailyTransports.map((trans: any, i: number) => {
+                              // 1. Datum strings normaliseren (eerste 10 karakters: YYYY-MM-DD)
+                              const transDateStr = String(trans.transport_date).substring(0, 10)
+
+                              // 2. Zoek Origin (Hotel waar check-out == transport datum)
+                              const originAcc = accommodations?.find((acc: any) => {
+                                if (!acc.check_out_date) return false
+                                return String(acc.check_out_date).substring(0, 10) === transDateStr
+                              })
+                              
+                              // 3. Zoek Destination (Hotel waar check-in == transport datum)
+                              const destAcc = accommodations?.find((acc: any) => {
+                                if (!acc.check_in_date) return false
+                                return String(acc.check_in_date).substring(0, 10) === transDateStr
+                              })
+
+                              // 4. Bepaal namen (Prioriteit: City uit DB -> "Stad onbekend" (debug) -> Hotelnaam -> Fallback parsing)
+                              // We gebruiken 'trim()' om zeker te zijn dat leestekens geen issues geven
+                              const fromCity = (originAcc?.city && originAcc.city.trim() !== '') 
+                                ? originAcc.city 
+                                : (originAcc?.hotel_name ? "Stad onbekend" : null)
+                              const toCity = (destAcc?.city && destAcc.city.trim() !== '') 
+                                ? destAcc.city 
+                                : (destAcc?.hotel_name ? "Stad onbekend" : null)
+
+                              let routeLabel = ""
+                              
+                              if (fromCity && toCity) {
+                                // Happy flow: We hebben beide accommodaties gevonden
+                                routeLabel = `Reis van ${fromCity} naar ${toCity}`
+                              } else {
+                                // Fallback: Als match mislukt, probeer de route_name te parsen
+                                // Verwijder "Station " uit de naam voor nettere weergave en gebruik → in plaats van >
+                                let cleanedRoute = trans.route_name.replace(/Station\s+/gi, '').replace(/\s*>\s*/g, ' → ').replace(/Hotel\s+/gi, '')
+                                const parts = cleanedRoute.split(/→/)
+                                const rawFrom = parts[0]?.trim() || "Start"
+                                const rawTo = parts[1]?.trim() || "Eind"
+                                routeLabel = `Reis van ${fromCity || rawFrom} naar ${toCity || rawTo}`
+                              }
+                              
+                              return (
+                                <div 
+                                  key={`trans-${dayIndex}-${i}`}
+                                  className="relative z-10 mx-2 my-1 px-3 py-2 rounded-lg shadow-sm flex items-center gap-2 overflow-hidden transition-all hover:scale-[1.02] cursor-default text-white text-sm font-bold leading-tight"
+                                  style={{ backgroundColor: buttonColor || '#000' }}
+                                >
+                                  {/* Transport Icon */}
+                                  <Image 
+                                    src={trans.transport_type && trans.transport_type.toLowerCase() === 'trein' ? '/trein.png' : '/bus.png'} 
+                                    alt="Transport" 
+                                    width={16} 
+                                    height={16} 
+                                    className="w-4 h-4 shrink-0 brightness-0 invert" 
+                                  />
+                                  <span>{routeLabel}</span>
+                                </div>
+                              )
+                            })}
+                          </div>
                         </div>
                       )
                     })}
