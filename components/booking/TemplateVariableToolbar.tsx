@@ -40,8 +40,8 @@ const TEMPLATE_VARIABLES: TemplateVariable[] = [
   },
   {
     placeholder: '{{vlucht_heen}}',
-    label: 'Vlucht heen',
-    description: 'Voegt de airline van de heenvlucht in (eerste segment)'
+    label: 'Airline heenvlucht',
+    description: 'Voegt alle airlines van de heenvlucht in (bijv. "Turkish Airlines & Saudia")'
   },
   {
     placeholder: '{{vlucht_heen_route}}',
@@ -49,18 +49,13 @@ const TEMPLATE_VARIABLES: TemplateVariable[] = [
     description: 'Voegt de volledige route in (bijv. "Amsterdam → Istanbul → Jeddah")'
   },
   {
-    placeholder: '{{vlucht_heen_volledig}}',
-    label: 'Vlucht heen volledig',
-    description: 'Voegt alle vlucht details in (bijv. "SV215 (AMS-IST) 10:00-15:00, SV216 (IST-JED) 17:00-20:00")'
-  },
-  {
     placeholder: '{{vlucht_heen_vertrek_luchthaven}}',
-    label: 'Vlucht heen vertrek',
+    label: 'Vertrek luchthaven heenvlucht',
     description: 'Voegt de vertrek luchthaven van de heenvlucht in'
   },
   {
     placeholder: '{{vlucht_heen_aankomst_luchthaven}}',
-    label: 'Vlucht heen aankomst',
+    label: 'Aankomst luchthaven heenvlucht',
     description: 'Voegt de aankomst luchthaven van de heenvlucht in (laatste segment)'
   },
   {
@@ -75,8 +70,8 @@ const TEMPLATE_VARIABLES: TemplateVariable[] = [
   },
   {
     placeholder: '{{vlucht_terug}}',
-    label: 'Vlucht terug',
-    description: 'Voegt de airline van de terugvlucht in (eerste segment)'
+    label: 'Airline terugvlucht',
+    description: 'Voegt alle airlines van de terugvlucht in (bijv. "Saudia & Turkish Airlines")'
   },
   {
     placeholder: '{{vlucht_terug_route}}',
@@ -84,18 +79,13 @@ const TEMPLATE_VARIABLES: TemplateVariable[] = [
     description: 'Voegt de volledige route in (bijv. "Jeddah → Istanbul → Amsterdam")'
   },
   {
-    placeholder: '{{vlucht_terug_volledig}}',
-    label: 'Vlucht terug volledig',
-    description: 'Voegt alle vlucht details in (bijv. "SV217 (JED-IST) 21:00-02:00, SV218 (IST-AMS) 04:00-08:00")'
-  },
-  {
     placeholder: '{{vlucht_terug_vertrek_luchthaven}}',
-    label: 'Vlucht terug vertrek',
+    label: 'Vertrek luchthaven terugvlucht',
     description: 'Voegt de vertrek luchthaven van de terugvlucht in'
   },
   {
     placeholder: '{{vlucht_terug_aankomst_luchthaven}}',
-    label: 'Vlucht terug aankomst',
+    label: 'Aankomst luchthaven terugvlucht',
     description: 'Voegt de aankomst luchthaven van de terugvlucht in (laatste segment)'
   },
   {

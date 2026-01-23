@@ -1239,13 +1239,15 @@ export default function NieuweReisPage() {
                 </div>
               ))}
 
-              <button
-                type="button"
-                onClick={() => addFlightSegment('heen')}
-                className="w-full px-4 py-3 text-lg bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors font-medium"
-              >
-                + Vlucht toevoegen
-              </button>
+              {formData.heenvlucht.length > 0 && formData.heenvlucht[formData.heenvlucht.length - 1].flight_type === 'Met overstap' && (
+                <button
+                  type="button"
+                  onClick={() => addFlightSegment('heen')}
+                  className="w-full px-4 py-3 text-lg bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors font-medium"
+                >
+                  + Vlucht toevoegen
+                </button>
+              )}
             </div>
           )}
 
@@ -1407,13 +1409,15 @@ export default function NieuweReisPage() {
                 </div>
               ))}
 
-              <button
-                type="button"
-                onClick={() => addFlightSegment('terug')}
-                className="w-full px-4 py-3 text-lg bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors font-medium"
-              >
-                + Vlucht toevoegen
-              </button>
+              {formData.terugvlucht.length > 0 && formData.terugvlucht[formData.terugvlucht.length - 1].flight_type === 'Met overstap' && (
+                <button
+                  type="button"
+                  onClick={() => addFlightSegment('terug')}
+                  className="w-full px-4 py-3 text-lg bg-yellow-400 text-white rounded-lg hover:bg-yellow-500 transition-colors font-medium"
+                >
+                  + Vlucht toevoegen
+                </button>
+              )}
             </div>
           )}
 
