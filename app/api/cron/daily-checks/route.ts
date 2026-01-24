@@ -632,7 +632,8 @@ async function checkMissingGuides(supabaseAdmin: any) {
         .select(`
           id,
           group_name,
-          guide_id
+          guide_id,
+          trip_id
         `)
         .eq('trip_id', trip.id)
         .is('guide_id', null)
@@ -689,7 +690,7 @@ async function checkMissingGuides(supabaseAdmin: any) {
             urgency: urgency,
             title: 'Geen begeleider toegewezen',
             message: `Groep '${group.group_name}' heeft nog geen begeleider. Wijs een begeleider toe via de groepspagina.`,
-            action_link: `/dashboard/organisator/groepen/${group.id}`,
+            action_link: `/dashboard/organisator/reizen/${trip.id}/groepen/${group.id}`,
             is_resolved: false,
           })
 
@@ -843,7 +844,7 @@ async function checkUnpricedRooms(supabaseAdmin: any) {
           urgency: 'middel',
           title: 'Kamertype mist prijs',
           message: `Let op: Kamertype '${room.room_type}' bij reis '${trip.reisnaam}' heeft voorraad maar geen prijs. Kamertype wordt nu niet getoond op boekingpagina.`,
-          action_link: `/dashboard/organisator/reizen/${trip.id}/instellingen/boeking`,
+          action_link: `/dashboard/organisator/reizen/${trip.id}`,
           is_resolved: false,
         })
 
