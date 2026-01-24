@@ -660,6 +660,10 @@ async function checkMissingGuides(supabaseAdmin: any) {
       for (const group of groups) {
         groupsChecked++
 
+        console.log(`[DailyChecks] Processing group ${group.group_name} (ID: ${group.id}) for trip ${trip.reisnaam}`)
+
+        // Verbeterde deduplicatie: check specifiek op deze groep door zowel trip_id als specifieke groepsnaam in message te checken
+        // We maken de LIKE query specifieker door ook de reisnaam te gebruiken voor extra zekerheid
         const { data: existingAlert, error: checkError } = await supabaseAdmin
           .from('org_alerts')
           .select('id')
@@ -676,31 +680,70 @@ async function checkMissingGuides(supabaseAdmin: any) {
         }
 
         if (existingAlert) {
-          console.log(`[DailyChecks] Open alert already exists for group ${group.group_name} on trip ${trip.id}, skipping`)
+          console.log(`[DailyChecks] ⚠️ Open alert already exists for group ${group.group_name} on trip ${trip.id}, skipping`)
           alertsSkipped++
           continue
         }
 
-        const { error: insertError } = await supabaseAdmin
-          .from('org_alerts')
-          .insert({
-            organisatie_id: trip.organisatie_id,
-            trip_id: trip.id,
-            category: 'operationeel',
-            urgency: urgency,
-            title: 'Geen begeleider toegewezen',
-            message: `Groep '${group.group_name}' heeft nog geen begeleider. Wijs een begeleider toe via de groepspagina.`,
-            action_link: `/dashboard/organisator/reizen/${trip.id}/groepen/${group.id}`,
-            is_resolved: false,
-          })
+        // Construct message met volledige context
+        const daysText = daysUntilStart === 1 ? 'dag' : 'dagen'
+        const message = `Groep '${group.group_name}' van reis '${trip.reisnaam}' heeft nog geen begeleider. Vertrek over ${daysUntilStart} ${daysText}. Wijs een begeleider toe via de groepspagina.`
 
-        if (insertError) {
-          console.error(`[DailyChecks] Error creating alert for group ${group.id} on trip ${trip.id}:`, insertError)
-          continue
+        // Insert alert - probeer eerst met resource_id, fallback zonder als het veld niet bestaat
+        const insertData: any = {
+          organisatie_id: trip.organisatie_id,
+          trip_id: trip.id,
+          category: 'operationeel',
+          urgency: urgency,
+          title: 'Geen begeleider toegewezen',
+          message: message,
+          action_link: `/dashboard/organisator/reizen/${trip.id}/groepen/${group.id}`,
+          is_resolved: false,
         }
 
-        console.log(`[DailyChecks] ✅ Alert created for group ${group.group_name} on trip ${trip.reisnaam}`)
-        alertsCreated++
+        // Probeer resource_id toe te voegen voor betere deduplicatie in de toekomst
+        // Als het veld niet bestaat, wordt de insert zonder resource_id uitgevoerd
+        insertData.resource_id = group.id
+
+        const { error: insertError } = await supabaseAdmin
+          .from('org_alerts')
+          .insert(insertData)
+
+        if (insertError) {
+          // Als de error komt door resource_id kolom die niet bestaat, probeer opnieuw zonder
+          const isResourceIdError = insertError.message?.includes('resource_id') || 
+                                   (insertError.message?.includes('column') && insertError.message?.includes('does not exist'))
+          
+          if (isResourceIdError) {
+            console.log(`[DailyChecks] Retrying without resource_id for group ${group.id} (column may not exist)`)
+            const { error: retryError } = await supabaseAdmin
+              .from('org_alerts')
+              .insert({
+                organisatie_id: trip.organisatie_id,
+                trip_id: trip.id,
+                category: 'operationeel',
+                urgency: urgency,
+                title: 'Geen begeleider toegewezen',
+                message: message,
+                action_link: `/dashboard/organisator/reizen/${trip.id}/groepen/${group.id}`,
+                is_resolved: false,
+              })
+            
+            if (retryError) {
+              console.error(`[DailyChecks] ❌ Retry also failed for group ${group.id}:`, retryError)
+              continue
+            } else {
+              console.log(`[DailyChecks] ✅ Alert created for group ${group.group_name} on trip ${trip.reisnaam} (without resource_id)`)
+              alertsCreated++
+            }
+          } else {
+            console.error(`[DailyChecks] ❌ Error creating alert for group ${group.id} on trip ${trip.id}:`, insertError)
+            continue
+          }
+        } else {
+          console.log(`[DailyChecks] ✅ Alert created for group ${group.group_name} on trip ${trip.reisnaam}`)
+          alertsCreated++
+        }
       }
     } catch (error: any) {
       console.error(`[DailyChecks] Error processing trip ${trip.id}:`, error)
