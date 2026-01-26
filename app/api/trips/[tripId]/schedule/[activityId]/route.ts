@@ -24,6 +24,14 @@ export async function PUT(
       return NextResponse.json({ error: 'Tijd, naam en datum zijn verplicht' }, { status: 400 })
     }
 
+    // Fetch existing activity to preserve is_manual if not explicitly provided
+    const { data: existingActivity } = await supabaseAdmin
+      .from('activiteiten')
+      .select('is_manual')
+      .eq('id', activityId)
+      .eq('reis_id', tripId)
+      .single()
+
     // Update the activity with all fields including new ones
     const updateData: any = {
       datum: updatedActivity.datum,
@@ -38,7 +46,8 @@ export async function PUT(
       toon_in_schema: updatedActivity.toon_in_schema ?? true,
       type_reactie: updatedActivity.type_reactie || null,
       doelgroep: updatedActivity.doelgroep || null,
-      is_manual: updatedActivity.is_manual ?? false
+      // Behoud bestaande is_manual waarde als deze niet expliciet wordt meegegeven
+      is_manual: updatedActivity.is_manual !== undefined ? updatedActivity.is_manual : (existingActivity?.is_manual ?? true)
     }
 
     console.log('TripSchedule API - Updating in DB:', updateData)

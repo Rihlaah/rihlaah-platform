@@ -141,7 +141,7 @@ export default function ActivityEditModal({
           toon_in_schema: formData.toonInSchema,
           type_reactie: formData.typeReactie,
           doelgroep: formData.doelgroep,
-          is_manual: false
+          is_manual: true // Handmatig toegevoegde activiteiten moeten beschermd worden
         }
         console.log('ActivityEditModal - Sending to parent (CREATE):', newActivity)
         await onCreate(newActivity)
@@ -159,7 +159,8 @@ export default function ActivityEditModal({
           toon_in_schema: formData.toonInSchema,
           type_reactie: formData.typeReactie,
           doelgroep: formData.doelgroep,
-          is_manual: false
+          // Behoud de bestaande is_manual waarde (true voor handmatig toegevoegd, false voor systeem)
+          is_manual: activity.is_manual !== undefined ? activity.is_manual : true
         }
         console.log('ActivityEditModal - Sending to parent (UPDATE):', updatedActivity)
         await onSave(updatedActivity)

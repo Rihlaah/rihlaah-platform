@@ -61,7 +61,8 @@ async function createSingleActivity(tripId: string, activityData: any) {
       toon_in_schema: activityData.toon_in_schema ?? true,
       type_reactie: activityData.type_reactie || null,
       doelgroep: activityData.doelgroep || null,
-      is_manual: activityData.is_manual ?? false
+      // Handmatig toegevoegde activiteiten krijgen is_manual: true (standaard)
+      is_manual: activityData.is_manual !== undefined ? activityData.is_manual : true
     }
     
     console.log('TripSchedule API - Inserting into DB:', insertData)
