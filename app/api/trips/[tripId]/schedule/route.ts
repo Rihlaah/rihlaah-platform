@@ -46,22 +46,25 @@ async function createSingleActivity(tripId: string, activityData: any) {
       return NextResponse.json({ error: 'Datum, tijd en naam zijn verplicht' }, { status: 400 })
     }
 
-    // Create the activity
+    // Create the activity with all fields including new ones
     const insertData: any = {
       reis_id: tripId,
       datum: activityData.datum,
       tijd: activityData.tijd,
       naam: activityData.naam,
       omschrijving: activityData.omschrijving || '',
-      opmerkingen: activityData.opmerkingen || null
+      opmerkingen: activityData.opmerkingen || null,
+      // New fields for Acties/Adhoc functionality
+      activity_type: activityData.activity_type || null,
+      deadline_tijd: activityData.deadline_tijd || null,
+      verzend_notificatie: activityData.verzend_notificatie ?? false,
+      toon_in_schema: activityData.toon_in_schema ?? true,
+      type_reactie: activityData.type_reactie || null,
+      doelgroep: activityData.doelgroep || null,
+      is_manual: activityData.is_manual ?? false
     }
     
-    // Try to add is_manual field, but don't fail if it doesn't exist
-    try {
-      insertData.is_manual = true // Mark as manually created
-    } catch (error) {
-      // Field doesn't exist yet, continue without it
-    }
+    console.log('TripSchedule API - Inserting into DB:', insertData)
     
     const { data, error } = await supabaseAdmin
       .from('activiteiten')
@@ -374,6 +377,29 @@ export async function GET(
   }
 }
 
+// Helper function to determine activity type based on naam and omschrijving
+function determineActivityType(naam: string, omschrijving: string): string {
+  const text = (naam + ' ' + omschrijving).toLowerCase();
+
+  // 1. Vluchten
+  if (text.includes('vlucht')) {
+    return 'Vlucht';
+  }
+  
+  // 2. Transport (Bus/Trein)
+  if (text.includes('busreis') || text.includes('treinreis') || text.includes('transfer') || text.includes('vervoer')) {
+    return 'Transport';
+  }
+
+  // 3. Verblijf (Inchecken/Uitchecken)
+  if (text.includes('inchecken') || text.includes('uitchecken') || text.includes('hotel')) {
+    return 'Verblijf'; 
+  }
+
+  // 4. Default fallback
+  return 'Actie';
+}
+
 function generateActivitiesFromTripData(trip: any) {
   console.log('Generating activities from trip data:', {
     tripId: trip.id,
@@ -386,9 +412,15 @@ function generateActivitiesFromTripData(trip: any) {
   const startDate = dayjs(trip.startdatum)
   const endDate = dayjs(trip.einddatum)
   
-  // Helper function to add is_manual: false to all generated activities
+  // Helper function to add is_manual: false and determine activity_type for all generated activities
   const addActivity = (activityData: any) => {
     const activity = { ...activityData }
+    
+    // Determine activity_type based on naam and omschrijving
+    activity.activity_type = determineActivityType(
+      activity.naam || '', 
+      activity.omschrijving || ''
+    )
     
     // Try to add is_manual field, but don't fail if it doesn't exist
     try {

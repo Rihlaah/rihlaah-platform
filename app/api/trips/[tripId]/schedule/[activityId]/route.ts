@@ -24,16 +24,28 @@ export async function PUT(
       return NextResponse.json({ error: 'Tijd, naam en datum zijn verplicht' }, { status: 400 })
     }
 
-    // Update the activity
+    // Update the activity with all fields including new ones
+    const updateData: any = {
+      datum: updatedActivity.datum,
+      tijd: updatedActivity.tijd,
+      naam: updatedActivity.naam,
+      omschrijving: updatedActivity.omschrijving,
+      opmerkingen: updatedActivity.opmerkingen,
+      // New fields for Acties/Adhoc functionality
+      activity_type: updatedActivity.activity_type || null,
+      deadline_tijd: updatedActivity.deadline_tijd || null,
+      verzend_notificatie: updatedActivity.verzend_notificatie ?? false,
+      toon_in_schema: updatedActivity.toon_in_schema ?? true,
+      type_reactie: updatedActivity.type_reactie || null,
+      doelgroep: updatedActivity.doelgroep || null,
+      is_manual: updatedActivity.is_manual ?? false
+    }
+
+    console.log('TripSchedule API - Updating in DB:', updateData)
+
     const { data, error } = await supabaseAdmin
       .from('activiteiten')
-      .update({
-        datum: updatedActivity.datum,
-        tijd: updatedActivity.tijd,
-        naam: updatedActivity.naam,
-        omschrijving: updatedActivity.omschrijving,
-        opmerkingen: updatedActivity.opmerkingen
-      })
+      .update(updateData)
       .eq('id', activityId)
       .eq('reis_id', tripId)
       .select()
