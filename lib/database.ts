@@ -7360,6 +7360,10 @@ export const roomAssignmentService = {
 
 export const roomCopyService = {
   // Copy room type counts from one accommodation to another
+  /**
+   * @deprecated This function is deprecated. Use copyAllRoomData() which uses an optimized RPC function.
+   * This function is kept for backwards compatibility but should not be used in new code.
+   */
   async copyRoomTypeCounts(fromAccommodationId: string, toAccommodationId: string) {
     console.log('Copying room type counts from accommodation:', fromAccommodationId, 'to:', toAccommodationId)
     
@@ -7395,7 +7399,12 @@ export const roomCopyService = {
     }
   },
 
-  // Copy room availability and assignments from one accommodation to another
+  /**
+   * @deprecated This function is deprecated. Use copyAllRoomData() which uses an optimized RPC function.
+   * This function is kept for backwards compatibility but should not be used in new code.
+   * 
+   * Copy room availability and assignments from one accommodation to another
+   */
   async copyRoomAssignments(fromAccommodationId: string, toAccommodationId: string) {
     console.log('Copying room assignments from accommodation:', fromAccommodationId, 'to:', toAccommodationId)
     
@@ -7451,26 +7460,23 @@ export const roomCopyService = {
   },
 
   // Copy both room type counts and room assignments
+  // OPTIMIZED: Uses RPC function for bulk operations in a single transaction
   async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
-    console.log('Copying all room data from accommodation:', fromAccommodationId, 'to:', toAccommodationId)
+    console.log('Using RPC to copy room data:', fromAccommodationId, '->', toAccommodationId)
     
-    try {
-      // Copy room type counts first
-      const roomTypeCounts = await this.copyRoomTypeCounts(fromAccommodationId, toAccommodationId)
-      
-      // Copy room assignments
-      const roomAssignments = await this.copyRoomAssignments(fromAccommodationId, toAccommodationId)
-      
-      console.log('Successfully copied all room data')
-      return {
-        roomTypeCounts,
-        roomAssignments
-      }
-      
-    } catch (error) {
-      console.error('Error copying all room data:', error)
-      throw error
+    const { data, error } = await supabase.rpc('copy_room_data', {
+      _source_acc_id: fromAccommodationId,
+      _target_acc_id: toAccommodationId
+    })
+
+    if (error) {
+      console.error('RPC Copy Error:', error)
+      throw new Error(`Kopiëren mislukt: ${error.message}`)
     }
+
+    console.log('Copy complete via RPC:', data)
+    // We hoeven niets te returnen, de frontend herlaadt de data toch
+    return data
   },
 
   // Get accommodations with room data for the same trip
