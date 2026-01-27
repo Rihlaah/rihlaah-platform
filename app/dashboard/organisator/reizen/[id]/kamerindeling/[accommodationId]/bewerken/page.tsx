@@ -97,17 +97,43 @@ export default function EditRoomAssignmentPage() {
         setLoading(true)
       }
       
-      // Load room availability with assignments
-      console.log('Loading room data...')
+      console.log('Loading room data (Optimized)...')
+      
+      // 1. Load basic room data
       const rooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
-      console.log('Rooms loaded:', rooms)
-      setRoomAvailability(rooms)
+      
+      // 2. Load booking info separately
+      const { data: bookings } = await supabase
+        .from('trip_pilgrims')
+        .select('pilgrim_id, room_type_booked')
+        .eq('trip_id', tripId)
+        
+      const bookingMap = new Map(bookings?.map(b => [b.pilgrim_id, b.room_type_booked]) || [])
+
+      // 3. Merge data - maak nieuwe objecten (geen mutatie)
+      const enrichedRooms = rooms.map(room => ({
+        ...room,
+        assignments: room.assignments?.map((assignment: any) => {
+          // Herstel de data die we uit de database query hebben gehaald
+          const roomTypeBooked = bookingMap.get(assignment.pilgrim?.id) ?? null
+          return {
+            ...assignment,
+            pilgrim: assignment.pilgrim ? {
+              ...assignment.pilgrim,
+              room_type_booked: roomTypeBooked
+            } : assignment.pilgrim
+          }
+        })
+      }))
+
+      console.log('Rooms loaded:', enrichedRooms)
+      setRoomAvailability(enrichedRooms)
       
       // Calculate unassigned pilgrims
       const allPilgrims = trip?.pilgrims || []
       const assignedPilgrimIds = new Set()
       
-      rooms.forEach(room => {
+      enrichedRooms.forEach(room => {
         room.assignments?.forEach((assignment: any) => {
           assignedPilgrimIds.add(assignment.pilgrim_id)
         })
@@ -116,9 +142,13 @@ export default function EditRoomAssignmentPage() {
       const unassigned = allPilgrims.filter(pilgrim => !assignedPilgrimIds.has(pilgrim.id))
       setUnassignedPilgrims(unassigned)
       
-      // Select first room by default
-      if (rooms.length > 0 && !selectedRoom) {
-        setSelectedRoom(rooms[0])
+      // Select first room by default if none selected
+      if (enrichedRooms.length > 0 && !selectedRoom) {
+        setSelectedRoom(enrichedRooms[0])
+      } else if (selectedRoom) {
+        // Refresh currently selected room
+        const updatedSelected = enrichedRooms.find(r => r.id === selectedRoom.id)
+        if (updatedSelected) setSelectedRoom(updatedSelected)
       }
       
     } catch (error) {

@@ -6586,26 +6586,10 @@ export const roomTypeCountsService = {
       }
     }
     
-    // Update room type counts - SMART SYNC (preserves prices and other fields)
-    console.log('=== UPDATING ROOM TYPE COUNTS (SMART SYNC) ===')
+    // Update room type counts - OPTIMIZED: Use RPC function for bulk upsert
+    console.log('=== UPDATING ROOM TYPE COUNTS (OPTIMIZED RPC) ===')
     
-    // Step 1: Haal bestaande data op (inclusief id en room_type voor mapping)
-    const existingCountsData = await this.getByAccommodationId(accommodationId)
-    console.log('Existing counts data:', existingCountsData)
-    
-    // Maak een map van bestaande records voor snelle lookup (key: room_type, value: record)
-    const existingCountsMap = new Map<string, typeof existingCountsData[0]>()
-    existingCountsData.forEach(existing => {
-      existingCountsMap.set(existing.room_type, existing)
-    })
-    console.log('Existing counts map:', Array.from(existingCountsMap.entries()).map(([type, data]) => ({
-      room_type: type,
-      id: data.id,
-      count: data.count,
-      price_per_person: data.price_per_person
-    })))
-    
-    // Step 2: Bereken finalCounts (de gewenste eindstaat)
+    // Step 1: Bereken finalCounts (de gewenste eindstaat)
     const finalCounts = new Map<string, { count: number; remarks: string | null }>()
     
     // Create a map of new counts with remarks from the input
@@ -6635,6 +6619,9 @@ export const roomTypeCountsService = {
     } else {
       // Fallback: Reconstruct from existing data + changes
       console.log('No roomTypeCounts provided, reconstructing from existing data + changes')
+      
+      // Haal bestaande data op voor fallback
+      const existingCountsData = await this.getByAccommodationId(accommodationId)
       
       // Build base from existing counts
       for (const existing of existingCountsData) {
@@ -6677,123 +6664,29 @@ export const roomTypeCountsService = {
       console.log('Final finalCounts after reconstruction:', Array.from(finalCounts.entries()))
     }
     
-    // Step 3: Smart Sync - UPDATE, INSERT, DELETE
+    // Step 2: Use RPC function for bulk upsert (replaces N queries with 1 query)
+    // Format data for RPC function
+    const formattedCounts = Array.from(finalCounts.entries()).map(([roomType, data]) => ({
+      room_type: roomType,
+      count: data.count,
+      remarks: data.remarks || ''
+    }))
     
-    // 3a. UPDATE: Bestaande room_types (behoud ID en prijzen!)
-    const updatesToPerform: Array<{ id: string; count: number; remarks: string | null }> = []
-    for (const [roomType, data] of finalCounts.entries()) {
-      const existing = existingCountsMap.get(roomType)
-      if (existing) {
-        // Bestaand record: UPDATE alleen count en remarks (prijzen blijven behouden)
-        updatesToPerform.push({
-          id: existing.id,
-          count: data.count,
-          remarks: data.remarks
-        })
-      }
+    console.log('Calling RPC function bulk_upsert_room_type_counts with:', formattedCounts)
+    
+    const { data: updatedCounts, error: rpcError } = await supabase
+      .rpc('bulk_upsert_room_type_counts', {
+        _param_accommodation_id: accommodationId,
+        _param_counts: formattedCounts
+      })
+    
+    if (rpcError) {
+      console.error('Supabase RPC error bulk upserting room type counts:', rpcError)
+      throw new Error(`Database error: ${rpcError.message}`)
     }
     
-    if (updatesToPerform.length > 0) {
-      console.log(`Updating ${updatesToPerform.length} existing room type counts (preserving prices)`)
-      
-      // Voer updates parallel uit voor performance
-      const updatePromises = updatesToPerform.map(update => 
-        supabase
-          .from('room_type_counts')
-          .update({
-            count: update.count,
-            remarks: update.remarks,
-            updated_at: new Date().toISOString()
-            // ⚠️ NIET price_per_person, is_bookable, description_1/2/3 updaten!
-            // Die blijven zoals ze zijn (behouden)
-          })
-          .eq('id', update.id)
-          .select()
-      )
-      
-      const updateResults = await Promise.all(updatePromises)
-      
-      // Check for errors
-      for (let i = 0; i < updateResults.length; i++) {
-        const { error } = updateResults[i]
-        if (error) {
-          console.error(`Error updating room type count ${updatesToPerform[i].id}:`, error)
-          throw new Error(`Database error updating room type count: ${error.message}`)
-        }
-      }
-      
-      console.log(`Successfully updated ${updatesToPerform.length} room type counts`)
-    }
-    
-    // 3b. INSERT: Nieuwe room_types (die nog niet bestaan)
-    const insertsToPerform: Array<{
-      accommodation_id: string
-      room_type: string
-      count: number
-      remarks: string | null
-      price_per_person: number | null
-      is_bookable: boolean
-    }> = []
-    
-    for (const [roomType, data] of finalCounts.entries()) {
-      const existing = existingCountsMap.get(roomType)
-      if (!existing) {
-        // Nieuw record: INSERT met veilige defaults
-        // ⚠️ Veiligheidsmaatregel: Nieuwe kamertypes zijn standaard NIET boekbaar en hebben geen prijs
-        insertsToPerform.push({
-          accommodation_id: accommodationId,
-          room_type: roomType,
-          count: data.count,
-          remarks: data.remarks,
-          price_per_person: 0,  // Standaard 0 (niet gratis boekbaar)
-          is_bookable: false    // Standaard niet zichtbaar op /book
-        })
-      }
-    }
-    
-    if (insertsToPerform.length > 0) {
-      console.log(`Inserting ${insertsToPerform.length} new room type counts`)
-      
-      const { data: insertedData, error: insertError } = await supabase
-        .from('room_type_counts')
-        .insert(insertsToPerform)
-        .select()
-      
-      if (insertError) {
-        console.error('Supabase error inserting room type counts:', insertError)
-        throw new Error(`Database error: ${insertError.message}`)
-      }
-      
-      console.log(`Successfully inserted ${insertedData?.length || 0} new room type counts`)
-    }
-    
-    // 3c. DELETE: Room_types die niet meer in finalCounts voorkomen
-    const deletesToPerform: string[] = []
-    for (const existing of existingCountsData) {
-      if (!finalCounts.has(existing.room_type)) {
-        // Dit room_type bestaat niet meer in de gewenste staat -> DELETE
-        deletesToPerform.push(existing.id)
-      }
-    }
-    
-    if (deletesToPerform.length > 0) {
-      console.log(`Deleting ${deletesToPerform.length} removed room type counts`)
-      
-      const { error: deleteError } = await supabase
-        .from('room_type_counts')
-        .delete()
-        .in('id', deletesToPerform)
-      
-      if (deleteError) {
-        console.error('Supabase error deleting room type counts:', deleteError)
-        throw new Error(`Database error: ${deleteError.message}`)
-      }
-      
-      console.log(`Successfully deleted ${deletesToPerform.length} room type counts`)
-    }
-    
-    console.log('=== SMART SYNC COMPLETE ===')
-    console.log(`Updated: ${updatesToPerform.length}, Inserted: ${insertsToPerform.length}, Deleted: ${deletesToPerform.length}`)
+    console.log('=== BULK UPSERT COMPLETE ===')
+    console.log(`Updated/Inserted/Deleted ${updatedCounts?.length || 0} room type counts via RPC`)
   },
 
   // Confirm and apply room changes (called after user confirmation)
@@ -6921,19 +6814,8 @@ export const roomAvailabilityService = {
   async getByAccommodationId(accommodationId: string) {
     console.log('Getting room availability for accommodation:', accommodationId)
     
-    // First, get trip_id from accommodation
-    const { data: accommodation, error: accError } = await supabase
-      .from('trip_accommodations')
-      .select('trip_id')
-      .eq('id', accommodationId)
-      .single()
-
-    if (accError || !accommodation) {
-      throw new Error(`Accommodation not found: ${accError?.message || 'Unknown error'}`)
-    }
-
-    const tripId = accommodation.trip_id
-    
+    // Optimized: Lightweight query without nested trip_pilgrims
+    // room_type_booked is now fetched separately in the frontend for better performance
     const { data, error } = await supabase
       .from('room_availability')
       .select(`
@@ -6949,11 +6831,7 @@ export const roomAvailabilityService = {
             achternaam,
             email,
             mobiel,
-            profielfoto_url,
-            trip_pilgrims(
-              trip_id,
-              room_type_booked
-            )
+            profielfoto_url
           )
         )
       `)
@@ -6965,28 +6843,8 @@ export const roomAvailabilityService = {
       throw new Error(`Database error: ${error.message}`)
     }
 
-    // Map trip_pilgrims data to pilgrim objects in assignments (filter by trip_id)
-    if (data) {
-      data.forEach(room => {
-        if (room.assignments) {
-          room.assignments.forEach((assignment: any) => {
-            if (assignment.pilgrim && assignment.pilgrim.trip_pilgrims) {
-              const tripPilgrims = Array.isArray(assignment.pilgrim.trip_pilgrims) 
-                ? assignment.pilgrim.trip_pilgrims 
-                : [assignment.pilgrim.trip_pilgrims]
-              // Find the trip_pilgrims record that matches this trip_id
-              const tripPilgrim = tripPilgrims.find((tp: any) => tp.trip_id === tripId)
-              assignment.pilgrim.room_type_booked = tripPilgrim?.room_type_booked || null
-              // Remove trip_pilgrims from pilgrim object (cleanup)
-              delete assignment.pilgrim.trip_pilgrims
-            }
-          })
-        }
-      })
-    }
-
     console.log('Room availability found:', data?.length || 0)
-    return data || []
+    return data as RoomAvailability[]
   },
 
   // Create room availability
@@ -7160,19 +7018,31 @@ export const roomAssignmentService = {
   async getByAccommodationId(accommodationId: string) {
     console.log('Getting room assignments for accommodation:', accommodationId)
     
-    // First, get trip_id from accommodation
-    const { data: accommodation, error: accError } = await supabase
-      .from('trip_accommodations')
-      .select('trip_id')
-      .eq('id', accommodationId)
-      .single()
+    // Optimized: Simplified query to prevent timeouts
+    // - No nested trip_pilgrims (removed)
+    // - No nested room join (removed - frontend handles room data separately)
+    // - Direct return without processing loops
+    // room_type_booked is fetched separately in the frontend for better performance
+    
+    // First, get room IDs for this accommodation
+    const { data: rooms, error: roomsError } = await supabase
+      .from('room_availability')
+      .select('id')
+      .eq('accommodation_id', accommodationId)
 
-    if (accError || !accommodation) {
-      throw new Error(`Accommodation not found: ${accError?.message || 'Unknown error'}`)
+    if (roomsError) {
+      console.error('Supabase error getting rooms for accommodation:', roomsError)
+      throw new Error(`Database error: ${roomsError.message}`)
     }
 
-    const tripId = accommodation.trip_id
-    
+    if (!rooms || rooms.length === 0) {
+      console.log('No rooms found for accommodation, returning empty array')
+      return []
+    }
+
+    const roomIds = rooms.map(room => room.id)
+
+    // Then, get assignments for these rooms (simplified query)
     const { data, error } = await supabase
       .from('room_assignments')
       .select(`
@@ -7183,41 +7053,15 @@ export const roomAssignmentService = {
           achternaam,
           email,
           mobiel,
-          profielfoto_url,
-          trip_pilgrims(
-            trip_id,
-            room_type_booked
-          )
-        ),
-        room:room_availability(
-          id,
-          room_number,
-          room_type,
-          accommodation_id
+          profielfoto_url
         )
       `)
-      .eq('room.accommodation_id', accommodationId)
+      .in('room_availability_id', roomIds)
       .order('assigned_at', { ascending: true })
 
     if (error) {
       console.error('Supabase error getting room assignments for accommodation:', error)
       throw new Error(`Database error: ${error.message}`)
-    }
-
-    // Map trip_pilgrims data to pilgrim object (filter by trip_id)
-    if (data) {
-      data.forEach(assignment => {
-        if (assignment.pilgrim && assignment.pilgrim.trip_pilgrims) {
-          const tripPilgrims = Array.isArray(assignment.pilgrim.trip_pilgrims) 
-            ? assignment.pilgrim.trip_pilgrims 
-            : [assignment.pilgrim.trip_pilgrims]
-          // Find the trip_pilgrims record that matches this trip_id
-          const tripPilgrim = tripPilgrims.find((tp: any) => tp.trip_id === tripId)
-          assignment.pilgrim.room_type_booked = tripPilgrim?.room_type_booked || null
-          // Remove trip_pilgrims from pilgrim object (cleanup)
-          delete assignment.pilgrim.trip_pilgrims
-        }
-      })
     }
 
     console.log('Room assignments found for accommodation:', data?.length || 0)
@@ -7228,27 +7072,8 @@ export const roomAssignmentService = {
   async getByRoomId(roomId: string) {
     console.log('Getting room assignments for room:', roomId)
     
-    // First, get accommodation_id and trip_id from room
-    const { data: room, error: roomError } = await supabase
-      .from('room_availability')
-      .select(`
-        accommodation_id,
-        trip_accommodations!inner(
-          trip_id
-        )
-      `)
-      .eq('id', roomId)
-      .single()
-
-    if (roomError || !room) {
-      throw new Error(`Room not found: ${roomError?.message || 'Unknown error'}`)
-    }
-
-    const tripId = room.trip_accommodations?.trip_id
-    if (!tripId) {
-      throw new Error('Trip ID not found for room')
-    }
-    
+    // Optimized: Lightweight query without nested trip_pilgrims
+    // room_type_booked is now fetched separately in the frontend for better performance
     const { data, error } = await supabase
       .from('room_assignments')
       .select(`
@@ -7259,11 +7084,7 @@ export const roomAssignmentService = {
           achternaam,
           email,
           mobiel,
-          profielfoto_url,
-          trip_pilgrims(
-            trip_id,
-            room_type_booked
-          )
+          profielfoto_url
         )
       `)
       .eq('room_availability_id', roomId)
@@ -7272,22 +7093,6 @@ export const roomAssignmentService = {
     if (error) {
       console.error('Supabase error getting room assignments:', error)
       throw new Error(`Database error: ${error.message}`)
-    }
-
-    // Map trip_pilgrims data to pilgrim object (filter by trip_id)
-    if (data) {
-      data.forEach(assignment => {
-        if (assignment.pilgrim && assignment.pilgrim.trip_pilgrims) {
-          const tripPilgrims = Array.isArray(assignment.pilgrim.trip_pilgrims) 
-            ? assignment.pilgrim.trip_pilgrims 
-            : [assignment.pilgrim.trip_pilgrims]
-          // Find the trip_pilgrims record that matches this trip_id
-          const tripPilgrim = tripPilgrims.find((tp: any) => tp.trip_id === tripId)
-          assignment.pilgrim.room_type_booked = tripPilgrim?.room_type_booked || null
-          // Remove trip_pilgrims from pilgrim object (cleanup)
-          delete assignment.pilgrim.trip_pilgrims
-        }
-      })
     }
 
     console.log('Room assignments found:', data?.length || 0)

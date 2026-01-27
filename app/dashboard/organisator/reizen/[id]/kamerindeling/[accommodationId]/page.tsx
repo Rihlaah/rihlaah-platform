@@ -140,26 +140,64 @@ export default function RoomManagementPage() {
       }
       setAccommodation(accommodationData)
 
-      // Check if there are other accommodations with room data
-      await checkAccommodationsWithRoomData()
+      // Load all data in parallel to prevent waterfall requests
+      console.log('=== LOAD DATA: PARALLEL DATA FETCHING ===')
+      
+      const [
+        accommodationsWithRoomDataResult,
+        roomTypeCountsData,
+        roomData,
+        persistentReasons
+      ] = await Promise.all([
+        // Check if there are other accommodations with room data
+        (async () => {
+          try {
+            const accommodations = await roomCopyService.getAccommodationsWithRoomData(tripId, accommodationId)
+            return { accommodations, hasData: accommodations.length > 0 }
+          } catch (error) {
+            console.error('Error checking accommodations with room data:', error)
+            return { accommodations: [], hasData: false }
+          }
+        })(),
+        // Load room type counts
+        roomTypeCountsService.getByAccommodationId(accommodationId),
+        // Load room availability and set default reasons
+        loadRoomAvailability(tripData),
+        // Load persistent reasons from database
+        unassignedPilgrimReasonsService.getByAccommodationId(accommodationId)
+      ])
 
-      // Load room type counts
-      await loadRoomTypeCounts()
+      // Set state for accommodations with room data
+      setHasAccommodationsWithRoomData(accommodationsWithRoomDataResult.hasData)
+
+      // Set room type counts state
+      console.log('=== LOADING ROOM TYPE COUNTS ===')
+      console.log('Loaded room type counts from service:', roomTypeCountsData)
+      setRoomTypeCounts(roomTypeCountsData)
       
-      // Load room availability and set default reasons
-      const { unassigned, manualRemovalLog } = await loadRoomAvailability(tripData)
+      // Replace roomTypes state with data from database
+      const updatedRoomTypes = roomTypeCountsData.map(rtc => ({
+        type: rtc.room_type,
+        quantity: rtc.count.toString(),
+        remarks: rtc.remarks || ''
+      }))
       
-      // Update roomAvailability state with fresh data
-      const freshRoomAvailability = await roomAvailabilityService.getByAccommodationId(accommodationId)
-      setRoomAvailability(freshRoomAvailability)
+      // If no room types exist, start with one empty row
+      if (updatedRoomTypes.length === 0) {
+        updatedRoomTypes.push({ type: '', quantity: '', remarks: '' })
+      }
       
-      // Load persistent reasons from database
+      console.log('Updated roomTypes state:', updatedRoomTypes)
+      setRoomTypes(updatedRoomTypes)
+
+      // Extract data from roomData (returned from loadRoomAvailability)
+      const { unassigned, manualRemovalLog, enrichedData } = roomData
+      
       console.log('=== LOAD DATA: LOADING PERSISTENT REASONS FROM DATABASE ===')
-      const persistentReasons = await unassignedPilgrimReasonsService.getByAccommodationId(accommodationId)
       console.log('Persistent reasons from database:', persistentReasons)
       
-      // Calculate default reasons for unassigned pilgrims
-      const hasExistingAssignments = freshRoomAvailability.some(room => room.assignments && room.assignments.length > 0)
+      // Calculate default reasons for unassigned pilgrims using enrichedData
+      const hasExistingAssignments = enrichedData.some(room => room.assignments && room.assignments.length > 0)
       
       console.log('=== LOAD DATA: DEBUGGING REASON PRESERVATION ===')
       console.log('Current unassignedPilgrimsWithReasons state:', unassignedPilgrimsWithReasons)
@@ -261,23 +299,89 @@ export default function RoomManagementPage() {
 
   const loadRoomAvailability = async (tripData?: TripWithDetails) => {
     try {
-      console.log('=== LOADING ROOM AVAILABILITY ===')
-      const data = await roomAvailabilityService.getByAccommodationId(accommodationId)
-      console.log('Loaded room availability data:', data.length, 'rooms')
-      console.log('Room details:', data.map(room => ({
-        id: room.id,
-        room_number: room.room_number,
-        room_type: room.room_type,
-        max_occupancy: room.max_occupancy,
-        assignments: room.assignments?.length || 0
-      })))
-      setRoomAvailability(data)
+      console.log('=== LOADING ROOM AVAILABILITY (OPTIMIZED) ===')
       
-      // Calculate unassigned pilgrims
+      // 1. Haal kamers op (Snel, zonder nested trip data)
+      const rooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
+      
+      // DEBUG: Na stap 1 (Kamers ophalen)
+      console.log('DEBUG: Aantal kamers opgehaald:', rooms.length)
+      console.log('DEBUG: Voorbeeld assignment (ruw):', rooms[0]?.assignments?.[0])
+      
+      // 2. Haal boekingsinfo op voor deze trip (1 lichte query)
+      const { data: bookings, error: bookingsError } = await supabase
+        .from('trip_pilgrims')
+        .select('pilgrim_id, room_type_booked')
+        .eq('trip_id', tripId)
+
+      // DEBUG: Na stap 2 (Bookings ophalen)
+      if (bookingsError) {
+        console.log('DEBUG: Supabase error bookings:', bookingsError)
+      }
+      console.log('DEBUG: Aantal bookings gevonden in trip_pilgrims:', bookings?.length)
+      console.log('DEBUG: Voorbeeld booking record:', bookings?.[0])
+      console.log('DEBUG: Trip ID gebruikt voor query:', tripId)
+
+      // Maak een snelle lookup map: pilgrim_id -> room_type_booked
+      const bookingMap = new Map(bookings?.map(b => [b.pilgrim_id, b.room_type_booked]) || [])
+      console.log('Booking map size:', bookingMap.size)
+      console.log('Sample booking entries:', Array.from(bookingMap.entries()).slice(0, 3))
+      
+      // DEBUG: Bij de Map creatie - Check of een specifieke ID in de map zit
+      const testAssignment = rooms[0]?.assignments?.[0]
+      const testId = testAssignment?.pilgrim?.id || testAssignment?.pilgrim_id
+      if (testId) {
+        console.log('DEBUG: Check ID in map:', testId, 'Resultaat:', bookingMap.get(testId))
+        console.log('DEBUG: ID type:', typeof testId)
+        console.log('DEBUG: Map heeft deze ID?', bookingMap.has(testId))
+        // Check alle keys in de map om te zien of er type mismatch is
+        const mapKeys = Array.from(bookingMap.keys())
+        console.log('DEBUG: Eerste 3 keys in map:', mapKeys.slice(0, 3))
+        console.log('DEBUG: Test ID matcht met eerste key?', testId === mapKeys[0])
+        console.log('DEBUG: Test ID strict equal?', testId === mapKeys.find(k => k === testId))
+      }
+
+      // 3. Verrijk de room data lokaal - maak nieuwe objecten (geen mutatie)
+      const enrichedData = rooms.map(room => ({
+        ...room,
+        assignments: room.assignments?.map((assignment: any) => {
+          // Herstel de data die we uit de database query hebben gehaald
+          const pilgrimId = assignment.pilgrim?.id
+          const roomTypeBooked = bookingMap.get(pilgrimId) ?? null
+          
+          if (pilgrimId && !bookingMap.has(pilgrimId)) {
+            console.warn(`Pilgrim ${pilgrimId} not found in booking map`)
+          }
+          
+          return {
+            ...assignment,
+            pilgrim: assignment.pilgrim ? {
+              ...assignment.pilgrim,
+              room_type_booked: roomTypeBooked
+            } : assignment.pilgrim
+          }
+        })
+      }))
+
+      // DEBUG: Na stap 3 (Merge)
+      console.log('Loaded and enriched room availability:', enrichedData.length, 'rooms')
+      console.log('DEBUG: Resultaat na merge:', enrichedData[0]?.assignments?.[0]?.pilgrim)
+      if (enrichedData[0]?.assignments?.[0]) {
+        console.log('DEBUG: Volledige assignment na merge:', {
+          assignment_id: enrichedData[0].assignments[0].id,
+          pilgrim_id: enrichedData[0].assignments[0].pilgrim_id,
+          pilgrim_name: enrichedData[0].assignments[0].pilgrim?.voornaam,
+          room_type_booked: enrichedData[0].assignments[0].pilgrim?.room_type_booked,
+          room_type_booked_type: typeof enrichedData[0].assignments[0].pilgrim?.room_type_booked
+        })
+      }
+      setRoomAvailability(enrichedData)
+      
+      // Calculate unassigned pilgrims (ongewijzigd)
       const allPilgrims = tripData?.pilgrims || trip?.pilgrims || []
       const assignedPilgrimIds = new Set()
       
-      data.forEach(room => {
+      enrichedData.forEach(room => {
         room.assignments?.forEach((assignment: any) => {
           assignedPilgrimIds.add(assignment.pilgrim_id)
         })
@@ -287,12 +391,12 @@ export default function RoomManagementPage() {
       console.log('Unassigned pilgrims count:', unassigned.length)
       setUnassignedPilgrims(unassigned)
       
-      // Load manual removal reasons from sessionStorage
+      // Load manual removal reasons from sessionStorage (ongewijzigd)
       const manualRemovalLog = typeof window !== 'undefined' ? JSON.parse(sessionStorage.getItem('roomRemovalLog') || '[]') : []
       console.log('Manual removal log:', manualRemovalLog)
       
-      console.log('Returning unassigned pilgrims and manual removal log from loadRoomAvailability');
-      return { unassigned, manualRemovalLog };
+      console.log('Returning unassigned pilgrims, manual removal log, and enrichedData from loadRoomAvailability');
+      return { unassigned, manualRemovalLog, enrichedData };
     } catch (error) {
       console.error('Error loading room availability:', error)
       setError('Er is een fout opgetreden bij het laden van de kamerindeling')
