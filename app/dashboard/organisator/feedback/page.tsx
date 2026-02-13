@@ -7,7 +7,11 @@ import { userService } from '@/lib/database'
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
 import PageContainer from '@/components/ui/PageContainer'
 import PageTitle from '@/components/ui/PageTitle'
-import { Star, StarHalf, ChevronRight } from 'lucide-react'
+import DashboardTable, { Column } from '@/components/ui/DashboardTable'
+import MultiSelect from '@/components/ui/MultiSelect'
+import { Star, StarHalf } from 'lucide-react'
+
+type DateRange = 'today' | '7days' | '30days' | 'year' | 'custom'
 
 // Category keys used in the app (match survey_questions.category)
 const CATEGORY_KEYS = [
@@ -28,7 +32,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   reisschema: 'Reisschema',
   accommodatie: 'Accomodatie',
   transport: 'Transport',
-  religieuze_begeleiding: 'Religieuze begeleiding',
+  religieuze_begeleiding: 'Religieuze beg.',
   aanbeveling: 'Aanbeveling',
 }
 
@@ -40,6 +44,8 @@ interface SurveyAnswerRow {
   submission?: {
     id: string
     user_id: string
+    trip_id: string
+    submitted_at: string
     trip?: { reisnaam?: string } | null
   } | null
 }
@@ -49,6 +55,8 @@ export interface FeedbackRow {
   submission_id: string
   pilgrim_name: string
   trip_name: string
+  trip_id: string
+  submitted_at: string
   organisatie: number
   communicatie: number
   begeleiding: number
@@ -95,6 +103,8 @@ function groupAnswersBySubmission(rows: SurveyAnswerRow[], pilgrimsMap: Record<s
       submission_id: submissionId,
       pilgrim_name,
       trip_name,
+      trip_id: submission?.trip_id || '',
+      submitted_at: submission?.submitted_at || new Date().toISOString(),
       organisatie: avg('organisatie'),
       communicatie: avg('communicatie'),
       begeleiding: avg('begeleiding'),
@@ -167,8 +177,11 @@ export default function FeedbackPage() {
   const [user, setUser] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [rows, setRows] = useState<FeedbackRow[]>([])
-  const [filterReis, setFilterReis] = useState<string>('')
-  const [filterPeriode, setFilterPeriode] = useState<string>('')
+  const [trips, setTrips] = useState<{ id: string; reisnaam: string; startdatum?: string | null }[]>([])
+  const [selectedTripIds, setSelectedTripIds] = useState<string[]>([])
+  const [dateRange, setDateRange] = useState<DateRange>('year')
+  const [customStartDate, setCustomStartDate] = useState<string>('')
+  const [customEndDate, setCustomEndDate] = useState<string>('')
 
   useEffect(() => {
     const init = async () => {
@@ -207,6 +220,8 @@ export default function FeedbackPage() {
             submission:survey_submissions!inner(
               id,
               user_id,
+              trip_id,
+              submitted_at,
               trip:trips(reisnaam)
             )
           `)
@@ -253,13 +268,129 @@ export default function FeedbackPage() {
     fetchFeedback()
   }, [user?.organisatie_id])
 
-  const visibleRows = rows // TODO: apply filterReis and filterPeriode when backend supports
+  useEffect(() => {
+    if (!user?.organisatie_id) return
+    const loadTrips = async () => {
+      const { data } = await supabase
+        .from('trips')
+        .select('id, reisnaam, startdatum')
+        .eq('organisatie_id', user.organisatie_id)
+        .order('startdatum', { ascending: false })
+
+      if (data) {
+        const sortedTrips = [...data].sort((a, b) => {
+          const dateA = a.startdatum ? new Date(a.startdatum).getTime() : 0
+          const dateB = b.startdatum ? new Date(b.startdatum).getTime() : 0
+          return dateB - dateA
+        })
+        setTrips(sortedTrips)
+      }
+    }
+    loadTrips()
+  }, [user?.organisatie_id])
+
+  const getDateRange = (): { start: string; end: string } => {
+    const now = new Date()
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59)
+
+    switch (dateRange) {
+      case 'today':
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0)
+        return {
+          start: todayStart.toISOString(),
+          end: end.toISOString()
+        }
+      case '7days':
+        const weekStart = new Date(now)
+        weekStart.setDate(weekStart.getDate() - 7)
+        weekStart.setHours(0, 0, 0, 0)
+        return {
+          start: weekStart.toISOString(),
+          end: end.toISOString()
+        }
+      case '30days':
+        const monthStart = new Date(now)
+        monthStart.setDate(monthStart.getDate() - 30)
+        monthStart.setHours(0, 0, 0, 0)
+        return {
+          start: monthStart.toISOString(),
+          end: end.toISOString()
+        }
+      case 'year':
+        const yearStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0)
+        return {
+          start: yearStart.toISOString(),
+          end: end.toISOString()
+        }
+      case 'custom':
+        if (!customStartDate || !customEndDate) {
+          const fallbackStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0)
+          return {
+            start: fallbackStart.toISOString(),
+            end: end.toISOString()
+          }
+        }
+        const customStart = new Date(customStartDate)
+        customStart.setHours(0, 0, 0, 0)
+        const customEnd = new Date(customEndDate)
+        customEnd.setHours(23, 59, 59, 999)
+        return {
+          start: customStart.toISOString(),
+          end: customEnd.toISOString()
+        }
+      default:
+        const defaultStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0)
+        return {
+          start: defaultStart.toISOString(),
+          end: end.toISOString()
+        }
+    }
+  }
+
+  const visibleRows = rows.filter(row => {
+    const { start, end } = getDateRange()
+    const submitDate = new Date(row.submitted_at)
+    const isWithinDateRange = submitDate >= new Date(start) && submitDate <= new Date(end)
+    const matchesTrip = selectedTripIds.length === 0 || selectedTripIds.includes(row.trip_id)
+    return isWithinDateRange && matchesTrip
+  })
+
   const { categoryAverages, organisatieAverage } = summaryAverages(visibleRows)
 
-  const handleExport = () => {
-    // Placeholder: export CSV or trigger download
-    console.log('Export clicked')
-  }
+  const columns: Column<FeedbackRow>[] = [
+    { header: 'Pelgrim', accessor: 'pilgrim_name', className: '!px-2 !text-sm whitespace-normal min-w-[120px]' },
+    { header: 'Reis', accessor: 'trip_name', className: '!px-2 !text-sm whitespace-normal min-w-[140px]' },
+    ...(['organisatie', 'communicatie', 'begeleiding', 'reisschema', 'accommodatie', 'transport', 'religieuze_begeleiding'] as const).map(key => ({
+      header: CATEGORY_LABELS[key] || key,
+      className: '!px-2 !text-sm',
+      render: (item: FeedbackRow) => {
+        const v = item[key]
+        const isLow = typeof v === 'number' && v < 4
+        return typeof v === 'number' && !Number.isNaN(v) ? (
+          isLow ? (
+            <span className="bg-red-400 text-white px-3 py-1 rounded-sm font-medium">
+              {v.toFixed(1).replace('.', ',')}
+            </span>
+          ) : (
+            <span className="text-gray-700">
+              {v.toFixed(1).replace('.', ',')}
+            </span>
+          )
+        ) : (
+          <span className="text-gray-700">-</span>
+        )
+      }
+    })),
+    {
+      header: 'Aanbeveling',
+      className: '!px-2 !text-sm',
+      render: (item: FeedbackRow) => {
+        return typeof item.aanbeveling === 'number' && !Number.isNaN(item.aanbeveling)
+          ? <span className="text-gray-700">{item.aanbeveling.toFixed(2).replace('.', ',')}</span>
+          : <span className="text-gray-700">-</span>
+      }
+    }
+  ]
 
   if (loading && !rows.length) {
     return (
@@ -280,31 +411,53 @@ export default function FeedbackPage() {
     <div className="min-h-screen bg-gray-100">
       <OrganisatorHeader currentPage="feedback" />
       <PageContainer>
-        {/* Header: Title + Filters + Export */}
+        {/* Header: Title + Filters */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <PageTitle title="Feedback" />
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-[300px]">
+              <MultiSelect
+                options={trips.map(trip => ({
+                  value: trip.id,
+                  label: trip.reisnaam
+                }))}
+                selectedValues={selectedTripIds}
+                onChange={setSelectedTripIds}
+                placeholder="Alle reizen"
+                singularLabel="reis"
+                pluralLabel="reizen"
+              />
+            </div>
+
             <select
-              className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 focus:ring-2 focus:ring-amber-400 focus:border-transparent"
-              value={filterReis}
-              onChange={(e) => setFilterReis(e.target.value)}
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value as DateRange)}
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent bg-white"
             >
-              <option value="">Filter op reis</option>
+              <option value="today">Vandaag</option>
+              <option value="7days">7 dagen</option>
+              <option value="30days">30 dagen</option>
+              <option value="year">Dit jaar</option>
+              <option value="custom">Aangepast</option>
             </select>
-            <select
-              className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 focus:ring-2 focus:ring-amber-400 focus:border-transparent"
-              value={filterPeriode}
-              onChange={(e) => setFilterPeriode(e.target.value)}
-            >
-              <option value="">Filter op periode</option>
-            </select>
-            <button
-              type="button"
-              onClick={handleExport}
-              className="px-4 py-2 rounded-lg bg-[#F4B201] hover:bg-[#e0a000] text-white font-medium focus:ring-2 focus:ring-[#F4B201] focus:ring-offset-2"
-            >
-              Exporteer
-            </button>
+
+            {dateRange === 'custom' && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={customStartDate}
+                  onChange={(e) => setCustomStartDate(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent bg-white"
+                />
+                <span className="text-gray-600">t/m</span>
+                <input
+                  type="date"
+                  value={customEndDate}
+                  onChange={(e) => setCustomEndDate(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent bg-white"
+                />
+              </div>
+            )}
           </div>
         </div>
 
@@ -339,61 +492,22 @@ export default function FeedbackPage() {
           <div className="bg-[#F4B201] px-6 py-3">
             <h2 className="text-lg font-semibold text-white">Feedback</h2>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-center">
-              <thead>
-                <tr className="bg-gray-50 border-b border-gray-200">
-                  <th className="px-4 py-3 text-gray-800 font-bold text-center">Pelgrim</th>
-                  <th className="px-4 py-3 text-gray-800 font-bold text-center">Reis</th>
-                  <th className="px-4 py-3 text-gray-800 font-bold text-center">Organisatie</th>
-                  <th className="px-4 py-3 text-gray-800 font-bold text-center">Communicatie</th>
-                  <th className="px-4 py-3 text-gray-800 font-bold text-center">Begeleiding</th>
-                  <th className="px-4 py-3 text-gray-800 font-bold text-center">Reisschema</th>
-                  <th className="px-4 py-3 text-gray-800 font-bold text-center">Accomodatie</th>
-                  <th className="px-4 py-3 text-gray-800 font-bold text-center">Transport</th>
-                  <th className="px-4 py-3 text-gray-800 font-bold text-center">Religieuze beg.</th>
-                  <th className="px-4 py-3 text-gray-800 font-bold text-center">Aanbeveling</th>
-                  <th className="px-4 py-3 w-10 text-center" />
-                </tr>
-              </thead>
-              <tbody>
-                {visibleRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={11} className="px-4 py-8 text-center text-gray-500 bg-white">
-                      Nog geen feedback beschikbaar.
-                    </td>
-                  </tr>
-                ) : (
-                  visibleRows.map((row) => (
-                    <tr key={row.submission_id} className="bg-white border-b border-gray-100 hover:bg-gray-50">
-                      <td className="px-4 py-3 text-center text-gray-700">{row.pilgrim_name}</td>
-                      <td className="px-4 py-3 text-center text-gray-700">{row.trip_name}</td>
-                      {(['organisatie', 'communicatie', 'begeleiding', 'reisschema', 'accommodatie', 'transport', 'religieuze_begeleiding'] as const).map((key) => {
-                        const v = row[key]
-                        const isLow = typeof v === 'number' && v < 4 && key !== 'aanbeveling'
-                        return (
-                          <td
-                            key={key}
-                            className={`px-4 py-3 text-center text-gray-700 ${isLow ? 'bg-red-50 text-red-700' : ''}`}
-                          >
-                            {typeof v === 'number' && !Number.isNaN(v) ? v.toFixed(1).replace('.', ',') : '-'}
-                          </td>
-                        )
-                      })}
-                      <td className="px-4 py-3 text-center text-gray-700">
-                        {typeof row.aanbeveling === 'number' && !Number.isNaN(row.aanbeveling)
-                          ? row.aanbeveling.toFixed(2).replace('.', ',')
-                          : '-'}
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <ChevronRight className="w-5 h-5 text-gray-400 inline-block" />
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          {visibleRows.length === 0 ? (
+            <div className="p-8 text-center text-gray-500 bg-white">
+              Nog geen feedback beschikbaar.
+            </div>
+          ) : (
+            <DashboardTable
+              data={visibleRows}
+              columns={columns}
+              getRowId={(row) => row.submission_id}
+              showActionColumn={true}
+              onRowClick={(item) => {
+                const allIds = visibleRows.map(r => r.submission_id).join(',')
+                router.push(`/dashboard/organisator/feedback/${item.submission_id}?list=${allIds}`)
+              }}
+            />
+          )}
         </div>
       </PageContainer>
     </div>

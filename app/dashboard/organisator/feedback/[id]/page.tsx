@@ -1,0 +1,265 @@
+'use client'
+
+import { useState, useEffect, useMemo } from 'react'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
+import { supabase } from '@/lib/supabaseClient'
+import { userService } from '@/lib/database'
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import PageContainer from '@/components/ui/PageContainer'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Star, StarHalf } from 'lucide-react'
+
+interface AnswerRow {
+  rating_value: number | null
+  text_value: string | null
+  question?: {
+    question_text: string | null
+    question_type: string | null
+    sort_order: number | null
+  } | null
+  submission?: {
+    user_id: string | null
+    trip_id?: string | null
+    trip?: { reisnaam?: string | null } | null
+  } | null
+}
+
+function renderStars(avg: number, maxStars = 5, sizeClass = 'w-8 h-8') {
+  const roundedAvg = Math.round(avg * 2) / 2
+  const full = Math.floor(roundedAvg)
+  const hasHalf = roundedAvg % 1 !== 0
+
+  const stars = []
+  for (let i = 0; i < maxStars; i++) {
+    if (i < full) {
+      stars.push(<Star key={i} className={`${sizeClass} fill-amber-400 text-amber-400`} />)
+    } else if (i === full && hasHalf) {
+      stars.push(<StarHalf key={i} className={`${sizeClass} fill-amber-400 text-amber-400`} />)
+    } else {
+      stars.push(<Star key={i} className={`${sizeClass} text-gray-300`} />)
+    }
+  }
+  return stars
+}
+
+export default function FeedbackDetailPage() {
+  const params = useParams()
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const currentId = params.id as string
+  const listParam = searchParams.get('list') || ''
+  const listIds = useMemo(() => listParam ? listParam.split(',').filter(Boolean) : [], [listParam])
+
+  const [user, setUser] = useState<any>(null)
+  const [answers, setAnswers] = useState<AnswerRow[]>([])
+  const [pilgrimName, setPilgrimName] = useState<string>('Onbekend')
+  const [tripName, setTripName] = useState<string>('Onbekende reis')
+  const [pilgrimId, setPilgrimId] = useState<string | null>(null)
+  const [tripId, setTripId] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const currentIndex = listIds.indexOf(currentId)
+  const canPrev = currentIndex > 0
+  const canNext = currentIndex >= 0 && currentIndex < listIds.length - 1
+  const prevId = canPrev ? listIds[currentIndex - 1] : null
+  const nextId = canNext ? listIds[currentIndex + 1] : null
+
+  useEffect(() => {
+    const init = async () => {
+      try {
+        const { data: { user: authUser } } = await supabase.auth.getUser()
+        if (!authUser) {
+          router.push('/login')
+          return
+        }
+        const userData = await userService.getById(authUser.id)
+        if (!userData) {
+          router.push('/login')
+          return
+        }
+        setUser(userData)
+      } catch (e) {
+        console.error(e)
+        router.push('/login')
+      }
+    }
+    init()
+  }, [router])
+
+  useEffect(() => {
+    if (!currentId) return
+    const fetchDetail = async () => {
+      setLoading(true)
+      setPilgrimId(null)
+      setTripId(null)
+      try {
+        const { data: rawAnswers, error } = await supabase
+          .from('survey_answers')
+          .select(`
+            rating_value, text_value,
+            question:survey_questions!inner(question_text, question_type, sort_order),
+            submission:survey_submissions!inner(user_id, trip_id, trip:trips(reisnaam))
+          `)
+          .eq('submission_id', currentId)
+
+        if (error) {
+          console.warn('Feedback detail fetch error:', error.message)
+          setAnswers([])
+          setLoading(false)
+          return
+        }
+
+        const typed = (rawAnswers || []) as unknown as AnswerRow[]
+        setAnswers(typed)
+
+        const first = typed[0]
+        const trip = first?.submission?.trip
+        setTripName(trip?.reisnaam ?? 'Onbekende reis')
+        const fetchedTripId = first?.submission?.trip_id ?? null
+        if (fetchedTripId) setTripId(fetchedTripId)
+
+        const userId = first?.submission?.user_id
+        if (userId) {
+          const { data: pilgrim } = await supabase
+            .from('pilgrims')
+            .select('id, voornaam, achternaam')
+            .eq('auth_user_id', userId)
+            .single()
+          if (pilgrim) {
+            const name = [pilgrim.voornaam, pilgrim.achternaam].filter(Boolean).join(' ').trim()
+            setPilgrimName(name || 'Onbekend')
+            setPilgrimId(pilgrim.id)
+          }
+        }
+      } catch (e) {
+        console.error(e)
+        setAnswers([])
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchDetail()
+  }, [currentId])
+
+  const sortedAnswers = useMemo(() => {
+    return [...answers].sort((a, b) => {
+      const orderA = a.question?.sort_order ?? 999
+      const orderB = b.question?.sort_order ?? 999
+      return orderA - orderB
+    })
+  }, [answers])
+
+  const handlePrev = () => {
+    if (prevId) router.push(`/dashboard/organisator/feedback/${prevId}?list=${listParam}`)
+  }
+  const handleNext = () => {
+    if (nextId) router.push(`/dashboard/organisator/feedback/${nextId}?list=${listParam}`)
+  }
+
+  if (loading && answers.length === 0) {
+    return (
+      <div className="min-h-screen bg-gray-100">
+        <OrganisatorHeader currentPage="feedback" />
+        <PageContainer>
+          <div className="animate-pulse">
+            <div className="h-14 bg-gray-200 rounded-xl mb-6" />
+            <div className="h-64 bg-gray-200 rounded-xl" />
+          </div>
+        </PageContainer>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <OrganisatorHeader currentPage="feedback" />
+      <PageContainer>
+        {/* Navigation bar */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 mb-6 flex items-center justify-between px-4 py-3">
+          <button
+            type="button"
+            onClick={handlePrev}
+            disabled={!canPrev}
+            className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+            aria-label="Vorige"
+          >
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+          <div className="text-lg font-semibold text-gray-800 truncate mx-4 text-center flex-1 flex items-center justify-center gap-1 flex-wrap">
+            {pilgrimId ? (
+              <Link
+                href={`/dashboard/organisator/pelgrims/${pilgrimId}`}
+                className="hover:text-[#F4B201] hover:underline transition-colors"
+              >
+                {pilgrimName}
+              </Link>
+            ) : (
+              <span>{pilgrimName}</span>
+            )}
+            <span className="mx-2 text-gray-400">—</span>
+            {tripId ? (
+              <Link
+                href={`/dashboard/organisator/reizen/${tripId}`}
+                className="hover:text-[#F4B201] hover:underline transition-colors"
+              >
+                {tripName}
+              </Link>
+            ) : (
+              <span>{tripName}</span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleNext}
+            disabled={!canNext}
+            className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+            aria-label="Volgende"
+          >
+            <ChevronRight className="w-6 h-6" />
+          </button>
+        </div>
+
+        {/* Questions card */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div className="p-6 space-y-6">
+            {sortedAnswers.length === 0 ? (
+              <p className="text-gray-500 text-center py-8">Geen antwoorden beschikbaar voor deze inzending.</p>
+            ) : (
+              sortedAnswers.map((row, index) => {
+                const q = row.question
+                const questionText = q?.question_text ?? 'Vraag'
+                const questionType = (q?.question_type ?? '').toLowerCase()
+                const isNps = questionType === 'nps' || questionType === 'aanbeveling'
+                const ratingVal = row.rating_value != null ? Number(row.rating_value) : null
+                const textVal = row.text_value?.trim() ?? null
+
+                return (
+                  <div key={`${currentId}-${index}-${q?.sort_order ?? index}`} className="border-b border-gray-100 last:border-0 pb-6 last:pb-0">
+                    <p className="text-gray-800 font-medium mb-3">
+                      {index + 1}. {questionText}
+                    </p>
+                    {textVal ? (
+                      <div className="bg-[#FCEBAE] rounded-lg px-4 py-3 text-gray-800">
+                        {textVal}
+                      </div>
+                    ) : ratingVal != null ? (
+                      <div className="flex gap-0.5 items-center">
+                        {isNps
+                          ? renderStars(ratingVal / 2, 5, 'w-8 h-8')
+                          : renderStars(ratingVal, 5, 'w-8 h-8')
+                        }
+                      </div>
+                    ) : (
+                      <span className="text-gray-500">—</span>
+                    )}
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </div>
+      </PageContainer>
+    </div>
+  )
+}
