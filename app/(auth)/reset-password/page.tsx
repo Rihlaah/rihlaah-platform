@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, Suspense } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabaseClient"
 import Logo from "@/components/ui/Logo"
@@ -14,37 +14,56 @@ function ResetPasswordForm() {
   const [success, setSuccess] = useState(false)
   const [isValidSession, setIsValidSession] = useState(false)
   const router = useRouter()
-  const searchParams = useSearchParams()
 
   useEffect(() => {
-    const checkSession = async () => {
+    const handleSession = async () => {
+      // 1. Check of Supabase de sessie al heeft gevonden
       const { data: { session } } = await supabase.auth.getSession()
       if (session) {
         setIsValidSession(true)
-      } else {
-        // Check if we have access token in URL
-        const accessToken = searchParams.get('access_token')
-        const refreshToken = searchParams.get('refresh_token')
-        
-        if (accessToken && refreshToken) {
-          const { data, error } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-          })
-          
-          if (!error && data.session) {
-            setIsValidSession(true)
-          } else {
-            setError("Ongeldige of verlopen reset link.")
+        return
+      }
+
+      // 2. Handmatige Hash Parsing (Fallback voor als auto-detect faalt)
+      // Next.js ziet de hash niet in searchParams, dus we gebruiken window.location
+      const hash = typeof window !== 'undefined' ? window.location.hash : ''
+      if (hash && hash.includes('access_token')) {
+        try {
+          // Verwijder de '#' en parse de parameters
+          const params = new URLSearchParams(hash.substring(1))
+          const accessToken = params.get('access_token')
+          const refreshToken = params.get('refresh_token')
+
+          if (accessToken && refreshToken) {
+            console.log("Hash tokens found, forcing session...")
+            const { data, error } = await supabase.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken,
+            })
+
+            if (!error && data.session) {
+              setIsValidSession(true)
+              return
+            }
           }
-        } else {
-          setError("Geen geldige reset sessie gevonden.")
+        } catch (e) {
+          console.error("Error parsing hash:", e)
         }
       }
     }
 
-    checkSession()
-  }, [searchParams])
+    handleSession()
+
+    // 3. Blijf luisteren naar events (voor het geval Supabase het alsnog zelf oppikt)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log("Auth Event:", event)
+      if (event === 'PASSWORD_RECOVERY' || session) {
+        setIsValidSession(true)
+      }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault()

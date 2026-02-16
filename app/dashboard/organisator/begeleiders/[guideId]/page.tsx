@@ -305,6 +305,30 @@ export default function GuideProfilePage() {
     }
   }
 
+  const handleResetPassword = async () => {
+    if (!guide || !guide.email) return
+
+    if (!confirm(`Weet je zeker dat je een wachtwoord-herstelmail wilt sturen naar ${guide.voornaam} ${guide.achternaam}?`)) {
+      return
+    }
+
+    try {
+      const { error } = await supabase.functions.invoke('forgot-password', {
+        body: {
+          email: guide.email,
+          platform: 'web',
+        },
+      })
+
+      if (error) throw error
+
+      alert(`Er is een herstelmail verzonden naar ${guide.email}.`)
+    } catch (error) {
+      console.error('Error sending reset email:', error)
+      alert('Er is iets misgegaan bij het versturen van de mail.')
+    }
+  }
+
   const handleToggleStatus = async () => {
     if (!guide || !guideUser) return
 
@@ -1430,7 +1454,10 @@ export default function GuideProfilePage() {
             <SectionTitle title="Beheer" className="mb-4" />
             
             <div className="flex flex-wrap gap-3">
-              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+              <button
+                onClick={handleResetPassword}
+                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+              >
                 Wachtwoord resetten
               </button>
               <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
