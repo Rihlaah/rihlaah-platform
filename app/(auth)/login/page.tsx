@@ -47,6 +47,32 @@ export default function LoginPage() {
       } else if (data.user) {
         console.log('Login successful, user:', data.user)
 
+        // App-only users (guide, pilgrim) may not use the web app
+        const { data: userRows } = await supabase
+          .from('users')
+          .select('role')
+          .eq('auth_user_id', data.user.id)
+        const rolesSet = new Set<string>()
+        if (userRows) {
+          for (const row of userRows) {
+            const role = row?.role
+            if (role != null) {
+              if (Array.isArray(role)) {
+                role.forEach((r) => rolesSet.add(r))
+              } else {
+                rolesSet.add(role)
+              }
+            }
+          }
+        }
+        const hasWebAccess = rolesSet.has('admin') || rolesSet.has('organisator')
+        if (!hasWebAccess) {
+          await supabase.auth.signOut()
+          setError("U kunt niet inloggen in de web-applicatie. Log in via de mobiele app om toegang te krijgen tot uw account.")
+          setLoading(false)
+          return
+        }
+
         // Set organisatie_id in Supabase session for RLS (non-blocking)
         // Use Promise.race with timeout to prevent blocking login flow
         Promise.race([
