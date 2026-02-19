@@ -12,6 +12,7 @@ function ResetPasswordForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+  const [userRole, setUserRole] = useState<string[] | null>(null)
   const [isValidSession, setIsValidSession] = useState(false)
   const router = useRouter()
 
@@ -85,19 +86,50 @@ function ResetPasswordForm() {
     }
 
     try {
-      const { error } = await supabase.auth.updateUser({
+      const { data: authData, error } = await supabase.auth.updateUser({
         password: password
       })
 
       if (error) {
         setError(error.message)
-      } else {
-        setSuccess(true)
-        // Redirect to dashboard after successful password reset
-        setTimeout(() => {
-          router.push("/dashboard")
-        }, 2000)
+        setLoading(false)
+        return
       }
+
+      const userId = authData?.user?.id
+      if (userId) {
+        const { data: userRows } = await supabase
+          .from("users")
+          .select("role")
+          .eq("auth_user_id", userId)
+
+        const rolesSet = new Set<string>()
+        if (userRows) {
+          for (const row of userRows) {
+            const role = row?.role
+            if (role != null) {
+              if (Array.isArray(role)) {
+                role.forEach((r) => rolesSet.add(r))
+              } else {
+                rolesSet.add(role)
+              }
+            }
+          }
+        }
+        const roleArray = rolesSet.size > 0 ? Array.from(rolesSet) : null
+        setUserRole(roleArray)
+        const isDashboardUser =
+          roleArray?.some(
+            (r) => r === "admin" || r === "organisator"
+          ) ?? false
+        if (isDashboardUser) {
+          setTimeout(() => {
+            router.push("/dashboard")
+          }, 2000)
+        }
+      }
+
+      setSuccess(true)
     } catch (err) {
       setError("Er is een fout opgetreden. Probeer het opnieuw.")
     } finally {
@@ -119,16 +151,24 @@ function ResetPasswordForm() {
   }
 
   if (success) {
+    const isAppOnlyUser =
+      userRole?.some((r) => r === "guide" || r === "pilgrim") ?? false
     return (
       <div className="min-h-screen bg-white flex items-center justify-center px-4">
         <div className="w-full max-w-md">
           <div className="text-center mb-12">
             <Logo size="2xl" showTagline={true} />
           </div>
-          
+
           <div className="bg-green-50 border border-green-200 text-green-600 px-6 py-4 rounded-md text-center">
             <h2 className="font-semibold mb-2">Wachtwoord succesvol gewijzigd!</h2>
-            <p className="text-sm">Je wordt doorgestuurd naar je dashboard...</p>
+            {isAppOnlyUser ? (
+              <p className="text-sm">
+                Je kunt dit venster nu sluiten. Open de Rihlaah app op je telefoon om in te loggen met je nieuwe wachtwoord.
+              </p>
+            ) : (
+              <p className="text-sm">Je wordt doorgestuurd naar je dashboard...</p>
+            )}
           </div>
         </div>
       </div>
