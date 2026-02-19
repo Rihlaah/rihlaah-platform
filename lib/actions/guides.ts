@@ -303,7 +303,7 @@ export async function createGuide(
       const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
       // FIX: Direct naar de pagina wijzen. De client-side code daar handelt de #access_token hash af.
       // We slaan /auth/callback over omdat de server geen hashes kan lezen.
-      const redirectTo = `${siteUrl}/auth/update-password`
+      const redirectTo = `${siteUrl}/reset-password`
 
       const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
         type: 'recovery',

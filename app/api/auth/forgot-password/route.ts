@@ -81,13 +81,12 @@ export async function POST(request: Request) {
     // 4. Generate recovery link
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
     
-    // FIX: Stuur gebruiker eerst naar de callback route om in te loggen (PKCE flow),
-    // daarna pas doorsturen naar de update-password pagina.
-    const redirectTo = `${siteUrl}/auth/callback?next=/auth/update-password`
+    // Supabase stuurt recovery tokens in de URL-hash (#access_token=...); die kan alleen
+    // client-side gelezen worden. Redirect daarom direct naar /reset-password.
+    const redirectTo = `${siteUrl}/reset-password`
     
     // === DEBUG LOGGING ===
-    // De correcte redirect URL die we verwachten
-    const expectedRedirect = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/auth/callback?next=/auth/update-password`
+    const expectedRedirect = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/reset-password`
     console.log('[DEBUG] Constructing redirect URL:', expectedRedirect)
     console.log('[DEBUG] Actual redirectTo variable:', redirectTo)
     // ===

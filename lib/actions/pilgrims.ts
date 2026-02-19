@@ -73,7 +73,7 @@ export async function resetPilgrimPassword(pilgrimId: string): Promise<ResetPass
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
     // Omdat Supabase een Hash Fragment (#) stuurt en geen PKCE code, 
     // kan de server-side callback dit niet verwerken. We moeten direct naar de client-side pagina.
-    const redirectTo = `${siteUrl}/auth/update-password`
+    const redirectTo = `${siteUrl}/reset-password`
 
     const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
       type: 'recovery',

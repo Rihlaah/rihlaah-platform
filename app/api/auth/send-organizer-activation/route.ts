@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
       process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') || 
       'https://rihlaah.com'
     
-    const redirectUrl = `${siteUrl}/auth/update-password`
+    const redirectUrl = `${siteUrl}/reset-password`
 
     const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
       type: 'recovery',
