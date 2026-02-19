@@ -209,7 +209,7 @@ export default function EditOrganisatorPage() {
               </button>
             </div>
           </div>
-        </div>
+        </PageContainer>
       </div>
     )
   }
@@ -334,7 +334,7 @@ export default function EditOrganisatorPage() {
             </div>
           </div>
         </div>
-      </div>
+        </PageContainer>
     </div>
   )
 }
