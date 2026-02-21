@@ -42,7 +42,7 @@ export async function GET() {
             return {
               city: location.name,
               temperature: null,
-              error: error instanceof Error ? error.message : 'Unknown error'
+              error: 'Failed to fetch weather data'
             }
           }
         })
@@ -76,7 +76,7 @@ export async function GET() {
             month: null,
             year: null,
             fullDate: null, // No fallback - let frontend handle with localStorage
-            error: error instanceof Error ? error.message : 'Unknown error'
+            error: 'Failed to fetch Hijri date'
           }
         })
     ])
