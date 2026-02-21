@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -64,10 +65,7 @@ export async function GET(req: NextRequest) {
     const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken)
     
     if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 }
-      )
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'admin-finance')
     }
 
     // Check if user is admin
@@ -107,16 +105,7 @@ export async function GET(req: NextRequest) {
       .order('bedrijfsnaam', { ascending: true })
 
     if (orgError) {
-      console.error('[admin/finance] Error fetching organizations:', {
-        message: orgError.message,
-        details: orgError.details,
-        hint: orgError.hint,
-        code: orgError.code
-      })
-      return NextResponse.json(
-        { error: 'Failed to fetch organizations', details: orgError.message },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, orgError, 'admin-finance')
     }
 
     if (!organizations || organizations.length === 0) {
@@ -211,12 +200,8 @@ export async function GET(req: NextRequest) {
     )
 
     return NextResponse.json({ data: financeData })
-  } catch (error: any) {
-    console.error('[admin/finance] Unexpected error:', error)
-    return NextResponse.json(
-      { error: 'Internal server error', details: error.message },
-      { status: 500 }
-    )
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'admin-finance')
   }
 }
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import * as XLSX from 'xlsx'
 import { createClient } from '@supabase/supabase-js'
 import { groupService, tripSettingsService, userService } from '@/lib/database'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string
@@ -1006,17 +1007,11 @@ export async function POST(request: NextRequest) {
       
       console.log('✅ Rollback complete')
       
-      return NextResponse.json({
-        error: error instanceof Error ? error.message : 'Import mislukt',
-        details: 'Alle wijzigingen zijn teruggedraaid'
-      }, { status: 500 })
+      return apiError(API_ERRORS.INTERNAL, 500, error, 'import-pilgrims')
     }
 
   } catch (error) {
-    console.error('❌ Import error:', error)
-    return NextResponse.json({
-      error: error instanceof Error ? error.message : 'Er is een fout opgetreden bij het importeren'
-    }, { status: 500 })
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'import-pilgrims')
   }
 }
 

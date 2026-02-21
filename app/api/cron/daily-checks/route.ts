@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Beveiliging: check API key
 const CRON_SECRET = process.env.CRON_SECRET
@@ -972,14 +973,7 @@ export async function GET(req: NextRequest) {
       },
       { status: 200 }
     )
-  } catch (error: any) {
-    console.error('[DailyChecks] Unexpected error:', error)
-    return NextResponse.json(
-      {
-        error: 'Internal server error',
-        details: error.message,
-      },
-      { status: 500 }
-    )
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'cron-daily-checks')
   }
 }
