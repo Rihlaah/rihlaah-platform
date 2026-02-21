@@ -542,18 +542,254 @@ grep "details.*error.message" app/api/ (in responses)  -> 0 matches (1 server-si
 npx tsc --noEmit                                       -> 0 new errors introduced
 ```
 
-### Pre-Merge Checklist
+### Pre-Merge Verification Guide
 
-Before merging `security/phase-1` into `main`:
+Complete each step in order before merging `security/phase-1` into `main`.
 
-- [ ] **Verify ADMIN_SECRET exists in Vercel env vars** (production + preview environments)
-- [ ] **Verify ADMIN_SECRET exists in Supabase edge function secrets** (`supabase secrets list`)
-- [ ] **Run `pnpm build`** — pre-existing TS error in `BookingContentWrapper.tsx:41` (`TabNavigation` props mismatch) is NOT caused by Phase 1 changes
-- [ ] **Test CSP in report-only mode** — open browser DevTools > Console, navigate through login -> dashboard -> booking -> payment flow, check for CSP violation reports
-- [ ] **Once CSP validated:** change `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `next.config.ts`
-- [ ] **Deploy edge functions** — run `supabase functions deploy cron-reminders cron-payment-reminders organizer-payment-create webhook-stripe` after setting ADMIN_SECRET
-- [ ] **Smoke test rate limiting** — hit `/api/auth/forgot-password` 6 times rapidly, 6th should return 429
-- [ ] **Run gitleaks locally** — `gitleaks detect --source . -c .gitleaks.toml --verbose` should return clean
+---
+
+#### 1. Verify environment variables exist
+
+ADMIN_SECRET must be set in **both** Vercel and Supabase before deploying. Without it, internal API routes return 500 and all emails stop sending.
+
+**Vercel:**
+```bash
+# Open Vercel dashboard -> project -> Settings -> Environment Variables
+# Confirm ADMIN_SECRET exists for: Production, Preview, Development
+# If missing, generate one:
+openssl rand -hex 32
+```
+
+**Supabase edge functions:**
+```bash
+# List current secrets
+supabase secrets list
+
+# If ADMIN_SECRET is missing, set it (must match the Vercel value):
+supabase secrets set ADMIN_SECRET=<same-value-as-vercel>
+```
+
+- [ ] ADMIN_SECRET exists in Vercel (all environments)
+- [ ] ADMIN_SECRET exists in Supabase edge function secrets
+- [ ] Both values are identical
+
+---
+
+#### 2. Verify the build compiles
+
+```bash
+pnpm build
+```
+
+**Expected:** Build completes. There is one pre-existing TypeScript error in `BookingContentWrapper.tsx:41` (`activeTab` property doesn't exist on `TabNavigationProps`). This error exists on `main` and is **not** caused by Phase 1 changes. Verify by running `git stash && git checkout main && pnpm build` — same error appears.
+
+- [ ] `pnpm build` output matches main branch (no new errors)
+
+---
+
+#### 3. Verify hardcoded secrets are removed
+
+```bash
+# From rihlaah-web root:
+grep -r "internal-secret-key-change-in-production" --include="*.ts" --include="*.tsx" . | grep -v node_modules | grep -v .next
+```
+
+**Expected:** Zero results.
+
+- [ ] Zero matches for hardcoded fallback string
+
+---
+
+#### 4. Verify error leakage is fixed
+
+```bash
+# Check no API route returns error.message or error.stack to clients:
+grep -rn "details.*error\.\(message\|stack\)" app/api/ --include="*.ts" | grep -v console | grep -v node_modules
+```
+
+**Expected:** Zero results (any remaining matches should be `console.error` lines only, which are server-side).
+
+**Manual test:** Call any API route with invalid data and inspect the JSON response:
+```bash
+# Should return generic message, NOT internal error details:
+curl -s -X POST http://localhost:3000/api/booking/save-draft \
+  -H "Content-Type: application/json" \
+  -d '{"invalid": true}' | jq .
+
+# Expected: { "error": "Token is required" } or similar generic message
+# NOT expected: { "error": "...", "details": "Cannot read property..." }
+```
+
+- [ ] Grep returns zero results
+- [ ] Manual API call returns generic error (no stack traces, no internal details)
+
+---
+
+#### 5. Verify security headers
+
+```bash
+# Start dev server:
+pnpm dev
+
+# In another terminal, check headers:
+curl -sI http://localhost:3000 | grep -iE "x-frame|x-content|referrer|strict-transport|permissions|content-security"
+```
+
+**Expected output (all 6 headers present):**
+```
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=63072000; includeSubDomains
+Permissions-Policy: camera=(), microphone=(), geolocation=(), browsing-topics=()
+Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; ...
+```
+
+- [ ] All 6 security headers present in response
+
+---
+
+#### 6. Verify CSP compatibility (report-only mode)
+
+CSP is deployed as `Content-Security-Policy-Report-Only` to avoid breaking the UI. You must validate it before switching to enforcing mode.
+
+1. Start dev server: `pnpm dev`
+2. Open Chrome/Firefox DevTools -> Console tab
+3. Navigate through these flows and check for **CSP violation** warnings:
+   - [ ] Login page loads without CSP violations
+   - [ ] Dashboard loads (images from Supabase storage render correctly)
+   - [ ] Booking page loads (form works, Supabase realtime connects)
+   - [ ] Payment flow (Stripe redirect works — Stripe is server-side only, no CSP needed)
+   - [ ] Profile page with uploaded documents/images
+
+**If CSP violations appear:** Note the blocked resource and add it to the CSP in `next.config.ts`. Common additions:
+- Third-party scripts: add domain to `script-src`
+- External images: add domain to `img-src`
+- External API calls: add domain to `connect-src`
+
+**Once all flows pass without violations:** Change the header key in `next.config.ts`:
+```typescript
+// FROM:
+key: 'Content-Security-Policy-Report-Only',
+// TO:
+key: 'Content-Security-Policy',
+```
+
+- [ ] All pages load without CSP violations in DevTools console
+- [ ] CSP switched to enforcing mode (after validation)
+
+---
+
+#### 7. Verify test endpoints are removed
+
+```bash
+# These should all return 404:
+curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/test-email
+curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/test-documents
+
+# This file should not exist:
+ls test-cronjob-manual.sh 2>/dev/null && echo "STILL EXISTS" || echo "DELETED"
+```
+
+**Expected:** Both return `404`. File does not exist.
+
+- [ ] `/api/test-email` returns 404
+- [ ] `/api/test-documents` returns 404
+- [ ] `test-cronjob-manual.sh` does not exist
+
+---
+
+#### 8. Verify rate limiting
+
+```bash
+# Hit forgot-password 6 times rapidly (limit is 5 per 15 min):
+for i in $(seq 1 6); do
+  echo "Request $i: $(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3000/api/auth/forgot-password -H 'Content-Type: application/json' -d '{"email":"test@test.com"}')"
+done
+```
+
+**Expected:** Requests 1-5 return `200` or `400` (normal responses). Request 6 returns `429`.
+
+```bash
+# Verify the 429 response body:
+curl -s -X POST http://localhost:3000/api/auth/forgot-password \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@test.com"}' | jq .
+
+# Expected: { "error": "Too many requests, please try again later" }
+```
+
+- [ ] 6th rapid request returns 429
+- [ ] 429 response body contains generic message
+
+---
+
+#### 9. Run Gitleaks locally
+
+```bash
+# Install gitleaks if not already installed:
+# macOS: brew install gitleaks
+# Linux: https://github.com/gitleaks/gitleaks/releases
+
+# Scan the repo:
+gitleaks detect --source . -c .gitleaks.toml --verbose
+```
+
+**Expected:** `No leaks found` or only false positives for placeholder values in `.env.example`.
+
+- [ ] Gitleaks reports no real secret leaks
+
+---
+
+#### 10. Deploy edge functions
+
+After merging and confirming ADMIN_SECRET is set in Supabase:
+
+```bash
+supabase functions deploy cron-reminders
+supabase functions deploy cron-payment-reminders
+supabase functions deploy organizer-payment-create
+supabase functions deploy webhook-stripe
+```
+
+**Verify deployment:**
+```bash
+supabase functions list
+```
+
+All 4 functions should show `Active` status.
+
+- [ ] All 4 edge functions deployed successfully
+
+---
+
+#### 11. End-to-end smoke test (production)
+
+After deploying, verify core flows still work:
+
+- [ ] Login with existing account
+- [ ] Navigate to dashboard — data loads, images render
+- [ ] Create a new booking — form submits, confirmation email received
+- [ ] Process a payment (use Stripe test mode) — receipt email received
+- [ ] Check cron jobs execute (check Supabase function logs for next scheduled run)
+
+---
+
+#### Summary
+
+| Check | Command / Action | Pass Criteria |
+|-------|-----------------|---------------|
+| Env vars | Vercel dashboard + `supabase secrets list` | ADMIN_SECRET present in both |
+| Build | `pnpm build` | No new errors |
+| Secrets removed | `grep -r "internal-secret-key..."` | 0 matches |
+| Error leakage | `grep -rn "details.*error"` + manual curl | 0 response leaks |
+| Security headers | `curl -sI localhost:3000` | 6 headers present |
+| CSP | Browser DevTools console | 0 violations |
+| Test endpoints | `curl` to /api/test-* | 404 responses |
+| Rate limiting | 6 rapid requests | 6th returns 429 |
+| Gitleaks | `gitleaks detect` | No leaks found |
+| Edge functions | `supabase functions deploy` | All Active |
+| Smoke test | Manual walkthrough | All flows work |
 
 ### Known Limitations
 
