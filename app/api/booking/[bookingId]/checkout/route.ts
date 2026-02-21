@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import Stripe from 'stripe'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Create admin client for database operations
 const supabaseAdmin = createClient(
@@ -216,14 +217,7 @@ export async function POST(
       session_id: session.id,
     })
   } catch (error) {
-    console.error('[booking/checkout] Error:', error)
-    return NextResponse.json(
-      { 
-        error: 'Internal server error',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking/checkout')
   }
 }
 

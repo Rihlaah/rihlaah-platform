@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { sendBrandedActivationEmail } from '@/lib/email'
 import { getOrganizationBranding } from '@/lib/actions/branding'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Initialize Supabase admin client (service role for admin operations)
 const supabaseAdmin = createClient(
@@ -903,11 +904,7 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     )
   } catch (error: any) {
-    console.error('[process-completion] Unexpected error:', error)
-    return NextResponse.json(
-      { error: error.message || 'Internal server error' },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'process-completion')
   }
 }
 

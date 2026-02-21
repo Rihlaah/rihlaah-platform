@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError } from '@/lib/api-error'
 
 export async function POST(request: NextRequest) {
   try {
@@ -112,10 +113,7 @@ export async function POST(request: NextRequest) {
         }
       }
       
-      return NextResponse.json(
-        { error: `Failed to create auth user: ${error.message}` },
-        { status: 400 }
-      )
+      return apiError('Failed to create auth user', 400, error, 'create-user')
     }
 
     if (!data.user?.id) {

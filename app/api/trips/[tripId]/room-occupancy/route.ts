@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabaseClient'
 import { supabaseAdmin } from '@/lib/supabaseAdminClient'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 export async function GET(
   request: NextRequest,
@@ -193,14 +194,6 @@ export async function GET(
     })
 
   } catch (error) {
-    console.error('Error fetching room occupancy data:', error)
-    return NextResponse.json(
-      {
-        error: 'Failed to fetch room occupancy data',
-        details: error instanceof Error ? error.message : 'Unknown error',
-        success: false
-      },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'room-occupancy')
   }
 }
