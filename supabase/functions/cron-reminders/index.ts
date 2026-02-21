@@ -80,7 +80,11 @@ serve(async (req) => {
     );
 
     const siteUrl = Deno.env.get("SITE_URL") || Deno.env.get("NEXT_PUBLIC_SITE_URL") || "https://app.rihlaah.com";
-    const adminSecret = Deno.env.get("ADMIN_SECRET") || "internal-secret-key-change-in-production";
+    const adminSecret = Deno.env.get("ADMIN_SECRET");
+    if (!adminSecret) {
+      console.error("[CronReminders] ADMIN_SECRET not configured — cannot send reminder emails");
+      return new Response(JSON.stringify({ error: "ADMIN_SECRET not configured" }), { status: 500 });
+    }
 
     // =====================================================
     // Step 1: Fetch tokens that need reminders
