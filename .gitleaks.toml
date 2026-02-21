@@ -1,0 +1,21 @@
+title = "Gitleaks Configuration"
+
+[allowlist]
+  description = "Allowlisted files and patterns"
+  paths = [
+    '''node_modules''',
+    '''pnpm-lock\.yaml''',
+    '''\.next''',
+    '''\.env\.example''',
+  ]
+  regexTarget = "match"
+  regexes = [
+    '''your-.*-here''',
+    '''sk_test_\.\.\.''',
+    '''whsec_\.\.\.''',
+    '''re_\.\.\.''',
+    '''generate-a-.*-string''',
+    '''your-anon-key''',
+    '''your-service-role-key''',
+    '''your-project\.supabase\.co''',
+  ]
