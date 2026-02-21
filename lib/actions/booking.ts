@@ -120,7 +120,8 @@ export async function resendBookingCompletionEmail(bookingId: string): Promise<R
 
     // Step 5: Call the internal API to send the email
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
-    const adminSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production'
+    const adminSecret = process.env.ADMIN_SECRET
+    if (!adminSecret) throw new Error('ADMIN_SECRET environment variable is not configured')
 
     const emailResponse = await fetch(`${siteUrl}/api/internal/send-booking-confirmation`, {
       method: 'POST',

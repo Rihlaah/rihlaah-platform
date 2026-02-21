@@ -211,7 +211,11 @@ export async function POST(request: NextRequest) {
   try {
     // Security check: Verify admin secret
     const adminSecret = request.headers.get('x-admin-secret');
-    const expectedSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
+    const expectedSecret = process.env.ADMIN_SECRET;
+    if (!expectedSecret) {
+      console.error('[Internal API] ADMIN_SECRET not configured');
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+    }
 
     if (!adminSecret || adminSecret !== expectedSecret) {
       return NextResponse.json(

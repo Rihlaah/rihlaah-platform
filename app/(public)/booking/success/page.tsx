@@ -315,7 +315,8 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
       // Send confirmation email via internal API
       if (completionToken) {
         const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
-        const adminSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production'
+        const adminSecret = process.env.ADMIN_SECRET
+        if (!adminSecret) throw new Error('ADMIN_SECRET environment variable is not configured')
 
         try {
           const emailResponse = await fetch(`${siteUrl}/api/internal/send-booking-confirmation`, {
