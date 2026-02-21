@@ -514,3 +514,69 @@ After full Phase 1 + security hardening:
 7. Dependabot scanning dependencies weekly
 8. Trivy scanning on every PR
 9. Smoke test: full booking flow works end-to-end
+
+---
+
+## Implementation Status
+
+**Branch:** `security/phase-1` (17 commits, 61 files changed, +916/-848 lines)
+
+### Completed Steps
+
+| Step | Description | Status | Commits |
+|------|-------------|--------|---------|
+| 1.1 | Remove hardcoded ADMIN_SECRET fallbacks | Done | 2 (Next.js + edge functions) |
+| 1.2 | Centralized API error helper + fix error leakage | Done | 7 (helper + 3 public + 3 internal/auth batches + middleware) |
+| 1.3 | Add security headers | Done | 1 (CSP in report-only mode) |
+| 1.4 | Remove test endpoints | Done | 1 (test-email, test-documents, test-cronjob-manual.sh) |
+| 1.5 | Reduce body size limit (25mb -> 4mb) | Done | Combined with 1.3 |
+| 1.6 | Add rate limiting | Done | 2 (utility + 4 endpoint applications) |
+| 1.7 | Create .env.example | Done | 1 |
+| 1.8 | Set up Gitleaks | Done | 1 |
+
+### Automated Verification Results
+
+```
+grep -r "internal-secret-key-change-in-production" .   -> 0 matches
+grep "details.*error.message" app/api/ (in responses)  -> 0 matches (1 server-side console.error only)
+npx tsc --noEmit                                       -> 0 new errors introduced
+```
+
+### Pre-Merge Checklist
+
+Before merging `security/phase-1` into `main`:
+
+- [ ] **Verify ADMIN_SECRET exists in Vercel env vars** (production + preview environments)
+- [ ] **Verify ADMIN_SECRET exists in Supabase edge function secrets** (`supabase secrets list`)
+- [ ] **Run `pnpm build`** — pre-existing TS error in `BookingContentWrapper.tsx:41` (`TabNavigation` props mismatch) is NOT caused by Phase 1 changes
+- [ ] **Test CSP in report-only mode** — open browser DevTools > Console, navigate through login -> dashboard -> booking -> payment flow, check for CSP violation reports
+- [ ] **Once CSP validated:** change `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `next.config.ts`
+- [ ] **Deploy edge functions** — run `supabase functions deploy cron-reminders cron-payment-reminders organizer-payment-create webhook-stripe` after setting ADMIN_SECRET
+- [ ] **Smoke test rate limiting** — hit `/api/auth/forgot-password` 6 times rapidly, 6th should return 429
+- [ ] **Run gitleaks locally** — `gitleaks detect --source . -c .gitleaks.toml --verbose` should return clean
+
+### Known Limitations
+
+1. **Rate limiting is in-memory** — resets on Vercel cold start. Adequate for current traffic; consider Upstash Redis if scaling.
+2. **CSP is report-only** — not enforcing yet. Must validate before switching to enforcing mode.
+3. **Pre-existing build error** — `BookingContentWrapper.tsx:41` has a TypeScript error (`activeTab` prop mismatch on `TabNavigation`). This exists on `main` and is unrelated to Phase 1.
+4. **Console.log cleanup deferred** — 1,888 statements across 152 files. Deferred to Phase 3 (ESLint `no-console: warn` in Phase 2 will flag these).
+
+### New Files Created
+
+| File | Purpose |
+|------|---------|
+| `lib/api-error.ts` | Centralized error helper — logs server-side, returns generic message to client |
+| `lib/rate-limit.ts` | In-memory rate limiter using Map with auto-reset windows |
+| `.env.example` | Documents all required/optional environment variables |
+| `.gitleaks.toml` | Gitleaks configuration with allowlisted placeholders |
+| `.github/workflows/gitleaks.yml` | CI workflow for secret scanning on push/PR |
+| `docs/phase-1-security-plan.md` | This document |
+
+### Files Deleted
+
+| File | Reason |
+|------|--------|
+| `app/api/test-email/route.ts` | Unauthenticated test endpoint that sends real emails |
+| `app/api/test-documents/route.ts` | Unauthenticated test endpoint |
+| `test-cronjob-manual.sh` | Shell script with hardcoded CRON_SECRET default |
