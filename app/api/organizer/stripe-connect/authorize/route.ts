@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import Stripe from 'stripe'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 export async function POST(req: NextRequest) {
   try {
@@ -95,11 +96,7 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (orgError || !organisation) {
-      console.error('[stripe-connect/authorize] Organisation not found:', orgError)
-      return NextResponse.json(
-        { error: 'Organisation not found', details: orgError?.message },
-        { status: 404 }
-      )
+      return apiError(API_ERRORS.NOT_FOUND, 404, orgError, 'stripe-connect-authorize')
     }
 
     // Atomically update the organisation with the Stripe account ID
@@ -109,11 +106,7 @@ export async function POST(req: NextRequest) {
       .eq('id', organisationId)
 
     if (updateError) {
-      console.error('[stripe-connect/authorize] Error updating organisation:', updateError)
-      return NextResponse.json(
-        { error: 'Failed to save Stripe account ID', details: updateError.message },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, updateError, 'stripe-connect-authorize')
     }
 
     return NextResponse.json({
@@ -122,14 +115,7 @@ export async function POST(req: NextRequest) {
       stripe_account_id: connectedAccountId,
     })
   } catch (error) {
-    console.error('[stripe-connect/authorize] Error:', error)
-    return NextResponse.json(
-      { 
-        error: 'Internal server error', 
-        details: error instanceof Error ? error.message : 'Unknown error' 
-      },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'stripe-connect-authorize')
   }
 }
 

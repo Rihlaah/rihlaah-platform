@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
@@ -38,11 +39,7 @@ export async function PATCH(
       .single()
 
     if (fetchError) {
-      console.error('[api/pilgrims/notes] Error fetching current note:', fetchError)
-      return NextResponse.json(
-        { error: `Failed to find note: ${fetchError.message}` },
-        { status: 404 }
-      )
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'pilgrims-notes-patch')
     }
 
     // Delete removed attachments from storage
@@ -134,11 +131,7 @@ export async function PATCH(
       .eq('id', noteId)
 
     if (updateError) {
-      console.error('[api/pilgrims/notes] Error updating note:', updateError)
-      return NextResponse.json(
-        { error: `Database error: ${updateError.message}` },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, updateError, 'pilgrims-notes-patch')
     }
 
     // Then fetch the updated note with join using admin client
@@ -155,11 +148,7 @@ export async function PATCH(
       .single()
 
     if (selectNoteError) {
-      console.error('[api/pilgrims/notes] Error fetching updated note:', selectNoteError)
-      return NextResponse.json(
-        { error: `Database error: ${selectNoteError.message}` },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, selectNoteError, 'pilgrims-notes-patch')
     }
 
     // Handle user data - it might be an array or object
@@ -180,12 +169,8 @@ export async function PATCH(
         : ((updatedNote as any).attachment_url ? [(updatedNote as any).attachment_url] : []),
       user_name: userName
     })
-  } catch (error: any) {
-    console.error('[api/pilgrims/notes] Unexpected error:', error)
-    return NextResponse.json(
-      { error: error.message || 'An unexpected error occurred' },
-      { status: 500 }
-    )
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-notes-patch')
   }
 }
 
@@ -213,11 +198,7 @@ export async function DELETE(
       .single()
 
     if (fetchError) {
-      console.error('[api/pilgrims/notes] Error fetching note:', fetchError)
-      return NextResponse.json(
-        { error: `Failed to find note: ${fetchError.message}` },
-        { status: 404 }
-      )
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'pilgrims-notes-delete')
     }
 
     if (!note) {
@@ -325,20 +306,12 @@ export async function DELETE(
       .eq('id', noteId)
 
     if (deleteError) {
-      console.error('[api/pilgrims/notes] Error deleting note from database:', deleteError)
-      return NextResponse.json(
-        { error: `Database error: ${deleteError.message}` },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'pilgrims-notes-delete')
     }
 
     return NextResponse.json({ success: true })
-  } catch (error: any) {
-    console.error('[api/pilgrims/notes] Unexpected error:', error)
-    return NextResponse.json(
-      { error: error.message || 'An unexpected error occurred' },
-      { status: 500 }
-    )
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-notes-delete')
   }
 }
 

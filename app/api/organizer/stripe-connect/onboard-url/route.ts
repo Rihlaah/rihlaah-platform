@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import Stripe from 'stripe'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 export async function GET(req: NextRequest) {
   try {
@@ -59,11 +60,7 @@ export async function GET(req: NextRequest) {
     const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken)
     
     if (authError || !user) {
-      console.log('[stripe-connect/onboard-url] Auth failed:', authError)
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 }
-      )
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'stripe-connect-onboard-url')
     }
 
     // Get user from database to find organisation_id
@@ -105,11 +102,7 @@ export async function GET(req: NextRequest) {
       .single()
 
     if (orgError) {
-      console.error('[stripe-connect/onboard-url] Error fetching organisation:', orgError)
-      return NextResponse.json(
-        { error: 'Failed to fetch organisation', details: orgError.message },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, orgError, 'stripe-connect-onboard-url')
     }
 
     let connectedAccountId = organisation?.stripe_account_id
@@ -135,11 +128,7 @@ export async function GET(req: NextRequest) {
         .eq('id', dbUser.organisatie_id)
 
       if (updateError) {
-        console.error('[stripe-connect/onboard-url] Error saving Stripe account ID:', updateError)
-        return NextResponse.json(
-          { error: 'Failed to save Stripe account ID', details: updateError.message },
-          { status: 500 }
-        )
+        return apiError(API_ERRORS.INTERNAL, 500, updateError, 'stripe-connect-onboard-url')
       }
     }
 
@@ -163,14 +152,7 @@ export async function GET(req: NextRequest) {
       expires_at: accountLink.expires_at,
     })
   } catch (error) {
-    console.error('[stripe-connect/onboard-url] Error:', error)
-    return NextResponse.json(
-      { 
-        error: 'Internal server error', 
-        details: error instanceof Error ? error.message : 'Unknown error' 
-      },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'stripe-connect-onboard-url')
   }
 }
 

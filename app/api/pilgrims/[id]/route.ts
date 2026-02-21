@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { pilgrimService } from '@/lib/database'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Create admin client for server-side operations
 const supabaseAdmin = createClient(
@@ -34,11 +35,7 @@ export async function PATCH(
     
     return NextResponse.json({ pilgrim: updatedPilgrim })
   } catch (error) {
-    console.error('Error updating pilgrim:', error)
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error' },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-patch')
   }
 }
 
@@ -66,11 +63,7 @@ export async function DELETE(
       .single()
 
     if (fetchError) {
-      console.error('[api/pilgrims] Error fetching pilgrim:', fetchError)
-      return NextResponse.json(
-        { error: `Failed to find pilgrim: ${fetchError.message}` },
-        { status: 404 }
-      )
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'pilgrims-delete')
     }
 
     if (!pilgrim) {
@@ -255,14 +248,7 @@ export async function DELETE(
       .eq('id', id)
 
     if (deleteError) {
-      console.error('[api/pilgrims] Error deleting pilgrim:', deleteError)
-      return NextResponse.json(
-        { 
-          error: 'Failed to delete pilgrim',
-          details: deleteError.message
-        },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'pilgrims-delete')
     }
 
     // Delete the corresponding user record from public.users
@@ -295,21 +281,7 @@ export async function DELETE(
       message: 'Pilgrim deleted successfully'
     })
   } catch (error) {
-    console.error('[api/pilgrims] Unexpected error:', error)
-    console.error('[api/pilgrims] Error stack:', error instanceof Error ? error.stack : 'No stack trace')
-    
-    // Return more detailed error information for debugging
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-    const errorStack = error instanceof Error ? error.stack : undefined
-    
-    return NextResponse.json(
-      { 
-        error: 'Internal Server Error',
-        details: errorMessage,
-        stack: process.env.NODE_ENV === 'development' ? errorStack : undefined
-      },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-delete')
   }
 }
 

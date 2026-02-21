@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -39,11 +40,7 @@ export async function DELETE(
       .single()
 
     if (fetchError) {
-      console.error('[api/organisatoren] Error fetching organisator:', fetchError)
-      return NextResponse.json(
-        { error: `Database error: ${fetchError.message}` },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, fetchError, 'organisatoren-delete')
     }
 
     if (!user) {
@@ -74,11 +71,7 @@ export async function DELETE(
         .eq('id', organisatorId)
 
       if (updateError) {
-        console.error('[api/organisatoren] Error updating user roles:', updateError)
-        return NextResponse.json(
-          { error: `Database error: ${updateError.message}` },
-          { status: 500 }
-        )
+        return apiError(API_ERRORS.INTERNAL, 500, updateError, 'organisatoren-delete')
       }
 
       console.log('[api/organisatoren] Organisator role removed successfully, user still has other roles')
@@ -97,11 +90,7 @@ export async function DELETE(
         .eq('id', organisatorId)
 
       if (deleteError) {
-        console.error('[api/organisatoren] Error deleting organisator from users table:', deleteError)
-        return NextResponse.json(
-          { error: `Database error: ${deleteError.message}` },
-          { status: 500 }
-        )
+        return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'organisatoren-delete')
       }
 
       console.log('[api/organisatoren] Organisator deleted successfully from users table')
@@ -116,14 +105,7 @@ export async function DELETE(
       })
     }
   } catch (error) {
-    console.error('[api/organisatoren] Unexpected error:', error)
-    return NextResponse.json(
-      { 
-        error: 'Internal Server Error',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'organisatoren-delete')
   }
 }
 
