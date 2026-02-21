@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Create admin client for database operations
 const supabaseAdmin = createClient(
@@ -369,12 +370,9 @@ export async function POST(req: NextRequest) {
         errorMessage = 'Het limiet voor deze kortingscode is bereikt.'
       }
       
+      console.error('[booking/create] RPC error details:', { details: rpcError.details, hint: rpcError.hint, code: rpcError.code })
       return NextResponse.json(
-        { 
-          error: errorMessage,
-          details: rpcError.details || rpcError.hint || rpcError.code || 'No additional details',
-          code: rpcError.code
-        },
+        { error: errorMessage },
         { status: 500 }
       )
     }
@@ -427,14 +425,7 @@ export async function POST(req: NextRequest) {
       }
     })
   } catch (error) {
-    console.error('[booking/create] Error:', error)
-    return NextResponse.json(
-      { 
-        error: 'Internal server error',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking/create')
   }
 }
 

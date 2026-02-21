@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { sendBrandedBookingConfirmation } from '@/lib/email';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 import type { BookingLine } from '@/emails/BookingConfirmationEmail';
 import type { EmailBranding } from '@/emails/EmailLayout';
 import { DEFAULT_BRANDING, normalizeColor } from '@/lib/constants/branding';
@@ -480,15 +481,6 @@ export async function POST(request: NextRequest) {
       );
     }
   } catch (error: any) {
-    console.error('[Internal API] Unexpected error:', error);
-    console.error('[Internal API] Error stack:', error?.stack);
-    return NextResponse.json(
-      {
-        error: 'Internal server error',
-        message: error?.message || 'Unknown error',
-        details: error?.stack || 'No stack trace available',
-      },
-      { status: 500 }
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'send-booking-confirmation');
   }
 }
