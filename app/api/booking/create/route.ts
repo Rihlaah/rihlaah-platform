@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { apiError, API_ERRORS } from '@/lib/api-error'
+import { rateLimit } from '@/lib/rate-limit'
 
 // Create admin client for database operations
 const supabaseAdmin = createClient(
@@ -16,6 +17,10 @@ const supabaseAdmin = createClient(
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown'
+    const { success } = rateLimit(`booking-create:${ip}`, 20, 15 * 60 * 1000)
+    if (!success) return apiError(API_ERRORS.RATE_LIMITED, 429)
+
     const body = await req.json()
     
     // Extract and validate required fields

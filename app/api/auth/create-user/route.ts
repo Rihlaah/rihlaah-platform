@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { apiError } from '@/lib/api-error'
+import { apiError, API_ERRORS } from '@/lib/api-error'
+import { rateLimit } from '@/lib/rate-limit'
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown'
+    const { success } = rateLimit(`create-user:${ip}`, 10, 15 * 60 * 1000)
+    if (!success) return apiError(API_ERRORS.RATE_LIMITED, 429)
+
     const { email, password = 'TempPassword123!' } = await request.json()
 
     if (!email) {
