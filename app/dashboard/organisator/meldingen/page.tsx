@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { checkUserRole } from '@/lib/authUtils'
@@ -31,7 +31,7 @@ interface Alert {
   created_at: string
 }
 
-export default function MeldingenPage() {
+function MeldingenContent() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [organisatorUser, setOrganisatorUser] = useState<any>(null)
@@ -509,3 +509,11 @@ export default function MeldingenPage() {
   )
 }
 
+
+export default function MeldingenPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" /></div>}>
+      <MeldingenContent />
+    </Suspense>
+  )
+}
