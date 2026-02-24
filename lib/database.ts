@@ -7451,7 +7451,7 @@ export const roomCopyService = {
             await roomAssignmentService.assignPilgrim({
               room_availability_id: newRoom.id,
               pilgrim_id: assignment.pilgrim_id,
-              assigned_by: assignment.assigned_by
+              assigned_by: assignment.assigned_by ?? undefined
             })
           }
         }

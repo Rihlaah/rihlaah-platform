@@ -86,8 +86,8 @@ export default function DashboardPage() {
           const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role]
           
           // Use selected role if available and valid, otherwise use primary role
-          const roleToUse = selectedRole && roles.includes(selectedRole) 
-            ? selectedRole 
+          const roleToUse = selectedRole && roles.includes(selectedRole as typeof roles[number])
+            ? selectedRole
             : getPrimaryRole(dbUser.role)
           
           console.log('Dashboard: Routing with role:', roleToUse, '(selected:', selectedRole, ', available:', roles, ')')
@@ -139,8 +139,8 @@ export default function DashboardPage() {
           const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role]
           
           // Use selected role if available and valid, otherwise use primary role
-          const roleToUse = selectedRole && roles.includes(selectedRole) 
-            ? selectedRole 
+          const roleToUse = selectedRole && roles.includes(selectedRole as typeof roles[number])
+            ? selectedRole
             : getPrimaryRole(dbUser.role)
           
           console.log('Dashboard: Routing with role:', roleToUse, '(selected:', selectedRole, ', available:', roles, ')')

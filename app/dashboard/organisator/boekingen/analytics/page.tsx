@@ -1020,7 +1020,7 @@ export default function BookingAnalyticsPage() {
   }
 
   // Helper function to get payment provider statistics based on CONFIGURATION
-  const getPaymentProviderStats = (): Array<{ label: string; count: number; percentage: number; icon: React.ReactNode; unitLabel: string }> => {
+  const getPaymentProviderStats = (): Array<{ label: string; count: number; percentage: number; icon: React.ReactNode; activeIcon?: React.ReactNode; unitLabel: string }> => {
     // 1. Filter bookings op datum/trip (zoals altijd)
     const { start, end } = getDateRange()
     const filteredBookings = allBookings.filter(booking => {

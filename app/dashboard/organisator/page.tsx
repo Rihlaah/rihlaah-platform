@@ -67,11 +67,11 @@ export default function DashboardPage() {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [loadingAlerts, setLoadingAlerts] = useState(false)
   const [totalAlertsCount, setTotalAlertsCount] = useState(0)
-  const [categoryCounts, setCategoryCounts] = useState({ 
-    Financieel: 0, 
-    Operationeel: 0, 
-    Documentatie: 0, 
-    Systeem: 0 
+  const [categoryCounts, setCategoryCounts] = useState({
+    Financieel: 0,
+    Operationeel: 0,
+    Documentatie: 0,
+    PaymentFailed: 0
   })
   const router = useRouter()
 

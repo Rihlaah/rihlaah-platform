@@ -434,7 +434,7 @@ export async function sendManualPaymentReminder(
       return date.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })
     }
 
-    const startDate = formatDate(trip?.startdatum)
+    const startDate = formatDate(trip?.startdatum ?? null)
 
     // Step 12: Get payment link (if available)
     const { data: latestPayment } = await supabaseAdmin

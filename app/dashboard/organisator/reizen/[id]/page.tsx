@@ -5551,7 +5551,7 @@ export default function TripDetailPage() {
           title="Vlucht wijzigen"
           isOpen={!!editingFlight}
           onClose={() => setEditingFlight(null)}
-          width="2xl"
+          maxWidth="2xl"
           showCloseX={false}
           showCloseButton={false}
         >

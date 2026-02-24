@@ -119,8 +119,8 @@ export async function redirectToRoleDashboard(router: any): Promise<void> {
     // Use selected role (from sessionStorage) or primary role (fallback) for routing
     const selectedRole = getCurrentRole()
     const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role]
-    const roleToUse = selectedRole && roles.includes(selectedRole) 
-      ? selectedRole 
+    const roleToUse = selectedRole && roles.includes(selectedRole as typeof roles[number])
+      ? selectedRole
       : getPrimaryRole(dbUser.role)
     
     switch (roleToUse) {

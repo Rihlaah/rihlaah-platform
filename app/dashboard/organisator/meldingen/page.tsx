@@ -220,8 +220,8 @@ export default function MeldingenPage() {
         // Sort by date field (user clicked on Datum column)
         transformedAlerts = transformedAlerts.sort((a, b) => {
           const dateField = sortField === 'created_at' ? 'created_at' : 'resolved_at'
-          const dateA = new Date(a[dateField]).getTime()
-          const dateB = new Date(b[dateField]).getTime()
+          const dateA = new Date(a[dateField] || 0).getTime()
+          const dateB = new Date(b[dateField] || 0).getTime()
           return sortDirection === 'asc' ? dateA - dateB : dateB - dateA
         })
       } else if (activeTab === 'actueel') {
