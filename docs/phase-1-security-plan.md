@@ -569,9 +569,9 @@ supabase secrets list
 supabase secrets set ADMIN_SECRET=<same-value-as-vercel>
 ```
 
-- [ ] ADMIN_SECRET exists in Vercel (all environments)
-- [ ] ADMIN_SECRET exists in Supabase edge function secrets
-- [ ] Both values are identical
+- [x] ADMIN_SECRET exists in Vercel (all environments)
+- [x] ADMIN_SECRET exists in Supabase edge function secrets
+- [x] Both values are identical
 
 ---
 
@@ -596,7 +596,7 @@ grep -r "internal-secret-key-change-in-production" --include="*.ts" --include="*
 
 **Expected:** Zero results.
 
-- [ ] Zero matches for hardcoded fallback string
+- [x] Zero matches for hardcoded fallback string
 
 ---
 
@@ -620,8 +620,8 @@ curl -s -X POST http://localhost:3000/api/booking/save-draft \
 # NOT expected: { "error": "...", "details": "Cannot read property..." }
 ```
 
-- [ ] Grep returns zero results
-- [ ] Manual API call returns generic error (no stack traces, no internal details)
+- [x] Grep returns zero results
+- [x] Manual API call returns generic error (no stack traces, no internal details)
 
 ---
 
@@ -645,7 +645,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), browsing-topics=()
 Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; ...
 ```
 
-- [ ] All 6 security headers present in response
+- [x] All 6 security headers present in response
 
 ---
 
@@ -693,9 +693,9 @@ ls test-cronjob-manual.sh 2>/dev/null && echo "STILL EXISTS" || echo "DELETED"
 
 **Expected:** Both return `404`. File does not exist.
 
-- [ ] `/api/test-email` returns 404
-- [ ] `/api/test-documents` returns 404
-- [ ] `test-cronjob-manual.sh` does not exist
+- [x] `/api/test-email` returns 404
+- [x] `/api/test-documents` returns 404
+- [x] `test-cronjob-manual.sh` does not exist
 
 ---
 
@@ -719,8 +719,8 @@ curl -s -X POST http://localhost:3000/api/auth/forgot-password \
 # Expected: { "error": "Too many requests, please try again later" }
 ```
 
-- [ ] 6th rapid request returns 429
-- [ ] 429 response body contains generic message
+- [x] 6th rapid request returns 429
+- [x] 429 response body contains generic message
 
 ---
 
@@ -737,7 +737,7 @@ gitleaks detect --source . -c .gitleaks.toml --verbose
 
 **Expected:** `No leaks found` or only false positives for placeholder values in `.env.example`.
 
-- [ ] Gitleaks reports no real secret leaks
+- [x] Gitleaks reports no real secret leaks
 
 ---
 
@@ -759,7 +759,7 @@ supabase functions list
 
 All 4 functions should show `Active` status.
 
-- [ ] All 4 edge functions deployed successfully
+- [x] All 4 edge functions deployed successfully
 
 ---
 
