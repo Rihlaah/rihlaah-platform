@@ -270,6 +270,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Cast nested relation (Supabase infers array for joined tables)
+    const trip = booking.trip as unknown as { id: string; reisnaam: string; startdatum: string; einddatum: string } | null
+
     // Step 2: Fetch ALL booking_pilgrims for line generation
     const { data: allPilgrims, error: pilgrimsError } = await supabaseAdmin
       .from('booking_pilgrims')
@@ -321,7 +324,7 @@ export async function POST(request: NextRequest) {
     // Fallback if no lines generated
     if (lines.length === 0) {
       lines.push({
-        description: `${booking.trip?.reisnaam || 'Reis'} - Reizigers`,
+        description: `${trip?.reisnaam || 'Reis'} - Reizigers`,
         quantity: allPilgrims?.length || 1,
       });
     }
@@ -417,9 +420,9 @@ export async function POST(request: NextRequest) {
         to: mainBooker.email,
         customerName,
         bookingNumber: booking.booking_number,
-        tripName: booking.trip?.reisnaam || 'Reis',
-        startDate: formatDate(booking.trip?.startdatum),
-        endDate: formatDate(booking.trip?.einddatum),
+        tripName: trip?.reisnaam || 'Reis',
+        startDate: formatDate(trip?.startdatum),
+        endDate: formatDate(trip?.einddatum),
         lines,
         totalAmount,
         totalPaid, // NEW: Actual total paid amount

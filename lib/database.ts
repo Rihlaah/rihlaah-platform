@@ -40,7 +40,8 @@ import type {
   TripFlight,
   TripAccommodation,
   TripTransport,
-  TripWithDetails
+  TripWithDetails,
+  RoomAvailability
 } from './types'
 
 // Organisatie functions
@@ -4352,14 +4353,22 @@ export const pilgrimService = {
     // Transform the data to match the expected format
     const bookings = bookingPilgrims
       .filter(bp => bp.bookings) // Filter out null bookings
-      .map(bp => ({
-        id: bp.bookings.id,
-        booking_number: bp.bookings.booking_number,
-        created_at: bp.bookings.created_at,
-        booking_status: bp.bookings.booking_status,
-        payment_status: bp.bookings.payment_status,
-        trip: bp.bookings.trip
-      }))
+      .map(bp => {
+        // Cast nested relation (Supabase infers array for joined tables)
+        const b = bp.bookings as unknown as {
+          id: string; booking_number: string; created_at: string;
+          booking_status: string; payment_status: string;
+          trip: { id: string; reisnaam: string; startdatum: string; einddatum: string }[] | null;
+        }
+        return {
+          id: b.id,
+          booking_number: b.booking_number,
+          created_at: b.created_at,
+          booking_status: b.booking_status,
+          payment_status: b.payment_status,
+          trip: b.trip
+        }
+      })
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()) // Sort by date descending
 
     return bookings

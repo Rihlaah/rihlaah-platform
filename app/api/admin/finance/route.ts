@@ -152,8 +152,8 @@ export async function GET(req: NextRequest) {
         }
 
         // Handle subscription data - subscription_plans is an array from the join
-        const subscriptionPlan = subscription?.subscription_plans
-        const fixedCosts = Array.isArray(subscriptionPlan) 
+        const subscriptionPlan = subscription?.subscription_plans as unknown as { prijs?: number } | { prijs?: number }[] | null
+        const fixedCosts = Array.isArray(subscriptionPlan)
           ? (subscriptionPlan[0]?.prijs || 0)
           : (subscriptionPlan?.prijs || 0)
 
@@ -191,8 +191,8 @@ export async function GET(req: NextRequest) {
         const totaalBedrag = fixedCosts + variabeleKosten
 
         // Extract logo_url from booking settings (can be array or object)
-        const bookingSettings = org.organization_booking_settings
-        const logoUrl = Array.isArray(bookingSettings) 
+        const bookingSettings = org.organization_booking_settings as unknown as { branding_logo_url?: string | null } | { branding_logo_url?: string | null }[] | null
+        const logoUrl = Array.isArray(bookingSettings)
           ? (bookingSettings[0]?.branding_logo_url || null)
           : (bookingSettings?.branding_logo_url || null)
 
