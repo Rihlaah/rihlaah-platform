@@ -158,7 +158,7 @@ export const sendBookingConfirmation = async ({
       from: `${organisation.name} <bookings@mail.rihlaah.com>`, 
       to: [to],
       cc: [organisation.email], 
-      reply_to: organisation.email, 
+      replyTo: organisation.email, 
       subject: `Boeking Bevestigd: ${bookingDetails.tripName}`,
       react: BookingConfirmationEmail({
         customerName: bookingDetails.customerName,
@@ -231,7 +231,7 @@ export const sendBrandedBookingConfirmation = async ({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       cc: ccOrganisation ? [branding.companyEmail] : undefined,
-      reply_to: branding.companyEmail,
+      replyTo: branding.companyEmail,
       subject: `Boeking Bevestigd: ${tripName} (${bookingNumber})`,
       react: BookingConfirmationEmail({
         customerName,
@@ -296,7 +296,7 @@ export const sendBrandedActivationEmail = async ({
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      reply_to: branding.companyEmail,
+      replyTo: branding.companyEmail,
       subject,
       react: AccountActivationEmail({
         firstName,
@@ -358,7 +358,7 @@ export const sendActivationEmail = async ({
       from: `${organisation.name} <bookings@mail.rihlaah.com>`,
       to: [to],
       cc: [organisation.email],
-      reply_to: organisation.email,
+      replyTo: organisation.email,
       subject: `Activeer je account voor ${tripName}`,
       react: AccountActivationEmail({
         firstName,
@@ -399,7 +399,7 @@ export const sendBrandedPasswordResetEmail = async ({
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      reply_to: branding.companyEmail,
+      replyTo: branding.companyEmail,
       subject: `Stel je wachtwoord opnieuw in`,
       react: PasswordResetEmail({
         userName,
@@ -457,7 +457,7 @@ export const sendPasswordResetEmail = async ({
     const data = await resend.emails.send({
       from: `${organisation.name} <bookings@mail.rihlaah.com>`,
       to: [to],
-      reply_to: organisation.email,
+      replyTo: organisation.email,
       subject: `Stel je wachtwoord opnieuw in`,
       react: PasswordResetEmail({
         userName: firstName,
@@ -501,7 +501,7 @@ export const sendInvoiceEmail = async ({
     const data = await resend.emails.send({
       from: `${organisation.name} <bookings@mail.rihlaah.com>`,
       to: [to],
-      reply_to: organisation.email,
+      replyTo: organisation.email,
       subject: `Factuur ${invoiceNumber} voor uw boeking`,
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Ubuntu, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -597,7 +597,7 @@ export const sendBrandedInvoiceEmail = async ({
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      reply_to: branding.companyEmail,
+      replyTo: branding.companyEmail,
       subject,
       react: InvoiceEmail({
         customerName,
@@ -659,7 +659,7 @@ export const sendBrandedBookingCancellationEmail = async ({
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      reply_to: branding.companyEmail,
+      replyTo: branding.companyEmail,
       subject,
       react: BookingCancellationEmail({
         customerName,
@@ -718,7 +718,7 @@ export const sendBrandedPaymentReceipt = async ({
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      reply_to: branding.companyEmail,
+      replyTo: branding.companyEmail,
       subject: `Betaling ontvangen voor boeking ${bookingNumber}`,
       react: PaymentReceiptEmail({
         customerName,
@@ -775,7 +775,7 @@ export const sendBrandedProfileReminder = async ({
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      reply_to: branding.companyEmail,
+      replyTo: branding.companyEmail,
       subject,
       react: ProfileCompletionReminderEmail({
         customerName,
@@ -872,7 +872,7 @@ export const sendBrandedPaymentReminder = async ({
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      reply_to: branding.companyEmail,
+      replyTo: branding.companyEmail,
       subject,
       react: PaymentReminderEmail({
         customerName,
@@ -923,7 +923,7 @@ export const sendBrandedGuideActivationEmail = async ({
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      reply_to: branding.companyEmail,
+      replyTo: branding.companyEmail,
       subject,
       react: AccountActivationEmail({
         firstName,
@@ -964,7 +964,7 @@ export const sendBrandedGuideAddedEmail = async ({
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      reply_to: branding.companyEmail,
+      replyTo: branding.companyEmail,
       subject,
       react: GuideAddedEmail({
         firstName,
