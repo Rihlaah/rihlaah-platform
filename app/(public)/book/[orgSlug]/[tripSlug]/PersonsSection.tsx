@@ -1,6 +1,7 @@
 'use client'
 
 import { ChevronUp, ChevronDown } from 'lucide-react'
+import type { EventType } from '@/hooks/useBookingAnalytics'
 
 interface PersonsSectionProps {
   personsConfig: any
@@ -10,7 +11,7 @@ interface PersonsSectionProps {
   travelers: Record<string, number>
   updateTraveler: (name: string, delta: number) => void
   isVolgeboekt?: boolean
-  trackEvent?: (eventType: string, metadata?: Record<string, any>) => Promise<void>
+  trackEvent?: (eventType: EventType, metadata?: Record<string, any>) => Promise<void>
 }
 
 export default function PersonsSection({ personsConfig, textColor, secondaryColor, backgroundColor, travelers, updateTraveler, isVolgeboekt = false, trackEvent }: PersonsSectionProps) {

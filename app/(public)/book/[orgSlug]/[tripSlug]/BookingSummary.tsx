@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { validateDiscountCode } from '@/lib/actions/validate-discount'
+import type { EventType } from '@/hooks/useBookingAnalytics'
 
 interface BookingSummaryProps {
   tripName: string
@@ -33,7 +34,7 @@ interface BookingSummaryProps {
   setDiscountCodeId: (id: string | null) => void
   setDiscountAmount: (amount: number) => void
   isSoldOut?: boolean
-  trackEvent?: (eventType: string, metadata?: Record<string, any>) => Promise<void>
+  trackEvent?: (eventType: EventType, metadata?: Record<string, any>) => Promise<void>
 }
 
 export default function BookingSummary({
