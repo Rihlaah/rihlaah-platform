@@ -197,8 +197,9 @@ export async function GET(req: NextRequest) {
                         .limit(1)
                         .maybeSingle()
 
-                      if (!tripError && tripData?.trip?.reisnaam) {
-                        tripName = tripData.trip.reisnaam
+                      const trip = tripData?.trip as unknown as { id: string; reisnaam: string; startdatum: string } | null
+                      if (!tripError && trip?.reisnaam) {
+                        tripName = trip.reisnaam
                       }
                     }
 

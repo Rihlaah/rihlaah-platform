@@ -64,6 +64,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Cast nested relation (Supabase infers array for joined tables)
+    const trip = booking.trip as unknown as { id: string; reisnaam: string } | null
+
     // Step 2: Calculate financial status
     // Get all payments for this booking
     const { data: payments, error: paymentsError } = await supabaseAdmin
@@ -141,7 +144,7 @@ export async function POST(request: NextRequest) {
       to: mainBooker.email,
       customerName,
       bookingNumber: booking.booking_number,
-      tripName: booking.trip?.reisnaam || 'Reis',
+      tripName: trip?.reisnaam || 'Reis',
       paymentAmount: Number(paymentAmount),
       paymentMethod,
       totalAmount,

@@ -355,6 +355,9 @@ export async function sendManualPaymentReminder(
       }
     }
 
+    // Cast nested relation (Supabase infers array for joined tables)
+    const trip = booking.trip as unknown as { id: string; reisnaam: string; startdatum: string } | null
+
     // Step 3: Verify user has access to this booking's organisation
     if (!hasRole(dbUser.role, 'admin') && dbUser.organisatie_id !== booking.organisation_id) {
       console.error('[sendManualPaymentReminder] User does not have access to this booking')
@@ -431,7 +434,7 @@ export async function sendManualPaymentReminder(
       return date.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })
     }
 
-    const startDate = formatDate(booking.trip?.startdatum)
+    const startDate = formatDate(trip?.startdatum ?? null)
 
     // Step 12: Get payment link (if available)
     const { data: latestPayment } = await supabaseAdmin
@@ -450,7 +453,7 @@ export async function sendManualPaymentReminder(
       to: mainBooker.email,
       customerName,
       bookingNumber: booking.booking_number,
-      tripName: booking.trip?.reisnaam || 'Reis',
+      tripName: trip?.reisnaam || 'Reis',
       startDate,
       outstandingBalance: outstandingBalanceFormatted,
       paymentLink,

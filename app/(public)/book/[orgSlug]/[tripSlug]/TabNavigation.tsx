@@ -41,6 +41,8 @@ interface TabNavigationProps {
   tripId?: string
   organisationId?: string
   isVolgeboekt?: boolean
+  activeTab?: Tab
+  onTabChange?: (tab: Tab) => void
 }
 
 // Helper function to get array of days between start and end date

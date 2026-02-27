@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, Suspense } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabaseClient'
@@ -43,7 +43,7 @@ function renderStars(avg: number, maxStars = 5, sizeClass = 'w-8 h-8') {
   return stars
 }
 
-export default function FeedbackDetailPage() {
+function FeedbackDetailContent() {
   const params = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -261,5 +261,13 @@ export default function FeedbackDetailPage() {
         </div>
       </PageContainer>
     </div>
+  )
+}
+
+export default function FeedbackDetailPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" /></div>}>
+      <FeedbackDetailContent />
+    </Suspense>
   )
 }
