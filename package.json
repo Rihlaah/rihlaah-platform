@@ -5,7 +5,14 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
-    "start": "next start"
+    "start": "next start",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md,css,mjs}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md,css,mjs}\"",
+    "type-check": "tsc --noEmit",
+    "validate": "pnpm lint && pnpm type-check && pnpm build",
+    "prepare": "husky"
   },
   "dependencies": {
     "@react-email/components": "^1.0.1",
