@@ -634,22 +634,199 @@ These files are touched by multiple steps and need extra care:
 | `.vscode/extensions.json`        | 2.7  | Recommended extensions for onboarding   |
 | `scripts/check-folder-limits.ts` | 2.B  | Custom folder file-count enforcement    |
 
-## Verification Checklist
+## Pre-Merge Verification Guide
 
-After full Phase 2:
+Complete each step in order before creating the PR for `tooling/phase-2`.
 
-- [ ] `pnpm lint` runs without config errors (warnings OK)
-- [ ] `pnpm format:check` passes (zero unformatted files)
-- [ ] `pnpm type-check` passes
-- [ ] `pnpm build` succeeds
-- [ ] Pre-commit hook auto-fixes formatting on commit
-- [ ] Pre-commit hook blocks unfixable lint errors
-- [ ] Commit-msg hook rejects non-conventional messages
-- [ ] Imports auto-sort on save in VS Code
-- [ ] `grep -r "date-fns" .` returns zero results (excluding node_modules)
-- [ ] `.editorconfig` present and respected by editor
-- [ ] `.vscode/extensions.json` prompts for recommended extensions on first open
-- [ ] `package.json` has all scripts: `lint`, `lint:fix`, `format`, `format:check`, `type-check`, `validate`, `prepare`
+---
+
+### 1. Config files exist
+
+Run these commands from the project root. Every file must exist.
+
+```bash
+# All must return a file path (not "No such file")
+ls .editorconfig
+ls eslint.config.mjs
+ls .prettierrc
+ls .prettierignore
+ls commitlint.config.mjs
+ls .husky/pre-commit
+ls .husky/commit-msg
+ls .vscode/settings.json
+ls .vscode/extensions.json
+```
+
+**Pass criteria:** All 9 files exist.
+
+---
+
+### 2. Package.json scripts
+
+```bash
+cat package.json | grep -E '"(lint|lint:fix|format|format:check|type-check|validate|prepare)"'
+```
+
+**Pass criteria:** All 7 scripts are present:
+- `lint`, `lint:fix`, `format`, `format:check`, `type-check`, `validate`, `prepare`
+
+---
+
+### 3. Prettier formatting
+
+```bash
+pnpm format:check
+```
+
+**Pass criteria:** Exits with code 0 (no unformatted files). If files are reported, run `pnpm format` and commit.
+
+---
+
+### 4. ESLint runs without config errors
+
+```bash
+pnpm exec eslint app/dashboard/organisator/page.tsx 2>&1 | head -5
+```
+
+**Pass criteria:** Output shows lint warnings/errors (not a crash or "TypeError"). The first line should be a file path, not an error stack trace. Example of a good first line:
+```
+/media/.../app/dashboard/organisator/page.tsx
+```
+
+---
+
+### 5. Import sorting works
+
+Pick any `.tsx` file and deliberately disorder the imports, then run:
+
+```bash
+pnpm exec eslint --fix app/dashboard/organisator/page.tsx
+```
+
+**Pass criteria:** Imports are auto-sorted into groups:
+1. React / Next.js
+2. Third-party packages
+3. Internal `@/` imports
+4. Relative imports
+5. Type imports (last)
+
+---
+
+### 6. Pre-commit hook — auto-fix test
+
+```bash
+# Create a test file with bad formatting
+echo 'const   x   =   1  ;' > /tmp/test-lint.ts
+cp /tmp/test-lint.ts app/test-lint-staged.ts
+git add app/test-lint-staged.ts
+git commit -m "test: verify lint-staged auto-fix"
+```
+
+**Pass criteria:** The commit succeeds, and `app/test-lint-staged.ts` is auto-formatted (spacing fixed). After verifying, clean up:
+```bash
+git reset HEAD~1
+rm app/test-lint-staged.ts
+```
+
+---
+
+### 7. Pre-commit hook — block unfixable errors
+
+```bash
+# Create a file with an unfixable ESLint error (unused variable)
+echo 'const unusedVariable = 42; export {};' > app/test-lint-block.ts
+git add app/test-lint-block.ts
+git commit -m "test: verify lint-staged blocks errors"
+```
+
+**Pass criteria:** The commit is **blocked** (lint-staged fails, ESLint reports `no-unused-vars` error). Clean up:
+```bash
+git reset HEAD
+rm app/test-lint-block.ts
+```
+
+---
+
+### 8. Commitlint — rejects bad messages
+
+```bash
+# Stage any file (even an empty change)
+touch /tmp/commitlint-test && git add /tmp/commitlint-test 2>/dev/null
+echo "test" >> .gitignore && git add .gitignore
+git commit -m "bad message without type prefix"
+```
+
+**Pass criteria:** Commit is **rejected** by commitlint with an error like `type may not be empty`. Clean up:
+```bash
+git checkout -- .gitignore
+```
+
+---
+
+### 9. Commitlint — accepts good messages
+
+```bash
+echo "# test" >> .gitignore && git add .gitignore
+git commit -m "chore: test commitlint acceptance"
+```
+
+**Pass criteria:** Commit succeeds. Clean up:
+```bash
+git reset HEAD~1
+git checkout -- .gitignore
+```
+
+---
+
+### 10. VS Code integration (manual)
+
+Open a `.tsx` file in VS Code (e.g., `app/dashboard/organisator/page.tsx`):
+
+1. **Format on save:** Add a blank line, press `Ctrl+S` — blank line should be removed (Prettier).
+2. **ESLint on save:** Disorder an import (move a `lucide-react` import above a `react` import), press `Ctrl+S` — import should snap back to the correct group.
+3. **Extensions prompt:** If you haven't installed the recommended extensions, VS Code should show a notification suggesting them.
+
+**Pass criteria:** All 3 behaviors work.
+
+---
+
+### 11. date-fns removed
+
+```bash
+grep -r "date-fns" --include="*.ts" --include="*.tsx" --include="*.json" . | grep -v node_modules | grep -v phase-2-tooling-plan
+```
+
+**Pass criteria:** Zero results (no source files reference date-fns).
+
+---
+
+### 12. .editorconfig respected
+
+Open any `.ts` file in VS Code. Check the bottom-right status bar:
+- Encoding: `UTF-8`
+- End of Line: `LF`
+- Indentation: `Spaces: 2`
+
+**Pass criteria:** All three match the `.editorconfig` settings.
+
+---
+
+### Summary
+
+| # | Check                              | Command / Action                        | Expected                          |
+|---|------------------------------------|-----------------------------------------|-----------------------------------|
+| 1 | Config files exist                 | `ls` on 9 files                         | All exist                         |
+| 2 | Scripts present                    | `grep` package.json                     | 7 scripts found                   |
+| 3 | Prettier passes                   | `pnpm format:check`                     | Exit code 0                       |
+| 4 | ESLint runs                        | `pnpm exec eslint <file>`               | Lint output, no crash             |
+| 5 | Import sorting                     | `pnpm exec eslint --fix <file>`         | Imports grouped correctly         |
+| 6 | Pre-commit auto-fix                | Commit badly formatted file             | Auto-fixed, commit succeeds       |
+| 7 | Pre-commit blocks errors           | Commit file with unused var             | Commit blocked                    |
+| 8 | Commitlint rejects                 | `git commit -m "bad message"`           | Commit blocked                    |
+| 9 | Commitlint accepts                 | `git commit -m "chore: good message"`   | Commit succeeds                   |
+| 10 | VS Code integration               | Manual save test                        | Format + lint on save             |
+| 11 | date-fns removed                  | `grep` source files                     | Zero results                      |
+| 12 | .editorconfig respected           | Check VS Code status bar                | UTF-8, LF, Spaces: 2             |
 
 ---
 
