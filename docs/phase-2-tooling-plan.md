@@ -55,8 +55,10 @@ indent_style = tab
 
 **Install dependencies:**
 ```bash
-pnpm add -D eslint @eslint/js typescript-eslint eslint-config-next eslint-plugin-react eslint-plugin-react-hooks eslint-plugin-simple-import-sort eslint-plugin-import-x eslint-import-resolver-typescript
+pnpm add -D eslint@9 @eslint/js typescript-eslint eslint-config-next eslint-plugin-react eslint-plugin-react-hooks eslint-plugin-simple-import-sort eslint-plugin-import-x eslint-import-resolver-typescript
 ```
+
+**Note:** ESLint 9 (not 10) is required because `eslint-plugin-react@7.x` uses `context.getFilename()` which was removed in ESLint 10.
 
 **New file:** `eslint.config.mjs`
 
