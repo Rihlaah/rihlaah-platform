@@ -13,22 +13,24 @@ Deze analyse documenteert hoe accounts worden aangemaakt en hoe de database word
 **Bestand:** `components/ui/PilgrimImportModal.tsx`
 
 **Trigger:**
+
 - Gebruiker upload Excel bestand via modal
 - API call naar `/api/import/pilgrims` (POST)
 
 **Code Snippet:**
+
 ```typescript
 const handleImport = async () => {
-  const formData = new FormData()
-  formData.append('file', file)
-  formData.append('tripId', tripId)
-  formData.append('organisatieId', organisatieId)
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('tripId', tripId);
+  formData.append('organisatieId', organisatieId);
 
   const response = await fetch('/api/import/pilgrims', {
     method: 'POST',
-    body: formData
-  })
-}
+    body: formData,
+  });
+};
 ```
 
 ### 1.2 Handmatig Toevoegen Component
@@ -36,10 +38,12 @@ const handleImport = async () => {
 **Bestand:** `app/dashboard/organisator/pelgrims/nieuw/page.tsx`
 
 **Trigger:**
+
 - Formulier submit op `/dashboard/organisator/pelgrims/nieuw`
 - API call naar `/api/pilgrims` (waarschijnlijk, of direct via `pilgrimService.createWithUser()`)
 
 **Belangrijk:**
+
 - Formulier bevat alle pelgrim velden
 - Gebruikt `pilgrimService.createWithUser()` voor account creatie
 
@@ -54,10 +58,12 @@ const handleImport = async () => {
 **Flow Stappen:**
 
 #### Stap 1: Parse Excel
+
 - Leest Excel bestand met `XLSX` library
 - Valideert alle rijen voordat database wijzigingen worden gemaakt
 
 #### Stap 2: Pre-fetch Existing Data
+
 - Haalt bestaande `public.users` op (via email lookup)
 - Haalt bestaande `pilgrims` op (via email lookup)
 - Categoriseert emails in:
@@ -68,21 +74,24 @@ const handleImport = async () => {
 #### Stap 3: Create Auth Users (Batch)
 
 **Code Snippet (regel 566-612):**
+
 ```typescript
 const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.createUser({
   email,
   password: 'TempPassword123!',
-  email_confirm: true
-})
+  email_confirm: true,
+});
 ```
 
 **Belangrijke Details:**
+
 - ✅ **Wachtwoord:** Hardcoded tijdelijk wachtwoord `'TempPassword123!'`
 - ✅ **Email Confirmatie:** `email_confirm: true` (geen e-mail verificatie nodig)
 - ✅ **Duplicate Handling:** Als user al bestaat, wordt bestaande `auth_user_id` gebruikt
 - ✅ **Batch Processing:** Verwerkt meerdere users in batches voor performance
 
 **Geen E-mail Verzending:**
+
 - ❌ **Geen welkomstmail wordt automatisch verstuurd**
 - ❌ **Geen "set password" link wordt verstuurd**
 - De gebruiker moet later handmatig inloggen met het tijdelijke wachtwoord
@@ -90,6 +99,7 @@ const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.crea
 #### Stap 4: Create Public Users (Batch)
 
 **Code Snippet (regel 633-672):**
+
 ```typescript
 const userRecordsToCreate = authUserIdsNeedingUserRecords.map(({ authUserId, email, row }) => ({
   auth_user_id: authUserId,
@@ -99,16 +109,17 @@ const userRecordsToCreate = authUserIdsNeedingUserRecords.map(({ authUserId, ema
   role: ['pilgrim'],
   organisatie_id: organisatieId,
   status: 'actief',
-  created_by: createdBy || null
-}))
+  created_by: createdBy || null,
+}));
 
 const { data: newUsers, error: userBatchError } = await supabaseAdmin
   .from('users')
   .insert(userRecordsToCreate)
-  .select('id, auth_user_id, email')
+  .select('id, auth_user_id, email');
 ```
 
 **Belangrijke Details:**
+
 - ✅ **Status:** Standaard `'actief'`
 - ✅ **Role:** `['pilgrim']`
 - ✅ **Multi-Org Support:** `organisatie_id` wordt expliciet gezet
@@ -117,6 +128,7 @@ const { data: newUsers, error: userBatchError } = await supabaseAdmin
 #### Stap 5: Create Pilgrim Records (Batch)
 
 **Code Snippet (regel 690-714):**
+
 ```typescript
 const pilgrimRecordsToCreate = authUserIdsNeedingPilgrimRecords.map(({ authUserId, row }) => ({
   auth_user_id: authUserId,
@@ -125,16 +137,17 @@ const pilgrimRecordsToCreate = authUserIdsNeedingPilgrimRecords.map(({ authUserI
   geboortedatum: excelDateToJSDate(row.geboortedatum),
   // ... andere velden
   email: row.email,
-  organisatie_id: organisatieId
-}))
+  organisatie_id: organisatieId,
+}));
 
 const { data: newPilgrims, error: pilgrimBatchError } = await supabaseAdmin
   .from('pilgrims')
   .insert(pilgrimRecordsToCreate)
-  .select('id, auth_user_id, email')
+  .select('id, auth_user_id, email');
 ```
 
 **Belangrijke Details:**
+
 - ✅ **Auth User ID Koppeling:** `auth_user_id` wordt direct gezet bij insert
 - ✅ **Geen Status Kolom:** Er is geen `account_status` of `is_active` kolom in `pilgrims` tabel
 - ✅ **Status Management:** Status wordt beheerd via `users.status` (niet `pilgrims.status`)
@@ -146,12 +159,13 @@ const { data: newPilgrims, error: pilgrimBatchError } = await supabaseAdmin
 **Bestand:** `lib/database.ts` - `pilgrimService.createWithUser()`
 
 **Functie Signature:**
+
 ```typescript
 async createWithUser(
-  pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>, 
-  password: string, 
-  authUserId: string, 
-  createdBy?: string, 
+  pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>,
+  password: string,
+  authUserId: string,
+  createdBy?: string,
   status?: 'actief' | 'inactief'
 )
 ```
@@ -159,18 +173,22 @@ async createWithUser(
 **Flow:**
 
 #### Stap 1: Check Existing User
+
 **Code Snippet (regel 4005-4010):**
+
 ```typescript
 const { data: existingUser } = await supabase
   .from('users')
   .select('*')
   .eq('auth_user_id', authUserId)
   .eq('organisatie_id', pilgrimData.organisatie_id)
-  .maybeSingle()
+  .maybeSingle();
 ```
 
 #### Stap 2: Create Public User (als nieuw)
+
 **Code Snippet (regel 4022-4037):**
+
 ```typescript
 const { data: newUserData, error: userError } = await supabase
   .from('users')
@@ -184,14 +202,16 @@ const { data: newUserData, error: userError } = await supabase
     status: status || 'actief',
     created_by: createdBy || null,
     created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
+    updated_at: new Date().toISOString(),
   })
   .select()
-  .single()
+  .single();
 ```
 
 #### Stap 3: Create Pilgrim Record
+
 **Code Snippet (regel 4061-4070):**
+
 ```typescript
 const { data: pilgrimRecord, error: pilgrimError } = await supabase
   .from('pilgrims')
@@ -199,13 +219,14 @@ const { data: pilgrimRecord, error: pilgrimError } = await supabase
     ...pilgrimData,
     auth_user_id: authUserId,
     created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
+    updated_at: new Date().toISOString(),
   })
   .select()
-  .single()
+  .single();
 ```
 
 **Belangrijke Details:**
+
 - ✅ **Rollback Logic:** Als pilgrim creatie faalt, wordt `public.users` record verwijderd (regel 4077-4096)
 - ✅ **Auth User ID:** Wordt direct gezet bij insert
 - ✅ **Status:** Wordt beheerd via `users.status`, niet `pilgrims.status`
@@ -219,15 +240,17 @@ const { data: pilgrimRecord, error: pilgrimError } = await supabase
 **Functie:** Standalone helper voor het aanmaken van auth users
 
 **Code Snippet (regel 68-72):**
+
 ```typescript
 const { data, error } = await supabaseAdmin.auth.admin.createUser({
   email,
   password,
-  email_confirm: true
-})
+  email_confirm: true,
+});
 ```
 
 **Belangrijke Details:**
+
 - ✅ **Password:** Wordt als parameter doorgegeven (standaard `'TempPassword123!'`)
 - ✅ **Email Confirm:** `email_confirm: true`
 - ✅ **Duplicate Handling:** Checkt eerst of user al bestaat via `listUsers()` met paginatie
@@ -241,6 +264,7 @@ const { data, error } = await supabaseAdmin.auth.admin.createUser({
 **Tabel:** `public.users`
 
 **Kolommen:**
+
 - `auth_user_id` (UUID, FK naar `auth.users.id`)
 - `email` (TEXT, uniek per organisatie via `unique_user_email_per_org`)
 - `organisatie_id` (UUID)
@@ -248,6 +272,7 @@ const { data, error } = await supabaseAdmin.auth.admin.createUser({
 - `role` (TEXT[], bijv. `['pilgrim']`)
 
 **Constraint:**
+
 - `unique_user_email_per_org`: Email moet uniek zijn binnen organisatie
 - Multi-org support: Eén `auth_user_id` kan meerdere `public.users` records hebben (verschillende organisaties)
 
@@ -256,11 +281,13 @@ const { data, error } = await supabaseAdmin.auth.admin.createUser({
 **Tabel:** `public.pilgrims`
 
 **Kolommen:**
+
 - `auth_user_id` (UUID, FK naar `auth.users.id`, nullable)
 - `email` (TEXT, uniek per organisatie via `unique_pilgrim_email_per_org`)
 - `organisatie_id` (UUID)
 
 **Belangrijk:**
+
 - ✅ **Auth User ID wordt direct gezet bij insert** (niet via update later)
 - ❌ **Geen `account_status` of `is_active` kolom** in `pilgrims` tabel
 - ✅ **Status wordt beheerd via `users.status`** (niet `pilgrims.status`)
@@ -268,6 +295,7 @@ const { data, error } = await supabaseAdmin.auth.admin.createUser({
 ### 3.3 Database Triggers
 
 **Geen automatische triggers gevonden:**
+
 - ❌ Geen trigger die automatisch `public.users` aanmaakt bij `auth.users` creatie
 - ❌ Geen trigger die `auth_user_id` terugschrijft naar `pilgrims`
 - ✅ **Alles gebeurt via applicatie code** (expliciete controle)
@@ -279,17 +307,20 @@ const { data, error } = await supabaseAdmin.auth.admin.createUser({
 ### 4.1 E-mail Verzending Status
 
 **Resultaat van Analyse:**
+
 - ❌ **Geen automatische e-mail verzending** tijdens import
 - ❌ **Geen welkomstmail** wordt verstuurd
 - ❌ **Geen "set password" link** wordt verstuurd
 - ❌ **Geen uitnodigingsmail** wordt verstuurd
 
 **Bevindingen:**
+
 - Geen `resend`, `nodemailer`, of andere e-mail library imports gevonden in import route
 - Geen e-mail verzending logica in `pilgrimService.createWithUser()`
 - Geen e-mail verzending logica in `app/api/auth/create-user/route.ts`
 
 **Conclusie:**
+
 - Accounts worden aangemaakt met tijdelijk wachtwoord
 - Gebruikers moeten handmatig inloggen met `'TempPassword123!'`
 - Geen automatische communicatie naar gebruiker
@@ -303,21 +334,23 @@ const { data, error } = await supabaseAdmin.auth.admin.createUser({
 **Functie:** `app/api/auth/create-user/route.ts`
 
 **Gebruik:**
+
 ```typescript
 // In after-booking flow
 const response = await fetch('/api/auth/create-user', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ 
+  body: JSON.stringify({
     email: pilgrim.email,
-    password: 'TempPassword123!' // Of genereer random password
-  })
-})
+    password: 'TempPassword123!', // Of genereer random password
+  }),
+});
 
-const { userId, wasAlreadyCreated } = await response.json()
+const { userId, wasAlreadyCreated } = await response.json();
 ```
 
 **Voordelen:**
+
 - ✅ Duplicate handling ingebouwd
 - ✅ Paginatie support voor `listUsers()`
 - ✅ Error handling
@@ -333,7 +366,7 @@ const { data: existingUser } = await supabase
   .select('*')
   .eq('auth_user_id', authUserId)
   .eq('organisatie_id', organisatieId)
-  .maybeSingle()
+  .maybeSingle();
 
 // 2. Create if not exists
 if (!existingUser) {
@@ -346,14 +379,15 @@ if (!existingUser) {
       achternaam: pilgrim.achternaam,
       role: ['pilgrim'],
       organisatie_id: organisatieId,
-      status: 'actief'
+      status: 'actief',
     })
     .select()
-    .single()
+    .single();
 }
 ```
 
 **Voordelen:**
+
 - ✅ Multi-org support
 - ✅ Duplicate handling
 - ✅ Consistent met bestaande flow
@@ -364,20 +398,16 @@ if (!existingUser) {
 
 ```typescript
 // Update pilgrims record met auth_user_id
-await supabase
-  .from('pilgrims')
-  .update({ auth_user_id: authUserId })
-  .eq('id', pilgrimId)
+await supabase.from('pilgrims').update({ auth_user_id: authUserId }).eq('id', pilgrimId);
 ```
 
 **Of bij insert (zoals in import):**
+
 ```typescript
-await supabase
-  .from('pilgrims')
-  .insert({
-    ...pilgrimData,
-    auth_user_id: authUserId
-  })
+await supabase.from('pilgrims').insert({
+  ...pilgrimData,
+  auth_user_id: authUserId,
+});
 ```
 
 ---
@@ -387,42 +417,41 @@ await supabase
 ### 6.1 Account Aanmaak Flow
 
 **Stap 1: Create Auth User**
+
 ```typescript
 // Gebruik bestaande helper
 const { userId } = await fetch('/api/auth/create-user', {
   method: 'POST',
-  body: JSON.stringify({ email: mainBooker.email })
-})
+  body: JSON.stringify({ email: mainBooker.email }),
+});
 ```
 
 **Stap 2: Create Public User**
+
 ```typescript
 // Gebruik pattern uit createWithUser
-const { data: newUser } = await supabaseAdmin
-  .from('users')
-  .insert({
-    auth_user_id: userId,
-    email: mainBooker.email,
-    voornaam: mainBooker.first_name,
-    achternaam: mainBooker.last_name,
-    role: ['pilgrim'],
-    organisatie_id: organisationId,
-    status: 'actief'
-  })
+const { data: newUser } = await supabaseAdmin.from('users').insert({
+  auth_user_id: userId,
+  email: mainBooker.email,
+  voornaam: mainBooker.first_name,
+  achternaam: mainBooker.last_name,
+  role: ['pilgrim'],
+  organisatie_id: organisationId,
+  status: 'actief',
+});
 ```
 
 **Stap 3: Update Pilgrim Record**
+
 ```typescript
 // Update booking_pilgrims → pilgrims link
-await supabaseAdmin
-  .from('pilgrims')
-  .update({ auth_user_id: userId })
-  .eq('id', pilgrimId)
+await supabaseAdmin.from('pilgrims').update({ auth_user_id: userId }).eq('id', pilgrimId);
 ```
 
 ### 6.2 E-mail Verzending (Optioneel)
 
 **Als e-mail gewenst is:**
+
 - Gebruik bestaande `lib/email.ts` (Resend)
 - Stuur welkomstmail met tijdelijke wachtwoord
 - Of stuur "set password" link via Supabase Auth
@@ -430,6 +459,7 @@ await supabaseAdmin
 ### 6.3 Status Management
 
 **Belangrijk:**
+
 - ✅ Gebruik `users.status` (niet `pilgrims.status`)
 - ✅ Standaard waarde: `'actief'`
 - ✅ Geen extra `account_status` kolom nodig
@@ -467,19 +497,21 @@ await supabaseAdmin
 ## 8. Bestandsnamen Overzicht
 
 ### Frontend
+
 - `components/ui/PilgrimImportModal.tsx` - Excel upload modal
 - `app/dashboard/organisator/pelgrims/nieuw/page.tsx` - Handmatig toevoegen formulier
 
 ### Backend
+
 - `app/api/import/pilgrims/route.ts` - Excel import API
 - `app/api/auth/create-user/route.ts` - Auth user creation helper
 - `lib/database.ts` - `pilgrimService.createWithUser()` functie
 
 ### Database
+
 - `public.users` - User records met `auth_user_id` koppeling
 - `public.pilgrims` - Pilgrim records met `auth_user_id` koppeling
 
 ---
 
 **Einde Analyse**
-

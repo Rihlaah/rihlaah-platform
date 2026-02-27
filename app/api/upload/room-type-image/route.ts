@@ -1,91 +1,97 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string;
 
-const supabase = createClient(supabaseUrl, supabaseAnonKey)
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
   auth: {
     autoRefreshToken: false,
-    persistSession: false
-  }
-})
+    persistSession: false,
+  },
+});
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('Room type image upload API called')
-    
-    const formData = await request.formData()
-    const file = formData.get('file') as File
-    const organisationId = formData.get('organisationId') as string
-    const roomTypeName = formData.get('roomTypeName') as string
-    const tripId = formData.get('tripId') as string | null // Optional, for trip-specific uploads
+    console.log('Room type image upload API called');
 
-    console.log('Form data received:', { 
-      hasFile: !!file, 
-      fileName: file?.name, 
+    const formData = await request.formData();
+    const file = formData.get('file') as File;
+    const organisationId = formData.get('organisationId') as string;
+    const roomTypeName = formData.get('roomTypeName') as string;
+    const tripId = formData.get('tripId') as string | null; // Optional, for trip-specific uploads
+
+    console.log('Form data received:', {
+      hasFile: !!file,
+      fileName: file?.name,
       fileSize: file?.size,
       organisationId,
       roomTypeName,
-      tripId
-    })
+      tripId,
+    });
 
     if (!file) {
-      console.error('No file provided')
-      return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 })
+      console.error('No file provided');
+      return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 });
     }
 
     if (!organisationId) {
-      console.error('No organisation ID provided')
-      return NextResponse.json({ error: 'Organisatie ID is vereist' }, { status: 400 })
+      console.error('No organisation ID provided');
+      return NextResponse.json({ error: 'Organisatie ID is vereist' }, { status: 400 });
     }
 
     if (!roomTypeName) {
-      console.error('No room type name provided')
-      return NextResponse.json({ error: 'Kamertype naam is vereist' }, { status: 400 })
+      console.error('No room type name provided');
+      return NextResponse.json({ error: 'Kamertype naam is vereist' }, { status: 400 });
     }
 
     // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml']
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'];
     if (!allowedTypes.includes(file.type)) {
-      return NextResponse.json({ 
-        error: 'Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan' 
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: 'Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan',
+        },
+        { status: 400 },
+      );
     }
 
     // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024 // 5MB
+    const maxSize = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
-      return NextResponse.json({ 
-        error: 'Bestand is te groot. Maximum grootte is 5MB' 
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: 'Bestand is te groot. Maximum grootte is 5MB',
+        },
+        { status: 400 },
+      );
     }
 
     // Helper function to extract file path from URL
     const extractFilePathFromUrl = (url: string, bucketName: string): string | null => {
-      if (!url) return null
+      if (!url) return null;
       try {
-        const publicPath = `/public/${bucketName}/`
-        const publicIndex = url.indexOf(publicPath)
+        const publicPath = `/public/${bucketName}/`;
+        const publicIndex = url.indexOf(publicPath);
         if (publicIndex !== -1) {
-          return url.substring(publicIndex + publicPath.length)
+          return url.substring(publicIndex + publicPath.length);
         }
-        const bucketPath = `${bucketName}/`
-        const bucketIndex = url.indexOf(bucketPath)
+        const bucketPath = `${bucketName}/`;
+        const bucketIndex = url.indexOf(bucketPath);
         if (bucketIndex !== -1) {
-          const pathAfterBucket = url.substring(bucketIndex + bucketPath.length)
-          const queryIndex = pathAfterBucket.indexOf('?')
-          return queryIndex !== -1 ? pathAfterBucket.substring(0, queryIndex) : pathAfterBucket
+          const pathAfterBucket = url.substring(bucketIndex + bucketPath.length);
+          const queryIndex = pathAfterBucket.indexOf('?');
+          return queryIndex !== -1 ? pathAfterBucket.substring(0, queryIndex) : pathAfterBucket;
         }
-        const queryIndex = url.indexOf('?')
-        return queryIndex !== -1 ? url.substring(0, queryIndex) : url
+        const queryIndex = url.indexOf('?');
+        return queryIndex !== -1 ? url.substring(0, queryIndex) : url;
       } catch (error) {
-        console.error('Error extracting file path from URL:', error)
-        return null
+        console.error('Error extracting file path from URL:', error);
+        return null;
       }
-    }
+    };
 
     // If tripId is provided, check for existing image in trip settings
     if (tripId) {
@@ -94,32 +100,35 @@ export async function POST(request: NextRequest) {
           .from('trip_booking_settings')
           .select('roomtypes_config_override')
           .eq('trip_id', tripId)
-          .maybeSingle()
+          .maybeSingle();
 
         if (tripSettings?.roomtypes_config_override) {
-          const config = tripSettings.roomtypes_config_override as any[]
-          const roomTypeConfig = Array.isArray(config) 
+          const config = tripSettings.roomtypes_config_override as any[];
+          const roomTypeConfig = Array.isArray(config)
             ? config.find((c: any) => c.name === roomTypeName || c.room_type === roomTypeName)
-            : null
+            : null;
 
           if (roomTypeConfig?.image_url) {
-            const oldImagePath = extractFilePathFromUrl(roomTypeConfig.image_url, 'organization-logos')
+            const oldImagePath = extractFilePathFromUrl(
+              roomTypeConfig.image_url,
+              'organization-logos',
+            );
             if (oldImagePath) {
-              console.log('Deleting old trip room type image from storage:', oldImagePath)
+              console.log('Deleting old trip room type image from storage:', oldImagePath);
               const { error: deleteError } = await supabaseAdmin.storage
                 .from('organization-logos')
-                .remove([oldImagePath])
-              
+                .remove([oldImagePath]);
+
               if (deleteError) {
-                console.error('Error deleting old trip room type image:', deleteError)
+                console.error('Error deleting old trip room type image:', deleteError);
               } else {
-                console.log('Successfully deleted old trip room type image from storage')
+                console.log('Successfully deleted old trip room type image from storage');
               }
             }
           }
         }
       } catch (error) {
-        console.error('Error during old image cleanup (trip):', error)
+        console.error('Error during old image cleanup (trip):', error);
       }
     } else {
       // Check for existing image in organization settings
@@ -128,83 +137,92 @@ export async function POST(request: NextRequest) {
           .from('organization_booking_settings')
           .select('roomtypes_config')
           .eq('organisatie_id', organisationId)
-          .maybeSingle()
+          .maybeSingle();
 
         if (orgSettings?.roomtypes_config) {
-          const config = orgSettings.roomtypes_config as any[]
-          const roomTypeConfig = Array.isArray(config) 
+          const config = orgSettings.roomtypes_config as any[];
+          const roomTypeConfig = Array.isArray(config)
             ? config.find((c: any) => c.name === roomTypeName || c.room_type === roomTypeName)
-            : null
+            : null;
 
           if (roomTypeConfig?.image_url) {
-            const oldImagePath = extractFilePathFromUrl(roomTypeConfig.image_url, 'organization-logos')
+            const oldImagePath = extractFilePathFromUrl(
+              roomTypeConfig.image_url,
+              'organization-logos',
+            );
             if (oldImagePath) {
-              console.log('Deleting old organization room type image from storage:', oldImagePath)
+              console.log('Deleting old organization room type image from storage:', oldImagePath);
               const { error: deleteError } = await supabaseAdmin.storage
                 .from('organization-logos')
-                .remove([oldImagePath])
-              
+                .remove([oldImagePath]);
+
               if (deleteError) {
-                console.error('Error deleting old organization room type image:', deleteError)
+                console.error('Error deleting old organization room type image:', deleteError);
               } else {
-                console.log('Successfully deleted old organization room type image from storage')
+                console.log('Successfully deleted old organization room type image from storage');
               }
             }
           }
         }
       } catch (error) {
-        console.error('Error during old image cleanup (organization):', error)
+        console.error('Error during old image cleanup (organization):', error);
       }
     }
 
     // Generate unique filename
-    const fileExt = file.name.split('.').pop()
-    const sanitizedRoomTypeName = roomTypeName.replace(/[^a-zA-Z0-9]/g, '_')
-    const prefix = tripId ? `trip_${tripId}_${sanitizedRoomTypeName}` : `org_${organisationId}_${sanitizedRoomTypeName}`
-    const fileName = `${prefix}_${Date.now()}.${fileExt}`
-    const filePath = `room-type-images/${fileName}`
+    const fileExt = file.name.split('.').pop();
+    const sanitizedRoomTypeName = roomTypeName.replace(/[^a-zA-Z0-9]/g, '_');
+    const prefix = tripId
+      ? `trip_${tripId}_${sanitizedRoomTypeName}`
+      : `org_${organisationId}_${sanitizedRoomTypeName}`;
+    const fileName = `${prefix}_${Date.now()}.${fileExt}`;
+    const filePath = `room-type-images/${fileName}`;
 
     // Convert file to buffer
-    const bytes = await file.arrayBuffer()
-    const buffer = Buffer.from(bytes)
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
 
     // Upload to Supabase Storage using admin client
-    console.log('Attempting to upload to Supabase Storage:', { filePath, contentType: file.type })
-    
+    console.log('Attempting to upload to Supabase Storage:', { filePath, contentType: file.type });
+
     const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
       .from('organization-logos')
       .upload(filePath, buffer, {
         contentType: file.type,
-        upsert: false
-      })
+        upsert: false,
+      });
 
-    console.log('Upload response:', { uploadData, uploadError })
+    console.log('Upload response:', { uploadData, uploadError });
 
     if (uploadError) {
-      console.error('Upload error:', uploadError)
-      return NextResponse.json({ 
-        error: `Fout bij het uploaden van de kamertype foto: ${uploadError.message}` 
-      }, { status: 500 })
+      console.error('Upload error:', uploadError);
+      return NextResponse.json(
+        {
+          error: `Fout bij het uploaden van de kamertype foto: ${uploadError.message}`,
+        },
+        { status: 500 },
+      );
     }
 
     // Get public URL
     const { data: urlData } = supabaseAdmin.storage
       .from('organization-logos')
-      .getPublicUrl(filePath)
+      .getPublicUrl(filePath);
 
-    const publicUrl = urlData.publicUrl
+    const publicUrl = urlData.publicUrl;
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       url: publicUrl,
-      fileName: fileName
-    })
-
+      fileName: fileName,
+    });
   } catch (error) {
-    console.error('Upload error:', error)
-    return NextResponse.json({ 
-      error: 'Er is een fout opgetreden bij het uploaden' 
-    }, { status: 500 })
+    console.error('Upload error:', error);
+    return NextResponse.json(
+      {
+        error: 'Er is een fout opgetreden bij het uploaden',
+      },
+      { status: 500 },
+    );
   }
 }
-

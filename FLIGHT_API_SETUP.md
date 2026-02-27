@@ -16,7 +16,6 @@ Deze applicatie gebruikt de AviationStack API voor real-time vluchtgegevens.
    # .env.local
    AVIATION_STACK_API_KEY=3adc17e15bccbdb94d0ff897a3ee335b
    ```
-   
 3. **Status:** ✅ **ACTIEF** - API verbinding succesvol getest!
 
 4. **API Endpoints:**
@@ -47,6 +46,7 @@ Deze applicatie gebruikt de AviationStack API voor real-time vluchtgegevens.
 ### Alternatieve APIs
 
 Als AviationStack niet voldoet, kunnen we ook overwegen:
+
 - **FlightAware API** - Meer real-time data
 - **Amadeus API** - Professionele reis API
 - **OpenFlights Database** - Open source alternatief

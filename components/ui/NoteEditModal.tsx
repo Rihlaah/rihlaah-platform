@@ -1,74 +1,79 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import StandardModal from './StandardModal'
+import { useEffect, useState } from 'react';
+import StandardModal from './StandardModal';
 
 interface NoteEditModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onSave: (noteId: string, noteData: {
-    contact_method: string
-    contact_reason: string
-    note_text: string
-    attachment_url?: string | null
-    attachment_urls?: string[] | null
-  }) => Promise<void>
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (
+    noteId: string,
+    noteData: {
+      contact_method: string;
+      contact_reason: string;
+      note_text: string;
+      attachment_url?: string | null;
+      attachment_urls?: string[] | null;
+    },
+  ) => Promise<void>;
   note: {
-    id: string
-    contact_method: string
-    contact_reason?: string | null
-    note_text: string
-    attachment_url?: string | null
-    attachment_urls?: string[] | null
-  } | null
+    id: string;
+    contact_method: string;
+    contact_reason?: string | null;
+    note_text: string;
+    attachment_url?: string | null;
+    attachment_urls?: string[] | null;
+  } | null;
 }
 
 export default function NoteEditModal({ isOpen, onClose, onSave, note }: NoteEditModalProps) {
   const [formData, setFormData] = useState({
     contact_method: '',
     contact_reason: '',
-    note_text: ''
-  })
-  const [saving, setSaving] = useState(false)
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
-  const [uploading, setUploading] = useState(false)
-  const [currentAttachmentUrls, setCurrentAttachmentUrls] = useState<string[]>([])
+    note_text: '',
+  });
+  const [saving, setSaving] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [currentAttachmentUrls, setCurrentAttachmentUrls] = useState<string[]>([]);
 
   useEffect(() => {
     if (note) {
       setFormData({
         contact_method: note.contact_method || '',
         contact_reason: note.contact_reason || '',
-        note_text: note.note_text || ''
-      })
+        note_text: note.note_text || '',
+      });
       const urls = Array.isArray(note.attachment_urls)
         ? (note.attachment_urls as string[])
-        : (note.attachment_url ? [note.attachment_url] : [])
-      setCurrentAttachmentUrls(urls)
-      setSelectedFile(null)
-      setSelectedFiles([])
+        : note.attachment_url
+          ? [note.attachment_url]
+          : [];
+      setCurrentAttachmentUrls(urls);
+      setSelectedFile(null);
+      setSelectedFiles([]);
     }
-  }, [note])
+  }, [note]);
 
   const handleSave = async () => {
-    if (!note) return
-    if (!formData.contact_method || !formData.contact_reason || !formData.note_text) return
-    setSaving(true)
+    if (!note) return;
+    if (!formData.contact_method || !formData.contact_reason || !formData.note_text) return;
+    setSaving(true);
     try {
-      let nextUrls: string[] = [...currentAttachmentUrls]
+      let nextUrls: string[] = [...currentAttachmentUrls];
       if (selectedFiles.length > 0) {
-        setUploading(true)
+        setUploading(true);
         for (const file of selectedFiles) {
-          const fd = new FormData()
-          fd.append('file', file)
-          fd.append('type', 'note-attachment')
-          const response = await fetch('/api/upload/note-attachment', { method: 'POST', body: fd })
-          if (!response.ok) throw new Error('Upload mislukt')
-          const { url } = await response.json()
-          nextUrls.push(url)
+          const fd = new FormData();
+          fd.append('file', file);
+          fd.append('type', 'note-attachment');
+          const response = await fetch('/api/upload/note-attachment', { method: 'POST', body: fd });
+          if (!response.ok) throw new Error('Upload mislukt');
+          const { url } = await response.json();
+          nextUrls.push(url);
         }
-        setUploading(false)
+        setUploading(false);
       }
 
       await onSave(note.id, {
@@ -76,13 +81,13 @@ export default function NoteEditModal({ isOpen, onClose, onSave, note }: NoteEdi
         contact_reason: formData.contact_reason,
         note_text: formData.note_text,
         attachment_url: undefined,
-        attachment_urls: nextUrls
-      })
-      onClose()
+        attachment_urls: nextUrls,
+      });
+      onClose();
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   return (
     <StandardModal
@@ -94,11 +99,11 @@ export default function NoteEditModal({ isOpen, onClose, onSave, note }: NoteEdi
     >
       <div className="space-y-6">
         <div>
-          <label className="block text-base font-bold text-gray-800 mb-2">Contactmethode</label>
+          <label className="mb-2 block text-base font-bold text-gray-800">Contactmethode</label>
           <select
             value={formData.contact_method}
             onChange={(e) => setFormData({ ...formData, contact_method: e.target.value })}
-            className="w-full px-4 py-3 border-2 border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-gray-800"
+            className="w-full rounded-lg border-2 border-yellow-400 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           >
             <option value="">Contactmethode</option>
             <option value="Telefoon">Telefoon</option>
@@ -109,11 +114,11 @@ export default function NoteEditModal({ isOpen, onClose, onSave, note }: NoteEdi
         </div>
 
         <div>
-          <label className="block text-base font-bold text-gray-800 mb-2">Reden</label>
+          <label className="mb-2 block text-base font-bold text-gray-800">Reden</label>
           <select
             value={formData.contact_reason}
             onChange={(e) => setFormData({ ...formData, contact_reason: e.target.value })}
-            className="w-full px-4 py-3 border-2 border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-gray-800"
+            className="w-full rounded-lg border-2 border-yellow-400 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           >
             <option value="">Reden</option>
             <option value="Informatie over pakketten">Informatie over pakketten</option>
@@ -128,28 +133,40 @@ export default function NoteEditModal({ isOpen, onClose, onSave, note }: NoteEdi
         </div>
 
         <div>
-          <label className="block text-base font-bold text-gray-800 mb-2">Notitie</label>
+          <label className="mb-2 block text-base font-bold text-gray-800">Notitie</label>
           <textarea
             value={formData.note_text}
             onChange={(e) => setFormData({ ...formData, note_text: e.target.value })}
             rows={5}
-            className="w-full px-4 py-3 border-2 border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-gray-800 resize-none"
+            className="w-full resize-none rounded-lg border-2 border-yellow-400 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             placeholder="Voer hier uw notitie in..."
           />
         </div>
 
         {/* Bijlagen bewerken */}
         <div>
-          <label className="block text-base font-bold text-gray-800 mb-2">Bijlagen</label>
+          <label className="mb-2 block text-base font-bold text-gray-800">Bijlagen</label>
           {currentAttachmentUrls.length > 0 && (
-            <div className="space-y-2 mb-3">
+            <div className="mb-3 space-y-2">
               {currentAttachmentUrls.map((url, idx) => (
-                <div key={idx} className="flex items-center justify-between border-2 border-yellow-400 rounded-lg px-4 py-2">
-                  <a href={url} target="_blank" rel="noreferrer" className="text-yellow-500 underline truncate mr-4">Huidige bijlage bekijken</a>
+                <div
+                  key={idx}
+                  className="flex items-center justify-between rounded-lg border-2 border-yellow-400 px-4 py-2"
+                >
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mr-4 truncate text-yellow-500 underline"
+                  >
+                    Huidige bijlage bekijken
+                  </a>
                   <button
                     type="button"
-                    onClick={() => setCurrentAttachmentUrls(currentAttachmentUrls.filter((_, i) => i !== idx))}
-                    className="px-3 py-2 text-sm bg-white border-2 border-red-500 text-red-500 font-bold rounded-lg hover:bg-red-50"
+                    onClick={() =>
+                      setCurrentAttachmentUrls(currentAttachmentUrls.filter((_, i) => i !== idx))
+                    }
+                    className="rounded-lg border-2 border-red-500 bg-white px-3 py-2 text-sm font-bold text-red-500 hover:bg-red-50"
                   >
                     Verwijderen
                   </button>
@@ -168,9 +185,11 @@ export default function NoteEditModal({ isOpen, onClose, onSave, note }: NoteEdi
             />
             <label
               htmlFor="edit-attachment-upload"
-              className="w-full px-4 py-3 border-2 border-yellow-400 rounded-lg cursor-pointer flex items-center justify-center text-yellow-400 font-bold hover:bg-yellow-50 transition-colors"
+              className="flex w-full cursor-pointer items-center justify-center rounded-lg border-2 border-yellow-400 px-4 py-3 font-bold text-yellow-400 transition-colors hover:bg-yellow-50"
             >
-              {selectedFiles.length > 0 ? `${selectedFiles.length} bestand(en) geselecteerd` : 'Upload nieuwe bijlage(n)'}
+              {selectedFiles.length > 0
+                ? `${selectedFiles.length} bestand(en) geselecteerd`
+                : 'Upload nieuwe bijlage(n)'}
             </label>
           </div>
         </div>
@@ -179,21 +198,19 @@ export default function NoteEditModal({ isOpen, onClose, onSave, note }: NoteEdi
           <button
             onClick={onClose}
             disabled={saving || uploading}
-            className="px-6 py-3 bg-white border-2 border-yellow-400 text-yellow-400 font-bold rounded-lg hover:bg-yellow-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-lg border-2 border-yellow-400 bg-white px-6 py-3 font-bold text-yellow-400 transition-colors hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Annuleren
           </button>
           <button
             onClick={handleSave}
             disabled={saving || uploading}
-            className="px-6 py-3 bg-yellow-400 text-white font-bold rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-lg bg-yellow-400 px-6 py-3 font-bold text-white transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving || uploading ? 'Bezig...' : 'Opslaan'}
           </button>
         </div>
       </div>
     </StandardModal>
-  )
+  );
 }
-
-

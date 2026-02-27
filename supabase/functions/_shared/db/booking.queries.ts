@@ -9,9 +9,9 @@ export async function getOrganizationBookingSettings(
   organisationId: string,
 ): Promise<any> {
   const { data, error } = await supabase
-    .from("organization_booking_settings")
-    .select("*")
-    .eq("organisatie_id", organisationId)
+    .from('organization_booking_settings')
+    .select('*')
+    .eq('organisatie_id', organisationId)
     .maybeSingle();
 
   if (error) {
@@ -24,14 +24,11 @@ export async function getOrganizationBookingSettings(
 /**
  * Get trip booking settings
  */
-export async function getTripBookingSettings(
-  supabase: any,
-  tripId: string,
-): Promise<any> {
+export async function getTripBookingSettings(supabase: any, tripId: string): Promise<any> {
   const { data, error } = await supabase
-    .from("trip_booking_settings")
-    .select("*")
-    .eq("trip_id", tripId)
+    .from('trip_booking_settings')
+    .select('*')
+    .eq('trip_id', tripId)
     .maybeSingle();
 
   if (error) {
@@ -44,15 +41,12 @@ export async function getTripBookingSettings(
 /**
  * Get bookable room types for a trip
  */
-export async function getBookableRoomTypes(
-  supabase: any,
-  tripId: string,
-): Promise<any[]> {
+export async function getBookableRoomTypes(supabase: any, tripId: string): Promise<any[]> {
   // First get trip_accommodations for this trip
   const { data: accommodations, error: accommodationsError } = await supabase
-    .from("trip_accommodations")
-    .select("accommodation_id")
-    .eq("trip_id", tripId);
+    .from('trip_accommodations')
+    .select('accommodation_id')
+    .eq('trip_id', tripId);
 
   if (accommodationsError) {
     throw new Error(`Failed to fetch trip accommodations: ${accommodationsError.message}`);
@@ -66,10 +60,10 @@ export async function getBookableRoomTypes(
 
   // Then get room_type_counts for these accommodations
   const { data: roomTypes, error: roomTypesError } = await supabase
-    .from("room_type_counts")
-    .select("*")
-    .in("accommodation_id", accommodationIds)
-    .eq("is_bookable", true);
+    .from('room_type_counts')
+    .select('*')
+    .in('accommodation_id', accommodationIds)
+    .eq('is_bookable', true);
 
   if (roomTypesError) {
     throw new Error(`Failed to fetch bookable room types: ${roomTypesError.message}`);
@@ -82,15 +76,8 @@ export async function getBookableRoomTypes(
  * Get booking by ID with all related data
  * Includes version field for optimistic locking
  */
-export async function getBookingById(
-  supabase: any,
-  bookingId: string,
-): Promise<any> {
-  const { data, error } = await supabase
-    .from("bookings")
-    .select("*")
-    .eq("id", bookingId)
-    .single();
+export async function getBookingById(supabase: any, bookingId: string): Promise<any> {
+  const { data, error } = await supabase.from('bookings').select('*').eq('id', bookingId).single();
 
   if (error) {
     throw new Error(`Failed to fetch booking: ${error.message}`);
@@ -107,19 +94,18 @@ export async function getBookingById(
 /**
  * Get booking with all related items (pilgrims, payments, etc.)
  */
-export async function getBookingWithItems(
-  supabase: any,
-  bookingId: string,
-): Promise<any> {
+export async function getBookingWithItems(supabase: any, bookingId: string): Promise<any> {
   const { data: booking, error: bookingError } = await supabase
-    .from("bookings")
-    .select(`
+    .from('bookings')
+    .select(
+      `
       *,
       booking_pilgrims (*),
       booking_payments (*),
       booking_notes (*)
-    `)
-    .eq("id", bookingId)
+    `,
+    )
+    .eq('id', bookingId)
     .single();
 
   if (bookingError) {
@@ -132,14 +118,11 @@ export async function getBookingWithItems(
 /**
  * Get booking by booking number
  */
-export async function getBookingByNumber(
-  supabase: any,
-  bookingNumber: string,
-): Promise<any> {
+export async function getBookingByNumber(supabase: any, bookingNumber: string): Promise<any> {
   const { data, error } = await supabase
-    .from("bookings")
-    .select("*")
-    .eq("booking_number", bookingNumber)
+    .from('bookings')
+    .select('*')
+    .eq('booking_number', bookingNumber)
     .single();
 
   if (error) {
@@ -155,15 +138,15 @@ export async function getBookingByNumber(
 export async function updateBookingPaymentStatus(
   supabase: any,
   bookingId: string,
-  paymentStatus: "unpaid" | "awaiting_payment" | "deposit_paid" | "paid" | "failed",
+  paymentStatus: 'unpaid' | 'awaiting_payment' | 'deposit_paid' | 'paid' | 'failed',
 ): Promise<void> {
   const { error } = await supabase
-    .from("bookings")
+    .from('bookings')
     .update({
       payment_status: paymentStatus,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", bookingId);
+    .eq('id', bookingId);
 
   if (error) {
     throw new Error(`Failed to update booking payment status: ${error.message}`);
@@ -176,15 +159,15 @@ export async function updateBookingPaymentStatus(
 export async function updateBookingStatus(
   supabase: any,
   bookingId: string,
-  bookingStatus: "pending" | "confirmed" | "cancelled",
+  bookingStatus: 'pending' | 'confirmed' | 'cancelled',
 ): Promise<void> {
   const { error } = await supabase
-    .from("bookings")
+    .from('bookings')
     .update({
       booking_status: bookingStatus,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", bookingId);
+    .eq('id', bookingId);
 
   if (error) {
     throw new Error(`Failed to update booking status: ${error.message}`);
@@ -200,7 +183,7 @@ export async function createBookingPayment(
     booking_id: string;
     amount: number;
     currency: string;
-    payment_type: "full" | "deposit" | "remainder";
+    payment_type: 'full' | 'deposit' | 'remainder';
     stripe_payment_intent_id?: string;
     stripe_checkout_session_id?: string;
     stripe_charge_id?: string;
@@ -209,7 +192,7 @@ export async function createBookingPayment(
   },
 ): Promise<any> {
   const { data, error } = await supabase
-    .from("booking_payments")
+    .from('booking_payments')
     .insert(paymentData)
     .select()
     .single();
@@ -236,10 +219,7 @@ export async function updateBookingPayment(
     application_fee_amount?: number;
   },
 ): Promise<void> {
-  const { error } = await supabase
-    .from("booking_payments")
-    .update(updates)
-    .eq("id", paymentId);
+  const { error } = await supabase.from('booking_payments').update(updates).eq('id', paymentId);
 
   if (error) {
     throw new Error(`Failed to update booking payment: ${error.message}`);
@@ -254,9 +234,9 @@ export async function getOrganisationWithStripe(
   organisationId: string,
 ): Promise<any> {
   const { data, error } = await supabase
-    .from("organisaties")
-    .select("id, bedrijfsnaam, stripe_account_id, application_fee_percentage")
-    .eq("id", organisationId)
+    .from('organisaties')
+    .select('id, bedrijfsnaam, stripe_account_id, application_fee_percentage')
+    .eq('id', organisationId)
     .single();
 
   if (error) {
@@ -269,7 +249,7 @@ export async function getOrganisationWithStripe(
 /**
  * Check if a Stripe event has already been processed
  * Used for idempotency in webhook handling
- * 
+ *
  * @param supabase - Supabase client
  * @param eventId - Stripe event ID
  * @returns true if event has been processed, false otherwise
@@ -279,15 +259,15 @@ export async function hasStripeEventBeenProcessed(
   eventId: string,
 ): Promise<boolean> {
   const { data, error } = await supabase
-    .from("stripe_event_log")
-    .select("id")
-    .eq("id", eventId)
+    .from('stripe_event_log')
+    .select('id')
+    .eq('id', eventId)
     .maybeSingle();
 
   if (error) {
     // If table doesn't exist or other error, log but don't throw
     // (allows graceful degradation)
-    console.error("Error checking stripe event log:", error);
+    console.error('Error checking stripe event log:', error);
     return false;
   }
 
@@ -297,7 +277,7 @@ export async function hasStripeEventBeenProcessed(
 /**
  * Mark a Stripe event as processed
  * Used for idempotency in webhook handling
- * 
+ *
  * @param supabase - Supabase client
  * @param eventId - Stripe event ID
  * @param bookingId - Booking ID (optional, nullable)
@@ -309,19 +289,17 @@ export async function markStripeEventAsProcessed(
   bookingId: string | null,
   eventType: string,
 ): Promise<void> {
-  const { error } = await supabase
-    .from("stripe_event_log")
-    .insert({
-      id: eventId,
-      booking_id: bookingId,
-      event_type: eventType,
-      received_at: new Date().toISOString(),
-      processed_at: new Date().toISOString(),
-    });
+  const { error } = await supabase.from('stripe_event_log').insert({
+    id: eventId,
+    booking_id: bookingId,
+    event_type: eventType,
+    received_at: new Date().toISOString(),
+    processed_at: new Date().toISOString(),
+  });
 
   if (error) {
     // Check if it's a duplicate key error (idempotency check passed)
-    if (error.code === "23505") {
+    if (error.code === '23505') {
       // Primary key violation - event already exists
       // This is expected in race conditions, log but don't throw
       console.log(`Stripe event ${eventId} already logged (race condition)`);
@@ -329,7 +307,7 @@ export async function markStripeEventAsProcessed(
     }
 
     // Other errors should be logged
-    console.error("Error marking stripe event as processed:", error);
+    console.error('Error marking stripe event as processed:', error);
     // Don't throw - idempotency logging is non-critical
   }
 }
@@ -347,9 +325,9 @@ export async function getRoomTypeCountsByIds(
   }
 
   const { data, error } = await supabase
-    .from("room_type_counts")
-    .select("id, room_type, price_per_person, is_bookable, count, price_label")
-    .in("id", roomTypeCountIds);
+    .from('room_type_counts')
+    .select('id, room_type, price_per_person, is_bookable, count, price_label')
+    .in('id', roomTypeCountIds);
 
   if (error) {
     throw new Error(`Failed to fetch room type counts: ${error.message}`);
@@ -394,9 +372,9 @@ export async function getTripWithValidation(
   organisationId: string,
 ): Promise<any> {
   const { data, error } = await supabase
-    .from("trips")
-    .select("id, reisnaam, reiscode, organisatie_id, startdatum, einddatum")
-    .eq("id", tripId)
+    .from('trips')
+    .select('id, reisnaam, reiscode, organisatie_id, startdatum, einddatum')
+    .eq('id', tripId)
     .single();
 
   if (error || !data) {
@@ -410,4 +388,3 @@ export async function getTripWithValidation(
 
   return data;
 }
-

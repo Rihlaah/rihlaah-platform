@@ -1,7 +1,4 @@
-import {
-  Section,
-  Text,
-} from '@react-email/components';
+import { Section, Text } from '@react-email/components';
 import * as React from 'react';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
@@ -53,16 +50,10 @@ export const BookingCancellationEmail = ({
   const hasMixed = stripe > 0 && cash > 0;
 
   return (
-    <EmailLayout
-      previewText={previewText}
-      headerTitle="Boeking geannuleerd"
-      branding={branding}
-    >
+    <EmailLayout previewText={previewText} headerTitle="Boeking geannuleerd" branding={branding}>
       {/* Introduction */}
-      <Text style={styles.greeting}>
-        Beste {customerName},
-      </Text>
-      
+      <Text style={styles.greeting}>Beste {customerName},</Text>
+
       <Text style={styles.paragraph}>
         Uw boeking <strong>{bookingNumber}</strong> is geannuleerd.
       </Text>
@@ -78,16 +69,16 @@ export const BookingCancellationEmail = ({
           // Scenario B: Stripe only
           <>
             <Text style={styles.paragraph}>
-              Het bedrag van <strong>{formatCurrency(stripe)}</strong> is teruggestort op uw rekening. 
-              Dit staat binnen enkele werkdagen op uw rekening.
+              Het bedrag van <strong>{formatCurrency(stripe)}</strong> is teruggestort op uw
+              rekening. Dit staat binnen enkele werkdagen op uw rekening.
             </Text>
           </>
         ) : hasCashOnly ? (
           // Scenario C: Cash only
           <>
             <Text style={styles.paragraph}>
-              Er vindt een terugbetaling van <strong>{formatCurrency(cash)}</strong> plaats. 
-              Omdat u contant heeft betaald, verzoeken wij u contact op te nemen om een afspraak te maken 
+              Er vindt een terugbetaling van <strong>{formatCurrency(cash)}</strong> plaats. Omdat u
+              contant heeft betaald, verzoeken wij u contact op te nemen om een afspraak te maken
               voor het ophalen van het bedrag.
             </Text>
           </>
@@ -95,14 +86,16 @@ export const BookingCancellationEmail = ({
           // Scenario D: Mixed (Stripe + Cash)
           <>
             <Text style={styles.paragraph}>
-              Er vindt een terugbetaling plaats van in totaal <strong>{formatCurrency(total)}</strong>:
+              Er vindt een terugbetaling plaats van in totaal{' '}
+              <strong>{formatCurrency(total)}</strong>:
             </Text>
             <Text style={styles.listItem}>
-              • <strong>{formatCurrency(stripe)}</strong> wordt teruggestort op uw rekening (binnen enkele werkdagen zichtbaar)
+              • <strong>{formatCurrency(stripe)}</strong> wordt teruggestort op uw rekening (binnen
+              enkele werkdagen zichtbaar)
             </Text>
             <Text style={styles.listItem}>
-              • <strong>{formatCurrency(cash)}</strong> dient contant te worden opgehaald. 
-              Wij verzoeken u contact met ons op te nemen om een afspraak te maken.
+              • <strong>{formatCurrency(cash)}</strong> dient contant te worden opgehaald. Wij
+              verzoeken u contact met ons op te nemen om een afspraak te maken.
             </Text>
           </>
         ) : null}
@@ -115,10 +108,7 @@ export const BookingCancellationEmail = ({
           <a href={`mailto:${branding.companyEmail}`} style={styles.link}>
             {branding.companyEmail}
           </a>
-          {branding.companyPhone && (
-            <> of bel ons op {branding.companyPhone}</>
-          )}
-          .
+          {branding.companyPhone && <> of bel ons op {branding.companyPhone}</>}.
         </Text>
       </Section>
     </EmailLayout>
@@ -172,4 +162,3 @@ const styles = {
 
 export default BookingCancellationEmail;
 export type { BookingCancellationEmailProps, RefundDetails };
-

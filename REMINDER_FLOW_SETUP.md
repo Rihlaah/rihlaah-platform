@@ -20,16 +20,17 @@ Ga naar: **Supabase Dashboard → Edge Functions → `cron-reminders` → Settin
 
 Voeg de volgende environment variables toe:
 
-| Variable Name | Waarde | Beschrijving |
-|--------------|--------|--------------|
-| `CRON_SECRET` | `[Genereer een willekeurige string]` | Secret token voor authenticatie van GitHub Actions requests. Gebruik een lange, willekeurige string (minimaal 32 karakters). |
-| `SUPABASE_URL` | `https://[PROJECT_REF].supabase.co` | Je Supabase project URL (meestal al ingesteld) |
-| `SUPABASE_SERVICE_ROLE_KEY` | `[Je service role key]` | Service role key voor database queries (meestal al ingesteld) |
-| `SITE_URL` | `https://app.rihlaah.com` | Base URL van je Next.js applicatie (voor completion links) |
-| `NEXT_PUBLIC_SITE_URL` | `https://app.rihlaah.com` | Alternatief voor SITE_URL (fallback) |
-| `ADMIN_SECRET` | `[Zelfde als in Next.js]` | Secret voor interne API authenticatie (moet overeenkomen met Next.js `ADMIN_SECRET`) |
+| Variable Name               | Waarde                               | Beschrijving                                                                                                                 |
+| --------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `CRON_SECRET`               | `[Genereer een willekeurige string]` | Secret token voor authenticatie van GitHub Actions requests. Gebruik een lange, willekeurige string (minimaal 32 karakters). |
+| `SUPABASE_URL`              | `https://[PROJECT_REF].supabase.co`  | Je Supabase project URL (meestal al ingesteld)                                                                               |
+| `SUPABASE_SERVICE_ROLE_KEY` | `[Je service role key]`              | Service role key voor database queries (meestal al ingesteld)                                                                |
+| `SITE_URL`                  | `https://app.rihlaah.com`            | Base URL van je Next.js applicatie (voor completion links)                                                                   |
+| `NEXT_PUBLIC_SITE_URL`      | `https://app.rihlaah.com`            | Alternatief voor SITE_URL (fallback)                                                                                         |
+| `ADMIN_SECRET`              | `[Zelfde als in Next.js]`            | Secret voor interne API authenticatie (moet overeenkomen met Next.js `ADMIN_SECRET`)                                         |
 
 **⚠️ Belangrijk:**
+
 - `CRON_SECRET` moet **exact hetzelfde** zijn als de `CRON_SECRET` in GitHub Secrets (zie hieronder)
 - Gebruik een **sterke, willekeurige string** voor `CRON_SECRET` (bijv. gegenereerd met `openssl rand -hex 32`)
 
@@ -41,12 +42,13 @@ Ga naar: **GitHub Repository → Settings → Secrets and variables → Actions 
 
 Voeg de volgende secrets toe:
 
-| Secret Name | Waarde | Beschrijving |
-|-------------|--------|--------------|
+| Secret Name            | Waarde                               | Beschrijving                                                                                      |
+| ---------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `SUPABASE_PROJECT_REF` | `[Je Supabase Project Reference ID]` | Vind je in: Supabase Dashboard → Settings → General → Reference ID (bijv. `wtukjbzgkimqfrotrneg`) |
-| `CRON_SECRET` | `[Zelfde als in Supabase]` | **Exact hetzelfde** als de `CRON_SECRET` in Supabase Edge Function secrets |
+| `CRON_SECRET`          | `[Zelfde als in Supabase]`           | **Exact hetzelfde** als de `CRON_SECRET` in Supabase Edge Function secrets                        |
 
 **⚠️ Belangrijk:**
+
 - `CRON_SECRET` moet **exact overeenkomen** met de waarde in Supabase Edge Function secrets
 - `SUPABASE_PROJECT_REF` is je project reference ID (niet je project URL)
 
@@ -67,6 +69,7 @@ supabase db push
 ```
 
 **Verificatie:**
+
 ```sql
 -- Check of kolommen zijn toegevoegd
 SELECT column_name, data_type, column_default
@@ -85,7 +88,9 @@ supabase functions deploy cron-reminders
 ```
 
 **Verificatie:**
+
 - Test de Edge Function handmatig met een curl request:
+
 ```bash
 curl -X POST \
   -H "Authorization: Bearer YOUR_CRON_SECRET" \
@@ -109,20 +114,20 @@ Zie sectie "Secrets Configuratie" hierboven.
 
 ### Urgentie Niveaus
 
-| Conditie | Onderwerp | Urgentie Tekst |
-|----------|-----------|----------------|
-| `< 24 uur` | "URGENT: Link verloopt bijna" | "Nog minder dan 24 uur" |
-| `< 48 uur` | "Actie vereist" | "Link verloopt binnen 2 dagen" |
-| `Anders` | "Herinnering" | "We wachten nog op je gegevens" |
+| Conditie   | Onderwerp                     | Urgentie Tekst                  |
+| ---------- | ----------------------------- | ------------------------------- |
+| `< 24 uur` | "URGENT: Link verloopt bijna" | "Nog minder dan 24 uur"         |
+| `< 48 uur` | "Actie vereist"               | "Link verloopt binnen 2 dagen"  |
+| `Anders`   | "Herinnering"                 | "We wachten nog op je gegevens" |
 
 ### Reminder Timing
 
-| Reminder Type | Trigger Conditie | Prioriteit |
-|---------------|------------------|------------|
-| **24u** | `nu + 24u >= expires_at` && `!reminder_24h_sent` | **Hoogst** |
-| **48u** | `nu + 48u >= expires_at` && `!reminder_48h_sent` | Hoog |
-| **14d** | `created_at < nu - 14d` && `!reminder_14d_sent` | Medium |
-| **7d** | `created_at < nu - 7d` && `!reminder_7d_sent` | Laag |
+| Reminder Type | Trigger Conditie                                 | Prioriteit |
+| ------------- | ------------------------------------------------ | ---------- |
+| **24u**       | `nu + 24u >= expires_at` && `!reminder_24h_sent` | **Hoogst** |
+| **48u**       | `nu + 48u >= expires_at` && `!reminder_48h_sent` | Hoog       |
+| **14d**       | `created_at < nu - 14d` && `!reminder_14d_sent`  | Medium     |
+| **7d**        | `created_at < nu - 7d` && `!reminder_7d_sent`    | Laag       |
 
 **Belangrijk:** Alleen **één reminder per token** wordt verstuurd per run (prioriteit: 24h > 48h > 14d > 7d).
 
@@ -133,9 +138,11 @@ Zie sectie "Secrets Configuratie" hierboven.
 ### Logs Bekijken
 
 **Supabase Edge Function Logs:**
+
 - Ga naar: **Supabase Dashboard → Edge Functions → `cron-reminders` → Logs**
 
 **GitHub Actions Logs:**
+
 - Ga naar: **GitHub Repository → Actions → "Trigger Profile Completion Reminders" → [Run] → "call-reminders-edge-function"**
 
 ### Veelvoorkomende Problemen
@@ -195,4 +202,3 @@ curl -X POST \
 - **Interne API route:** `app/api/internal/send-profile-reminder/route.ts`
 - **Email functie:** `lib/email.ts` (functie `sendBrandedProfileReminder`)
 - **GitHub Actions workflow:** `.github/workflows/trigger-reminders.yml`
-

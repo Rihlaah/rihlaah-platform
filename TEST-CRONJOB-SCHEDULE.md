@@ -3,6 +3,7 @@
 ## 🎯 Doel
 
 Test de automatische GitHub Actions cronjob door de schedule tijdelijk aan te passen zodat deze over een paar minuten automatisch afgaat. Dit verifieert dat:
+
 - ✅ De cronjob automatisch wordt getriggerd
 - ✅ De Edge Function correct wordt aangeroepen
 - ✅ De status updates correct worden uitgevoerd
@@ -22,7 +23,7 @@ Voer deze query uit in Supabase SQL Editor om te zien welke pelgrims momenteel g
 
 ```sql
 -- Check welke pelgrims momenteel geüpdatet moeten worden
-SELECT 
+SELECT
   o.id AS organisatie_id,
   o.bedrijfsnaam,
   COUNT(*) AS pelgrims_met_update_nodig
@@ -48,7 +49,7 @@ Pas een bestaande trip aan zodat pelgrims binnen het toegangswindow vallen:
 
 ```sql
 -- Vind een actieve trip
-SELECT 
+SELECT
   t.id AS trip_id,
   t.startdatum,
   t.einddatum,
@@ -70,7 +71,7 @@ LIMIT 5;
 -- Vervang {TRIP_ID} met een trip_id uit de query hierboven
 -- Pas startdatum aan zodat vandaag binnen het toegangswindow valt
 UPDATE trips
-SET 
+SET
   startdatum = (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Amsterdam')::DATE + INTERVAL '5 days',
   einddatum = (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Amsterdam')::DATE + INTERVAL '10 days',
   toon_reisschema_dagen_voor_vertrek = 7,  -- Window start 7 dagen voor startdatum
@@ -82,7 +83,7 @@ WHERE id = '{TRIP_ID}';
 
 ```sql
 -- Check of er nu pelgrims zijn die geüpdatet moeten worden
-SELECT 
+SELECT
   o.id AS organisatie_id,
   o.bedrijfsnaam,
   COUNT(*) AS pelgrims_met_update_nodig
@@ -103,7 +104,7 @@ Als er al pelgrims zijn met trips, maar ze hebben al de juiste status, kun je de
 ```sql
 -- Vind pelgrims die binnen trip window vallen maar status 'inactief' hebben
 -- (terwijl ze 'actief' zouden moeten zijn)
-SELECT 
+SELECT
   u.id AS user_id,
   u.status AS huidige_status,
   p.id AS pilgrim_id,
@@ -115,7 +116,7 @@ JOIN pilgrims p ON u.auth_user_id = p.auth_user_id AND u.organisatie_id = p.orga
 JOIN trip_pilgrims tp ON tp.pilgrim_id = p.id
 JOIN trips t ON tp.trip_id = t.id
 WHERE u.status = 'inactief'
-  AND (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Amsterdam')::DATE 
+  AND (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Amsterdam')::DATE
       BETWEEN (t.startdatum - COALESCE(t.toon_reisschema_dagen_voor_vertrek, 0))
       AND (t.einddatum + COALESCE(t.auto_deactiveer_pelgrims_dagen_na_reis, 0))
 LIMIT 5;
@@ -131,7 +132,7 @@ WHERE id IN (
   JOIN trip_pilgrims tp ON tp.pilgrim_id = p.id
   JOIN trips t ON tp.trip_id = t.id
   WHERE u.status = 'actief'
-    AND (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Amsterdam')::DATE 
+    AND (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Amsterdam')::DATE
         BETWEEN (t.startdatum - COALESCE(t.toon_reisschema_dagen_voor_vertrek, 0))
         AND (t.einddatum + COALESCE(t.auto_deactiveer_pelgrims_dagen_na_reis, 0))
   LIMIT 5
@@ -159,15 +160,18 @@ SELECT * FROM get_pilgrims_with_trip_windows(
 **Cron syntax**: `minuut uur dag maand dag-van-week` (in UTC)
 
 **Voorbeeld**: Als het nu 17:00 UTC is en je wilt dat de workflow over 3 minuten draait:
+
 - Nieuwe tijd: 17:03 UTC
 - Cron: `3 17 * * *`
 
 **Bereken jouw tijd**:
+
 1. Check huidige UTC tijd: `date -u` (in terminal) of gebruik online UTC clock
 2. Tel 2-3 minuten op
 3. Gebruik die tijd in cron format
 
 **Voorbeeld berekening**:
+
 - Huidige tijd: 17:00 UTC
 - Gewenste tijd: 17:03 UTC (over 3 minuten)
 - Cron: `3 17 * * *`
@@ -179,6 +183,7 @@ SELECT * FROM get_pilgrims_with_trip_windows(
 **Locatie**: Open het bestand in je IDE of editor
 
 **Huidige inhoud** (regels 3-7):
+
 ```yaml
 on:
   schedule:
@@ -194,22 +199,24 @@ on:
 3. **Voeg comment toe** dat dit TEST MODE is
 
 **Voorbeeld wijziging**:
+
 ```yaml
 on:
   schedule:
     # TEST MODE: Over 3 minuten (vervang met jouw berekende tijd)
     # ⚠️ BELANGRIJK: Zet dit terug naar '1 23 * * *' na de test!
-    - cron: '17 18 * * *'  # ⚠️ VERVANG MET JOUW BEREKENDE TIJD (minuut uur in UTC)
+    - cron: '17 18 * * *' # ⚠️ VERVANG MET JOUW BEREKENDE TIJD (minuut uur in UTC)
   workflow_dispatch: # Optioneel: handmatig triggeren
 ```
 
 **Stap-voor-stap**:
 
 1. **Open het bestand**:
+
    ```bash
    # Via terminal
    code .github/workflows/update-pilgrim-status-cronjob.yml
-   
+
    # Of open in je IDE
    ```
 
@@ -230,7 +237,7 @@ on:
      schedule:
        # TEST MODE: Over 3 minuten (vervang met jouw berekende tijd)
        # ⚠️ BELANGRIJK: Zet dit terug naar '1 23 * * *' na de test!
-       - cron: '17 18 * * *'  # ⚠️ VERVANG MET JOUW BEREKENDE TIJD
+       - cron: '17 18 * * *' # ⚠️ VERVANG MET JOUW BEREKENDE TIJD
      workflow_dispatch: # Optioneel: handmatig triggeren
    ```
 
@@ -247,6 +254,7 @@ on:
 - **dag-van-week**: `*` = elke dag van de week
 
 **Voorbeelden**:
+
 - `'17 18 * * *'` = Elke dag om 18:17 UTC
 - `'5 20 * * *'` = Elke dag om 20:05 UTC
 - `'0 19 * * *'` = Elke dag om 19:00 UTC
@@ -254,6 +262,7 @@ on:
 **Bereken jouw test tijd**:
 
 1. **Check huidige UTC tijd**:
+
    ```bash
    date -u
    # Output: Wed Nov 19 18:14:27 UTC 2025
@@ -269,7 +278,8 @@ on:
    - Tel 2-3 minuten op
    - Gebruik die tijd in cron format
 
-**Let op**: 
+**Let op**:
+
 - ✅ Gebruik **UTC tijd** (niet lokale tijd!)
 - ✅ Cron syntax: `'minuut uur * * *'` (alleen minuut en uur zijn belangrijk)
 - ✅ Voor test: gebruik vandaag's tijd + 2-3 minuten
@@ -285,10 +295,11 @@ grep -A 2 "schedule:" .github/workflows/update-pilgrim-status-cronjob.yml
 ```
 
 **Verwachte output**:
+
 ```yaml
-  schedule:
-    # TEST MODE: Over 3 minuten (vervang met jouw berekende tijd)
-    - cron: '17 18 * * *'
+schedule:
+  # TEST MODE: Over 3 minuten (vervang met jouw berekende tijd)
+  - cron: '17 18 * * *'
 ```
 
 **Foutmeldingen voorkomen**:
@@ -306,7 +317,8 @@ git commit -m "TEST: Temporarily adjust cron schedule for testing (revert after 
 git push origin feature/fix-edge-function-cronjob
 ```
 
-**Belangrijk**: 
+**Belangrijk**:
+
 - Push naar `main` branch als de workflow daar staat
 - Of push naar je feature branch en merge naar main
 
@@ -331,6 +343,7 @@ git push origin feature/fix-edge-function-cronjob
 #### 3.3: Verifieer Succes
 
 **Check in GitHub Actions logs**:
+
 - ✅ HTTP Status Code: 200
 - ✅ Response bevat `"success": true`
 - ✅ Statistieken worden gelogd
@@ -340,7 +353,7 @@ git push origin feature/fix-edge-function-cronjob
 
 ```sql
 -- Check of er updates zijn gelogd
-SELECT 
+SELECT
   user_id,
   organisatie_id,
   oude_status,
@@ -360,16 +373,16 @@ Je zou nieuwe entries moeten zien met `update_type = 'cronjob'` en `created_at` 
 
 ```sql
 -- Check of pelgrim statussen zijn geüpdatet
-SELECT 
+SELECT
   u.id AS user_id,
   u.status AS huidige_status,
   p.id AS pilgrim_id
 FROM users u
 JOIN pilgrims p ON u.auth_user_id = p.auth_user_id AND u.organisatie_id = p.organisatie_id
 WHERE u.id IN (
-  SELECT user_id 
-  FROM pilgrim_status_updates_log 
-  WHERE update_type = 'cronjob' 
+  SELECT user_id
+  FROM pilgrim_status_updates_log
+  WHERE update_type = 'cronjob'
     AND created_at >= NOW() - INTERVAL '10 minutes'
 );
 ```
@@ -385,11 +398,12 @@ WHERE u.id IN (
 **Bestand**: `.github/workflows/update-pilgrim-status-cronjob.yml`
 
 **Wijziging**:
+
 ```yaml
 on:
   schedule:
     # Dagelijks om 23:01 UTC (= 00:01 CET winter, 01:01 CEST zomer)
-    - cron: '1 23 * * *'  # ✅ Originele tijd
+    - cron: '1 23 * * *' # ✅ Originele tijd
   workflow_dispatch: # Optioneel: handmatig triggeren
 ```
 
@@ -402,6 +416,7 @@ git push origin feature/fix-edge-function-cronjob
 ```
 
 **Of als je op main werkt**:
+
 ```bash
 git push origin main
 ```
@@ -418,7 +433,7 @@ git push origin main
 -- Zet trip data terug naar originele waarden
 -- (Pas aan met de originele waarden die je had)
 UPDATE trips
-SET 
+SET
   startdatum = '{ORIGINELE_STARTDATUM}',
   einddatum = '{ORIGINELE_EINDDATUM}',
   toon_reisschema_dagen_voor_vertrek = {ORIGINELE_WAARDE},
@@ -432,24 +447,24 @@ WHERE id = '{TRIP_ID}';
 -- Zet user statussen terug naar wat ze zouden moeten zijn
 -- (Dit wordt automatisch gedaan door de cronjob, maar je kunt het handmatig doen)
 UPDATE users
-SET status = CASE 
+SET status = CASE
   WHEN EXISTS (
-    SELECT 1 
+    SELECT 1
     FROM pilgrims p
     JOIN trip_pilgrims tp ON tp.pilgrim_id = p.id
     JOIN trips t ON tp.trip_id = t.id
     WHERE p.auth_user_id = users.auth_user_id
       AND p.organisatie_id = users.organisatie_id
-      AND (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Amsterdam')::DATE 
+      AND (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Amsterdam')::DATE
           BETWEEN (t.startdatum - COALESCE(t.toon_reisschema_dagen_voor_vertrek, 0))
           AND (t.einddatum + COALESCE(t.auto_deactiveer_pelgrims_dagen_na_reis, 0))
   ) THEN 'actief'
   ELSE 'inactief'
 END
 WHERE id IN (
-  SELECT user_id 
-  FROM pilgrim_status_updates_log 
-  WHERE update_type = 'cronjob' 
+  SELECT user_id
+  FROM pilgrim_status_updates_log
+  WHERE update_type = 'cronjob'
     AND created_at >= NOW() - INTERVAL '10 minutes'
 );
 ```
@@ -478,11 +493,13 @@ Na de test, verifieer:
 ### Workflow draait niet automatisch
 
 **Mogelijke oorzaken**:
+
 - Cron tijd is verkeerd berekend (check UTC tijd)
 - Workflow is niet gepusht naar main branch
 - GitHub heeft de workflow nog niet gedetecteerd (wacht 1-2 minuten)
 
 **Oplossing**:
+
 - Verifieer UTC tijd: https://time.is/UTC
 - Check of workflow op main branch staat
 - Wacht 2-3 minuten na push
@@ -490,16 +507,19 @@ Na de test, verifieer:
 ### Workflow draait maar er zijn geen updates
 
 **Mogelijke oorzaken**:
+
 - Geen pelgrims die geüpdatet moeten worden
 - Testdata is niet correct voorbereid
 
 **Oplossing**:
+
 - Check testdata met verificatie queries
 - Verifieer dat pelgrims binnen trip window vallen
 
 ### Workflow faalt
 
 **Check**:
+
 - GitHub Actions logs voor error messages
 - Edge Function logs in Supabase Dashboard
 - GitHub Secrets zijn correct geconfigureerd
@@ -525,4 +545,3 @@ Na de test, verifieer:
 6. **Resetten**: Zet cron schedule terug naar 23:01 UTC
 
 **Tijdsduur**: Ongeveer 5-10 minuten voor de volledige test
-

@@ -54,6 +54,7 @@ indent_style = tab
 ### Step 2.2 — ESLint setup (flat config + import sorting + all rules)
 
 **Install dependencies:**
+
 ```bash
 pnpm add -D eslint@9 @eslint/js typescript-eslint eslint-config-next eslint-plugin-react eslint-plugin-react-hooks eslint-plugin-simple-import-sort eslint-plugin-import-x eslint-import-resolver-typescript
 ```
@@ -96,17 +97,20 @@ export default tseslint.config(
     },
     rules: {
       // === Import organization ===
-      'simple-import-sort/imports': ['error', {
-        groups: [
-          ['^\\u0000'],                          // Side effects ('use server', CSS)
-          ['^node:'],                             // Node built-ins
-          ['^react', '^next'],                    // React / Next.js
-          ['^@supabase', '^@tiptap', '^@?\\w'],  // Third-party packages
-          ['^@/lib', '^@/components', '^@/utils', '^@/emails', '^@/hooks'],
-          ['^\\.'],                               // Relative imports
-          ['^.*\\u0000$'],                        // Type imports (last)
-        ],
-      }],
+      'simple-import-sort/imports': [
+        'error',
+        {
+          groups: [
+            ['^\\u0000'], // Side effects ('use server', CSS)
+            ['^node:'], // Node built-ins
+            ['^react', '^next'], // React / Next.js
+            ['^@supabase', '^@tiptap', '^@?\\w'], // Third-party packages
+            ['^@/lib', '^@/components', '^@/utils', '^@/emails', '^@/hooks'],
+            ['^\\.'], // Relative imports
+            ['^.*\\u0000$'], // Type imports (last)
+          ],
+        },
+      ],
       'simple-import-sort/exports': 'error',
       'import-x/no-duplicates': 'error',
       'import-x/first': 'error',
@@ -115,41 +119,58 @@ export default tseslint.config(
 
       // === TypeScript ===
       '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unused-vars': ['error', {
-        argsIgnorePattern: '^_',
-        varsIgnorePattern: '^_',
-        caughtErrorsIgnorePattern: '^_',
-      }],
-      '@typescript-eslint/consistent-type-imports': ['error', {
-        prefer: 'type-imports',
-        fixStyle: 'separate-type-imports',
-      }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+        },
+      ],
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        {
+          prefer: 'type-imports',
+          fixStyle: 'separate-type-imports',
+        },
+      ],
 
       // === Clean code (from .claude/rules/clean-code.md) ===
-      'max-lines-per-function': ['warn', {
-        max: 50,
-        skipBlankLines: true,
-        skipComments: true,
-      }],
+      'max-lines-per-function': [
+        'warn',
+        {
+          max: 50,
+          skipBlankLines: true,
+          skipComments: true,
+        },
+      ],
       'max-params': ['warn', { max: 3 }],
-      'complexity': ['warn', 10],
+      complexity: ['warn', 10],
       'max-depth': ['warn', 4],
       'no-nested-ternary': 'warn',
-      'curly': ['error', 'all'],
-      'id-length': ['warn', {
-        min: 2,
-        exceptions: ['i', 'j', 'x', 'y', 'e', '_'],
-      }],
+      curly: ['error', 'all'],
+      'id-length': [
+        'warn',
+        {
+          min: 2,
+          exceptions: ['i', 'j', 'x', 'y', 'e', '_'],
+        },
+      ],
 
       // === Code quality ===
       'no-console': ['warn', { allow: ['error', 'warn'] }],
-      'no-restricted-imports': ['warn', {
-        paths: [{
-          name: '@supabase/supabase-js',
-          importNames: ['createClient'],
-          message: 'Use @/lib/supabaseAdminClient or @/lib/supabaseClient instead.',
-        }],
-      }],
+      'no-restricted-imports': [
+        'warn',
+        {
+          paths: [
+            {
+              name: '@supabase/supabase-js',
+              importNames: ['createClient'],
+              message: 'Use @/lib/supabaseAdminClient or @/lib/supabaseClient instead.',
+            },
+          ],
+        },
+      ],
 
       // === React ===
       'react-hooks/rules-of-hooks': 'error',
@@ -161,11 +182,14 @@ export default tseslint.config(
   {
     files: ['**/lib/**/*.ts', '**/utils/**/*.ts'],
     rules: {
-      'no-magic-numbers': ['warn', {
-        ignore: [0, 1, -1, 2, 100, 1000],
-        ignoreArrayIndexes: true,
-        ignoreDefaultValues: true,
-      }],
+      'no-magic-numbers': [
+        'warn',
+        {
+          ignore: [0, 1, -1, 2, 100, 1000],
+          ignoreArrayIndexes: true,
+          ignoreDefaultValues: true,
+        },
+      ],
     },
   },
 
@@ -190,31 +214,33 @@ export default tseslint.config(
 **Import sorting before/after example:**
 
 Current state (`app/dashboard/organisator/reizen/[id]/page.tsx`):
+
 ```typescript
-import { useState, useEffect, useRef } from 'react'
-import { useParams, useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService } from '@/lib/database'
-import type { TripWithDetails } from '@/lib/types'
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
-import { Copy, Plane, Edit2 } from 'lucide-react'
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
+import { useState, useEffect, useRef } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabaseClient';
+import { userService, tripService } from '@/lib/database';
+import type { TripWithDetails } from '@/lib/types';
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
+import { Copy, Plane, Edit2 } from 'lucide-react';
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
 ```
 
 After auto-fix:
+
 ```typescript
-import { useEffect, useRef, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 
-import { Copy, Edit2, Plane } from 'lucide-react'
+import { Copy, Edit2, Plane } from 'lucide-react';
 
-import { supabase } from '@/lib/supabaseClient'
-import { tripService, userService } from '@/lib/database'
-import DashboardTable from '@/components/ui/DashboardTable'
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
+import { supabase } from '@/lib/supabaseClient';
+import { tripService, userService } from '@/lib/database';
+import DashboardTable from '@/components/ui/DashboardTable';
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 
-import type { TripWithDetails } from '@/lib/types'
-import type { Column } from '@/components/ui/DashboardTable'
+import type { TripWithDetails } from '@/lib/types';
+import type { Column } from '@/components/ui/DashboardTable';
 ```
 
 **Risk:** ESLint config incompatibility with `eslint-config-next` flat config. **Mitigation:** Test `pnpm lint` immediately after setup. If `eslint-config-next` does not support flat config natively, use `@next/eslint-plugin-next` directly instead.
@@ -228,6 +254,7 @@ import type { Column } from '@/components/ui/DashboardTable'
 ### Step 2.3 — Prettier setup
 
 **Install:**
+
 ```bash
 pnpm add -D prettier-plugin-tailwindcss
 ```
@@ -235,6 +262,7 @@ pnpm add -D prettier-plugin-tailwindcss
 (Note: `prettier` v3.7.4 is already in devDependencies.)
 
 **New file:** `.prettierrc`
+
 ```json
 {
   "semi": true,
@@ -247,6 +275,7 @@ pnpm add -D prettier-plugin-tailwindcss
 ```
 
 **New file:** `.prettierignore`
+
 ```
 node_modules
 .next
@@ -267,6 +296,7 @@ pnpm-lock.yaml
 **File:** `package.json`
 
 Add/update scripts:
+
 ```json
 {
   "scripts": {
@@ -297,17 +327,20 @@ Add/update scripts:
 ### Step 2.5 — Husky + lint-staged
 
 **Install:**
+
 ```bash
 pnpm add -D husky lint-staged
 pnpm exec husky init
 ```
 
 **New file:** `.husky/pre-commit`
+
 ```bash
 pnpm exec lint-staged
 ```
 
 **Add to `package.json`:**
+
 ```json
 {
   "lint-staged": {
@@ -328,19 +361,34 @@ pnpm exec lint-staged
 ### Step 2.6 — Commitlint
 
 **Install:**
+
 ```bash
 pnpm add -D @commitlint/cli @commitlint/config-conventional
 ```
 
 **New file:** `commitlint.config.mjs`
+
 ```javascript
 export default {
   extends: ['@commitlint/config-conventional'],
   rules: {
-    'type-enum': [2, 'always', [
-      'feat', 'fix', 'refactor', 'style', 'docs',
-      'test', 'perf', 'chore', 'ci', 'build', 'revert',
-    ]],
+    'type-enum': [
+      2,
+      'always',
+      [
+        'feat',
+        'fix',
+        'refactor',
+        'style',
+        'docs',
+        'test',
+        'perf',
+        'chore',
+        'ci',
+        'build',
+        'revert',
+      ],
+    ],
     'subject-max-length': [2, 'always', 72],
     'body-max-line-length': [1, 'always', 100],
   },
@@ -348,6 +396,7 @@ export default {
 ```
 
 **New file:** `.husky/commit-msg`
+
 ```bash
 pnpm exec commitlint --edit "$1"
 ```
@@ -396,6 +445,7 @@ pnpm exec commitlint --edit "$1"
 **Critical detail:** `source.organizeImports` must be `"never"`. VS Code's built-in import organizer conflicts with `eslint-plugin-simple-import-sort`. ESLint handles imports via `source.fixAll.eslint`.
 
 **New file:** `.vscode/extensions.json`
+
 ```json
 {
   "recommendations": [
@@ -418,6 +468,7 @@ pnpm exec commitlint --edit "$1"
 ### Step 2.8 — Initial format pass
 
 Run Prettier across the entire codebase:
+
 ```bash
 pnpm format
 ```
@@ -431,6 +482,7 @@ pnpm format
 ### Step 2.9 — Initial lint fix pass
 
 Run ESLint auto-fix across the entire codebase:
+
 ```bash
 pnpm lint:fix
 ```
@@ -451,17 +503,19 @@ This auto-fixes: import sorting, import grouping, type imports (`consistent-type
 **File to update:** `app/dashboard/organisator/page.tsx`
 
 Find and replace `date-fns` usage:
+
 ```typescript
 // BEFORE:
-import { format } from 'date-fns'
-format(date, 'yyyy-MM-dd')
+import { format } from 'date-fns';
+format(date, 'yyyy-MM-dd');
 
 // AFTER:
-import dayjs from 'dayjs'
-dayjs(date).format('YYYY-MM-DD')
+import dayjs from 'dayjs';
+dayjs(date).format('YYYY-MM-DD');
 ```
 
 Common conversions:
+
 - `format(date, 'yyyy-MM-dd')` → `dayjs(date).format('YYYY-MM-DD')`
 - `isAfter(a, b)` → `dayjs(a).isAfter(b)`
 - `differenceInDays(a, b)` → `dayjs(a).diff(b, 'day')`
@@ -469,6 +523,7 @@ Common conversions:
 **How to find all usages:** `grep -r "from ['\"]date-fns" .` — should return 1 file.
 
 Then remove:
+
 ```bash
 pnpm remove date-fns
 ```
@@ -485,12 +540,12 @@ These are **documented standards** established in Phase 2 but **executed in Phas
 
 ### Folder file limits
 
-| Folder type | Max files | Enforcement |
-|---|---|---|
-| `components/` subfolders | 10-12 | Custom lint script (`scripts/check-folder-limits.ts`) |
-| `app/api/` subfolders | 8-10 | Custom lint script |
-| `lib/` root | 8-10 | Custom lint script |
-| Any general folder | **15 hard ceiling** | Custom lint script |
+| Folder type              | Max files           | Enforcement                                           |
+| ------------------------ | ------------------- | ----------------------------------------------------- |
+| `components/` subfolders | 10-12               | Custom lint script (`scripts/check-folder-limits.ts`) |
+| `app/api/` subfolders    | 8-10                | Custom lint script                                    |
+| `lib/` root              | 8-10                | Custom lint script                                    |
+| Any general folder       | **15 hard ceiling** | Custom lint script                                    |
 
 **Enforcement tool:** A ~40-line Node.js script that walks the source tree and fails if any folder exceeds 15 files. Added to the `validate` script and CI. Neither Prettier nor ESLint can enforce filesystem layout.
 
@@ -501,6 +556,7 @@ These are **documented standards** established in Phase 2 but **executed in Phas
 Current: 32 files flat in `components/ui/`
 
 Target:
+
 ```
 components/
   ui/          # Pure primitives — ~8 files
@@ -512,12 +568,13 @@ components/
 
 ### Naming conventions
 
-| File type | Convention | Example |
-|---|---|---|
-| React components (`.tsx` with default export) | **PascalCase** | `DesktopBookingView.tsx` |
-| Everything else (utils, actions, constants, configs) | **kebab-case** | `supabase-client.ts` |
+| File type                                            | Convention     | Example                  |
+| ---------------------------------------------------- | -------------- | ------------------------ |
+| React components (`.tsx` with default export)        | **PascalCase** | `DesktopBookingView.tsx` |
+| Everything else (utils, actions, constants, configs) | **kebab-case** | `supabase-client.ts`     |
 
 Files to rename in Phase 5:
+
 - `supabaseClient.ts` → `supabase-client.ts`
 - `authUtils.ts` → `auth-utils.ts`
 - `roleUtils.ts` → `role-utils.ts`
@@ -532,12 +589,12 @@ Files to rename in Phase 5:
 
 All code-quality ESLint rules start as `warn` in Phase 2. They are progressively tightened:
 
-| Phase | Action |
-|---|---|
-| **Phase 2** | All code-quality rules as `warn`. Import/formatting rules as `error` (auto-fixable). |
-| **Phase 4 (CI)** | CI runs `eslint --max-warnings 0` — warnings block PRs but not local dev. |
-| **Phase 5** | Tighten `max-lines-per-function` to `30`. Promote `no-restricted-imports` (Supabase) to `error`. Enable `no-magic-numbers` globally. |
-| **Phase 6** | Evaluate all remaining `warn` rules. Promote to `error` where the codebase complies. Target `max-lines-per-function: 15`. |
+| Phase            | Action                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Phase 2**      | All code-quality rules as `warn`. Import/formatting rules as `error` (auto-fixable).                                                 |
+| **Phase 4 (CI)** | CI runs `eslint --max-warnings 0` — warnings block PRs but not local dev.                                                            |
+| **Phase 5**      | Tighten `max-lines-per-function` to `30`. Promote `no-restricted-imports` (Supabase) to `error`. Enable `no-magic-numbers` globally. |
+| **Phase 6**      | Evaluate all remaining `warn` rules. Promote to `error` where the codebase complies. Target `max-lines-per-function: 15`.            |
 
 ---
 
@@ -545,13 +602,13 @@ All code-quality ESLint rules start as `warn` in Phase 2. They are progressively
 
 Shows how each rule in `.claude/rules/clean-code.md` maps to automated enforcement:
 
-| `clean-code.md` rule | ESLint rule | Phase 2 setting | Target setting |
-|---|---|---|---|
-| "Functions: max 10 lines, never exceed 15" | `max-lines-per-function` | `['warn', { max: 50 }]` | `['error', { max: 15 }]` |
-| "Max 2-3 arguments" | `max-params` | `['warn', { max: 3 }]` | `['error', { max: 3 }]` |
-| "Single responsibility" (complexity proxy) | `complexity` | `['warn', 10]` | `['error', 10]` |
-| "No abbreviations" | `id-length` | `['warn', { min: 2 }]` | `['error', { min: 2 }]` |
-| "Separate commands from queries" | No ESLint rule | N/A | Document in guidelines only |
+| `clean-code.md` rule                       | ESLint rule              | Phase 2 setting         | Target setting              |
+| ------------------------------------------ | ------------------------ | ----------------------- | --------------------------- |
+| "Functions: max 10 lines, never exceed 15" | `max-lines-per-function` | `['warn', { max: 50 }]` | `['error', { max: 15 }]`    |
+| "Max 2-3 arguments"                        | `max-params`             | `['warn', { max: 3 }]`  | `['error', { max: 3 }]`     |
+| "Single responsibility" (complexity proxy) | `complexity`             | `['warn', 10]`          | `['error', 10]`             |
+| "No abbreviations"                         | `id-length`              | `['warn', { min: 2 }]`  | `['error', { min: 2 }]`     |
+| "Separate commands from queries"           | No ESLint rule           | N/A                     | Document in guidelines only |
 
 ---
 
@@ -565,21 +622,22 @@ These files are touched by multiple steps and need extra care:
 
 ## New Files Created
 
-| File | Step | Purpose |
-|------|------|---------|
-| `.editorconfig` | 2.1 | Cross-editor consistency |
-| `eslint.config.mjs` | 2.2 | ESLint flat config with all rules |
-| `.prettierrc` | 2.3 | Prettier formatting config |
-| `.prettierignore` | 2.3 | Exclude build artifacts from formatting |
-| `.husky/pre-commit` | 2.5 | Run lint-staged before commit |
-| `.husky/commit-msg` | 2.6 | Validate commit messages |
-| `commitlint.config.mjs` | 2.6 | Conventional commit rules |
-| `.vscode/extensions.json` | 2.7 | Recommended extensions for onboarding |
-| `scripts/check-folder-limits.ts` | 2.B | Custom folder file-count enforcement |
+| File                             | Step | Purpose                                 |
+| -------------------------------- | ---- | --------------------------------------- |
+| `.editorconfig`                  | 2.1  | Cross-editor consistency                |
+| `eslint.config.mjs`              | 2.2  | ESLint flat config with all rules       |
+| `.prettierrc`                    | 2.3  | Prettier formatting config              |
+| `.prettierignore`                | 2.3  | Exclude build artifacts from formatting |
+| `.husky/pre-commit`              | 2.5  | Run lint-staged before commit           |
+| `.husky/commit-msg`              | 2.6  | Validate commit messages                |
+| `commitlint.config.mjs`          | 2.6  | Conventional commit rules               |
+| `.vscode/extensions.json`        | 2.7  | Recommended extensions for onboarding   |
+| `scripts/check-folder-limits.ts` | 2.B  | Custom folder file-count enforcement    |
 
 ## Verification Checklist
 
 After full Phase 2:
+
 - [ ] `pnpm lint` runs without config errors (warnings OK)
 - [ ] `pnpm format:check` passes (zero unformatted files)
 - [ ] `pnpm type-check` passes
@@ -601,15 +659,15 @@ After full Phase 2:
 
 ### Step Status
 
-| Step | Description | Status |
-|------|-------------|--------|
-| 2.1 | `.editorconfig` | Pending |
-| 2.2 | ESLint flat config + import sorting | Pending |
-| 2.3 | Prettier setup | Pending |
-| 2.4 | Package.json scripts | Pending |
-| 2.5 | Husky + lint-staged | Pending |
-| 2.6 | Commitlint | Pending |
-| 2.7 | VS Code workspace config | Pending |
-| 2.8 | Initial format pass | Pending |
-| 2.9 | Initial lint fix pass | Pending |
-| 2.10 | Consolidate date-fns → dayjs | Pending |
+| Step | Description                         | Status  |
+| ---- | ----------------------------------- | ------- |
+| 2.1  | `.editorconfig`                     | Pending |
+| 2.2  | ESLint flat config + import sorting | Pending |
+| 2.3  | Prettier setup                      | Pending |
+| 2.4  | Package.json scripts                | Pending |
+| 2.5  | Husky + lint-staged                 | Pending |
+| 2.6  | Commitlint                          | Pending |
+| 2.7  | VS Code workspace config            | Pending |
+| 2.8  | Initial format pass                 | Pending |
+| 2.9  | Initial lint fix pass               | Pending |
+| 2.10 | Consolidate date-fns → dayjs        | Pending |

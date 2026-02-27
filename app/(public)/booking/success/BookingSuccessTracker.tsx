@@ -1,26 +1,26 @@
-'use client'
+'use client';
 
-import { useEffect } from 'react'
-import { useBookingAnalytics } from '@/hooks/useBookingAnalytics'
+import { useEffect } from 'react';
+import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
 interface BookingSuccessTrackerProps {
-  tripId: string
+  tripId: string;
 }
 
 /**
  * Client component to track purchase_completed event on success page
  */
 export default function BookingSuccessTracker({ tripId }: BookingSuccessTrackerProps) {
-  const { trackEvent } = useBookingAnalytics(tripId)
+  const { trackEvent } = useBookingAnalytics(tripId);
 
   useEffect(() => {
     // Track purchase_completed when component mounts (page loads)
     if (tripId) {
       trackEvent('purchase_completed', {
         timestamp: new Date().toISOString(),
-      }).catch(console.error)
+      }).catch(console.error);
     }
-  }, [tripId, trackEvent])
+  }, [tripId, trackEvent]);
 
-  return null // This component doesn't render anything
+  return null; // This component doesn't render anything
 }

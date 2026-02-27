@@ -41,8 +41,9 @@ CREATE TABLE organization_booking_settings (
 ### Query Voorbeelden:
 
 **Alle modal data ophalen:**
+
 ```sql
-SELECT 
+SELECT
     branding_header_image_url,
     modal_config
 FROM organization_booking_settings
@@ -50,8 +51,9 @@ WHERE organisatie_id = '[organisatie-id]';
 ```
 
 **Specifieke velden uit modal_config:**
+
 ```sql
-SELECT 
+SELECT
     branding_header_image_url,
     modal_config->>'promotion_label' AS promotion_label,
     modal_config->>'text_field_1' AS text_field_1,
@@ -73,4 +75,3 @@ Voor trip-specifieke overrides wordt de tabel `trip_booking_settings` gebruikt:
   - Structuur is hetzelfde als `modal_config`
 
 **Let op:** `branding_header_image_url` heeft GEEN trip-level override. Deze komt altijd van `organization_booking_settings`.
-

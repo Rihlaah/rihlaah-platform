@@ -12,7 +12,7 @@ const supabaseAdmin = createClient(
       autoRefreshToken: false,
       persistSession: false,
     },
-  }
+  },
 );
 
 export async function POST(request: NextRequest) {
@@ -22,30 +22,51 @@ export async function POST(request: NextRequest) {
     const expectedSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
 
     if (!adminSecret || adminSecret !== expectedSecret) {
-      return NextResponse.json(
-        { error: 'Unauthorized: Invalid admin secret' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
     }
 
     // Parse request body
     const body = await request.json();
-    const { bookingId, customerEmail, customerName, bookingNumber, tripName, startDate, outstandingBalance, organisationId } = body;
+    const {
+      bookingId,
+      customerEmail,
+      customerName,
+      bookingNumber,
+      tripName,
+      startDate,
+      outstandingBalance,
+      organisationId,
+    } = body;
 
-    if (!customerEmail || !customerName || !bookingNumber || !tripName || !startDate || typeof outstandingBalance !== 'number' || !organisationId) {
+    if (
+      !customerEmail ||
+      !customerName ||
+      !bookingNumber ||
+      !tripName ||
+      !startDate ||
+      typeof outstandingBalance !== 'number' ||
+      !organisationId
+    ) {
       return NextResponse.json(
-        { error: 'Missing required fields: customerEmail, customerName, bookingNumber, tripName, startDate, outstandingBalance, organisationId are required' },
-        { status: 400 }
+        {
+          error:
+            'Missing required fields: customerEmail, customerName, bookingNumber, tripName, startDate, outstandingBalance, organisationId are required',
+        },
+        { status: 400 },
       );
     }
 
-    console.log(`[Internal API] Sending payment reminder to ${customerEmail} for booking ${bookingNumber} (outstanding: €${outstandingBalance.toFixed(2)})`);
+    console.log(
+      `[Internal API] Sending payment reminder to ${customerEmail} for booking ${bookingNumber} (outstanding: €${outstandingBalance.toFixed(2)})`,
+    );
 
     // Get organization branding
     const { branding, error: brandingError } = await getOrganizationBranding(organisationId);
-    
+
     if (brandingError) {
-      console.warn(`[Internal API] Could not load branding for org ${organisationId}: ${brandingError}`);
+      console.warn(
+        `[Internal API] Could not load branding for org ${organisationId}: ${brandingError}`,
+      );
       // Continue with default branding
     }
 
@@ -76,7 +97,7 @@ export async function POST(request: NextRequest) {
       console.error('[Internal API] Failed to send email:', emailResult.error);
       return NextResponse.json(
         { error: 'Failed to send email', details: emailResult.error },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -88,7 +109,7 @@ export async function POST(request: NextRequest) {
         message: 'Payment reminder email sent successfully',
         email: customerEmail,
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error: any) {
     console.error('[Internal API] Unexpected error:', error);
@@ -97,8 +118,7 @@ export async function POST(request: NextRequest) {
         error: 'Internal server error',
         message: error?.message || 'Unknown error',
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
-

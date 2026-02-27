@@ -5,6 +5,7 @@
 **Error:** `401 Unauthorized - Missing authorization header`
 
 **Oorzaak:**
+
 - Supabase Edge Functions vereisen standaard JWT verificatie
 - Stripe webhooks sturen **geen** Authorization header mee
 - Supabase's JWT verificatie middleware blokkeert de request **voordat** de code wordt uitgevoerd
@@ -26,6 +27,7 @@ verify_jwt = false
 ```
 
 **Dit zorgt ervoor dat:**
+
 - ✅ JWT verificatie wordt uitgeschakeld voor deze functie
 - ✅ De functie is publiek toegankelijk (geen Authorization header nodig)
 - ✅ De code wordt nu wel uitgevoerd (niet meer geblokkeerd)
@@ -33,6 +35,7 @@ verify_jwt = false
 ### 2. ✅ Code Aangepast (Optioneel - voor extra beveiliging)
 
 De code validatie die we eerder toevoegden is verwijderd omdat:
+
 - JWT verificatie is al uitgeschakeld via `config.toml`
 - Stripe signature verificatie blijft de beveiliging
 - Database operaties gebruiken service_role key (veilig)
@@ -44,12 +47,14 @@ De code validatie die we eerder toevoegden is verwijderd omdat:
 ### Stap 1: Deploy Edge Function
 
 **Via Terminal:**
+
 ```bash
 cd /Users/anassazzouz/rihlaah-mvp
 supabase functions deploy webhook-stripe
 ```
 
 **Of via Supabase Dashboard:**
+
 - Edge Functions → `webhook-stripe` → Code tab
 - Klik op "Deploy" of "Save"
 
@@ -60,6 +65,7 @@ supabase functions deploy webhook-stripe
 ### Stap 2: Verifieer Configuratie
 
 **Check of JWT verificatie is uitgeschakeld:**
+
 - Supabase Dashboard → Edge Functions → `webhook-stripe` → Details
 - Check of `verify_jwt: false` wordt getoond
 
@@ -100,6 +106,7 @@ supabase functions deploy webhook-stripe
    - Duplicate events worden genegeerd
 
 **De beveiliging bestaat uit:**
+
 - Stripe signature verificatie (laag 1)
 - Service role key voor database (laag 2)
 - Idempotency check (laag 3)
@@ -110,16 +117,19 @@ supabase functions deploy webhook-stripe
 
 ## 📝 Samenvatting
 
-**Probleem:** 
+**Probleem:**
+
 - 401 Unauthorized - Supabase JWT verificatie blokkeert webhook requests
 - Code wordt niet uitgevoerd (`execution_id: null`)
 
 **Oplossing:**
+
 1. ✅ `config.toml` aangemaakt met `verify_jwt = false`
 2. ✅ Edge Function opnieuw deployen
 3. ✅ Stripe signature verificatie blijft beveiliging
 
 **Resultaat:**
+
 - ✅ Webhook wordt ontvangen (200 OK)
 - ✅ Code wordt uitgevoerd
 - ✅ `booking_status` en `payment_status` worden bijgewerkt
@@ -129,6 +139,7 @@ supabase functions deploy webhook-stripe
 ## 🎯 Volgende Stappen
 
 1. **Deploy de Edge Function:**
+
    ```bash
    supabase functions deploy webhook-stripe
    ```
@@ -141,4 +152,3 @@ supabase functions deploy webhook-stripe
    - Check database status updates
 
 **Klaar! 🎉**
-

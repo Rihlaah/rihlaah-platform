@@ -1,8 +1,4 @@
-import {
-  Link,
-  Section,
-  Text,
-} from '@react-email/components';
+import { Link, Section, Text } from '@react-email/components';
 import * as React from 'react';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
@@ -38,10 +34,8 @@ export const PasswordResetEmail = ({
       }}
     >
       {/* Introduction */}
-      <Text style={styles.greeting}>
-        Beste {userName},
-      </Text>
-      
+      <Text style={styles.greeting}>Beste {userName},</Text>
+
       <Text style={styles.paragraph}>
         We hebben een verzoek ontvangen om het wachtwoord van uw account te wijzigen.
       </Text>
@@ -51,7 +45,7 @@ export const PasswordResetEmail = ({
         <Text style={styles.paragraph}>
           Klik op de knop hierboven om een nieuw wachtwoord in te stellen.
         </Text>
-        
+
         <Text style={styles.fallbackLink}>
           Of kopieer deze link in uw browser:{' '}
           <Link href={resetLink} style={styles.link}>
@@ -63,15 +57,16 @@ export const PasswordResetEmail = ({
       {/* Security Warning */}
       <Section style={styles.warningSection}>
         <Text style={styles.warningText}>
-          <strong>Let op:</strong> Deze link is 24 uur geldig. Na het instellen van uw wachtwoord kunt u inloggen op uw persoonlijke portaal.
+          <strong>Let op:</strong> Deze link is 24 uur geldig. Na het instellen van uw wachtwoord
+          kunt u inloggen op uw persoonlijke portaal.
         </Text>
       </Section>
 
       {/* Security Notice */}
       <Section style={styles.noticeSection}>
         <Text style={styles.paragraph}>
-          Als u dit verzoek niet heeft gedaan, kunt u deze e-mail negeren. 
-          Uw account blijft veilig en er wordt niets gewijzigd.
+          Als u dit verzoek niet heeft gedaan, kunt u deze e-mail negeren. Uw account blijft veilig
+          en er wordt niets gewijzigd.
         </Text>
       </Section>
     </EmailLayout>

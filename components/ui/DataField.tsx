@@ -1,21 +1,16 @@
-import React from 'react'
+import React from 'react';
 
 interface DataFieldProps {
-  label: string
-  value: string | React.ReactNode
-  className?: string
+  label: string;
+  value: string | React.ReactNode;
+  className?: string;
 }
 
 export default function DataField({ label, value, className = '' }: DataFieldProps) {
   return (
     <div className={className}>
-      <label className="block text-lg font-bold text-gray-900 mb-1">
-        {label}
-      </label>
-      <div className="block text-base text-gray-900 font-medium break-words">
-        {value}
-      </div>
+      <label className="mb-1 block text-lg font-bold text-gray-900">{label}</label>
+      <div className="block text-base font-medium break-words text-gray-900">{value}</div>
     </div>
-  )
+  );
 }
-

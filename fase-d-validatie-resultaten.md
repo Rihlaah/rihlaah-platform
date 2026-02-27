@@ -12,15 +12,17 @@
 ## ❌ Probleem: Users Policies
 
 **Huidige situatie:**
+
 - 9 policies voor `public.users`
 - **Probleem 1**: De policy "Organisators can view users in their organization" gebruikt `current_setting('app.current_organisatie_id')` - dit is NIET de juiste manier voor multi-org
 - **Probleem 2**: Er ontbreken policies voor organisatoren om users in hun organisatie te beheren:
   - ❌ INSERT policy met organisatie_id check
-  - ❌ UPDATE policy met organisatie_id check  
+  - ❌ UPDATE policy met organisatie_id check
   - ❌ DELETE policy met organisatie_id check
 - **Probleem 3**: De bestaande policies gebruiken GEEN array-based role checks (ze gebruiken `true` of `auth_user_id = auth.uid()`)
 
 **Huidige users policies:**
+
 1. "Admins can delete users" - `true` (oké voor admin)
 2. "Admins can insert users" - `true` (oké voor admin)
 3. "Admins can update users" - `true` (oké voor admin)
@@ -34,12 +36,14 @@
 ## Conclusie
 
 **Fase D is NIET volledig voltooid:**
+
 - ✅ Pilgrims, Guides, Trips, Trip Pilgrims: Volledig geïmplementeerd
 - ❌ Users: Policies moeten worden aangepast voor multi-org isolatie
 
 ## Aanbevolen Actie
 
 Maak een script om de users policies te fixen volgens Fase D.4 van het migratieplan:
+
 1. Verwijder de verkeerde policy "Organisators can view users in their organization"
 2. Verwijder de te brede policy "Allow authenticated users to insert users"
 3. Voeg nieuwe policies toe met organisatie_id checks en array-based role checks:
@@ -48,4 +52,3 @@ Maak een script om de users policies te fixen volgens Fase D.4 van het migratiep
    - UPDATE: Organisatoren/admins kunnen users in eigen org bewerken
    - DELETE: Organisatoren/admins kunnen users in eigen org verwijderen
    - SELECT: Users kunnen eigen record zien (blijft bestaan)
-

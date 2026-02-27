@@ -70,19 +70,13 @@ export default tseslint.config(
       ],
 
       // === Clean code (from .claude/rules/clean-code.md) ===
-      'max-lines-per-function': [
-        'warn',
-        { max: 50, skipBlankLines: true, skipComments: true },
-      ],
+      'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
       'max-params': ['warn', { max: 3 }],
       complexity: ['warn', 10],
       'max-depth': ['warn', 4],
       'no-nested-ternary': 'warn',
       curly: ['error', 'all'],
-      'id-length': [
-        'warn',
-        { min: 2, exceptions: ['i', 'j', 'x', 'y', 'e', '_'] },
-      ],
+      'id-length': ['warn', { min: 2, exceptions: ['i', 'j', 'x', 'y', 'e', '_'] }],
 
       // === Code quality ===
       'no-console': ['warn', { allow: ['error', 'warn'] }],
@@ -93,8 +87,7 @@ export default tseslint.config(
             {
               name: '@supabase/supabase-js',
               importNames: ['createClient'],
-              message:
-                'Use @/lib/supabaseAdminClient or @/lib/supabaseClient instead.',
+              message: 'Use @/lib/supabaseAdminClient or @/lib/supabaseClient instead.',
             },
           ],
         },

@@ -1,4 +1,4 @@
-'use server'
+'use server';
 
 import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
@@ -24,7 +24,7 @@ const supabaseAdmin = createClient(
       autoRefreshToken: false,
       persistSession: false,
     },
-  }
+  },
 );
 
 // ============================================
@@ -34,7 +34,7 @@ const supabaseAdmin = createClient(
 /**
  * Safely logs an email to the mail_logs table.
  * This function is non-blocking and will not throw errors.
- * 
+ *
  * @param bookingId - UUID of the booking (nullable)
  * @param bookingNumber - Booking number string (nullable, used to lookup bookingId if bookingId is not provided)
  * @param email - Recipient email address
@@ -48,7 +48,7 @@ async function logEmailToDB(
   email: string,
   subject: string,
   category: string,
-  organisationId: string | null | undefined
+  organisationId: string | null | undefined,
 ): Promise<void> {
   try {
     let finalBookingId: string | null = bookingId || null;
@@ -155,10 +155,10 @@ export const sendBookingConfirmation = async ({
 
   try {
     const data = await resend.emails.send({
-      from: `${organisation.name} <bookings@mail.rihlaah.com>`, 
+      from: `${organisation.name} <bookings@mail.rihlaah.com>`,
       to: [to],
-      cc: [organisation.email], 
-      reply_to: organisation.email, 
+      cc: [organisation.email],
+      reply_to: organisation.email,
       subject: `Boeking Bevestigd: ${bookingDetails.tripName}`,
       react: BookingConfirmationEmail({
         customerName: bookingDetails.customerName,
@@ -252,12 +252,19 @@ export const sendBrandedBookingConfirmation = async ({
     });
 
     console.log('Branded booking confirmation sent successfully:', data);
-    
+
     // Log email to database (non-blocking)
     if (data && !data.error) {
-      await logEmailToDB(null, bookingNumber, to, `Boeking Bevestigd: ${tripName} (${bookingNumber})`, 'booking_confirmation', organisationId || null);
+      await logEmailToDB(
+        null,
+        bookingNumber,
+        to,
+        `Boeking Bevestigd: ${tripName} (${bookingNumber})`,
+        'booking_confirmation',
+        organisationId || null,
+      );
     }
-    
+
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded booking confirmation:', error);
@@ -289,7 +296,7 @@ export const sendBrandedActivationEmail = async ({
   organisationId,
 }: SendBrandedActivationEmailParams) => {
   try {
-    const subject = tripName 
+    const subject = tripName
       ? `Activeer je account voor ${tripName}`
       : 'Activeer je Rihlaah account';
 
@@ -307,12 +314,12 @@ export const sendBrandedActivationEmail = async ({
     });
 
     console.log('Branded activation email sent successfully:', data);
-    
+
     // Log email to database (non-blocking)
     if (data && !data.error) {
       await logEmailToDB(null, null, to, subject, 'account_activation', organisationId || null);
     }
-    
+
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded activation email:', error);
@@ -409,12 +416,19 @@ export const sendBrandedPasswordResetEmail = async ({
     });
 
     console.log('Branded password reset email sent successfully:', data);
-    
+
     // Log email to database (non-blocking)
     if (data && !data.error) {
-      await logEmailToDB(null, null, to, 'Stel je wachtwoord opnieuw in', 'password_reset', organisationId || null);
+      await logEmailToDB(
+        null,
+        null,
+        to,
+        'Stel je wachtwoord opnieuw in',
+        'password_reset',
+        organisationId || null,
+      );
     }
-    
+
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded password reset email:', error);
@@ -590,10 +604,10 @@ export const sendBrandedInvoiceEmail = async ({
   organisationId,
 }: SendBrandedInvoiceEmailParams) => {
   const documentType = isCreditNote ? 'Creditnota' : 'Factuur';
-  
+
   try {
     const subject = `${documentType} ${invoiceNumber} voor uw boeking ${bookingNumber}`;
-    
+
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
@@ -619,12 +633,12 @@ export const sendBrandedInvoiceEmail = async ({
     });
 
     console.log('Branded invoice email sent successfully:', data);
-    
+
     // Log email to database (non-blocking)
     if (data && !data.error) {
       await logEmailToDB(null, bookingNumber, to, subject, 'invoice', organisationId || null);
     }
-    
+
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded invoice email:', error);
@@ -655,7 +669,7 @@ export const sendBrandedBookingCancellationEmail = async ({
 }: SendBrandedBookingCancellationEmailParams) => {
   try {
     const subject = `Boeking ${bookingNumber} geannuleerd`;
-    
+
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
@@ -670,12 +684,12 @@ export const sendBrandedBookingCancellationEmail = async ({
     });
 
     console.log('Branded booking cancellation email sent successfully:', data);
-    
+
     // Log email to database (non-blocking)
     if (data && !data.error) {
       await logEmailToDB(null, bookingNumber, to, subject, 'cancellation', organisationId || null);
     }
-    
+
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded booking cancellation email:', error);
@@ -787,12 +801,19 @@ export const sendBrandedProfileReminder = async ({
     });
 
     console.log('Branded profile reminder email sent successfully:', data);
-    
+
     // Log email to database (non-blocking)
     if (data && !data.error) {
-      await logEmailToDB(null, bookingNumber, to, subject, 'profile_reminder', organisationId || null);
+      await logEmailToDB(
+        null,
+        bookingNumber,
+        to,
+        subject,
+        'profile_reminder',
+        organisationId || null,
+      );
     }
-    
+
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded profile reminder email:', error);
@@ -831,20 +852,20 @@ export const sendBrandedPaymentReminder = async ({
       try {
         const tripDate = new Date(startDateString);
         const today = new Date();
-        
+
         // Reset tijd naar middernacht voor accurate dag-berekening
         today.setHours(0, 0, 0, 0);
         tripDate.setHours(0, 0, 0, 0);
-        
+
         // Bereken verschil in milliseconden en converteer naar dagen
         const diffTime = tripDate.getTime() - today.getTime();
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        
+
         // Als het verschil negatief is (reis is al geweest), toon "binnenkort"
         if (diffDays < 0) {
           return 'binnenkort';
         }
-        
+
         // Als minder dan 14 dagen, toon aantal dagen
         if (diffDays < 14) {
           if (diffDays === 1) {
@@ -852,7 +873,7 @@ export const sendBrandedPaymentReminder = async ({
           }
           return `${diffDays} dagen`;
         }
-        
+
         // Als 14 dagen of meer, toon aantal weken (afgerond)
         const weeks = Math.round(diffDays / 7);
         if (weeks === 1) {
@@ -868,7 +889,7 @@ export const sendBrandedPaymentReminder = async ({
 
     const timeUntilTrip = calculateTimeUntilTrip(startDate);
     const subject = `Betalingsherinnering: Je ${tripName} reis over ${timeUntilTrip}`;
-    
+
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
@@ -887,12 +908,19 @@ export const sendBrandedPaymentReminder = async ({
     });
 
     console.log('Branded payment reminder email sent successfully:', data);
-    
+
     // Log email to database (non-blocking)
     if (data && !data.error) {
-      await logEmailToDB(null, bookingNumber, to, subject, 'payment_reminder', organisationId || null);
+      await logEmailToDB(
+        null,
+        bookingNumber,
+        to,
+        subject,
+        'payment_reminder',
+        organisationId || null,
+      );
     }
-    
+
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded payment reminder email:', error);

@@ -50,4 +50,3 @@
     "Webhook secret must be set in STRIPE_WEBHOOK_SECRET environment variable"
   ]
 }
-

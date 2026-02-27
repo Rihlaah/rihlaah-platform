@@ -20,6 +20,7 @@
 ### 1.1 Huidige Indexes (Overzicht)
 
 **Bestaande indexes uit `create-booking-module-tables.sql`:**
+
 - ✅ `idx_organization_booking_settings_organisatie_id` (organisatie_id)
 - ✅ `idx_trip_booking_settings_trip_id` (trip_id)
 - ✅ `idx_bookings_organisation_id` (organisation_id)
@@ -36,6 +37,7 @@
 - ✅ `idx_booking_notes_user_id` (user_id)
 
 **Bestaande indexes uit latere migraties:**
+
 - ✅ `idx_bookings_id_version` (id, version) - composite voor optimistic locking
 - ✅ `idx_booking_completion_tokens_token` (token) - UNIQUE
 - ✅ `idx_booking_completion_tokens_booking_id` (booking_id)
@@ -51,6 +53,7 @@
 #### A. `booking-public-config` (GET /api/booking/public/[org-slug]/[trip-slug])
 
 **Queries:**
+
 1. `organisaties` lookup:
    - `.eq("slug", orgSlug).eq("status", "actief")` → **MISSING: composite index op (slug, status)**
    - Fallback: `.ilike("bedrijfsnaam", orgSlug).eq("status", "actief")` → **MISSING: index op bedrijfsnaam + status**
@@ -76,6 +79,7 @@
 #### B. `booking-calculate` & `booking-create` (POST /api/booking/calculate, POST /api/booking/create)
 
 **Queries:**
+
 1. `trips` validation:
    - `.eq("id", tripId).eq("organisatie_id", organisationId)` → **MISSING: composite index op (id, organisatie_id)** (id is PK, maar composite helpt bij JOINs)
 
@@ -93,6 +97,7 @@
 #### C. `booking-checkout` (POST /api/booking/[booking_id]/checkout)
 
 **Queries:**
+
 1. `bookings`:
    - `.eq("id", bookingId)` → ✅ Index op `id` bestaat (PK)
 
@@ -112,6 +117,7 @@
 #### D. `booking-complete` (POST /api/booking/[booking_id]/complete)
 
 **Queries:**
+
 1. `booking_completion_tokens`:
    - `.eq("token", token)` → ✅ Index bestaat (UNIQUE)
 
@@ -134,6 +140,7 @@
 #### E. `webhook-stripe` (POST /api/webhooks/stripe)
 
 **Queries:**
+
 1. `stripe_event_log`:
    - `.eq("id", eventId)` → ✅ Index bestaat (PK)
 
@@ -150,6 +157,7 @@
 #### F. `organizer-bookings-list` (GET /api/organizer/bookings) - **Nog niet geïmplementeerd**
 
 **Verwachte queries:**
+
 1. `bookings`:
    - `.eq("organisation_id", orgId)` → ✅ Index bestaat
    - Filters: `.eq("booking_status", ...).eq("payment_status", ...).eq("trip_id", ...).gte("created_at", ...).lte("created_at", ...)` → **MISSING: composite indexes voor filters**
@@ -161,15 +169,18 @@
 #### G. RPC Functions (Database-level queries)
 
 **`rpc_create_booking_with_pilgrims`:**
+
 - `SELECT ... FOR UPDATE` op `room_type_counts`:
   - `.eq("id", roomTypeCountId)` → ✅ Index bestaat (PK)
   - Maar: `UPDATE ... SET count = count - ... WHERE id = ...` → **MISSING: index op count** (voor WHERE count > 0 checks)
 
 **`rpc_process_checkout_session_completed`:**
+
 - `booking_payments` lookup:
   - `.eq("stripe_checkout_session_id", sessionId)` → **MISSING: index op stripe_checkout_session_id**
 
 **`rpc_process_payment_failed`:**
+
 - `booking_payments` lookup:
   - `.eq("stripe_payment_intent_id", paymentIntentId)` → ✅ Index bestaat
 
@@ -180,104 +191,114 @@
 #### 🔴 **HIGH PRIORITY** (Direct implementeren)
 
 1. **`bookings` tabel:**
+
    ```sql
    -- Composite index voor status filters (organizer bookings list)
-   CREATE INDEX idx_bookings_org_status_composite 
+   CREATE INDEX idx_bookings_org_status_composite
    ON bookings(organisation_id, booking_status, payment_status, created_at DESC);
-   
+
    -- Composite index voor trip + status filters
-   CREATE INDEX idx_bookings_trip_status_composite 
+   CREATE INDEX idx_bookings_trip_status_composite
    ON bookings(trip_id, booking_status, payment_status);
    ```
 
 2. **`booking_pilgrims` tabel:**
+
    ```sql
    -- Composite index voor type lookups
-   CREATE INDEX idx_booking_pilgrims_booking_id_type 
+   CREATE INDEX idx_booking_pilgrims_booking_id_type
    ON booking_pilgrims(booking_id, type);
-   
+
    -- Partial index voor open pilgrims (booking-complete flow)
-   CREATE INDEX idx_booking_pilgrims_booking_id_null_pilgrim 
+   CREATE INDEX idx_booking_pilgrims_booking_id_null_pilgrim
    ON booking_pilgrims(booking_id) WHERE pilgrim_id IS NULL;
    ```
 
 3. **`booking_payments` tabel:**
+
    ```sql
    -- Index voor checkout session lookups
-   CREATE INDEX idx_booking_payments_stripe_checkout_session_id 
+   CREATE INDEX idx_booking_payments_stripe_checkout_session_id
    ON booking_payments(stripe_checkout_session_id);
    ```
 
 4. **`organisaties` tabel:**
+
    ```sql
    -- Composite index voor slug + status lookup
-   CREATE INDEX idx_organisaties_slug_status 
+   CREATE INDEX idx_organisaties_slug_status
    ON organisaties(slug, status) WHERE status = 'actief';
-   
+
    -- Index voor bedrijfsnaam fallback (case-insensitive)
-   CREATE INDEX idx_organisaties_bedrijfsnaam_status 
+   CREATE INDEX idx_organisaties_bedrijfsnaam_status
    ON organisaties(lower(bedrijfsnaam), status) WHERE status = 'actief';
    ```
 
 5. **`trips` tabel:**
+
    ```sql
    -- Composite index voor slug + organisatie lookup
-   CREATE INDEX idx_trips_slug_organisatie 
+   CREATE INDEX idx_trips_slug_organisatie
    ON trips(slug, organisatie_id);
-   
+
    -- Composite index voor reiscode + organisatie lookup
-   CREATE INDEX idx_trips_reiscode_organisatie 
+   CREATE INDEX idx_trips_reiscode_organisatie
    ON trips(reiscode, organisatie_id);
    ```
 
 6. **`trip_accommodations` tabel:**
+
    ```sql
    -- Index voor trip_id lookups
-   CREATE INDEX idx_trip_accommodations_trip_id 
+   CREATE INDEX idx_trip_accommodations_trip_id
    ON trip_accommodations(trip_id);
    ```
 
 7. **`room_type_counts` tabel:**
+
    ```sql
    -- Composite index voor accommodation + bookable filter
-   CREATE INDEX idx_room_type_counts_accommodation_bookable 
+   CREATE INDEX idx_room_type_counts_accommodation_bookable
    ON room_type_counts(accommodation_id, is_bookable) WHERE is_bookable = true;
    ```
 
 8. **`room_availability` tabel:**
+
    ```sql
    -- Composite index voor accommodation + available filter
-   CREATE INDEX idx_room_availability_accommodation_available 
+   CREATE INDEX idx_room_availability_accommodation_available
    ON room_availability(accommodation_id, is_available) WHERE is_available = true;
    ```
 
 9. **`pilgrims` tabel:**
+
    ```sql
    -- Composite index voor unique constraint check (ON CONFLICT)
-   CREATE INDEX idx_pilgrims_organisatie_email 
+   CREATE INDEX idx_pilgrims_organisatie_email
    ON pilgrims(organisatie_id, lower(email));
    ```
 
 10. **`trip_pilgrims` tabel:**
     ```sql
     -- Composite index voor unique constraint check (ON CONFLICT)
-    CREATE INDEX idx_trip_pilgrims_trip_pilgrim 
+    CREATE INDEX idx_trip_pilgrims_trip_pilgrim
     ON trip_pilgrims(trip_id, pilgrim_id);
     ```
 
 #### 🟠 **MEDIUM PRIORITY** (Implementeren na HIGH)
 
 11. **`bookings` tabel:**
+
     ```sql
     -- Index voor created_at sorting (organizer bookings list)
-    CREATE INDEX idx_bookings_created_at_desc 
+    CREATE INDEX idx_bookings_created_at_desc
     ON bookings(created_at DESC);
     ```
 
 12. **`room_type_counts` tabel:**
     ```sql
     -- Index voor count > 0 checks (room availability)
-    CREATE INDEX idx_room_type_counts_count_positive 
+    CREATE INDEX idx_room_type_counts_count_positive
     ON room_type_counts(count) WHERE count > 0;
     ```
 
@@ -286,7 +307,7 @@
 13. **`bookings` tabel:**
     ```sql
     -- Index voor date range filters (organizer bookings list)
-    CREATE INDEX idx_bookings_created_at_range 
+    CREATE INDEX idx_bookings_created_at_range
     ON bookings(created_at) WHERE created_at >= CURRENT_DATE - INTERVAL '1 year';
     ```
 
@@ -295,12 +316,14 @@
 ### 1.4 Index Size vs Query Benefit Analyse
 
 **Grote tabellen (verwacht > 10k rijen):**
+
 - `bookings` - Indexes zijn essentieel voor organizer views
 - `booking_pilgrims` - Indexes zijn essentieel voor JOINs
 - `trip_pilgrims` - Indexes zijn essentieel voor conflict checks
 - `pilgrims` - Indexes zijn essentieel voor conflict checks
 
 **Kleine tabellen (< 1k rijen):**
+
 - `organization_booking_settings` - Indexes minder kritiek, maar helpen bij JOINs
 - `trip_booking_settings` - Indexes minder kritiek, maar helpen bij JOINs
 - `booking_completion_tokens` - Indexes al aanwezig ✅
@@ -314,6 +337,7 @@
 ### 2.1 Huidige Status
 
 **Tabellen met `updated_at` kolom:**
+
 - ✅ `organization_booking_settings` - heeft `updated_at`, **GEEN trigger**
 - ✅ `trip_booking_settings` - heeft `updated_at`, **GEEN trigger**
 - ✅ `bookings` - heeft `updated_at`, **GEEN trigger** (wordt handmatig gezet in RPC's)
@@ -322,12 +346,14 @@
 - ✅ `booking_completion_tokens` - heeft `updated_at`, **GEEN trigger** (wordt handmatig gezet in RPC's)
 
 **Tabellen ZONDER `updated_at` kolom:**
+
 - ❌ `booking_payments` - **MISSING: updated_at kolom + trigger**
 - ❌ `room_type_counts` - **MISSING: updated_at kolom + trigger** (wordt geüpdatet in RPC)
 - ❌ `room_availability` - **MISSING: updated_at kolom + trigger**
 - ❌ `trip_accommodations` - **MISSING: updated_at kolom + trigger**
 
 **Voorbeeld trigger (uit `202502_organisation_sequences.sql`):**
+
 ```sql
 CREATE OR REPLACE FUNCTION public.update_organisation_sequences_updated_at()
 RETURNS TRIGGER AS $$
@@ -410,6 +436,7 @@ $$ LANGUAGE plpgsql;
 ```
 
 **Voordelen:**
+
 - Eén function voor alle tabellen
 - Minder code duplication
 - Makkelijker te onderhouden
@@ -440,6 +467,7 @@ $$ LANGUAGE plpgsql;
 #### A. Input Validatie
 
 **✅ Consistente implementatie:**
+
 - `booking-calculate`: Gebruikt `BookingCalculateInputSchema` (Zod)
 - `booking-create`: Gebruikt `BookingCreateInputSchema` (Zod)
 - `booking-checkout`: Gebruikt `BookingCheckoutInputSchema` (Zod)
@@ -447,11 +475,13 @@ $$ LANGUAGE plpgsql;
 - `organizer-booking-notes`: Gebruikt lokale `BookingNoteInputSchema` (Zod) - **INCONSISTENTIE: moet shared schema gebruiken**
 
 **❌ Inconsistente implementatie:**
+
 - `booking-public-config`: **GEEN input validatie** (alleen URL parsing)
 - `webhook-stripe`: **GEEN Zod schema** (alleen Stripe signature verification)
 - `organizer-*` functions: **GEEN input validatie** (nog niet geïmplementeerd)
 
 **Aanbeveling:**
+
 - Maak shared Zod schemas voor alle inputs
 - Valideer URL parameters in `booking-public-config`
 - Valideer webhook payload structure (na signature verification)
@@ -461,6 +491,7 @@ $$ LANGUAGE plpgsql;
 #### B. Error Response Format
 
 **✅ Consistente format (meeste functions):**
+
 ```json
 {
   "error": {
@@ -472,15 +503,18 @@ $$ LANGUAGE plpgsql;
 **❌ Inconsistente formats:**
 
 1. **`booking-public-config`:**
+
    ```json
    {
      "ok": false,
      "error": "ORGANISATION_NOT_FOUND"
    }
    ```
+
    **Probleem:** Error is string, niet object
 
 2. **`booking-create`:**
+
    ```json
    {
      "ok": false,
@@ -490,9 +524,11 @@ $$ LANGUAGE plpgsql;
      }
    }
    ```
+
    **Probleem:** Extra `ok` en `code` velden
 
 3. **`booking-checkout`:**
+
    ```json
    {
      "ok": false,
@@ -503,9 +539,11 @@ $$ LANGUAGE plpgsql;
      }
    }
    ```
+
    **Probleem:** Extra `ok` en `code` velden, `details` veld
 
 4. **`booking-complete`:**
+
    ```json
    {
      "ok": false,
@@ -515,6 +553,7 @@ $$ LANGUAGE plpgsql;
      }
    }
    ```
+
    **Probleem:** Extra `ok` en `code` velden
 
 5. **`webhook-stripe`:**
@@ -528,7 +567,9 @@ $$ LANGUAGE plpgsql;
    **Probleem:** Verschillende response format voor success
 
 **Aanbeveling:**
+
 - **Uniform error format:**
+
   ```json
   {
     "ok": false,
@@ -553,6 +594,7 @@ $$ LANGUAGE plpgsql;
 #### C. Error Handling & Logging
 
 **✅ Consistente implementatie:**
+
 - Alle functions gebruiken `try/catch`
 - Alle functions loggen errors met `console.error`
 
@@ -570,6 +612,7 @@ $$ LANGUAGE plpgsql;
    - Andere functions loggen alleen error message
 
 **Aanbeveling:**
+
 - **Uniform logging format:**
   ```typescript
   console.error("[FUNCTION_NAME]", {
@@ -588,11 +631,12 @@ $$ LANGUAGE plpgsql;
 #### D. CORS Headers
 
 **✅ Consistente implementatie:**
+
 - Alle functions gebruiken dezelfde `corsHeaders`:
   ```typescript
   const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   };
   ```
 
@@ -603,6 +647,7 @@ $$ LANGUAGE plpgsql;
 #### E. HTTP Status Codes
 
 **✅ Consistente implementatie:**
+
 - `200` - Success
 - `201` - Created (booking-create)
 - `400` - Bad Request (validation errors)
@@ -619,6 +664,7 @@ $$ LANGUAGE plpgsql;
 #### F. Early Return Patterns
 
 **✅ Consistente implementatie:**
+
 - Alle functions gebruiken early returns voor error cases
 - CORS preflight wordt early returned
 
@@ -647,9 +693,13 @@ $$ LANGUAGE plpgsql;
    - `organizer-trip-booking-settings` - ❌ **TODO: Validate authentication**
 
 **Aanbeveling:**
+
 - Maak shared auth utility:
   ```typescript
-  export async function validateAuth(supabase: any, req: Request): Promise<{ userId: string, organisationId: string }> {
+  export async function validateAuth(
+    supabase: any,
+    req: Request,
+  ): Promise<{ userId: string; organisationId: string }> {
     // Extract token from Authorization header
     // Validate token
     // Get user + organisation_id
@@ -662,6 +712,7 @@ $$ LANGUAGE plpgsql;
 #### H. Response Headers
 
 **✅ Consistente implementatie:**
+
 - Alle functions gebruiken `corsHeaders` + `Content-Type: application/json`
 
 **✅ Geen inconsistenties gevonden**
@@ -675,7 +726,7 @@ $$ LANGUAGE plpgsql;
 **Bestand:** `supabase/functions/_shared/errors/error.types.ts`
 
 ```typescript
-export type ErrorCode = 
+export type ErrorCode =
   | "VALIDATION_ERROR"
   | "NOT_FOUND"
   | "UNAUTHORIZED"
@@ -716,7 +767,7 @@ export function createErrorResponse(
   code: ErrorCode,
   message: string,
   details?: Record<string, any>,
-  status: number = 400
+  status: number = 400,
 ): Response {
   return new Response(
     JSON.stringify({
@@ -728,25 +779,22 @@ export function createErrorResponse(
       },
     }),
     {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status,
-    }
+    },
   );
 }
 
-export function createSuccessResponse<T>(
-  data: T,
-  status: number = 200
-): Response {
+export function createSuccessResponse<T>(data: T, status: number = 200): Response {
   return new Response(
     JSON.stringify({
       ok: true,
       data,
     }),
     {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status,
-    }
+    },
   );
 }
 ```
@@ -758,14 +806,10 @@ export function createSuccessResponse<T>(
 **Bestand:** `supabase/functions/_shared/logging/logger.ts`
 
 ```typescript
-export function logError(
-  functionName: string,
-  error: Error,
-  context?: Record<string, any>
-): void {
+export function logError(functionName: string, error: Error, context?: Record<string, any>): void {
   console.error(`[${functionName}]`, {
     error: error.message,
-    stack: Deno.env.get("ENVIRONMENT") === "development" ? error.stack : undefined,
+    stack: Deno.env.get('ENVIRONMENT') === 'development' ? error.stack : undefined,
     context,
     timestamp: new Date().toISOString(),
   });
@@ -774,7 +818,7 @@ export function logError(
 export function logInfo(
   functionName: string,
   message: string,
-  context?: Record<string, any>
+  context?: Record<string, any>,
 ): void {
   console.log(`[${functionName}]`, {
     message,
@@ -793,31 +837,34 @@ export function logInfo(
 ```typescript
 export async function validateAuth(
   supabase: any,
-  req: Request
+  req: Request,
 ): Promise<{ userId: string; organisationId: string }> {
-  const authHeader = req.headers.get("Authorization");
+  const authHeader = req.headers.get('Authorization');
   if (!authHeader) {
-    throw new Error("Missing Authorization header");
+    throw new Error('Missing Authorization header');
   }
 
   // Extract token
-  const token = authHeader.replace("Bearer ", "");
+  const token = authHeader.replace('Bearer ', '');
 
   // Validate token and get user
-  const { data: { user }, error } = await supabase.auth.getUser(token);
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser(token);
   if (error || !user) {
-    throw new Error("Invalid or expired token");
+    throw new Error('Invalid or expired token');
   }
 
   // Get user's organisation_id
   const { data: userData, error: userError } = await supabase
-    .from("users")
-    .select("id, organisatie_id")
-    .eq("auth_user_id", user.id)
+    .from('users')
+    .select('id, organisatie_id')
+    .eq('auth_user_id', user.id)
     .single();
 
   if (userError || !userData) {
-    throw new Error("User not found");
+    throw new Error('User not found');
   }
 
   return {
@@ -834,36 +881,37 @@ export async function validateAuth(
 **Template voor alle Edge Functions:**
 
 ```typescript
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { InputSchema } from "../_shared/booking/booking.schemas.ts";
-import { createErrorResponse, createSuccessResponse } from "../_shared/errors/error.utils.ts";
-import { logError, logInfo } from "../_shared/logging/logger.ts";
-import { validateAuth } from "../_shared/auth/auth.utils.ts"; // Als auth nodig is
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { InputSchema } from '../_shared/booking/booking.schemas.ts';
+import { createErrorResponse, createSuccessResponse } from '../_shared/errors/error.utils.ts';
+import { logError, logInfo } from '../_shared/logging/logger.ts';
+import { validateAuth } from '../_shared/auth/auth.utils.ts'; // Als auth nodig is
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const FUNCTION_NAME = "booking-function-name";
+const FUNCTION_NAME = 'booking-function-name';
 
 serve(async (req) => {
   // CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
   }
 
   // Method validation
-  if (req.method !== "POST") { // Of GET, DELETE, etc.
-    return createErrorResponse("METHOD_NOT_ALLOWED", "Method not allowed", {}, 405);
+  if (req.method !== 'POST') {
+    // Of GET, DELETE, etc.
+    return createErrorResponse('METHOD_NOT_ALLOWED', 'Method not allowed', {}, 405);
   }
 
   try {
     // Initialize Supabase
     const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
     // Auth validation (als nodig)
@@ -880,26 +928,25 @@ serve(async (req) => {
     return createSuccessResponse({
       // Response data
     });
-
   } catch (error) {
     // Handle Zod validation errors
-    if (error.name === "ZodError") {
+    if (error.name === 'ZodError') {
       logError(FUNCTION_NAME, error, { input: error.errors });
       return createErrorResponse(
-        "VALIDATION_ERROR",
-        "Validation failed",
+        'VALIDATION_ERROR',
+        'Validation failed',
         { errors: error.errors },
-        400
+        400,
       );
     }
 
     // Handle other errors
     logError(FUNCTION_NAME, error);
     return createErrorResponse(
-      "INTERNAL_SERVER_ERROR",
-      error.message || "Internal server error",
+      'INTERNAL_SERVER_ERROR',
+      error.message || 'Internal server error',
       {},
-      500
+      500,
     );
   }
 });
@@ -912,6 +959,7 @@ serve(async (req) => {
 #### `booking-public-config/index.ts`
 
 **Wijzigingen:**
+
 1. ✅ Gebruik `createErrorResponse` en `createSuccessResponse`
 2. ✅ Gebruik `logError` en `logInfo`
 3. ⚠️ Valideer URL parameters (org-slug, trip-slug format)
@@ -923,6 +971,7 @@ serve(async (req) => {
 #### `booking-calculate/index.ts`
 
 **Wijzigingen:**
+
 1. ✅ Gebruik `createErrorResponse` en `createSuccessResponse`
 2. ✅ Gebruik `logError` en `logInfo`
 3. ✅ Error format is al redelijk consistent
@@ -934,6 +983,7 @@ serve(async (req) => {
 #### `booking-create/index.ts`
 
 **Wijzigingen:**
+
 1. ✅ Gebruik `createErrorResponse` en `createSuccessResponse`
 2. ✅ Gebruik `logError` en `logInfo`
 3. ⚠️ Standaardiseer error codes (gebruik ErrorCode type)
@@ -945,6 +995,7 @@ serve(async (req) => {
 #### `booking-checkout/index.ts`
 
 **Wijzigingen:**
+
 1. ✅ Gebruik `createErrorResponse` en `createSuccessResponse`
 2. ✅ Gebruik `logError` en `logInfo`
 3. ⚠️ Standaardiseer error codes
@@ -956,6 +1007,7 @@ serve(async (req) => {
 #### `booking-complete/index.ts`
 
 **Wijzigingen:**
+
 1. ✅ Gebruik `createErrorResponse` en `createSuccessResponse`
 2. ✅ Gebruik `logError` en `logInfo`
 3. ⚠️ Standaardiseer error codes
@@ -967,6 +1019,7 @@ serve(async (req) => {
 #### `webhook-stripe/index.ts`
 
 **Wijzigingen:**
+
 1. ✅ Gebruik `createErrorResponse` en `createSuccessResponse`
 2. ✅ Gebruik `logError` en `logInfo`
 3. ⚠️ Valideer webhook payload structure (na signature verification)
@@ -978,6 +1031,7 @@ serve(async (req) => {
 #### `organizer-*` functions (6 functions)
 
 **Wijzigingen:**
+
 1. ✅ Implementeer volledige functionaliteit
 2. ✅ Gebruik `validateAuth` utility
 3. ✅ Gebruik `createErrorResponse` en `createSuccessResponse`
@@ -995,6 +1049,7 @@ serve(async (req) => {
 **Totaal aanbevolen indexes:** 13 (10 HIGH, 2 MEDIUM, 1 LOW)
 
 **Impact:**
+
 - 🔴 **HIGH:** 10 indexes voor kritieke query paths
 - 🟠 **MEDIUM:** 2 indexes voor secundaire query paths
 - 🟡 **LOW:** 1 index voor toekomstige features
@@ -1008,6 +1063,7 @@ serve(async (req) => {
 **Totaal triggers nodig:** 10
 
 **Tabellen met `updated_at` maar zonder trigger:** 6
+
 - `organization_booking_settings`
 - `trip_booking_settings`
 - `bookings` (opmerking: RPC's zetten handmatig)
@@ -1016,6 +1072,7 @@ serve(async (req) => {
 - `booking_completion_tokens` (opmerking: RPC's zetten handmatig)
 
 **Tabellen zonder `updated_at` kolom:** 4
+
 - `booking_payments` (kolom + trigger)
 - `room_type_counts` (kolom + trigger)
 - `room_availability` (kolom + trigger)
@@ -1038,7 +1095,8 @@ serve(async (req) => {
 7. **Logging utilities:** Geen shared logging helpers
 8. **Auth utilities:** Geen shared auth validation helpers
 
-**Aanbeveling:** 
+**Aanbeveling:**
+
 - Maak shared utilities voor errors, logging, en auth
 - Refactor alle functions om deze utilities te gebruiken
 - Standaardiseer error codes en response formats
@@ -1048,18 +1106,21 @@ serve(async (req) => {
 ### 4.4 Implementatie Volgorde
 
 **Fase 2.12.1 - Performance Indexes:**
+
 1. Implementeer HIGH PRIORITY indexes (10 indexes)
 2. Test query performance met EXPLAIN
 3. Implementeer MEDIUM PRIORITY indexes (2 indexes)
 4. Valideer index sizes
 
 **Fase 2.12.2 - Updated_at Triggers:**
+
 1. Maak generieke trigger function
 2. Voeg `updated_at` kolommen toe aan tabellen die deze missen
 3. Voeg triggers toe aan alle tabellen
 4. Valideer triggers werken correct
 
 **Fase 2.12.3 - Uniform Validation Model:**
+
 1. Maak shared utilities (errors, logging, auth)
 2. Refactor bestaande functions (6 functions)
 3. Implementeer organizer functions (6 functions) met uniform model
@@ -1072,12 +1133,15 @@ serve(async (req) => {
 ### 5.1 Nieuwe Bestanden (te maken)
 
 **Performance Indexes:**
+
 - `migrations/20250225_booking_performance_indexes.sql`
 
 **Updated_at Triggers:**
+
 - `migrations/20250225_booking_updated_at_triggers.sql`
 
 **Uniform Validation Model:**
+
 - `supabase/functions/_shared/errors/error.types.ts`
 - `supabase/functions/_shared/errors/error.utils.ts`
 - `supabase/functions/_shared/logging/logger.ts`
@@ -1086,6 +1150,7 @@ serve(async (req) => {
 ### 5.2 Bestaande Bestanden (te wijzigen)
 
 **Edge Functions (refactoring):**
+
 - `supabase/functions/booking-public-config/index.ts`
 - `supabase/functions/booking-calculate/index.ts`
 - `supabase/functions/booking-create/index.ts`
@@ -1100,6 +1165,7 @@ serve(async (req) => {
 - `supabase/functions/organizer-trip-booking-settings/index.ts` (implementatie)
 
 **Schemas (nieuwe schemas):**
+
 - `supabase/functions/_shared/booking/booking.schemas.ts` (toevoegen organizer schemas)
 
 ---
@@ -1128,4 +1194,3 @@ Fase 2.12 is voltooid als:
 ---
 
 **Einde Analyse** ✅
-

@@ -1,6 +1,7 @@
 # Debug Analyse: Stripe Webhook Email Flow
 
 ## Overzicht
+
 Deze analyse documenteert de volledige flow van de Stripe webhook naar het versturen van de booking confirmation email, inclusief alle betrokken bestanden en code.
 
 ---
@@ -8,18 +9,22 @@ Deze analyse documenteert de volledige flow van de Stripe webhook naar het verst
 ## 1. De Aanroeper: Edge Function `webhook-stripe`
 
 ### 1.1 Bestandslocatie
+
 **Bestand:** `supabase/functions/webhook-stripe/index.ts`
 
 ### 1.2 Import Analyse
+
 - **Regel 13:** `import { sendBookingEmail } from "../_shared/email/emailClient.ts";`
   - **Opmerking:** Deze import wordt **NIET** gebruikt voor booking confirmation emails
   - **Gebruik:** Alleen voor `booking_payment_failed` emails (regel 694-702)
   - **Implementatie:** `_shared/email/emailClient.ts` is een abstracte implementatie die alleen console.log doet
 
 ### 1.3 De Echte Aanroep (Booking Confirmation)
+
 **Locatie:** Regel 576-619 in `webhook-stripe/index.ts`
 
 **Code:**
+
 ```typescript
 // =====================================================
 // Initial Booking: Send Booking Confirmation
@@ -49,7 +54,9 @@ if (tokenError) {
   // Edge Functions run in a different network context and cannot reach localhost
   // Ensure SITE_URL or NEXT_PUBLIC_SITE_URL is set to the production URL
   if (siteUrl.includes('localhost')) {
-    console.warn(`[Webhook] WARNING: siteUrl contains 'localhost' (${siteUrl}). This will fail in production Edge Functions.`);
+    console.warn(
+      `[Webhook] WARNING: siteUrl contains 'localhost' (${siteUrl}). This will fail in production Edge Functions.`,
+    );
   }
 
   console.log(`[Webhook] Attempting to fetch email API at: ${apiUrl}`);
@@ -68,13 +75,21 @@ if (tokenError) {
       }),
     });
 
-    console.log(`[Webhook] Email API response status: ${emailResponse.status} ${emailResponse.statusText}`);
+    console.log(
+      `[Webhook] Email API response status: ${emailResponse.status} ${emailResponse.statusText}`,
+    );
 
     if (!emailResponse.ok) {
       const errorText = await emailResponse.text();
-      console.error(`[Webhook] Email API returned error status ${emailResponse.status}:`, errorText);
-      console.error(`[Webhook] Response headers:`, Object.fromEntries(emailResponse.headers.entries()));
-      
+      console.error(
+        `[Webhook] Email API returned error status ${emailResponse.status}:`,
+        errorText,
+      );
+      console.error(
+        `[Webhook] Response headers:`,
+        Object.fromEntries(emailResponse.headers.entries()),
+      );
+
       // CRITICAL: Throw error to fail the webhook so Stripe retries and we can see the error in dashboard
       throw new Error(`Email API returned error ${emailResponse.status}: ${errorText}`);
     } else {
@@ -86,14 +101,18 @@ if (tokenError) {
     console.error(`[Webhook] Fetch failed completely - Error message:`, emailError?.message);
     console.error(`[Webhook] Fetch failed completely - Error stack:`, emailError?.stack);
     console.error(`[Webhook] Fetch failed completely - Full error:`, emailError);
-    
+
     // CRITICAL: Throw error to fail the webhook so Stripe retries and we can see the error in dashboard
-    throw new Error(`Failed to send booking confirmation email: ${emailError?.message || 'Unknown error'}`, { cause: emailError });
+    throw new Error(
+      `Failed to send booking confirmation email: ${emailError?.message || 'Unknown error'}`,
+      { cause: emailError },
+    );
   }
 }
 ```
 
 ### 1.4 Belangrijke Details
+
 - **API URL:** `${siteUrl}/api/internal/send-booking-confirmation`
 - **Method:** `POST`
 - **Headers:**
@@ -114,9 +133,11 @@ if (tokenError) {
 ## 2. De Ontvanger: Next.js API Route
 
 ### 2.1 Bestandslocatie
+
 **Bestand:** `app/api/internal/send-booking-confirmation/route.ts`
 
 ### 2.2 Volledige Code
+
 ```typescript
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
@@ -133,16 +154,18 @@ const supabaseAdmin = createClient(
       autoRefreshToken: false,
       persistSession: false,
     },
-  }
+  },
 );
 
 /**
  * Generate booking lines from booking_pilgrims (same logic as invoice)
  */
 function generateBookingLinesFromPilgrims(
-  bookingPilgrims: Array<{ person_type_label: string | null; preferred_roomtype: string | null }> | undefined,
+  bookingPilgrims:
+    | Array<{ person_type_label: string | null; preferred_roomtype: string | null }>
+    | undefined,
   roomSelection: any[] | undefined,
-  extrasSelection: any[] | undefined
+  extrasSelection: any[] | undefined,
 ): BookingLine[] {
   const bookingLines: BookingLine[] = [];
 
@@ -152,37 +175,37 @@ function generateBookingLinesFromPilgrims(
 
   // Group pilgrims by person_type_label + preferred_roomtype
   const grouped = new Map<string, { count: number; personTypeLabel: string; roomType: string }>();
-  
+
   // Count babies separately (they have no preferred_roomtype)
   let babyCount = 0;
-  
+
   bookingPilgrims.forEach((pilgrim) => {
     const personTypeLabel = pilgrim.person_type_label || 'Volwassenen';
     const roomType = pilgrim.preferred_roomtype || '';
-    
+
     // Check if this is a baby
-    const isBaby = !roomType && (
-      personTypeLabel.toLowerCase().includes('baby') || 
-      personTypeLabel.toLowerCase().includes("baby's")
-    );
-    
+    const isBaby =
+      !roomType &&
+      (personTypeLabel.toLowerCase().includes('baby') ||
+        personTypeLabel.toLowerCase().includes("baby's"));
+
     if (isBaby) {
       babyCount++;
       return;
     }
-    
+
     if (!roomType) return;
-    
+
     const key = `${personTypeLabel}|${roomType}`;
     const existing = grouped.get(key);
-    
+
     if (existing) {
       existing.count++;
     } else {
       grouped.set(key, {
         count: 1,
         personTypeLabel,
-        roomType
+        roomType,
       });
     }
   });
@@ -191,11 +214,11 @@ function generateBookingLinesFromPilgrims(
   grouped.forEach((group) => {
     // Find price from room_selection
     const roomSelectionItem = roomSelection?.find(
-      (room: any) => room.room_type_label === group.roomType
+      (room: any) => room.room_type_label === group.roomType,
     );
-    
+
     const unitPrice = roomSelectionItem?.unit_price_per_person || 0;
-    
+
     // Convert plural to singular for display
     let displayPersonType = group.personTypeLabel;
     if (displayPersonType === 'Volwassenen') {
@@ -212,7 +235,7 @@ function generateBookingLinesFromPilgrims(
       description: label,
       quantity: group.count,
       unitPrice,
-      total: group.count * unitPrice
+      total: group.count * unitPrice,
     });
   });
 
@@ -222,7 +245,7 @@ function generateBookingLinesFromPilgrims(
       description: 'Baby (op kamer bij ouders)',
       quantity: babyCount,
       unitPrice: 0,
-      total: 0
+      total: 0,
     });
   }
 
@@ -232,7 +255,7 @@ function generateBookingLinesFromPilgrims(
       const extraName = extra.name || extra.extra_name || 'Extra';
       const quantity = extra.quantity || 1;
       const unitPrice = extra.unit_price || extra.price_per_person || 0;
-      const total = extra.total_price || (quantity * unitPrice);
+      const total = extra.total_price || quantity * unitPrice;
 
       bookingLines.push({
         description: extraName,
@@ -253,10 +276,7 @@ export async function POST(request: NextRequest) {
     const expectedSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
 
     if (!adminSecret || adminSecret !== expectedSecret) {
-      return NextResponse.json(
-        { error: 'Unauthorized: Invalid admin secret' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
     }
 
     // Parse request body
@@ -266,7 +286,7 @@ export async function POST(request: NextRequest) {
     if (!bookingId || !token || !organisationId) {
       return NextResponse.json(
         { error: 'Missing required fields: bookingId, token, and organisationId are required' },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -275,7 +295,8 @@ export async function POST(request: NextRequest) {
     // Step 1: Fetch booking with ALL related data (including room_selection, extras, payment_method, payment_provider)
     const { data: booking, error: bookingError } = await supabaseAdmin
       .from('bookings')
-      .select(`
+      .select(
+        `
         id,
         booking_number,
         total_amount,
@@ -291,7 +312,8 @@ export async function POST(request: NextRequest) {
           startdatum,
           einddatum
         )
-      `)
+      `,
+      )
       .eq('id', bookingId)
       .eq('organisation_id', organisationId)
       .single();
@@ -300,7 +322,7 @@ export async function POST(request: NextRequest) {
       console.error('[Internal API] Error fetching booking:', bookingError);
       return NextResponse.json(
         { error: `Failed to fetch booking: ${bookingError?.message || 'Booking not found'}` },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -318,17 +340,16 @@ export async function POST(request: NextRequest) {
     const mainBooker = allPilgrims?.find((p: any) => p.type === 'main');
     if (!mainBooker || !mainBooker.email) {
       console.error('[Internal API] Main booker email not found');
-      return NextResponse.json(
-        { error: 'Main booker email not found' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Main booker email not found' }, { status: 400 });
     }
 
     // Step 4: Get organization branding (FIX: Actually call the branding function!)
     const { branding, error: brandingError } = await getOrganizationBranding(organisationId);
-    
+
     if (brandingError) {
-      console.warn(`[Internal API] Could not load branding for org ${organisationId}: ${brandingError}`);
+      console.warn(
+        `[Internal API] Could not load branding for org ${organisationId}: ${brandingError}`,
+      );
       // Continue with default branding
     }
 
@@ -336,7 +357,7 @@ export async function POST(request: NextRequest) {
     const lines = generateBookingLinesFromPilgrims(
       allPilgrims || [],
       booking.room_selection as any[],
-      booking.extras_selection as any[]
+      booking.extras_selection as any[],
     );
 
     // Fallback if no lines generated
@@ -351,9 +372,9 @@ export async function POST(request: NextRequest) {
     const totalAmount = Number(booking.total_amount) || 0;
     const paymentMethod = booking.payment_method || 'full'; // 'deposit' or 'full'
     const paymentProvider = booking.payment_provider || '';
-    
+
     // Get all successful payments for this booking
-    // Include both Stripe payments (stripe_status = 'paid' or 'succeeded') 
+    // Include both Stripe payments (stripe_status = 'paid' or 'succeeded')
     // and cash payments (payment_provider = 'cash' or 'contant', regardless of stripe_status)
     const { data: payments, error: paymentsError } = await supabaseAdmin
       .from('booking_payments')
@@ -362,7 +383,10 @@ export async function POST(request: NextRequest) {
       .or('stripe_status.in.(paid,succeeded),payment_provider.eq.cash,payment_provider.eq.contant'); // Include successful Stripe payments OR cash payments
 
     if (paymentsError) {
-      console.warn('[Internal API] Error fetching payments, using booking data as fallback:', paymentsError);
+      console.warn(
+        '[Internal API] Error fetching payments, using booking data as fallback:',
+        paymentsError,
+      );
     }
 
     // Calculate total paid amount (sum of all successful payments)
@@ -372,15 +396,15 @@ export async function POST(request: NextRequest) {
 
     // Calculate outstanding balance
     const outstandingBalance = Math.max(0, totalAmount - totalPaid);
-    
+
     // Determine if this is a cash payment (based on original payment provider)
     const isCashPayment = paymentProvider === 'cash' || paymentProvider === 'contant';
-    
+
     // For backwards compatibility, keep depositAmount and outstandingAmount
     // But use actual payment data if available
     let finalDepositAmount: number | undefined;
     let outstandingAmount: number | undefined;
-    
+
     // If we have actual payment data, use that
     if (payments && payments.length > 0) {
       // Use actual paid amount and outstanding balance
@@ -412,9 +436,10 @@ export async function POST(request: NextRequest) {
     const portalLink = `${siteUrl}/booking/complete-profile?token=${token}`;
 
     // Step 9: Send branded email (FIX: Use the branded function!)
-    const customerName = mainBooker.first_name && mainBooker.last_name
-      ? `${mainBooker.first_name} ${mainBooker.last_name}`
-      : mainBooker.first_name || 'Geachte klant';
+    const customerName =
+      mainBooker.first_name && mainBooker.last_name
+        ? `${mainBooker.first_name} ${mainBooker.last_name}`
+        : mainBooker.first_name || 'Geachte klant';
 
     const emailResult = await sendBrandedBookingConfirmation({
       to: mainBooker.email,
@@ -439,7 +464,7 @@ export async function POST(request: NextRequest) {
       console.error('[Internal API] Failed to send email:', emailResult.error);
       return NextResponse.json(
         { error: 'Failed to send email', details: emailResult.error },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -451,7 +476,7 @@ export async function POST(request: NextRequest) {
         message: 'Booking confirmation email sent successfully',
         email: mainBooker.email,
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error: any) {
     console.error('[Internal API] Unexpected error:', error);
@@ -460,7 +485,7 @@ export async function POST(request: NextRequest) {
         error: 'Internal server error',
         message: error?.message || 'Unknown error',
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -473,9 +498,11 @@ export async function POST(request: NextRequest) {
 ### 3.1 Potentiële Problemen
 
 #### A. `getOrganizationBranding` Server Action
+
 **Regel 208:** `const { branding, error: brandingError } = await getOrganizationBranding(organisationId);`
 
 **Probleem:** `getOrganizationBranding` is een Next.js Server Action (`'use server'`). Deze kan mogelijk problemen hebben met:
+
 - RLS policies (hoewel `supabaseAdmin` service role gebruikt)
 - Context issues in API routes
 - Type imports die niet werken in API routes
@@ -483,20 +510,24 @@ export async function POST(request: NextRequest) {
 **Mogelijke Fix:** Gebruik de lokale `getBrandingWithAdmin` functie uit de Edge Function, of maak een vergelijkbare functie in de API route.
 
 #### B. Database Queries met RLS
+
 **Regel 156-177:** Booking query met `.eq('organisation_id', organisationId)`
 
 **Probleem:** Hoewel `supabaseAdmin` service role gebruikt, kan er een mismatch zijn tussen:
+
 - De `organisation_id` in de booking
 - De `organisationId` die wordt meegegeven
 
 **Check:** Verifieer of de `organisationId` uit de Edge Function overeenkomt met `booking.organisation_id`.
 
 #### C. Missing Environment Variables
+
 **Regel 8-10:** `process.env.SUPABASE_SERVICE_ROLE_KEY`
 
 **Probleem:** Als deze environment variable niet is gezet in de Next.js app (niet alleen in Edge Function), zal de query falen.
 
 #### D. Type Import Issues
+
 **Regel 5:** `import type { BookingLine } from '@/emails/BookingConfirmationEmail';`
 
 **Probleem:** Type imports kunnen problemen veroorzaken in API routes, vooral met Turbopack.
@@ -524,15 +555,19 @@ export async function POST(request: NextRequest) {
 ## 4. Aanbevolen Fixes
 
 ### Fix 1: Vervang `getOrganizationBranding` door lokale functie
+
 In plaats van de Server Action te gebruiken, maak een lokale functie in de API route die direct met `supabaseAdmin` werkt (zoals in de Edge Function).
 
 ### Fix 2: Verbeter Error Logging
+
 Voeg meer specifieke error logging toe om te zien waar precies de crash plaatsvindt:
+
 - Log na elke database query
 - Log de exacte error message en stack trace
 - Log de request body en headers
 
 ### Fix 3: Add Try-Catch rond specifieke stappen
+
 Wrap elke stap (branding fetch, booking fetch, email send) in een try-catch om te zien welke stap faalt.
 
 ---
@@ -540,16 +575,18 @@ Wrap elke stap (branding fetch, booking fetch, email send) in een try-catch om t
 ## 5. Samenvatting
 
 **Flow:**
+
 1. Stripe webhook → Edge Function `webhook-stripe/index.ts`
 2. Edge Function doet `fetch()` naar `/api/internal/send-booking-confirmation`
 3. Next.js API route `app/api/internal/send-booking-confirmation/route.ts` verwerkt de request
 4. API route crasht met 500 error (waarschijnlijk bij `getOrganizationBranding` of database query)
 
 **Meest Waarschijnlijke Oorzaak:**
+
 - `getOrganizationBranding` Server Action werkt niet goed in API routes
 - Of een RLS/permission probleem met database queries
 
 **Aanbevolen Actie:**
+
 - Vervang `getOrganizationBranding` door een lokale functie die direct met `supabaseAdmin` werkt
 - Voeg uitgebreide error logging toe om de exacte crash locatie te identificeren
-

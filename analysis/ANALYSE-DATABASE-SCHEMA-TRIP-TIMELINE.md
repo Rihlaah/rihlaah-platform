@@ -1,6 +1,7 @@
 # Analyse: Database Schema voor Reis Tijdlijn & Trein Generator
 
 ## Samenvatting
+
 Deze analyse onderzoekt of het huidige datamodel de "Trein Generator" functionaliteit ondersteunt, waarbij één treinrit automatisch 3 transport records genereert (Transfer Bus → Trein → Transfer Bus).
 
 **Conclusie:** ✅ **Het huidige model ondersteunt dit volledig zonder database wijzigingen.**
@@ -12,6 +13,7 @@ Deze analyse onderzoekt of het huidige datamodel de "Trein Generator" functional
 ### `trip_transport` Tabel
 
 **SQL Schema:**
+
 ```sql
 CREATE TABLE IF NOT EXISTS public.trip_transport (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -26,20 +28,22 @@ CREATE TABLE IF NOT EXISTS public.trip_transport (
 ```
 
 **TypeScript Interface:**
+
 ```typescript
 export interface TripTransport {
-  id: string
-  trip_id: string
-  route_name: string        // Vrije tekst, geen structuur
-  transport_type: string    // Vrije tekst, GEEN ENUM
-  transport_date: string
-  transport_time: string
-  created_at: string
-  updated_at: string
+  id: string;
+  trip_id: string;
+  route_name: string; // Vrije tekst, geen structuur
+  transport_type: string; // Vrije tekst, GEEN ENUM
+  transport_date: string;
+  transport_time: string;
+  created_at: string;
+  updated_at: string;
 }
 ```
 
 **Belangrijke bevindingen:**
+
 - ✅ `transport_type` is **vrije tekst** (GEEN ENUM constraint)
 - ✅ `route_name` is **vrije tekst** (geen structuur vereist)
 - ✅ Geen aparte kolommen voor start/eind locaties
@@ -51,6 +55,7 @@ export interface TripTransport {
 ### `trip_accommodations` Tabel
 
 **SQL Schema:**
+
 ```sql
 CREATE TABLE IF NOT EXISTS public.trip_accommodations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -67,22 +72,24 @@ CREATE TABLE IF NOT EXISTS public.trip_accommodations (
 ```
 
 **TypeScript Interface:**
+
 ```typescript
 export interface TripAccommodation {
-  id: string
-  trip_id: string
-  city: string
-  hotel_name: string
-  check_in_date: string      // Harde datum
-  check_out_date: string     // Harde datum
-  check_in_time?: string     // Optioneel
-  check_out_time?: string    // Optioneel
-  created_at: string
-  updated_at: string
+  id: string;
+  trip_id: string;
+  city: string;
+  hotel_name: string;
+  check_in_date: string; // Harde datum
+  check_out_date: string; // Harde datum
+  check_in_time?: string; // Optioneel
+  check_out_time?: string; // Optioneel
+  created_at: string;
+  updated_at: string;
 }
 ```
 
 **Belangrijke bevindingen:**
+
 - ✅ Accommodaties hebben **harde datums** (`check_in_date`, `check_out_date`)
 - ✅ Accommodaties hebben **geen directe koppeling** naar transport records
 - ✅ Accommodaties kunnen worden gebruikt om logische koppelingen te maken via `route_name` tekst matching
@@ -92,6 +99,7 @@ export interface TripAccommodation {
 ### `trip_flights` Tabel
 
 **SQL Schema:**
+
 ```sql
 CREATE TABLE IF NOT EXISTS public.trip_flights (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -110,24 +118,26 @@ CREATE TABLE IF NOT EXISTS public.trip_flights (
 ```
 
 **TypeScript Interface:**
+
 ```typescript
 export interface TripFlight {
-  id: string
-  trip_id: string
-  flight_type: 'heen' | 'terug'
-  connection_type: 'direct' | 'met_overstap'
-  airline: string
-  flight_number: string
-  departure_time: string
-  departure_airport: string
-  arrival_airport: string
-  arrival_time: string
-  created_at: string
-  updated_at: string
+  id: string;
+  trip_id: string;
+  flight_type: 'heen' | 'terug';
+  connection_type: 'direct' | 'met_overstap';
+  airline: string;
+  flight_number: string;
+  departure_time: string;
+  departure_airport: string;
+  arrival_airport: string;
+  arrival_time: string;
+  created_at: string;
+  updated_at: string;
 }
 ```
 
 **Belangrijke bevindingen:**
+
 - ✅ Vluchten hebben specifieke luchthavens (`departure_airport`, `arrival_airport`)
 - ✅ Vluchten hebben tijden (`departure_time`, `arrival_time`)
 - ✅ Geen directe koppeling naar transport, maar kan logisch worden gebruikt
@@ -139,6 +149,7 @@ export interface TripFlight {
 ### Create Trip Flow (`app/dashboard/organisator/reizen/nieuw/page.tsx`)
 
 **Huidige implementatie:**
+
 ```typescript
 // Create transport
 for (const transport of formData.transport) {
@@ -147,13 +158,14 @@ for (const transport of formData.transport) {
       route_name: transport.route_name,
       transport_type: transport.transport_type,
       transport_date: transport.transport_date,
-      transport_time: transport.transport_time
-    })
+      transport_time: transport.transport_time,
+    });
   }
 }
 ```
 
 **Belangrijke bevindingen:**
+
 - ✅ **Geen beperkingen** op het aantal transport records per trip
 - ✅ **Geen validatie** op unieke `route_name` of `transport_type`
 - ✅ **Geen transaction logica** die meerdere inserts tegelijk blokkeert
@@ -164,6 +176,7 @@ for (const transport of formData.transport) {
 ### Database Service Method (`lib/database.ts`)
 
 **Implementatie:**
+
 ```typescript
 async createTransport(tripId: string, transportData: Omit<TripTransport, 'id' | 'trip_id' | 'created_at' | 'updated_at'>) {
   const { data, error } = await supabase
@@ -185,6 +198,7 @@ async createTransport(tripId: string, transportData: Omit<TripTransport, 'id' | 
 ```
 
 **Belangrijke bevindingen:**
+
 - ✅ **Geen constraints** die meerdere inserts tegelijk blokkeren
 - ✅ **Geen unieke constraints** op combinaties van velden
 - ✅ Elke insert is **atomair** en onafhankelijk
@@ -196,6 +210,7 @@ async createTransport(tripId: string, transportData: Omit<TripTransport, 'id' | 
 ### Scenario: Stad A → Stad B (Trein)
 
 **Gewenste output (3 records):**
+
 1. **Transfer Bus (Hotel A → Station A)**
    - `route_name`: "Hotel Stad A > Station Stad A"
    - `transport_type`: "Bus"
@@ -264,8 +279,9 @@ async createTransport(tripId: string, transportData: Omit<TripTransport, 'id' | 
 ### Aanbevolen Uitbreidingen (Niet vereist voor MVP)
 
 **Optionele kolommen voor `trip_transport`:**
+
 ```sql
-ALTER TABLE public.trip_transport 
+ALTER TABLE public.trip_transport
 ADD COLUMN IF NOT EXISTS parent_transport_id UUID REFERENCES public.trip_transport(id),
 ADD COLUMN IF NOT EXISTS departure_location TEXT,
 ADD COLUMN IF NOT EXISTS arrival_location TEXT,
@@ -274,11 +290,13 @@ ADD COLUMN IF NOT EXISTS arrival_time TIME;
 ```
 
 **Voordelen:**
+
 - Expliciete koppeling tussen gerelateerde transport records
 - Betere validatie en data integriteit
 - Makkelijker query's voor tijdlijn weergave
 
 **Nadelen:**
+
 - Database migratie vereist
 - Backward compatibility issues
 - Complexere save logica
@@ -298,31 +316,31 @@ async function generateTrainTransport(
   toAccommodation: TripAccommodation,
   trainDepartureTime: string,
   trainArrivalTime: string,
-  trainDate: string
+  trainDate: string,
 ) {
   // 1. Transfer Bus: Hotel A → Station A
   await tripService.createTransport(tripId, {
     route_name: `${fromAccommodation.hotel_name} > Station ${fromAccommodation.city}`,
     transport_type: 'Bus',
     transport_date: fromAccommodation.check_out_date,
-    transport_time: calculateTransferTime(fromAccommodation.check_out_time, -30) // 30 min voor trein
-  })
+    transport_time: calculateTransferTime(fromAccommodation.check_out_time, -30), // 30 min voor trein
+  });
 
   // 2. Treinrit: Station A → Station B
   await tripService.createTransport(tripId, {
     route_name: `Station ${fromAccommodation.city} > Station ${toAccommodation.city}`,
     transport_type: 'Trein',
     transport_date: trainDate,
-    transport_time: trainDepartureTime
-  })
+    transport_time: trainDepartureTime,
+  });
 
   // 3. Transfer Bus: Station B → Hotel B
   await tripService.createTransport(tripId, {
     route_name: `Station ${toAccommodation.city} > ${toAccommodation.hotel_name}`,
     transport_type: 'Bus',
     transport_date: toAccommodation.check_in_date,
-    transport_time: calculateTransferTime(trainArrivalTime, 15) // 15 min na aankomst
-  })
+    transport_time: calculateTransferTime(trainArrivalTime, 15), // 15 min na aankomst
+  });
 }
 ```
 
@@ -335,6 +353,7 @@ async function generateTrainTransport(
 ### ✅ Huidige Model Ondersteunt Trein Generator
 
 **Wat werkt:**
+
 - ✅ Meerdere transport records per trip
 - ✅ Vrije tekst voor `transport_type` (geen ENUM)
 - ✅ Vrije tekst voor `route_name` (geen structuur vereist)
@@ -343,11 +362,13 @@ async function generateTrainTransport(
 - ✅ Accommodaties hebben harde datums die kunnen worden gebruikt voor berekeningen
 
 **Wat ontbreekt (maar niet blokkerend):**
+
 - ⚠️ Geen expliciete koppeling tussen gerelateerde transport records
 - ⚠️ Geen aparte kolommen voor stations/locaties
 - ⚠️ Geen duur/arrival_time kolommen
 
 **Aanbeveling:**
+
 - ✅ **Start met huidige model** - Het is voldoende voor MVP
 - ✅ **Implementeer Trein Generator** met huidige kolommen
 - ⚠️ **Overweeg uitbreidingen later** als er behoefte is aan betere data integriteit
@@ -357,12 +378,14 @@ async function generateTrainTransport(
 ## 7. Code Locaties
 
 ### Relevante Bestanden:
+
 - **Database Schema:** `extend-trips-schema.sql` (regel 34-43)
 - **TypeScript Types:** `lib/types.ts` (regel 369-378)
 - **Database Service:** `lib/database.ts` (regel 5089-5108)
 - **Create Trip Flow:** `app/dashboard/organisator/reizen/nieuw/page.tsx` (regel 393-403)
 
 ### Database Migraties:
+
 - **Originele schema:** `extend-trips-schema.sql`
 - **Check-in/out times:** `add-check-in-out-time.sql`
 

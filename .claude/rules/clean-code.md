@@ -32,6 +32,7 @@ Clean code is an incremental approach. Write first to complete requirements, the
 ## 4. Design Patterns
 
 Apply common patterns where appropriate:
+
 - **Singleton** — single instance management
 - **Factory** — object creation abstraction
 - **Adapter** — interface compatibility
@@ -42,6 +43,7 @@ Apply common patterns where appropriate:
 ## Default Behavior
 
 When writing code:
+
 - Write to complete requirements first
 - Then refactor with these principles
 - Clean code is iterative, not first-attempt

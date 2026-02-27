@@ -1,7 +1,7 @@
 ---
 paths:
-  - "app/api/**"
-  - "lib/**"
+  - 'app/api/**'
+  - 'lib/**'
 ---
 
 # API & Supabase Patterns
@@ -16,6 +16,7 @@ paths:
 ## API Route Structure
 
 Every API route handler should follow this pattern:
+
 1. Parse and validate input
 2. Authenticate/authorize the request
 3. Call service/repository logic
@@ -29,11 +30,11 @@ Every API route handler should follow this pattern:
 
 ```typescript
 // BAD
-return NextResponse.json({ error: error.message, details: rpcError.hint }, { status: 500 })
+return NextResponse.json({ error: error.message, details: rpcError.hint }, { status: 500 });
 
 // GOOD
-console.error('[booking/create] RPC error:', rpcError)
-return NextResponse.json({ error: 'Er is een fout opgetreden' }, { status: 500 })
+console.error('[booking/create] RPC error:', rpcError);
+return NextResponse.json({ error: 'Er is een fout opgetreden' }, { status: 500 });
 ```
 
 ## Environment Variables

@@ -1,6 +1,7 @@
 # Testplan Fase B: Multi-Org Schema
 
 ## Overzicht
+
 Dit testplan verifieert dat alle schema wijzigingen van Fase B correct zijn uitgevoerd en dat de applicatie nog steeds werkt.
 
 ---
@@ -10,12 +11,14 @@ Dit testplan verifieert dat alle schema wijzigingen van Fase B correct zijn uitg
 **Doel**: Verifieer dat bestaande gebruikers nog kunnen inloggen
 
 **Stappen**:
+
 1. Open de applicatie
 2. Log in met een bestaand account (organisator, guide, of pelgrim)
 3. Controleer of login succesvol is
 4. Controleer of je naar het juiste dashboard wordt doorgestuurd
 
-**Verwachte resultaat**: 
+**Verwachte resultaat**:
+
 - ✅ Login werkt zonder errors
 - ✅ Gebruiker wordt doorgestuurd naar correct dashboard
 - ✅ Geen console errors
@@ -29,6 +32,7 @@ Dit testplan verifieert dat alle schema wijzigingen van Fase B correct zijn uitg
 **Doel**: Verifieer dat nieuwe gebruikers kunnen worden aangemaakt
 
 **Stappen**:
+
 1. Log in als organisator
 2. Maak een nieuwe pelgrim aan:
    - Vul alle verplichte velden in
@@ -40,6 +44,7 @@ Dit testplan verifieert dat alle schema wijzigingen van Fase B correct zijn uitg
    - Submit het formulier
 
 **Verwachte resultaat**:
+
 - ✅ Pelgrim wordt succesvol aangemaakt
 - ✅ Begeleider wordt succesvol aangemaakt
 - ✅ Geen database errors
@@ -54,12 +59,14 @@ Dit testplan verifieert dat alle schema wijzigingen van Fase B correct zijn uitg
 **Doel**: Verifieer dat e-mail uniek moet zijn per organisatie (niet globaal)
 
 **Stappen**:
+
 1. Log in als organisator van Organisatie A
 2. Maak een pelgrim aan met e-mail: `test@example.com`
 3. Probeer nog een pelgrim aan te maken met hetzelfde e-mailadres: `test@example.com`
 4. Submit het formulier
 
 **Verwachte resultaat**:
+
 - ❌ Tweede pelgrim metzelfde e-mail moet worden geweigerd
 - ✅ Error message: "E-mail is al in gebruik" of vergelijkbaar
 - ✅ Database constraint error (unique violation)
@@ -73,6 +80,7 @@ Dit testplan verifieert dat alle schema wijzigingen van Fase B correct zijn uitg
 **Doel**: Verifieer dat hetzelfde e-mailadres in een andere organisatie WEL mag bestaan
 
 **Stappen**:
+
 1. Log in als organisator van Organisatie A
 2. Maak een pelgrim aan met e-mail: `multi-org@example.com`
 3. Log uit
@@ -81,6 +89,7 @@ Dit testplan verifieert dat alle schema wijzigingen van Fase B correct zijn uitg
 6. Submit het formulier
 
 **Verwachte resultaat**:
+
 - ✅ Pelgrim wordt succesvol aangemaakt in Organisatie B
 - ✅ Geen error over duplicate e-mail
 - ✅ Beide pelgrims bestaan met hetzelfde e-mailadres maar in verschillende organisaties
@@ -88,9 +97,10 @@ Dit testplan verifieert dat alle schema wijzigingen van Fase B correct zijn uitg
 **Acceptatie**: Zelfde e-mail mag in verschillende organisaties bestaan
 
 **SQL Verificatie** (optioneel):
+
 ```sql
 -- Check of beide pelgrims bestaan met zelfde e-mail maar verschillende organisaties
-SELECT 
+SELECT
     id,
     email,
     organisatie_id,
@@ -107,6 +117,7 @@ WHERE email = 'multi-org@example.com';
 **Doel**: Verifieer dat overzichten en queries nog werken
 
 **Stappen**:
+
 1. Log in als organisator
 2. Ga naar "Pelgrims" overzicht
 3. Controleer of alle pelgrims van jouw organisatie worden getoond
@@ -116,6 +127,7 @@ WHERE email = 'multi-org@example.com';
 7. Controleer of alle reizen van jouw organisatie worden getoond
 
 **Verwachte resultaat**:
+
 - ✅ Alle overzichten laden zonder errors
 - ✅ Alleen data van jouw organisatie wordt getoond
 - ✅ Geen console errors
@@ -130,6 +142,7 @@ WHERE email = 'multi-org@example.com';
 **Doel**: Verifieer dat profiel pagina's nog werken
 
 **Stappen**:
+
 1. Log in als organisator
 2. Ga naar een pelgrim profiel pagina
 3. Controleer of alle informatie wordt getoond
@@ -138,6 +151,7 @@ WHERE email = 'multi-org@example.com';
 6. Probeer gegevens te bewerken (indien mogelijk)
 
 **Verwachte resultaat**:
+
 - ✅ Profiel pagina's laden zonder errors
 - ✅ Alle informatie wordt correct getoond
 - ✅ Bewerken werkt (indien mogelijk)
@@ -156,23 +170,24 @@ WHERE email = 'multi-org@example.com';
 ```sql
 -- Test 1: Query met organisatie_id (moet index gebruiken)
 EXPLAIN ANALYZE
-SELECT * FROM public.users 
+SELECT * FROM public.users
 WHERE organisatie_id = 'jouw-org-id-here'
 LIMIT 10;
 
 -- Test 2: Query met auth_user_id (moet index gebruiken)
 EXPLAIN ANALYZE
-SELECT * FROM public.users 
+SELECT * FROM public.users
 WHERE auth_user_id = 'jouw-auth-user-id-here';
 
 -- Test 3: Query met beide (moet composite index gebruiken)
 EXPLAIN ANALYZE
-SELECT * FROM public.users 
-WHERE organisatie_id = 'jouw-org-id-here' 
+SELECT * FROM public.users
+WHERE organisatie_id = 'jouw-org-id-here'
   AND auth_user_id = 'jouw-auth-user-id-here';
 ```
 
 **Verwachte resultaat**:
+
 - ✅ EXPLAIN toont "Index Scan" in plaats van "Seq Scan"
 - ✅ Query performance is goed (< 10ms voor kleine datasets)
 
@@ -185,6 +200,7 @@ WHERE organisatie_id = 'jouw-org-id-here'
 **Doel**: Verifieer dat hetzelfde auth_user_id in meerdere organisaties kan bestaan
 
 **Stappen**:
+
 1. Noteer een bestaand `auth_user_id` van een pelgrim in Organisatie A
 2. Log in als organisator van Organisatie B
 3. Maak een nieuwe pelgrim aan met een ander e-mailadres
@@ -192,9 +208,10 @@ WHERE organisatie_id = 'jouw-org-id-here'
 5. Verifieer dat beide pelgrims bestaan met hetzelfde `auth_user_id` maar verschillende `organisatie_id`
 
 **SQL Verificatie**:
+
 ```sql
 -- Check of zelfde auth_user_id in meerdere organisaties kan bestaan
-SELECT 
+SELECT
     id,
     email,
     organisatie_id,
@@ -206,6 +223,7 @@ ORDER BY organisatie_id;
 ```
 
 **Verwachte resultaat**:
+
 - ✅ Geen database constraint errors
 - ✅ Beide records bestaan met hetzelfde `auth_user_id`
 - ✅ Records hebben verschillende `organisatie_id`
@@ -219,6 +237,7 @@ ORDER BY organisatie_id;
 **Doel**: Verifieer dat er geen JavaScript/TypeScript errors zijn
 
 **Stappen**:
+
 1. Open browser Developer Tools (F12)
 2. Ga naar Console tab
 3. Navigeer door de applicatie:
@@ -229,6 +248,7 @@ ORDER BY organisatie_id;
 4. Controleer op errors
 
 **Verwachte resultaat**:
+
 - ✅ Geen TypeScript errors
 - ✅ Geen JavaScript runtime errors
 - ✅ Geen network errors (behalve normale 404s voor favicon etc.)
@@ -242,11 +262,13 @@ ORDER BY organisatie_id;
 **Doel**: Verifieer dat TypeScript code nog compileert
 
 **Stappen**:
+
 1. Open terminal in project directory
 2. Voer uit: `pnpm exec tsc --noEmit` (of `npx tsc --noEmit`)
 3. Controleer output
 
 **Verwachte resultaat**:
+
 - ✅ Geen TypeScript compilation errors
 - ✅ Alle types zijn correct
 
@@ -274,15 +296,19 @@ Gebruik deze checklist om te verifiëren dat alle tests zijn uitgevoerd:
 ## Problemen en Oplossingen
 
 ### Probleem: E-mail validatie werkt niet meer
+
 **Oplossing**: Controleer of de nieuwe unique indexen correct zijn aangemaakt. Check `unique_user_email_per_org`, `unique_pilgrim_email_per_org`, `unique_guide_email_per_org`.
 
 ### Probleem: Queries zijn traag
+
 **Oplossing**: Controleer of performance indexen zijn aangemaakt. Check `idx_users_organisatie_id`, `idx_pilgrims_organisatie_id`, etc.
 
 ### Probleem: TypeScript errors
+
 **Oplossing**: Controleer of alle type definities nog kloppen. Mogelijk moeten types worden aangepast voor multi-org model.
 
 ### Probleem: Database constraint errors
+
 **Oplossing**: Controleer of alle constraints correct zijn verwijderd/aangemaakt. Check `analyze-auth-user-id-constraints.sql` resultaten.
 
 ---
@@ -290,4 +316,3 @@ Gebruik deze checklist om te verifiëren dat alle tests zijn uitgevoerd:
 ## Volgende Stap
 
 Na succesvolle tests kun je doorgaan naar **Fase C: Meerdere Rollen per User binnen Één Org**.
-

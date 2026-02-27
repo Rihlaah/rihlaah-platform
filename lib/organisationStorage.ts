@@ -1,7 +1,7 @@
 // Storage helpers for managing current organisation selection
 // Uses localStorage to persist organisation choice across sessions
 
-const STORAGE_KEY = 'current_organisatie_id'
+const STORAGE_KEY = 'current_organisatie_id';
 
 /**
  * Get the currently selected organisation ID from storage
@@ -9,14 +9,14 @@ const STORAGE_KEY = 'current_organisatie_id'
  */
 export function getCurrentOrganisatieId(): string | null {
   if (typeof window === 'undefined') {
-    return null
+    return null;
   }
-  
+
   try {
-    return localStorage.getItem(STORAGE_KEY)
+    return localStorage.getItem(STORAGE_KEY);
   } catch (error) {
-    console.error('Error reading current organisatie ID from storage:', error)
-    return null
+    console.error('Error reading current organisatie ID from storage:', error);
+    return null;
   }
 }
 
@@ -26,13 +26,13 @@ export function getCurrentOrganisatieId(): string | null {
  */
 export function setCurrentOrganisatieId(organisatieId: string): void {
   if (typeof window === 'undefined') {
-    return
+    return;
   }
-  
+
   try {
-    localStorage.setItem(STORAGE_KEY, organisatieId)
+    localStorage.setItem(STORAGE_KEY, organisatieId);
   } catch (error) {
-    console.error('Error saving current organisatie ID to storage:', error)
+    console.error('Error saving current organisatie ID to storage:', error);
   }
 }
 
@@ -41,13 +41,12 @@ export function setCurrentOrganisatieId(organisatieId: string): void {
  */
 export function clearCurrentOrganisatieId(): void {
   if (typeof window === 'undefined') {
-    return
+    return;
   }
-  
+
   try {
-    localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(STORAGE_KEY);
   } catch (error) {
-    console.error('Error clearing current organisatie ID from storage:', error)
+    console.error('Error clearing current organisatie ID from storage:', error);
   }
 }
-

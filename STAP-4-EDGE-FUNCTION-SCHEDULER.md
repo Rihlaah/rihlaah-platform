@@ -7,11 +7,13 @@
 De "Crons" tab is niet beschikbaar in het Supabase Dashboard op Free Tier, waardoor de `config.toml` cron scheduler niet wordt geactiveerd.
 
 **HUIDIGE OPLOSSING**: We gebruiken **GitHub Actions** als scheduler.
+
 - ✅ Zie: `.github/workflows/update-pilgrim-status-cronjob.yml`
 - ✅ Zie ook: `GITHUB-ACTIONS-CRONJOB-PLAN.md` voor volledige setup instructies
 - ✅ Status: Actief en werkend
 
 **Deze documentatie blijft behouden voor:**
+
 - Referentie voor toekomstige upgrades naar betaalde tiers
 - Documentatie van de originele aanpak
 - Als Supabase Edge Function Scheduler beschikbaar wordt op Free Tier
@@ -29,10 +31,12 @@ De originele aanpak gebruikte de **Supabase Edge Function Scheduler** (niet pg_c
 **Doel**: Verifiëren dat de Edge Function al is aangemaakt.
 
 **Actie**:
+
 1. Check of de folder `supabase/functions/update-pilgrim-status/` bestaat
 2. Check of `index.ts` en `config.toml` bestaan
 
 **Verwachte structuur**:
+
 ```
 supabase/
   functions/
@@ -48,6 +52,7 @@ supabase/
 **Doel**: Verifiëren dat het cron schedule correct is geconfigureerd.
 
 **Actie**:
+
 1. Open `supabase/functions/update-pilgrim-status/config.toml`
 2. Check of het schedule correct is:
    ```toml
@@ -56,11 +61,13 @@ supabase/
    ```
 
 **Uitleg**:
+
 - `"1 23 * * *"` = Dagelijks om 23:01 UTC
 - = 00:01 CET (wintertijd)
 - = 01:01 CEST (zomertijd)
 
 **Als je een andere tijd wilt**:
+
 - Pas de cron syntax aan in `config.toml`
 - Cron syntax: `minuut uur dag maand dag-van-week`
 - Voor 00:01 Europe/Amsterdam (winter): `"1 23 * * *"` (aanbevolen)
@@ -73,6 +80,7 @@ supabase/
 **Doel**: Zorg dat Supabase CLI is geïnstalleerd.
 
 **Actie**:
+
 ```bash
 # Check of Supabase CLI is geïnstalleerd
 supabase --version
@@ -90,10 +98,13 @@ brew install supabase/tap/supabase
 **Doel**: Verbind Supabase CLI met je project.
 
 **Actie**:
+
 1. **Login bij Supabase**:
+
    ```bash
    supabase login
    ```
+
    - Dit opent een browser voor authenticatie
    - Volg de instructies in de browser
 
@@ -101,10 +112,12 @@ brew install supabase/tap/supabase
    ```bash
    supabase link --project-ref your-project-ref
    ```
+
    - Vervang `your-project-ref` met je Project Reference ID
    - Je Project Reference ID vind je in: Supabase Dashboard → Settings → General → Reference ID
 
 **Verwachte output**:
+
 ```
 ✅ Linked to project your-project-ref
 ```
@@ -116,17 +129,20 @@ brew install supabase/tap/supabase
 **Doel**: Deploy de Edge Function naar Supabase.
 
 **Actie**:
+
 ```bash
 supabase functions deploy update-pilgrim-status
 ```
 
 **Verwachte output**:
+
 ```
 Deploying function update-pilgrim-status...
 ✅ Function update-pilgrim-status deployed successfully
 ```
 
 **Belangrijk**:
+
 - ⚠️ De `config.toml` wordt automatisch meegedeployed, maar de cron scheduler wordt **NIET geactiveerd op Free Tier**
 - ⚠️ Je zult de "Crons" tab **NIET zien** in het Supabase Dashboard op Free Tier
 - ✅ **Huidige Oplossing**: Gebruik GitHub Actions workflow (zie `GITHUB-ACTIONS-CRONJOB-PLAN.md`)
@@ -145,12 +161,14 @@ Deploying function update-pilgrim-status...
    - Check de "Crons" tab om het schedule te zien
 
 2. **Test handmatig** (optioneel):
+
    ```bash
    # Test de Edge Function handmatig
    curl -X POST \
      -H "Authorization: Bearer YOUR_SERVICE_ROLE_KEY" \
      https://YOUR_PROJECT_REF.supabase.co/functions/v1/update-pilgrim-status
    ```
+
    - Vervang `YOUR_SERVICE_ROLE_KEY` met je Service Role Key
    - Vervang `YOUR_PROJECT_REF` met je Project Reference ID
 
@@ -161,7 +179,7 @@ Deploying function update-pilgrim-status...
 4. **Check database**:
    ```sql
    -- Check of er updates zijn gelogd
-   SELECT 
+   SELECT
      user_id,
      organisatie_id,
      oude_status,
@@ -180,6 +198,7 @@ Deploying function update-pilgrim-status...
 ## 📅 Wanneer draait de cronjob?
 
 De cronjob draait automatisch:
+
 - **Dagelijks om 23:01 UTC**
 - = **00:01 CET** (wintertijd, UTC+1)
 - = **01:01 CEST** (zomertijd, UTC+2)
@@ -191,16 +210,19 @@ De cronjob draait automatisch:
 ## 🔧 Troubleshooting
 
 ### Edge Function wordt niet uitgevoerd
+
 - Check of de functie correct is gedeployed
 - Check of `config.toml` correct is geconfigureerd
 - Check Edge Function logs in Supabase Dashboard
 
 ### Edge Function geeft errors
+
 - Check Edge Function logs in Supabase Dashboard
 - Check of Service Role Key correct is geconfigureerd in de Edge Function
 - Check of de database functie `get_pilgrims_with_trip_windows` bestaat
 
 ### Cron schedule werkt niet
+
 - Check of `config.toml` correct is geconfigureerd
 - Check of de functie is gedeployed na wijzigingen aan `config.toml`
 - Check Supabase Dashboard → Edge Functions → Crons tab
@@ -225,7 +247,7 @@ Na het voltooien van alle stappen:
 ## 📚 Volgende Stappen
 
 Na het voltooien van deze setup:
+
 1. De cronjob draait automatisch dagelijks om 00:01 Europe/Amsterdam
 2. Check regelmatig de logs om te verifiëren dat alles werkt
 3. Monitor `pilgrim_status_updates_log` voor status updates
-

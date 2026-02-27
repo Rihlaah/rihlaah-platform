@@ -40,6 +40,7 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
 **Belangrijk:** De migratie gebeurt **NIET automatisch** na betaling. Het is een **handmatige flow**:
 
 #### Stap 1: Token Generatie (tijdens checkout)
+
 - **Functie:** `rpc_generate_booking_completion_token`
 - **Locatie:** `migrations/20250225_rpc_generate_booking_completion_token.sql`
 - **Wanneer:** Tijdens checkout initiatie
@@ -50,6 +51,7 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
   ```
 
 #### Stap 2: Token Generatie (fallback na betaling)
+
 - **Functie:** `rpc_process_checkout_session_completed`
 - **Locatie:** `migrations/20250225_fix_rpc_process_checkout_session_completed_ambiguous.sql` (regel 241-251)
 - **Wanneer:** Na Stripe webhook (checkout.session.completed)
@@ -57,6 +59,7 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
 - **Doel:** Fallback mechanisme
 
 #### Stap 3: Completion Flow (handmatig door gebruiker)
+
 - **Edge Function:** `supabase/functions/booking-complete/index.ts`
 - **Wanneer:** Gebruiker klikt op completion link en vult formulier in
 - **Flow:**
@@ -65,6 +68,7 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
   3. Migreert data van `booking_pilgrims` naar `pilgrims`
 
 **Conclusie:** De gebruiker moet:
+
 1. Na betaling een email ontvangen met completion link (nog niet geïmplementeerd)
 2. Op de link klikken
 3. Pelgrimgegevens invullen
@@ -77,6 +81,7 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
 ### Bestaande User Creatie Logica
 
 #### A. Bij Import van Pelgrims
+
 - **Locatie:** `app/api/import/pilgrims/route.ts`
 - **Regel:** 566
 - **Functie:** `supabaseAdmin.auth.admin.createUser`
@@ -86,6 +91,7 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
   - `public.users` record (via `pilgrimService.createWithUser`)
 
 #### B. Bij Handmatig Aanmaken van Pelgrim
+
 - **Locatie:** `lib/database.ts` - `pilgrimService.createWithUser` (regel 4000)
 - **Flow:**
   1. Roept `/api/auth/create-user` aan (regel 1173)
@@ -94,13 +100,15 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
 - **Wanneer:** Organisator maakt handmatig een pelgrim aan via dashboard
 
 #### C. In Booking Flow
+
 - **Status:** ❌ **GEEN automatische user creatie**
-- **Bevinding:** 
+- **Bevinding:**
   - `rpc_complete_booking_with_pilgrims` maakt **geen** `auth.users` aan
   - `rpc_complete_booking_with_pilgrims` maakt **geen** `public.users` aan
   - Alleen `pilgrims` records worden aangemaakt/geüpdatet
 
 **Conclusie:** In de huidige booking flow worden geen users aangemaakt voor pelgrims. Dit gebeurt alleen bij:
+
 - Import van pelgrims
 - Handmatig aanmaken door organisator
 
@@ -186,17 +194,19 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
 ## 4. Wat Ontbreekt?
 
 ### ❌ Automatische Email na Betaling
+
 - **Status:** Email infrastructuur bestaat (`lib/email.ts`, `emails/BookingConfirmationEmail.tsx`)
 - **Ontbreekt:** Integratie in webhook flow
 - **Waar:** `rpc_process_checkout_session_completed` of `webhook-stripe` Edge Function
-- **Wat nodig:** 
+- **Wat nodig:**
   - Ophalen booking data
   - Ophalen organisatie data
   - Aanroepen `sendBookingConfirmation` met completion link
 
 ### ❌ Automatische User Creatie voor Pelgrims
+
 - **Status:** Geen automatische creatie in booking flow
-- **Ontbreekt:** 
+- **Ontbreekt:**
   - `auth.users` creatie voor pelgrims na completion
   - `public.users` creatie voor pelgrims na completion
 - **Waar:** In `rpc_complete_booking_with_pilgrims` of daarna
@@ -210,6 +220,7 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
 ## 5. Belangrijke Technische Details
 
 ### Token Validatie
+
 - **Functie:** `rpc_consume_booking_completion_token`
 - **Validaties:**
   - Token bestaat
@@ -218,16 +229,19 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
 - **Row-level locking:** `FOR UPDATE` voorkomt race conditions
 
 ### Optimistic Locking
+
 - **Mechanisme:** `version` kolom in `bookings` tabel
 - **Gebruik:** Voorkomt concurrentie problemen
 - **Check:** `p_expected_version` parameter in `rpc_complete_booking_with_pilgrims`
 
 ### Email Conflict Resolutie
+
 - **Mechanisme:** `ON CONFLICT (organisatie_id, lower(email))`
 - **Gedrag:** Als email al bestaat → UPDATE bestaande pilgrim
 - **Voordeel:** Voorkomt duplicaten binnen dezelfde organisatie
 
 ### Trip Pilgrims Duplicate Prevention
+
 - **Mechanisme:** `ON CONFLICT (trip_id, pilgrim_id) DO NOTHING`
 - **Gedrag:** Voorkomt datzelfde pelgrim meerdere keren aanzelfde reis wordt gekoppeld
 
@@ -236,17 +250,20 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
 ## 6. Conclusie
 
 ### Wat werkt al:
+
 ✅ Data migratie van `booking_pilgrims` → `pilgrims`  
 ✅ Token generatie en validatie  
 ✅ Completion flow (handmatig)  
 ✅ Email infrastructuur (componenten en functies)
 
 ### Wat ontbreekt:
+
 ❌ Automatische email na betaling (met completion link)  
 ❌ Automatische `auth.users` creatie voor pelgrims  
 ❌ Automatische `public.users` creatie voor pelgrims
 
 ### Aanbeveling:
+
 1. **Email integratie:** Voeg `sendBookingConfirmation` toe aan webhook flow
 2. **User creatie:** Voeg user creatie logica toe aan `rpc_complete_booking_with_pilgrims` of maak aparte RPC functie
 3. **Testing:** Test de volledige flow end-to-end na implementatie
@@ -254,4 +271,3 @@ De functie migreert data van `booking_pilgrims` naar `pilgrims` in een enkele tr
 ---
 
 **Einde Analyse**
-

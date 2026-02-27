@@ -1,11 +1,4 @@
-import {
-  Column,
-  Hr,
-  Link,
-  Row,
-  Section,
-  Text,
-} from '@react-email/components';
+import { Column, Hr, Link, Row, Section, Text } from '@react-email/components';
 import * as React from 'react';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
@@ -24,23 +17,23 @@ interface InvoiceEmailProps {
   // Customer Info
   customerName: string;
   customerEmail?: string;
-  
+
   // Invoice Details
   invoiceNumber: string;
   invoiceDate: string;
   bookingNumber: string;
-  
+
   // Invoice Lines
   lines: InvoiceLine[];
   totalAmount: number;
-  
+
   // Optional: Credit note specific
   isCreditNote?: boolean;
   originalInvoiceNumber?: string;
-  
+
   // CTA
   pdfDownloadUrl?: string;
-  
+
   // Branding (from getOrganizationBranding)
   branding: EmailBranding;
 }
@@ -82,21 +75,22 @@ export const InvoiceEmail = ({
       previewText={previewText}
       headerTitle={headerTitle}
       branding={branding}
-      cta={pdfDownloadUrl ? {
-        text: `Download ${isCreditNote ? 'Creditnota' : 'Factuur'}`,
-        link: pdfDownloadUrl,
-      } : undefined}
+      cta={
+        pdfDownloadUrl
+          ? {
+              text: `Download ${isCreditNote ? 'Creditnota' : 'Factuur'}`,
+              link: pdfDownloadUrl,
+            }
+          : undefined
+      }
     >
       {/* Introduction */}
-      <Text style={styles.greeting}>
-        Beste {customerName},
-      </Text>
-      
+      <Text style={styles.greeting}>Beste {customerName},</Text>
+
       <Text style={styles.paragraph}>
-        {isCreditNote 
+        {isCreditNote
           ? `Hierbij ontvangt u de creditnota voor uw annulering.`
-          : `Hierbij ontvangt u de factuur voor uw boeking.`
-        }
+          : `Hierbij ontvangt u de factuur voor uw boeking.`}
       </Text>
 
       {/* Invoice Details Box */}
@@ -162,9 +156,7 @@ export const InvoiceEmail = ({
               </Text>
             </Column>
             <Column style={styles.colTotal}>
-              <Text style={styles.tableCellRight}>
-                {formatCurrency(line.total, isCreditNote)}
-              </Text>
+              <Text style={styles.tableCellRight}>{formatCurrency(line.total, isCreditNote)}</Text>
             </Column>
           </Row>
         ))}
@@ -179,9 +171,7 @@ export const InvoiceEmail = ({
           <Column style={styles.colQty}></Column>
           <Column style={styles.colPrice}></Column>
           <Column style={styles.colTotal}>
-            <Text style={styles.totalValue}>
-              {formatCurrency(totalAmount, isCreditNote)}
-            </Text>
+            <Text style={styles.totalValue}>{formatCurrency(totalAmount, isCreditNote)}</Text>
           </Column>
         </Row>
       </Section>
@@ -369,4 +359,3 @@ const styles = {
 
 export default InvoiceEmail;
 export type { InvoiceEmailProps, InvoiceLine };
-

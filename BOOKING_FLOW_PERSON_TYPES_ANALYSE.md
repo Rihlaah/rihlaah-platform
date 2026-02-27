@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS booking_pilgrims (
 );
 ```
 
-**Belangrijk:** 
+**Belangrijk:**
+
 - `type` is hardcoded als `'main'` of `'additional'` (geen link naar person type config)
 - Er is **geen kolom** die het person type (Volwassene/Kind/Baby) opslaat
 - Person type wordt momenteel **afgeleid** uit `birthdate` in de frontend
@@ -76,34 +77,34 @@ CREATE TABLE IF NOT EXISTS booking_pilgrims (
 ```typescript
 // Voorbeeld structuur (gebaseerd op code):
 interface PersonType {
-  name: string;           // Bijv. "Volwassenen", "Kinderen", "Baby's"
-  description?: string;   // Bijv. "Vanaf 12 jaar", "2 t/m 11 jaar"
-  active?: boolean;       // Default: true (filtered out if false)
-  sortOrder?: number;     // Of "order" (fallback)
-  order?: number;         // Alternatieve naam voor sortOrder
+  name: string; // Bijv. "Volwassenen", "Kinderen", "Baby's"
+  description?: string; // Bijv. "Vanaf 12 jaar", "2 t/m 11 jaar"
+  active?: boolean; // Default: true (filtered out if false)
+  sortOrder?: number; // Of "order" (fallback)
+  order?: number; // Alternatieve naam voor sortOrder
 }
 
 // Voorbeeld JSONB waarde:
 [
   {
-    "name": "Volwassenen",
-    "description": "Vanaf 12 jaar",
-    "active": true,
-    "sortOrder": 1
+    name: 'Volwassenen',
+    description: 'Vanaf 12 jaar',
+    active: true,
+    sortOrder: 1,
   },
   {
-    "name": "Kinderen",
-    "description": "2 t/m 11 jaar",
-    "active": true,
-    "sortOrder": 2
+    name: 'Kinderen',
+    description: '2 t/m 11 jaar',
+    active: true,
+    sortOrder: 2,
   },
   {
-    "name": "Baby's",
-    "description": "0 t/m 1 jaar",
-    "active": true,
-    "sortOrder": 3
-  }
-]
+    name: "Baby's",
+    description: '0 t/m 1 jaar',
+    active: true,
+    sortOrder: 3,
+  },
+];
 ```
 
 **Opmerking:** Er zijn **geen** `min_age` of `max_age` velden in de huidige structuur. Alleen `description` bevat leeftijdsinformatie als tekst.
@@ -119,9 +120,11 @@ interface PersonType {
 ```typescript
 const { data: orgSettings } = await supabase
   .from('organization_booking_settings')
-  .select('branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default')
+  .select(
+    'branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default',
+  )
   .eq('organisatie_id', organisation.id)
-  .maybeSingle()
+  .maybeSingle();
 ```
 
 **Trip Settings Ophalen (regel 146-150):**
@@ -129,16 +132,18 @@ const { data: orgSettings } = await supabase
 ```typescript
 const { data: tripSettings } = await supabase
   .from('trip_booking_settings')
-  .select('modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override, payment_providers, enable_booking_url, trip_is_bookable')
+  .select(
+    'modal_config_override, longinfo_override, faq, persons_config_override, deposit_enabled, deposit_percentage, roomtypes_config_override, extras_config_override, payment_providers, enable_booking_url, trip_is_bookable',
+  )
   .eq('trip_id', trip.id)
-  .maybeSingle()
+  .maybeSingle();
 ```
 
 **Merge Logica (regel 165-166):**
 
 ```typescript
 // Merge personsConfig: trip override OR org default
-const personsConfig = tripSettings?.persons_config_override || orgSettings?.persons_config || null
+const personsConfig = tripSettings?.persons_config_override || orgSettings?.persons_config || null;
 ```
 
 **TypeScript Interface (afgeleid uit code):**
@@ -151,11 +156,11 @@ const personsConfig = tripSettings?.persons_config_override || orgSettings?.pers
 
 // PersonType interface (afgeleid):
 interface PersonType {
-  name: string;           // Verplicht: "Volwassenen", "Kinderen", etc.
-  description?: string;   // Optioneel: "Vanaf 12 jaar"
-  active?: boolean;       // Default: true
-  sortOrder?: number;     // Of "order"
-  order?: number;         // Fallback voor sortOrder
+  name: string; // Verplicht: "Volwassenen", "Kinderen", etc.
+  description?: string; // Optioneel: "Vanaf 12 jaar"
+  active?: boolean; // Default: true
+  sortOrder?: number; // Of "order"
+  order?: number; // Fallback voor sortOrder
 }
 ```
 
@@ -168,12 +173,13 @@ interface PersonType {
 **State Declaratie (regel 94):**
 
 ```typescript
-const [travelers, setTravelers] = useState<Record<string, number>>({})
+const [travelers, setTravelers] = useState<Record<string, number>>({});
 ```
 
 **Type:** `Record<string, number>` - Object met person type naam als key en aantal als value.
 
 **Voorbeeld:**
+
 ```typescript
 {
   "Volwassenen": 2,
@@ -188,21 +194,21 @@ const [travelers, setTravelers] = useState<Record<string, number>>({})
 useEffect(() => {
   if (!personsConfig) {
     // Fallback: hardcoded defaults
-    const defaultPersons = ['Volwassenen', 'Kinderen', "Baby's"]
-    const initial: Record<string, number> = {}
+    const defaultPersons = ['Volwassenen', 'Kinderen', "Baby's"];
+    const initial: Record<string, number> = {};
     defaultPersons.forEach((name) => {
-      initial[name] = 0
-    })
-    setTravelers(initial)
-    return
+      initial[name] = 0;
+    });
+    setTravelers(initial);
+    return;
   }
 
-  let parsed: any = personsConfig
+  let parsed: any = personsConfig;
   if (typeof personsConfig === 'string') {
     try {
-      parsed = JSON.parse(personsConfig)
+      parsed = JSON.parse(personsConfig);
     } catch (e) {
-      return
+      return;
     }
   }
 
@@ -210,18 +216,18 @@ useEffect(() => {
     const filtered = parsed
       .filter((person: any) => person.active !== false)
       .sort((a: any, b: any) => {
-        const orderA = a.sortOrder ?? a.order ?? 999
-        const orderB = b.sortOrder ?? b.order ?? 999
-        return orderA - orderB
-      })
-    
-    const initial: Record<string, number> = {}
+        const orderA = a.sortOrder ?? a.order ?? 999;
+        const orderB = b.sortOrder ?? b.order ?? 999;
+        return orderA - orderB;
+      });
+
+    const initial: Record<string, number> = {};
     filtered.forEach((person: any) => {
-      initial[person.name] = 0  // Key = person.name (bijv. "Volwassenen")
-    })
-    setTravelers(initial)
+      initial[person.name] = 0; // Key = person.name (bijv. "Volwassenen")
+    });
+    setTravelers(initial);
   }
-}, [personsConfig])
+}, [personsConfig]);
 ```
 
 **Belangrijk:** De state gebruikt de `name` property als key, niet een ID of code.
@@ -237,7 +243,7 @@ const handleBooking = async () => {
   // ... validatie ...
 
   // Calculate total travelers (excluding babies)
-  const totalTravelersCount = getTotalTravelers()  // Helper functie die travelers optelt
+  const totalTravelersCount = getTotalTravelers(); // Helper functie die travelers optelt
 
   // Prepare main booker data
   const mainBooker = {
@@ -251,38 +257,39 @@ const handleBooking = async () => {
     geboortedatum,
     telefoon,
     emailadres,
-    gender: aanhef === 'heer' ? 'man' : aanhef === 'mevrouw' ? 'vrouw' : null
-  }
+    gender: aanhef === 'heer' ? 'man' : aanhef === 'mevrouw' ? 'vrouw' : null,
+  };
 
   // Prepare booking data
   const bookingData = {
     trip_id: tripId,
     organisation_id: organisationId,
     main_booker: mainBooker,
-    travelers,  // <-- Wordt doorgestuurd naar API
+    travelers, // <-- Wordt doorgestuurd naar API
     room_selection: roomSelection,
     extras_selection: extrasSelection,
     calculated_amounts: {
       total_amount: total,
       rooms_amount: roomsTotal,
       extras_amount: extrasTotal,
-      deposit_amount: depositAmount
+      deposit_amount: depositAmount,
     },
     payment_method: paymentRegulation,
     payment_provider: paymentProvider,
-    pilgrims_count: totalTravelersCount
-  }
+    pilgrims_count: totalTravelersCount,
+  };
 
   // API call naar /api/booking/create
   const response = await fetch('/api/booking/create', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(bookingData)
-  })
-}
+    body: JSON.stringify(bookingData),
+  });
+};
 ```
 
-**Belangrijk:** 
+**Belangrijk:**
+
 - `travelers` object wordt **direct** doorgestuurd naar de API
 - Er is **geen mapping** van person type naam naar ID of code
 - De API gebruikt `travelers` alleen om `pilgrims_count` te berekenen (exclusief babies)
@@ -293,20 +300,26 @@ const handleBooking = async () => {
 
 ```typescript
 // Calculate pilgrims_count if not provided
-const calculatedPilgrimsCount = pilgrims_count || (() => {
-  // Sum all travelers except babies
-  const total = Object.entries(travelers || {}).reduce((sum: number, [name, count]: [string, any]) => {
-    // Exclude babies from count
-    if (name.toLowerCase().includes('baby') || name.toLowerCase().includes("baby's")) {
-      return sum
-    }
-    return sum + (typeof count === 'number' ? count : 0)
-  }, 0)
-  return total
-})()
+const calculatedPilgrimsCount =
+  pilgrims_count ||
+  (() => {
+    // Sum all travelers except babies
+    const total = Object.entries(travelers || {}).reduce(
+      (sum: number, [name, count]: [string, any]) => {
+        // Exclude babies from count
+        if (name.toLowerCase().includes('baby') || name.toLowerCase().includes("baby's")) {
+          return sum;
+        }
+        return sum + (typeof count === 'number' ? count : 0);
+      },
+      0,
+    );
+    return total;
+  })();
 ```
 
-**Belangrijk:** 
+**Belangrijk:**
+
 - Hardcoded logica: "baby" in de naam = uitsluiten
 - Geen gebruik van person type config om te bepalen wie meetelt
 - `travelers` wordt **niet** opgeslagen in de database
@@ -320,18 +333,19 @@ const { data: bookingResult, error: rpcError } = await supabaseAdmin.rpc(
     p_organisation_id: organisation_id,
     p_trip_id: trip_id,
     p_trip_reiscode: trip.reiscode || '',
-    p_main_booker: transformedMainBooker,  // Alleen hoofdboeker data
+    p_main_booker: transformedMainBooker, // Alleen hoofdboeker data
     p_room_selection: roomSelectionWithPrice,
-    p_pilgrims_count: calculatedPilgrimsCount,  // Totaal aantal (exclusief babies)
+    p_pilgrims_count: calculatedPilgrimsCount, // Totaal aantal (exclusief babies)
     p_payment_method: normalizedPaymentMethod,
     p_calculated_amounts: calculated_amounts,
     p_extras_selection: extrasSelectionWithPrice || null,
-    p_payment_provider: payment_provider || null
-  }
-)
+    p_payment_provider: payment_provider || null,
+  },
+);
 ```
 
-**Belangrijk:** 
+**Belangrijk:**
+
 - `travelers` wordt **niet** doorgegeven aan de RPC functie
 - Alleen `p_pilgrims_count` (totaal aantal) wordt gebruikt
 - De RPC functie maakt `booking_pilgrims` records aan zonder person type informatie
@@ -382,14 +396,15 @@ RETURNS TABLE (
   gender: string;
   email: string;
   phone: string | null;
-  address: string | null;      // Toegevoegd in migratie
-  postcode: string | null;     // Toegevoegd in migratie
-  city: string | null;         // Toegevoegd in migratie
-  country: string | null;       // Toegevoegd in migratie
+  address: string | null; // Toegevoegd in migratie
+  postcode: string | null; // Toegevoegd in migratie
+  city: string | null; // Toegevoegd in migratie
+  country: string | null; // Toegevoegd in migratie
 }
 ```
 
-**Belangrijk:** 
+**Belangrijk:**
+
 - **Geen** `person_type` of `person_type_name` veld in `p_main_booker`
 - De RPC functie maakt alleen `booking_pilgrims` records aan met `type: 'main'` of `type: 'additional'`
 - Person type (Volwassene/Kind) wordt **niet** opgeslagen
@@ -438,7 +453,8 @@ FOR v_i IN 1..v_persons_for_room LOOP
 END LOOP;
 ```
 
-**Belangrijk:** 
+**Belangrijk:**
+
 - Additional pilgrims krijgen placeholder namen ("Mede-reiziger", "(Nog invullen)")
 - **Geen** person type informatie wordt opgeslagen
 - Person type wordt later **afgeleid** uit `birthdate` in de frontend
@@ -449,32 +465,38 @@ END LOOP;
 
 ### 5.1 Person Type Opslag
 
-**Probleem:** 
+**Probleem:**
+
 - Person type (Volwassene/Kind/Baby) wordt **niet** opgeslagen in `booking_pilgrims`
 - Wordt alleen afgeleid uit `birthdate` in de frontend (`CompleteProfileForm.tsx` regel 476-480)
 
 **Impact:**
+
 - Als `birthdate` ontbreekt, wordt standaard "Volwassene" aangenomen
 - Geen garantie dat de person type configuratie consistent is tussen booking en complete-profile
 
 ### 5.2 Travelers Object
 
 **Probleem:**
+
 - `travelers` object wordt **niet** opgeslagen in de database
 - Wordt alleen gebruikt om `pilgrims_count` te berekenen
 - Verloren informatie: welke person types zijn geselecteerd en in welke aantallen
 
 **Impact:**
+
 - Kan niet achterhalen welke person types er geboekt zijn na het aanmaken van de boeking
 - Betaaloverzicht moet person types afleiden uit geboortedatums
 
 ### 5.3 Hardcoded Logica
 
 **Probleem:**
+
 - "Baby" detectie is hardcoded: `name.toLowerCase().includes('baby')`
 - Person type labels zijn hardcoded in meerdere plaatsen ("Volwassenen", "Kinderen", "Baby's")
 
 **Impact:**
+
 - Niet flexibel voor andere person types
 - Moeilijk te onderhouden
 
@@ -485,6 +507,7 @@ END LOOP;
 ### 6.1 Database Schema Wijzigingen
 
 1. **Voeg `person_type_name` kolom toe aan `booking_pilgrims`:**
+
    ```sql
    ALTER TABLE booking_pilgrims
    ADD COLUMN person_type_name TEXT;
@@ -499,6 +522,7 @@ END LOOP;
 ### 6.2 RPC Functie Wijzigingen
 
 1. **Accepteer `travelers` object als parameter:**
+
    ```sql
    p_travelers JSONB  -- { "Volwassenen": 2, "Kinderen": 1 }
    ```
@@ -539,4 +563,3 @@ END LOOP;
 ### 7.6 Person Type Afleiding (Frontend)
 
 **Locatie:** `app/booking/complete-profile/CompleteProfileForm.tsx` (regel 476-500)
-

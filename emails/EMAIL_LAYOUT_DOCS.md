@@ -47,20 +47,21 @@ Dit is de "Master Template" voor alle uitgaande e-mails. Het component gebruikt 
 
 ```typescript
 interface EmailLayoutProps {
-  previewText: string;       // Email preview tekst (zichtbaar in inbox)
-  headerTitle: string;       // Titel in de gekleurde header
+  previewText: string; // Email preview tekst (zichtbaar in inbox)
+  headerTitle: string; // Titel in de gekleurde header
   children: React.ReactNode; // Body content
-  cta?: {                    // Optionele CTA knop
+  cta?: {
+    // Optionele CTA knop
     text: string;
     link: string;
   };
   branding: {
-    logoUrl: string;                  // Logo URL
-    headerBackgroundColor: string;    // Header/footer kleur
-    buttonColor: string;              // CTA knop kleur
-    companyName: string;              // Bedrijfsnaam
-    companyEmail: string;             // Contact email
-    companyPhone: string;             // Contact telefoon
+    logoUrl: string; // Logo URL
+    headerBackgroundColor: string; // Header/footer kleur
+    buttonColor: string; // CTA knop kleur
+    companyName: string; // Bedrijfsnaam
+    companyEmail: string; // Contact email
+    companyPhone: string; // Contact telefoon
   };
 }
 ```
@@ -82,16 +83,12 @@ const MyEmail = ({ customerName, branding }) => {
       headerTitle="Bevestiging"
       branding={branding}
       cta={{
-        text: "Bekijk mijn boeking",
-        link: "https://app.example.com/booking/123"
+        text: 'Bekijk mijn boeking',
+        link: 'https://app.example.com/booking/123',
       }}
     >
-      <Text style={{ color: '#333', fontSize: '16px' }}>
-        Beste {customerName},
-      </Text>
-      <Text style={{ color: '#333', fontSize: '16px' }}>
-        Uw boeking is succesvol bevestigd!
-      </Text>
+      <Text style={{ color: '#333', fontSize: '16px' }}>Beste {customerName},</Text>
+      <Text style={{ color: '#333', fontSize: '16px' }}>Uw boeking is succesvol bevestigd!</Text>
     </EmailLayout>
   );
 };
@@ -100,11 +97,7 @@ const MyEmail = ({ customerName, branding }) => {
 ### Zonder CTA knop
 
 ```tsx
-<EmailLayout
-  previewText="Uw factuur"
-  headerTitle="Factuur"
-  branding={branding}
->
+<EmailLayout previewText="Uw factuur" headerTitle="Factuur" branding={branding}>
   {/* Content zonder knop */}
 </EmailLayout>
 ```
@@ -127,14 +120,14 @@ const branding = {
 
 ## Features
 
-| Feature | Beschrijving |
-|---------|--------------|
-| **Dynamische kleuren** | Header, footer en knop kleuren komen uit de database |
-| **Auto contrast** | Tekst kleur past zich automatisch aan (wit/donker) op basis van achtergrondkleur |
-| **Fallback kleuren** | Als database-kleur leeg is, worden fallbacks gebruikt |
-| **Logo fallback** | Als geen logo URL, toont eerste letter van bedrijfsnaam |
-| **Max 600px breed** | Standaard email breedte voor optimale weergave |
-| **Email-safe styling** | Inline styles voor maximale compatibiliteit |
+| Feature                | Beschrijving                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| **Dynamische kleuren** | Header, footer en knop kleuren komen uit de database                             |
+| **Auto contrast**      | Tekst kleur past zich automatisch aan (wit/donker) op basis van achtergrondkleur |
+| **Fallback kleuren**   | Als database-kleur leeg is, worden fallbacks gebruikt                            |
+| **Logo fallback**      | Als geen logo URL, toont eerste letter van bedrijfsnaam                          |
+| **Max 600px breed**    | Standaard email breedte voor optimale weergave                                   |
+| **Email-safe styling** | Inline styles voor maximale compatibiliteit                                      |
 
 ---
 
@@ -142,10 +135,10 @@ const branding = {
 
 Als de branding kleuren niet zijn ingesteld in de database, worden deze fallbacks gebruikt:
 
-| Eigenschap | Fallback kleur |
-|------------|----------------|
+| Eigenschap              | Fallback kleur              |
+| ----------------------- | --------------------------- |
 | `headerBackgroundColor` | `#D4A574` (Warm beige/goud) |
-| `buttonColor` | `#2563EB` (Blauw) |
+| `buttonColor`           | `#2563EB` (Blauw)           |
 
 ---
 
@@ -167,17 +160,16 @@ const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
 De branding instellingen komen uit de `organization_booking_settings` tabel:
 
-| Kolom | Gebruikt voor |
-|-------|---------------|
-| `branding_logo_url` | Logo in top bar |
+| Kolom                              | Gebruikt voor               |
+| ---------------------------------- | --------------------------- |
+| `branding_logo_url`                | Logo in top bar             |
 | `branding_header_background_color` | Header & footer achtergrond |
-| `branding_button_color` | CTA knop kleur |
+| `branding_button_color`            | CTA knop kleur              |
 
 Organisatie informatie komt uit de `organisaties` tabel:
 
-| Kolom | Gebruikt voor |
-|-------|---------------|
+| Kolom          | Gebruikt voor               |
+| -------------- | --------------------------- |
 | `bedrijfsnaam` | Naam naast logo & in footer |
-| `email` | Contact email in footer |
-| `telefoon` | Contact telefoon in footer |
-
+| `email`        | Contact email in footer     |
+| `telefoon`     | Contact telefoon in footer  |

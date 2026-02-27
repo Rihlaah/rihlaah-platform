@@ -5,28 +5,29 @@
 Voeg deze logging toe in de `getLimitsForOrganisatie` functie (rond regel 2048-2058):
 
 ```typescript
-const subscription = data[0]
-console.log('Found subscription:', subscription)
-console.log('Subscription plans data:', subscription.subscription_plans)
-console.log('Subscription plans type:', typeof subscription.subscription_plans)
-console.log('Is array?', Array.isArray(subscription.subscription_plans))
+const subscription = data[0];
+console.log('Found subscription:', subscription);
+console.log('Subscription plans data:', subscription.subscription_plans);
+console.log('Subscription plans type:', typeof subscription.subscription_plans);
+console.log('Is array?', Array.isArray(subscription.subscription_plans));
 
-const plan = Array.isArray(subscription.subscription_plans) && subscription.subscription_plans.length > 0 
-  ? subscription.subscription_plans[0] 
-  : (subscription.subscription_plans as any)
+const plan =
+  Array.isArray(subscription.subscription_plans) && subscription.subscription_plans.length > 0
+    ? subscription.subscription_plans[0]
+    : (subscription.subscription_plans as any);
 
-console.log('Plan object:', plan)
-console.log('plan?.actieve_reizen:', plan?.actieve_reizen)
-console.log('plan?.actieve_reizen type:', typeof plan?.actieve_reizen)
-console.log('plan?.actieve_reizen || 0:', plan?.actieve_reizen || 0)
+console.log('Plan object:', plan);
+console.log('plan?.actieve_reizen:', plan?.actieve_reizen);
+console.log('plan?.actieve_reizen type:', typeof plan?.actieve_reizen);
+console.log('plan?.actieve_reizen || 0:', plan?.actieve_reizen || 0);
 
 const result = {
   maxOrganisatoren: plan?.organisatoren || 0,
-  maxActieveReizen: plan?.actieve_reizen || 0
-}
+  maxActieveReizen: plan?.actieve_reizen || 0,
+};
 
-console.log('Returning limits:', result)
-return result
+console.log('Returning limits:', result);
+return result;
 ```
 
 ## Stap 2: Voeg logging toe aan `app/api/trips/route.ts`
@@ -71,4 +72,3 @@ if (limits) {
 - **SQL query resultaten**: Kijk of de join correct werkt en of `actieve_reizen` de waarde `3` heeft
 - **JavaScript logs**: Kijk wat de waarde van `plan?.actieve_reizen` is voordat de fallback wordt toegepast
 - **Vergelijk**: Zijn de SQL resultaten consistent met wat JavaScript ontvangt?
-

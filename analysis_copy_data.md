@@ -17,14 +17,15 @@ De "Kamerdata overnemen" functionaliteit (`copyAllRoomData`) is extreem traag bi
 ```typescript
 const handleCopyRoomData = async () => {
   // ...
-  await roomCopyService.copyAllRoomData(selectedSourceAccommodation, accommodationId)
-  await loadRoomTypeCounts()
-  await loadRoomAvailability()
+  await roomCopyService.copyAllRoomData(selectedSourceAccommodation, accommodationId);
+  await loadRoomTypeCounts();
+  await loadRoomAvailability();
   // ...
-}
+};
 ```
 
 **Flow:**
+
 1. Aanroep naar `roomCopyService.copyAllRoomData()`
 2. Na voltooiing: Herlaad room type counts en room availability
 
@@ -38,15 +39,16 @@ const handleCopyRoomData = async () => {
 async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
   // Copy room type counts first
   const roomTypeCounts = await this.copyRoomTypeCounts(fromAccommodationId, toAccommodationId)
-  
+
   // Copy room assignments
   const roomAssignments = await this.copyRoomAssignments(fromAccommodationId, toAccommodationId)
-  
+
   return { roomTypeCounts, roomAssignments }
 }
 ```
 
 **Flow:**
+
 1. Eerst `copyRoomTypeCounts()` (sequentiële uitvoering)
 2. Dan `copyRoomAssignments()` (sequentiële uitvoering)
 
@@ -60,21 +62,22 @@ async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
 async copyRoomTypeCounts(fromAccommodationId: string, toAccommodationId: string) {
   // Query 1: Haal source room type counts op
   const sourceRoomTypeCounts = await roomTypeCountsService.getByAccommodationId(fromAccommodationId)
-  
+
   // Query 2: Verwijder bestaande room type counts
   await roomTypeCountsService.deleteByAccommodationId(toAccommodationId)
-  
+
   // Query 3: Upsert nieuwe room type counts (gebruikt nu RPC - geoptimaliseerd!)
   await roomTypeCountsService.upsert(toAccommodationId, roomTypeCountsToCopy)
-  
+
   // Query 4: Haal opnieuw op voor return
   const copiedCounts = await roomTypeCountsService.getByAccommodationId(toAccommodationId)
-  
+
   return copiedCounts
 }
 ```
 
 **Status:** ✅ **REDELIJK GEOPTIMALISEERD**
+
 - Gebruikt nu RPC functie voor bulk upsert (geen N queries meer)
 - Maar nog steeds 4 queries totaal (kan naar 2-3)
 
@@ -88,20 +91,20 @@ async copyRoomTypeCounts(fromAccommodationId: string, toAccommodationId: string)
 async copyRoomAssignments(fromAccommodationId: string, toAccommodationId: string) {
   // Query 1: Haal source rooms op
   const sourceRoomAvailability = await roomAvailabilityService.getByAccommodationId(fromAccommodationId)
-  
+
   // Query 2: Haal bestaande rooms op
   const existingRooms = await roomAvailabilityService.getByAccommodationId(toAccommodationId)
-  
+
   // ❌ BOTTLENECK 1: Loop met DELETE queries
   for (const room of existingRooms) {
     await roomAvailabilityService.delete(room.id)  // N queries!
   }
-  
+
   // ❌ BOTTLENECK 2: Loop met CREATE queries
   for (const sourceRoom of sourceRoomAvailability) {
     // Query per kamer: CREATE
     const newRoom = await roomAvailabilityService.create({...})  // N queries!
-    
+
     // ❌ BOTTLENECK 3: Nested loop met ASSIGN queries
     if (sourceRoom.assignments && sourceRoom.assignments.length > 0) {
       for (const assignment of sourceRoom.assignments) {
@@ -109,12 +112,13 @@ async copyRoomAssignments(fromAccommodationId: string, toAccommodationId: string
       }
     }
   }
-  
+
   return copiedRooms
 }
 ```
 
 **Query Breakdown:**
+
 - Query 1: Haal source rooms op (1 query)
 - Query 2: Haal existing rooms op (1 query)
 - Loop 1: DELETE elke bestaande kamer (N queries, waar N = aantal bestaande kamers)
@@ -131,16 +135,18 @@ async copyRoomAssignments(fromAccommodationId: string, toAccommodationId: string
 
 ```typescript
 for (const room of existingRooms) {
-  await roomAvailabilityService.delete(room.id)  // ❌ N queries
+  await roomAvailabilityService.delete(room.id); // ❌ N queries
 }
 ```
 
 **Probleem:**
+
 - Elke kamer wordt apart verwijderd
 - Voor 50 kamers = 50 DELETE queries
 - Elke query heeft overhead (network latency, query parsing, transaction overhead)
 
 **Oplossing:**
+
 - Bulk delete: `DELETE FROM room_availability WHERE accommodation_id = ?`
 - 1 query i.p.v. N queries
 
@@ -155,11 +161,13 @@ for (const sourceRoom of sourceRoomAvailability) {
 ```
 
 **Probleem:**
+
 - Elke kamer wordt apart aangemaakt
 - Voor 50 kamers = 50 INSERT queries
 - Elke query moet wachten op de vorige (sequentiële uitvoering)
 
 **Oplossing:**
+
 - Bulk insert: `INSERT INTO room_availability (...) VALUES (...), (...), (...)`
 - 1 query i.p.v. N queries
 
@@ -174,11 +182,13 @@ for (const assignment of sourceRoom.assignments) {
 ```
 
 **Probleem:**
+
 - Elke assignment wordt apart toegevoegd
 - Voor 100 pelgrims = 100 INSERT queries
 - Nested binnen de room loop = extra overhead
 
 **Oplossing:**
+
 - Bulk insert: `INSERT INTO room_assignments (...) VALUES (...), (...), (...)`
 - 1 query i.p.v. M queries
 
@@ -188,13 +198,13 @@ for (const assignment of sourceRoom.assignments) {
 
 **Scenario: 50 kamers, 100 pelgrims, 20 bestaande kamers**
 
-| Stap | Operatie | Aantal Queries | Totaal |
-|------|----------|----------------|--------|
-| 1 | Haal source rooms op | 1 | 1 |
-| 2 | Haal existing rooms op | 1 | 2 |
-| 3 | Delete bestaande kamers (loop) | 20 | 22 |
-| 4 | Create nieuwe kamers (loop) | 50 | 72 |
-| 5 | Assign pelgrims (nested loop) | 100 | **172** |
+| Stap | Operatie                       | Aantal Queries | Totaal  |
+| ---- | ------------------------------ | -------------- | ------- |
+| 1    | Haal source rooms op           | 1              | 1       |
+| 2    | Haal existing rooms op         | 1              | 2       |
+| 3    | Delete bestaande kamers (loop) | 20             | 22      |
+| 4    | Create nieuwe kamers (loop)    | 50             | 72      |
+| 5    | Assign pelgrims (nested loop)  | 100            | **172** |
 
 **Totaal: 172 queries** voor één copy operatie!
 
@@ -221,10 +231,12 @@ const roomAssignments = await this.copyRoomAssignments(...)  // Wacht
 ```
 
 **Probleem:**
+
 - `copyRoomTypeCounts` en `copyRoomAssignments` worden sequentieel uitgevoerd
 - Geen afhankelijkheid tussen beide, kunnen parallel
 
 **Oplossing:**
+
 - Parallel uitvoeren met `Promise.all()` (indien geen afhankelijkheden)
 
 ---
@@ -233,15 +245,17 @@ const roomAssignments = await this.copyRoomAssignments(...)  // Wacht
 
 ```typescript
 // ❌ Onnodige queries na copy
-await loadRoomTypeCounts()  // Herlaadt data die we net hebben aangemaakt
-await loadRoomAvailability()  // Herlaadt data die we net hebben aangemaakt
+await loadRoomTypeCounts(); // Herlaadt data die we net hebben aangemaakt
+await loadRoomAvailability(); // Herlaadt data die we net hebben aangemaakt
 ```
 
 **Probleem:**
+
 - Na het kopiëren wordt alle data opnieuw opgehaald
 - Dit is onnodig - we weten al wat er is gekopieerd
 
 **Oplossing:**
+
 - Gebruik de return waarden van `copyAllRoomData` om state te updaten
 - Herlaad alleen bij errors
 
@@ -259,7 +273,7 @@ async copyRoomAssignments(...) {
   for (const room of existingRooms) {
     await roomAvailabilityService.delete(room.id)  // Query 1, 2, 3...
   }
-  
+
   // Create nieuwe kamers
   for (const sourceRoom of sourceRoomAvailability) {
     const newRoom = await roomAvailabilityService.create({...})  // Query 1, 2, 3...
@@ -269,6 +283,7 @@ async copyRoomAssignments(...) {
 ```
 
 **Probleem:**
+
 - Geen database transactie
 - Als het proces halverwege faalt (netwerkfout, timeout, etc.), blijft de data in inconsistente staat:
   - Bestaande kamers zijn mogelijk al verwijderd
@@ -276,6 +291,7 @@ async copyRoomAssignments(...) {
   - Assignments zijn mogelijk gedeeltelijk toegevoegd
 
 **Risico Scenario:**
+
 1. Delete 20 kamers → ✅ Succes
 2. Create 30 kamers → ✅ Succes
 3. Create kamer 31 → ❌ Timeout/Error
@@ -296,11 +312,13 @@ async copyRoomAssignments(...) {
 ### 3.3 Aanbeveling: Transactie Gebruik
 
 **Oplossing:**
+
 - Gebruik database transactie (PostgreSQL `BEGIN` / `COMMIT` / `ROLLBACK`)
 - Alle operaties in één transactie
 - Bij fout: automatische rollback naar originele staat
 
 **Implementatie:**
+
 - Supabase RPC functie met `BEGIN` / `COMMIT` / `ROLLBACK`
 - Of: Gebruik Supabase client met transactie support (indien beschikbaar)
 
@@ -311,6 +329,7 @@ async copyRoomAssignments(...) {
 ### 4.1 Overzicht
 
 **Doel:** Verplaats alle copy logica naar een server-side RPC functie die:
+
 1. Alles in één transactie uitvoert
 2. Bulk operaties gebruikt (geen loops)
 3. ID mapping afhandelt (source room ID → new room ID)
@@ -323,6 +342,7 @@ async copyRoomAssignments(...) {
 **Functie Naam:** `copy_room_data`
 
 **Parameters:**
+
 ```sql
 copy_room_data(
   _param_from_accommodation_id UUID,
@@ -331,6 +351,7 @@ copy_room_data(
 ```
 
 **Return Type:**
+
 ```sql
 RETURNS TABLE (
   rooms_copied INTEGER,
@@ -344,11 +365,13 @@ RETURNS TABLE (
 ### 4.3 Logica Stappenplan
 
 #### **Stap 1: Begin Transactie**
+
 ```sql
 BEGIN;
 ```
 
 #### **Stap 2: Haal Source Data Op**
+
 ```sql
 -- Haal source room type counts op (in-memory)
 SELECT * FROM room_type_counts WHERE accommodation_id = _param_from_accommodation_id;
@@ -364,6 +387,7 @@ WHERE ra.accommodation_id = _param_from_accommodation_id;
 ```
 
 #### **Stap 3: Verwijder Bestaande Data (Bulk)**
+
 ```sql
 -- Bulk delete assignments voor destination accommodation
 DELETE FROM room_assignments
@@ -381,6 +405,7 @@ WHERE accommodation_id = _param_to_accommodation_id;
 ```
 
 #### **Stap 4: Kopieer Room Type Counts (Bulk)**
+
 ```sql
 -- Bulk insert room type counts
 INSERT INTO room_type_counts (accommodation_id, room_type, count, remarks, ...)
@@ -390,6 +415,7 @@ WHERE accommodation_id = _param_from_accommodation_id;
 ```
 
 #### **Stap 5: Kopieer Rooms (Bulk) met ID Mapping**
+
 ```sql
 -- Maak een temporary table voor ID mapping
 CREATE TEMP TABLE room_id_mapping (
@@ -424,6 +450,7 @@ WHERE ra.accommodation_id = _param_from_accommodation_id;
 ```
 
 #### **Stap 6: Kopieer Assignments (Bulk) met ID Mapping**
+
 ```sql
 -- Bulk insert assignments met ID mapping
 INSERT INTO room_assignments (
@@ -444,11 +471,13 @@ WHERE ra.accommodation_id = _param_from_accommodation_id;
 ```
 
 #### **Stap 7: Commit Transactie**
+
 ```sql
 COMMIT;
 ```
 
 #### **Stap 8: Return Resultaten**
+
 ```sql
 RETURN QUERY
 SELECT
@@ -469,6 +498,7 @@ EXCEPTION
 ```
 
 **Voordeel:**
+
 - Automatische rollback bij fouten
 - Geen data corruptie
 - Duidelijke error messages
@@ -478,6 +508,7 @@ EXCEPTION
 ### 4.5 TypeScript Implementatie
 
 **Voor:**
+
 ```typescript
 async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
   const roomTypeCounts = await this.copyRoomTypeCounts(...)  // 4 queries
@@ -487,15 +518,16 @@ async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
 ```
 
 **Na:**
+
 ```typescript
 async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
   const { data, error } = await supabase.rpc('copy_room_data', {
     _param_from_accommodation_id: fromAccommodationId,
     _param_to_accommodation_id: toAccommodationId
   })
-  
+
   if (error) throw new Error(`Failed to copy room data: ${error.message}`)
-  
+
   return {
     rooms_copied: data[0].rooms_copied,
     assignments_copied: data[0].assignments_copied,
@@ -505,6 +537,7 @@ async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
 ```
 
 **Resultaat:**
+
 - **1 query** i.p.v. 176 queries
 - **Transactie** voor data integriteit
 - **Automatische rollback** bij fouten
@@ -516,17 +549,20 @@ async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
 ### Fase 1: SQL RPC Functie Ontwikkeling (2-3 dagen)
 
 **Stap 1.1: Maak SQL Migratie Bestand**
+
 - Bestand: `migrations/copy_room_data_rpc.sql`
 - Implementeer functie `copy_room_data` met bovenstaande logica
 - Test in development database
 
 **Stap 1.2: Test Scenarios**
+
 - Test met kleine dataset (5 kamers, 10 pelgrims)
 - Test met grote dataset (50 kamers, 100 pelgrims)
 - Test error handling (simuleer fouten)
 - Test rollback (simuleer timeout)
 
 **Stap 1.3: Performance Validatie**
+
 - Meet query execution time
 - Vergelijk met oude implementatie
 - Valideer dat transactie correct werkt
@@ -536,16 +572,19 @@ async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
 ### Fase 2: TypeScript Integratie (1 dag)
 
 **Stap 2.1: Update `roomCopyService.copyAllRoomData`**
+
 - Vervang huidige implementatie met RPC call
 - Update return type
 - Update error handling
 
 **Stap 2.2: Update Frontend (`page.tsx`)**
+
 - Update `handleCopyRoomData` om nieuwe return waarden te gebruiken
 - Verwijder onnodige `loadRoomTypeCounts()` en `loadRoomAvailability()` calls
 - Update state direct met return waarden
 
 **Stap 2.3: Test Integratie**
+
 - Test copy functionaliteit in UI
 - Valideer dat data correct wordt gekopieerd
 - Valideer error handling
@@ -555,16 +594,19 @@ async copyAllRoomData(fromAccommodationId: string, toAccommodationId: string) {
 ### Fase 3: Optimalisatie & Cleanup (1 dag)
 
 **Stap 3.1: Verwijder Oude Code**
+
 - Verwijder `copyRoomTypeCounts` (niet meer nodig)
 - Verwijder `copyRoomAssignments` (niet meer nodig)
 - Of: Houd als fallback voor backwards compatibility
 
 **Stap 3.2: Documentatie**
+
 - Update code comments
 - Documenteer RPC functie parameters
 - Update changelog
 
 **Stap 3.3: Monitoring**
+
 - Voeg logging toe voor performance tracking
 - Monitor error rates
 - Track query execution times
@@ -627,6 +669,7 @@ De "Kamerdata overnemen" functionaliteit heeft een **kritiek N+1 query probleem*
 4. **Code vereenvoudigen:** Minder complexe client-side logica
 
 **Aanbevolen Aanpak:**
+
 1. Start met Fase 1 (SQL RPC Functie) - Grootste impact
 2. Implementeer Fase 2 (TypeScript Integratie) - Directe winst
 3. Voer Fase 3 uit (Optimalisatie) - Cleanup en monitoring

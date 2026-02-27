@@ -1,57 +1,63 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string;
 
-const supabase = createClient(supabaseUrl, supabaseAnonKey)
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
   auth: {
     autoRefreshToken: false,
-    persistSession: false
-  }
-})
+    persistSession: false,
+  },
+});
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('Profile photo upload API called')
-    
-    const formData = await request.formData()
-    const file = formData.get('file') as File
-    const guideId = formData.get('guideId') as string
+    console.log('Profile photo upload API called');
 
-    console.log('Form data received:', { 
-      hasFile: !!file, 
-      fileName: file?.name, 
+    const formData = await request.formData();
+    const file = formData.get('file') as File;
+    const guideId = formData.get('guideId') as string;
+
+    console.log('Form data received:', {
+      hasFile: !!file,
+      fileName: file?.name,
       fileSize: file?.size,
-      guideId 
-    })
+      guideId,
+    });
 
     if (!file) {
-      console.error('No file provided')
-      return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 })
+      console.error('No file provided');
+      return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 });
     }
 
     if (!guideId) {
-      console.error('No guide ID provided')
-      return NextResponse.json({ error: 'Guide ID is vereist' }, { status: 400 })
+      console.error('No guide ID provided');
+      return NextResponse.json({ error: 'Guide ID is vereist' }, { status: 400 });
     }
 
     // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
     if (!allowedTypes.includes(file.type)) {
-      return NextResponse.json({ 
-        error: 'Alleen JPEG, PNG en WebP bestanden zijn toegestaan' 
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: 'Alleen JPEG, PNG en WebP bestanden zijn toegestaan',
+        },
+        { status: 400 },
+      );
     }
 
     // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024 // 5MB
+    const maxSize = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
-      return NextResponse.json({ 
-        error: 'Bestand is te groot. Maximum grootte is 5MB' 
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: 'Bestand is te groot. Maximum grootte is 5MB',
+        },
+        { status: 400 },
+      );
     }
 
     // First, get the current guide to check for existing photo
@@ -59,13 +65,16 @@ export async function POST(request: NextRequest) {
       .from('guides')
       .select('profielfoto_url')
       .eq('id', guideId)
-      .single()
+      .single();
 
     if (guideFetchError) {
-      console.error('Error fetching guide:', guideFetchError)
-      return NextResponse.json({ 
-        error: `Fout bij het ophalen van begeleider: ${guideFetchError.message}` 
-      }, { status: 500 })
+      console.error('Error fetching guide:', guideFetchError);
+      return NextResponse.json(
+        {
+          error: `Fout bij het ophalen van begeleider: ${guideFetchError.message}`,
+        },
+        { status: 500 },
+      );
     }
 
     // Delete old photo from storage if it exists
@@ -73,115 +82,119 @@ export async function POST(request: NextRequest) {
       try {
         // Helper function to extract file path from URL
         const extractFilePathFromUrl = (url: string, bucketName: string): string | null => {
-          if (!url) return null
+          if (!url) return null;
           try {
-            const publicPath = `/public/${bucketName}/`
-            const publicIndex = url.indexOf(publicPath)
+            const publicPath = `/public/${bucketName}/`;
+            const publicIndex = url.indexOf(publicPath);
             if (publicIndex !== -1) {
-              return url.substring(publicIndex + publicPath.length)
+              return url.substring(publicIndex + publicPath.length);
             }
-            const bucketPath = `${bucketName}/`
-            const bucketIndex = url.indexOf(bucketPath)
+            const bucketPath = `${bucketName}/`;
+            const bucketIndex = url.indexOf(bucketPath);
             if (bucketIndex !== -1) {
-              const pathAfterBucket = url.substring(bucketIndex + bucketPath.length)
-              const queryIndex = pathAfterBucket.indexOf('?')
-              return queryIndex !== -1 ? pathAfterBucket.substring(0, queryIndex) : pathAfterBucket
+              const pathAfterBucket = url.substring(bucketIndex + bucketPath.length);
+              const queryIndex = pathAfterBucket.indexOf('?');
+              return queryIndex !== -1 ? pathAfterBucket.substring(0, queryIndex) : pathAfterBucket;
             }
-            const queryIndex = url.indexOf('?')
-            return queryIndex !== -1 ? url.substring(0, queryIndex) : url
+            const queryIndex = url.indexOf('?');
+            return queryIndex !== -1 ? url.substring(0, queryIndex) : url;
           } catch (error) {
-            console.error('Error extracting file path from URL:', error)
-            return null
+            console.error('Error extracting file path from URL:', error);
+            return null;
           }
-        }
+        };
 
-        const oldPhotoPath = extractFilePathFromUrl(guide.profielfoto_url, 'guide-photos')
+        const oldPhotoPath = extractFilePathFromUrl(guide.profielfoto_url, 'guide-photos');
         if (oldPhotoPath) {
-          console.log('Deleting old guide photo from storage:', oldPhotoPath)
+          console.log('Deleting old guide photo from storage:', oldPhotoPath);
           const { error: deleteError } = await supabaseAdmin.storage
             .from('guide-photos')
-            .remove([oldPhotoPath])
-          
+            .remove([oldPhotoPath]);
+
           if (deleteError) {
-            console.error('Error deleting old guide photo:', deleteError)
+            console.error('Error deleting old guide photo:', deleteError);
             // Log but continue - we'll still upload the new photo
           } else {
-            console.log('Successfully deleted old guide photo from storage')
+            console.log('Successfully deleted old guide photo from storage');
           }
         }
       } catch (error) {
-        console.error('Error during old photo cleanup:', error)
+        console.error('Error during old photo cleanup:', error);
         // Log but continue - we'll still upload the new photo
       }
     }
 
     // Generate unique filename
-    const fileExt = file.name.split('.').pop()
-    const fileName = `${guideId}_${Date.now()}.${fileExt}`
-    const filePath = `profile-photos/${fileName}`
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${guideId}_${Date.now()}.${fileExt}`;
+    const filePath = `profile-photos/${fileName}`;
 
     // Convert file to buffer
-    const bytes = await file.arrayBuffer()
-    const buffer = Buffer.from(bytes)
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
 
     // Upload to Supabase Storage using admin client
-    console.log('Attempting to upload to Supabase Storage:', { filePath, contentType: file.type })
-    
+    console.log('Attempting to upload to Supabase Storage:', { filePath, contentType: file.type });
+
     const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
       .from('guide-photos')
       .upload(filePath, buffer, {
         contentType: file.type,
-        upsert: false
-      })
+        upsert: false,
+      });
 
-    console.log('Upload response:', { uploadData, uploadError })
+    console.log('Upload response:', { uploadData, uploadError });
 
     if (uploadError) {
-      console.error('Upload error:', uploadError)
-      return NextResponse.json({ 
-        error: `Fout bij het uploaden van de foto: ${uploadError.message}` 
-      }, { status: 500 })
+      console.error('Upload error:', uploadError);
+      return NextResponse.json(
+        {
+          error: `Fout bij het uploaden van de foto: ${uploadError.message}`,
+        },
+        { status: 500 },
+      );
     }
 
     // Get public URL
-    const { data: urlData } = supabaseAdmin.storage
-      .from('guide-photos')
-      .getPublicUrl(filePath)
+    const { data: urlData } = supabaseAdmin.storage.from('guide-photos').getPublicUrl(filePath);
 
-    const publicUrl = urlData.publicUrl
+    const publicUrl = urlData.publicUrl;
 
     // Update guide record with photo URL using admin client
-    console.log('Updating guide record with photo URL:', { guideId, publicUrl })
-    
+    console.log('Updating guide record with photo URL:', { guideId, publicUrl });
+
     const { error: updateError } = await supabaseAdmin
       .from('guides')
       .update({ profielfoto_url: publicUrl })
-      .eq('id', guideId)
+      .eq('id', guideId);
 
-    console.log('Database update response:', { updateError })
+    console.log('Database update response:', { updateError });
 
     if (updateError) {
-      console.error('Update error:', updateError)
+      console.error('Update error:', updateError);
       // Try to clean up uploaded file
-      await supabaseAdmin.storage
-        .from('guide-photos')
-        .remove([filePath])
-      
-      return NextResponse.json({ 
-        error: `Fout bij het opslaan van de foto URL: ${updateError.message}` 
-      }, { status: 500 })
+      await supabaseAdmin.storage.from('guide-photos').remove([filePath]);
+
+      return NextResponse.json(
+        {
+          error: `Fout bij het opslaan van de foto URL: ${updateError.message}`,
+        },
+        { status: 500 },
+      );
     }
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       url: publicUrl,
-      fileName: fileName
-    })
-
+      fileName: fileName,
+    });
   } catch (error) {
-    console.error('Upload error:', error)
-    return NextResponse.json({ 
-      error: 'Er is een fout opgetreden bij het uploaden' 
-    }, { status: 500 })
+    console.error('Upload error:', error);
+    return NextResponse.json(
+      {
+        error: 'Er is een fout opgetreden bij het uploaden',
+      },
+      { status: 500 },
+    );
   }
 }

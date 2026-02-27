@@ -1,18 +1,18 @@
-'use client'
+'use client';
 
-import { ReactNode } from 'react'
+import { ReactNode } from 'react';
 
 interface StandardModalProps {
-  isOpen: boolean
-  title: string
-  children: ReactNode
-  onClose: () => void
-  showCloseButton?: boolean
-  closeButtonText?: string
-  showCloseX?: boolean
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'custom'
-  customWidth?: string
-  titleAlign?: 'left' | 'center'
+  isOpen: boolean;
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+  showCloseButton?: boolean;
+  closeButtonText?: string;
+  showCloseX?: boolean;
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'custom';
+  customWidth?: string;
+  titleAlign?: 'left' | 'center';
 }
 
 export default function StandardModal({
@@ -25,57 +25,62 @@ export default function StandardModal({
   showCloseX = true,
   maxWidth = '2xl',
   customWidth,
-  titleAlign = 'center'
+  titleAlign = 'center',
 }: StandardModalProps) {
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
   const maxWidthClasses = {
     sm: 'max-w-sm',
-    md: 'max-w-md', 
+    md: 'max-w-md',
     lg: 'max-w-lg',
     xl: 'max-w-xl',
     '2xl': 'max-w-2xl',
-    custom: 'max-w-[800px]' // Fixed width for note modal
-  }
+    custom: 'max-w-[800px]', // Fixed width for note modal
+  };
 
   return (
-    <div 
-      className="fixed inset-0 flex items-center justify-center z-50" 
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
       style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}
       onClick={onClose}
     >
-      <div 
-        className={`bg-white rounded-2xl shadow-xl ${maxWidth === 'custom' && customWidth ? customWidth : maxWidthClasses[maxWidth]} w-full mx-4 p-12 relative`}
+      <div
+        className={`rounded-2xl bg-white shadow-xl ${maxWidth === 'custom' && customWidth ? customWidth : maxWidthClasses[maxWidth]} relative mx-4 w-full p-12`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button (X) */}
         {showCloseX && (
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
+            className="absolute top-4 right-4 text-gray-400 transition-colors hover:text-gray-600"
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         )}
-        
+
         {/* Title */}
-        <h3 className={`text-2xl font-semibold text-yellow-500 mb-8 ${titleAlign === 'left' ? 'text-left' : 'text-center'}`}>
+        <h3
+          className={`mb-8 text-2xl font-semibold text-yellow-500 ${titleAlign === 'left' ? 'text-left' : 'text-center'}`}
+        >
           {title}
         </h3>
-        
+
         {/* Content */}
-        <div className="mb-12">
-          {children}
-        </div>
-        
+        <div className="mb-12">{children}</div>
+
         {/* Close Button (Bottom) - Only show if showCloseButton is true */}
         {showCloseButton && (
           <div className="flex justify-center space-x-4">
             <button
               onClick={onClose}
-              className="px-8 py-3 text-yellow-500 bg-white border-2 border-yellow-500 rounded-lg hover:bg-yellow-50 font-medium transition-colors min-w-[140px]"
+              className="min-w-[140px] rounded-lg border-2 border-yellow-500 bg-white px-8 py-3 font-medium text-yellow-500 transition-colors hover:bg-yellow-50"
             >
               {closeButtonText}
             </button>
@@ -83,5 +88,5 @@ export default function StandardModal({
         )}
       </div>
     </div>
-  )
+  );
 }

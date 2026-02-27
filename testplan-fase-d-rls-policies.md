@@ -3,6 +3,7 @@
 ## Overzicht
 
 Dit testplan test alle RLS policies voor multi-org isolatie:
+
 - Users policies (SELECT, INSERT, UPDATE, DELETE)
 - Pilgrims policies
 - Guides policies
@@ -24,7 +25,7 @@ Dit testplan test alle RLS policies voor multi-org isolatie:
 
 ```sql
 -- Toon alle organisaties in je database
-SELECT 
+SELECT
     o.id,
     o.bedrijfsnaam,
     COUNT(DISTINCT u.id) as aantal_users,
@@ -48,7 +49,7 @@ ORDER BY o.bedrijfsnaam;
 
 ```sql
 -- Vervang 'ORGANISATIE_ID_1' en 'ORGANISATIE_ID_2' met de IDs die je hierboven hebt genoteerd
-SELECT 
+SELECT
     u.id as user_id,
     u.email,
     u.auth_user_id,
@@ -62,7 +63,8 @@ WHERE u.organisatie_id IN ('ORGANISATIE_ID_1', 'ORGANISATIE_ID_2')  -- Pas aan!
 ORDER BY o.bedrijfsnaam, u.email;
 ```
 
-**Noteer**: 
+**Noteer**:
+
 - Voor elke organisatie: noteer de `auth_user_id` van een organisator (je hebt deze nodig voor de tests)
 
 ---
@@ -71,7 +73,7 @@ ORDER BY o.bedrijfsnaam, u.email;
 
 ```sql
 -- Vervang 'ORGANISATIE_ID_1' en 'ORGANISATIE_ID_2' met de IDs die je hierboven hebt genoteerd
-SELECT 
+SELECT
     p.id as pilgrim_id,
     p.voornaam,
     p.achternaam,
@@ -84,7 +86,8 @@ WHERE p.organisatie_id IN ('ORGANISATIE_ID_1', 'ORGANISATIE_ID_2')  -- Pas aan!
 ORDER BY o.bedrijfsnaam, p.achternaam, p.voornaam;
 ```
 
-**Noteer**: 
+**Noteer**:
+
 - Voor elke organisatie: noteer de `auth_user_id` van een pilgrim (optioneel, voor self-view tests)
 
 ---
@@ -93,7 +96,7 @@ ORDER BY o.bedrijfsnaam, p.achternaam, p.voornaam;
 
 ```sql
 -- Vervang 'ORGANISATIE_ID_1' en 'ORGANISATIE_ID_2' met de IDs die je hierboven hebt genoteerd
-SELECT 
+SELECT
     g.id as guide_id,
     g.voornaam,
     g.achternaam,
@@ -106,7 +109,8 @@ WHERE g.organisatie_id IN ('ORGANISATIE_ID_1', 'ORGANISATIE_ID_2')  -- Pas aan!
 ORDER BY o.bedrijfsnaam, g.achternaam, g.voornaam;
 ```
 
-**Noteer**: 
+**Noteer**:
+
 - Voor elke organisatie: noteer de `auth_user_id` van een guide (optioneel, voor self-view tests)
 
 ---
@@ -115,7 +119,7 @@ ORDER BY o.bedrijfsnaam, g.achternaam, g.voornaam;
 
 ```sql
 -- Vervang 'ORGANISATIE_ID_1' en 'ORGANISATIE_ID_2' met de IDs die je hierboven hebt genoteerd
-SELECT 
+SELECT
     t.id as trip_id,
     t.reisnaam,
     t.organisatie_id,
@@ -126,7 +130,8 @@ WHERE t.organisatie_id IN ('ORGANISATIE_ID_1', 'ORGANISATIE_ID_2')  -- Pas aan!
 ORDER BY o.bedrijfsnaam, t.reisnaam;
 ```
 
-**Noteer**: 
+**Noteer**:
+
 - Voor elke organisatie: noteer de `id` van een trip (optioneel, voor trip tests)
 
 ---
@@ -135,7 +140,7 @@ ORDER BY o.bedrijfsnaam, t.reisnaam;
 
 ```sql
 -- Vind een admin user
-SELECT 
+SELECT
     u.id as user_id,
     u.email,
     u.auth_user_id,
@@ -147,7 +152,8 @@ ORDER BY u.email
 LIMIT 1;
 ```
 
-**Noteer**: 
+**Noteer**:
+
 - Noteer de `auth_user_id` van de admin (je hebt deze nodig voor admin tests)
 
 ---
@@ -232,7 +238,7 @@ Admin:
 -- Voor test doeleinden, gebruik directe query met organisatie_id filter
 
 -- Test: Organisator A kan alleen users van eigen org zien
-SELECT 
+SELECT
     u.id,
     u.email,
     u.role,
@@ -241,15 +247,16 @@ SELECT
 FROM public.users u
 JOIN public.organisaties o ON u.organisatie_id = o.id
 WHERE u.organisatie_id = (
-    SELECT organisatie_id 
-    FROM public.users 
+    SELECT organisatie_id
+    FROM public.users
     WHERE auth_user_id = @org_a_organisator_auth_id
     LIMIT 1
 )
 ORDER BY u.email;
 ```
 
-**Verificatie**: 
+**Verificatie**:
+
 - ✅ Alleen users van Organisatie A worden getoond
 - ❌ Geen users van Organisatie B
 
@@ -262,6 +269,7 @@ ORDER BY u.email;
 **Actie**: Test INSERT policy door een nieuwe user aan te maken
 
 **Stappen**:
+
 1. Login als **Organisator A** (gebruik de `auth_user_id` die je in Stap 0.2 hebt genoteerd)
 2. Ga naar **Pelgrims** → **Nieuw** (of **Begeleiders** → **Nieuw**)
 3. Vul het formulier in met:
@@ -275,7 +283,7 @@ ORDER BY u.email;
 
 ```sql
 -- Vervang 'test-user-org-a@example.com' met het email adres dat je hebt gebruikt
-SELECT 
+SELECT
     u.id,
     u.email,
     u.role,
@@ -287,6 +295,7 @@ WHERE u.email = 'test-user-org-a@example.com';  -- Pas aan!
 ```
 
 **Verificatie**:
+
 - ✅ Nieuwe user bestaat in `public.users` tabel
 - ✅ User heeft `organisatie_id` van Organisatie A (check `o.bedrijfsnaam`)
 - ✅ User heeft correcte `role` (bijv. `['pilgrim']` of `['guide']`)
@@ -306,7 +315,7 @@ WHERE u.email = 'test-user-org-a@example.com';  -- Pas aan!
 -- (Dit moet via applicatie worden getest)
 
 -- Verificatie query: Check of update is doorgevoerd
-SELECT 
+SELECT
     u.id,
     u.email,
     u.voornaam,
@@ -317,6 +326,7 @@ WHERE u.id = 'test-user-id-org-a';
 ```
 
 **Verificatie**:
+
 - ✅ Update is doorgevoerd
 - ✅ User blijft in Organisatie A
 - ❌ Organisator A kan GEEN user van Organisatie B updaten
@@ -341,6 +351,7 @@ WHERE id = 'test-user-id-org-a';
 ```
 
 **Verificatie**:
+
 - ✅ User is verwijderd uit `public.users`
 - ❌ Organisator A kan GEEN user van Organisatie B verwijderen
 
@@ -356,6 +367,7 @@ WHERE id = 'test-user-id-org-a';
 
 **Waarom is dit belangrijk?**
 In het multi-org model kan een user bij meerdere organisaties horen. Bijvoorbeeld:
+
 - Een pelgrim kan bij Organisatie A horen (reis 2024)
 - Dezelfde pelgrim kan bij Organisatie B horen (reis 2025)
 - Elke organisatie heeft een eigen `public.users` record met dezelfde `auth_user_id`
@@ -368,7 +380,7 @@ De `users_select_self` policy zorgt ervoor dat een user **alle** zijn eigen reco
 
 ```sql
 -- Check of er users zijn die bij meerdere organisaties horen
-SELECT 
+SELECT
     auth_user_id,
     COUNT(DISTINCT organisatie_id) as aantal_organisaties,
     ARRAY_AGG(DISTINCT organisatie_id) as organisatie_ids
@@ -386,7 +398,7 @@ LIMIT 5;
 ```sql
 -- Vervang 'AUTH_USER_ID_VAN_PILGRIM' met een echte auth_user_id
 -- Dit is de auth_user_id die je in Stap 0.3 hebt genoteerd (of een andere user)
-SELECT 
+SELECT
     u.id,
     u.email,
     u.role,
@@ -407,12 +419,14 @@ WHERE u.auth_user_id = 'AUTH_USER_ID_VAN_PILGRIM';  -- Pas aan!
 **Verificatie**:
 
 **Via SQL:**
+
 - ✅ Query retourneert 1 of meer records (afhankelijk van hoeveel organisaties)
 - ✅ Alle records hebben dezelfde `auth_user_id` (jouw auth_user_id)
 - ✅ Elke record heeft een andere `organisatie_id` (verschillende organisaties)
 - ✅ Query retourneert **GEEN** records van andere users
 
 **Via Applicatie:**
+
 - ✅ Profiel pagina laadt zonder errors
 - ✅ Je ziet je eigen gegevens
 - ✅ Je ziet **GEEN** gegevens van andere users
@@ -420,6 +434,7 @@ WHERE u.auth_user_id = 'AUTH_USER_ID_VAN_PILGRIM';  -- Pas aan!
 **Wat test je precies?**
 
 De `users_select_self` policy zegt:
+
 ```sql
 USING (auth_user_id = auth.uid())
 ```
@@ -427,6 +442,7 @@ USING (auth_user_id = auth.uid())
 Dit betekent: "Je mag alle records zien waar `auth_user_id` gelijk is aan jouw `auth.uid()`"
 
 **Voorbeeld scenario:**
+
 - Pelgrim met `auth_user_id = 'abc-123'` hoort bij:
   - Organisatie A (record 1 in `users` tabel)
   - Organisatie B (record 2 in `users` tabel)
@@ -446,11 +462,13 @@ Dit betekent: "Je mag alle records zien waar `auth_user_id` gelijk is aan jouw `
 **Doel**: Testen of een admin user alle users kan zien, ongeacht bij welke organisatie ze horen.
 
 **Waarom is dit belangrijk?**
+
 - Admins hebben volledige toegang tot het systeem
 - Ze moeten users van alle organisaties kunnen zien (voor beheer, support, etc.)
 - Dit is anders dan organisatoren, die alleen users van hun eigen organisatie zien
 
 **De admin policy:**
+
 ```sql
 CREATE POLICY "Admins can view all users"
 ON public.users
@@ -464,7 +482,7 @@ USING (true);  -- Admin kan alles zien
 
 ```sql
 -- Vind een admin user (gebruik de auth_user_id die je in Stap 0.6 hebt genoteerd)
-SELECT 
+SELECT
     u.id,
     u.email,
     u.role,
@@ -483,7 +501,7 @@ LIMIT 1;
 ```sql
 -- Deze query toont alle users (omdat service role RLS omzeilt)
 -- Maar dit test niet de admin policy zelf!
-SELECT 
+SELECT
     u.id,
     u.email,
     u.role,
@@ -500,7 +518,7 @@ ORDER BY o.bedrijfsnaam, u.email;
 1. **Login als admin** (gebruik de email van de admin user uit Stap 0.6)
 2. **Ga naar gebruikers overzicht** (bijv. `/dashboard/admin/gebruikers`)
 3. **Check**: Je ziet een lijst van alle users
-4. **Verifieer**: 
+4. **Verifieer**:
    - Je ziet users van Organisatie A
    - Je ziet users van Organisatie B
    - Je ziet users van alle organisaties
@@ -515,12 +533,14 @@ ORDER BY o.bedrijfsnaam, u.email;
 **Verificatie**:
 
 **Via Applicatie (Admin login):**
+
 - ✅ Gebruikers overzicht toont users van Organisatie A
 - ✅ Gebruikers overzicht toont users van Organisatie B
 - ✅ Gebruikers overzicht toont users van alle organisaties
 - ✅ Totaal aantal users = som van alle organisaties
 
 **Via Applicatie (Organisator login - voor vergelijking):**
+
 - ✅ Organisator ziet alleen users van eigen organisatie
 - ✅ Organisator ziet NIET users van andere organisaties
 - ✅ Dit bevestigt dat admin policy anders werkt dan organisator policy
@@ -529,7 +549,7 @@ ORDER BY o.bedrijfsnaam, u.email;
 
 ```sql
 -- Check totaal aantal users per organisatie
-SELECT 
+SELECT
     o.bedrijfsnaam,
     COUNT(u.id) as aantal_users
 FROM public.organisaties o
@@ -538,7 +558,7 @@ GROUP BY o.id, o.bedrijfsnaam
 ORDER BY o.bedrijfsnaam;
 
 -- Check totaal aantal users (admin zou dit allemaal moeten zien)
-SELECT 
+SELECT
     'Totaal' AS organisatie,
     COUNT(*) as totaal_users
 FROM public.users;
@@ -547,6 +567,7 @@ FROM public.users;
 **Wat test je precies?**
 
 De admin policy zegt:
+
 ```sql
 USING (true)
 ```
@@ -554,16 +575,19 @@ USING (true)
 Dit betekent: "Als je admin bent, mag je ALLES zien" (geen organisatie_id check).
 
 **Voorbeeld scenario:**
+
 - Organisatie A heeft 10 users
 - Organisatie B heeft 15 users
 - Totaal: 25 users
 
 **Wanneer admin inlogt:**
+
 - ✅ Admin ziet alle 25 users
 - ✅ Admin ziet users van Organisatie A
 - ✅ Admin ziet users van Organisatie B
 
 **Wanneer Organisator A inlogt:**
+
 - ✅ Organisator A ziet alleen 10 users (van Organisatie A)
 - ❌ Organisator A ziet GEEN users van Organisatie B
 
@@ -580,7 +604,7 @@ Dit betekent: "Als je admin bent, mag je ALLES zien" (geen organisatie_id check)
 -- (Dit moet via applicatie worden getest)
 
 -- Verificatie query
-SELECT 
+SELECT
     u.id,
     u.email,
     u.organisatie_id,
@@ -591,6 +615,7 @@ WHERE u.email = 'test-admin-created@example.com';
 ```
 
 **Verificatie**:
+
 - ✅ Admin kan user aanmaken in Organisatie A
 - ✅ Admin kan user aanmaken in Organisatie B
 - ✅ User is correct aangemaakt
@@ -608,7 +633,7 @@ WHERE u.email = 'test-admin-created@example.com';
 -- (Dit moet via applicatie worden getest)
 
 -- Verificatie query
-SELECT 
+SELECT
     u.id,
     u.email,
     u.voornaam,
@@ -619,6 +644,7 @@ WHERE u.id = 'test-user-id';
 ```
 
 **Verificatie**:
+
 - ✅ Admin kan user in Organisatie A updaten
 - ✅ Admin kan user in Organisatie B updaten
 - ✅ Update is doorgevoerd
@@ -643,6 +669,7 @@ WHERE id = 'test-user-id';
 ```
 
 **Verificatie**:
+
 - ✅ Admin kan user in Organisatie A verwijderen
 - ✅ Admin kan user in Organisatie B verwijderen
 - ✅ User is verwijderd
@@ -659,7 +686,7 @@ WHERE id = 'test-user-id';
 
 ```sql
 -- Test: Organisator A kan alleen pilgrims van eigen org zien
-SELECT 
+SELECT
     p.id,
     p.voornaam,
     p.achternaam,
@@ -668,8 +695,8 @@ SELECT
 FROM public.pilgrims p
 JOIN public.organisaties o ON p.organisatie_id = o.id
 WHERE p.organisatie_id = (
-    SELECT organisatie_id 
-    FROM public.users 
+    SELECT organisatie_id
+    FROM public.users
     WHERE auth_user_id = @org_a_organisator_auth_id
     LIMIT 1
 )
@@ -677,6 +704,7 @@ ORDER BY p.achternaam, p.voornaam;
 ```
 
 **Verificatie**:
+
 - ✅ Alleen pilgrims van Organisatie A worden getoond
 - ❌ Geen pilgrims van Organisatie B
 
@@ -690,7 +718,7 @@ ORDER BY p.achternaam, p.voornaam;
 
 ```sql
 -- Test: Pilgrim kan alleen eigen record zien
-SELECT 
+SELECT
     p.id,
     p.voornaam,
     p.achternaam,
@@ -700,6 +728,7 @@ WHERE p.auth_user_id = @org_a_pilgrim_auth_id;
 ```
 
 **Verificatie**:
+
 - ✅ Pilgrim ziet eigen record
 - ❌ Pilgrim ziet GEEN andere pilgrims
 
@@ -713,7 +742,7 @@ WHERE p.auth_user_id = @org_a_pilgrim_auth_id;
 
 ```sql
 -- Test: Admin kan alle pilgrims zien
-SELECT 
+SELECT
     p.id,
     p.voornaam,
     p.achternaam,
@@ -725,6 +754,7 @@ ORDER BY o.bedrijfsnaam, p.achternaam, p.voornaam;
 ```
 
 **Verificatie**:
+
 - ✅ Admin ziet pilgrims van Organisatie A
 - ✅ Admin ziet pilgrims van Organisatie B
 - ✅ Admin ziet alle pilgrims
@@ -741,7 +771,7 @@ ORDER BY o.bedrijfsnaam, p.achternaam, p.voornaam;
 
 ```sql
 -- Test: Organisator A kan alleen guides van eigen org zien
-SELECT 
+SELECT
     g.id,
     g.voornaam,
     g.achternaam,
@@ -750,8 +780,8 @@ SELECT
 FROM public.guides g
 JOIN public.organisaties o ON g.organisatie_id = o.id
 WHERE g.organisatie_id = (
-    SELECT organisatie_id 
-    FROM public.users 
+    SELECT organisatie_id
+    FROM public.users
     WHERE auth_user_id = @org_a_organisator_auth_id
     LIMIT 1
 )
@@ -759,6 +789,7 @@ ORDER BY g.achternaam, g.voornaam;
 ```
 
 **Verificatie**:
+
 - ✅ Alleen guides van Organisatie A worden getoond
 - ❌ Geen guides van Organisatie B
 
@@ -772,7 +803,7 @@ ORDER BY g.achternaam, g.voornaam;
 
 ```sql
 -- Test: Guide kan alleen eigen record zien
-SELECT 
+SELECT
     g.id,
     g.voornaam,
     g.achternaam,
@@ -782,6 +813,7 @@ WHERE g.auth_user_id = @org_a_guide_auth_id;
 ```
 
 **Verificatie**:
+
 - ✅ Guide ziet eigen record
 - ❌ Guide ziet GEEN andere guides
 
@@ -795,7 +827,7 @@ WHERE g.auth_user_id = @org_a_guide_auth_id;
 
 ```sql
 -- Test: Admin kan alle guides zien
-SELECT 
+SELECT
     g.id,
     g.voornaam,
     g.achternaam,
@@ -807,6 +839,7 @@ ORDER BY o.bedrijfsnaam, g.achternaam, g.voornaam;
 ```
 
 **Verificatie**:
+
 - ✅ Admin ziet guides van Organisatie A
 - ✅ Admin ziet guides van Organisatie B
 - ✅ Admin ziet alle guides
@@ -823,7 +856,7 @@ ORDER BY o.bedrijfsnaam, g.achternaam, g.voornaam;
 
 ```sql
 -- Test: Organisator A kan alleen trips van eigen org zien
-SELECT 
+SELECT
     t.id,
     t.reisnaam,
     t.organisatie_id,
@@ -831,8 +864,8 @@ SELECT
 FROM public.trips t
 JOIN public.organisaties o ON t.organisatie_id = o.id
 WHERE t.organisatie_id = (
-    SELECT organisatie_id 
-    FROM public.users 
+    SELECT organisatie_id
+    FROM public.users
     WHERE auth_user_id = @org_a_organisator_auth_id
     LIMIT 1
 )
@@ -840,6 +873,7 @@ ORDER BY t.reisnaam;
 ```
 
 **Verificatie**:
+
 - ✅ Alleen trips van Organisatie A worden getoond
 - ❌ Geen trips van Organisatie B
 
@@ -853,7 +887,7 @@ ORDER BY t.reisnaam;
 
 ```sql
 -- Test: Admin kan alle trips zien
-SELECT 
+SELECT
     t.id,
     t.reisnaam,
     t.organisatie_id,
@@ -864,6 +898,7 @@ ORDER BY o.bedrijfsnaam, t.reisnaam;
 ```
 
 **Verificatie**:
+
 - ✅ Admin ziet trips van Organisatie A
 - ✅ Admin ziet trips van Organisatie B
 - ✅ Admin ziet alle trips
@@ -880,7 +915,7 @@ ORDER BY o.bedrijfsnaam, t.reisnaam;
 
 ```sql
 -- Test: Organisator A kan alleen trip_pilgrims van eigen trips zien
-SELECT 
+SELECT
     tp.id,
     tp.trip_id,
     tp.pilgrim_id,
@@ -891,8 +926,8 @@ FROM public.trip_pilgrims tp
 JOIN public.trips t ON tp.trip_id = t.id
 JOIN public.organisaties o ON t.organisatie_id = o.id
 WHERE t.organisatie_id = (
-    SELECT organisatie_id 
-    FROM public.users 
+    SELECT organisatie_id
+    FROM public.users
     WHERE auth_user_id = @org_a_organisator_auth_id
     LIMIT 1
 )
@@ -900,6 +935,7 @@ ORDER BY t.reisnaam;
 ```
 
 **Verificatie**:
+
 - ✅ Alleen trip_pilgrims van trips van Organisatie A worden getoond
 - ❌ Geen trip_pilgrims van trips van Organisatie B
 
@@ -918,7 +954,7 @@ ORDER BY t.reisnaam;
 -- (Dit moet via applicatie worden getest)
 
 -- Verificatie query: Check user met meerdere rollen
-SELECT 
+SELECT
     u.id,
     u.email,
     u.role,
@@ -928,6 +964,7 @@ WHERE u.role && ARRAY['organisator', 'guide']::text[];
 ```
 
 **Verificatie**:
+
 - ✅ User kan guides zien (guide rol)
 - ✅ User kan pilgrims zien (organisator rol)
 - ✅ User kan trips beheren (organisator rol)
@@ -944,19 +981,20 @@ WHERE u.role && ARRAY['organisator', 'guide']::text[];
 
 ```sql
 -- Test: Organisator A probeert data van Organisatie B te zien
-SELECT 
+SELECT
     COUNT(*) as users_from_org_b
 FROM public.users u
 WHERE u.organisatie_id = @org_b_id
 AND u.organisatie_id NOT IN (
-    SELECT organisatie_id 
-    FROM public.users 
+    SELECT organisatie_id
+    FROM public.users
     WHERE auth_user_id = @org_a_organisator_auth_id
 );
 -- Moet 0 zijn (via RLS policy)
 ```
 
 **Verificatie**:
+
 - ✅ Query retourneert 0 rows (RLS blokkeert)
 - ❌ Organisator A ziet GEEN users van Organisatie B
 
@@ -973,7 +1011,7 @@ AND u.organisatie_id NOT IN (
 -- (Dit moet via applicatie worden getest - moet falen met RLS error)
 
 -- Verificatie query: Check of update is geblokkeerd
-SELECT 
+SELECT
     u.id,
     u.email,
     u.organisatie_id
@@ -984,6 +1022,7 @@ AND u.organisatie_id = @org_b_id;
 ```
 
 **Verificatie**:
+
 - ✅ Update is geblokkeerd door RLS
 - ❌ User van Organisatie B is NIET geüpdatet
 
@@ -1004,6 +1043,7 @@ AND u.organisatie_id = @org_b_id;
 5. Navigeer naar reizen overzicht
 
 **Verificatie**:
+
 - ✅ Alleen data van Organisatie A wordt getoond
 - ❌ Geen data van Organisatie B zichtbaar
 
@@ -1022,6 +1062,7 @@ AND u.organisatie_id = @org_b_id;
 5. Navigeer naar reizen overzicht
 
 **Verificatie**:
+
 - ✅ Alle data van alle organisaties wordt getoond
 - ✅ Admin kan data van Organisatie A zien
 - ✅ Admin kan data van Organisatie B zien
@@ -1042,13 +1083,14 @@ EXPLAIN ANALYZE
 SELECT *
 FROM public.users
 WHERE organisatie_id IN (
-    SELECT organisatie_id 
-    FROM public.users 
+    SELECT organisatie_id
+    FROM public.users
     WHERE auth_user_id = @org_a_organisator_auth_id
 );
 ```
 
 **Verificatie**:
+
 - ✅ Query gebruikt index op `organisatie_id`
 - ✅ Query performance is acceptabel (< 100ms)
 
@@ -1080,4 +1122,3 @@ WHERE organisatie_id IN (
 2. **Service Role Key**: Voor admin tests kan je de service role key gebruiken om RLS te omzeilen
 3. **Test Data**: Zorg dat test data bestaat voor beide organisaties voordat je begint
 4. **Cleanup**: Verwijder test data na het testen
-

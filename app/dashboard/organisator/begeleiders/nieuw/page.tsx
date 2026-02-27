@@ -1,23 +1,23 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabaseClient'
-import { userService } from '@/lib/database'
-import { createGuide } from '@/lib/actions/guides'
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
-import PageContainer from '@/components/ui/PageContainer'
-import PageTitle from '@/components/ui/PageTitle'
-import SectionTitle from '@/components/ui/SectionTitle'
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabaseClient';
+import { userService } from '@/lib/database';
+import { createGuide } from '@/lib/actions/guides';
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
+import PageContainer from '@/components/ui/PageContainer';
+import PageTitle from '@/components/ui/PageTitle';
+import SectionTitle from '@/components/ui/SectionTitle';
 
 export default function NieuweBegeleiderPage() {
-  const router = useRouter()
-  const [user, setUser] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [profilePhoto, setProfilePhoto] = useState<File | null>(null)
-  const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null)
+  const router = useRouter();
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
+  const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     // Personal information
@@ -28,179 +28,184 @@ export default function NieuweBegeleiderPage() {
     geslacht: '',
     voorkeurstaal: '',
     profielfoto_url: '',
-    
+
     // Contact information
     email: '',
     mobiel: '',
     adres: '',
     postcode: '',
     woonplaats: '',
-    
+
     // Emergency contact
     noodcontact_relatie: '',
     noodcontact_naam: '',
     noodcontact_mobiel: '',
-    
+
     // Travel documents
     paspoortnummer: '',
     paspoort_vervaldatum: '',
     visum_status: '',
     visum_vervaldatum: '',
-    
+
     // Medical and special needs
     medische_aandoeningen: '',
     rolstoel: false,
-    
+
     // Status
-    status: 'actief'
-  })
+    status: 'actief',
+  });
 
   useEffect(() => {
     const getUser = async () => {
       try {
-        const { data: { user: authUser } } = await supabase.auth.getUser()
+        const {
+          data: { user: authUser },
+        } = await supabase.auth.getUser();
         if (!authUser) {
-          router.push('/login')
-          return
+          router.push('/login');
+          return;
         }
 
-        const userData = await userService.getById(authUser.id)
+        const userData = await userService.getById(authUser.id);
         if (!userData) {
-          router.push('/login')
-          return
+          router.push('/login');
+          return;
         }
 
-        setUser(userData)
+        setUser(userData);
       } catch (error) {
-        console.error('Error getting user:', error)
-        router.push('/login')
+        console.error('Error getting user:', error);
+        router.push('/login');
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
+    };
 
-    getUser()
-  }, [router])
+    getUser();
+  }, [router]);
 
   const handleInputChange = (field: string, value: string | boolean) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [field]: value
-    }))
-  }
+      [field]: value,
+    }));
+  };
 
   const handleProfilePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+    const file = e.target.files?.[0];
     if (file) {
       // Validate file type
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
       if (!allowedTypes.includes(file.type)) {
-        setError('Alleen JPEG, PNG en WebP bestanden zijn toegestaan')
-        return
+        setError('Alleen JPEG, PNG en WebP bestanden zijn toegestaan');
+        return;
       }
 
       // Validate file size (max 5MB)
-      const maxSize = 5 * 1024 * 1024 // 5MB
+      const maxSize = 5 * 1024 * 1024; // 5MB
       if (file.size > maxSize) {
-        setError('Bestand is te groot. Maximum grootte is 5MB')
-        return
+        setError('Bestand is te groot. Maximum grootte is 5MB');
+        return;
       }
 
-      setProfilePhoto(file)
-      
+      setProfilePhoto(file);
+
       // Create preview
-      const reader = new FileReader()
+      const reader = new FileReader();
       reader.onload = (e) => {
-        setProfilePhotoPreview(e.target?.result as string)
-      }
-      reader.readAsDataURL(file)
-      setError(null)
+        setProfilePhotoPreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+      setError(null);
     }
-  }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
+    e.preventDefault();
+    setError(null);
 
     if (!user?.organisatie_id) {
-      setError('Geen organisatie gevonden')
-      return
+      setError('Geen organisatie gevonden');
+      return;
     }
 
     if (!profilePhoto) {
-      setError('Profielfoto is verplicht.')
-      return
+      setError('Profielfoto is verplicht.');
+      return;
     }
 
-    setSaving(true)
+    setSaving(true);
 
     try {
       // Create guide using server action (handles auth user creation and email sending)
-      const result = await createGuide(user.organisatie_id, formData)
+      const result = await createGuide(user.organisatie_id, formData);
 
       if (!result.success) {
-        throw new Error(result.message)
+        throw new Error(result.message);
       }
 
       // Upload profile photo after guide is created
       if (profilePhoto && result.guideId) {
-        const photoFormData = new FormData()
-        photoFormData.append('file', profilePhoto)
-        photoFormData.append('guideId', result.guideId)
+        const photoFormData = new FormData();
+        photoFormData.append('file', profilePhoto);
+        photoFormData.append('guideId', result.guideId);
 
         const uploadResponse = await fetch('/api/upload/profile-photo', {
           method: 'POST',
-          body: photoFormData
-        })
+          body: photoFormData,
+        });
 
         if (!uploadResponse.ok) {
-          const errorData = await uploadResponse.json()
-          console.error('Upload failed:', errorData)
+          const errorData = await uploadResponse.json();
+          console.error('Upload failed:', errorData);
           // Don't throw error - guide is already created, just log the upload failure
-          console.warn('Guide created but profile photo upload failed:', errorData.error)
+          console.warn('Guide created but profile photo upload failed:', errorData.error);
         } else {
-          const uploadData = await uploadResponse.json()
-          console.log('Photo uploaded successfully:', uploadData.url)
+          const uploadData = await uploadResponse.json();
+          console.log('Photo uploaded successfully:', uploadData.url);
         }
       }
 
       // Show success message and redirect
-      router.push('/dashboard/organisator/begeleiders')
+      router.push('/dashboard/organisator/begeleiders');
     } catch (error: any) {
-      console.error('Error creating guide:', error)
-      setError(error.message || 'Er is een fout opgetreden bij het aanmaken van de begeleider')
+      console.error('Error creating guide:', error);
+      setError(error.message || 'Er is een fout opgetreden bij het aanmaken van de begeleider');
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="begeleiders" />
         <PageContainer>
-          <div className="flex justify-center items-center h-64">
+          <div className="flex h-64 items-center justify-center">
             <div className="text-lg text-gray-600">Laden...</div>
           </div>
         </PageContainer>
       </div>
-    )
+    );
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="begeleiders" />
-      
+
       <PageContainer>
         {/* Page Header */}
         <div className="mb-8">
-          <PageTitle title="Nieuwe begeleider" subtitle="Voeg een nieuwe begeleider toe aan jouw organisatie" />
+          <PageTitle
+            title="Nieuwe begeleider"
+            subtitle="Voeg een nieuwe begeleider toe aan jouw organisatie"
+          />
         </div>
 
         {/* Form Card */}
-        <div className="bg-white rounded-lg shadow p-8">
+        <div className="rounded-lg bg-white p-8 shadow">
           {error && (
-            <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
+            <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
               <p className="text-red-800">{error}</p>
             </div>
           )}
@@ -215,12 +220,22 @@ export default function NieuweBegeleiderPage() {
                     <img
                       src={profilePhotoPreview}
                       alt="Profielfoto preview"
-                      className="h-20 w-20 rounded-full object-cover border-2 border-gray-300"
+                      className="h-20 w-20 rounded-full border-2 border-gray-300 object-cover"
                     />
                   ) : (
-                    <div className="h-20 w-20 rounded-full bg-gray-200 border-2 border-gray-300 flex items-center justify-center">
-                      <svg className="h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-gray-300 bg-gray-200">
+                      <svg
+                        className="h-8 w-8 text-gray-400"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                        />
                       </svg>
                     </div>
                   )}
@@ -230,11 +245,9 @@ export default function NieuweBegeleiderPage() {
                     type="file"
                     accept="image/jpeg,image/jpg,image/png,image/webp"
                     onChange={handleProfilePhotoChange}
-                    className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yellow-400 file:text-gray-800 hover:file:bg-yellow-500"
+                    className="block w-full text-sm text-gray-500 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500"
                   />
-                  <p className="text-xs text-gray-500 mt-1">
-                    JPEG, PNG of WebP. Maximaal 5MB.
-                  </p>
+                  <p className="mt-1 text-xs text-gray-500">JPEG, PNG of WebP. Maximaal 5MB.</p>
                 </div>
               </div>
             </div>
@@ -244,52 +257,58 @@ export default function NieuweBegeleiderPage() {
               <SectionTitle title="Persoonsgegevens" />
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Voornaam *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam *</label>
                   <input
                     type="text"
                     required
                     value={formData.voornaam}
                     onChange={(e) => handleInputChange('voornaam', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Achternaam *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Achternaam *
+                  </label>
                   <input
                     type="text"
                     required
                     value={formData.achternaam}
                     onChange={(e) => handleInputChange('achternaam', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Geboortedatum *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Geboortedatum *
+                  </label>
                   <input
                     type="date"
                     required
                     value={formData.geboortedatum}
                     onChange={(e) => handleInputChange('geboortedatum', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Nationaliteit *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Nationaliteit *
+                  </label>
                   <input
                     type="text"
                     required
                     value={formData.nationaliteit}
                     onChange={(e) => handleInputChange('nationaliteit', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Geslacht *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Geslacht *</label>
                   <select
                     required
                     value={formData.geslacht}
                     onChange={(e) => handleInputChange('geslacht', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
                     <option value="">Selecteer geslacht</option>
                     <option value="man">Man</option>
@@ -297,12 +316,14 @@ export default function NieuweBegeleiderPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Voorkeurstaal *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Voorkeurstaal *
+                  </label>
                   <select
                     required
                     value={formData.voorkeurstaal}
                     onChange={(e) => handleInputChange('voorkeurstaal', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
                     <option value="">Selecteer voorkeurstaal</option>
                     <option value="Nederlands">Nederlands</option>
@@ -312,11 +333,11 @@ export default function NieuweBegeleiderPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Status</label>
                   <select
                     value={formData.status}
                     onChange={(e) => handleInputChange('status', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
                     <option value="actief">Actief</option>
                     <option value="inactief">Inactief</option>
@@ -330,53 +351,57 @@ export default function NieuweBegeleiderPage() {
               <SectionTitle title="Contactgegevens" />
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">E-mail adres *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    E-mail adres *
+                  </label>
                   <input
                     type="email"
                     required
                     value={formData.email}
                     onChange={(e) => handleInputChange('email', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Mobiel *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel *</label>
                   <input
                     type="tel"
                     required
                     value={formData.mobiel}
                     onChange={(e) => handleInputChange('mobiel', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Adres *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Adres *</label>
                   <input
                     type="text"
                     required
                     value={formData.adres}
                     onChange={(e) => handleInputChange('adres', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Postcode *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Postcode *</label>
                   <input
                     type="text"
                     required
                     value={formData.postcode}
                     onChange={(e) => handleInputChange('postcode', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Woonplaats *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Woonplaats *
+                  </label>
                   <input
                     type="text"
                     required
                     value={formData.woonplaats}
                     onChange={(e) => handleInputChange('woonplaats', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
               </div>
@@ -387,12 +412,12 @@ export default function NieuweBegeleiderPage() {
               <SectionTitle title="Noodcontact" />
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Relatie *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Relatie *</label>
                   <select
                     required
                     value={formData.noodcontact_relatie}
                     onChange={(e) => handleInputChange('noodcontact_relatie', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
                     <option value="">Selecteer relatie</option>
                     <option value="Partner">Partner</option>
@@ -404,23 +429,25 @@ export default function NieuweBegeleiderPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Volledige naam *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Volledige naam *
+                  </label>
                   <input
                     type="text"
                     required
                     value={formData.noodcontact_naam}
                     onChange={(e) => handleInputChange('noodcontact_naam', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Mobiel *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel *</label>
                   <input
                     type="tel"
                     required
                     value={formData.noodcontact_mobiel}
                     onChange={(e) => handleInputChange('noodcontact_mobiel', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
               </div>
@@ -431,32 +458,38 @@ export default function NieuweBegeleiderPage() {
               <SectionTitle title="Reis- en documentinformatie" />
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Paspoortnummer *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Paspoortnummer *
+                  </label>
                   <input
                     type="text"
                     required
                     value={formData.paspoortnummer}
                     onChange={(e) => handleInputChange('paspoortnummer', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Vervaldatum paspoort *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Vervaldatum paspoort *
+                  </label>
                   <input
                     type="date"
                     required
                     value={formData.paspoort_vervaldatum}
                     onChange={(e) => handleInputChange('paspoort_vervaldatum', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Visum status *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Visum status *
+                  </label>
                   <select
                     required
                     value={formData.visum_status}
                     onChange={(e) => handleInputChange('visum_status', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
                     <option value="">Selecteer status</option>
                     <option value="Geldig">Geldig</option>
@@ -466,12 +499,14 @@ export default function NieuweBegeleiderPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Vervaldatum visum</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Vervaldatum visum
+                  </label>
                   <input
                     type="date"
                     value={formData.visum_vervaldatum}
                     onChange={(e) => handleInputChange('visum_vervaldatum', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
               </div>
@@ -482,30 +517,32 @@ export default function NieuweBegeleiderPage() {
               <SectionTitle title="Medische en bijzondere behoeften" />
               <div className="grid grid-cols-1 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Medische aandoeningen</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Medische aandoeningen
+                  </label>
                   <textarea
                     value={formData.medische_aandoeningen}
                     onChange={(e) => handleInputChange('medische_aandoeningen', e.target.value)}
                     rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
               </div>
             </div>
 
             {/* Form Actions */}
-            <div className="flex justify-end space-x-4 pt-6 border-t border-gray-200">
+            <div className="flex justify-end space-x-4 border-t border-gray-200 pt-6">
               <button
                 type="button"
                 onClick={() => router.push('/dashboard/organisator/begeleiders')}
-                className="px-6 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                className="rounded-lg border border-gray-300 bg-white px-6 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-50"
               >
                 Annuleren
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-6 py-2 bg-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-500 transition-colors font-medium disabled:opacity-50"
+                className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
               >
                 {saving ? 'Aanmaken...' : 'Aanmaken'}
               </button>
@@ -514,5 +551,5 @@ export default function NieuweBegeleiderPage() {
         </div>
       </PageContainer>
     </div>
-  )
+  );
 }

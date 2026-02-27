@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     };
 
     console.log('📧 Sending test email to:', testData.to);
-    
+
     const result = await sendBookingConfirmation(testData);
 
     if (result.success) {
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
           message: 'Test email sent successfully',
           data: result.data,
         },
-        { status: 200 }
+        { status: 200 },
       );
     } else {
       return NextResponse.json(
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
           message: 'Failed to send test email',
           error: result.error,
         },
-        { status: 500 }
+        { status: 500 },
       );
     }
   } catch (error) {
@@ -55,8 +55,7 @@ export async function GET(request: NextRequest) {
         message: 'Internal server error',
         error: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
-

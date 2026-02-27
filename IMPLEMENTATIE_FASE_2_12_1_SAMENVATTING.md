@@ -159,9 +159,11 @@ Fase 2.12.1 is succesvol geïmplementeerd. Alle HIGH PRIORITY performance indexe
 ## 📁 Nieuwe Bestanden
 
 ### Migraties:
+
 1. `migrations/20250225_booking_performance_indexes.sql` - Alle performance indexes
 
 ### Tests:
+
 1. `supabase/functions/_shared/tests/performance-indexes-validation.sql` - Validatie script
 
 ---
@@ -171,24 +173,29 @@ Fase 2.12.1 is succesvol geïmplementeerd. Alle HIGH PRIORITY performance indexe
 ### Voor Verbetering:
 
 **`booking-public-config` (GET /api/booking/public/[org-slug]/[trip-slug]):**
+
 - Organisatie lookup: **Sequential scan** op `organisaties` (langzaam bij veel organisaties)
 - Trip lookup: **Sequential scan** op `trips` (langzaam bij veel trips)
 - Room types lookup: **Sequential scan** op `room_type_counts` (langzaam bij veel room types)
 
 **`booking-complete` (POST /api/booking/[booking_id]/complete):**
+
 - Open pilgrims lookup: **Sequential scan** op `booking_pilgrims` (langzaam bij veel pilgrims)
 - Pilgrim conflict check: **Sequential scan** op `pilgrims` (langzaam bij veel pilgrims)
 - Trip pilgrim conflict check: **Sequential scan** op `trip_pilgrims` (langzaam bij veel trip_pilgrims)
 
 **`booking-checkout` (POST /api/booking/[booking_id]/checkout):**
+
 - Main booker lookup: **Sequential scan** op `booking_pilgrims` (langzaam bij veel pilgrims)
 
 **`webhook-stripe` (POST /api/webhooks/stripe):**
+
 - Checkout session lookup: **Sequential scan** op `booking_payments` (langzaam bij veel payments)
 
 ### Na Verbetering:
 
 **Alle bovenstaande queries gebruiken nu indexes:**
+
 - **Index scan** in plaats van sequential scan
 - **Significant snellere query times** (10-100x sneller bij grote datasets)
 - **Betere scalability** voor groeiende datasets
@@ -237,12 +244,14 @@ Fase 2.12.1 is succesvol geïmplementeerd. Alle HIGH PRIORITY performance indexe
 ## 🧪 Testen
 
 **Validatie script uitvoeren:**
+
 ```sql
 -- Run in Supabase SQL Editor
 \i supabase/functions/_shared/tests/performance-indexes-validation.sql
 ```
 
 **Verwachte output:**
+
 - ✅ Alle performance indexes zijn present
 - 📊 Index Summary met details
 
@@ -269,4 +278,3 @@ Fase 2.12.1 is succesvol geïmplementeerd. Alle HIGH PRIORITY performance indexe
 ---
 
 **Fase 2.12.1 – Performance Indexes (Implementatie) voltooid** ✅
-

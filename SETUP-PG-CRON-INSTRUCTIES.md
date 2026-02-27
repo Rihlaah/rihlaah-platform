@@ -3,6 +3,7 @@
 ## 📋 Probleem
 
 De Supabase Edge Function Scheduler via `config.toml` werkt niet zoals verwacht:
+
 - Er is geen "Crons" tab in het Supabase Dashboard
 - De cronjob is niet automatisch geactiveerd na deployment
 - De `config.toml` cron scheduler is in beta en mogelijk niet volledig geïntegreerd
@@ -12,6 +13,7 @@ De Supabase Edge Function Scheduler via `config.toml` werkt niet zoals verwacht:
 We gebruiken **pg_cron** en **pg_net** extensies om de Edge Function vanuit de database aan te roepen. Dit is de officiële, betrouwbare manier om cronjobs binnen Supabase te doen.
 
 ### Hoe het werkt:
+
 1. **pg_cron**: Plant de taak om dagelijks te draaien
 2. **pg_net**: Maakt een HTTP call naar de Edge Function
 3. **Edge Function**: Voert de status updates uit
@@ -30,6 +32,7 @@ We gebruiken **pg_cron** en **pg_net** extensies om de Edge Function vanuit de d
 ### Stap 2: Verzamel je Project Informatie
 
 Je hebt nodig:
+
 - **Project Reference ID**: Vind je in Dashboard → Settings → General → Reference ID
   - Bijvoorbeeld: `wtukjbzgkimqfrotrneg`
 - **Service Role Key**: Vind je in Dashboard → Settings → API → service_role key (secret)
@@ -56,13 +59,14 @@ Je hebt nodig:
 ### Stap 5: Verificatie
 
 #### Check of cronjob is aangemaakt:
+
 ```sql
-SELECT 
+SELECT
   jobid,
   jobname,
   schedule,
   active,
-  CASE 
+  CASE
     WHEN active THEN '✅ Cronjob is ACTIEF'
     ELSE '❌ Cronjob is INACTIEF'
   END AS status
@@ -71,8 +75,9 @@ WHERE jobname = 'update-pilgrim-status-daily';
 ```
 
 #### Check execution history:
+
 ```sql
-SELECT 
+SELECT
   j.jobname,
   jr.status,
   jr.start_time,
@@ -86,8 +91,9 @@ LIMIT 10;
 ```
 
 #### Check database logs:
+
 ```sql
-SELECT 
+SELECT
   user_id,
   organisatie_id,
   oude_status,
@@ -104,6 +110,7 @@ LIMIT 10;
 ## 📅 Wanneer draait de cronjob?
 
 De cronjob draait automatisch:
+
 - **Dagelijks om 23:01 UTC**
 - = **00:01 CET** (wintertijd, UTC+1)
 - = **01:01 CEST** (zomertijd, UTC+2)
@@ -115,6 +122,7 @@ De cronjob draait automatisch:
 ### Probleem: pg_cron of pg_net extensies zijn niet beschikbaar
 
 **Oplossing**:
+
 1. Check of je op een ondersteunde Supabase tier zit
 2. Neem contact op met Supabase support om de extensies te activeren
 3. Alternatief: Gebruik een externe cron service (zie `CRONJOB_SETUP_OPTIE_B.md`)
@@ -122,6 +130,7 @@ De cronjob draait automatisch:
 ### Probleem: Cronjob wordt niet uitgevoerd
 
 **Check**:
+
 1. Is de cronjob actief? (zie verificatie query hierboven)
 2. Check `cron.job_run_details` voor error messages
 3. Test de Edge Function handmatig (zie Stap 8 in het SQL script)
@@ -129,6 +138,7 @@ De cronjob draait automatisch:
 ### Probleem: Edge Function geeft errors
 
 **Check**:
+
 1. Edge Function logs in Supabase Dashboard → Edge Functions → update-pilgrim-status → Logs
 2. Check of de Service Role Key correct is
 3. Test de Edge Function handmatig via curl:
@@ -141,6 +151,7 @@ De cronjob draait automatisch:
 ### Probleem: Cronjob bestaat al
 
 **Oplossing**:
+
 ```sql
 -- Verwijder bestaande cronjob
 SELECT cron.unschedule('update-pilgrim-status-daily');
@@ -165,6 +176,7 @@ Na het voltooien van alle stappen:
 ## 📚 Volgende Stappen
 
 Na succesvolle setup:
+
 1. **Monitor regelmatig**: Check de logs wekelijks om te verifiëren dat alles blijft werken
 2. **Check status updates**: Monitor `pilgrim_status_updates_log` voor onverwachte updates
 3. **Check execution history**: Monitor `cron.job_run_details` voor errors
@@ -178,9 +190,8 @@ Na succesvolle setup:
 ## 📞 Hulp Nodig?
 
 Als je problemen tegenkomt:
+
 1. Check de **Troubleshooting** sectie hierboven
 2. Check **Edge Function Logs** in Supabase Dashboard
 3. Check **cron.job_run_details** voor error messages
 4. Test handmatig om te isoleren waar het probleem zit
-
-

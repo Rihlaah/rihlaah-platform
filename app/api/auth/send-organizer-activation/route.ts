@@ -1,17 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { sendBrandedActivationEmail } from '@/lib/email'
-import { DEFAULT_BRANDING } from '@/lib/constants/branding'
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { sendBrandedActivationEmail } from '@/lib/email';
+import { DEFAULT_BRANDING } from '@/lib/constants/branding';
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, firstName } = await request.json()
+    const { email, firstName } = await request.json();
 
     if (!email) {
-      return NextResponse.json(
-        { error: 'Email is required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Email is required' }, { status: 400 });
     }
 
     // Create admin client with service role key
@@ -21,17 +18,18 @@ export async function POST(request: NextRequest) {
       {
         auth: {
           autoRefreshToken: false,
-          persistSession: false
-        }
-      }
-    )
+          persistSession: false,
+        },
+      },
+    );
 
     // Generate magic link for password reset
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 
-      process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') || 
-      'https://rihlaah.com'
-    
-    const redirectUrl = `${siteUrl}/reset-password`
+    const siteUrl =
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      process.env.NEXT_PUBLIC_SUPABASE_URL?.replace('/supabase', '') ||
+      'https://rihlaah.com';
+
+    const redirectUrl = `${siteUrl}/reset-password`;
 
     const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
       type: 'recovery',
@@ -39,14 +37,14 @@ export async function POST(request: NextRequest) {
       options: {
         redirectTo: redirectUrl,
       },
-    })
+    });
 
     if (linkError || !linkData?.properties?.action_link) {
-      console.error('[send-organizer-activation] Error generating activation link:', linkError)
+      console.error('[send-organizer-activation] Error generating activation link:', linkError);
       return NextResponse.json(
         { error: `Failed to generate activation link: ${linkError?.message || 'Unknown error'}` },
-        { status: 500 }
-      )
+        { status: 500 },
+      );
     }
 
     // Send activation email with Rihlaah branding
@@ -57,29 +55,24 @@ export async function POST(request: NextRequest) {
       activationLink: linkData.properties.action_link,
       branding: DEFAULT_BRANDING,
       organisationId: null, // Rihlaah organisatoren hebben geen organisatie context
-    })
+    });
 
     if (!emailResult.success) {
-      console.error('[send-organizer-activation] Failed to send activation email:', emailResult.error)
-      return NextResponse.json(
-        { error: 'Failed to send activation email' },
-        { status: 500 }
-      )
+      console.error(
+        '[send-organizer-activation] Failed to send activation email:',
+        emailResult.error,
+      );
+      return NextResponse.json({ error: 'Failed to send activation email' }, { status: 500 });
     }
 
-    console.log('[send-organizer-activation] Activation email sent successfully to:', email)
+    console.log('[send-organizer-activation] Activation email sent successfully to:', email);
 
     return NextResponse.json({
       success: true,
-      message: 'Activation email sent successfully'
-    })
-
+      message: 'Activation email sent successfully',
+    });
   } catch (error: any) {
-    console.error('[send-organizer-activation] Exception:', error)
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    )
+    console.error('[send-organizer-activation] Exception:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
-

@@ -1,11 +1,4 @@
-import {
-  Column,
-  Hr,
-  Link,
-  Row,
-  Section,
-  Text,
-} from '@react-email/components';
+import { Column, Hr, Link, Row, Section, Text } from '@react-email/components';
 import * as React from 'react';
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
@@ -23,29 +16,29 @@ interface BookingLine {
 interface BookingConfirmationEmailProps {
   // Customer Info
   customerName: string;
-  
+
   // Booking Details
   bookingNumber: string;
   tripName: string;
   startDate: string;
   endDate: string;
-  
+
   // Booking Lines (rooms + extras)
   lines: BookingLine[];
-  
+
   // Totals
   totalAmount: number;
   totalPaid?: number; // NEW: Actual total paid amount (sum of all successful payments)
   outstandingBalance?: number; // NEW: Actual outstanding balance (totalAmount - totalPaid)
   depositAmount?: number; // DEPRECATED: Keep for backwards compatibility
   outstandingAmount?: number; // DEPRECATED: Keep for backwards compatibility
-  
+
   // Payment Info
   isCashPayment?: boolean; // True if payment_provider is 'cash' or 'contant'
-  
+
   // CTA
   portalLink: string;
-  
+
   // Branding (from getOrganizationBranding)
   branding: EmailBranding;
 }
@@ -82,14 +75,17 @@ export const BookingConfirmationEmail = ({
   branding,
 }: BookingConfirmationEmailProps) => {
   const previewText = `Boeking ${bookingNumber} bevestigd - ${tripName}`;
-  const showPrices = lines.some(line => typeof line.unitPrice === 'number' && line.unitPrice > 0);
-  
+  const showPrices = lines.some((line) => typeof line.unitPrice === 'number' && line.unitPrice > 0);
+
   // Use new props if available, otherwise fallback to deprecated props
-  const actualTotalPaid = typeof totalPaid === 'number' ? totalPaid : (depositAmount || 0);
-  const actualOutstandingBalance = typeof outstandingBalance === 'number' 
-    ? outstandingBalance 
-    : (typeof outstandingAmount === 'number' ? outstandingAmount : (totalAmount - actualTotalPaid));
-  
+  const actualTotalPaid = typeof totalPaid === 'number' ? totalPaid : depositAmount || 0;
+  const actualOutstandingBalance =
+    typeof outstandingBalance === 'number'
+      ? outstandingBalance
+      : typeof outstandingAmount === 'number'
+        ? outstandingAmount
+        : totalAmount - actualTotalPaid;
+
   // Payment display logic:
   // - Cash payment: Always show "Nog te betalen" with full amount
   // - If outstandingBalance > 0: Show "Reeds voldaan" + "Nog te betalen"
@@ -108,13 +104,11 @@ export const BookingConfirmationEmail = ({
       }}
     >
       {/* Introduction */}
-      <Text style={styles.greeting}>
-        Beste {customerName},
-      </Text>
-      
+      <Text style={styles.greeting}>Beste {customerName},</Text>
+
       <Text style={styles.paragraph}>
-        Gefeliciteerd! Uw boeking voor <strong>{tripName}</strong> is bevestigd.
-        Hieronder vindt u het complete overzicht van uw boeking.
+        Gefeliciteerd! Uw boeking voor <strong>{tripName}</strong> is bevestigd. Hieronder vindt u
+        het complete overzicht van uw boeking.
       </Text>
 
       {/* Booking Details Box */}
@@ -143,7 +137,7 @@ export const BookingConfirmationEmail = ({
 
       {/* Specification Table */}
       <Text style={styles.sectionTitle}>Boekingsoverzicht</Text>
-      
+
       <Section style={styles.tableSection}>
         {/* Table Header */}
         <Row style={styles.tableHeader}>
@@ -269,7 +263,8 @@ export const BookingConfirmationEmail = ({
           <Row>
             <Column>
               <Text style={styles.cashNote}>
-                U heeft gekozen voor contante betaling. Gelieve telefonisch contact met ons op te nemen voor het maken van een betaalafspraak bij ons op kantoor.
+                U heeft gekozen voor contante betaling. Gelieve telefonisch contact met ons op te
+                nemen voor het maken van een betaalafspraak bij ons op kantoor.
               </Text>
             </Column>
           </Row>
@@ -292,18 +287,12 @@ export const BookingConfirmationEmail = ({
       {/* What's Next */}
       <Section style={styles.nextStepsSection}>
         <Text style={styles.sectionTitle}>Wat nu?</Text>
-        <Text style={styles.paragraph}>
-          Vul de gegevens in van u en eventuele mede-boekers:
-        </Text>
+        <Text style={styles.paragraph}>Vul de gegevens in van u en eventuele mede-boekers:</Text>
         <Text style={styles.listItem}>• Persoonsgegevens aanvullen</Text>
         <Text style={styles.listItem}>• Paspoorten uploaden</Text>
         <Text style={styles.listItem}>• Kamertype voor iedere pelgrim selecteren</Text>
-        {hasOutstanding && !isCashPayment && (
-          <Text style={styles.listItem}>• Betalingen doen</Text>
-        )}
+        {hasOutstanding && !isCashPayment && <Text style={styles.listItem}>• Betalingen doen</Text>}
       </Section>
-
-      
     </EmailLayout>
   );
 };

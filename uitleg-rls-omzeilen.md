@@ -31,6 +31,7 @@ SECURITY DEFINER  -- <-- Dit is de key!
 ```
 
 **`SECURITY DEFINER`** betekent:
+
 - De functie draait met de rechten van de **functie eigenaar** (meestal de database admin)
 - **Niet** met de rechten van de gebruiker die de functie aanroept
 - **RLS policies worden omzeild** binnen de functie
@@ -53,6 +54,7 @@ SECURITY DEFINER  -- <-- Dit is de key!
 ### Analoog voorbeeld:
 
 Stel je voor dat je een deur hebt met een slot:
+
 - **Normaal**: Je moet eerst je sleutel laten zien (RLS check)
 - **Probleem**: Om je sleutel te laten zien, moet je eerst door de deur (infinite recursion!)
 - **Oplossing**: Er is een klein raampje (SECURITY DEFINER functie) waar je je sleutel doorheen kunt laten zien, zonder door de deur te gaan
@@ -84,12 +86,14 @@ We zouden organisatie info in JWT tokens kunnen stoppen, maar dat is complex.
 ## Conclusie
 
 **SECURITY DEFINER functies zijn veilig omdat:**
+
 1. Ze worden alleen gebruikt als "helper" functies binnen policies
 2. Ze wijzigen geen data
 3. De policy controleert nog steeds toegang
 4. Het is een standaard PostgreSQL patroon voor dit soort problemen
 
 **Alternatief zonder RLS omzeilen:**
+
 - Moeilijker te implementeren
 - Vereist mogelijk grote refactoring
 - SECURITY DEFINER is de standaard oplossing voor dit probleem
@@ -97,9 +101,9 @@ We zouden organisatie info in JWT tokens kunnen stoppen, maar dat is complex.
 ## Best Practice
 
 In PostgreSQL documentatie wordt `SECURITY DEFINER` aanbevolen voor:
+
 - Helper functies die worden gebruikt in RLS policies
 - Functies die data moeten lezen om policies te evalueren
 - Precies ons use case!
 
 **Bron**: [PostgreSQL RLS Best Practices](https://www.postgresql.org/docs/current/sql-createpolicy.html)
-

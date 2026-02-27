@@ -1,4 +1,5 @@
 # FASE 2.10.1 — Transaction Framework Analyse
+
 **Datum:** 2025-02-24  
 **Module:** Rihlaah Booking Module  
 **Fase:** 2.10.1 - Transaction Framework (Analyse)
@@ -32,11 +33,13 @@ Deze analyse onderzoekt **4 kritieke flows** die database transacties vereisen:
 ### 1.2 Huidige Status
 
 **Geen transacties geïmplementeerd:**
+
 - Alle flows gebruiken individuele queries zonder transaction wrapper
 - Geen rollback mechanisme bij failures
 - Partial state risico's aanwezig in alle flows
 
 **Supabase Edge Functions Limitaties:**
+
 - Supabase JS client ondersteunt **geen native transactions** in Edge Functions
 - Moet gebruik maken van PostgreSQL stored procedures (RPC) of workarounds
 
@@ -49,6 +52,7 @@ Deze analyse onderzoekt **4 kritieke flows** die database transacties vereisen:
 **Bestand:** `supabase/functions/booking-create/index.ts`
 
 **Database Operaties (in volgorde):**
+
 1. `SELECT trips` - Trip verificatie (regel 47-51)
 2. `RPC increment_booking_number` - Booking number generatie (regel 107-111) ✅ **Atomisch**
 3. `INSERT bookings` - Booking aanmaken (regel 123-141)
@@ -97,6 +101,7 @@ COMMIT;
 ```
 
 **Reden:**
+
 - Als `bookings` INSERT slaagt maar `booking_pilgrims` INSERT faalt → **orphan booking**
 - Als `booking_pilgrims` INSERT slaagt maar `bookings` INSERT faalt → **onmogelijk** (FK constraint)
 - **Risico:** Booking zonder pilgrims = inconsistent state
@@ -112,6 +117,7 @@ COMMIT;
 ```
 
 **Reden:**
+
 - Prijsberekening moet atomisch zijn met booking creation
 - Voorkomt inconsistenties tussen `room_selection` en `total_amount`
 
@@ -123,7 +129,9 @@ COMMIT;
 ### 2.3 Risico's bij ontbreken transactie
 
 #### Risico #1: Partial State - Booking zonder Pilgrims
+
 **Scenario:**
+
 ```
 1. INSERT bookings → SUCCESS (booking.id = "abc-123")
 2. INSERT booking_pilgrims → FAILURE (database error, constraint violation, etc.)
@@ -131,6 +139,7 @@ COMMIT;
 ```
 
 **Impact:**
+
 - ❌ Booking is incomplete
 - ❌ `booking-complete` flow kan niet werken (geen pilgrims om te updaten)
 - ❌ Data inconsistentie
@@ -139,7 +148,9 @@ COMMIT;
 **Waarschijnlijkheid:** 🟡 **MEDIUM** (database errors zijn zeldzaam, maar mogelijk)
 
 #### Risico #2: Race Condition - Dubbele Booking Numbers
+
 **Scenario:**
+
 ```
 Request 1: RPC increment_booking_number → returns 1
 Request 2: RPC increment_booking_number → returns 2
@@ -148,13 +159,16 @@ Request 2: INSERT bookings (booking_number = "BOOKING-XXX-002")
 ```
 
 **Impact:**
+
 - ✅ **GEEN RISICO** - Booking number generatie is al atomisch via RPC
 - ✅ UNIQUE constraint op `booking_number` voorkomt duplicates
 
 **Waarschijnlijkheid:** 🟢 **LOW** (al afgehandeld)
 
 #### Risico #3: Inconsistente Prijzen
+
 **Scenario:**
+
 ```
 1. INSERT bookings (total_amount = 0) → SUCCESS
 2. Prijsberekening (later) → FAILURE
@@ -162,6 +176,7 @@ Request 2: INSERT bookings (booking_number = "BOOKING-XXX-002")
 ```
 
 **Impact:**
+
 - ⚠️ Booking heeft incorrecte prijzen
 - ⚠️ Checkout kan niet werken (prijzen zijn 0)
 - ⚠️ Data inconsistentie
@@ -171,6 +186,7 @@ Request 2: INSERT bookings (booking_number = "BOOKING-XXX-002")
 ### 2.4 Voorstel voor Transaction Grenzen
 
 **Transaction #1: Booking Creation (MUST HAVE)**
+
 ```typescript
 BEGIN;
   INSERT INTO bookings (...);
@@ -179,6 +195,7 @@ COMMIT;
 ```
 
 **Transaction #2: Price Calculation (SHOULD HAVE - later)**
+
 ```typescript
 BEGIN;
   -- Calculate prices
@@ -263,6 +280,7 @@ $$;
 ```
 
 **Idempotency:**
+
 - ✅ `booking_number` heeft UNIQUE constraint → natuurlijke idempotency
 - ⚠️ Geen idempotency key nodig (booking_number is al uniek)
 
@@ -275,6 +293,7 @@ $$;
 **Bestand:** `supabase/functions/booking-checkout/index.ts`
 
 **Database Operaties (in volgorde):**
+
 1. `SELECT bookings` - Booking ophalen (regel 51)
 2. `SELECT organization_booking_settings` - Settings ophalen (regel 80)
 3. `SELECT trip_booking_settings` - Settings ophalen (regel 79)
@@ -329,6 +348,7 @@ COMMIT;
 ```
 
 **Reden:**
+
 - Als `booking_payments` INSERT slaagt maar `booking_completion_tokens` INSERT faalt → **payment zonder token**
 - Als `booking_completion_tokens` INSERT slaagt maar `bookings` UPDATE faalt → **token zonder status update**
 - **Risico:** Inconsistente state tussen payment, token, en booking status
@@ -346,7 +366,9 @@ COMMIT;
 ### 3.3 Risico's bij ontbreken transactie
 
 #### Risico #1: Partial State - Payment zonder Token
+
 **Scenario:**
+
 ```
 1. INSERT booking_payments → SUCCESS
 2. INSERT booking_completion_tokens → FAILURE (tabel bestaat niet, constraint violation, etc.)
@@ -355,6 +377,7 @@ COMMIT;
 ```
 
 **Impact:**
+
 - ❌ After-booking flow kan niet werken (geen token)
 - ❌ Gebruiker kan gegevens niet invullen
 - ❌ Manual token generation vereist
@@ -362,7 +385,9 @@ COMMIT;
 **Waarschijnlijkheid:** 🔴 **HIGH** (tabel bestaat nog niet!)
 
 #### Risico #2: Race Condition - Dubbele Checkout Sessions
+
 **Scenario:**
+
 ```
 Request 1: Check payment_status = "unpaid" → true
 Request 2: Check payment_status = "unpaid" → true
@@ -375,6 +400,7 @@ Request 2: UPDATE bookings → "awaiting_payment"
 ```
 
 **Impact:**
+
 - ❌ Dubbele checkout sessions
 - ❌ Dubbele payment records
 - ❌ Gebruiker kan 2x betalen
@@ -383,7 +409,9 @@ Request 2: UPDATE bookings → "awaiting_payment"
 **Waarschijnlijkheid:** 🟡 **MEDIUM** (concurrent requests mogelijk)
 
 #### Risico #3: Status Update Race Condition
+
 **Scenario:**
+
 ```
 Request 1: Check booking_status = "pending" → true
 Request 2: Check booking_status = "pending" → true
@@ -392,6 +420,7 @@ Request 2: UPDATE bookings → "awaiting_payment" (maar Request 1 is al bezig)
 ```
 
 **Impact:**
+
 - ⚠️ Beide requests gaan door
 - ⚠️ Dubbele checkout mogelijk
 - ⚠️ Geen locking mechanisme
@@ -401,23 +430,25 @@ Request 2: UPDATE bookings → "awaiting_payment" (maar Request 1 is al bezig)
 ### 3.4 Voorstel voor Transaction Grenzen
 
 **Transaction #1: Status Check + Lock + Payment + Token + Status Update (MUST HAVE)**
+
 ```typescript
 BEGIN;
   -- Lock booking row
   SELECT ... FOR UPDATE;
-  
+
   -- Insert payment
   INSERT INTO booking_payments (...);
-  
+
   -- Insert token
   INSERT INTO booking_completion_tokens (...);
-  
+
   -- Update booking status
   UPDATE bookings SET payment_status = 'awaiting_payment', version = version + 1 WHERE id = ? AND version = ?;
 COMMIT;
 ```
 
 **Transaction #2: Stripe API Call (SHOULD HAVE - met rollback)**
+
 ```typescript
 // Stripe API call NA transactie
 // Als Stripe faalt: rollback transactie (DELETE payment + token, UPDATE status terug)
@@ -512,6 +543,7 @@ $$;
 ```
 
 **Idempotency:**
+
 - ✅ `stripe_checkout_session_id` heeft UNIQUE constraint → natuurlijke idempotency
 - ⚠️ Idempotency key nodig voor retry scenarios
 
@@ -526,6 +558,7 @@ $$;
 **Event Handler: `checkout.session.completed`**
 
 **Database Operaties (in volgorde):**
+
 1. `SELECT bookings` - Booking ophalen (regel 151)
 2. **Idempotency Check** - Check `payment_status === "paid"` (regel 154-157) ⚠️ **Niet atomisch**
 3. `SELECT booking_payments` - Payment record vinden (regel 160-164)
@@ -538,6 +571,7 @@ $$;
 **Event Handler: `payment_intent.payment_failed`**
 
 **Database Operaties (in volgorde):**
+
 1. `SELECT booking_payments` - Payment record vinden (regel 278-282)
 2. `UPDATE booking_payments` - Payment status updaten (regel 292-294)
 3. `UPDATE bookings` - Payment status updaten (regel 297)
@@ -595,6 +629,7 @@ COMMIT;
 ```
 
 **Reden:**
+
 - Als `booking_payments` UPDATE slaagt maar `bookings` UPDATE faalt → **payment paid, maar booking niet confirmed**
 - Als `bookings` UPDATE slaagt maar `booking_completion_tokens` INSERT faalt → **booking confirmed, maar geen token**
 - **Risico:** Inconsistente state tussen payment, booking, en token
@@ -624,6 +659,7 @@ COMMIT;
 ```
 
 **Reden:**
+
 - Als `booking_payments` UPDATE slaagt maar `bookings` UPDATE faalt → **payment failed, maar booking status niet updated**
 - **Risico:** Inconsistente state tussen payment en booking
 
@@ -639,7 +675,9 @@ COMMIT;
 ### 4.3 Risico's bij ontbreken transactie
 
 #### Risico #1: Double Webhook Processing
+
 **Scenario:**
+
 ```
 Webhook 1: Check payment_status = "paid" → false
 Webhook 2: Check payment_status = "paid" → false
@@ -648,6 +686,7 @@ Webhook 2: UPDATE bookings → "paid" (duplicate processing!)
 ```
 
 **Impact:**
+
 - ❌ Dubbele status updates
 - ❌ Dubbele payment records mogelijk
 - ❌ Inconsistente state
@@ -655,7 +694,9 @@ Webhook 2: UPDATE bookings → "paid" (duplicate processing!)
 **Waarschijnlijkheid:** 🟡 **MEDIUM** (Stripe kan webhooks meerdere keren sturen)
 
 #### Risico #2: Partial State - Payment Updated, Booking Not
+
 **Scenario:**
+
 ```
 1. UPDATE booking_payments → SUCCESS (stripe_status = "paid")
 2. UPDATE bookings → FAILURE (constraint violation, database error, etc.)
@@ -663,6 +704,7 @@ Webhook 2: UPDATE bookings → "paid" (duplicate processing!)
 ```
 
 **Impact:**
+
 - ❌ Inconsistente state
 - ❌ Booking status klopt niet
 - ❌ Gebruiker ziet verkeerde status
@@ -671,7 +713,9 @@ Webhook 2: UPDATE bookings → "paid" (duplicate processing!)
 **Waarschijnlijkheid:** 🟡 **MEDIUM** (database errors zijn zeldzaam, maar mogelijk)
 
 #### Risico #3: Race Condition - Payment Record Creation
+
 **Scenario:**
+
 ```
 Webhook 1: SELECT booking_payments → NOT FOUND
 Webhook 2: SELECT booking_payments → NOT FOUND
@@ -680,6 +724,7 @@ Webhook 2: INSERT booking_payments → FAILURE (UNIQUE constraint violation)
 ```
 
 **Impact:**
+
 - ⚠️ Eén webhook faalt (maar wordt afgehandeld)
 - ⚠️ Geen transactie → kan inconsistent zijn
 
@@ -688,31 +733,33 @@ Webhook 2: INSERT booking_payments → FAILURE (UNIQUE constraint violation)
 ### 4.4 Voorstel voor Transaction Grenzen
 
 **Transaction #1: Checkout Session Completed (MUST HAVE)**
+
 ```typescript
 BEGIN;
   -- Lock + idempotency check
   SELECT ... FOR UPDATE;
-  
+
   -- Update/create payment
   UPDATE/INSERT booking_payments;
-  
+
   -- Update booking statuses
   UPDATE bookings SET payment_status = 'paid', booking_status = 'confirmed', version = version + 1;
-  
+
   -- Find/create token
   SELECT/INSERT booking_completion_tokens;
 COMMIT;
 ```
 
 **Transaction #2: Payment Failed (MUST HAVE)**
+
 ```typescript
 BEGIN;
   -- Find payment + lock
   SELECT ... FOR UPDATE;
-  
+
   -- Update payment
   UPDATE booking_payments SET stripe_status = 'failed';
-  
+
   -- Update booking
   UPDATE bookings SET payment_status = 'failed', version = version + 1;
 COMMIT;
@@ -899,6 +946,7 @@ $$;
 ```
 
 **Idempotency:**
+
 - ✅ `stripe_checkout_session_id` heeft UNIQUE constraint → natuurlijke idempotency
 - ✅ `stripe_payment_intent_id` heeft UNIQUE constraint → natuurlijke idempotency
 - ⚠️ Idempotency key nodig voor webhook event tracking
@@ -912,6 +960,7 @@ $$;
 **Bestand:** `supabase/functions/booking-complete/index.ts`
 
 **Database Operaties (in volgorde):**
+
 1. `SELECT booking_completion_tokens` - Token validatie (regel 49-53)
 2. **Token Validatie** - Check `used_at`, `expires_at` (regel 65-83)
 3. `SELECT bookings` - Booking ophalen (regel 86-90)
@@ -956,10 +1005,10 @@ BEGIN;
   FOR EACH pilgrim IN pilgrims LOOP
     -- Create/update pilgrim
     INSERT INTO pilgrims (...) ON CONFLICT (...) DO UPDATE ...;
-    
+
     -- Update booking_pilgrim
     UPDATE booking_pilgrims SET pilgrim_id = ?, ... WHERE id = ?;
-    
+
     -- Insert trip_pilgrim
     INSERT INTO trip_pilgrims (...) ON CONFLICT DO NOTHING;
   END LOOP;
@@ -975,6 +1024,7 @@ COMMIT;
 ```
 
 **Reden:**
+
 - Als `pilgrims` INSERT slaagt maar `trip_pilgrims` INSERT faalt → **pilgrim zonder trip_pilgrim**
 - Als `trip_pilgrims` INSERT slaagt maar `booking_pilgrims` UPDATE faalt → **trip_pilgrim zonder booking_pilgrim link**
 - Als alle pilgrims verwerkt zijn maar `bookings` UPDATE faalt → **pilgrims zonder main_pilgrim_id**
@@ -993,7 +1043,9 @@ COMMIT;
 ### 5.3 Risico's bij ontbreken transactie
 
 #### Risico #1: Partial State - Pilgrims zonder Trip_Pilgrims
+
 **Scenario:**
+
 ```
 Pilgrim 1: INSERT pilgrims → SUCCESS
 Pilgrim 1: UPDATE booking_pilgrims → SUCCESS
@@ -1006,6 +1058,7 @@ Resultaat: Pilgrim 1 is compleet, Pilgrim 2 heeft geen trip_pilgrim, Pilgrim 3 i
 ```
 
 **Impact:**
+
 - ❌ Incomplete pilgrim data
 - ❌ Pilgrim 2 kan niet worden toegewezen aan groepen/kamers
 - ❌ Manual fix vereist
@@ -1014,7 +1067,9 @@ Resultaat: Pilgrim 1 is compleet, Pilgrim 2 heeft geen trip_pilgrim, Pilgrim 3 i
 **Waarschijnlijkheid:** 🟡 **MEDIUM** (database errors zijn zeldzaam, maar mogelijk)
 
 #### Risico #2: Race Condition - Token Usage
+
 **Scenario:**
+
 ```
 Request 1: Check token.used_at IS NULL → true
 Request 2: Check token.used_at IS NULL → true
@@ -1025,6 +1080,7 @@ Request 2: UPDATE token.used_at = now()
 ```
 
 **Impact:**
+
 - ❌ Dubbele pilgrims records
 - ❌ Dubbele trip_pilgrims entries
 - ❌ Data corruptie
@@ -1033,7 +1089,9 @@ Request 2: UPDATE token.used_at = now()
 **Waarschijnlijkheid:** 🟡 **MEDIUM** (concurrent requests mogelijk)
 
 #### Risico #3: Partial State - Token niet gemarkeerd als gebruikt
+
 **Scenario:**
+
 ```
 1. Alle pilgrims verwerkt → SUCCESS
 2. UPDATE bookings → SUCCESS
@@ -1042,6 +1100,7 @@ Request 2: UPDATE token.used_at = now()
 ```
 
 **Impact:**
+
 - ❌ Token kan opnieuw gebruikt worden
 - ❌ Dubbele verwerking mogelijk
 - ❌ Data corruptie risico
@@ -1051,24 +1110,25 @@ Request 2: UPDATE token.used_at = now()
 ### 5.4 Voorstel voor Transaction Grenzen
 
 **Transaction #1: Complete Booking Flow (MUST HAVE)**
+
 ```typescript
 BEGIN;
   -- Token validatie + lock
   SELECT ... FOR UPDATE;
-  
+
   -- Lock booking
   SELECT ... FOR UPDATE;
-  
+
   -- Loop: pilgrims + booking_pilgrims + trip_pilgrims
   FOR EACH pilgrim LOOP
     INSERT/UPDATE pilgrims;
     UPDATE booking_pilgrims;
     INSERT trip_pilgrims;
   END LOOP;
-  
+
   -- Update booking
   UPDATE bookings SET main_pilgrim_id = ?, version = version + 1;
-  
+
   -- Mark token as used
   UPDATE booking_completion_tokens SET used_at = now();
 COMMIT;
@@ -1248,6 +1308,7 @@ $$;
 ```
 
 **Idempotency:**
+
 - ✅ Token `used_at` check → natuurlijke idempotency
 - ⚠️ Geen idempotency key nodig (token is al uniek)
 
@@ -1261,6 +1322,7 @@ $$;
 Maak PostgreSQL stored procedures die transacties uitvoeren en aanroepbaar zijn via Supabase RPC.
 
 **Voordelen:**
+
 - ✅ Native PostgreSQL transacties (`BEGIN` / `COMMIT` / `ROLLBACK`)
 - ✅ Atomische operaties
 - ✅ Performance (server-side)
@@ -1268,20 +1330,23 @@ Maak PostgreSQL stored procedures die transacties uitvoeren en aanroepbaar zijn 
 - ✅ Edge Function friendly (via `.rpc()`)
 
 **Nadelen:**
+
 - ⚠️ SQL code (minder type-safe dan TypeScript)
 - ⚠️ Moeilijker te debuggen
 - ⚠️ Version control voor SQL
 
 **Implementatie:**
+
 ```typescript
 // Edge Function
 const { data, error } = await supabase.rpc('create_booking_with_pilgrims', {
   p_booking_data: bookingData,
-  p_booking_pilgrims_data: pilgrimsData
+  p_booking_pilgrims_data: pilgrimsData,
 });
 ```
 
 **Gebruik:**
+
 - ✅ **MUST HAVE** voor alle kritieke flows
 - ✅ Beste optie voor complexe multi-table operaties
 
@@ -1293,17 +1358,20 @@ const { data, error } = await supabase.rpc('create_booking_with_pilgrims', {
 Voeg `version` kolom toe aan `bookings` tabel en gebruik voor optimistic locking.
 
 **Voordelen:**
+
 - ✅ Geen stored procedures nodig
 - ✅ Type-safe (TypeScript)
 - ✅ Eenvoudig te implementeren
 - ✅ Goed voor concurrentie controle
 
 **Nadelen:**
+
 - ⚠️ Geen echte transacties (geen rollback)
 - ⚠️ Retry logic vereist
 - ⚠️ Kan leiden tot retry loops
 
 **Implementatie:**
+
 ```typescript
 // Check version
 const { data: booking } = await supabase
@@ -1315,9 +1383,9 @@ const { data: booking } = await supabase
 // Update with version check
 const { error } = await supabase
   .from('bookings')
-  .update({ 
+  .update({
     payment_status: 'paid',
-    version: booking.version + 1 
+    version: booking.version + 1,
   })
   .eq('id', bookingId)
   .eq('version', booking.version); // Optimistic lock
@@ -1328,6 +1396,7 @@ if (error || !data) {
 ```
 
 **Gebruik:**
+
 - ✅ **SHOULD HAVE** voor status updates
 - ✅ Combinatie met RPC voor beste resultaat
 
@@ -1339,16 +1408,19 @@ if (error || !data) {
 Simuleer transacties in application code met rollback logic.
 
 **Voordelen:**
+
 - ✅ Geen database wijzigingen
 - ✅ Type-safe
 
 **Nadelen:**
+
 - ❌ Geen echte atomische operaties
 - ❌ Complexe rollback logic
 - ❌ Partial state risico's blijven
 - ❌ Moeilijk te onderhouden
 
 **Gebruik:**
+
 - ❌ **NIET AANBEVOLEN** - Gebruik RPC in plaats daarvan
 
 ---
@@ -1384,11 +1456,12 @@ Simuleer transacties in application code met rollback logic.
 ALTER TABLE public.bookings
 ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1;
 
-CREATE INDEX IF NOT EXISTS idx_bookings_version 
+CREATE INDEX IF NOT EXISTS idx_bookings_version
 ON public.bookings(id, version);
 ```
 
 **Reden:**
+
 - Optimistic locking voor status updates
 - Concurrentie controle
 - Race condition preventie
@@ -1407,20 +1480,21 @@ CREATE TABLE IF NOT EXISTS public.booking_completion_tokens (
     created_at TIMESTAMPTZ DEFAULT now() NOT NULL
 );
 
-CREATE INDEX idx_booking_completion_tokens_token 
+CREATE INDEX idx_booking_completion_tokens_token
 ON public.booking_completion_tokens(token);
 
-CREATE INDEX idx_booking_completion_tokens_booking_id 
+CREATE INDEX idx_booking_completion_tokens_booking_id
 ON public.booking_completion_tokens(booking_id);
 
-CREATE INDEX idx_booking_completion_tokens_expires_at 
+CREATE INDEX idx_booking_completion_tokens_expires_at
 ON public.booking_completion_tokens(expires_at);
 
-CREATE INDEX idx_booking_completion_tokens_used_at 
+CREATE INDEX idx_booking_completion_tokens_used_at
 ON public.booking_completion_tokens(used_at) WHERE used_at IS NULL;
 ```
 
 **Reden:**
+
 - Tabel bestaat nog niet
 - Vereist voor checkout, webhook, en complete flows
 - UNIQUE constraint op token voor idempotency
@@ -1432,15 +1506,16 @@ ON public.booking_completion_tokens(used_at) WHERE used_at IS NULL;
 ```sql
 -- booking_payments
 ALTER TABLE public.booking_payments
-ADD CONSTRAINT unique_stripe_checkout_session_id 
+ADD CONSTRAINT unique_stripe_checkout_session_id
 UNIQUE (stripe_checkout_session_id);
 
 ALTER TABLE public.booking_payments
-ADD CONSTRAINT unique_stripe_payment_intent_id 
+ADD CONSTRAINT unique_stripe_payment_intent_id
 UNIQUE (stripe_payment_intent_id);
 ```
 
 **Reden:**
+
 - Natuurlijke idempotency voor Stripe webhooks
 - Voorkomt dubbele payment records
 
@@ -1452,18 +1527,19 @@ UNIQUE (stripe_payment_intent_id);
 
 ```sql
 -- bookings (voor locking)
-CREATE INDEX IF NOT EXISTS idx_bookings_id_version 
+CREATE INDEX IF NOT EXISTS idx_bookings_id_version
 ON public.bookings(id, version);
 
 -- booking_payments (voor webhook lookups)
-CREATE INDEX IF NOT EXISTS idx_booking_payments_stripe_checkout_session_id 
+CREATE INDEX IF NOT EXISTS idx_booking_payments_stripe_checkout_session_id
 ON public.booking_payments(stripe_checkout_session_id);
 
-CREATE INDEX IF NOT EXISTS idx_booking_payments_stripe_payment_intent_id 
+CREATE INDEX IF NOT EXISTS idx_booking_payments_stripe_payment_intent_id
 ON public.booking_payments(stripe_payment_intent_id);
 ```
 
 **Reden:**
+
 - Performance optimalisatie voor locking
 - Snellere webhook lookups
 
@@ -1474,23 +1550,24 @@ ON public.booking_payments(stripe_payment_intent_id);
 ```sql
 -- bookings
 ALTER TABLE public.bookings
-ADD CONSTRAINT check_booking_status 
+ADD CONSTRAINT check_booking_status
 CHECK (booking_status IN ('pending', 'confirmed', 'cancelled'));
 
 ALTER TABLE public.bookings
-ADD CONSTRAINT check_payment_status 
+ADD CONSTRAINT check_payment_status
 CHECK (payment_status IN ('unpaid', 'awaiting_payment', 'deposit_paid', 'paid', 'failed'));
 
 ALTER TABLE public.bookings
-ADD CONSTRAINT check_pilgrims_count_positive 
+ADD CONSTRAINT check_pilgrims_count_positive
 CHECK (pilgrims_count > 0);
 
 ALTER TABLE public.bookings
-ADD CONSTRAINT check_amounts_non_negative 
+ADD CONSTRAINT check_amounts_non_negative
 CHECK (total_amount >= 0 AND rooms_amount >= 0 AND extras_amount >= 0);
 ```
 
 **Reden:**
+
 - Data integriteit
 - Voorkomt invalid states
 
@@ -1516,6 +1593,7 @@ EXECUTE FUNCTION update_updated_at_column();
 ```
 
 **Reden:**
+
 - Automatische `updated_at` updates
 - Audit trail
 
@@ -1563,36 +1641,35 @@ EXECUTE FUNCTION update_updated_at_column();
 
 ### 9.1 Kritieke Transactie Requirements
 
-| Flow | Transactie Scope | RPC Function | Prioriteit |
-|------|------------------|--------------|------------|
-| booking-create | booking + booking_pilgrims | `create_booking_with_pilgrims` | 🔴 CRITICAL |
-| booking-checkout | payment + token + booking | `initiate_booking_checkout` | 🔴 CRITICAL |
-| webhook-stripe (completed) | payment + booking + token | `process_checkout_session_completed` | 🔴 CRITICAL |
-| webhook-stripe (failed) | payment + booking | `process_payment_failed` | 🔴 CRITICAL |
-| booking-complete | token + pilgrims + booking_pilgrims + trip_pilgrims + booking | `complete_booking_with_pilgrims` | 🔴 CRITICAL |
+| Flow                       | Transactie Scope                                              | RPC Function                         | Prioriteit  |
+| -------------------------- | ------------------------------------------------------------- | ------------------------------------ | ----------- |
+| booking-create             | booking + booking_pilgrims                                    | `create_booking_with_pilgrims`       | 🔴 CRITICAL |
+| booking-checkout           | payment + token + booking                                     | `initiate_booking_checkout`          | 🔴 CRITICAL |
+| webhook-stripe (completed) | payment + booking + token                                     | `process_checkout_session_completed` | 🔴 CRITICAL |
+| webhook-stripe (failed)    | payment + booking                                             | `process_payment_failed`             | 🔴 CRITICAL |
+| booking-complete           | token + pilgrims + booking_pilgrims + trip_pilgrims + booking | `complete_booking_with_pilgrims`     | 🔴 CRITICAL |
 
 ### 9.2 Database Wijzigingen
 
-| Wijziging | Type | Prioriteit |
-|-----------|------|------------|
-| `bookings.version` column | ADD COLUMN | 🔴 CRITICAL |
-| `booking_completion_tokens` table | CREATE TABLE | 🔴 CRITICAL |
-| UNIQUE constraints (Stripe IDs) | ADD CONSTRAINT | 🔴 CRITICAL |
-| CHECK constraints | ADD CONSTRAINT | 🟠 HIGH |
-| Performance indexes | CREATE INDEX | 🟠 HIGH |
-| Updated_at triggers | CREATE TRIGGER | 🟡 MEDIUM |
+| Wijziging                         | Type           | Prioriteit  |
+| --------------------------------- | -------------- | ----------- |
+| `bookings.version` column         | ADD COLUMN     | 🔴 CRITICAL |
+| `booking_completion_tokens` table | CREATE TABLE   | 🔴 CRITICAL |
+| UNIQUE constraints (Stripe IDs)   | ADD CONSTRAINT | 🔴 CRITICAL |
+| CHECK constraints                 | ADD CONSTRAINT | 🟠 HIGH     |
+| Performance indexes               | CREATE INDEX   | 🟠 HIGH     |
+| Updated_at triggers               | CREATE TRIGGER | 🟡 MEDIUM   |
 
 ### 9.3 Code Wijzigingen
 
-| Bestand | Wijziging | Prioriteit |
-|---------|-----------|------------|
-| `booking-create/index.ts` | Gebruik RPC `create_booking_with_pilgrims` | 🔴 CRITICAL |
-| `booking-checkout/index.ts` | Gebruik RPC `initiate_booking_checkout` | 🔴 CRITICAL |
-| `webhook-stripe/index.ts` | Gebruik RPC `process_checkout_session_completed` + `process_payment_failed` | 🔴 CRITICAL |
-| `booking-complete/index.ts` | Gebruik RPC `complete_booking_with_pilgrims` | 🔴 CRITICAL |
-| `_shared/db/transaction.utils.ts` | Helper utilities (optioneel) | 🟠 HIGH |
+| Bestand                           | Wijziging                                                                   | Prioriteit  |
+| --------------------------------- | --------------------------------------------------------------------------- | ----------- |
+| `booking-create/index.ts`         | Gebruik RPC `create_booking_with_pilgrims`                                  | 🔴 CRITICAL |
+| `booking-checkout/index.ts`       | Gebruik RPC `initiate_booking_checkout`                                     | 🔴 CRITICAL |
+| `webhook-stripe/index.ts`         | Gebruik RPC `process_checkout_session_completed` + `process_payment_failed` | 🔴 CRITICAL |
+| `booking-complete/index.ts`       | Gebruik RPC `complete_booking_with_pilgrims`                                | 🔴 CRITICAL |
+| `_shared/db/transaction.utils.ts` | Helper utilities (optioneel)                                                | 🟠 HIGH     |
 
 ---
 
 **Einde FASE_2_10_1_TRANSACTIE_ANALYSE**
-

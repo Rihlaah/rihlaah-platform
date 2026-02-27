@@ -1,18 +1,18 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import StandardModal from './StandardModal'
+import { useState } from 'react';
+import StandardModal from './StandardModal';
 
 interface NoteCreateModalProps {
-  isOpen: boolean
-  onClose: () => void
+  isOpen: boolean;
+  onClose: () => void;
   onSave: (noteData: {
-    contact_method: string
-    contact_reason: string
-    note_text: string
-    attachment_url?: string
-    attachment_urls?: string[]
-  }) => Promise<void>
+    contact_method: string;
+    contact_reason: string;
+    note_text: string;
+    attachment_url?: string;
+    attachment_urls?: string[];
+  }) => Promise<void>;
 }
 
 export default function NoteCreateModal({ isOpen, onClose, onSave }: NoteCreateModalProps) {
@@ -20,81 +20,81 @@ export default function NoteCreateModal({ isOpen, onClose, onSave }: NoteCreateM
     contact_method: '',
     contact_reason: '',
     note_text: '',
-    attachment_url: ''
-  })
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
-  const [uploading, setUploading] = useState(false)
-  const [saving, setSaving] = useState(false)
+    attachment_url: '',
+  });
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files
+    const files = event.target.files;
     if (files && files.length) {
-      setSelectedFiles(Array.from(files))
+      setSelectedFiles(Array.from(files));
     }
-  }
+  };
 
   const handleSave = async () => {
     if (!formData.contact_method || !formData.contact_reason || !formData.note_text) {
-      alert('Vul alle verplichte velden in')
-      return
+      alert('Vul alle verplichte velden in');
+      return;
     }
 
-    setSaving(true)
+    setSaving(true);
     try {
-      let attachmentUrls: string[] = []
-      
+      let attachmentUrls: string[] = [];
+
       // Upload bestanden indien geselecteerd
       if (selectedFiles.length > 0) {
-        setUploading(true)
+        setUploading(true);
         for (const file of selectedFiles) {
-          const fd = new FormData()
-          fd.append('file', file)
-          fd.append('type', 'note-attachment')
-          const response = await fetch('/api/upload/note-attachment', { method: 'POST', body: fd })
-          if (!response.ok) throw new Error('Upload mislukt')
-          const { url } = await response.json()
-          attachmentUrls.push(url)
+          const fd = new FormData();
+          fd.append('file', file);
+          fd.append('type', 'note-attachment');
+          const response = await fetch('/api/upload/note-attachment', { method: 'POST', body: fd });
+          if (!response.ok) throw new Error('Upload mislukt');
+          const { url } = await response.json();
+          attachmentUrls.push(url);
         }
-        setUploading(false)
+        setUploading(false);
       }
 
       await onSave({
         contact_method: formData.contact_method,
         contact_reason: formData.contact_reason,
         note_text: formData.note_text,
-        attachment_urls: attachmentUrls.length ? attachmentUrls : undefined
-      })
+        attachment_urls: attachmentUrls.length ? attachmentUrls : undefined,
+      });
 
       // Reset form
       setFormData({
         contact_method: '',
         contact_reason: '',
         note_text: '',
-        attachment_url: ''
-      })
-      setSelectedFile(null)
-      setSelectedFiles([])
-      onClose()
+        attachment_url: '',
+      });
+      setSelectedFile(null);
+      setSelectedFiles([]);
+      onClose();
     } catch (error) {
-      console.error('Error saving note:', error)
-      alert('Er is een fout opgetreden bij het opslaan van de notitie')
+      console.error('Error saving note:', error);
+      alert('Er is een fout opgetreden bij het opslaan van de notitie');
     } finally {
-      setSaving(false)
-      setUploading(false)
+      setSaving(false);
+      setUploading(false);
     }
-  }
+  };
 
   const handleCancel = () => {
     setFormData({
       contact_method: '',
       contact_reason: '',
       note_text: '',
-      attachment_url: ''
-    })
-    setSelectedFile(null)
-    onClose()
-  }
+      attachment_url: '',
+    });
+    setSelectedFile(null);
+    onClose();
+  };
 
   return (
     <StandardModal
@@ -107,13 +107,11 @@ export default function NoteCreateModal({ isOpen, onClose, onSave }: NoteCreateM
       <div className="space-y-6">
         {/* Contactmethode */}
         <div>
-          <label className="block text-base font-bold text-gray-800 mb-2">
-            Contactmethode
-          </label>
+          <label className="mb-2 block text-base font-bold text-gray-800">Contactmethode</label>
           <select
             value={formData.contact_method}
-            onChange={(e) => setFormData({...formData, contact_method: e.target.value})}
-            className="w-full px-4 py-3 border-2 border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-gray-800"
+            onChange={(e) => setFormData({ ...formData, contact_method: e.target.value })}
+            className="w-full rounded-lg border-2 border-yellow-400 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           >
             <option value="">Contactmethode</option>
             <option value="Telefoon">Telefoon</option>
@@ -125,13 +123,11 @@ export default function NoteCreateModal({ isOpen, onClose, onSave }: NoteCreateM
 
         {/* Reden */}
         <div>
-          <label className="block text-base font-bold text-gray-800 mb-2">
-            Reden
-          </label>
+          <label className="mb-2 block text-base font-bold text-gray-800">Reden</label>
           <select
             value={formData.contact_reason}
-            onChange={(e) => setFormData({...formData, contact_reason: e.target.value})}
-            className="w-full px-4 py-3 border-2 border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-gray-800"
+            onChange={(e) => setFormData({ ...formData, contact_reason: e.target.value })}
+            className="w-full rounded-lg border-2 border-yellow-400 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           >
             <option value="">Reden</option>
             <option value="Informatie over pakketten">Informatie over pakketten</option>
@@ -147,21 +143,19 @@ export default function NoteCreateModal({ isOpen, onClose, onSave }: NoteCreateM
 
         {/* Notitie */}
         <div>
-          <label className="block text-base font-bold text-gray-800 mb-2">
-            Notitie
-          </label>
+          <label className="mb-2 block text-base font-bold text-gray-800">Notitie</label>
           <textarea
             value={formData.note_text}
-            onChange={(e) => setFormData({...formData, note_text: e.target.value})}
+            onChange={(e) => setFormData({ ...formData, note_text: e.target.value })}
             rows={5}
-            className="w-full px-4 py-3 border-2 border-yellow-400 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-gray-800 resize-none"
+            className="w-full resize-none rounded-lg border-2 border-yellow-400 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             placeholder="Voer hier uw notitie in..."
           />
         </div>
 
         {/* Bijlage */}
         <div>
-          <label className="block text-base font-bold text-gray-800 mb-2">
+          <label className="mb-2 block text-base font-bold text-gray-800">
             Bijlage <span className="text-sm font-normal text-gray-500">(optioneel)</span>
           </label>
           <div className="relative">
@@ -175,9 +169,11 @@ export default function NoteCreateModal({ isOpen, onClose, onSave }: NoteCreateM
             />
             <label
               htmlFor="attachment-upload"
-              className="w-full px-4 py-3 border-2 border-yellow-400 rounded-lg cursor-pointer flex items-center justify-center text-yellow-400 font-bold hover:bg-yellow-50 transition-colors"
+              className="flex w-full cursor-pointer items-center justify-center rounded-lg border-2 border-yellow-400 px-4 py-3 font-bold text-yellow-400 transition-colors hover:bg-yellow-50"
             >
-              {selectedFiles.length > 0 ? `${selectedFiles.length} bestand(en) geselecteerd` : 'Upload bijlage(n)'}
+              {selectedFiles.length > 0
+                ? `${selectedFiles.length} bestand(en) geselecteerd`
+                : 'Upload bijlage(n)'}
             </label>
           </div>
         </div>
@@ -187,19 +183,19 @@ export default function NoteCreateModal({ isOpen, onClose, onSave }: NoteCreateM
           <button
             onClick={handleCancel}
             disabled={saving || uploading}
-            className="px-6 py-3 bg-white border-2 border-yellow-400 text-yellow-400 font-bold rounded-lg hover:bg-yellow-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-lg border-2 border-yellow-400 bg-white px-6 py-3 font-bold text-yellow-400 transition-colors hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Annuleren
           </button>
           <button
             onClick={handleSave}
             disabled={saving || uploading}
-            className="px-6 py-3 bg-yellow-400 text-white font-bold rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-lg bg-yellow-400 px-6 py-3 font-bold text-white transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving || uploading ? 'Bezig...' : 'Opslaan'}
           </button>
         </div>
       </div>
     </StandardModal>
-  )
+  );
 }

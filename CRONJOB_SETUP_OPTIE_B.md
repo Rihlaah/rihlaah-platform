@@ -13,6 +13,7 @@ Deze guide is alleen relevant als je geen Supabase Edge Functions wilt gebruiken
 Zie `SUPABASE_EDGE_FUNCTION_SETUP.md` voor de volledige setup met Supabase Edge Functions.
 
 **Voordelen**:
+
 - ✅ Volledig binnen Supabase ecosysteem
 - ✅ Geen afhankelijkheid van externe services
 - ✅ Directe database toegang
@@ -33,6 +34,7 @@ Omdat Supabase `pg_cron` niet beschikbaar is, gebruiken we een externe cron serv
 **Locatie**: Maak een bestand `vercel.json` in de root directory van je project.
 
 **Inhoud**:
+
 ```json
 {
   "crons": [
@@ -44,12 +46,14 @@ Omdat Supabase `pg_cron` niet beschikbaar is, gebruiken we een externe cron serv
 }
 ```
 
-**⚠️ Belangrijk**: 
+**⚠️ Belangrijk**:
+
 - De schedule `"1 0 * * *"` is in **UTC tijd**
 - 00:01 UTC = 01:01 CET (winter) of 02:01 CEST (zomer)
 - Voor 00:01 Europe/Amsterdam moet je aanpassen naar `"1 23 * * *"` (23:01 UTC = 00:01 CET) of gebruik een andere tijd
 
 **Voor 00:01 Europe/Amsterdam (wintertijd = CET = UTC+1)**:
+
 ```json
 {
   "crons": [
@@ -62,6 +66,7 @@ Omdat Supabase `pg_cron` niet beschikbaar is, gebruiken we een externe cron serv
 ```
 
 **Voor 00:01 Europe/Amsterdam (zomertijd = CEST = UTC+2)**:
+
 ```json
 {
   "crons": [
@@ -84,23 +89,24 @@ Omdat Supabase `pg_cron` niet beschikbaar is, gebruiken we een externe cron serv
 Vercel Cron voegt automatisch een `x-vercel-cron` header toe. We moeten de API route aanpassen om dit te accepteren.
 
 **Update `app/api/cron/update-pilgrim-status/route.ts`**:
+
 ```typescript
 // Check API key (indien geconfigureerd) OF Vercel Cron header
-const authHeader = req.headers.get('authorization')
-const vercelCronHeader = req.headers.get('x-vercel-cron')
+const authHeader = req.headers.get('authorization');
+const vercelCronHeader = req.headers.get('x-vercel-cron');
 
 if (CRON_SECRET) {
   // Als CRON_SECRET is geconfigureerd, check deze OF Vercel Cron header
   if (vercelCronHeader || (authHeader && authHeader === `Bearer ${CRON_SECRET}`)) {
     // OK - Vercel Cron of correct secret
   } else {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 } else {
   // Als CRON_SECRET niet is geconfigureerd, accepteer alleen Vercel Cron
   if (!vercelCronHeader) {
-    console.warn('[Cronjob] WARNING: No CRON_SECRET and no Vercel Cron header')
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    console.warn('[Cronjob] WARNING: No CRON_SECRET and no Vercel Cron header');
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 }
 ```
@@ -127,6 +133,7 @@ if (CRON_SECRET) {
 **Locatie**: Maak een bestand `.github/workflows/cronjob-update-pilgrim-status.yml`
 
 **Inhoud**:
+
 ```yaml
 name: Update Pilgrim Status Daily
 
@@ -173,6 +180,7 @@ jobs:
 ## 🎯 Optie B.3: Andere Externe Services
 
 ### Cron-job.org
+
 - Website: https://cron-job.org
 - Gratis plan beschikbaar
 - Configureer:
@@ -182,11 +190,13 @@ jobs:
   - Headers: `Authorization: Bearer <CRON_SECRET>`
 
 ### EasyCron
+
 - Website: https://www.easycron.com
 - Betaalde service
 - Configureer vergelijkbaar met cron-job.org
 
 ### UptimeRobot / Pingdom
+
 - Deze services kunnen ook HTTP requests doen op schedule
 - Configureer als monitoring + cronjob
 
@@ -195,6 +205,7 @@ jobs:
 ## ✅ Aanbevolen: Vercel Cron
 
 Als je Vercel gebruikt, is **Optie B.1 (Vercel Cron)** de beste keuze omdat:
+
 - ✅ Geïntegreerd in je deployment
 - ✅ Automatisch beschikbaar
 - ✅ Geen extra services nodig
@@ -205,4 +216,3 @@ Als je Vercel gebruikt, is **Optie B.1 (Vercel Cron)** de beste keuze omdat:
 ## 🔧 API Route Aanpassen voor Vercel Cron
 
 Als je Vercel Cron gebruikt, moet je de API route aanpassen om de `x-vercel-cron` header te accepteren. Zie hieronder de update.
-

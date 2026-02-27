@@ -1,4 +1,5 @@
 # Fase 2.10.1 — Transaction Framework Implementatie — Samenvatting
+
 **Datum:** 2025-02-25  
 **Module:** Rihlaah Booking Module  
 **Fase:** 2.10.1 - Transaction Framework
@@ -10,6 +11,7 @@
 ### 1. Database Schema Wijzigingen
 
 #### 1.1 `bookings.version` Column
+
 **Bestand:** `migrations/20250225_add_bookings_version.sql`
 
 - ✅ Toegevoegd: `version INTEGER NOT NULL DEFAULT 1` kolom
@@ -21,6 +23,7 @@
 ---
 
 #### 1.2 `booking_completion_tokens` Tabel
+
 **Bestand:** `migrations/20250225_create_booking_completion_tokens.sql`
 
 - ✅ Tabel aangemaakt met alle benodigde kolommen
@@ -39,9 +42,11 @@
 ### 2. RPC Functions (PostgreSQL Stored Procedures)
 
 #### 2.1 `rpc_create_booking_with_pilgrims`
+
 **Bestand:** `migrations/20250225_rpc_create_booking_with_pilgrims.sql`
 
 **Functionaliteit:**
+
 - ✅ Atomische booking number generatie (via `increment_booking_number`)
 - ✅ INSERT `bookings` record
 - ✅ Bulk INSERT `booking_pilgrims` records
@@ -49,6 +54,7 @@
 - ✅ Error handling met rollback
 
 **Parameters:**
+
 - `p_organisation_id`, `p_trip_id`, `p_trip_reiscode`
 - `p_main_booker` (JSONB)
 - `p_room_selection` (JSONB)
@@ -61,9 +67,11 @@
 ---
 
 #### 2.2 `rpc_initiate_booking_checkout`
+
 **Bestand:** `migrations/20250225_rpc_initiate_booking_checkout.sql`
 
 **Functionaliteit:**
+
 - ✅ Lock booking row (`SELECT ... FOR UPDATE`)
 - ✅ Optimistic locking (version check)
 - ✅ Status validatie (pending/unpaid)
@@ -74,6 +82,7 @@
 - ✅ Alles in één transactie
 
 **Parameters:**
+
 - `p_booking_id`, `p_expected_version`
 - `p_payment_data` (JSONB)
 - `p_token_data` (JSONB)
@@ -83,9 +92,11 @@
 ---
 
 #### 2.3 `rpc_process_checkout_session_completed`
+
 **Bestand:** `migrations/20250225_rpc_process_checkout_session_completed.sql`
 
 **Functionaliteit:**
+
 - ✅ Find booking via payment record
 - ✅ Lock booking row
 - ✅ Idempotency check (als al "paid", skip)
@@ -96,6 +107,7 @@
 - ✅ Alles in één transactie
 
 **Parameters:**
+
 - `p_stripe_checkout_session_id`
 - `p_stripe_payment_intent_id`
 - `p_amount_total_cents`, `p_currency`
@@ -107,9 +119,11 @@
 ---
 
 #### 2.4 `rpc_process_payment_failed`
+
 **Bestand:** `migrations/20250225_rpc_process_payment_failed.sql`
 
 **Functionaliteit:**
+
 - ✅ Find payment via `stripe_payment_intent_id`
 - ✅ Lock booking row
 - ✅ UPDATE `booking_payments.stripe_status` naar "failed"
@@ -118,6 +132,7 @@
 - ✅ Alles in één transactie
 
 **Parameters:**
+
 - `p_stripe_payment_intent_id`
 - `p_expected_version` (optional)
 
@@ -126,9 +141,11 @@
 ---
 
 #### 2.5 `rpc_complete_booking_with_pilgrims`
+
 **Bestand:** `migrations/20250225_rpc_complete_booking_with_pilgrims.sql`
 
 **Functionaliteit:**
+
 - ✅ Token validatie + lock (`SELECT ... FOR UPDATE`)
 - ✅ Lock booking row
 - ✅ Loop per pilgrim:
@@ -141,6 +158,7 @@
 - ✅ Alles in één transactie
 
 **Parameters:**
+
 - `p_token`
 - `p_pilgrims_data` (JSONB array)
 - `p_expected_version` (optional)
@@ -152,13 +170,16 @@
 ### 3. Edge Functions Refactoring
 
 #### 3.1 `booking-create/index.ts`
+
 **Wijzigingen:**
+
 - ✅ Verwijderd: Losse `INSERT bookings` en `INSERT booking_pilgrims`
 - ✅ Verwijderd: `generateBookingNumberForOrganisation` call (nu in RPC)
 - ✅ Toegevoegd: `supabase.rpc("rpc_create_booking_with_pilgrims", ...)`
 - ✅ Response mapping aangepast naar RPC output
 
 **Resultaat:**
+
 - ✅ Alle database mutaties in één transactie
 - ✅ Geen partial state risico meer
 - ✅ Code is eenvoudiger en duidelijker
@@ -166,13 +187,16 @@
 ---
 
 #### 3.2 `booking-checkout/index.ts`
+
 **Wijzigingen:**
+
 - ✅ Verwijderd: Losse `INSERT booking_payments`, `INSERT booking_completion_tokens`, `UPDATE bookings`
 - ✅ Toegevoegd: `supabase.rpc("rpc_initiate_booking_checkout", ...)`
 - ✅ Version check toegevoegd voor optimistic locking
 - ✅ Stripe API call blijft buiten transactie (externe API)
 
 **Resultaat:**
+
 - ✅ Alle database mutaties in één transactie
 - ✅ Optimistic locking voorkomt race conditions
 - ✅ Status validatie in transactie
@@ -180,7 +204,9 @@
 ---
 
 #### 3.3 `webhook-stripe/index.ts`
+
 **Wijzigingen:**
+
 - ✅ Handler `handleCheckoutSessionCompleted`:
   - Verwijderd: Losse UPDATE/INSERT operaties
   - Toegevoegd: `supabase.rpc("rpc_process_checkout_session_completed", ...)`
@@ -191,6 +217,7 @@
 - ✅ Verwijderd: Ongebruikte imports (`updateBookingPaymentStatus`, `updateBookingStatus`, `updateBookingPayment`)
 
 **Resultaat:**
+
 - ✅ Alle database mutaties in één transactie
 - ✅ Idempotency checks in transactie
 - ✅ Geen partial state bij webhook failures
@@ -198,7 +225,9 @@
 ---
 
 #### 3.4 `booking-complete/index.ts`
+
 **Wijzigingen:**
+
 - ✅ Verwijderd: Complexe loop met losse INSERT/UPDATE operaties
 - ✅ Verwijderd: Token update logica
 - ✅ Toegevoegd: Gender normalisatie voor alle pilgrims (voor RPC)
@@ -206,6 +235,7 @@
 - ✅ Error handling voor version mismatch (409 Conflict)
 
 **Resultaat:**
+
 - ✅ Alle database mutaties in één transactie
 - ✅ Geen partial state bij pilgrim processing failures
 - ✅ Token validatie in transactie
@@ -216,7 +246,9 @@
 ### 4. Helper Functions Updates
 
 #### 4.1 `booking.queries.ts`
+
 **Wijzigingen:**
+
 - ✅ `getBookingById`: Version fallback toegevoegd (voor backward compatibility)
 
 ---
@@ -256,6 +288,7 @@
 ### Transaction Boundaries
 
 **Alle RPC functions gebruiken:**
+
 - Impliciete transacties (PostgreSQL functions zijn automatisch transactional)
 - `BEGIN` / `COMMIT` (automatisch)
 - `ROLLBACK` bij exceptions (automatisch)
@@ -265,6 +298,7 @@
 ### Error Handling
 
 **Alle RPC functions:**
+
 - `EXCEPTION WHEN OTHERS THEN RAISE;` → automatische rollback
 - Duidelijke error messages
 - Version mismatch errors voor optimistic locking
@@ -272,6 +306,7 @@
 ### Idempotency
 
 **Geïmplementeerd in:**
+
 - `rpc_process_checkout_session_completed`: Check `payment_status === "paid"` → skip
 - `rpc_complete_booking_with_pilgrims`: Token `used_at` check → skip
 - UNIQUE constraints op `token` en `stripe_checkout_session_id` (later toe te voegen)
@@ -281,6 +316,7 @@
 ## 📝 Bestanden Aangemaakt
 
 ### Migraties (5 bestanden)
+
 1. `migrations/20250225_add_bookings_version.sql`
 2. `migrations/20250225_create_booking_completion_tokens.sql`
 3. `migrations/20250225_rpc_create_booking_with_pilgrims.sql`
@@ -290,12 +326,14 @@
 7. `migrations/20250225_rpc_complete_booking_with_pilgrims.sql`
 
 ### Edge Functions Aangepast (4 bestanden)
+
 1. `supabase/functions/booking-create/index.ts`
 2. `supabase/functions/booking-checkout/index.ts`
 3. `supabase/functions/webhook-stripe/index.ts`
 4. `supabase/functions/booking-complete/index.ts`
 
 ### Helper Functions Aangepast (1 bestand)
+
 1. `supabase/functions/_shared/db/booking.queries.ts`
 
 ---
@@ -303,21 +341,25 @@
 ## ⚠️ Belangrijke Opmerkingen
 
 ### 1. Prijsberekening nog niet geïmplementeerd
+
 - `booking-create` gebruikt nog tijdelijke waarden (0) voor amounts
 - Dit wordt opgelost in Fase 2.10.2 (booking-calculate implementatie)
 - RPC is klaar om echte prijzen te ontvangen
 
 ### 2. UNIQUE Constraints op Stripe IDs
+
 - Nog niet toegevoegd (zoals aangegeven in prompt)
 - Wordt toegevoegd in Fase 2.10.4 (idempotency layer)
 - TODO-comment kan worden toegevoegd indien gewenst
 
 ### 3. Version Column Backward Compatibility
+
 - Oude bookings records hebben geen `version`
 - `getBookingById` heeft fallback naar `version = 1`
 - RPC functions accepteren `NULL` version (optioneel)
 
 ### 4. Stripe API Calls buiten Transactie
+
 - Stripe Checkout Session creation blijft in Edge Function
 - Als Stripe faalt na RPC success → manual cleanup nodig
 - Dit is acceptabel (externe API kan niet in DB transactie)
@@ -373,10 +415,12 @@
 ### RPC Function Dependencies
 
 **`rpc_create_booking_with_pilgrims` gebruikt:**
+
 - `increment_booking_number()` RPC function (bestaat al)
 - `organisation_sequences` tabel (bestaat al)
 
 **`rpc_complete_booking_with_pilgrims` gebruikt:**
+
 - `unique_pilgrim_email_per_org` index (bestaat al via `create-unique-email-per-org-indexes.sql`)
 - `lower(email)` voor case-insensitive matching
 
@@ -401,4 +445,3 @@
 ---
 
 **Einde IMPLEMENTATIE_FASE_2_10_1_SAMENVATTING**
-

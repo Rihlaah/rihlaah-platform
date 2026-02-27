@@ -14,7 +14,7 @@ const supabaseAdmin = createClient(
       autoRefreshToken: false,
       persistSession: false,
     },
-  }
+  },
 );
 
 // =====================================================
@@ -25,13 +25,11 @@ const supabaseAdmin = createClient(
  * Fetches branding data for an organization from the database.
  * Uses Supabase admin client directly (no Next.js Server Actions).
  * Always returns a valid branding object, falling back to Rihlaah defaults on error.
- * 
+ *
  * @param organisationId - The UUID of the organization
  * @returns EmailBranding object ready to use with email templates
  */
-async function getBrandingWithAdmin(
-  organisationId: string
-): Promise<EmailBranding> {
+async function getBrandingWithAdmin(organisationId: string): Promise<EmailBranding> {
   try {
     console.log(`[getBrandingWithAdmin] Fetching branding for organization: ${organisationId}`);
 
@@ -51,17 +49,22 @@ async function getBrandingWithAdmin(
     // 2. Fetch branding settings
     const { data: settings, error: settingsError } = await supabaseAdmin
       .from('organization_booking_settings')
-      .select(`
+      .select(
+        `
         branding_logo_url,
         branding_header_background_color,
         branding_button_color
-      `)
+      `,
+      )
       .eq('organisatie_id', organisationId)
       .single();
 
     if (settingsError) {
       // Settings might not exist yet - this is okay, use defaults
-      console.warn('[getBrandingWithAdmin] No settings found, using defaults:', settingsError.message);
+      console.warn(
+        '[getBrandingWithAdmin] No settings found, using defaults:',
+        settingsError.message,
+      );
     }
 
     // 3. Build branding object with fallbacks
@@ -69,12 +72,9 @@ async function getBrandingWithAdmin(
       logoUrl: settings?.branding_logo_url || DEFAULT_BRANDING.logoUrl,
       headerBackgroundColor: normalizeColor(
         settings?.branding_header_background_color,
-        DEFAULT_BRANDING.headerBackgroundColor
+        DEFAULT_BRANDING.headerBackgroundColor,
       ),
-      buttonColor: normalizeColor(
-        settings?.branding_button_color,
-        DEFAULT_BRANDING.buttonColor
-      ),
+      buttonColor: normalizeColor(settings?.branding_button_color, DEFAULT_BRANDING.buttonColor),
       companyName: organisation.bedrijfsnaam || DEFAULT_BRANDING.companyName,
       companyEmail: organisation.email || DEFAULT_BRANDING.companyEmail,
       companyPhone: organisation.telefoon || DEFAULT_BRANDING.companyPhone,
@@ -88,7 +88,6 @@ async function getBrandingWithAdmin(
     });
 
     return branding;
-
   } catch (error: any) {
     console.error('[getBrandingWithAdmin] Unexpected error:', error);
     console.warn('[getBrandingWithAdmin] Using default Rihlaah branding as fallback due to error');
@@ -101,9 +100,11 @@ async function getBrandingWithAdmin(
  * Generate booking lines from booking_pilgrims (same logic as invoice)
  */
 function generateBookingLinesFromPilgrims(
-  bookingPilgrims: Array<{ person_type_label: string | null; preferred_roomtype: string | null }> | undefined,
+  bookingPilgrims:
+    | Array<{ person_type_label: string | null; preferred_roomtype: string | null }>
+    | undefined,
   roomSelection: any[] | undefined,
-  extrasSelection: any[] | undefined
+  extrasSelection: any[] | undefined,
 ): BookingLine[] {
   const bookingLines: BookingLine[] = [];
 
@@ -113,37 +114,37 @@ function generateBookingLinesFromPilgrims(
 
   // Group pilgrims by person_type_label + preferred_roomtype
   const grouped = new Map<string, { count: number; personTypeLabel: string; roomType: string }>();
-  
+
   // Count babies separately (they have no preferred_roomtype)
   let babyCount = 0;
-  
+
   bookingPilgrims.forEach((pilgrim) => {
     const personTypeLabel = pilgrim.person_type_label || 'Volwassenen';
     const roomType = pilgrim.preferred_roomtype || '';
-    
+
     // Check if this is a baby
-    const isBaby = !roomType && (
-      personTypeLabel.toLowerCase().includes('baby') || 
-      personTypeLabel.toLowerCase().includes("baby's")
-    );
-    
+    const isBaby =
+      !roomType &&
+      (personTypeLabel.toLowerCase().includes('baby') ||
+        personTypeLabel.toLowerCase().includes("baby's"));
+
     if (isBaby) {
       babyCount++;
       return;
     }
-    
+
     if (!roomType) return;
-    
+
     const key = `${personTypeLabel}|${roomType}`;
     const existing = grouped.get(key);
-    
+
     if (existing) {
       existing.count++;
     } else {
       grouped.set(key, {
         count: 1,
         personTypeLabel,
-        roomType
+        roomType,
       });
     }
   });
@@ -152,11 +153,11 @@ function generateBookingLinesFromPilgrims(
   grouped.forEach((group) => {
     // Find price from room_selection
     const roomSelectionItem = roomSelection?.find(
-      (room: any) => room.room_type_label === group.roomType
+      (room: any) => room.room_type_label === group.roomType,
     );
-    
+
     const unitPrice = roomSelectionItem?.unit_price_per_person || 0;
-    
+
     // Convert plural to singular for display
     let displayPersonType = group.personTypeLabel;
     if (displayPersonType === 'Volwassenen') {
@@ -173,7 +174,7 @@ function generateBookingLinesFromPilgrims(
       description: label,
       quantity: group.count,
       unitPrice,
-      total: group.count * unitPrice
+      total: group.count * unitPrice,
     });
   });
 
@@ -183,7 +184,7 @@ function generateBookingLinesFromPilgrims(
       description: 'Baby (op kamer bij ouders)',
       quantity: babyCount,
       unitPrice: 0,
-      total: 0
+      total: 0,
     });
   }
 
@@ -193,7 +194,7 @@ function generateBookingLinesFromPilgrims(
       const extraName = extra.name || extra.extra_name || 'Extra';
       const quantity = extra.quantity || 1;
       const unitPrice = extra.unit_price || extra.price_per_person || 0;
-      const total = extra.total_price || (quantity * unitPrice);
+      const total = extra.total_price || quantity * unitPrice;
 
       bookingLines.push({
         description: extraName,
@@ -214,10 +215,7 @@ export async function POST(request: NextRequest) {
     const expectedSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
 
     if (!adminSecret || adminSecret !== expectedSecret) {
-      return NextResponse.json(
-        { error: 'Unauthorized: Invalid admin secret' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
     }
 
     // Parse request body
@@ -227,7 +225,7 @@ export async function POST(request: NextRequest) {
     if (!bookingId || !token || !organisationId) {
       return NextResponse.json(
         { error: 'Missing required fields: bookingId, token, and organisationId are required' },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -236,7 +234,8 @@ export async function POST(request: NextRequest) {
     // Step 1: Fetch booking with ALL related data (including room_selection, extras, payment_method, payment_provider, discount fields)
     const { data: booking, error: bookingError } = await supabaseAdmin
       .from('bookings')
-      .select(`
+      .select(
+        `
         id,
         booking_number,
         total_amount,
@@ -257,7 +256,8 @@ export async function POST(request: NextRequest) {
         discount_code:discount_codes!bookings_discount_code_id_fkey(
           code
         )
-      `)
+      `,
+      )
       .eq('id', bookingId)
       .eq('organisation_id', organisationId)
       .single();
@@ -266,7 +266,7 @@ export async function POST(request: NextRequest) {
       console.error('[Internal API] Error fetching booking:', bookingError);
       return NextResponse.json(
         { error: `Failed to fetch booking: ${bookingError?.message || 'Booking not found'}` },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -284,22 +284,20 @@ export async function POST(request: NextRequest) {
     const mainBooker = allPilgrims?.find((p: any) => p.type === 'main');
     if (!mainBooker || !mainBooker.email) {
       console.error('[Internal API] Main booker email not found');
-      return NextResponse.json(
-        { error: 'Main booker email not found' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Main booker email not found' }, { status: 400 });
     }
 
     // Step 4: Get organization branding
     // Priority: Use provided branding from request body, otherwise fetch from database
     let branding: EmailBranding;
-    
+
     if (providedBranding && typeof providedBranding === 'object') {
       // Use provided branding from webhook/request body
       console.log(`[Internal API] Using provided branding from request body`);
       branding = {
         logoUrl: providedBranding.logoUrl || DEFAULT_BRANDING.logoUrl,
-        headerBackgroundColor: providedBranding.headerBackgroundColor || DEFAULT_BRANDING.headerBackgroundColor,
+        headerBackgroundColor:
+          providedBranding.headerBackgroundColor || DEFAULT_BRANDING.headerBackgroundColor,
         buttonColor: providedBranding.buttonColor || DEFAULT_BRANDING.buttonColor,
         companyName: providedBranding.companyName || DEFAULT_BRANDING.companyName,
         companyEmail: providedBranding.companyEmail || DEFAULT_BRANDING.companyEmail,
@@ -315,7 +313,7 @@ export async function POST(request: NextRequest) {
     const lines = generateBookingLinesFromPilgrims(
       allPilgrims || [],
       booking.room_selection as any[],
-      booking.extras_selection as any[]
+      booking.extras_selection as any[],
     );
 
     // Fallback if no lines generated
@@ -330,10 +328,8 @@ export async function POST(request: NextRequest) {
     const discountAmount = booking.discount_amount ? Number(booking.discount_amount) : 0;
     if (discountAmount > 0) {
       const discountCodeName = (booking.discount_code as any)?.code || null;
-      const discountDescription = discountCodeName 
-        ? `Korting: ${discountCodeName}`
-        : 'Korting';
-      
+      const discountDescription = discountCodeName ? `Korting: ${discountCodeName}` : 'Korting';
+
       lines.push({
         description: discountDescription,
         quantity: 1,
@@ -347,9 +343,9 @@ export async function POST(request: NextRequest) {
     const totalAmount = Number(booking.total_amount) || 0;
     const paymentMethod = booking.payment_method || 'full'; // 'deposit' or 'full'
     const paymentProvider = booking.payment_provider || '';
-    
+
     // Get all successful payments for this booking
-    // Include both Stripe payments (stripe_status = 'paid' or 'succeeded') 
+    // Include both Stripe payments (stripe_status = 'paid' or 'succeeded')
     // and cash payments (payment_provider = 'cash' or 'contant', regardless of stripe_status)
     const { data: payments, error: paymentsError } = await supabaseAdmin
       .from('booking_payments')
@@ -358,7 +354,10 @@ export async function POST(request: NextRequest) {
       .or('stripe_status.in.(paid,succeeded),payment_provider.eq.cash,payment_provider.eq.contant'); // Include successful Stripe payments OR cash payments
 
     if (paymentsError) {
-      console.warn('[Internal API] Error fetching payments, using booking data as fallback:', paymentsError);
+      console.warn(
+        '[Internal API] Error fetching payments, using booking data as fallback:',
+        paymentsError,
+      );
     }
 
     // Calculate total paid amount (sum of all successful payments)
@@ -368,15 +367,15 @@ export async function POST(request: NextRequest) {
 
     // Calculate outstanding balance
     const outstandingBalance = Math.max(0, totalAmount - totalPaid);
-    
+
     // Determine if this is a cash payment (based on original payment provider)
     const isCashPayment = paymentProvider === 'cash' || paymentProvider === 'contant';
-    
+
     // For backwards compatibility, keep depositAmount and outstandingAmount
     // But use actual payment data if available
     let finalDepositAmount: number | undefined;
     let outstandingAmount: number | undefined;
-    
+
     // If we have actual payment data, use that
     if (payments && payments.length > 0) {
       // Use actual paid amount and outstanding balance
@@ -408,9 +407,10 @@ export async function POST(request: NextRequest) {
     const portalLink = `${siteUrl}/booking/complete-profile?token=${token}`;
 
     // Step 9: Send branded email (FIX: Wrap in try/catch with detailed error logging)
-    const customerName = mainBooker.first_name && mainBooker.last_name
-      ? `${mainBooker.first_name} ${mainBooker.last_name}`
-      : mainBooker.first_name || 'Geachte klant';
+    const customerName =
+      mainBooker.first_name && mainBooker.last_name
+        ? `${mainBooker.first_name} ${mainBooker.last_name}`
+        : mainBooker.first_name || 'Geachte klant';
 
     try {
       const emailResult = await sendBrandedBookingConfirmation({
@@ -435,10 +435,13 @@ export async function POST(request: NextRequest) {
 
       if (!emailResult.success) {
         console.error('[Internal API] Failed to send email:', emailResult.error);
-        console.error('[Internal API] Email error details:', JSON.stringify(emailResult.error, null, 2));
+        console.error(
+          '[Internal API] Email error details:',
+          JSON.stringify(emailResult.error, null, 2),
+        );
         return NextResponse.json(
           { error: 'Failed to send email', details: emailResult.error },
-          { status: 500 }
+          { status: 500 },
         );
       }
 
@@ -450,7 +453,7 @@ export async function POST(request: NextRequest) {
           message: 'Booking confirmation email sent successfully',
           email: mainBooker.email,
         },
-        { status: 200 }
+        { status: 200 },
       );
     } catch (emailError: any) {
       // FIX: Detailed error logging for email failures
@@ -465,14 +468,14 @@ export async function POST(request: NextRequest) {
         outstandingBalance,
         linesCount: lines.length,
       });
-      
+
       return NextResponse.json(
         {
           error: 'Email sending failed',
           message: emailError?.message || 'Unknown email error',
           details: emailError?.stack || 'No stack trace available',
         },
-        { status: 500 }
+        { status: 500 },
       );
     }
   } catch (error: any) {
@@ -484,7 +487,7 @@ export async function POST(request: NextRequest) {
         message: error?.message || 'Unknown error',
         details: error?.stack || 'No stack trace available',
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

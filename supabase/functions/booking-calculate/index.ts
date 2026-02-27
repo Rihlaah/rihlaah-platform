@@ -2,17 +2,17 @@
 // POST /api/booking/calculate
 // Server-side price calculation with full validation
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { BookingCalculateInputSchema } from "../_shared/booking/booking.schemas.ts";
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { BookingCalculateInputSchema } from '../_shared/booking/booking.schemas.ts';
 import {
   getOrganizationBookingSettings,
   getTripBookingSettings,
   getRoomTypeCountsByIds,
   getExtrasConfig,
   getTripWithValidation,
-} from "../_shared/db/booking.queries.ts";
-import { mergeBookingSettings } from "../_shared/booking/config.utils.ts";
+} from '../_shared/db/booking.queries.ts';
+import { mergeBookingSettings } from '../_shared/booking/config.utils.ts';
 import {
   validateRoomSelection,
   validateExtrasSelection,
@@ -21,35 +21,36 @@ import {
   type RoomSelectionItemWithPrice,
   type RoomTypeCountData,
   type ExtrasConfigData,
-} from "../_shared/booking/price.utils.ts";
-import type { PriceCalculationResponse, PriceCalculationBreakdownRoom, PriceCalculationBreakdownExtra } from "../_shared/booking/booking.types.ts";
+} from '../_shared/booking/price.utils.ts';
+import type {
+  PriceCalculationResponse,
+  PriceCalculationBreakdownRoom,
+  PriceCalculationBreakdownExtra,
+} from '../_shared/booking/booking.types.ts';
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
 serve(async (req) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
   }
 
-  if (req.method !== "POST") {
-    return new Response(
-      JSON.stringify({ error: { message: "Method not allowed" } }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 405,
-      },
-    );
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: { message: 'Method not allowed' } }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 405,
+    });
   }
 
   try {
     // Initialize Supabase client
     const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
     // Parse and validate input
@@ -68,18 +69,15 @@ serve(async (req) => {
     // =====================================================
     // Step 2: Get booking settings (org + trip)
     // =====================================================
-    const orgSettings = await getOrganizationBookingSettings(
-      supabase,
-      validated.organisation_id,
-    );
+    const orgSettings = await getOrganizationBookingSettings(supabase, validated.organisation_id);
 
     if (!orgSettings) {
       return new Response(
         JSON.stringify({
-          error: { message: "Organization booking settings not found" },
+          error: { message: 'Organization booking settings not found' },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 404,
         },
       );
@@ -97,10 +95,10 @@ serve(async (req) => {
     if (!mergedSettings.flags.enableBookingUrl) {
       return new Response(
         JSON.stringify({
-          error: { message: "Booking is not enabled for this trip" },
+          error: { message: 'Booking is not enabled for this trip' },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 403,
         },
       );
@@ -110,10 +108,10 @@ serve(async (req) => {
     if (!mergedSettings.flags.tripIsBookable) {
       return new Response(
         JSON.stringify({
-          error: { message: "This trip is not currently bookable" },
+          error: { message: 'This trip is not currently bookable' },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 403,
         },
       );
@@ -123,10 +121,10 @@ serve(async (req) => {
     if (mergedSettings.flags.isSoldOut) {
       return new Response(
         JSON.stringify({
-          error: { message: "This trip is sold out" },
+          error: { message: 'This trip is sold out' },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 403,
         },
       );
@@ -167,12 +165,12 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({
           error: {
-            message: "Room selection validation failed",
+            message: 'Room selection validation failed',
             details: roomValidationErrors,
           },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 400,
         },
       );
@@ -217,12 +215,12 @@ serve(async (req) => {
         return new Response(
           JSON.stringify({
             error: {
-              message: "Extras selection validation failed",
+              message: 'Extras selection validation failed',
               details: extrasValidationErrors,
             },
           }),
           {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             status: 400,
           },
         );
@@ -262,20 +260,18 @@ serve(async (req) => {
     // =====================================================
     // Step 9: Build breakdown for response
     // =====================================================
-    const breakdownRooms: PriceCalculationBreakdownRoom[] = roomSelectionWithPrice.map(
-      (room) => ({
-        room_type_count_id: room.room_type_count_id,
-        room_type_label: room.room_type_label,
-        quantity: room.quantity,
-        unit_price_per_person: room.unit_price_per_person,
-        total_price: room.quantity * room.unit_price_per_person,
-      }),
-    );
+    const breakdownRooms: PriceCalculationBreakdownRoom[] = roomSelectionWithPrice.map((room) => ({
+      room_type_count_id: room.room_type_count_id,
+      room_type_label: room.room_type_label,
+      quantity: room.quantity,
+      unit_price_per_person: room.unit_price_per_person,
+      total_price: room.quantity * room.unit_price_per_person,
+    }));
 
     const breakdownExtras: PriceCalculationBreakdownExtra[] =
       validated.extras_selection?.map((extra) => {
         let totalPrice = 0;
-        if (extra.price_type === "per_person") {
+        if (extra.price_type === 'per_person') {
           totalPrice = extra.unit_price * extra.quantity;
         } else {
           totalPrice = extra.unit_price;
@@ -305,7 +301,7 @@ serve(async (req) => {
           },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 400,
         },
       );
@@ -320,7 +316,7 @@ serve(async (req) => {
       extrasAmount: priceResult.extrasAmount,
       totalAmount: priceResult.totalAmount,
       depositAmount: priceResult.depositAmount,
-      currency: "EUR",
+      currency: 'EUR',
       breakdown: {
         rooms: breakdownRooms,
         extras: breakdownExtras,
@@ -332,36 +328,36 @@ serve(async (req) => {
     };
 
     return new Response(JSON.stringify(response), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });
   } catch (error) {
     // Handle Zod validation errors
-    if (error.name === "ZodError") {
+    if (error.name === 'ZodError') {
       return new Response(
         JSON.stringify({
           error: {
-            message: "Validation failed",
+            message: 'Validation failed',
             details: error.errors,
           },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 400,
         },
       );
     }
 
     // Handle other errors
-    console.error("Error in booking-calculate:", error);
+    console.error('Error in booking-calculate:', error);
     return new Response(
       JSON.stringify({
         error: {
-          message: error.message || "Internal server error",
+          message: error.message || 'Internal server error',
         },
       }),
       {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       },
     );

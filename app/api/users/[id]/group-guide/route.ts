@@ -10,13 +10,10 @@ const supabaseAdmin = createClient(
       autoRefreshToken: false,
       persistSession: false,
     },
-  }
+  },
 );
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const userId = id;
   console.log(`[API] Getting group and guide for user ID: ${userId}`);
@@ -34,7 +31,7 @@ export async function GET(
       return NextResponse.json({ groupName: null, guideName: null }, { status: 200 });
     }
 
-    const { hasRole } = await import('@/lib/roleUtils')
+    const { hasRole } = await import('@/lib/roleUtils');
     if (!hasRole(user.role, 'pilgrim')) {
       console.log(`[API] User is not a pilgrim: ${user.role}`);
       return NextResponse.json({ groupName: null, guideName: null }, { status: 200 });
@@ -74,7 +71,8 @@ export async function GET(
     // Find the group_pilgrims entry for this pilgrim
     const { data: groupPilgrim, error: groupPilgrimError } = await supabaseAdmin
       .from('group_pilgrims')
-      .select(`
+      .select(
+        `
         group:groups(
           id,
           group_name,
@@ -84,7 +82,8 @@ export async function GET(
             achternaam
           )
         )
-      `)
+      `,
+      )
       .eq('pilgrim_id', pilgrim.id)
       .maybeSingle();
 
@@ -110,8 +109,11 @@ export async function GET(
   } catch (error) {
     console.error(`[API] Exception:`, error);
     return NextResponse.json(
-      { error: 'Internal Server Error', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
+      {
+        error: 'Internal Server Error',
+        details: error instanceof Error ? error.message : 'Unknown error',
+      },
+      { status: 500 },
     );
   }
 }
