@@ -2,26 +2,27 @@
 
 import { useState, useEffect } from 'react'
 import { validateDiscountCode } from '@/lib/actions/validate-discount'
+import type { EventType } from '@/hooks/useBookingAnalytics'
 
 interface BookingSummaryProps {
-  tripName: string
-  startDate: string | null
-  endDate: string | null
-  durationDays: number
-  personsConfig: any
-  travelers: Record<string, number>
-  roomtypes: any[]
-  selectedRooms: Record<string, number>
-  extras: any[]
-  selectedExtras: Record<string, number>
+  tripName?: string
+  startDate?: string | null
+  endDate?: string | null
+  durationDays?: number
+  personsConfig?: any
+  travelers?: Record<string, number>
+  roomtypes?: any[]
+  selectedRooms?: Record<string, number>
+  extras?: any[]
+  selectedExtras?: Record<string, number>
   backgroundColor?: string | null
   buttonColor?: string | null
   textColor?: string | null
   headerBackgroundColor?: string | null
-  depositEnabled: boolean
-  depositPercentage: number | null
-  totalTravelers: number
-  totalSelectedSpots: number
+  depositEnabled?: boolean
+  depositPercentage?: number | null
+  totalTravelers?: number
+  totalSelectedSpots?: number
   bookingStep: 1 | 2
   setBookingStep: (step: 1 | 2) => void
   paymentRegulation: 'full' | 'deposit'
@@ -33,28 +34,28 @@ interface BookingSummaryProps {
   setDiscountCodeId: (id: string | null) => void
   setDiscountAmount: (amount: number) => void
   isSoldOut?: boolean
-  trackEvent?: (eventType: string, metadata?: Record<string, any>) => Promise<void>
+  trackEvent?: (eventType: EventType, metadata?: Record<string, any>) => Promise<void>
 }
 
 export default function BookingSummary({
-  tripName,
-  startDate,
-  endDate,
-  durationDays,
+  tripName = '',
+  startDate = null,
+  endDate = null,
+  durationDays = 0,
   personsConfig,
-  travelers,
-  roomtypes,
-  selectedRooms,
-  extras,
-  selectedExtras,
+  travelers = {},
+  roomtypes = [],
+  selectedRooms = {},
+  extras = [],
+  selectedExtras = {},
   backgroundColor,
   buttonColor,
   textColor,
   headerBackgroundColor,
-  depositEnabled,
-  depositPercentage,
-  totalTravelers,
-  totalSelectedSpots,
+  depositEnabled = false,
+  depositPercentage = null,
+  totalTravelers = 0,
+  totalSelectedSpots = 0,
   bookingStep,
   setBookingStep,
   paymentRegulation,

@@ -1,6 +1,7 @@
 'use client'
 
 import { Check, ChevronUp, ChevronDown, ImageIcon } from 'lucide-react'
+import type { EventType } from '@/hooks/useBookingAnalytics'
 
 interface RoomType {
   id: string
@@ -22,7 +23,7 @@ interface RoomSelectionSectionProps {
   selectedRooms: Record<string, number>
   updateRoom: (roomTypeCountId: string, delta: number) => void
   isVolgeboekt?: boolean
-  trackEvent?: (eventType: string, metadata?: Record<string, any>) => Promise<void>
+  trackEvent?: (eventType: EventType, metadata?: Record<string, any>) => Promise<void>
 }
 
 export default function RoomSelectionSection({ 

@@ -52,7 +52,7 @@ Required: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE
 
 ## Active Refactor
 
-See `docs/refactor-plan.md` for the 5-phase production refactor plan (security, tooling, architecture, testing, CI/CD). The project is moving to a `src/` folder structure.
+See `docs/refactor-plan.md` for the 6-phase production refactor plan (security, tooling, test infrastructure, OTAP/CI-CD, architecture, testing & hardening). The project is moving to a `src/` folder structure. Phase ordering is risk-mitigated: the architecture refactor (Phase 5) happens after CI, OTAP, and test scaffolding are in place.
 
 ## Rules
 

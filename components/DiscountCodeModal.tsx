@@ -388,7 +388,7 @@ export default function DiscountCodeModal({
             </label>
             <input
               type="date"
-              value={formatDateForInput(formData.starts_at)}
+              value={formatDateForInput(formData.starts_at ?? null)}
               onChange={(e) => setFormData({ 
                 ...formData, 
                 starts_at: e.target.value || null 
@@ -403,7 +403,7 @@ export default function DiscountCodeModal({
             </label>
             <input
               type="date"
-              value={formatDateForInput(formData.expires_at)}
+              value={formatDateForInput(formData.expires_at ?? null)}
               onChange={(e) => setFormData({ 
                 ...formData, 
                 expires_at: e.target.value || null 

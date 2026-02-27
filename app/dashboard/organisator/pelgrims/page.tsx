@@ -161,7 +161,7 @@ export default function PelgrimsPage() {
         }
         
         // Fire-and-forget promise (blokkeert de UI niet)
-        countQuery.then(({ count, error }) => {
+        Promise.resolve(countQuery.then(({ count, error }) => {
           // Check abort voordat we state updaten
           if (signal.aborted) return
           if (!error && count !== null) {
@@ -169,7 +169,7 @@ export default function PelgrimsPage() {
             // Update ref voor consistentie
             totalCountRef.current = count
           }
-        }).catch(err => {
+        })).catch((err: Error) => {
             // Negeer abort errors in de count, log echte errors
             if (err.name !== 'AbortError') console.error('Count error:', err)
         })

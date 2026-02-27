@@ -193,7 +193,7 @@ export default function BookingNotesSection({
                   {/* Dropdown Menu */}
                   {openMenuId === note.id && (
                     <div
-                      ref={(el) => (menuRefs.current[note.id] = el)}
+                      ref={(el) => { menuRefs.current[note.id] = el }}
                       className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
                     >
                       <button

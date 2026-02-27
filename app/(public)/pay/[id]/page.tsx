@@ -87,18 +87,25 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
   if (paymentError || !paymentData) {
     console.error('[pay] Payment not found:', paymentError)
     return (
-      <BookingNotFound 
+      <BookingNotFound
         organisation={DEFAULT_ORG_INFO}
         branding={DEFAULT_BRANDING}
       />
     )
   }
 
+  // Cast nested relation (Supabase infers array for joined tables)
+  const booking = paymentData.booking as unknown as {
+    id: string; booking_number: string; organisation_id: string;
+    booking_status: string; payment_status: string; total_amount: number;
+    trip: { id: string; reisnaam: string } | null;
+  }
+
   // Get organisation with contact details
   const { data: organisation, error: orgError } = await supabase
     .from('organisaties')
     .select('id, bedrijfsnaam, adres, postcode, plaats, telefoon, email')
-    .eq('id', paymentData.booking.organisation_id)
+    .eq('id', booking.organisation_id)
     .single()
 
   if (orgError || !organisation) {
@@ -127,6 +134,7 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
 
   const payment = {
     ...paymentData,
+    booking,
     organisation,
   }
 
@@ -141,13 +149,13 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
   const { data: allPayments } = await supabase
     .from('booking_payments')
     .select('amount')
-    .eq('booking_id', paymentData.booking.id)
+    .eq('booking_id', booking.id)
     .in('stripe_status', ['paid', 'succeeded'])
     .neq('payment_type', 'refund')
     .gt('amount', 0)
 
   const totalPaid = allPayments?.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) || 0
-  const bookingTotal = paymentData.booking.total_amount || 0
+  const bookingTotal = booking.total_amount || 0
   const outstandingBalance = Math.max(0, bookingTotal - totalPaid)
 
   // Format organisation address
@@ -247,7 +255,7 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
   // Gatekeeper checks: Prevent overpayment scenarios
   
   // Check 1: Booking is cancelled
-  if (paymentData.booking.booking_status === 'cancelled') {
+  if (booking.booking_status === 'cancelled') {
     return (
       <BlockingPage
         title="Betaling niet mogelijk"
@@ -259,7 +267,7 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
   // Check 2: Already fully paid
   // IMPORTANT: Don't block if this is a success redirect (user just paid successfully)
   // Only block if user is trying to access an old link when everything is already paid
-  if (!isSuccessRedirect && (paymentData.booking.payment_status === 'paid' || outstandingBalance <= 0)) {
+  if (!isSuccessRedirect && (booking.payment_status === 'paid' || outstandingBalance <= 0)) {
     return (
       <BlockingPage
         title="Betaling reeds voldaan"

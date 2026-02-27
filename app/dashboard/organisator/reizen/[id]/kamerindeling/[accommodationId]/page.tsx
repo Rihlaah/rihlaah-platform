@@ -197,7 +197,7 @@ export default function RoomManagementPage() {
       console.log('Persistent reasons from database:', persistentReasons)
       
       // Calculate default reasons for unassigned pilgrims using enrichedData
-      const hasExistingAssignments = enrichedData.some(room => room.assignments && room.assignments.length > 0)
+      const hasExistingAssignments = enrichedData?.some(room => room.assignments && room.assignments.length > 0)
       
       console.log('=== LOAD DATA: DEBUGGING REASON PRESERVATION ===')
       console.log('Current unassignedPilgrimsWithReasons state:', unassignedPilgrimsWithReasons)
