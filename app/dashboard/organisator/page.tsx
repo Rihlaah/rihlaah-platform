@@ -215,7 +215,9 @@ export default function DashboardPage() {
 
       // Filter active trips (status = 'op_reis' OR currently between start and end date)
       const active = allTrips.filter((trip) => {
-        if (trip.status === 'op_reis') {return true;}
+        if (trip.status === 'op_reis') {
+          return true;
+        }
 
         // Also consider trips as active if they are currently between start and end date
         const startDate = new Date(trip.startdatum);
@@ -230,7 +232,9 @@ export default function DashboardPage() {
       // Filter upcoming trips (status = 'gepland' AND start date is in the future)
       const upcoming = allTrips
         .filter((trip) => {
-          if (trip.status === 'gearchiveerd') {return false;}
+          if (trip.status === 'gearchiveerd') {
+            return false;
+          }
 
           const startDate = new Date(trip.startdatum);
           startDate.setHours(0, 0, 0, 0);
@@ -307,7 +311,9 @@ export default function DashboardPage() {
 
       const sortedAlerts = (data || []).sort((a, b) => {
         const urgencyDiff = urgencyOrder[a.urgency] - urgencyOrder[b.urgency];
-        if (urgencyDiff !== 0) {return urgencyDiff;}
+        if (urgencyDiff !== 0) {
+          return urgencyDiff;
+        }
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       });
 
@@ -321,7 +327,9 @@ export default function DashboardPage() {
 
   const handleResolveAlert = async (alertId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user) {return;}
+    if (!user) {
+      return;
+    }
 
     try {
       const { error } = await supabase

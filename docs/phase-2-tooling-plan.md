@@ -534,20 +534,41 @@ pnpm remove date-fns
 
 ---
 
-## Section B: Folder Structure & Naming Guidelines (Phase 5 reference)
+## Section B: Folder Structure & Naming Guidelines
 
-> **Nothing to test here in Phase 2.** This section is a reference document only — it defines the standards that Phase 5 (architecture refactor) will execute. No files are moved, renamed, or restructured during Phase 2.
+Infrastructure is set up in Phase 2 (warn-only). File moves, renames, and restructuring happen in Phase 5. Two complementary tools enforce the rules:
 
-### Folder file limits (enforced in Phase 5)
+1. **`scripts/check-folder-limits.py`** — Python script for **file count limits** per folder. Runs in warn mode by default (exit 0). In Phase 5, the `--strict` flag will block CI.
+2. **`eslint-plugin-project-structure`** — ESLint plugin for **file naming conventions** (PascalCase, kebab-case). Runs as `warn` in Phase 2, promoted to `error` in Phase 5. Configured in `folderStructure.mjs`.
 
-| Folder type              | Max files           | Enforcement                                                    |
-| ------------------------ | ------------------- | -------------------------------------------------------------- |
-| `components/` subfolders | 10-12               | Custom lint script (`scripts/check-folder-limits.ts`) — Phase 5 |
-| `app/api/` subfolders    | 8-10                | Custom lint script — Phase 5                                    |
-| `lib/` root              | 8-10                | Custom lint script — Phase 5                                    |
-| Any general folder       | **15 hard ceiling** | Custom lint script — Phase 5                                    |
+**Why two tools:** ESLint plugins cannot count files per folder (they lint individual files). The Python script cannot give real-time IDE feedback. Together they cover both concerns — naming violations show inline in VS Code, file count violations show on `pnpm check:folders`.
 
-**Enforcement tool:** A ~40-line Node.js script that walks the source tree and fails if any folder exceeds 15 files. Neither Prettier nor ESLint can enforce filesystem layout. **Created in Phase 5, added to CI in Phase 5.**
+### Folder file limits
+
+| Folder type            | Max files           | Phase 2 enforcement        | Phase 5 enforcement  |
+| ---------------------- | ------------------- | -------------------------- | -------------------- |
+| `components/ui`        | 12                  | `pnpm check:folders` warns | `--strict` blocks CI |
+| `components/forms`     | 12                  | `pnpm check:folders` warns | `--strict` blocks CI |
+| `components/layout`    | 12                  | `pnpm check:folders` warns | `--strict` blocks CI |
+| `components/modals`    | 12                  | `pnpm check:folders` warns | `--strict` blocks CI |
+| `components/dashboard` | 12                  | `pnpm check:folders` warns | `--strict` blocks CI |
+| `lib/actions`          | 12                  | `pnpm check:folders` warns | `--strict` blocks CI |
+| Any general folder     | **15 hard ceiling** | `pnpm check:folders` warns | `--strict` blocks CI |
+
+**Enforcement tool:** `scripts/check-folder-limits.py` — a Python script that walks the source tree, checks file counts per folder and naming conventions. Neither Prettier nor ESLint can enforce filesystem layout.
+
+**Usage:**
+
+```bash
+pnpm check:folders              # warn mode (default) — reports violations, exit 0
+python3 scripts/check-folder-limits.py --strict   # strict mode — exit 1 on violations (Phase 5+)
+```
+
+**Rules checked:**
+
+1. Max source files per folder (`.ts`, `.tsx` files only)
+2. Naming conventions: `.tsx` components in `components/` must be PascalCase, `.ts` utilities in `lib/` and `utils/` must be kebab-case
+3. Exemptions: Next.js convention files (`page.tsx`, `layout.tsx`, `route.ts`, etc.) and the entire `app/` directory (Next.js dictates naming there)
 
 ### Target `components/ui/` restructure (executed in Phase 5)
 
@@ -564,12 +585,18 @@ components/
   dashboard/   # Dashboard widgets — ~4 files
 ```
 
-### Naming conventions (enforced from Phase 5 onward)
+### Naming conventions
 
-| File type                                            | Convention     | Example                  |
-| ---------------------------------------------------- | -------------- | ------------------------ |
-| React components (`.tsx` with default export)        | **PascalCase** | `DesktopBookingView.tsx` |
-| Everything else (utils, actions, constants, configs) | **kebab-case** | `supabase-client.ts`     |
+Enforced by `eslint-plugin-project-structure` (warn in Phase 2, error in Phase 5). Config: `folderStructure.mjs`.
+
+| File type                                            | Convention          | Example                  | ESLint token         |
+| ---------------------------------------------------- | ------------------- | ------------------------ | -------------------- |
+| React components (`.tsx`) in `components/`           | **PascalCase**      | `DesktopBookingView.tsx` | `{PascalCase}.tsx`   |
+| Email templates (`.tsx`) in `emails/`                | **PascalCase**      | `InvoiceEmail.tsx`       | `{PascalCase}.tsx`   |
+| Hooks (`.ts`) in `hooks/`                            | **use{PascalCase}** | `useBookingAnalytics.ts` | `use{PascalCase}.ts` |
+| Everything else (utils, actions, constants, configs) | **kebab-case**      | `supabase-client.ts`     | `{kebab-case}.ts`    |
+
+**Current violations (9):** All in `lib/` (camelCase files) and `utils/template.utils.ts`. These are reported as warnings in the IDE — renamed in Phase 5.
 
 Files to rename in Phase 5:
 
@@ -620,16 +647,18 @@ These files are touched by multiple steps and need extra care:
 
 ## New Files Created
 
-| File                             | Step | Purpose                                 |
-| -------------------------------- | ---- | --------------------------------------- |
-| `.editorconfig`                  | 2.1  | Cross-editor consistency                |
-| `eslint.config.mjs`              | 2.2  | ESLint flat config with all rules       |
-| `.prettierrc`                    | 2.3  | Prettier formatting config              |
-| `.prettierignore`                | 2.3  | Exclude build artifacts from formatting |
-| `.husky/pre-commit`              | 2.5  | Run lint-staged before commit           |
-| `.husky/commit-msg`              | 2.6  | Validate commit messages                |
-| `commitlint.config.mjs`          | 2.6  | Conventional commit rules               |
-| `.vscode/extensions.json`        | 2.7  | Recommended extensions for onboarding   |
+| File                             | Step | Purpose                                      |
+| -------------------------------- | ---- | -------------------------------------------- |
+| `.editorconfig`                  | 2.1  | Cross-editor consistency                     |
+| `eslint.config.mjs`              | 2.2  | ESLint flat config with all rules            |
+| `.prettierrc`                    | 2.3  | Prettier formatting config                   |
+| `.prettierignore`                | 2.3  | Exclude build artifacts from formatting      |
+| `.husky/pre-commit`              | 2.5  | Run lint-staged before commit                |
+| `.husky/commit-msg`              | 2.6  | Validate commit messages                     |
+| `commitlint.config.mjs`          | 2.6  | Conventional commit rules                    |
+| `.vscode/extensions.json`        | 2.7  | Recommended extensions for onboarding        |
+| `scripts/check-folder-limits.py` | 2.B  | Folder file-count & naming convention checks |
+| `folderStructure.mjs`            | 2.B  | ESLint project-structure naming config       |
 
 ## Pre-Merge Verification Guide
 
@@ -652,20 +681,23 @@ ls .husky/pre-commit
 ls .husky/commit-msg
 ls .vscode/settings.json
 ls .vscode/extensions.json
+ls scripts/check-folder-limits.py
+ls folderStructure.mjs
 ```
 
-**Pass criteria:** All 9 files exist.
+**Pass criteria:** All 11 files exist.
 
 ---
 
 ### 2. Package.json scripts
 
 ```bash
-cat package.json | grep -E '"(lint|lint:fix|format|format:check|type-check|validate|prepare)"'
+cat package.json | grep -E '"(lint|lint:fix|format|format:check|type-check|validate|prepare|check:folders)"'
 ```
 
-**Pass criteria:** All 7 scripts are present:
-- `lint`, `lint:fix`, `format`, `format:check`, `type-check`, `validate`, `prepare`
+**Pass criteria:** All 8 scripts are present:
+
+- `lint`, `lint:fix`, `format`, `format:check`, `type-check`, `validate`, `prepare`, `check:folders`
 
 ---
 
@@ -686,6 +718,7 @@ pnpm exec eslint app/dashboard/organisator/page.tsx 2>&1 | head -5
 ```
 
 **Pass criteria:** Output shows lint warnings/errors (not a crash or "TypeError"). The first line should be a file path, not an error stack trace. Example of a good first line:
+
 ```
 /media/.../app/dashboard/organisator/page.tsx
 ```
@@ -701,6 +734,7 @@ pnpm exec eslint --fix app/dashboard/organisator/page.tsx
 ```
 
 **Pass criteria:** Imports are auto-sorted into groups:
+
 1. React / Next.js
 2. Third-party packages
 3. Internal `@/` imports
@@ -720,6 +754,7 @@ git commit -m "test: verify lint-staged auto-fix"
 ```
 
 **Pass criteria:** The commit succeeds, and `app/test-lint-staged.ts` is auto-formatted (spacing fixed). After verifying, clean up:
+
 ```bash
 git reset HEAD~1
 rm app/test-lint-staged.ts
@@ -737,6 +772,7 @@ git commit -m "test: verify lint-staged blocks errors"
 ```
 
 **Pass criteria:** The commit is **blocked** (lint-staged fails, ESLint reports `no-unused-vars` error). Clean up:
+
 ```bash
 git reset HEAD
 rm app/test-lint-block.ts
@@ -754,6 +790,7 @@ git commit -m "bad message without type prefix"
 ```
 
 **Pass criteria:** Commit is **rejected** by commitlint with an error like `type may not be empty`. Clean up:
+
 ```bash
 git checkout -- .gitignore
 ```
@@ -768,6 +805,7 @@ git commit -m "chore: test commitlint acceptance"
 ```
 
 **Pass criteria:** Commit succeeds. Clean up:
+
 ```bash
 git reset HEAD~1
 git checkout -- .gitignore
@@ -800,6 +838,7 @@ grep -r "date-fns" --include="*.ts" --include="*.tsx" --include="*.json" . | gre
 ### 12. .editorconfig respected
 
 Open any `.ts` file in VS Code. Check the bottom-right status bar:
+
 - Encoding: `UTF-8`
 - End of Line: `LF`
 - Indentation: `Spaces: 2`
@@ -808,22 +847,58 @@ Open any `.ts` file in VS Code. Check the bottom-right status bar:
 
 ---
 
+### 13. Folder structure check script
+
+```bash
+pnpm check:folders
+```
+
+**Pass criteria:** Script runs without errors and exits with code 0. Output shows a report with violations listed as warnings (not errors). Expected violations in Phase 2:
+
+- `components/ui/` has 32 files (max 12) — will be restructured in Phase 5
+- `lib/` has 16 files (max 15) — will be split in Phase 5
+- Several `lib/*.ts` files with camelCase names — will be renamed in Phase 5
+
+The script should end with: `⚠ Non-blocking — these will become errors in Phase 5`
+
+---
+
+### 14. ESLint naming conventions (eslint-plugin-project-structure)
+
+```bash
+pnpm exec eslint lib/supabaseClient.ts 2>&1 | grep "project-structure"
+```
+
+**Pass criteria:** Output includes `project-structure/folder-structure` warning. The message should say `File 'supabaseClient.ts' is invalid` with `Allowed names = {kebab-case}.ts`. This confirms the ESLint plugin is detecting naming violations inline.
+
+Also verify a correctly named file passes:
+
+```bash
+pnpm exec eslint lib/flight-api.ts 2>&1 | grep "project-structure"
+```
+
+**Pass criteria:** No `project-structure/folder-structure` output (file name is valid kebab-case).
+
+---
+
 ### Summary
 
-| # | Check                              | Command / Action                        | Expected                          |
-|---|------------------------------------|-----------------------------------------|-----------------------------------|
-| 1 | Config files exist                 | `ls` on 9 files                         | All exist                         |
-| 2 | Scripts present                    | `grep` package.json                     | 7 scripts found                   |
-| 3 | Prettier passes                   | `pnpm format:check`                     | Exit code 0                       |
-| 4 | ESLint runs                        | `pnpm exec eslint <file>`               | Lint output, no crash             |
-| 5 | Import sorting                     | `pnpm exec eslint --fix <file>`         | Imports grouped correctly         |
-| 6 | Pre-commit auto-fix                | Commit badly formatted file             | Auto-fixed, commit succeeds       |
-| 7 | Pre-commit blocks errors           | Commit file with unused var             | Commit blocked                    |
-| 8 | Commitlint rejects                 | `git commit -m "bad message"`           | Commit blocked                    |
-| 9 | Commitlint accepts                 | `git commit -m "chore: good message"`   | Commit succeeds                   |
-| 10 | VS Code integration               | Manual save test                        | Format + lint on save             |
-| 11 | date-fns removed                  | `grep` source files                     | Zero results                      |
-| 12 | .editorconfig respected           | Check VS Code status bar                | UTF-8, LF, Spaces: 2             |
+| #   | Check                     | Command / Action                         | Expected                       |
+| --- | ------------------------- | ---------------------------------------- | ------------------------------ |
+| 1   | Config files exist        | `ls` on 11 files                         | All exist                      |
+| 2   | Scripts present           | `grep` package.json                      | 8 scripts found                |
+| 3   | Prettier passes           | `pnpm format:check`                      | Exit code 0                    |
+| 4   | ESLint runs               | `pnpm exec eslint <file>`                | Lint output, no crash          |
+| 5   | Import sorting            | `pnpm exec eslint --fix <file>`          | Imports grouped correctly      |
+| 6   | Pre-commit auto-fix       | Commit badly formatted file              | Auto-fixed, commit succeeds    |
+| 7   | Pre-commit blocks errors  | Commit file with unused var              | Commit blocked                 |
+| 8   | Commitlint rejects        | `git commit -m "bad message"`            | Commit blocked                 |
+| 9   | Commitlint accepts        | `git commit -m "chore: good message"`    | Commit succeeds                |
+| 10  | VS Code integration       | Manual save test                         | Format + lint on save          |
+| 11  | date-fns removed          | `grep` source files                      | Zero results                   |
+| 12  | .editorconfig respected   | Check VS Code status bar                 | UTF-8, LF, Spaces: 2           |
+| 13  | Folder structure check    | `pnpm check:folders`                     | Runs, warns, exit 0            |
+| 14  | ESLint naming conventions | `pnpm exec eslint lib/supabaseClient.ts` | Shows folder-structure warning |
 
 ---
 
@@ -833,18 +908,18 @@ Open any `.ts` file in VS Code. Check the bottom-right status bar:
 
 ### Step Status
 
-| Step | Description                         | Status | Commits                                                                  |
-| ---- | ----------------------------------- | ------ | ------------------------------------------------------------------------ |
-| 2.1  | `.editorconfig`                     | Done   | 1                                                                        |
-| 2.2  | ESLint flat config + import sorting | Done   | 1 (ESLint 9, not 10 — `eslint-plugin-react` incompatible with v10)      |
-| 2.3  | Prettier setup                      | Done   | 1                                                                        |
-| 2.4  | Package.json scripts                | Done   | 1                                                                        |
-| 2.5  | Husky + lint-staged                 | Done   | 1                                                                        |
-| 2.6  | Commitlint                          | Done   | 1                                                                        |
-| 2.7  | VS Code workspace config            | Done   | 1                                                                        |
-| 2.8  | Initial format pass                 | Done   | 1 (406 files, standalone commit)                                         |
-| 2.9  | Initial lint fix pass               | Done   | 1 (199 files, standalone commit)                                         |
-| 2.10 | Consolidate date-fns → dayjs        | Done   | 1 (unused imports removed, package removed)                              |
+| Step | Description                         | Status | Commits                                                            |
+| ---- | ----------------------------------- | ------ | ------------------------------------------------------------------ |
+| 2.1  | `.editorconfig`                     | Done   | 1                                                                  |
+| 2.2  | ESLint flat config + import sorting | Done   | 1 (ESLint 9, not 10 — `eslint-plugin-react` incompatible with v10) |
+| 2.3  | Prettier setup                      | Done   | 1                                                                  |
+| 2.4  | Package.json scripts                | Done   | 1                                                                  |
+| 2.5  | Husky + lint-staged                 | Done   | 1                                                                  |
+| 2.6  | Commitlint                          | Done   | 1                                                                  |
+| 2.7  | VS Code workspace config            | Done   | 1                                                                  |
+| 2.8  | Initial format pass                 | Done   | 1 (406 files, standalone commit)                                   |
+| 2.9  | Initial lint fix pass               | Done   | 1 (199 files, standalone commit)                                   |
+| 2.10 | Consolidate date-fns → dayjs        | Done   | 1 (unused imports removed, package removed)                        |
 
 ### Post-implementation notes
 
