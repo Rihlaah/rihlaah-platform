@@ -3,9 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { formatDistanceToNow } from 'date-fns';
-import { nl } from 'date-fns/locale';
-
 import { checkUserRole } from '@/lib/authUtils';
 import { tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabaseClient';
