@@ -655,19 +655,26 @@ After full Phase 2:
 
 ## Implementation Status
 
-**Branch:** `tooling/phase-2` (not yet started)
+**Branch:** `tooling/phase-2` (10 commits)
 
 ### Step Status
 
-| Step | Description                         | Status  |
-| ---- | ----------------------------------- | ------- |
-| 2.1  | `.editorconfig`                     | Pending |
-| 2.2  | ESLint flat config + import sorting | Pending |
-| 2.3  | Prettier setup                      | Pending |
-| 2.4  | Package.json scripts                | Pending |
-| 2.5  | Husky + lint-staged                 | Pending |
-| 2.6  | Commitlint                          | Pending |
-| 2.7  | VS Code workspace config            | Pending |
-| 2.8  | Initial format pass                 | Pending |
-| 2.9  | Initial lint fix pass               | Pending |
-| 2.10 | Consolidate date-fns → dayjs        | Pending |
+| Step | Description                         | Status | Commits                                                                  |
+| ---- | ----------------------------------- | ------ | ------------------------------------------------------------------------ |
+| 2.1  | `.editorconfig`                     | Done   | 1                                                                        |
+| 2.2  | ESLint flat config + import sorting | Done   | 1 (ESLint 9, not 10 — `eslint-plugin-react` incompatible with v10)      |
+| 2.3  | Prettier setup                      | Done   | 1                                                                        |
+| 2.4  | Package.json scripts                | Done   | 1                                                                        |
+| 2.5  | Husky + lint-staged                 | Done   | 1                                                                        |
+| 2.6  | Commitlint                          | Done   | 1                                                                        |
+| 2.7  | VS Code workspace config            | Done   | 1                                                                        |
+| 2.8  | Initial format pass                 | Done   | 1 (406 files, standalone commit)                                         |
+| 2.9  | Initial lint fix pass               | Done   | 1 (199 files, standalone commit)                                         |
+| 2.10 | Consolidate date-fns → dayjs        | Done   | 1 (unused imports removed, package removed)                              |
+
+### Post-implementation notes
+
+- `pnpm lint` reports 395 errors (mostly `@typescript-eslint/no-unused-vars`) and 4048 warnings — these are pre-existing code issues, not config problems
+- `pnpm build` has pre-existing type errors in `app/(public)/book/` components (type mismatches in `BookingContentWrapper.tsx` and `TabNavigation.tsx`) — not introduced by Phase 2
+- `pnpm format:check` passes (all files formatted)
+- `pnpm type-check` has pre-existing errors in `supabase/functions/` (Deno runtime types)
