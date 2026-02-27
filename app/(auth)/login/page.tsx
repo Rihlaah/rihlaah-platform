@@ -1,17 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabaseClient';
+import { useRouter } from 'next/navigation';
+
 import { updateLastLogin } from '@/lib/authUtils';
 import { userService } from '@/lib/database';
-import { setCurrentOrganisatieId, getCurrentOrganisatieId } from '@/lib/organisationStorage';
+import { getCurrentOrganisatieId,setCurrentOrganisatieId } from '@/lib/organisationStorage';
 import { setCurrentRole } from '@/lib/roleStorage';
+import { supabase } from '@/lib/supabaseClient';
+import Logo from '@/components/ui/Logo';
 import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal';
 import RoleSelectModal from '@/components/ui/RoleSelectModal';
+
 import type { UserOrganisation } from '@/lib/types';
-import Logo from '@/components/ui/Logo';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -282,7 +284,7 @@ export default function LoginPage() {
         isOpen={showOrganisationModal}
         organisations={userOrganisations}
         onSelect={async (organisatieId) => {
-          if (!authUserId) return;
+          if (!authUserId) {return;}
 
           setShowOrganisationModal(false);
           setLoading(true);
@@ -359,7 +361,7 @@ export default function LoginPage() {
         isOpen={showRoleModal}
         roles={userRoles}
         onSelect={async (role) => {
-          if (!authUserId || !selectedOrganisatieId) return;
+          if (!authUserId || !selectedOrganisatieId) {return;}
 
           setShowRoleModal(false);
           setLoading(true);

@@ -1,19 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+
+import { groupService, guideService,tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabaseClient';
-import { userService, groupService, tripService, guideService } from '@/lib/database';
-import type { Group, Pilgrim, Guide, Trip } from '@/lib/types';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+import DataField from '@/components/ui/DataField';
+import EditButton from '@/components/ui/EditButton';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import DataField from '@/components/ui/DataField';
-import EditButton from '@/components/ui/EditButton';
 import StandardModal from '@/components/ui/StandardModal';
-import ConfirmationModal from '@/components/ui/ConfirmationModal';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+
+import type { Group, Guide, Pilgrim, Trip } from '@/lib/types';
 
 export default function GroupDetailPage() {
   const params = useParams();
@@ -248,7 +250,7 @@ export default function GroupDetailPage() {
   };
 
   const handleSaveChanges = async () => {
-    if (!group) return;
+    if (!group) {return;}
 
     if (trip?.status === 'gearchiveerd') {
       setError('Groepen van gearchiveerde reizen kunnen niet worden bewerkt');
@@ -287,7 +289,7 @@ export default function GroupDetailPage() {
   };
 
   const handleConfirmRemovePilgrim = async () => {
-    if (!pilgrimToRemove) return;
+    if (!pilgrimToRemove) {return;}
 
     try {
       setRemovingPilgrim(pilgrimToRemove.id);
@@ -316,7 +318,7 @@ export default function GroupDetailPage() {
   };
 
   const handleConfirmDeleteGroup = async () => {
-    if (!group) return;
+    if (!group) {return;}
 
     try {
       setDeletingGroup(true);

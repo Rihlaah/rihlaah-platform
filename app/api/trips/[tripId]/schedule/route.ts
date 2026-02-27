@@ -1,8 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabaseAdminClient';
-import { tripService } from '@/lib/database';
-import dayjs from 'dayjs';
 import 'dayjs/locale/nl';
+
+import { NextResponse } from 'next/server';
+
+import dayjs from 'dayjs';
+
+import { tripService } from '@/lib/database';
+import { supabaseAdmin } from '@/lib/supabaseAdminClient';
+
+import type { NextRequest} from 'next/server';
 
 // Set Dutch locale for dayjs
 dayjs.locale('nl');

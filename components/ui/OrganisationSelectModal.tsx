@@ -1,8 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import StandardModal from './StandardModal';
+
 import { hasRole } from '@/lib/roleUtils';
+
+import StandardModal from './StandardModal';
+
 import type { UserOrganisation } from '@/lib/types';
 
 interface OrganisationSelectModalProps {
@@ -29,7 +32,7 @@ export default function OrganisationSelectModal({
 
   const getRoleDisplayName = (role: string[] | string) => {
     const roles = Array.isArray(role) ? role : [role];
-    if (roles.length === 0) return 'Onbekend';
+    if (roles.length === 0) {return 'Onbekend';}
 
     const roleNames: Record<string, string> = {
       admin: 'Admin',

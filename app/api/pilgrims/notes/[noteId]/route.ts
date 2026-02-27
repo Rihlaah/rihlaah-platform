@@ -1,5 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
+
+import type { NextRequest} from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
@@ -58,7 +61,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ no
         if (removedUrls.length > 0) {
           // Helper function to extract file path from URL
           const extractFilePathFromUrl = (url: string, bucketName: string): string | null => {
-            if (!url) return null;
+            if (!url) {return null;}
             try {
               const publicPath = `/public/${bucketName}/`;
               const publicIndex = url.indexOf(publicPath);
@@ -249,7 +252,7 @@ export async function DELETE(
       try {
         // Helper function to extract file path from URL
         const extractFilePathFromUrl = (url: string, bucketName: string): string | null => {
-          if (!url) return null;
+          if (!url) {return null;}
           try {
             // Try format: /public/{bucket}/{path}
             const publicPath = `/public/${bucketName}/`;

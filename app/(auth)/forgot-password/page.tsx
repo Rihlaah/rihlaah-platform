@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+
 import { supabase } from '@/lib/supabaseClient';
 import Logo from '@/components/ui/Logo';
 
@@ -24,7 +25,7 @@ export default function ForgotPasswordPage() {
         },
       });
 
-      if (error) throw error;
+      if (error) {throw error;}
       setSuccess(true);
     } catch (err) {
       const message =

@@ -2,15 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+
 import { updateLastLogin } from '@/lib/authUtils';
 import { userService } from '@/lib/database';
 import { getCurrentOrganisatieId, setCurrentOrganisatieId } from '@/lib/organisationStorage';
 import { getCurrentRole } from '@/lib/roleStorage';
-import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal';
-import type { User } from '@supabase/supabase-js';
-import type { UserWithOrganisatie, UserOrganisation } from '@/lib/types';
+import { supabase } from '@/lib/supabaseClient';
 import Logo from '@/components/ui/Logo';
+import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal';
+
+import type { UserOrganisation,UserWithOrganisatie } from '@/lib/types';
+import type { User } from '@supabase/supabase-js';
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -237,7 +239,7 @@ export default function DashboardPage() {
   }
 
   const handleOrganisationSelect = async (organisatieId: string) => {
-    if (!user) return;
+    if (!user) {return;}
 
     setShowOrganisationModal(false);
     setLoading(true);

@@ -2,19 +2,22 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+
+import { formatDistanceToNow } from 'date-fns';
+import { nl } from 'date-fns/locale';
+
 import { checkUserRole } from '@/lib/authUtils';
 import { tripService, userService } from '@/lib/database';
-import type { User } from '@supabase/supabase-js';
-import type { Trip } from '@/lib/types';
+import { supabase } from '@/lib/supabaseClient';
 import Logo from '@/components/ui/Logo';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import TripCard from '@/components/ui/TripCard';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import { formatDistanceToNow } from 'date-fns';
-import { nl } from 'date-fns/locale';
+import TripCard from '@/components/ui/TripCard';
+
+import type { Trip } from '@/lib/types';
+import type { User } from '@supabase/supabase-js';
 
 type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'Systeem';
 type AlertUrgency = 'hoog' | 'middel' | 'info';
@@ -215,7 +218,7 @@ export default function DashboardPage() {
 
       // Filter active trips (status = 'op_reis' OR currently between start and end date)
       const active = allTrips.filter((trip) => {
-        if (trip.status === 'op_reis') return true;
+        if (trip.status === 'op_reis') {return true;}
 
         // Also consider trips as active if they are currently between start and end date
         const startDate = new Date(trip.startdatum);
@@ -230,7 +233,7 @@ export default function DashboardPage() {
       // Filter upcoming trips (status = 'gepland' AND start date is in the future)
       const upcoming = allTrips
         .filter((trip) => {
-          if (trip.status === 'gearchiveerd') return false;
+          if (trip.status === 'gearchiveerd') {return false;}
 
           const startDate = new Date(trip.startdatum);
           startDate.setHours(0, 0, 0, 0);
@@ -307,7 +310,7 @@ export default function DashboardPage() {
 
       const sortedAlerts = (data || []).sort((a, b) => {
         const urgencyDiff = urgencyOrder[a.urgency] - urgencyOrder[b.urgency];
-        if (urgencyDiff !== 0) return urgencyDiff;
+        if (urgencyDiff !== 0) {return urgencyDiff;}
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       });
 
@@ -321,7 +324,7 @@ export default function DashboardPage() {
 
   const handleResolveAlert = async (alertId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user) return;
+    if (!user) {return;}
 
     try {
       const { error } = await supabase

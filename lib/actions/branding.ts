@@ -1,8 +1,10 @@
 'use server';
 
 import { createClient } from '@supabase/supabase-js';
-import type { EmailBranding } from '@/emails/EmailLayout';
+
 import { DEFAULT_BRANDING, normalizeColor } from '@/lib/constants/branding';
+
+import type { EmailBranding } from '@/emails/EmailLayout';
 
 // ============================================
 // Supabase Admin Client

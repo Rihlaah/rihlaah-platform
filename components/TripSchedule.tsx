@@ -1,9 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import dayjs from 'dayjs';
 import 'dayjs/locale/nl';
+
+import { useEffect,useState } from 'react';
+
+import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
+
 import ActivityEditModal from './ui/ActivityEditModal';
 
 // Extend dayjs with plugins

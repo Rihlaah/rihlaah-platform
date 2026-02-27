@@ -1,9 +1,12 @@
-import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
 import { Roboto } from 'next/font/google';
+import Link from 'next/link';
+
+import { createClient } from '@supabase/supabase-js';
+
 import BookingNotFound from '@/components/public/BookingNotFound';
-import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
+
 import BookingSuccessTracker from './BookingSuccessTracker';
 
 const roboto = Roboto({
@@ -24,7 +27,7 @@ interface PageProps {
 
 // Helper function to format payment method
 function formatPaymentMethod(paymentMethod: string | null): string {
-  if (!paymentMethod) return 'Onbekend';
+  if (!paymentMethod) {return 'Onbekend';}
 
   const method = paymentMethod.toLowerCase();
 
@@ -65,7 +68,7 @@ function formatPaymentMethod(paymentMethod: string | null): string {
 
 // Helper function to format amount
 function formatAmount(amount: number | string | null): string {
-  if (!amount) return '€ 0,-';
+  if (!amount) {return '€ 0,-';}
 
   const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
 
@@ -79,7 +82,7 @@ function formatAmount(amount: number | string | null): string {
 
 // Helper function to format date
 function formatDate(dateString: string | null): string {
-  if (!dateString) return '';
+  if (!dateString) {return '';}
 
   try {
     const date = new Date(dateString);

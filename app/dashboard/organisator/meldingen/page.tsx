@@ -2,14 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+
+import { Check } from 'lucide-react';
+
 import { checkUserRole } from '@/lib/authUtils';
-import type { User } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabaseClient';
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import { Check } from 'lucide-react';
+
+import type { User } from '@supabase/supabase-js';
 
 type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'PaymentFailed';
 type AlertUrgency = 'hoog' | 'middel' | 'info';
@@ -247,7 +250,7 @@ export default function MeldingenPage() {
         };
         transformedAlerts = transformedAlerts.sort((a, b) => {
           const urgencyDiff = urgencyOrder[a.urgency] - urgencyOrder[b.urgency];
-          if (urgencyDiff !== 0) return urgencyDiff;
+          if (urgencyDiff !== 0) {return urgencyDiff;}
           // Then sort by date (nieuw naar oud = desc)
           const dateA = new Date(a.created_at).getTime();
           const dateB = new Date(b.created_at).getTime();
@@ -264,7 +267,7 @@ export default function MeldingenPage() {
   };
 
   const toggleAlertStatus = async (alertId: string, currentStatus: boolean) => {
-    if (!user) return;
+    if (!user) {return;}
 
     try {
       const updateData = currentStatus
@@ -316,7 +319,7 @@ export default function MeldingenPage() {
   };
 
   const formatDate = (dateString: string | null) => {
-    if (!dateString) return '-';
+    if (!dateString) {return '-';}
     const date = new Date(dateString);
     return date.toLocaleDateString('nl-NL', {
       day: '2-digit',

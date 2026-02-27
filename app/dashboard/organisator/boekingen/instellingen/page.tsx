@@ -1,17 +1,20 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef,useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+
 import { userService } from '@/lib/database';
+import { supabase } from '@/lib/supabaseClient';
+import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
+import InputField from '@/components/ui/InputField';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
+import RichTextEditor from '@/components/ui/RichTextEditor';
 import SectionTitle from '@/components/ui/SectionTitle';
-import InputField from '@/components/ui/InputField';
 import StandardModal from '@/components/ui/StandardModal';
-import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
-import RichTextEditor, { RichTextEditorRef } from '@/components/ui/RichTextEditor';
+
+import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 
 interface DefaultRoomConfigItem {
   name: string;
@@ -150,7 +153,7 @@ export default function BoekingenInstellingenPage() {
   };
 
   const handleSaveSettings = async () => {
-    if (!user?.organisatie_id) return;
+    if (!user?.organisatie_id) {return;}
 
     try {
       setSaving(true);
@@ -362,7 +365,7 @@ export default function BoekingenInstellingenPage() {
 
   const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !user?.organisatie_id) return;
+    if (!file || !user?.organisatie_id) {return;}
 
     // Validate file type
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'];
@@ -426,7 +429,7 @@ export default function BoekingenInstellingenPage() {
 
   const handleHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !user?.organisatie_id) return;
+    if (!file || !user?.organisatie_id) {return;}
 
     // Validate file type
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'];

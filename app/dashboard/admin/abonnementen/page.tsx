@@ -1,19 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
+
+import { organizationSubscriptionService,subscriptionPlanService } from '@/lib/database';
 import AdminHeader from '@/components/ui/AdminHeader';
+import DashboardTable from '@/components/ui/DashboardTable';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import DashboardTable from '@/components/ui/DashboardTable';
 import StandardModal from '@/components/ui/StandardModal';
-import { subscriptionPlanService, organizationSubscriptionService } from '@/lib/database';
+
 import type {
-  SubscriptionPlan,
+  OrganizationSubscriptionFormData,
   OrganizationSubscriptionWithDetails,
   OrganizationWithSubscription,
-  OrganizationSubscriptionFormData,
+  SubscriptionPlan,
 } from '@/lib/types';
 
 export default function AbonnementenPage() {
@@ -162,7 +164,7 @@ export default function AbonnementenPage() {
   };
 
   const handleModalSave = async () => {
-    if (!selectedOrganization) return;
+    if (!selectedOrganization) {return;}
 
     try {
       setSaving(true);

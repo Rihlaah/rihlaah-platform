@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronUp, ChevronDown } from 'lucide-react';
+import { ChevronDown,ChevronUp } from 'lucide-react';
 
 interface PersonsSectionProps {
   personsConfig: any;

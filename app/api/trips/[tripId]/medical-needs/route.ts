@@ -1,5 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { supabaseAdmin } from '@/lib/supabaseAdminClient';
+
+import type { NextRequest} from 'next/server';
 
 export async function GET(
   request: NextRequest,
@@ -50,7 +53,7 @@ export async function GET(
 
     for (const tripPilgrim of pilgrims) {
       const pilgrim = tripPilgrim.pilgrim as any;
-      if (!pilgrim) continue;
+      if (!pilgrim) {continue;}
 
       totalPilgrims++;
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+
 import StandardModal from './StandardModal';
 
 interface NoteCreateModalProps {
@@ -42,7 +43,7 @@ export default function NoteCreateModal({ isOpen, onClose, onSave }: NoteCreateM
 
     setSaving(true);
     try {
-      let attachmentUrls: string[] = [];
+      const attachmentUrls: string[] = [];
 
       // Upload bestanden indien geselecteerd
       if (selectedFiles.length > 0) {
@@ -52,7 +53,7 @@ export default function NoteCreateModal({ isOpen, onClose, onSave }: NoteCreateM
           fd.append('file', file);
           fd.append('type', 'note-attachment');
           const response = await fetch('/api/upload/note-attachment', { method: 'POST', body: fd });
-          if (!response.ok) throw new Error('Upload mislukt');
+          if (!response.ok) {throw new Error('Upload mislukt');}
           const { url } = await response.json();
           attachmentUrls.push(url);
         }

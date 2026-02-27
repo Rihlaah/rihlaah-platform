@@ -1,8 +1,10 @@
 'use server';
 
+import { cookies } from 'next/headers';
+
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
-import { cookies } from 'next/headers';
+
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedGuideActivationEmail, sendBrandedGuideAddedEmail } from '@/lib/email';
 import { hasRole } from '@/lib/roleUtils';
@@ -216,7 +218,7 @@ export async function createGuide(
           .update({ role: [...currentRoles, 'guide'] })
           .eq('id', existingUser.id);
 
-        if (updateError) throw new Error(`Fout bij updaten rollen: ${updateError.message}`);
+        if (updateError) {throw new Error(`Fout bij updaten rollen: ${updateError.message}`);}
       }
     } else {
       console.log('[createGuide] Inserting new user record');
@@ -236,7 +238,7 @@ export async function createGuide(
         .select()
         .single();
 
-      if (insertError) throw new Error(`Fout bij aanmaken gebruiker: ${insertError.message}`);
+      if (insertError) {throw new Error(`Fout bij aanmaken gebruiker: ${insertError.message}`);}
       userId = newUser.id;
     }
 
@@ -272,7 +274,7 @@ export async function createGuide(
       delete guideData.status;
     }
     // Verwijder profielfoto_url als die leeg is om DB defaults/nulls te respecteren
-    if (!guideData.profielfoto_url) delete guideData.profielfoto_url;
+    if (!guideData.profielfoto_url) {delete guideData.profielfoto_url;}
 
     if (existingGuide) {
       console.log('[createGuide] Updating existing guide');
@@ -281,7 +283,7 @@ export async function createGuide(
         .update(guideData)
         .eq('id', existingGuide.id);
 
-      if (updateGuideError) throw new Error(`Fout bij updaten gids: ${updateGuideError.message}`);
+      if (updateGuideError) {throw new Error(`Fout bij updaten gids: ${updateGuideError.message}`);}
       guideId = existingGuide.id;
     } else {
       console.log('[createGuide] Inserting new guide');
@@ -291,7 +293,7 @@ export async function createGuide(
         .select()
         .single();
 
-      if (insertGuideError) throw new Error(`Fout bij aanmaken gids: ${insertGuideError.message}`);
+      if (insertGuideError) {throw new Error(`Fout bij aanmaken gids: ${insertGuideError.message}`);}
       guideId = newGuide.id;
     }
 

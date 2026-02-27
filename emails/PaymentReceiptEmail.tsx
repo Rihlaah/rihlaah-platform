@@ -1,5 +1,7 @@
-import { Column, Hr, Link, Row, Section, Text } from '@react-email/components';
 import * as React from 'react';
+
+import { Column, Hr, Link, Row, Section, Text } from '@react-email/components';
+
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================

@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import type { NextRequest} from 'next/server';
 
 // Helper function to convert DD-MM-YYYY to YYYY-MM-DD
 function convertDateToYYYYMMDD(dateString: string | null): string | null {
-  if (!dateString) return null;
+  if (!dateString) {return null;}
 
   // Check if it's already YYYY-MM-DD
   if (dateString.match(/^\d{4}-\d{2}-\d{2}$/)) {
@@ -134,7 +136,7 @@ export async function GET(
 
     // Extract time portion (HH:MM) from ISO string - keep local timezone (exactly like test page)
     const formatTime = (timeString: string) => {
-      if (!timeString) return 'Onbekend';
+      if (!timeString) {return 'Onbekend';}
       try {
         // Extract time directly from ISO string to preserve local timezone
         // Format: "2025-10-25T08:30+03:00" -> "08:30"

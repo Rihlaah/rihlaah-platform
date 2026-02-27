@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@supabase/supabase-js';
+
 import type { DiscountCode, DiscountCodeTrip } from '@/lib/types';
 
 // Initialize Supabase admin client (service role for server actions)

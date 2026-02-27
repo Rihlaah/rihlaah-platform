@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+
 import StandardModal from './StandardModal';
 
 interface NoteEditModalProps {
@@ -57,11 +58,11 @@ export default function NoteEditModal({ isOpen, onClose, onSave, note }: NoteEdi
   }, [note]);
 
   const handleSave = async () => {
-    if (!note) return;
-    if (!formData.contact_method || !formData.contact_reason || !formData.note_text) return;
+    if (!note) {return;}
+    if (!formData.contact_method || !formData.contact_reason || !formData.note_text) {return;}
     setSaving(true);
     try {
-      let nextUrls: string[] = [...currentAttachmentUrls];
+      const nextUrls: string[] = [...currentAttachmentUrls];
       if (selectedFiles.length > 0) {
         setUploading(true);
         for (const file of selectedFiles) {
@@ -69,7 +70,7 @@ export default function NoteEditModal({ isOpen, onClose, onSave, note }: NoteEdi
           fd.append('file', file);
           fd.append('type', 'note-attachment');
           const response = await fetch('/api/upload/note-attachment', { method: 'POST', body: fd });
-          if (!response.ok) throw new Error('Upload mislukt');
+          if (!response.ok) {throw new Error('Upload mislukt');}
           const { url } = await response.json();
           nextUrls.push(url);
         }

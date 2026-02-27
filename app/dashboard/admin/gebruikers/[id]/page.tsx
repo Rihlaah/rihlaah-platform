@@ -1,17 +1,19 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import Logo from '@/components/ui/Logo';
+import { useEffect,useState } from 'react';
+import { useParams,useRouter } from 'next/navigation';
+
+import { userService } from '@/lib/database';
+import { hasRole } from '@/lib/roleUtils';
+import { supabase } from '@/lib/supabaseClient';
 import AdminHeader from '@/components/ui/AdminHeader';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
+import DataField from '@/components/ui/DataField';
+import Logo from '@/components/ui/Logo';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import DataField from '@/components/ui/DataField';
-import ConfirmationModal from '@/components/ui/ConfirmationModal';
-import { userService } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
-import { hasRole } from '@/lib/roleUtils';
+
 import type { UserWithOrganisatie } from '@/lib/types';
 
 export default function GebruikerProfielPage() {
@@ -38,7 +40,7 @@ export default function GebruikerProfielPage() {
 
   useEffect(() => {
     const loadUser = async () => {
-      if (!userId) return;
+      if (!userId) {return;}
 
       try {
         setLoading(true);
@@ -89,7 +91,7 @@ export default function GebruikerProfielPage() {
   }, [userId]);
 
   const handleSave = async () => {
-    if (!user) return;
+    if (!user) {return;}
 
     try {
       setSaving(true);
@@ -159,7 +161,7 @@ export default function GebruikerProfielPage() {
   };
 
   const handleDeleteConfirm = async () => {
-    if (!user) return;
+    if (!user) {return;}
 
     setShowDeleteModal(false);
     setDeleting(true);

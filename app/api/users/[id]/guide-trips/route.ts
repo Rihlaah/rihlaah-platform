@@ -1,5 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
+
+import type { NextRequest} from 'next/server';
 
 // Initialize Supabase Admin Client
 const supabaseAdmin = createClient(

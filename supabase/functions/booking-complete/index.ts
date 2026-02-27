@@ -4,6 +4,7 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
 import { BookingCompleteInputSchema } from '../_shared/booking/booking.schemas.ts';
 import { normalizeGender } from '../_shared/booking/gender.utils.ts';
 

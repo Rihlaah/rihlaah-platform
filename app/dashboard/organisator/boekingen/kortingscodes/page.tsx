@@ -1,23 +1,25 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef,useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
-import { userService } from '@/lib/database';
-import { tripService } from '@/lib/database';
+
+import { toast } from 'sonner';
+
 import {
+  deleteDiscountCode,
   getDiscountCodes,
   upsertDiscountCode,
-  deleteDiscountCode,
 } from '@/lib/actions/organizer/discount-codes';
-import type { DiscountCodeWithTrips, Trip, DiscountCodeFormData } from '@/lib/types';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import StandardModal from '@/components/ui/StandardModal';
+import { tripService,userService  } from '@/lib/database';
+import { supabase } from '@/lib/supabaseClient';
 import DiscountCodeModal from '@/components/DiscountCodeModal';
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
-import { toast } from 'sonner';
+import StandardModal from '@/components/ui/StandardModal';
+
+import type { DiscountCodeFormData,DiscountCodeWithTrips, Trip } from '@/lib/types';
 
 export default function KortingscodesPage() {
   const [user, setUser] = useState<any>(null);
@@ -65,7 +67,7 @@ export default function KortingscodesPage() {
   }, [user]);
 
   const fetchData = async () => {
-    if (!user?.organisatie_id) return;
+    if (!user?.organisatie_id) {return;}
 
     try {
       setLoading(true);
@@ -105,7 +107,7 @@ export default function KortingscodesPage() {
   };
 
   const handleSave = async (formData: DiscountCodeFormData) => {
-    if (!user?.organisatie_id) return;
+    if (!user?.organisatie_id) {return;}
 
     try {
       setSaving(true);
@@ -127,7 +129,7 @@ export default function KortingscodesPage() {
   };
 
   const filteredCodes = discountCodes.filter((code) => {
-    if (!searchTerm.trim()) return true;
+    if (!searchTerm.trim()) {return true;}
     const search = searchTerm.toLowerCase().trim();
     return code.code.toLowerCase().includes(search);
   });
@@ -173,7 +175,7 @@ export default function KortingscodesPage() {
   };
 
   const formatDate = (dateString: string | null) => {
-    if (!dateString) return '-';
+    if (!dateString) {return '-';}
     return new Date(dateString).toLocaleDateString('nl-NL', {
       day: '2-digit',
       month: '2-digit',
@@ -402,7 +404,7 @@ export default function KortingscodesPage() {
           onClose={handleModalClose}
           onSave={handleSave}
           onDelete={async (codeId: string) => {
-            if (!user?.organisatie_id) return;
+            if (!user?.organisatie_id) {return;}
 
             try {
               const result = await deleteDiscountCode(codeId, user.organisatie_id);

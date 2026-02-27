@@ -1,28 +1,30 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+
 import {
-  userService,
-  tripService,
-  roomTypeCountsService,
-  roomAvailabilityService,
   roomAssignmentService,
+  roomAvailabilityService,
   roomCopyService,
+  roomTypeCountsService,
+  tripService,
   unassignedPilgrimReasonsService,
+  userService,
 } from '@/lib/database';
-import type { TripWithDetails, RoomTypeCount, RoomAvailability, RoomAssignment } from '@/lib/types';
+import { supabase } from '@/lib/supabaseClient';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
+import DataField from '@/components/ui/DataField';
+import EditButton from '@/components/ui/EditButton';
+import InputField from '@/components/ui/InputField';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import DataField from '@/components/ui/DataField';
-import EditButton from '@/components/ui/EditButton';
-import InputField from '@/components/ui/InputField';
 import SelectField from '@/components/ui/SelectField';
-import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import StandardModal from '@/components/ui/StandardModal';
+
+import type { RoomAssignment,RoomAvailability, RoomTypeCount, TripWithDetails } from '@/lib/types';
 
 export default function RoomManagementPage() {
   const params = useParams();
@@ -750,21 +752,21 @@ export default function RoomManagementPage() {
 
   // Filter room availability based on search query
   const filteredRoomAvailability = roomAvailability.filter((room) => {
-    if (!searchQuery.trim()) return true;
+    if (!searchQuery.trim()) {return true;}
 
     const searchTerm = searchQuery.toLowerCase();
 
     // Search in room number
-    if (room.room_number.toLowerCase().includes(searchTerm)) return true;
+    if (room.room_number.toLowerCase().includes(searchTerm)) {return true;}
 
     // Search in room type
-    if (room.room_type.toLowerCase().includes(searchTerm)) return true;
+    if (room.room_type.toLowerCase().includes(searchTerm)) {return true;}
 
     // Search in pilgrim names
     if (room.assignments && room.assignments.length > 0) {
       return room.assignments.some((assignment) => {
         const pilgrim = assignment.pilgrim;
-        if (!pilgrim) return false;
+        if (!pilgrim) {return false;}
 
         const fullName = `${pilgrim.voornaam || ''} ${pilgrim.achternaam || ''}`.toLowerCase();
         const firstName = (pilgrim.voornaam || '').toLowerCase();

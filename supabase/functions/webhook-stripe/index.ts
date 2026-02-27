@@ -4,13 +4,14 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { verifyWebhookSignature } from '../_shared/stripe/stripeClient.ts';
+
 import {
   getBookingById,
   hasStripeEventBeenProcessed,
   markStripeEventAsProcessed,
 } from '../_shared/db/booking.queries.ts';
 import { sendBookingEmail } from '../_shared/email/emailClient.ts';
+import { verifyWebhookSignature } from '../_shared/stripe/stripeClient.ts';
 
 // =====================================================
 // Branding Helper Function

@@ -1,16 +1,18 @@
 'use server';
 
-import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
-import { BookingConfirmationEmail, type BookingLine } from '../emails/BookingConfirmationEmail';
+import { Resend } from 'resend';
+
 import { AccountActivationEmail } from '../emails/AccountActivationEmail';
-import { PasswordResetEmail } from '../emails/PasswordResetEmail';
-import { InvoiceEmail, type InvoiceLine } from '../emails/InvoiceEmail';
 import { BookingCancellationEmail, type RefundDetails } from '../emails/BookingCancellationEmail';
-import { PaymentReceiptEmail } from '../emails/PaymentReceiptEmail';
-import { ProfileCompletionReminderEmail } from '../emails/ProfileCompletionReminderEmail';
-import { PaymentReminderEmail } from '../emails/PaymentReminderEmail';
+import { BookingConfirmationEmail, type BookingLine } from '../emails/BookingConfirmationEmail';
 import { GuideAddedEmail } from '../emails/GuideAddedEmail';
+import { InvoiceEmail, type InvoiceLine } from '../emails/InvoiceEmail';
+import { PasswordResetEmail } from '../emails/PasswordResetEmail';
+import { PaymentReceiptEmail } from '../emails/PaymentReceiptEmail';
+import { PaymentReminderEmail } from '../emails/PaymentReminderEmail';
+import { ProfileCompletionReminderEmail } from '../emails/ProfileCompletionReminderEmail';
+
 import type { EmailBranding } from '../emails/EmailLayout';
 
 const resend = new Resend(process.env.RESEND_API_KEY);

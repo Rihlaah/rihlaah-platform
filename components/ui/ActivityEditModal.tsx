@@ -1,9 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import StandardModal from './StandardModal';
-import dayjs from 'dayjs';
 import 'dayjs/locale/nl';
+
+import { useEffect,useState } from 'react';
+
+import dayjs from 'dayjs';
+
+import StandardModal from './StandardModal';
 
 // Set Dutch locale for dayjs
 dayjs.locale('nl');
@@ -174,7 +177,7 @@ export default function ActivityEditModal({
   };
 
   const handleDelete = async () => {
-    if (!activity) return;
+    if (!activity) {return;}
 
     setIsDeleting(true);
     try {
@@ -191,7 +194,7 @@ export default function ActivityEditModal({
     return dayjs(dateString).format('dddd DD MMMM YYYY');
   };
 
-  if (!isCreateMode && !activity) return null;
+  if (!isCreateMode && !activity) {return null;}
 
   return (
     <StandardModal

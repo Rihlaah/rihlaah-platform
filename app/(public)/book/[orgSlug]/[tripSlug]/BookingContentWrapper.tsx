@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import TabNavigation from './TabNavigation';
+
 import BookingContent from './BookingContent';
+import TabNavigation from './TabNavigation';
 
 interface BookingData {
   organisation: {

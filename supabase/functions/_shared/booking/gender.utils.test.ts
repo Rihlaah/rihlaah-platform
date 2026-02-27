@@ -2,6 +2,7 @@
 // Test cases for normalizeGender function
 
 import { assertEquals, assertThrows } from 'https://deno.land/std@0.168.0/testing/asserts.ts';
+
 import { normalizeGender } from './gender.utils.ts';
 
 Deno.test("normalizeGender: 'man' variations → 'man'", () => {

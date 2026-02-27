@@ -2,8 +2,8 @@
 // Server-side price calculation helpers
 
 import type {
-  BookingRoomSelection,
   BookingExtraSelection,
+  BookingRoomSelection,
   ExtraConfigItem,
 } from './booking.types.ts';
 

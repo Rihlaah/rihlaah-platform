@@ -1,5 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
+
+import type { NextRequest} from 'next/server';
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -47,9 +50,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       updated_at: new Date().toISOString(),
     };
 
-    if (body.voornaam !== undefined) usersUpdateData.voornaam = body.voornaam;
-    if (body.achternaam !== undefined) usersUpdateData.achternaam = body.achternaam;
-    if (body.status !== undefined) usersUpdateData.status = body.status;
+    if (body.voornaam !== undefined) {usersUpdateData.voornaam = body.voornaam;}
+    if (body.achternaam !== undefined) {usersUpdateData.achternaam = body.achternaam;}
+    if (body.status !== undefined) {usersUpdateData.status = body.status;}
 
     // Email can be updated for all roles via admin route
     if (body.email !== undefined) {
@@ -97,9 +100,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         updated_at: new Date().toISOString(),
       };
 
-      if (body.voornaam !== undefined) pilgrimUpdateData.voornaam = body.voornaam;
-      if (body.achternaam !== undefined) pilgrimUpdateData.achternaam = body.achternaam;
-      if (body.email !== undefined) pilgrimUpdateData.email = body.email;
+      if (body.voornaam !== undefined) {pilgrimUpdateData.voornaam = body.voornaam;}
+      if (body.achternaam !== undefined) {pilgrimUpdateData.achternaam = body.achternaam;}
+      if (body.email !== undefined) {pilgrimUpdateData.email = body.email;}
 
       const { error: pilgrimUpdateError } = await supabaseAdmin
         .from('pilgrims')
@@ -166,9 +169,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         updated_at: new Date().toISOString(),
       };
 
-      if (body.voornaam !== undefined) guideUpdateData.voornaam = body.voornaam;
-      if (body.achternaam !== undefined) guideUpdateData.achternaam = body.achternaam;
-      if (body.email !== undefined) guideUpdateData.email = body.email;
+      if (body.voornaam !== undefined) {guideUpdateData.voornaam = body.voornaam;}
+      if (body.achternaam !== undefined) {guideUpdateData.achternaam = body.achternaam;}
+      if (body.email !== undefined) {guideUpdateData.email = body.email;}
 
       const { error: guideUpdateError } = await supabaseAdmin
         .from('guides')

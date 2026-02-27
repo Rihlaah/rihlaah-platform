@@ -2,17 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+
 import {
   organisatieWithOrganisatorsService,
   subscriptionPlanService,
   userService,
 } from '@/lib/database';
-import type { User } from '@supabase/supabase-js';
-import type { OrganisatieFormData, OrganisatorFormData, SubscriptionPlan } from '@/lib/types';
+import { supabase } from '@/lib/supabaseClient';
 import AdminHeader from '@/components/ui/AdminHeader';
-import PageContainer from '@/components/ui/PageContainer';
 import Logo from '@/components/ui/Logo';
+import PageContainer from '@/components/ui/PageContainer';
+
+import type { OrganisatieFormData, OrganisatorFormData, SubscriptionPlan } from '@/lib/types';
+import type { User } from '@supabase/supabase-js';
 
 // Remove the local interface since we're importing from types
 

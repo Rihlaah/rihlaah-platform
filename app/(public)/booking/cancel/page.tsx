@@ -1,9 +1,11 @@
-import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
 import { Roboto } from 'next/font/google';
+import Link from 'next/link';
+
+import { createClient } from '@supabase/supabase-js';
+
 import BookingNotFound from '@/components/public/BookingNotFound';
-import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
 
 const roboto = Roboto({
   subsets: ['latin'],

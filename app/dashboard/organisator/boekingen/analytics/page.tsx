@@ -1,46 +1,48 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useEffect, useMemo,useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+
+import {
+  ArrowDown,
+  BedSingle,
+  Clock,
+  CreditCard,
+  Eye,
+  FileText,
+  Home,
+  IdCard,
+  Landmark,
+  Luggage,
+  Monitor,
+  MousePointerClick,
+  Percent,
+  Plus,
+  ShoppingCart,
+  Smartphone,
+  Tablet,
+  Timer,
+  Users,
+  Utensils,
+  Wallet,
+} from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  LabelList,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+
 import { supabase } from '@/lib/supabaseClient';
+import MultiSelect from '@/components/ui/MultiSelect';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  LabelList,
-} from 'recharts';
-import {
-  Eye,
-  MousePointerClick,
-  ShoppingCart,
-  Percent,
-  ArrowDown,
-  Users,
-  Home,
-  FileText,
-  CreditCard,
-  Plus,
-  Utensils,
-  Luggage,
-  IdCard,
-  BedSingle,
-  Monitor,
-  Smartphone,
-  Tablet,
-  Landmark,
-  Wallet,
-  Clock,
-  Timer,
-} from 'lucide-react';
-import MultiSelect from '@/components/ui/MultiSelect';
 
 interface AnalyticsEvent {
   event_type: string;
@@ -261,12 +263,12 @@ interface FunnelStepsListProps {
 
 function FunnelStepsList({ steps }: FunnelStepsListProps) {
   const getStepIcon = (label: string) => {
-    if (label.includes('Pagina')) return <Eye className="h-5 w-5" />;
-    if (label.includes('Personen')) return <Users className="h-5 w-5" />;
-    if (label.includes('Kamer')) return <Home className="h-5 w-5" />;
-    if (label.includes('Gegevens')) return <FileText className="h-5 w-5" />;
-    if (label.includes('Betaalmethode')) return <CreditCard className="h-5 w-5" />;
-    if (label.includes('Aankoop')) return <ShoppingCart className="h-5 w-5" />;
+    if (label.includes('Pagina')) {return <Eye className="h-5 w-5" />;}
+    if (label.includes('Personen')) {return <Users className="h-5 w-5" />;}
+    if (label.includes('Kamer')) {return <Home className="h-5 w-5" />;}
+    if (label.includes('Gegevens')) {return <FileText className="h-5 w-5" />;}
+    if (label.includes('Betaalmethode')) {return <CreditCard className="h-5 w-5" />;}
+    if (label.includes('Aankoop')) {return <ShoppingCart className="h-5 w-5" />;}
     return <MousePointerClick className="h-5 w-5" />;
   };
 
@@ -374,7 +376,7 @@ export default function BookingAnalyticsPage() {
   }, [router]);
 
   const loadTrips = async () => {
-    if (!user?.organisatie_id) return;
+    if (!user?.organisatie_id) {return;}
 
     try {
       const { data: tripsData, error: tripsError } = await supabase
@@ -473,7 +475,7 @@ export default function BookingAnalyticsPage() {
   };
 
   const loadAnalytics = async () => {
-    if (!user?.organisatie_id) return;
+    if (!user?.organisatie_id) {return;}
 
     try {
       setLoading(true);
@@ -751,9 +753,9 @@ export default function BookingAnalyticsPage() {
     const deviceCounts = { mobile: 0, desktop: 0, tablet: 0 };
     if (deviceData) {
       deviceData.forEach((row) => {
-        if (row.device_type === 'mobile') deviceCounts.mobile = row.unique_sessions || 0;
-        else if (row.device_type === 'desktop') deviceCounts.desktop = row.unique_sessions || 0;
-        else if (row.device_type === 'tablet') deviceCounts.tablet = row.unique_sessions || 0;
+        if (row.device_type === 'mobile') {deviceCounts.mobile = row.unique_sessions || 0;}
+        else if (row.device_type === 'desktop') {deviceCounts.desktop = row.unique_sessions || 0;}
+        else if (row.device_type === 'tablet') {deviceCounts.tablet = row.unique_sessions || 0;}
       });
     }
 
@@ -777,7 +779,7 @@ export default function BookingAnalyticsPage() {
   }, [user, dateRange, customStartDate, customEndDate, selectedTripIds]);
 
   const getFunnelChartData = () => {
-    if (!analyticsData) return [];
+    if (!analyticsData) {return [];}
     return [
       { name: 'Bekeken', value: analyticsData.funnel.views },
       { name: 'Interactie', value: analyticsData.funnel.interactions },
@@ -787,13 +789,13 @@ export default function BookingAnalyticsPage() {
   };
 
   const getDeviceChartData = () => {
-    if (!analyticsData) return [];
+    if (!analyticsData) {return [];}
     const total =
       analyticsData.deviceDistribution.mobile +
       analyticsData.deviceDistribution.desktop +
       analyticsData.deviceDistribution.tablet;
 
-    if (total === 0) return [];
+    if (total === 0) {return [];}
 
     return [
       { name: 'Desktop', value: analyticsData.deviceDistribution.desktop },
@@ -803,7 +805,7 @@ export default function BookingAnalyticsPage() {
   };
 
   const getTotalDevices = () => {
-    if (!analyticsData) return 0;
+    if (!analyticsData) {return 0;}
     return (
       analyticsData.deviceDistribution.mobile +
       analyticsData.deviceDistribution.desktop +
@@ -837,7 +839,7 @@ export default function BookingAnalyticsPage() {
       // getDay() returns 0=Sunday, 1=Monday, ..., 6=Saturday
       // Convert to: 0=Monday, 1=Tuesday, ..., 6=Sunday
       let dayIndex = date.getDay() - 1;
-      if (dayIndex < 0) dayIndex = 6; // Sunday becomes 6
+      if (dayIndex < 0) {dayIndex = 6;} // Sunday becomes 6
 
       const hour = date.getHours(); // 0-23
 
@@ -856,7 +858,7 @@ export default function BookingAnalyticsPage() {
 
   // Helper to get color class based on count
   const getHeatmapColor = (count: number, maxCount: number): string => {
-    if (count === 0) return 'bg-gray-50';
+    if (count === 0) {return 'bg-gray-50';}
 
     const ratio = count / maxCount;
 
@@ -885,26 +887,26 @@ export default function BookingAnalyticsPage() {
   const formatDeviceLabel = (value: any) => {
     const numValue = typeof value === 'number' ? value : Number(value) || 0;
     const total = getTotalDevices();
-    if (total === 0) return `${numValue}`;
+    if (total === 0) {return `${numValue}`;}
     const percentage = parseFloat(((numValue / total) * 100).toFixed(2));
     return `${numValue} (${formatPercentage(percentage)}%)`;
   };
 
   const formatDeviceTooltip = (value: number) => {
     const total = getTotalDevices();
-    if (total === 0) return [`${value}`, 'Aantal'];
+    if (total === 0) {return [`${value}`, 'Aantal'];}
     const percentage = parseFloat(((value / total) * 100).toFixed(2));
     return [`${value} (${formatPercentage(percentage)}%)`, 'Aantal'];
   };
 
   // Helper functions for bottom grid charts
   const getExtrasChartData = () => {
-    if (!analyticsData) return [];
+    if (!analyticsData) {return [];}
     const roomsCount =
       analyticsData.funnelSteps.find((s) => s.label === 'Kamer Selectie')?.count || 0;
     const extrasCount = analyticsData.secondaryStats.extras;
 
-    if (roomsCount === 0) return [];
+    if (roomsCount === 0) {return [];}
 
     return [
       { name: 'Kamers Geselecteerd', value: roomsCount },
@@ -926,14 +928,14 @@ export default function BookingAnalyticsPage() {
       return isWithinDateRange && matchesTrip;
     });
 
-    if (filteredBookings.length === 0) return [];
+    if (filteredBookings.length === 0) {return [];}
 
     // Initialize counter object
     const extrasCount: Record<string, number> = {};
 
     // Loop through bookings and count extras
     filteredBookings.forEach((booking) => {
-      if (!booking.extras_selection) return;
+      if (!booking.extras_selection) {return;}
 
       let extras: any[] = [];
       try {
@@ -976,12 +978,12 @@ export default function BookingAnalyticsPage() {
     percentage: number;
     icon: React.ReactNode;
   }> => {
-    if (!analyticsData) return [];
+    if (!analyticsData) {return [];}
 
     const { mobile, desktop, tablet } = analyticsData.deviceDistribution;
     const total = mobile + desktop + tablet;
 
-    if (total === 0) return [];
+    if (total === 0) {return [];}
 
     const stats = [
       {
@@ -1016,7 +1018,7 @@ export default function BookingAnalyticsPage() {
     icon: React.ReactNode;
     unitLabel: string;
   }> => {
-    if (!analyticsData) return [];
+    if (!analyticsData) {return [];}
 
     const { start, end } = getDateRange();
 
@@ -1237,7 +1239,7 @@ export default function BookingAnalyticsPage() {
 
         selection.forEach((item: any) => {
           // Check of item geldig is
-          if (!item) return;
+          if (!item) {return;}
 
           // FIX: Probeer eerst te matchen op ID voor consistentie met Interesse data
           let name = 'Onbekend';
@@ -1278,11 +1280,11 @@ export default function BookingAnalyticsPage() {
     const result: any[] = [];
 
     allNames.forEach((name) => {
-      if (name === 'Onbekend') return;
+      if (name === 'Onbekend') {return;}
 
       // Filter UUID's die niet vertaald konden worden (opschoning)
       const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(name);
-      if (isUUID) return;
+      if (isUUID) {return;}
 
       const sales = salesMap[name] || 0;
       const interest = interestMap[name] || 0;
@@ -1313,14 +1315,14 @@ export default function BookingAnalyticsPage() {
     return result.sort((a, b) => {
       const numA = getRoomNumber(a.label);
       const numB = getRoomNumber(b.label);
-      if (numA !== numB) return numA - numB;
+      if (numA !== numB) {return numA - numB;}
       return a.label.localeCompare(b.label);
     });
   };
 
   // Helper functie om seconden om te zetten naar tekst (bijv. "4m 12s")
   const formatDuration = (seconds: number) => {
-    if (!seconds) return '0m';
+    if (!seconds) {return '0m';}
     const m = Math.floor(seconds / 60);
     const s = Math.round(seconds % 60);
     return `${m}m ${s}s`;
@@ -1329,19 +1331,19 @@ export default function BookingAnalyticsPage() {
   const getTimeInsight = (seconds: number) => {
     const minutes = seconds / 60;
     if (minutes < 10)
-      return {
+      {return {
         label: 'Snelle beslissers',
         desc: 'Bezoekers beslissen in een impuls',
         color: 'text-green-600',
         bg: 'bg-green-50',
-      };
+      };}
     if (minutes < 30)
-      return {
+      {return {
         label: 'Gemiddeld',
         desc: 'Normale lees- en boektijd',
         color: 'text-yellow-600',
         bg: 'bg-yellow-50',
-      };
+      };}
     return {
       label: 'Uitgebreide oriëntatie',
       desc: 'Bezoekers twijfelen of lezen veel',

@@ -1,16 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+import { useParams,useRouter } from 'next/navigation';
+
 import { organisatorService } from '@/lib/database';
-import type { User } from '@supabase/supabase-js';
-import type { Organisator, OrganisatorFormData } from '@/lib/types';
+import { supabase } from '@/lib/supabaseClient';
 import AdminHeader from '@/components/ui/AdminHeader';
+import Logo from '@/components/ui/Logo';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import Logo from '@/components/ui/Logo';
+
+import type { Organisator, OrganisatorFormData } from '@/lib/types';
+import type { User } from '@supabase/supabase-js';
 
 export default function EditOrganisatorPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -73,7 +75,7 @@ export default function EditOrganisatorPage() {
   // Load organisator data
   useEffect(() => {
     const loadOrganisator = async () => {
-      if (!organisatorId) return;
+      if (!organisatorId) {return;}
 
       try {
         setLoading(true);
@@ -122,7 +124,7 @@ export default function EditOrganisatorPage() {
   };
 
   const handleSave = async () => {
-    if (!organisator) return;
+    if (!organisator) {return;}
 
     try {
       setSaving(true);
@@ -160,9 +162,9 @@ export default function EditOrganisatorPage() {
   };
 
   const handleDelete = async () => {
-    if (!organisator) return;
+    if (!organisator) {return;}
 
-    if (!confirm('Weet je zeker dat je deze organisator wilt verwijderen?')) return;
+    if (!confirm('Weet je zeker dat je deze organisator wilt verwijderen?')) {return;}
 
     try {
       setSaving(true);

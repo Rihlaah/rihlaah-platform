@@ -1,6 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
+
 import { getSupabaseAdmin } from '@/lib/database';
+
+import type { NextRequest} from 'next/server';
 
 // Create admin client for database operations
 const supabaseAdmin = getSupabaseAdmin();
@@ -111,7 +115,7 @@ export async function GET(
       // Get default invoice (type = 'invoice')
       // NOTE: Invoices are now created automatically by database triggers when booking is confirmed
       // We no longer create invoices on-read
-      let { data: existingInvoice, error: invoiceError } = await supabaseAdmin
+      const { data: existingInvoice, error: invoiceError } = await supabaseAdmin
         .from('invoices')
         .select('*')
         .eq('booking_id', bookingId)

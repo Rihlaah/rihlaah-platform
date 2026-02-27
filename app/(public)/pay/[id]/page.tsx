@@ -1,9 +1,12 @@
-import { createClient } from '@supabase/supabase-js';
 import { Roboto } from 'next/font/google';
-import PaymentClient from './PaymentClient';
+
+import { createClient } from '@supabase/supabase-js';
+
 import BookingNotFound from '@/components/public/BookingNotFound';
-import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
+
+import PaymentClient from './PaymentClient';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -23,7 +26,7 @@ interface PageProps {
 
 // Helper function to format amount
 function formatAmount(amount: number | string | null): string {
-  if (!amount) return '€ 0,00';
+  if (!amount) {return '€ 0,00';}
 
   const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
 
@@ -147,7 +150,7 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
   // Format organisation address
   const formatAddress = () => {
     const parts = [];
-    if (organisation.adres) parts.push(organisation.adres);
+    if (organisation.adres) {parts.push(organisation.adres);}
     if (organisation.postcode && organisation.plaats) {
       parts.push(`${organisation.postcode} ${organisation.plaats}`);
     } else if (organisation.postcode) {

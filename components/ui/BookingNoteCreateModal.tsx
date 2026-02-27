@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+
 import StandardModal from './StandardModal';
 
 interface BookingNoteCreateModalProps {
@@ -34,7 +35,7 @@ export default function BookingNoteCreateModal({
 
     setSaving(true);
     try {
-      let attachmentUrls: string[] = [];
+      const attachmentUrls: string[] = [];
 
       // Upload bestanden indien geselecteerd
       if (selectedFiles.length > 0) {

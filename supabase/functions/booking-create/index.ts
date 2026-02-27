@@ -4,25 +4,26 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
 import { BookingCreateInputSchema } from '../_shared/booking/booking.schemas.ts';
+import { mergeBookingSettings } from '../_shared/booking/config.utils.ts';
 import { normalizeGender } from '../_shared/booking/gender.utils.ts';
 import {
-  getOrganizationBookingSettings,
-  getTripBookingSettings,
-  getTripWithValidation,
-  getRoomTypeCountsByIds,
-  getExtrasConfig,
-} from '../_shared/db/booking.queries.ts';
-import { mergeBookingSettings } from '../_shared/booking/config.utils.ts';
-import {
-  validateRoomSelection,
-  validateExtrasSelection,
   calculatePrice,
   calculateTotalPilgrims,
+  type ExtrasConfigData,
   type RoomSelectionItemWithPrice,
   type RoomTypeCountData,
-  type ExtrasConfigData,
+  validateExtrasSelection,
+  validateRoomSelection,
 } from '../_shared/booking/price.utils.ts';
+import {
+  getExtrasConfig,
+  getOrganizationBookingSettings,
+  getRoomTypeCountsByIds,
+  getTripBookingSettings,
+  getTripWithValidation,
+} from '../_shared/db/booking.queries.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',

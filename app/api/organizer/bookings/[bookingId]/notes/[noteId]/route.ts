@@ -1,5 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
+
+import type { NextRequest} from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
@@ -15,7 +18,7 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
 
 // Helper function to extract file path from URL
 function extractFilePathFromUrl(url: string, bucketName: string): string | null {
-  if (!url) return null;
+  if (!url) {return null;}
   try {
     // Try format: /public/{bucket}/{path}
     const publicPath = `/public/${bucketName}/`;

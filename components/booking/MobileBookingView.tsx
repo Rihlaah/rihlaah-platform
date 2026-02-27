@@ -1,15 +1,19 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef,useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+
+import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
-import { Loader2, ChevronLeft, TriangleAlert } from 'lucide-react';
-import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
-import { DesktopBookingViewProps } from './DesktopBookingView';
-import BookingSummary from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingSummary';
-import SearchableSelect from '@/components/ui/SearchableSelect';
+
 import { COUNTRIES } from '@/lib/constants/countries';
+import SearchableSelect from '@/components/ui/SearchableSelect';
+import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
+
+import type { DesktopBookingViewProps } from './DesktopBookingView';
+
+import BookingSummary from '@/app/(public)/book/[orgSlug]/[tripSlug]/BookingSummary';
 
 type Tab = 'booking' | 'info' | 'faq';
 
@@ -46,19 +50,19 @@ const toYMD = (d: string | Date): string => {
 
 // Helper om te bepalen of transport intercity is (grote verplaatsing tussen steden)
 const isIntercityTransport = (t: any) => {
-  if (!t.route_name) return false;
+  if (!t.route_name) {return false;}
   const lowerName = t.route_name.toLowerCase();
   const type = (t.transport_type || '').toLowerCase();
 
   // 1. Filter Airport transfers eruit
-  if (lowerName.includes('airport') || lowerName.includes('luchthaven')) return false;
+  if (lowerName.includes('airport') || lowerName.includes('luchthaven')) {return false;}
 
   // 2. Als het een TREIN is: Altijd tonen (dit is de rit tussen stations)
-  if (type === 'trein') return true;
+  if (type === 'trein') {return true;}
 
   // 3. Als het BUS (of overig) is:
   // Filter eruit als het een ritje naar het station is
-  if (lowerName.includes('station')) return false;
+  if (lowerName.includes('station')) {return false;}
 
   // 4. Wat overblijft is Hotel > Hotel busvervoer (Intercity)
   return true;
@@ -207,7 +211,7 @@ export default function MobileBookingView({
     const newValue = current + delta;
 
     // Checks
-    if (newValue < 0) return;
+    if (newValue < 0) {return;}
 
     // Validatie
     if (name.toLowerCase().includes('volwassen') && newValue < 1) {
@@ -234,13 +238,13 @@ export default function MobileBookingView({
   const updateRoom = (roomTypeId: string, delta: number) => {
     // 1. Zoek de kamer om te checken of hij bestaat (en evt. andere checks)
     const room = roomtypes.find((r) => r.id === roomTypeId || r.room_type === roomTypeId);
-    if (!room) return;
+    if (!room) {return;}
 
     setSelectedRooms((prev) => {
       const currentCount = prev[roomTypeId] || 0;
       const newCount = currentCount + delta;
 
-      if (newCount < 0) return prev;
+      if (newCount < 0) {return prev;}
 
       // VALIDATIE: Check of we niet meer plekken selecteren dan er reizigers zijn
       if (delta > 0) {
@@ -276,7 +280,7 @@ export default function MobileBookingView({
   // Helper: Input Mask voor datum (DD-MM-YYYY)
   const handleBirthdateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value.replace(/\D/g, ''); // Verwijder alles behalve cijfers
-    if (val.length > 8) val = val.slice(0, 8); // Max 8 cijfers
+    if (val.length > 8) {val = val.slice(0, 8);} // Max 8 cijfers
 
     // Formatteer met streepjes
     if (val.length > 4) {
@@ -287,21 +291,21 @@ export default function MobileBookingView({
 
     setGeboortedatum(val);
     if (validationErrors.geboortedatum)
-      setValidationErrors((prev) => ({ ...prev, geboortedatum: '' }));
+      {setValidationErrors((prev) => ({ ...prev, geboortedatum: '' }));}
   };
 
   // Helper: Postcode formatter (Hoofdletters + Spatie strip optioneel)
   const handlePostcodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value.toUpperCase();
     setPostcode(val);
-    if (validationErrors.postcode) setValidationErrors((prev) => ({ ...prev, postcode: '' }));
+    if (validationErrors.postcode) {setValidationErrors((prev) => ({ ...prev, postcode: '' }));}
   };
 
   // Helper: Datum Validatie Check
   const isValidDate = (dateString: string): boolean => {
     // Regex check: DD-MM-YYYY
     const regex = /^(\d{2})-(\d{2})-(\d{4})$/;
-    if (!regex.test(dateString)) return false;
+    if (!regex.test(dateString)) {return false;}
 
     const parts = dateString.split('-');
     const day = parseInt(parts[0], 10);
@@ -309,8 +313,8 @@ export default function MobileBookingView({
     const year = parseInt(parts[2], 10);
 
     // Basis ranges
-    if (year < 1900 || year > new Date().getFullYear()) return false;
-    if (month == 0 || month > 12) return false;
+    if (year < 1900 || year > new Date().getFullYear()) {return false;}
+    if (month == 0 || month > 12) {return false;}
 
     const monthLength = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -329,13 +333,13 @@ export default function MobileBookingView({
 
     // 1. Validatie (Gebruik losse state variabelen)
     const newErrors: Record<string, string> = {};
-    if (!voornaam) newErrors.voornaam = 'Voornaam is verplicht';
-    if (!achternaam) newErrors.achternaam = 'Achternaam is verplicht';
-    if (!emailadres) newErrors.emailadres = 'E-mailadres is verplicht';
-    if (!telefoon) newErrors.telefoon = 'Telefoonnummer is verplicht';
-    if (!adres) newErrors.adres = 'Adres is verplicht';
-    if (!postcode) newErrors.postcode = 'Postcode is verplicht';
-    if (!plaats) newErrors.plaats = 'Woonplaats is verplicht';
+    if (!voornaam) {newErrors.voornaam = 'Voornaam is verplicht';}
+    if (!achternaam) {newErrors.achternaam = 'Achternaam is verplicht';}
+    if (!emailadres) {newErrors.emailadres = 'E-mailadres is verplicht';}
+    if (!telefoon) {newErrors.telefoon = 'Telefoonnummer is verplicht';}
+    if (!adres) {newErrors.adres = 'Adres is verplicht';}
+    if (!postcode) {newErrors.postcode = 'Postcode is verplicht';}
+    if (!plaats) {newErrors.plaats = 'Woonplaats is verplicht';}
 
     // Geboortedatum validatie
     if (!geboortedatum) {
@@ -353,8 +357,8 @@ export default function MobileBookingView({
       }
     }
 
-    if (!termsAccepted) newErrors.termsAccepted = 'Je moet akkoord gaan met de voorwaarden';
-    if (!paymentProvider) newErrors.paymentProvider = 'Kies een betaalmethode';
+    if (!termsAccepted) {newErrors.termsAccepted = 'Je moet akkoord gaan met de voorwaarden';}
+    if (!paymentProvider) {newErrors.paymentProvider = 'Kies een betaalmethode';}
 
     if (Object.keys(newErrors).length > 0) {
       setValidationErrors(newErrors);
@@ -640,18 +644,18 @@ export default function MobileBookingView({
 
   // Determine important dates for timeline
   const importantDates = new Set<string>();
-  if (trip.startdatum) importantDates.add(toYMD(trip.startdatum));
-  if (trip.einddatum) importantDates.add(toYMD(trip.einddatum));
+  if (trip.startdatum) {importantDates.add(toYMD(trip.startdatum));}
+  if (trip.einddatum) {importantDates.add(toYMD(trip.einddatum));}
   accommodations?.forEach((acc: any) => {
-    if (acc.check_in_date) importantDates.add(toYMD(acc.check_in_date));
+    if (acc.check_in_date) {importantDates.add(toYMD(acc.check_in_date));}
   });
   activities?.forEach((act: any) => {
-    if (act.datum) importantDates.add(toYMD(act.datum));
+    if (act.datum) {importantDates.add(toYMD(act.datum));}
   });
   transport
     ?.filter((t: any) => isIntercityTransport(t))
     .forEach((t: any) => {
-      if (t.transport_date) importantDates.add(toYMD(t.transport_date));
+      if (t.transport_date) {importantDates.add(toYMD(t.transport_date));}
     });
 
   // Extract features from modalConfig (same as desktop: up to 5)
@@ -870,7 +874,7 @@ export default function MobileBookingView({
                       const colWidth = 65;
 
                       const getPos = (dateStr: string | null) => {
-                        if (!dateStr) return 0;
+                        if (!dateStr) {return 0;}
                         const d = new Date(dateStr);
                         const dateNoon = new Date(
                           d.getFullYear(),
@@ -906,7 +910,7 @@ export default function MobileBookingView({
                             const dailyHeenFlights =
                               flights?.filter((f: any) => {
                                 if (f.flight_type !== 'heen' && f.flight_type !== 'heenreis')
-                                  return false;
+                                  {return false;}
                                 const flightDate = f.flight_date || trip.startdatum;
                                 return flightDate ? toYMD(flightDate) === dayStr : false;
                               }) || [];
@@ -915,7 +919,7 @@ export default function MobileBookingView({
                             const dailyTerugFlights =
                               flights?.filter((f: any) => {
                                 if (f.flight_type !== 'terug' && f.flight_type !== 'terugreis')
-                                  return false;
+                                  {return false;}
                                 const flightDate = f.flight_date || trip.einddatum;
                                 return flightDate ? toYMD(flightDate) === dayStr : false;
                               }) || [];
@@ -994,11 +998,11 @@ export default function MobileBookingView({
 
                           {/* RIJ 2: VERBLIJVEN */}
                           {accommodations?.map((acc: any, idx: number) => {
-                            if (!acc.check_in_date || !acc.check_out_date) return null;
+                            if (!acc.check_in_date || !acc.check_out_date) {return null;}
                             const startPos = getPos(acc.check_in_date);
                             const endPos = getPos(acc.check_out_date);
                             let width = endPos - startPos;
-                            if (width < colWidth) width = colWidth;
+                            if (width < colWidth) {width = colWidth;}
                             const nights = Math.round(
                               (new Date(acc.check_out_date).getTime() -
                                 new Date(acc.check_in_date).getTime()) /
@@ -1042,12 +1046,12 @@ export default function MobileBookingView({
                             // Filter alle intercity transport items op deze dag
                             const dailyTransports =
                               transport?.filter((t: any) => {
-                                if (!t.transport_date) return false;
-                                if (!isIntercityTransport(t)) return false;
+                                if (!t.transport_date) {return false;}
+                                if (!isIntercityTransport(t)) {return false;}
                                 return toYMD(t.transport_date) === dayStr;
                               }) || [];
 
-                            if (dailyTransports.length === 0) return null;
+                            if (dailyTransports.length === 0) {return null;}
 
                             const pos = getPos(dayStr);
                             let topOffset = 224; // Start positie voor transport rij (top-56 = 224px)
@@ -1084,7 +1088,7 @@ export default function MobileBookingView({
                                     label = `${fromCity} → ${toCity}`;
                                   } else {
                                     // Verwijder "Station " uit de naam voor nettere weergave en gebruik → in plaats van >
-                                    let cleanedRoute = t.route_name
+                                    const cleanedRoute = t.route_name
                                       .replace(/Station\s+/gi, '')
                                       .replace(/\s*>\s*/g, ' → ')
                                       .replace(/Hotel\s+/gi, '');
@@ -1130,7 +1134,7 @@ export default function MobileBookingView({
                               (a.naam || a.activiteit_naam || '').toLowerCase().includes('umrah'),
                             )
                             .map((act: any, idx: number) => {
-                              if (!act.datum) return null;
+                              if (!act.datum) {return null;}
                               const pos = getPos(act.datum);
                               return (
                                 <div
@@ -1714,7 +1718,7 @@ export default function MobileBookingView({
                         onChange={(e) => {
                           setVoornaam(e.target.value);
                           if (validationErrors.voornaam)
-                            setValidationErrors((prev) => ({ ...prev, voornaam: '' }));
+                            {setValidationErrors((prev) => ({ ...prev, voornaam: '' }));}
                           // FIX: Tracking toevoegen
                           if (!hasTrackedFormInteraction.current && trackEvent) {
                             hasTrackedFormInteraction.current = true;
@@ -1746,7 +1750,7 @@ export default function MobileBookingView({
                         onChange={(e) => {
                           setAchternaam(e.target.value);
                           if (validationErrors.achternaam)
-                            setValidationErrors((prev) => ({ ...prev, achternaam: '' }));
+                            {setValidationErrors((prev) => ({ ...prev, achternaam: '' }));}
                           // FIX: Tracking toevoegen
                           if (!hasTrackedFormInteraction.current && trackEvent) {
                             hasTrackedFormInteraction.current = true;
@@ -1775,7 +1779,7 @@ export default function MobileBookingView({
                         onChange={(e) => {
                           setAdres(e.target.value);
                           if (validationErrors.adres)
-                            setValidationErrors((prev) => ({ ...prev, adres: '' }));
+                            {setValidationErrors((prev) => ({ ...prev, adres: '' }));}
                           // FIX: Tracking toevoegen
                           if (!hasTrackedFormInteraction.current && trackEvent) {
                             hasTrackedFormInteraction.current = true;
@@ -1822,7 +1826,7 @@ export default function MobileBookingView({
                         onChange={(e) => {
                           setPlaats(e.target.value);
                           if (validationErrors.plaats)
-                            setValidationErrors((prev) => ({ ...prev, plaats: '' }));
+                            {setValidationErrors((prev) => ({ ...prev, plaats: '' }));}
                         }}
                         placeholder="Voer uw plaats in"
                         className={`w-full rounded-lg border-none p-3 text-sm focus:ring-1 ${validationErrors.plaats ? 'ring-2 ring-red-500' : ''}`}
@@ -1847,7 +1851,7 @@ export default function MobileBookingView({
                         onChange={(val) => {
                           setLand(typeof val === 'string' ? val : '');
                           if (validationErrors.land)
-                            setValidationErrors((prev) => ({ ...prev, land: '' }));
+                            {setValidationErrors((prev) => ({ ...prev, land: '' }));}
                         }}
                         placeholder="Selecteer uw land"
                         className="w-full border-none bg-transparent p-3 text-sm shadow-none outline-none placeholder:text-gray-400"
@@ -1892,7 +1896,7 @@ export default function MobileBookingView({
                         onChange={(e) => {
                           setTelefoon(e.target.value);
                           if (validationErrors.telefoon)
-                            setValidationErrors((prev) => ({ ...prev, telefoon: '' }));
+                            {setValidationErrors((prev) => ({ ...prev, telefoon: '' }));}
                         }}
                         placeholder="Voer uw telefoonnummer in"
                         className={`w-full rounded-lg border-none p-3 text-sm focus:ring-1 ${validationErrors.telefoon ? 'ring-2 ring-red-500' : ''}`}
@@ -1914,7 +1918,7 @@ export default function MobileBookingView({
                         onChange={(e) => {
                           setEmailadres(e.target.value);
                           if (validationErrors.emailadres)
-                            setValidationErrors((prev) => ({ ...prev, emailadres: '' }));
+                            {setValidationErrors((prev) => ({ ...prev, emailadres: '' }));}
                           // FIX: Tracking toevoegen
                           if (!hasTrackedFormInteraction.current && trackEvent) {
                             hasTrackedFormInteraction.current = true;
@@ -1988,7 +1992,7 @@ export default function MobileBookingView({
                         onChange={() => {
                           setPaymentProvider('ideal');
                           if (validationErrors.paymentProvider)
-                            setValidationErrors((prev) => ({ ...prev, paymentProvider: '' }));
+                            {setValidationErrors((prev) => ({ ...prev, paymentProvider: '' }));}
                           // FIX: Tracking toevoegen
                           if (trackEvent) {
                             trackEvent('interaction_payment_method', { method: 'ideal' }).catch(
@@ -2039,7 +2043,7 @@ export default function MobileBookingView({
                         onChange={() => {
                           setPaymentProvider('bancontact');
                           if (validationErrors.paymentProvider)
-                            setValidationErrors((prev) => ({ ...prev, paymentProvider: '' }));
+                            {setValidationErrors((prev) => ({ ...prev, paymentProvider: '' }));}
                           // FIX: Tracking toevoegen
                           if (trackEvent) {
                             trackEvent('interaction_payment_method', {
@@ -2092,7 +2096,7 @@ export default function MobileBookingView({
                         onChange={() => {
                           setPaymentProvider('creditcard');
                           if (validationErrors.paymentProvider)
-                            setValidationErrors((prev) => ({ ...prev, paymentProvider: '' }));
+                            {setValidationErrors((prev) => ({ ...prev, paymentProvider: '' }));}
                           // FIX: Tracking toevoegen
                           if (trackEvent) {
                             trackEvent('interaction_payment_method', {
@@ -2151,7 +2155,7 @@ export default function MobileBookingView({
                         onChange={() => {
                           setPaymentProvider('cash');
                           if (validationErrors.paymentProvider)
-                            setValidationErrors((prev) => ({ ...prev, paymentProvider: '' }));
+                            {setValidationErrors((prev) => ({ ...prev, paymentProvider: '' }));}
                           // FIX: Tracking toevoegen
                           if (trackEvent) {
                             trackEvent('interaction_payment_method', { method: 'cash' }).catch(
@@ -2202,7 +2206,7 @@ export default function MobileBookingView({
                       onChange={(e) => {
                         setTermsAccepted(e.target.checked);
                         if (validationErrors.termsAccepted)
-                          setValidationErrors((prev) => ({ ...prev, termsAccepted: '' }));
+                          {setValidationErrors((prev) => ({ ...prev, termsAccepted: '' }));}
                       }}
                       className="peer h-5 w-5 cursor-pointer appearance-none rounded border border-gray-300 transition-all"
                       style={

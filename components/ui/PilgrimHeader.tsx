@@ -1,15 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Logo from './Logo';
-import { supabase } from '@/lib/supabaseClient';
-import { userService } from '@/lib/database';
-import { setCurrentOrganisatieId, getCurrentOrganisatieId } from '@/lib/organisationStorage';
-import { setCurrentRole } from '@/lib/roleStorage';
+
 import { getUserData } from '@/lib/authUtils';
+import { userService } from '@/lib/database';
+import { getCurrentOrganisatieId,setCurrentOrganisatieId } from '@/lib/organisationStorage';
+import { setCurrentRole } from '@/lib/roleStorage';
+import { supabase } from '@/lib/supabaseClient';
+
+import Logo from './Logo';
 import OrganisationSelectModal from './OrganisationSelectModal';
 import RoleSelectModal from './RoleSelectModal';
+
 import type { UserOrganisation } from '@/lib/types';
 
 interface PilgrimHeaderProps {
@@ -101,7 +104,7 @@ export default function PilgrimHeader({ currentPage = 'dashboard' }: PilgrimHead
   };
 
   const handleOrganisationSelect = async (organisatieId: string) => {
-    if (!user) return;
+    if (!user) {return;}
 
     setShowOrganisationModal(false);
 
@@ -142,7 +145,7 @@ export default function PilgrimHeader({ currentPage = 'dashboard' }: PilgrimHead
   };
 
   const handleRoleSelect = async (role: string) => {
-    if (!user) return;
+    if (!user) {return;}
 
     setShowRoleModal(false);
 

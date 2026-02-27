@@ -1,6 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
 import Stripe from 'stripe';
+
+import type { NextRequest} from 'next/server';
 
 // Create admin client for database operations
 const supabaseAdmin = createClient(

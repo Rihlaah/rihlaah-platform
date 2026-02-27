@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
+
 import { CheckCircle, ChevronDown, ChevronUp, Info } from 'lucide-react';
 import { toast } from 'sonner';
-import SearchableSelect from '@/components/ui/SearchableSelect';
-import { NATIONALITIES } from '@/lib/constants/nationalities';
+
 import { MEDICAL_CONDITIONS } from '@/lib/constants/medical-conditions';
+import { NATIONALITIES } from '@/lib/constants/nationalities';
+import SearchableSelect from '@/components/ui/SearchableSelect';
 
 interface BookingPilgrim {
   id: string;
@@ -142,7 +144,7 @@ export default function CompleteProfileForm({
 
     // Helper function to filter placeholder names
     const filterPlaceholderName = (name: string | null | undefined): string => {
-      if (!name) return '';
+      if (!name) {return '';}
       const trimmedName = name.trim();
       // Filter out placeholder values
       if (
@@ -157,7 +159,7 @@ export default function CompleteProfileForm({
 
     // Helper function to parse medical conditions from JSON string
     const parseMedicalConditions = (medisch: string | null): string[] => {
-      if (!medisch) return [];
+      if (!medisch) {return [];}
       try {
         // Try to parse as JSON array string (e.g., '["ADHD", "Diabetes"]')
         const parsed = JSON.parse(medisch);
@@ -173,10 +175,10 @@ export default function CompleteProfileForm({
 
     // Format date for date input (YYYY-MM-DD)
     const formatDateForInput = (dateString: string | null): string => {
-      if (!dateString) return '';
+      if (!dateString) {return '';}
       try {
         const date = new Date(dateString);
-        if (isNaN(date.getTime())) return '';
+        if (isNaN(date.getTime())) {return '';}
         return date.toISOString().split('T')[0]; // Returns YYYY-MM-DD
       } catch {
         return '';
@@ -235,8 +237,8 @@ export default function CompleteProfileForm({
 
       const sortedForExpansion = [...booking.booking_pilgrims].sort((a, b) => {
         // Main booker always first
-        if (a.type === 'main') return -1;
-        if (b.type === 'main') return 1;
+        if (a.type === 'main') {return -1;}
+        if (b.type === 'main') {return 1;}
 
         const labelA = a.person_type_label || 'Volwassene';
         const labelB = b.person_type_label || 'Volwassene';
@@ -272,8 +274,8 @@ export default function CompleteProfileForm({
   // Globale gesorteerde lijst van pelgrims (voor weergave volgorde)
   const sortedPilgrims: BookingPilgrim[] = [...(booking.booking_pilgrims || [])].sort((a, b) => {
     // 1. Hoofdboeker altijd eerst
-    if (a.type === 'main') return -1;
-    if (b.type === 'main') return 1;
+    if (a.type === 'main') {return -1;}
+    if (b.type === 'main') {return 1;}
 
     // 2. Sorteer op person_type_label (Volwassene > Kind > Baby)
     const typeOrder: Record<string, number> = {
@@ -299,10 +301,10 @@ export default function CompleteProfileForm({
   // Real-time synchronization: Copy emergency contact data from main booker when checkbox is checked
   useEffect(() => {
     // 1. Haal de 'source' data op (Hoofdboeker)
-    if (!mainBookerId) return;
+    if (!mainBookerId) {return;}
 
     const mainBookerData = formData[mainBookerId];
-    if (!mainBookerData) return;
+    if (!mainBookerData) {return;}
 
     const sourceNaam = mainBookerData.emergencyContactName || '';
     const sourceMobiel = mainBookerData.emergencyContactPhone || '';
@@ -319,7 +321,7 @@ export default function CompleteProfileForm({
         }
 
         const pilgrimData = prev[pilgrim.id];
-        if (!pilgrimData) return;
+        if (!pilgrimData) {return;}
 
         // 2. CHECK: Is de data al exact hetzelfde?
         if (
@@ -675,7 +677,7 @@ export default function CompleteProfileForm({
 
   // Calculate total inventory per room type from booking
   const getRoomInventory = (): Record<string, number> => {
-    if (!booking.room_selection || !Array.isArray(booking.room_selection)) return {};
+    if (!booking.room_selection || !Array.isArray(booking.room_selection)) {return {};}
 
     const inventory: Record<string, number> = {};
     booking.room_selection.forEach((room) => {
@@ -693,7 +695,7 @@ export default function CompleteProfileForm({
     // Step 1: Get total inventory per room type
     const totalInventory = { ...roomInventory };
 
-    if (Object.keys(totalInventory).length === 0) return [];
+    if (Object.keys(totalInventory).length === 0) {return [];}
 
     // Step 2: Count how many of each type are selected by OTHER pilgrims (excluding babies)
     const selectedByOthers: Record<string, number> = {};
@@ -707,7 +709,7 @@ export default function CompleteProfileForm({
 
     Object.entries(formData).forEach(([pilgrimId, data]) => {
       // Skip current pilgrim and babies
-      if (pilgrimId === currentPilgrimId || babyPilgrimIds.has(pilgrimId)) return;
+      if (pilgrimId === currentPilgrimId || babyPilgrimIds.has(pilgrimId)) {return;}
 
       if (data.assignedRoom && data.assignedRoom !== '') {
         selectedByOthers[data.assignedRoom] = (selectedByOthers[data.assignedRoom] || 0) + 1;
@@ -1521,8 +1523,8 @@ export default function CompleteProfileForm({
 
                 const sortedPilgrims = [...(booking.booking_pilgrims || [])].sort((a, b) => {
                   // 1. Main booker always first
-                  if (a.type === 'main') return -1;
-                  if (b.type === 'main') return 1;
+                  if (a.type === 'main') {return -1;}
+                  if (b.type === 'main') {return 1;}
 
                   // 2. Sort by person_type_label (Volwassene > Kind > Baby)
                   const labelA = a.person_type_label || 'Volwassene';
@@ -1542,7 +1544,7 @@ export default function CompleteProfileForm({
 
                 // Helper function to filter placeholder names
                 const filterPlaceholderName = (name: string | null | undefined): string => {
-                  if (!name) return '';
+                  if (!name) {return '';}
                   const trimmedName = name.trim();
                   if (
                     trimmedName === 'Mede-reiziger' ||

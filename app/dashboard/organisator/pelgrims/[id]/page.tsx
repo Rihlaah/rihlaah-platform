@@ -1,23 +1,25 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
-import { userService, pilgrimService } from '@/lib/database';
+
 import { resetPilgrimPassword } from '@/lib/actions/pilgrims';
-import type { Pilgrim } from '@/lib/types';
+import { pilgrimService,userService } from '@/lib/database';
+import { supabase } from '@/lib/supabaseClient';
+import MailLogSection from '@/components/pilgrim/MailLogSection';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
+import DataField from '@/components/ui/DataField';
+import DocumentStatusSelect from '@/components/ui/DocumentStatusSelect';
+import EditButton from '@/components/ui/EditButton';
+import NoteCreateModal from '@/components/ui/NoteCreateModal';
+import NoteEditModal from '@/components/ui/NoteEditModal';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import DataField from '@/components/ui/DataField';
-import EditButton from '@/components/ui/EditButton';
-import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import StandardModal from '@/components/ui/StandardModal';
-import NoteEditModal from '@/components/ui/NoteEditModal';
-import NoteCreateModal from '@/components/ui/NoteCreateModal';
-import DocumentStatusSelect from '@/components/ui/DocumentStatusSelect';
-import MailLogSection from '@/components/pilgrim/MailLogSection';
+
+import type { Pilgrim } from '@/lib/types';
 
 export default function PelgrimProfielPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
@@ -111,7 +113,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   }, [user, pilgrimId]);
 
   const loadPilgrim = async () => {
-    if (!pilgrimId) return;
+    if (!pilgrimId) {return;}
 
     try {
       const pilgrimData = await pilgrimService.getById(pilgrimId);
@@ -198,7 +200,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const handleSaveSection = async (section: string) => {
-    if (!pilgrim) return;
+    if (!pilgrim) {return;}
 
     try {
       // Remove email from editData - email cannot be changed for pilgrims
@@ -224,7 +226,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const handleSaveRelationship = async (relatedPilgrim: any) => {
-    if (!pilgrimId) return;
+    if (!pilgrimId) {return;}
 
     try {
       await pilgrimService.updatePilgrimRelationship(
@@ -262,7 +264,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     note_text: string;
     attachment_url?: string;
   }) => {
-    if (!pilgrimId || !user) return;
+    if (!pilgrimId || !user) {return;}
 
     try {
       await pilgrimService.createNote(pilgrimId, user.id, noteData);
@@ -283,7 +285,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const handleDeleteConfirm = async () => {
-    if (!pilgrim) return;
+    if (!pilgrim) {return;}
 
     try {
       // Call API route for server-side deletion (includes storage cleanup)
@@ -313,7 +315,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const handleStatusToggle = async () => {
-    if (!pilgrimUser) return;
+    if (!pilgrimUser) {return;}
 
     try {
       setSaving(true);
@@ -335,7 +337,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const handleResetPassword = async () => {
-    if (!pilgrimId) return;
+    if (!pilgrimId) {return;}
 
     // Bevestiging vragen
     if (
@@ -367,7 +369,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !pilgrim) return;
+    if (!file || !pilgrim) {return;}
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
@@ -428,7 +430,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !pilgrim) return;
+    if (!file || !pilgrim) {return;}
 
     const documentName = (document.getElementById('documentName') as HTMLInputElement)?.value;
     const documentType = (document.getElementById('documentType') as HTMLSelectElement)?.value;
@@ -513,7 +515,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (!file) {return;}
 
     // Validate file type
     const allowedTypes = [
@@ -640,13 +642,13 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const formatDate = (dateString: string) => {
-    if (!dateString) return '-';
+    if (!dateString) {return '-';}
     const date = new Date(dateString);
     return date.toLocaleDateString('nl-NL');
   };
 
   const formatDateTime = (dateString: string) => {
-    if (!dateString) return '-';
+    if (!dateString) {return '-';}
     const date = new Date(dateString);
     return date.toLocaleString('nl-NL', {
       year: 'numeric',
@@ -666,17 +668,17 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const getStatusDisplayText = (status: string | undefined) => {
-    if (!status) return '-';
+    if (!status) {return '-';}
     const normalizedStatus = status.toLowerCase();
-    if (normalizedStatus === 'actief') return 'Actief';
-    if (normalizedStatus === 'inactief') return 'Inactief';
-    if (normalizedStatus === 'pending') return 'Pending';
+    if (normalizedStatus === 'actief') {return 'Actief';}
+    if (normalizedStatus === 'inactief') {return 'Inactief';}
+    if (normalizedStatus === 'pending') {return 'Pending';}
     return status; // Fallback for any other values
   };
 
   // Format medical conditions for display (handles JSON arrays and strings)
   const formatMedicalConditions = (value: string | string[] | null | undefined): string => {
-    if (!value) return 'Geen';
+    if (!value) {return 'Geen';}
 
     // If it's already an array, join it
     if (Array.isArray(value)) {

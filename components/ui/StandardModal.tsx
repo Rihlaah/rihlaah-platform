@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 interface StandardModalProps {
   isOpen: boolean;
@@ -27,7 +27,7 @@ export default function StandardModal({
   customWidth,
   titleAlign = 'center',
 }: StandardModalProps) {
-  if (!isOpen) return null;
+  if (!isOpen) {return null;}
 
   const maxWidthClasses = {
     sm: 'max-w-sm',

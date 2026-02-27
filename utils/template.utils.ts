@@ -6,7 +6,7 @@
  * Helper function to format dates to Dutch locale format (e.g., "13 november 2025")
  */
 function formatDateDutch(date: string | Date | undefined | null): string {
-  if (!date) return '';
+  if (!date) {return '';}
 
   try {
     const dateObj = typeof date === 'string' ? new Date(date) : date;
@@ -77,17 +77,17 @@ export function resolveTripTemplate(
 
   // Helper function to safely get a value or return empty string
   const getValue = (value: any, fallback: string = ''): string => {
-    if (value === null || value === undefined) return fallback;
+    if (value === null || value === undefined) {return fallback;}
     return String(value);
   };
 
   // Helper function to find flights by type and sort by leg_order
   const getFlightsByType = (possibleTypes: string[]): any[] => {
-    if (!Array.isArray(flights) || flights.length === 0) return [];
-    if (!Array.isArray(possibleTypes) || possibleTypes.length === 0) return [];
+    if (!Array.isArray(flights) || flights.length === 0) {return [];}
+    if (!Array.isArray(possibleTypes) || possibleTypes.length === 0) {return [];}
 
     const matchingFlights = flights.filter((flight: any) => {
-      if (!flight || !flight.flight_type) return false;
+      if (!flight || !flight.flight_type) {return false;}
       const flightType = String(flight.flight_type).toLowerCase().trim();
       return possibleTypes.some((type) => flightType === type.toLowerCase().trim());
     });
@@ -108,10 +108,10 @@ export function resolveTripTemplate(
 
   // Helper function to extract airport code from full airport name (e.g., "Amsterdam - Amsterdam Airport Schiphol" -> "AMS")
   const extractAirportCode = (airportName: string): string => {
-    if (!airportName) return '';
+    if (!airportName) {return '';}
     // Try to extract common patterns
     const match = airportName.match(/\b([A-Z]{3})\b/);
-    if (match) return match[1];
+    if (match) {return match[1];}
     // Fallback: take first 3 letters of first word
     const firstWord = airportName.split(' ')[0];
     return firstWord.substring(0, 3).toUpperCase();
@@ -119,7 +119,7 @@ export function resolveTripTemplate(
 
   // Helper function to generate route string from flight segments
   const generateRouteString = (segments: any[]): string => {
-    if (!segments || segments.length === 0) return '';
+    if (!segments || segments.length === 0) {return '';}
     if (segments.length === 1) {
       const s = segments[0];
       return `${s.departure_airport || ''} → ${s.arrival_airport || ''}`;
@@ -134,7 +134,7 @@ export function resolveTripTemplate(
 
   // Helper function to generate full flight details string
   const generateFullFlightDetails = (segments: any[]): string => {
-    if (!segments || segments.length === 0) return '';
+    if (!segments || segments.length === 0) {return '';}
 
     return segments
       .map((s: any) => {
@@ -155,11 +155,11 @@ export function resolveTripTemplate(
 
   // Helper function to find accommodation by city (case insensitive, contains match)
   const findAccommodationByCity = (cityNames: string[]): any => {
-    if (!Array.isArray(accommodations) || accommodations.length === 0) return null;
+    if (!Array.isArray(accommodations) || accommodations.length === 0) {return null;}
 
     return (
       accommodations.find((acc: any) => {
-        if (!acc || !acc.city) return false;
+        if (!acc || !acc.city) {return false;}
         const city = String(acc.city).toLowerCase().trim();
         return cityNames.some((name) => city.includes(name.toLowerCase().trim()));
       }) || null
@@ -171,7 +171,7 @@ export function resolveTripTemplate(
     checkInDate: string | Date | undefined,
     checkOutDate: string | Date | undefined,
   ): number => {
-    if (!checkInDate || !checkOutDate) return 0;
+    if (!checkInDate || !checkOutDate) {return 0;}
 
     try {
       // Parse dates
@@ -207,15 +207,15 @@ export function resolveTripTemplate(
 
   // Helper function to calculate total nights for accommodations in a specific city
   const calculateNightsByCity = (cityNames: string[]): number => {
-    if (!Array.isArray(accommodations) || accommodations.length === 0) return 0;
+    if (!Array.isArray(accommodations) || accommodations.length === 0) {return 0;}
 
     const cityAccommodations = accommodations.filter((acc: any) => {
-      if (!acc || !acc.city) return false;
+      if (!acc || !acc.city) {return false;}
       const city = String(acc.city).toLowerCase().trim();
       return cityNames.some((name) => city.includes(name.toLowerCase().trim()));
     });
 
-    if (cityAccommodations.length === 0) return 0;
+    if (cityAccommodations.length === 0) {return 0;}
 
     // Sum nights from all accommodations in this city
     const totalNights = cityAccommodations.reduce((sum: number, acc: any) => {
@@ -411,11 +411,11 @@ export function resolveTripTemplate(
 
   // Helper function to format price to Dutch currency format
   const formatPrice = (price: number | string | undefined | null): string => {
-    if (price === null || price === undefined) return '€ 0,00';
+    if (price === null || price === undefined) {return '€ 0,00';}
 
     try {
       const numPrice = typeof price === 'string' ? parseFloat(price) : price;
-      if (isNaN(numPrice)) return '€ 0,00';
+      if (isNaN(numPrice)) {return '€ 0,00';}
 
       return new Intl.NumberFormat('nl-NL', {
         style: 'currency',

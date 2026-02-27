@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { useEffect,useRef, useState } from 'react';
+
+import { Check,ChevronDown } from 'lucide-react';
 
 interface MultiSelectOption {
   value: string;

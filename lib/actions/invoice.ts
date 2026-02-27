@@ -1,9 +1,11 @@
 'use server';
 
 import { createClient } from '@supabase/supabase-js';
-import { sendInvoiceEmail, sendBrandedInvoiceEmail } from '@/lib/email';
-import type { InvoiceLine } from '@/emails/InvoiceEmail';
+
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { sendBrandedInvoiceEmail,sendInvoiceEmail } from '@/lib/email';
+
+import type { InvoiceLine } from '@/emails/InvoiceEmail';
 
 interface EmailInvoiceResult {
   success: boolean;
@@ -60,7 +62,7 @@ function generateInvoiceLinesFromPilgrims(
       return; // Skip verder verwerken, baby's worden apart toegevoegd
     }
 
-    if (!roomType) return; // Skip andere pelgrims zonder roomtype
+    if (!roomType) {return;} // Skip andere pelgrims zonder roomtype
 
     const key = `${personTypeLabel}|${roomType}`;
     const existing = grouped.get(key);

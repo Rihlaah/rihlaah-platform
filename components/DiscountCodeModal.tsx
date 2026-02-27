@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
-import StandardModal from '@/components/ui/StandardModal';
-import ConfirmationModal from '@/components/ui/ConfirmationModal';
-import type { DiscountCodeWithTrips, Trip, DiscountCodeFormData } from '@/lib/types';
+
 import { getBookingsByDiscountCode } from '@/lib/actions/organizer/discount-codes';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
+import StandardModal from '@/components/ui/StandardModal';
+
 import type { BookingWithMainBooker } from '@/lib/actions/organizer/discount-codes';
+import type { DiscountCodeFormData,DiscountCodeWithTrips, Trip } from '@/lib/types';
 
 interface DiscountCodeModalProps {
   isOpen: boolean;
@@ -98,7 +100,7 @@ export default function DiscountCodeModal({
   }, [activeTab, editingCode?.id, organisatieId]);
 
   const loadBookings = async () => {
-    if (!editingCode?.id || !organisatieId) return;
+    if (!editingCode?.id || !organisatieId) {return;}
 
     try {
       setLoadingBookings(true);
@@ -171,7 +173,7 @@ export default function DiscountCodeModal({
   };
 
   const formatDateForInput = (dateString: string | null) => {
-    if (!dateString) return '';
+    if (!dateString) {return '';}
     return new Date(dateString).toISOString().split('T')[0];
   };
 
@@ -597,7 +599,7 @@ export default function DiscountCodeModal({
           confirmButtonText="Verwijderen"
           cancelButtonText="Annuleren"
           onConfirm={async () => {
-            if (!editingCode?.id) return;
+            if (!editingCode?.id) {return;}
             try {
               setDeleting(true);
               await onDelete(editingCode.id);

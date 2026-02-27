@@ -1,7 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
-import CompleteProfileForm from './CompleteProfileForm';
+
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
+
+import CompleteProfileForm from './CompleteProfileForm';
 
 interface PageProps {
   searchParams: Promise<{ token?: string }>;

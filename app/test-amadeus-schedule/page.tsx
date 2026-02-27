@@ -151,7 +151,7 @@ export default function TestAmadeusSchedulePage() {
 
       // Extract time portion (HH:MM) from ISO string - keep local timezone
       const formatTime = (timeString: string) => {
-        if (!timeString) return 'Onbekend';
+        if (!timeString) {return 'Onbekend';}
         try {
           // Extract time directly from ISO string to preserve local timezone
           // Format: "2025-10-25T08:30+03:00" -> "08:30"

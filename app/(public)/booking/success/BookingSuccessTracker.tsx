@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
 interface BookingSuccessTrackerProps {

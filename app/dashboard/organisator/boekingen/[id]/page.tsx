@@ -1,32 +1,34 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback,useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
+
+import {
+  Calendar,
+  Check,
+  ChevronRight,
+  Copy,
+  FileText,
+  Link2,
+  Mail,
+  MoreVertical,
+  Phone,
+  RefreshCw,
+  User,
+  Wallet,
+} from 'lucide-react';
+
+import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
 import { supabase } from '@/lib/supabaseClient';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageTitle from '@/components/ui/PageTitle';
-import SectionTitle from '@/components/ui/SectionTitle';
-import DataField from '@/components/ui/DataField';
-import StandardModal from '@/components/ui/StandardModal';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
 import CancelBookingModal from '@/components/ui/CancelBookingModal';
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import {
-  Calendar,
-  User,
-  Mail,
-  Phone,
-  ChevronRight,
-  MoreVertical,
-  Link2,
-  Wallet,
-  Copy,
-  Check,
-  FileText,
-  RefreshCw,
-} from 'lucide-react';
-import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
-import Image from 'next/image';
+import DataField from '@/components/ui/DataField';
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
+import PageTitle from '@/components/ui/PageTitle';
+import SectionTitle from '@/components/ui/SectionTitle';
+import StandardModal from '@/components/ui/StandardModal';
 
 interface BookingDetail {
   booking: {
@@ -266,14 +268,14 @@ export default function BookingDetailPage() {
   }, [bookingId]);
 
   useEffect(() => {
-    if (!user?.organisatie_id || !bookingId) return;
+    if (!user?.organisatie_id || !bookingId) {return;}
     loadBookingDetail();
     loadInvoices();
     loadCompletionToken();
   }, [user, bookingId, loadBookingDetail, loadInvoices, loadCompletionToken]);
 
   const formatDate = (dateString: string | null | undefined): string => {
-    if (!dateString) return '-';
+    if (!dateString) {return '-';}
     return new Date(dateString).toLocaleDateString('nl-NL', {
       day: '2-digit',
       month: '2-digit',
@@ -282,7 +284,7 @@ export default function BookingDetailPage() {
   };
 
   const formatDateTime = (dateString: string | null | undefined): string => {
-    if (!dateString) return '-';
+    if (!dateString) {return '-';}
     return new Date(dateString).toLocaleString('nl-NL', {
       day: '2-digit',
       month: '2-digit',
@@ -293,7 +295,7 @@ export default function BookingDetailPage() {
   };
 
   const formatCurrency = (amount: number | null | undefined): string => {
-    if (amount === null || amount === undefined) return '€ 0,00';
+    if (amount === null || amount === undefined) {return '€ 0,00';}
     return new Intl.NumberFormat('nl-NL', {
       style: 'currency',
       currency: 'EUR',
@@ -344,7 +346,7 @@ export default function BookingDetailPage() {
   };
 
   const formatPaymentProvider = (provider: string | null | undefined): string => {
-    if (!provider) return '-';
+    if (!provider) {return '-';}
 
     // Normalize and format payment provider names
     const normalized = provider.toLowerCase().trim();
@@ -368,7 +370,7 @@ export default function BookingDetailPage() {
 
   // Calculate outstanding amount
   const getOutstandingAmount = (): number => {
-    if (!bookingDetail?.booking) return 0;
+    if (!bookingDetail?.booking) {return 0;}
 
     // If booking is cancelled, outstanding amount is always 0
     if (bookingDetail.booking.booking_status === 'cancelled') {
@@ -409,7 +411,7 @@ export default function BookingDetailPage() {
 
   // Handle add payment
   const handleAddPayment = async () => {
-    if (!bookingDetail?.booking) return;
+    if (!bookingDetail?.booking) {return;}
 
     const amount = parseFloat(paymentAmount);
     if (isNaN(amount) || amount <= 0) {
@@ -528,7 +530,7 @@ export default function BookingDetailPage() {
 
   // Helper function to calculate outstanding balance
   const calculateOutstandingBalance = (): number => {
-    if (!bookingDetail?.booking) return 0;
+    if (!bookingDetail?.booking) {return 0;}
 
     const totalAmount = bookingDetail.booking.total_amount || 0;
     const paidAmount = bookingDetail.booking.payments
@@ -540,7 +542,7 @@ export default function BookingDetailPage() {
   };
 
   const handleSendPaymentReminder = async () => {
-    if (!bookingDetail?.booking) return;
+    if (!bookingDetail?.booking) {return;}
 
     setIsSendingReminder(true);
     setResendMessage(null);
@@ -591,7 +593,7 @@ export default function BookingDetailPage() {
   };
 
   const copyLinkToClipboard = async () => {
-    if (!generatedLink) return;
+    if (!generatedLink) {return;}
 
     try {
       await navigator.clipboard.writeText(generatedLink);
@@ -759,7 +761,7 @@ export default function BookingDetailPage() {
                   return; // Skip verder verwerken, baby's worden apart toegevoegd
                 }
 
-                if (!roomType) return; // Skip andere pelgrims zonder roomtype
+                if (!roomType) {return;} // Skip andere pelgrims zonder roomtype
 
                 const key = `${personTypeLabel}|${roomType}`;
                 const existing = grouped.get(key);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+
 import { logAnalyticsEvent } from '@/app/actions/analytics';
 
 // Simple UUID v4 generator (browser-compatible)
@@ -63,7 +64,7 @@ export function useBookingAnalytics(tripId: string): UseBookingAnalyticsReturn {
 
   // Detect device type with improved tablet detection
   const detectDeviceType = (): DeviceType => {
-    if (typeof window === 'undefined') return 'desktop';
+    if (typeof window === 'undefined') {return 'desktop';}
 
     const ua = navigator.userAgent;
     const width = window.innerWidth;
@@ -94,15 +95,15 @@ export function useBookingAnalytics(tripId: string): UseBookingAnalyticsReturn {
     // Mobile: < 768px
     // Tablet: >= 768px en < 1024px
     // Desktop: >= 1024px
-    if (width < 768) return 'mobile';
-    if (width >= 768 && width < 1024) return 'tablet';
+    if (width < 768) {return 'mobile';}
+    if (width >= 768 && width < 1024) {return 'tablet';}
 
     return 'desktop';
   };
 
   // Initialize session and device type on mount
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined') {return;}
 
     // Get or create session ID
     const storageKey = 'analytics_session_id';

@@ -1,11 +1,13 @@
-import { createClient } from '@supabase/supabase-js';
 import { Roboto } from 'next/font/google';
-import { resolveTripTemplate } from '@/utils/template.utils';
-import BookingNotFound from '@/components/public/BookingNotFound';
-import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
-import PublicPageLayout from '@/components/public/PublicPageLayout';
+
+import { createClient } from '@supabase/supabase-js';
+
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
+import BookingNotFound from '@/components/public/BookingNotFound';
+import PublicPageLayout from '@/components/public/PublicPageLayout';
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
+import { resolveTripTemplate } from '@/utils/template.utils';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -200,7 +202,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
 
   // Format dates
   function formatDate(dateString: string | null): string {
-    if (!dateString) return '';
+    if (!dateString) {return '';}
 
     try {
       const date = new Date(dateString);

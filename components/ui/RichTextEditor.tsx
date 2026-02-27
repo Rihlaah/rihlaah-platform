@@ -1,28 +1,31 @@
 'use client';
 
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Underline from '@tiptap/extension-underline';
-import Link from '@tiptap/extension-link';
-import TextAlign from '@tiptap/extension-text-align';
-import Heading from '@tiptap/extension-heading';
-import Paragraph from '@tiptap/extension-paragraph';
+import { forwardRef, useEffect, useImperativeHandle } from 'react';
+
 import BulletList from '@tiptap/extension-bullet-list';
+import Heading from '@tiptap/extension-heading';
+import Link from '@tiptap/extension-link';
 import OrderedList from '@tiptap/extension-ordered-list';
-import { ReactNode, useEffect, forwardRef, useImperativeHandle } from 'react';
+import Paragraph from '@tiptap/extension-paragraph';
+import TextAlign from '@tiptap/extension-text-align';
+import Underline from '@tiptap/extension-underline';
+import { EditorContent,useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
 import {
-  Bold,
-  Italic,
-  Underline as UnderlineIcon,
-  AlignLeft,
   AlignCenter,
+  AlignLeft,
   AlignRight,
-  List,
-  ListOrdered,
+  Bold,
   Heading1,
   Heading2,
   Heading3,
+  Italic,
+  List,
+  ListOrdered,
+  Underline as UnderlineIcon,
 } from 'lucide-react';
+
+import type { ReactNode} from 'react';
 
 interface RichTextEditorProps {
   content: string;

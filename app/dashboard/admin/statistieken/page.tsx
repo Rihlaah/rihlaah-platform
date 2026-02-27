@@ -1,24 +1,26 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
+
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+
 import { supabase } from '@/lib/supabaseClient';
 import AdminHeader from '@/components/ui/AdminHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import {
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from 'recharts';
 
 interface StatsData {
   kpis: {
@@ -217,7 +219,7 @@ export default function AdminStatistiekenPage() {
   };
 
   const getChartData = () => {
-    if (!statsData?.timeline) return [];
+    if (!statsData?.timeline) {return [];}
     return statsData.timeline.map((item) => ({
       date: formatDate(item.date),
       revenue: item.revenue,

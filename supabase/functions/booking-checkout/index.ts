@@ -4,21 +4,20 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
 import { BookingCheckoutInputSchema } from '../_shared/booking/booking.schemas.ts';
-import { getBookingById, getOrganisationWithStripe } from '../_shared/db/booking.queries.ts';
-import {
-  getOrganizationBookingSettings,
-  getTripBookingSettings,
-} from '../_shared/db/booking.queries.ts';
 import { mergeBookingSettings } from '../_shared/booking/config.utils.ts';
 import { calculatePrice } from '../_shared/booking/price.utils.ts';
-import {
-  getOrganisationApplicationFeePercentage,
-  calculateApplicationFee,
-} from '../_shared/stripe/stripeFees.ts';
-import { getStripeClient, createCheckoutSession } from '../_shared/stripe/stripeClient.ts';
+import { getBookingById, getOrganisationWithStripe,
+  getOrganizationBookingSettings,
+  getTripBookingSettings } from '../_shared/db/booking.queries.ts';
 // Token generation is now handled by RPC function rpc_generate_booking_completion_token
 import { sendBookingEmail } from '../_shared/email/emailClient.ts';
+import { createCheckoutSession,getStripeClient } from '../_shared/stripe/stripeClient.ts';
+import {
+  calculateApplicationFee,
+  getOrganisationApplicationFeePercentage,
+} from '../_shared/stripe/stripeFees.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',

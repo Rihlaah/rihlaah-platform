@@ -1,4 +1,5 @@
 import Image from 'next/image';
+
 import TabNavigation from '@/app/(public)/book/[orgSlug]/[tripSlug]/TabNavigation';
 
 export interface DesktopBookingViewProps {
@@ -156,7 +157,7 @@ export default function DesktopBookingView({
                 const text = (modalConfig as any)?.[`text_field_${num}`];
 
                 // Alleen tonen als er tekst is
-                if (!text) return null;
+                if (!text) {return null;}
 
                 return (
                   <div key={num} className="flex items-start gap-3">

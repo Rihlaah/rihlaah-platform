@@ -1,15 +1,16 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+
+import { updateInvoiceStatus } from '@/lib/actions/finance';
 import { checkUserRole } from '@/lib/authUtils';
 import { userService } from '@/lib/database';
+import { supabase } from '@/lib/supabaseClient';
 import AdminHeader from '@/components/ui/AdminHeader';
+import DashboardTable from '@/components/ui/DashboardTable';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
-import DashboardTable from '@/components/ui/DashboardTable';
-import { updateInvoiceStatus } from '@/lib/actions/finance';
 
 interface FinanceData {
   organization_id: string;

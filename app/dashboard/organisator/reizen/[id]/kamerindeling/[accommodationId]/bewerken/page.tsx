@@ -1,21 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+
 import {
-  userService,
-  tripService,
-  roomAvailabilityService,
   roomAssignmentService,
+  roomAvailabilityService,
   roomTypeCountsService,
+  tripService,
+  userService,
 } from '@/lib/database';
-import type { TripWithDetails, RoomAvailability, RoomAssignment } from '@/lib/types';
+import { supabase } from '@/lib/supabaseClient';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import ConfirmationModal from '@/components/ui/ConfirmationModal';
+
+import type { RoomAssignment,RoomAvailability, TripWithDetails } from '@/lib/types';
 
 export default function EditRoomAssignmentPage() {
   const params = useParams();
@@ -158,7 +160,7 @@ export default function EditRoomAssignmentPage() {
       } else if (selectedRoom) {
         // Refresh currently selected room
         const updatedSelected = enrichedRooms.find((r) => r.id === selectedRoom.id);
-        if (updatedSelected) setSelectedRoom(updatedSelected);
+        if (updatedSelected) {setSelectedRoom(updatedSelected);}
       }
     } catch (error) {
       console.error('Error loading room data:', error);
@@ -260,7 +262,7 @@ export default function EditRoomAssignmentPage() {
   };
 
   const handleSaveRoomName = async () => {
-    if (!selectedRoom || !newRoomName.trim()) return;
+    if (!selectedRoom || !newRoomName.trim()) {return;}
 
     if (trip?.status === 'gearchiveerd') {
       setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
@@ -303,7 +305,7 @@ export default function EditRoomAssignmentPage() {
   };
 
   const confirmDeleteRoom = async () => {
-    if (!selectedRoom) return;
+    if (!selectedRoom) {return;}
 
     if (trip?.status === 'gearchiveerd') {
       setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
@@ -360,15 +362,15 @@ export default function EditRoomAssignmentPage() {
 
   // Filter room availability based on search query
   const filteredRoomAvailability = roomAvailability.filter((room) => {
-    if (!searchQuery.trim()) return true;
+    if (!searchQuery.trim()) {return true;}
 
     const searchTerm = searchQuery.toLowerCase();
 
     // Search in room number
-    if (room.room_number.toLowerCase().includes(searchTerm)) return true;
+    if (room.room_number.toLowerCase().includes(searchTerm)) {return true;}
 
     // Search in room type
-    if (room.room_type.toLowerCase().includes(searchTerm)) return true;
+    if (room.room_type.toLowerCase().includes(searchTerm)) {return true;}
 
     // Search in pilgrim names
     if (room.assignments && room.assignments.length > 0) {
@@ -429,7 +431,7 @@ export default function EditRoomAssignmentPage() {
       // 4. Update Selected Room: Verwijder assignment uit selected room
       if (selectedRoom) {
         setSelectedRoom((prev) => {
-          if (!prev) return null;
+          if (!prev) {return null;}
           return {
             ...prev,
             assignments: prev.assignments?.filter((a) => a.id !== assignmentId) || [],
@@ -471,7 +473,7 @@ export default function EditRoomAssignmentPage() {
   };
 
   const handleAddPilgrim = async (pilgrimId: string) => {
-    if (!selectedRoom) return;
+    if (!selectedRoom) {return;}
 
     if (trip?.status === 'gearchiveerd') {
       setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
@@ -538,7 +540,7 @@ export default function EditRoomAssignmentPage() {
 
       // 5. Update Selected Room: Voeg assignment toe aan selected room
       setSelectedRoom((prev) => {
-        if (!prev) return null;
+        if (!prev) {return null;}
         return {
           ...prev,
           assignments: [...(prev.assignments || []), tempAssignment],
@@ -569,7 +571,7 @@ export default function EditRoomAssignmentPage() {
         );
 
         setSelectedRoom((prev) => {
-          if (!prev) return null;
+          if (!prev) {return null;}
           return {
             ...prev,
             assignments:
@@ -949,7 +951,7 @@ export default function EditRoomAssignmentPage() {
                               // Check if room is full (only for non-babies)
                               const isBaby =
                                 !pilgrim.room_type_booked || pilgrim.room_type_booked === null;
-                              if (isBaby) return false; // Babies can always be added
+                              if (isBaby) {return false;} // Babies can always be added
                               const bedUsers = (selectedRoom.assignments || []).filter(
                                 (a) =>
                                   a.pilgrim?.room_type_booked !== null &&
@@ -965,7 +967,7 @@ export default function EditRoomAssignmentPage() {
                               : (() => {
                                   const isBaby =
                                     !pilgrim.room_type_booked || pilgrim.room_type_booked === null;
-                                  if (isBaby) return 'Baby toevoegen aan kamer';
+                                  if (isBaby) {return 'Baby toevoegen aan kamer';}
                                   const bedUsers = (selectedRoom.assignments || []).filter(
                                     (a) =>
                                       a.pilgrim?.room_type_booked !== null &&

@@ -7,7 +7,7 @@
  * Check if user has a specific role (array contains role)
  */
 export function hasRole(userRole: string[] | null | undefined, requiredRole: string): boolean {
-  if (!userRole || userRole.length === 0) return false;
+  if (!userRole || userRole.length === 0) {return false;}
   return userRole.includes(requiredRole);
 }
 
@@ -18,7 +18,7 @@ export function hasAnyRole(
   userRole: string[] | null | undefined,
   requiredRoles: string[],
 ): boolean {
-  if (!userRole || userRole.length === 0) return false;
+  if (!userRole || userRole.length === 0) {return false;}
   return requiredRoles.some((role) => userRole.includes(role));
 }
 
@@ -29,7 +29,7 @@ export function hasAllRoles(
   userRole: string[] | null | undefined,
   requiredRoles: string[],
 ): boolean {
-  if (!userRole || userRole.length === 0) return false;
+  if (!userRole || userRole.length === 0) {return false;}
   return requiredRoles.every((role) => userRole.includes(role));
 }
 
@@ -38,7 +38,7 @@ export function hasAllRoles(
  * Used for routing and display purposes
  */
 export function getPrimaryRole(userRole: string[] | null | undefined): string | null {
-  if (!userRole || userRole.length === 0) return null;
+  if (!userRole || userRole.length === 0) {return null;}
   return userRole[0];
 }
 
@@ -46,7 +46,7 @@ export function getPrimaryRole(userRole: string[] | null | undefined): string | 
  * Check if user has exactly one role
  */
 export function hasSingleRole(userRole: string[] | null | undefined): boolean {
-  if (!userRole) return false;
+  if (!userRole) {return false;}
   return userRole.length === 1;
 }
 
@@ -54,6 +54,6 @@ export function hasSingleRole(userRole: string[] | null | undefined): boolean {
  * Check if user has multiple roles
  */
 export function hasMultipleRoles(userRole: string[] | null | undefined): boolean {
-  if (!userRole) return false;
+  if (!userRole) {return false;}
   return userRole.length > 1;
 }

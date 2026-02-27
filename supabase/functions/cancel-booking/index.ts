@@ -4,8 +4,9 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
-import { getStripeClient } from '../_shared/stripe/stripeClient.ts';
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
+
+import { getStripeClient } from '../_shared/stripe/stripeClient.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -230,8 +231,8 @@ serve(async (req) => {
         const bIsStripe =
           b.stripe_payment_intent_id && b.stripe_payment_intent_id.startsWith('pi_');
 
-        if (aIsStripe && !bIsStripe) return -1;
-        if (!aIsStripe && bIsStripe) return 1;
+        if (aIsStripe && !bIsStripe) {return -1;}
+        if (!aIsStripe && bIsStripe) {return 1;}
 
         // Within same provider: LIFO (newest first, already sorted by created_at DESC)
         return 0;
@@ -284,13 +285,13 @@ serve(async (req) => {
     // Only process refunds if amount > 0
     if (refund_amount > 0 && sortedPayments.length > 0) {
       for (const payment of sortedPayments) {
-        if (remainingRefundNeeded <= 0) break;
+        if (remainingRefundNeeded <= 0) {break;}
 
         const isStripe =
           payment.stripe_payment_intent_id && payment.stripe_payment_intent_id.startsWith('pi_');
         const amountToRefund = Math.min(remainingRefundNeeded, payment.available_balance);
 
-        if (amountToRefund <= 0) continue;
+        if (amountToRefund <= 0) {continue;}
 
         let stripeRefundId: string | null = null;
 

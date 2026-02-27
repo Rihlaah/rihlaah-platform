@@ -840,7 +840,7 @@ export const searchFlightsByNumber = (
   partialNumber: string,
   direction: 'heen' | 'terug' = 'heen',
 ) => {
-  if (!partialNumber || partialNumber.length < 2) return [];
+  if (!partialNumber || partialNumber.length < 2) {return [];}
 
   return flightRoutes
     .filter(

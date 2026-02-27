@@ -1,28 +1,30 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { Suspense,useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+
+import { createAuthUser } from '@/lib/authAdmin';
+import {
+  organisatieService,
+  organisatorService,
+  organizationSubscriptionService,
+  subscriptionPlanService,
+  userService,
+} from '@/lib/database';
+import { supabase } from '@/lib/supabaseClient';
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import {
-  userService,
-  organisatieService,
-  subscriptionPlanService,
-  organizationSubscriptionService,
-  organisatorService,
-} from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
-import { createAuthUser } from '@/lib/authAdmin';
+
 import type {
   Organisatie,
-  UserWithOrganisatie,
-  SubscriptionPlan,
-  OrganizationSubscriptionWithDetails,
   Organisator,
+  OrganizationSubscriptionWithDetails,
+  SubscriptionPlan,
+  UserWithOrganisatie,
 } from '@/lib/types';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
 
 function MijnOrganisatiePageContent() {
   const router = useRouter();
@@ -211,7 +213,7 @@ function MijnOrganisatiePageContent() {
 
   // Simple function to reload organisatoren data
   const reloadOrganisatoren = async () => {
-    if (!user?.organisatie_id) return;
+    if (!user?.organisatie_id) {return;}
 
     try {
       console.log('Reloading organisatoren for organisatie:', user.organisatie_id);
@@ -456,7 +458,7 @@ function MijnOrganisatiePageContent() {
   };
 
   const handleSaveSection = async () => {
-    if (!organisatie) return;
+    if (!organisatie) {return;}
 
     setSaving(true);
     try {
@@ -504,7 +506,7 @@ function MijnOrganisatiePageContent() {
 
   // Organisator management functions
   const handleAddOrganisator = async () => {
-    if (!organisatie || !user?.organisatie_id) return;
+    if (!organisatie || !user?.organisatie_id) {return;}
 
     setAddingOrganisator(true);
     try {

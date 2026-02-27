@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef,useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+
 import { userService } from '@/lib/database';
-import type { Pilgrim } from '@/lib/types';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
+import { supabase } from '@/lib/supabaseClient';
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageTitle from '@/components/ui/PageTitle';
+
+import type { Pilgrim } from '@/lib/types';
 
 const PAGE_SIZE = 50;
 
@@ -113,9 +115,9 @@ export default function PelgrimsPage() {
       const { data: basicPilgrims, error: dataError } = await dataQuery;
 
       // Check abort voordat we verder gaan
-      if (signal.aborted) return;
+      if (signal.aborted) {return;}
 
-      if (dataError) throw dataError;
+      if (dataError) {throw dataError;}
 
       // --- FASE 1.5: HYDRATION (Reizen ophalen) ---
       let enrichedPilgrims = (basicPilgrims || []) as any[];
@@ -130,7 +132,7 @@ export default function PelgrimsPage() {
 
         const tripsMap: Record<string, any[]> = {};
         tripData?.forEach((item: any) => {
-          if (!tripsMap[item.pilgrim_id]) tripsMap[item.pilgrim_id] = [];
+          if (!tripsMap[item.pilgrim_id]) {tripsMap[item.pilgrim_id] = [];}
           tripsMap[item.pilgrim_id].push(item);
         });
 
@@ -141,7 +143,7 @@ export default function PelgrimsPage() {
       }
 
       // Check abort voordat we UI updaten
-      if (signal.aborted) return;
+      if (signal.aborted) {return;}
 
       // *** CRUCIAAL: Update UI direct! ***
       // We wachten NIET op de count query. De gebruiker ziet nu resultaat.
@@ -166,7 +168,7 @@ export default function PelgrimsPage() {
         countQuery
           .then(({ count, error }) => {
             // Check abort voordat we state updaten
-            if (signal.aborted) return;
+            if (signal.aborted) {return;}
             if (!error && count !== null) {
               setTotalCount(count);
               // Update ref voor consistentie
@@ -175,7 +177,7 @@ export default function PelgrimsPage() {
           })
           .catch((err) => {
             // Negeer abort errors in de count, log echte errors
-            if (err.name !== 'AbortError') console.error('Count error:', err);
+            if (err.name !== 'AbortError') {console.error('Count error:', err);}
           });
       }
     } catch (error: any) {
@@ -220,7 +222,7 @@ export default function PelgrimsPage() {
                 // Hide the image and show fallback
                 e.currentTarget.style.display = 'none';
                 const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                if (fallback) fallback.style.display = 'flex';
+                if (fallback) {fallback.style.display = 'flex';}
               }}
             />
           ) : null}

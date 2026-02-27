@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+
 import { userService } from '@/lib/database';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
+import { supabase } from '@/lib/supabaseClient';
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageTitle from '@/components/ui/PageTitle';
 
 interface Guide {
@@ -83,7 +84,7 @@ export default function BegeleidersPage() {
         )
         .eq('organisatie_id', user.organisatie_id);
 
-      if (error) throw error;
+      if (error) {throw error;}
 
       // For each guide, fetch active group info (reis + group)
       const guidesWithGroupInfo = await Promise.all(
@@ -175,25 +176,25 @@ export default function BegeleidersPage() {
     switch (sortField) {
       case 'voornaam':
         // Handle null/undefined values - sort them to the end
-        if (!a.voornaam && !b.voornaam) return 0;
-        if (!a.voornaam) return 1;
-        if (!b.voornaam) return -1;
+        if (!a.voornaam && !b.voornaam) {return 0;}
+        if (!a.voornaam) {return 1;}
+        if (!b.voornaam) {return -1;}
         aValue = a.voornaam.toLowerCase();
         bValue = b.voornaam.toLowerCase();
         break;
       case 'achternaam':
         // Handle null/undefined values - sort them to the end
-        if (!a.achternaam && !b.achternaam) return 0;
-        if (!a.achternaam) return 1;
-        if (!b.achternaam) return -1;
+        if (!a.achternaam && !b.achternaam) {return 0;}
+        if (!a.achternaam) {return 1;}
+        if (!b.achternaam) {return -1;}
         aValue = a.achternaam.toLowerCase();
         bValue = b.achternaam.toLowerCase();
         break;
       case 'email':
         // Handle null/undefined values - sort them to the end
-        if (!a.email && !b.email) return 0;
-        if (!a.email) return 1;
-        if (!b.email) return -1;
+        if (!a.email && !b.email) {return 0;}
+        if (!a.email) {return 1;}
+        if (!b.email) {return -1;}
         aValue = a.email.toLowerCase();
         bValue = b.email.toLowerCase();
         break;
@@ -201,8 +202,8 @@ export default function BegeleidersPage() {
         return 0;
     }
 
-    if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
-    if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+    if (aValue < bValue) {return sortDirection === 'asc' ? -1 : 1;}
+    if (aValue > bValue) {return sortDirection === 'asc' ? 1 : -1;}
     return 0;
   });
 
@@ -221,7 +222,7 @@ export default function BegeleidersPage() {
                 // Hide the image and show fallback
                 e.currentTarget.style.display = 'none';
                 const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                if (fallback) fallback.style.display = 'flex';
+                if (fallback) {fallback.style.display = 'flex';}
               }}
             />
           ) : null}

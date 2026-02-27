@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import StandardModal from './StandardModal';
-import { supabase } from '@/lib/supabaseClient';
+import { useEffect,useState } from 'react';
+
 import { sendBookingCancellationEmail } from '@/lib/actions/booking';
+import { supabase } from '@/lib/supabaseClient';
+
+import StandardModal from './StandardModal';
 
 interface CancelBookingModalProps {
   isOpen: boolean;

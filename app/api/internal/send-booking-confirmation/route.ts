@@ -1,9 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
+
+import { DEFAULT_BRANDING, normalizeColor } from '@/lib/constants/branding';
 import { sendBrandedBookingConfirmation } from '@/lib/email';
+
 import type { BookingLine } from '@/emails/BookingConfirmationEmail';
 import type { EmailBranding } from '@/emails/EmailLayout';
-import { DEFAULT_BRANDING, normalizeColor } from '@/lib/constants/branding';
+import type { NextRequest} from 'next/server';
 
 // Initialize Supabase admin client (service role for internal API)
 const supabaseAdmin = createClient(
@@ -133,7 +137,7 @@ function generateBookingLinesFromPilgrims(
       return;
     }
 
-    if (!roomType) return;
+    if (!roomType) {return;}
 
     const key = `${personTypeLabel}|${roomType}`;
     const existing = grouped.get(key);
@@ -393,7 +397,7 @@ export async function POST(request: NextRequest) {
 
     // Step 7: Format dates
     const formatDate = (date: string | Date | null | undefined): string => {
-      if (!date) return 'Niet opgegeven';
+      if (!date) {return 'Niet opgegeven';}
       const d = new Date(date);
       return new Intl.DateTimeFormat('nl-NL', {
         day: 'numeric',

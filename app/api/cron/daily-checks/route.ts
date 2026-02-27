@@ -1,5 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
+
+import type { NextRequest} from 'next/server';
 
 // Beveiliging: check API key
 const CRON_SECRET = process.env.CRON_SECRET;
@@ -83,7 +86,7 @@ async function checkOverduePayments(supabaseAdmin: any) {
 
   // Filter bookings where trip.startdatum is between today and 7 days from now
   const filteredBookings = bookings.filter((booking: any) => {
-    if (!booking.trip?.startdatum) return false;
+    if (!booking.trip?.startdatum) {return false;}
     const tripStartDate = new Date(booking.trip.startdatum);
     tripStartDate.setHours(0, 0, 0, 0);
     const todayDate = new Date(today);
@@ -310,7 +313,7 @@ async function checkVisaRequirements(supabaseAdmin: any) {
       // Process each pilgrim
       for (const tripPilgrim of tripPilgrims) {
         const pilgrim = tripPilgrim.pilgrim as any;
-        if (!pilgrim) continue;
+        if (!pilgrim) {continue;}
 
         pilgrimsChecked++;
         const issues: string[] = [];
@@ -522,7 +525,7 @@ async function checkPassportValidity(supabaseAdmin: any) {
 
       for (const tripPilgrim of tripPilgrims) {
         const pilgrim = tripPilgrim.pilgrim as any;
-        if (!pilgrim) continue;
+        if (!pilgrim) {continue;}
 
         pilgrimsChecked++;
         const issues: string[] = [];

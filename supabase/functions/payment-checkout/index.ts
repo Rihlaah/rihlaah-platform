@@ -4,13 +4,15 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
-import { getStripeClient, createCheckoutSession } from '../_shared/stripe/stripeClient.ts';
+
 import { getOrganisationWithStripe } from '../_shared/db/booking.queries.ts';
+import { createCheckoutSession,getStripeClient } from '../_shared/stripe/stripeClient.ts';
 import {
-  getOrganisationApplicationFeePercentage,
   calculateApplicationFee,
+  getOrganisationApplicationFeePercentage,
 } from '../_shared/stripe/stripeFees.ts';
+
+import type Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',

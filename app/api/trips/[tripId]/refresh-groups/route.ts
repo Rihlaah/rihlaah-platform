@@ -1,5 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
+
+import type { NextRequest} from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -280,7 +283,7 @@ export async function POST(
     const findGroupWithMostSpace = (): GroupState | null => {
       return groups.reduce(
         (best, current) => {
-          if (!best) return current;
+          if (!best) {return current;}
           return current.availableSpace > best.availableSpace ? current : best;
         },
         null as GroupState | null,

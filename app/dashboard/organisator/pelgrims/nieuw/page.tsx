@@ -1,14 +1,16 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
+
+import { pilgrimService,userService } from '@/lib/database';
 import { supabase } from '@/lib/supabaseClient';
-import { userService, pilgrimService } from '@/lib/database';
-import type { Pilgrim } from '@/lib/types';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
+
+import type { Pilgrim } from '@/lib/types';
 
 export default function NieuwePelgrimPage() {
   const router = useRouter();

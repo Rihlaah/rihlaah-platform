@@ -1,6 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabaseClient';
+import { NextResponse } from 'next/server';
+
 import { supabaseAdmin } from '@/lib/supabaseAdminClient';
+import { supabase } from '@/lib/supabaseClient';
+
+import type { NextRequest} from 'next/server';
 
 export async function GET(
   request: NextRequest,

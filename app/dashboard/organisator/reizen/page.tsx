@@ -1,16 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
+
+import { subscriptionPlanService,tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabaseClient';
-import { userService, tripService, subscriptionPlanService } from '@/lib/database';
-import type { Trip } from '@/lib/types';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import TripSettingsModal from '@/components/ui/TripSettingsModal';
-import StandardModal from '@/components/ui/StandardModal';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import PageTitle from '@/components/ui/PageTitle';
 import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils';
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
+import PageTitle from '@/components/ui/PageTitle';
+import StandardModal from '@/components/ui/StandardModal';
+import TripSettingsModal from '@/components/ui/TripSettingsModal';
+
+import type { Trip } from '@/lib/types';
 
 export default function ReizenPage() {
   const [user, setUser] = useState<any>(null);
@@ -60,7 +62,7 @@ export default function ReizenPage() {
   }, [user]);
 
   const loadTrips = async () => {
-    if (!user?.organisatie_id) return;
+    if (!user?.organisatie_id) {return;}
 
     try {
       setLoading(true);
@@ -99,7 +101,7 @@ export default function ReizenPage() {
   };
 
   const sortedTrips = [...filteredTrips].sort((a, b) => {
-    if (!sortField) return 0;
+    if (!sortField) {return 0;}
 
     let aValue: any;
     let bValue: any;
@@ -123,8 +125,8 @@ export default function ReizenPage() {
         return 0;
     }
 
-    if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
-    if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+    if (aValue < bValue) {return sortDirection === 'asc' ? -1 : 1;}
+    if (aValue > bValue) {return sortDirection === 'asc' ? 1 : -1;}
     return 0;
   });
 
@@ -189,7 +191,7 @@ export default function ReizenPage() {
   };
 
   const handleNewTripClick = async () => {
-    if (!user?.organisatie_id) return;
+    if (!user?.organisatie_id) {return;}
 
     try {
       // Get access token for API call

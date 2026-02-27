@@ -1,16 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
-import { userService } from '@/lib/database';
-import { setCurrentOrganisatieId, getCurrentOrganisatieId } from '@/lib/organisationStorage';
-import { setCurrentRole } from '@/lib/roleStorage';
+
 import { getUserData } from '@/lib/authUtils';
+import { userService } from '@/lib/database';
+import { getCurrentOrganisatieId,setCurrentOrganisatieId } from '@/lib/organisationStorage';
+import { setCurrentRole } from '@/lib/roleStorage';
+import { supabase } from '@/lib/supabaseClient';
+import Logo from '@/components/ui/Logo';
 import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal';
 import RoleSelectModal from '@/components/ui/RoleSelectModal';
+
 import type { UserOrganisation } from '@/lib/types';
-import Logo from '@/components/ui/Logo';
 
 export default function GuideHeader() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -86,7 +88,7 @@ export default function GuideHeader() {
   };
 
   const handleOrganisationSelect = async (organisatieId: string) => {
-    if (!user) return;
+    if (!user) {return;}
 
     setShowOrganisationModal(false);
 
@@ -127,7 +129,7 @@ export default function GuideHeader() {
   };
 
   const handleRoleSelect = async (role: string) => {
-    if (!user) return;
+    if (!user) {return;}
 
     setShowRoleModal(false);
 

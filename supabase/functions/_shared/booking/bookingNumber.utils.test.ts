@@ -2,6 +2,7 @@
 // Test cases for generateBookingNumberForOrganisation function
 
 import { assertEquals, assertRejects } from 'https://deno.land/std@0.168.0/testing/asserts.ts';
+
 import { generateBookingNumberForOrganisation } from './bookingNumber.utils.ts';
 
 // Mock Supabase client for testing

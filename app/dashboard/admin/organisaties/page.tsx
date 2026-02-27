@@ -1,18 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+
 import { organisatieService } from '@/lib/database';
-import type { User } from '@supabase/supabase-js';
-import type { Organisatie } from '@/lib/types';
-import Logo from '@/components/ui/Logo';
+import { hasRole } from '@/lib/roleUtils';
+import { supabase } from '@/lib/supabaseClient';
 import AdminHeader from '@/components/ui/AdminHeader';
+import DashboardTable from '@/components/ui/DashboardTable';
+import Logo from '@/components/ui/Logo';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
-import DashboardTable from '@/components/ui/DashboardTable';
-import { hasRole } from '@/lib/roleUtils';
-import Image from 'next/image';
+
+import type { Organisatie } from '@/lib/types';
+import type { User } from '@supabase/supabase-js';
 
 export default function OrganisatiesPage() {
   const [user, setUser] = useState<User | null>(null);

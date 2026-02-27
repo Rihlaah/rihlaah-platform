@@ -1,10 +1,13 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef,useState } from 'react';
+
 import { MoreHorizontal, Paperclip } from 'lucide-react';
+
+import { supabase } from '@/lib/supabaseClient';
+
 import BookingNoteCreateModal from './BookingNoteCreateModal';
 import BookingNoteEditModal from './BookingNoteEditModal';
-import { supabase } from '@/lib/supabaseClient';
 
 interface BookingNote {
   id: string;

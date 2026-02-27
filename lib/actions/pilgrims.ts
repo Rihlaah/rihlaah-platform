@@ -1,9 +1,11 @@
 'use server';
 
-import { createClient } from '@supabase/supabase-js';
-import { sendBrandedPasswordResetEmail } from '@/lib/email';
-import { getOrganizationBranding } from '@/lib/actions/branding';
 import { revalidatePath } from 'next/cache';
+
+import { createClient } from '@supabase/supabase-js';
+
+import { getOrganizationBranding } from '@/lib/actions/branding';
+import { sendBrandedPasswordResetEmail } from '@/lib/email';
 
 interface ResetPasswordResult {
   success: boolean;

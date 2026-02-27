@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
-import { sendBrandedPasswordResetEmail } from '@/lib/email';
+
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { sendBrandedPasswordResetEmail } from '@/lib/email';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,

@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronUp, ChevronDown, ImageIcon } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, ImageIcon } from 'lucide-react';
 
 interface RoomType {
   id: string;

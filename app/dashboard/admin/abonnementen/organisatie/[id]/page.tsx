@@ -1,15 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useEffect,useState } from 'react';
+import { useParams,useRouter } from 'next/navigation';
+
+import { organizationSubscriptionService, subscriptionPlanService } from '@/lib/database';
 import AdminHeader from '@/components/ui/AdminHeader';
+import DataField from '@/components/ui/DataField';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
-import DataField from '@/components/ui/DataField';
-import { organizationSubscriptionService, subscriptionPlanService } from '@/lib/database';
+
 import type {
-  OrganizationSubscriptionWithDetails,
   OrganizationSubscriptionFormData,
+  OrganizationSubscriptionWithDetails,
   SubscriptionPlan,
 } from '@/lib/types';
 
@@ -39,7 +41,7 @@ export default function AbonnementProfielPage() {
 
   useEffect(() => {
     const loadData = async () => {
-      if (!subscriptionId) return;
+      if (!subscriptionId) {return;}
 
       try {
         setLoading(true);
@@ -75,7 +77,7 @@ export default function AbonnementProfielPage() {
   }, [subscriptionId]);
 
   const handleSave = async () => {
-    if (!subscription) return;
+    if (!subscription) {return;}
 
     try {
       setSaving(true);

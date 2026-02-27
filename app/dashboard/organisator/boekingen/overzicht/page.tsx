@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+
+import { tripService,userService } from '@/lib/database';
 import { supabase } from '@/lib/supabaseClient';
-import { userService, tripService } from '@/lib/database';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import SelectField from '@/components/ui/SelectField';
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageTitle from '@/components/ui/PageTitle';
+import SelectField from '@/components/ui/SelectField';
 
 interface Booking {
   id: string;
@@ -73,7 +74,7 @@ export default function BoekingenOverzichtPage() {
   // Load trips when user is available
   useEffect(() => {
     const loadTrips = async () => {
-      if (!user?.organisatie_id) return;
+      if (!user?.organisatie_id) {return;}
 
       try {
         const allTrips = await tripService.getByOrganisatieId(user.organisatie_id);
@@ -103,7 +104,7 @@ export default function BoekingenOverzichtPage() {
   }, [user, searchQuery, selectedTripId]);
 
   const loadBookings = async () => {
-    if (!user?.organisatie_id) return;
+    if (!user?.organisatie_id) {return;}
 
     try {
       setLoading(true);

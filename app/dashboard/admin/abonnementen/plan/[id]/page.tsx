@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useEffect,useState } from 'react';
+import { useParams,useRouter } from 'next/navigation';
+
+import { subscriptionPlanService } from '@/lib/database';
 import AdminHeader from '@/components/ui/AdminHeader';
+import DataField from '@/components/ui/DataField';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
-import DataField from '@/components/ui/DataField';
 import StandardModal from '@/components/ui/StandardModal';
-import { subscriptionPlanService } from '@/lib/database';
+
 import type { SubscriptionPlan, SubscriptionPlanFormData } from '@/lib/types';
 
 export default function PlanProfielPage() {
@@ -37,7 +39,7 @@ export default function PlanProfielPage() {
 
   useEffect(() => {
     const loadPlan = async () => {
-      if (!planId) return;
+      if (!planId) {return;}
 
       try {
         setLoading(true);
@@ -67,7 +69,7 @@ export default function PlanProfielPage() {
   }, [planId]);
 
   const handleSave = async () => {
-    if (!plan) return;
+    if (!plan) {return;}
 
     try {
       setSaving(true);
@@ -147,7 +149,7 @@ export default function PlanProfielPage() {
   };
 
   const handleDelete = async () => {
-    if (!plan) return;
+    if (!plan) {return;}
 
     if (
       !confirm(

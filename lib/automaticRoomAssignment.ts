@@ -163,7 +163,7 @@ export class AutomaticRoomAssignmentService {
     const eligibleRooms = rooms.filter((r) => r.room_type === roomType);
 
     // 2. Groepeer pelgrims op booking (we willen ze bij elkaar houden)
-    let groups = this.createBookingGroups(pilgrims);
+    const groups = this.createBookingGroups(pilgrims);
 
     // Sorteer groepen: Grote groepen eerst (Bin Packing heuristiek)
     groups.sort((a, b) => b.pilgrims.length - a.pilgrims.length);
@@ -183,10 +183,10 @@ export class AutomaticRoomAssignmentService {
     rooms: RoomDefinition[],
     results: AssignmentResult[],
   ) {
-    if (group.pilgrims.length === 0) return;
+    if (group.pilgrims.length === 0) {return;}
 
     // Zoek een kamer
-    let bestRoom = this.findBestRoomForGroup(group, rooms);
+    const bestRoom = this.findBestRoomForGroup(group, rooms);
 
     if (!bestRoom) {
       // Geen kamer gevonden waar de HELE groep in past.
@@ -246,20 +246,20 @@ export class AutomaticRoomAssignmentService {
     // Filter op capaciteit en regels
     const candidates = rooms.filter((room) => {
       const freeSpace = room.capacity - room.occupants.length;
-      if (freeSpace < group.pilgrims.length) return false; // Past niet
-      if (room.is_locked) return false; // Kamer is 'private' (bv mixed couple)
+      if (freeSpace < group.pilgrims.length) {return false;} // Past niet
+      if (room.is_locked) {return false;} // Kamer is 'private' (bv mixed couple)
 
       // Gender check
-      if (room.occupants.length === 0) return true; // Lege kamer = altijd goed
+      if (room.occupants.length === 0) {return true;} // Lege kamer = altijd goed
 
       // Als kamer al bezet is, moet gender matchen
-      if (group.gender_composition === 'mixed') return false; // Mixed groep mag nooit bij anderen
-      if (room.gender_lock !== group.gender_composition) return false; // Mismatch man/vrouw
+      if (group.gender_composition === 'mixed') {return false;} // Mixed groep mag nooit bij anderen
+      if (room.gender_lock !== group.gender_composition) {return false;} // Mismatch man/vrouw
 
       return true;
     });
 
-    if (candidates.length === 0) return null;
+    if (candidates.length === 0) {return null;}
 
     // Sorteer kandidaten:
     // 1. Kamers die al bezet zijn (vullen = efficiëntie)
@@ -368,8 +368,8 @@ export class AutomaticRoomAssignmentService {
   private groupPilgrimsByRoomType(pilgrims: PilgrimForAssignment[]) {
     const map: Record<string, PilgrimForAssignment[]> = {};
     pilgrims.forEach((p) => {
-      if (!p.room_type_booked) return; // Skip als geen voorkeur
-      if (!map[p.room_type_booked]) map[p.room_type_booked] = [];
+      if (!p.room_type_booked) {return;} // Skip als geen voorkeur
+      if (!map[p.room_type_booked]) {map[p.room_type_booked] = [];}
       map[p.room_type_booked].push(p);
     });
     return map;
@@ -381,7 +381,7 @@ export class AutomaticRoomAssignmentService {
     // Group by booking number
     pilgrims.forEach((p) => {
       const key = p.booking_number || 'unknown_' + p.id;
-      if (!map[key]) map[key] = [];
+      if (!map[key]) {map[key] = [];}
       map[key].push(p);
     });
 
@@ -389,8 +389,8 @@ export class AutomaticRoomAssignmentService {
       const hasMan = members.some((p) => p.gender === 'man');
       const hasWoman = members.some((p) => p.gender === 'vrouw');
       let composition: 'man' | 'vrouw' | 'mixed' = 'man';
-      if (hasMan && hasWoman) composition = 'mixed';
-      else if (hasWoman) composition = 'vrouw';
+      if (hasMan && hasWoman) {composition = 'mixed';}
+      else if (hasWoman) {composition = 'vrouw';}
 
       return {
         booking_number: bookingNum,
@@ -446,7 +446,7 @@ export class AutomaticRoomAssignmentService {
   }
 
   private parseCapacity(roomType: string): number {
-    if (!roomType) return 0;
+    if (!roomType) {return 0;}
     const match = roomType.match(/(\d+)/);
     return match ? parseInt(match[1]) : 0;
   }
@@ -461,7 +461,7 @@ export class AutomaticRoomAssignmentService {
       .select('id, room_number, room_type')
       .eq('accommodation_id', this.accommodationId);
 
-    if (error) throw new Error(`Fetch Rooms Error: ${error.message}`);
+    if (error) {throw new Error(`Fetch Rooms Error: ${error.message}`);}
     return data || [];
   }
 
@@ -484,7 +484,7 @@ export class AutomaticRoomAssignmentService {
       )
       .eq('trip_id', this.tripId);
 
-    if (error) throw new Error(`Fetch Pilgrims Error: ${error.message}`);
+    if (error) {throw new Error(`Fetch Pilgrims Error: ${error.message}`);}
 
     return (data || []).map((tp: any) => ({
       id: tp.pilgrim_id,
@@ -505,12 +505,12 @@ export class AutomaticRoomAssignmentService {
       .select('pilgrim_id, room_availability_id, room_availability!inner(accommodation_id)')
       .eq('room_availability.accommodation_id', this.accommodationId);
 
-    if (error) throw new Error(`Fetch Assignments Error: ${error.message}`);
+    if (error) {throw new Error(`Fetch Assignments Error: ${error.message}`);}
     return data || [];
   }
 
   private async saveAssignments(assignments: AssignmentResult[]) {
-    if (assignments.length === 0) return;
+    if (assignments.length === 0) {return;}
 
     const inserts = assignments.map((a) => ({
       room_availability_id: a.room_availability_id,
@@ -520,7 +520,7 @@ export class AutomaticRoomAssignmentService {
 
     const { error } = await supabase.from('room_assignments').insert(inserts);
 
-    if (error) throw new Error(`Save Assignments Error: ${error.message}`);
+    if (error) {throw new Error(`Save Assignments Error: ${error.message}`);}
   }
 }
 

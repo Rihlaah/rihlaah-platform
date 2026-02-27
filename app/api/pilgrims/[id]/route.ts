@@ -1,6 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { pilgrimService } from '@/lib/database';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
+
+import { pilgrimService } from '@/lib/database';
+
+import type { NextRequest} from 'next/server';
 
 // Create admin client for server-side operations
 const supabaseAdmin = createClient(
@@ -84,7 +88,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
         // Helper function to extract file path from URL
         const extractFilePathFromUrl = (url: string, bucketName: string): string | null => {
-          if (!url) return null;
+          if (!url) {return null;}
           try {
             const publicPath = `/public/${bucketName}/`;
             const publicIndex = url.indexOf(publicPath);

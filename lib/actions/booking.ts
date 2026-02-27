@@ -1,12 +1,15 @@
 'use server';
 
-import { createClient } from '@supabase/supabase-js';
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
-import { sendBrandedBookingCancellationEmail, sendBrandedPaymentReminder } from '@/lib/email';
+import { cookies } from 'next/headers';
+
+import { createServerClient } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
+
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { sendBrandedBookingCancellationEmail, sendBrandedPaymentReminder } from '@/lib/email';
 import { hasRole } from '@/lib/roleUtils';
+
 import type { RefundDetails } from '@/emails/BookingCancellationEmail';
 
 // Initialize Supabase admin client (service role for server actions)
@@ -454,7 +457,7 @@ export async function sendManualPaymentReminder(
 
     // Step 11: Format start date
     const formatDate = (dateString: string | null) => {
-      if (!dateString) return 'Onbekend';
+      if (!dateString) {return 'Onbekend';}
       const date = new Date(dateString);
       return date.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
     };

@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
+
 import { tripSettingsService } from '@/lib/database';
+
 import type { TripSettings } from '@/lib/types';
 
 interface TripSettingsModalProps {
@@ -45,7 +47,7 @@ export default function TripSettingsModal({
   };
 
   const handleSave = async () => {
-    if (!settings) return;
+    if (!settings) {return;}
 
     setSaving(true);
     setError(null);
@@ -70,14 +72,14 @@ export default function TripSettingsModal({
   };
 
   const handleMaxGroepsgrootteChange = (delta: number) => {
-    if (!settings) return;
+    if (!settings) {return;}
 
     const newValue = Math.max(1, Math.min(100, settings.max_groepsgrootte + delta));
     setSettings({ ...settings, max_groepsgrootte: newValue });
   };
 
   const handleToggleChange = (field: keyof TripSettings) => {
-    if (!settings) return;
+    if (!settings) {return;}
 
     setSettings({
       ...settings,
@@ -86,7 +88,7 @@ export default function TripSettingsModal({
   };
 
   const handleDaysChange = (field: keyof TripSettings, delta: number) => {
-    if (!settings) return;
+    if (!settings) {return;}
 
     const currentValue = settings[field] as number;
     const newValue = Math.max(0, Math.min(365, currentValue + delta));
@@ -96,7 +98,7 @@ export default function TripSettingsModal({
     });
   };
 
-  if (!isOpen) return null;
+  if (!isOpen) {return null;}
 
   return (
     <div

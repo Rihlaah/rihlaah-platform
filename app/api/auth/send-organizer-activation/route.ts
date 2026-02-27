@@ -1,7 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
-import { sendBrandedActivationEmail } from '@/lib/email';
+
 import { DEFAULT_BRANDING } from '@/lib/constants/branding';
+import { sendBrandedActivationEmail } from '@/lib/email';
+
+import type { NextRequest} from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {

@@ -1,34 +1,36 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+import { useParams,useRouter } from 'next/navigation';
+
+import { createAuthUser } from '@/lib/authAdmin';
 import {
   organisatieService,
   organisatorService,
-  subscriptionPlanService,
   organizationSubscriptionService,
+  subscriptionPlanService,
   userService,
 } from '@/lib/database';
-import { createAuthUser } from '@/lib/authAdmin';
-import type { User } from '@supabase/supabase-js';
-import type {
-  Organisatie,
-  Organisator,
-  OrganisatieFormData,
-  OrganisatorFormData,
-  SubscriptionPlan,
-  OrganizationSubscriptionWithDetails,
-  OrganizationSubscriptionFormData,
-} from '@/lib/types';
-import Logo from '@/components/ui/Logo';
+import { supabase } from '@/lib/supabaseClient';
 import AdminHeader from '@/components/ui/AdminHeader';
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+import DataField from '@/components/ui/DataField';
+import Logo from '@/components/ui/Logo';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
-import DataField from '@/components/ui/DataField';
 import StandardModal from '@/components/ui/StandardModal';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+
+import type {
+  Organisatie,
+  OrganisatieFormData,
+  Organisator,
+  OrganisatorFormData,
+  OrganizationSubscriptionFormData,
+  OrganizationSubscriptionWithDetails,
+  SubscriptionPlan,
+} from '@/lib/types';
+import type { User } from '@supabase/supabase-js';
 
 export default function OrganisatieProfilePage() {
   const [user, setUser] = useState<User | null>(null);
@@ -125,7 +127,7 @@ export default function OrganisatieProfilePage() {
 
   // Load organisatie, organisators, and subscription data
   const loadData = async () => {
-    if (!organisatieId) return;
+    if (!organisatieId) {return;}
 
     try {
       setLoading(true);
@@ -332,7 +334,7 @@ export default function OrganisatieProfilePage() {
   }, [user, organisatieId]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    if (!organisatie) return;
+    if (!organisatie) {return;}
 
     const { name, value } = e.target;
     setOrganisatie((prev) =>
@@ -346,7 +348,7 @@ export default function OrganisatieProfilePage() {
   };
 
   const handleSave = async () => {
-    if (!organisatie) return;
+    if (!organisatie) {return;}
 
     try {
       setSaving(true);
@@ -405,7 +407,7 @@ export default function OrganisatieProfilePage() {
   };
 
   const handleAddOrganisator = async () => {
-    if (!organisatie) return;
+    if (!organisatie) {return;}
 
     try {
       setSaving(true);
@@ -534,7 +536,7 @@ export default function OrganisatieProfilePage() {
   };
 
   const handleSubscriptionSave = async () => {
-    if (!organisatie) return;
+    if (!organisatie) {return;}
 
     try {
       setSubscriptionSaving(true);
@@ -581,7 +583,7 @@ export default function OrganisatieProfilePage() {
   };
 
   const formatDate = (dateString: string | null | undefined) => {
-    if (!dateString) return '-';
+    if (!dateString) {return '-';}
     try {
       const options: Intl.DateTimeFormatOptions = {
         year: 'numeric',
@@ -596,7 +598,7 @@ export default function OrganisatieProfilePage() {
   };
 
   const formatDateForInput = (dateString: string | null | undefined) => {
-    if (!dateString) return '';
+    if (!dateString) {return '';}
     try {
       return new Date(dateString).toISOString().split('T')[0];
     } catch (error) {
@@ -612,7 +614,7 @@ export default function OrganisatieProfilePage() {
       return;
     }
 
-    if (!organisatie) return;
+    if (!organisatie) {return;}
 
     try {
       setDeleting(true);

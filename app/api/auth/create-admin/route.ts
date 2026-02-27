@@ -1,5 +1,6 @@
-import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
+
+import { createClient } from '@supabase/supabase-js';
 
 export async function POST(request: Request) {
   const { email, password, voornaam, achternaam } = await request.json();

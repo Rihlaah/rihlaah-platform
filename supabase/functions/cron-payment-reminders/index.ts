@@ -127,7 +127,7 @@ serve(async (req) => {
     // Filter bookings where trip.startdatum matches target date (14 days from now)
     const filteredBookings =
       bookings?.filter((booking: any) => {
-        if (!booking.trip?.startdatum) return false;
+        if (!booking.trip?.startdatum) {return false;}
         const tripStartDate = new Date(booking.trip.startdatum);
         tripStartDate.setHours(0, 0, 0, 0);
         const targetDateOnly = new Date(targetDate);

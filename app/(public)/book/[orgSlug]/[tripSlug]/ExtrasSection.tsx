@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronUp, ChevronDown, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 
 interface Extra {
   code?: string;

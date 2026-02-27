@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Logo from '@/components/ui/Logo';
+
+import { hasRole } from '@/lib/roleUtils';
 import AdminHeader from '@/components/ui/AdminHeader';
+import DashboardTable from '@/components/ui/DashboardTable';
+import Logo from '@/components/ui/Logo';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
-import DashboardTable from '@/components/ui/DashboardTable';
-import { hasRole } from '@/lib/roleUtils';
+
 import type { UserWithOrganisatie } from '@/lib/types';
 
 export default function GebruikersPage() {
@@ -98,7 +100,7 @@ export default function GebruikersPage() {
     const roles = Array.isArray(role) ? role : [role];
 
     // Return primary role (first role) for display
-    if (roles.length === 0) return 'Onbekend';
+    if (roles.length === 0) {return 'Onbekend';}
 
     const primaryRole = roles[0];
     switch (primaryRole) {

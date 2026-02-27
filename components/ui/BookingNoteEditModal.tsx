@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+
 import StandardModal from './StandardModal';
 
 interface BookingNoteEditModalProps {
@@ -42,11 +43,11 @@ export default function BookingNoteEditModal({
   }, [note]);
 
   const handleSave = async () => {
-    if (!note) return;
-    if (!noteText.trim()) return;
+    if (!note) {return;}
+    if (!noteText.trim()) {return;}
     setSaving(true);
     try {
-      let nextUrls: string[] = [...currentAttachmentUrls];
+      const nextUrls: string[] = [...currentAttachmentUrls];
       if (selectedFiles.length > 0) {
         setUploading(true);
         for (const file of selectedFiles) {

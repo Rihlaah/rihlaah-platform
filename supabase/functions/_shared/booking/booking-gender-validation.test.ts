@@ -3,7 +3,8 @@
 
 import { assertEquals, assertThrows } from 'https://deno.land/std@0.168.0/testing/asserts.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
-import { BookingCreateInputSchema, BookingCompleteInputSchema } from './booking.schemas.ts';
+
+import { BookingCompleteInputSchema,BookingCreateInputSchema } from './booking.schemas.ts';
 
 Deno.test('BookingCreateInputSchema: gender is required', () => {
   const validInput = {

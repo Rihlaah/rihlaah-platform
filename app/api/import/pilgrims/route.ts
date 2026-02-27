@@ -1,7 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
-import * as XLSX from 'xlsx';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
+import * as XLSX from 'xlsx';
+
 import { groupService, tripSettingsService, userService } from '@/lib/database';
+
+import type { NextRequest} from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string;
@@ -20,7 +24,7 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
 
 // Helper function to convert Excel date to JS date
 function excelDateToJSDate(excelDate: number | string): string | null {
-  if (!excelDate) return null;
+  if (!excelDate) {return null;}
 
   if (typeof excelDate === 'string') {
     // Check for YYYY-MM-DD format
@@ -64,7 +68,7 @@ function excelDateToJSDate(excelDate: number | string): string | null {
 
 // Helper function to normalize boolean values
 function normalizeBoolean(value: any): boolean {
-  if (typeof value === 'boolean') return value;
+  if (typeof value === 'boolean') {return value;}
   if (typeof value === 'string') {
     const lower = value.toLowerCase().trim();
     return lower === 'ja' || lower === 'yes' || lower === 'true' || lower === '1';
@@ -547,7 +551,7 @@ export async function POST(request: NextRequest) {
         const emailLower = row.email.toLowerCase();
 
         // Check auth user
-        let authUserId: string | undefined = authUsersByEmail.get(emailLower)?.id;
+        const authUserId: string | undefined = authUsersByEmail.get(emailLower)?.id;
         if (!authUserId) {
           emailsNeedingAuthUsers.push({ email: row.email, rowNumber, row });
         } else {
@@ -845,11 +849,11 @@ export async function POST(request: NextRequest) {
       for (const { row, rowNumber } of validatedRows) {
         const emailLower = row.email.toLowerCase();
         const authUserId = emailToAuthUserId.get(emailLower);
-        if (!authUserId) continue;
+        if (!authUserId) {continue;}
 
         const pilgrimId =
           emailToPilgrimId.get(emailLower) || pilgrimsByAuthUserId.get(authUserId)?.id;
-        if (!pilgrimId) continue;
+        if (!pilgrimId) {continue;}
 
         const existingLink = tripLinksByPilgrimId.get(pilgrimId);
         if (!existingLink) {
@@ -942,10 +946,10 @@ export async function POST(request: NextRequest) {
       console.log('🔄 Step 8: Updating existing trip links...');
       for (const { linkId, row } of tripLinksNeedingUpdates) {
         const updateData: any = {};
-        if (row.booking_number) updateData.booking_number = row.booking_number;
+        if (row.booking_number) {updateData.booking_number = row.booking_number;}
         if (row.co_bookers_together !== undefined)
-          updateData.co_bookers_together = normalizeBoolean(row.co_bookers_together);
-        if (row.room_type_booked) updateData.room_type_booked = row.room_type_booked;
+          {updateData.co_bookers_together = normalizeBoolean(row.co_bookers_together);}
+        if (row.room_type_booked) {updateData.room_type_booked = row.room_type_booked;}
 
         const { error: updateError } = await supabaseAdmin
           .from('trip_pilgrims')
@@ -974,11 +978,11 @@ export async function POST(request: NextRequest) {
       for (const { row } of validatedRows) {
         const emailLower = row.email.toLowerCase();
         const authUserId = emailToAuthUserId.get(emailLower);
-        if (!authUserId) continue;
+        if (!authUserId) {continue;}
 
         const pilgrimId =
           emailToPilgrimId.get(emailLower) || pilgrimsByAuthUserId.get(authUserId)?.id;
-        if (!pilgrimId) continue;
+        if (!pilgrimId) {continue;}
 
         const existingLink = tripLinksByPilgrimId.get(pilgrimId);
         if (existingLink && !createdLinkIds.includes(existingLink.id)) {
