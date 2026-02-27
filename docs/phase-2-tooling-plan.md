@@ -534,22 +534,20 @@ pnpm remove date-fns
 
 ---
 
-## Section B: Folder Structure & Naming Guidelines
+## Section B: Folder Structure & Naming Guidelines (Phase 5 reference)
 
-These are **documented standards** established in Phase 2 but **executed in Phase 5** (architecture refactor). Phase 2 sets the rules; Phase 5 moves the files.
+> **Nothing to test here in Phase 2.** This section is a reference document only — it defines the standards that Phase 5 (architecture refactor) will execute. No files are moved, renamed, or restructured during Phase 2.
 
-### Folder file limits
+### Folder file limits (enforced in Phase 5)
 
-| Folder type              | Max files           | Enforcement                                           |
-| ------------------------ | ------------------- | ----------------------------------------------------- |
-| `components/` subfolders | 10-12               | Custom lint script (`scripts/check-folder-limits.ts`) |
-| `app/api/` subfolders    | 8-10                | Custom lint script                                    |
-| `lib/` root              | 8-10                | Custom lint script                                    |
-| Any general folder       | **15 hard ceiling** | Custom lint script                                    |
+| Folder type              | Max files           | Enforcement                                                    |
+| ------------------------ | ------------------- | -------------------------------------------------------------- |
+| `components/` subfolders | 10-12               | Custom lint script (`scripts/check-folder-limits.ts`) — Phase 5 |
+| `app/api/` subfolders    | 8-10                | Custom lint script — Phase 5                                    |
+| `lib/` root              | 8-10                | Custom lint script — Phase 5                                    |
+| Any general folder       | **15 hard ceiling** | Custom lint script — Phase 5                                    |
 
-**Enforcement tool:** A ~40-line Node.js script that walks the source tree and fails if any folder exceeds 15 files. Added to the `validate` script and CI. Neither Prettier nor ESLint can enforce filesystem layout.
-
-**New file:** `scripts/check-folder-limits.ts` (created in Phase 2, added to CI in Phase 4)
+**Enforcement tool:** A ~40-line Node.js script that walks the source tree and fails if any folder exceeds 15 files. Neither Prettier nor ESLint can enforce filesystem layout. **Created in Phase 5, added to CI in Phase 5.**
 
 ### Target `components/ui/` restructure (executed in Phase 5)
 
@@ -566,7 +564,7 @@ components/
   dashboard/   # Dashboard widgets — ~4 files
 ```
 
-### Naming conventions
+### Naming conventions (enforced from Phase 5 onward)
 
 | File type                                            | Convention     | Example                  |
 | ---------------------------------------------------- | -------------- | ------------------------ |
@@ -632,7 +630,6 @@ These files are touched by multiple steps and need extra care:
 | `.husky/commit-msg`              | 2.6  | Validate commit messages                |
 | `commitlint.config.mjs`          | 2.6  | Conventional commit rules               |
 | `.vscode/extensions.json`        | 2.7  | Recommended extensions for onboarding   |
-| `scripts/check-folder-limits.ts` | 2.B  | Custom folder file-count enforcement    |
 
 ## Pre-Merge Verification Guide
 
