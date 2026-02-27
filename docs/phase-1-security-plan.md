@@ -575,7 +575,7 @@ supabase secrets set ADMIN_SECRET=<same-value-as-vercel>
 
 ---
 
-#### 2. Verify the build compiles
+#### 2. Verify the build compiles in other branch ([fix/typescript-build-main](https://github.com/Rihlaah/rihlaah-web/pull/4))
 
 ```bash
 pnpm build
@@ -583,7 +583,7 @@ pnpm build
 
 **Expected:** Build completes. There is one pre-existing TypeScript error in `BookingContentWrapper.tsx:41` (`activeTab` property doesn't exist on `TabNavigationProps`). This error exists on `main` and is **not** caused by Phase 1 changes. Verify by running `git stash && git checkout main && pnpm build` — same error appears.
 
-- [ ] `pnpm build` output matches main branch (no new errors)
+- ~~[ ] `pnpm build` output matches main branch (no new errors)~~
 
 ---
 
@@ -656,11 +656,11 @@ CSP is deployed as `Content-Security-Policy-Report-Only` to avoid breaking the U
 1. Start dev server: `pnpm dev`
 2. Open Chrome/Firefox DevTools -> Console tab
 3. Navigate through these flows and check for **CSP violation** warnings:
-   - [ ] Login page loads without CSP violations
-   - [ ] Dashboard loads (images from Supabase storage render correctly)
-   - [ ] Booking page loads (form works, Supabase realtime connects)
-   - [ ] Payment flow (Stripe redirect works — Stripe is server-side only, no CSP needed)
-   - [ ] Profile page with uploaded documents/images
+   - [x] Login page loads without CSP violations
+   - [x] Dashboard loads (images from Supabase storage render correctly)
+   - [x] Booking page loads (form works, Supabase realtime connects)
+   - [x] Payment flow (Stripe redirect works — Stripe is server-side only, no CSP needed)
+   - [x] Profile page with uploaded documents/images
 
 **If CSP violations appear:** Note the blocked resource and add it to the CSP in `next.config.ts`. Common additions:
 - Third-party scripts: add domain to `script-src`
@@ -675,8 +675,8 @@ key: 'Content-Security-Policy-Report-Only',
 key: 'Content-Security-Policy',
 ```
 
-- [ ] All pages load without CSP violations in DevTools console
-- [ ] CSP switched to enforcing mode (after validation)
+- [x] All pages load without CSP violations in DevTools console (dev-only `eval()` warnings from React/Turbopack are expected and not present in production)
+- [x] CSP switched to enforcing mode (`Content-Security-Policy` in `next.config.ts`, with `'unsafe-eval'` only in dev mode)
 
 ---
 
