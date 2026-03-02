@@ -3,11 +3,12 @@
 import { useEffect, useState } from 'react';
 
 import { validateDiscountCode } from '@/lib/actions/validate-discount';
+import { EventType } from '@/hooks/useBookingAnalytics';
 
 interface BookingSummaryProps {
   tripName: string;
-  startDate: string | null;
-  endDate: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
   durationDays: number;
   personsConfig: any;
   travelers: Record<string, number>;
@@ -34,7 +35,7 @@ interface BookingSummaryProps {
   setDiscountCodeId: (id: string | null) => void;
   setDiscountAmount: (amount: number) => void;
   isSoldOut?: boolean;
-  trackEvent?: (eventType: string, metadata?: Record<string, any>) => Promise<void>;
+  trackEvent?: (eventType: EventType, metadata?: Record<string, any>) => Promise<void>;
 }
 
 export default function BookingSummary({

@@ -1,9 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@supabase/supabase-js';
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { apiError, API_ERRORS } from '@/lib/api-error';
+import { sendBrandedPaymentReminder } from '@/lib/email';
 
 // Initialize Supabase admin client (service role for internal API)
 const supabaseAdmin = createClient(

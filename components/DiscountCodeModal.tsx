@@ -174,7 +174,7 @@ export default function DiscountCodeModal({
     setFormData({ ...formData, code: noSpacesValue.toUpperCase() });
   };
 
-  const formatDateForInput = (dateString: string | null) => {
+  const formatDateForInput = (dateString?: string | null) => {
     if (!dateString) {
       return '';
     }

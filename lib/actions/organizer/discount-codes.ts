@@ -337,7 +337,7 @@ export async function upsertDiscountCode(
     return { success: true, data: resultCode };
   } catch (error: any) {
     if (error instanceof z.ZodError) {
-      return { success: false, error: error.errors[0]?.message || 'Validatiefout' };
+      return { success: false, error: error.issues[0]?.message || 'Validatiefout' };
     }
     console.error('[upsertDiscountCode] Unexpected error:', error);
     return { success: false, error: error.message || 'Er is een onverwachte fout opgetreden' };

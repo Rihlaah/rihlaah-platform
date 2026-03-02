@@ -184,8 +184,7 @@ export default function PelgrimsPage() {
               // Update ref voor consistentie
               totalCountRef.current = count;
             }
-          })
-          .catch((err) => {
+          }, (err: Error) => {
             // Negeer abort errors in de count, log echte errors
             if (err.name !== 'AbortError') {
               console.error('Count error:', err);

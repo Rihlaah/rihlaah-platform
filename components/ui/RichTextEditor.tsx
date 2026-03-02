@@ -69,7 +69,7 @@ const RichTextEditor = forwardRef<RichTextEditorRef, RichTextEditorProps>(
               1: 'text-2xl font-bold mb-4 text-gray-900', // H1 stijl
               2: 'text-xl font-bold mb-3 text-gray-800', // H2 stijl
               3: 'text-lg font-semibold mb-2 text-gray-800', // H3 stijl
-            }[level];
+            }[level as 1 | 2 | 3];
             return [`h${level}`, { ...HTMLAttributes, class: classes }, 0];
           },
         }),

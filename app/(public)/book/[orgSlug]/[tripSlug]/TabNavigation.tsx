@@ -44,8 +44,6 @@ interface TabNavigationProps {
   tripId?: string;
   organisationId?: string;
   isVolgeboekt?: boolean;
-  activeTab?: Tab;
-  onTabChange?: (tab: Tab) => void;
 }
 
 // Helper function to get array of days between start and end date
@@ -1688,8 +1686,8 @@ export default function TabNavigation({
               <div className={`flex flex-col lg:col-span-2 ${bookingStep === 1 ? '' : 'h-full'}`}>
                 <BookingSummary
                   tripName={tripName}
-                  startDate={startDate}
-                  endDate={endDate}
+                  startDate={startDate ?? null}
+                  endDate={endDate ?? null}
                   durationDays={durationDays}
                   personsConfig={personsConfig}
                   travelers={travelers}

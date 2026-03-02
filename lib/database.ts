@@ -16,6 +16,7 @@ import type {
   OrganizationSubscriptionWithDetails,
   OrganizationWithSubscription,
   Pilgrim,
+  RoomAvailability,
   SubscriptionPlan,
   SubscriptionPlanFormData,
   Trip,
@@ -44,32 +45,6 @@ export function getSupabaseAdmin() {
     },
   });
 }
-import type {
-  Organisatie,
-  Organisator,
-  Guide,
-  Pilgrim,
-  GuideDocument,
-  GuideTravel,
-  OrganisatieFormData,
-  OrganisatorFormData,
-  GuideFormData,
-  User,
-  UserWithOrganisatie,
-  SubscriptionPlan,
-  OrganizationSubscription,
-  OrganizationSubscriptionWithDetails,
-  SubscriptionPlanFormData,
-  OrganizationSubscriptionFormData,
-  OrganizationWithSubscription,
-  Trip,
-  TripFormData,
-  TripFlight,
-  TripAccommodation,
-  TripTransport,
-  TripWithDetails,
-  RoomAvailability,
-} from './types';
 
 // Organisatie functions
 export const organisatieService = {
