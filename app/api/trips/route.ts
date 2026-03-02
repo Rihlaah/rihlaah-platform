@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -256,11 +257,7 @@ export async function POST(req: NextRequest) {
             continue
           }
         }
-        console.error('[api/trips] Error creating trip:', error)
-        return NextResponse.json(
-          { error: 'Database error', details: error.message },
-          { status: 500 }
-        )
+        return apiError(API_ERRORS.INTERNAL, 500, error, 'trips/create')
       }
       
       console.log('[api/trips] Trip created successfully:', data.id)
@@ -272,14 +269,7 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     )
   } catch (error) {
-    console.error('[api/trips] Unexpected error:', error)
-    return NextResponse.json(
-      { 
-        error: 'Internal Server Error',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'trips')
   }
 }
 

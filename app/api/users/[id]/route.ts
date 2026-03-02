@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -32,11 +33,7 @@ export async function PATCH(
       .single()
     
     if (fetchError) {
-      console.error('[api/users] Error fetching user:', fetchError)
-      return NextResponse.json(
-        { error: 'User not found', details: fetchError.message },
-        { status: 404 }
-      )
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'users-patch')
     }
     
     if (!currentUser) {
@@ -70,11 +67,7 @@ export async function PATCH(
       .single()
     
     if (usersUpdateError) {
-      console.error('[api/users] Error updating users table:', usersUpdateError)
-      return NextResponse.json(
-        { error: 'Failed to update user', details: usersUpdateError.message },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, usersUpdateError, 'users-patch')
     }
     
     // Handle role-specific updates
@@ -225,14 +218,7 @@ export async function PATCH(
     return NextResponse.json({ user: updatedUser })
     
   } catch (error) {
-    console.error('[api/users] Unexpected error:', error)
-    return NextResponse.json(
-      { 
-        error: 'Internal Server Error',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'users-patch')
   }
 }
 
@@ -260,11 +246,7 @@ export async function DELETE(
       .single()
 
     if (fetchError) {
-      console.error('[api/users] Error fetching user:', fetchError)
-      return NextResponse.json(
-        { error: `Database error: ${fetchError.message}` },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, fetchError, 'users-delete')
     }
 
     if (!user) {
@@ -285,11 +267,7 @@ export async function DELETE(
         .contains('role', ['admin'])
       
       if (countError) {
-        console.error('[api/users] Error checking admin count:', countError)
-        return NextResponse.json(
-          { error: 'Failed to check admin count', details: countError.message },
-          { status: 500 }
-        )
+        return apiError(API_ERRORS.INTERNAL, 500, countError, 'users-delete')
       }
       
       if (count === null || count === undefined) {
@@ -339,11 +317,7 @@ export async function DELETE(
       .eq('id', id)
 
     if (deleteError) {
-      console.error('[api/users] Error deleting user from users table:', deleteError)
-      return NextResponse.json(
-        { error: `Database error: ${deleteError.message}` },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'users-delete')
     }
 
     console.log('[api/users] User deleted successfully from users table')
@@ -357,14 +331,7 @@ export async function DELETE(
       message: 'User deleted successfully. Auth user cleanup handled automatically by database trigger.'
     })
   } catch (error) {
-    console.error('[api/users] Unexpected error:', error)
-    return NextResponse.json(
-      { 
-        error: 'Internal Server Error',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'users-delete')
   }
 }
 

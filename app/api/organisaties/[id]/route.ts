@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/database'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 export async function GET(
   req: NextRequest,
@@ -24,11 +25,7 @@ export async function GET(
       .maybeSingle()
 
     if (error) {
-      console.error('Error fetching organisatie:', error)
-      return NextResponse.json(
-        { error: 'Failed to fetch organisatie', details: error.message },
-        { status: 500 }
-      )
+      return apiError('Failed to fetch organisatie', 500, error, 'organisaties/[id]')
     }
 
     if (!organisatie) {
@@ -40,10 +37,6 @@ export async function GET(
 
     return NextResponse.json(organisatie)
   } catch (error) {
-    console.error('Exception in GET /api/organisaties/[id]:', error)
-    return NextResponse.json(
-      { error: 'Internal server error', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'organisaties/[id]')
   }
 }

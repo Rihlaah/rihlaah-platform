@@ -495,9 +495,10 @@ async function handleCheckoutSessionCompleted(
       // Don't fail the webhook if email fails, just log it
     } else {
       const siteUrl = Deno.env.get("SITE_URL") || Deno.env.get("NEXT_PUBLIC_SITE_URL") || "http://localhost:3000";
-      const adminSecret = Deno.env.get("ADMIN_SECRET") || "internal-secret-key-change-in-production";
-
-      if (isBalancePayment) {
+      const adminSecret = Deno.env.get("ADMIN_SECRET");
+      if (!adminSecret) {
+        console.error("[Webhook] ADMIN_SECRET not configured — skipping email notifications");
+      } else if (isBalancePayment) {
         // =====================================================
         // Balance Payment: Send Payment Receipt
         // =====================================================

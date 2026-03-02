@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 // Initialize Supabase Admin Client
 const supabaseAdmin = createClient(
@@ -157,11 +158,7 @@ export async function GET(
 
     return NextResponse.json({ trips }, { status: 200 });
   } catch (error) {
-    console.error(`[API] Exception:`, error);
-    return NextResponse.json(
-      { error: 'Internal Server Error', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'guide-trips');
   }
 }
 

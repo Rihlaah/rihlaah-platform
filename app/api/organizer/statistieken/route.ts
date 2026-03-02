@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getSupabaseAdmin } from '@/lib/database'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 const supabaseAdmin = getSupabaseAdmin()
 
@@ -37,10 +38,7 @@ export async function GET(req: NextRequest) {
     const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken)
     
     if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 }
-      )
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'organizer-statistieken')
     }
 
     // Get user's organisation_id
@@ -68,20 +66,12 @@ export async function GET(req: NextRequest) {
     )
 
     if (rpcError) {
-      console.error('[statistieken] RPC error:', rpcError)
-      return NextResponse.json(
-        { error: 'Failed to fetch statistics', details: rpcError.message },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, rpcError, 'organizer-statistieken')
     }
 
     return NextResponse.json(stats)
-  } catch (error: any) {
-    console.error('[statistieken] Exception:', error)
-    return NextResponse.json(
-      { error: 'Internal server error', details: error.message || 'Unknown error' },
-      { status: 500 }
-    )
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'organizer-statistieken')
   }
 }
 

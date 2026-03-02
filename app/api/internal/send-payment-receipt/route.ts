@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { sendBrandedPaymentReceipt } from '@/lib/email';
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 // Initialize Supabase admin client (service role for internal API)
 const supabaseAdmin = createClient(
@@ -19,7 +20,11 @@ export async function POST(request: NextRequest) {
   try {
     // Security check: Verify admin secret
     const adminSecret = request.headers.get('x-admin-secret');
-    const expectedSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
+    const expectedSecret = process.env.ADMIN_SECRET;
+    if (!expectedSecret) {
+      console.error('[Internal API] ADMIN_SECRET not configured');
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+    }
 
     if (!adminSecret || adminSecret !== expectedSecret) {
       return NextResponse.json(
@@ -184,11 +189,7 @@ export async function POST(request: NextRequest) {
       message: 'Payment receipt email sent successfully',
     });
   } catch (error: any) {
-    console.error('[Internal API] Unexpected error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error', details: error.message || 'Unknown error' },
-      { status: 500 }
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'send-payment-receipt');
   }
 }
 

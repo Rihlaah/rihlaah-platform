@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { sendBrandedBookingConfirmation } from '@/lib/email';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 import type { BookingLine } from '@/emails/BookingConfirmationEmail';
 import type { EmailBranding } from '@/emails/EmailLayout';
 import { DEFAULT_BRANDING, normalizeColor } from '@/lib/constants/branding';
@@ -211,7 +212,11 @@ export async function POST(request: NextRequest) {
   try {
     // Security check: Verify admin secret
     const adminSecret = request.headers.get('x-admin-secret');
-    const expectedSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
+    const expectedSecret = process.env.ADMIN_SECRET;
+    if (!expectedSecret) {
+      console.error('[Internal API] ADMIN_SECRET not configured');
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+    }
 
     if (!adminSecret || adminSecret !== expectedSecret) {
       return NextResponse.json(
@@ -479,15 +484,6 @@ export async function POST(request: NextRequest) {
       );
     }
   } catch (error: any) {
-    console.error('[Internal API] Unexpected error:', error);
-    console.error('[Internal API] Error stack:', error?.stack);
-    return NextResponse.json(
-      {
-        error: 'Internal server error',
-        message: error?.message || 'Unknown error',
-        details: error?.stack || 'No stack trace available',
-      },
-      { status: 500 }
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'send-booking-confirmation');
   }
 }

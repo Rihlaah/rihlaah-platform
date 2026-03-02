@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -48,11 +49,7 @@ export async function GET(req: NextRequest) {
     const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken)
     
     if (authError || !user) {
-      console.log('[admin/statistieken] Auth failed:', authError)
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 }
-      )
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'admin-statistieken')
     }
 
     // Check if user is admin using admin client
@@ -84,11 +81,7 @@ export async function GET(req: NextRequest) {
     )
 
     if (rpcError) {
-      console.error('[admin/statistieken] RPC error:', rpcError)
-      return NextResponse.json(
-        { error: 'Failed to fetch statistics', details: rpcError.message },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, rpcError, 'admin-statistieken')
     }
 
     // Extract core stats from RPC result
@@ -362,11 +355,7 @@ export async function GET(req: NextRequest) {
     }
 
     return NextResponse.json(response)
-  } catch (error: any) {
-    console.error('[admin/statistieken] Exception:', error)
-    return NextResponse.json(
-      { error: 'Internal server error', details: error.message || 'Unknown error' },
-      { status: 500 }
-    )
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'admin-statistieken')
   }
 }

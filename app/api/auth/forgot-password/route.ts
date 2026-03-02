@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { sendBrandedPasswordResetEmail } from '@/lib/email'
 import { getOrganizationBranding } from '@/lib/actions/branding'
+import { rateLimit } from '@/lib/rate-limit'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -16,6 +18,10 @@ const supabaseAdmin = createClient(
 
 export async function POST(request: Request) {
   try {
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown'
+    const { success } = rateLimit(`forgot-password:${ip}`, 5, 15 * 60 * 1000)
+    if (!success) return apiError(API_ERRORS.RATE_LIMITED, 429)
+
     const { email } = await request.json()
 
     if (!email) {

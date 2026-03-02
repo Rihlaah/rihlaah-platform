@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { sendBrandedActivationEmail } from '@/lib/email'
 import { getOrganizationBranding } from '@/lib/actions/branding'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Beveiliging: check API key
 const CRON_SECRET = process.env.CRON_SECRET
@@ -304,17 +305,7 @@ export async function GET(req: NextRequest) {
       duration: `${duration}ms`
     })
   } catch (error) {
-    const duration = Date.now() - startTime
-    console.error('[Cronjob] Fatal error:', error)
-    return NextResponse.json(
-      {
-        success: false,
-        error: 'Internal server error',
-        details: error instanceof Error ? error.message : 'Unknown error',
-        duration: `${duration}ms`
-      },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'cron-update-pilgrim-status')
   }
 }
 

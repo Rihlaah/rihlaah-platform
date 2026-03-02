@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getSupabaseAdmin } from '@/lib/database'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Create admin client for database operations
 const supabaseAdmin = getSupabaseAdmin()
@@ -38,10 +39,7 @@ export async function GET(
     const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken)
     
     if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 }
-      )
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'organizer-invoice-get')
     }
 
     // Get user's organisation_id
@@ -99,11 +97,7 @@ export async function GET(
         .maybeSingle()
 
       if (invoiceError) {
-        console.error('[invoice] Error fetching invoice:', invoiceError)
-        return NextResponse.json(
-          { error: 'Failed to fetch invoice', details: invoiceError.message },
-          { status: 500 }
-        )
+        return apiError(API_ERRORS.INTERNAL, 500, invoiceError, 'organizer-invoice-get')
       }
 
       if (!specificInvoice) {
@@ -126,11 +120,7 @@ export async function GET(
         .maybeSingle()
 
       if (invoiceError) {
-        console.error('[invoice] Error fetching invoice:', invoiceError)
-        return NextResponse.json(
-          { error: 'Failed to fetch invoice', details: invoiceError.message },
-          { status: 500 }
-        )
+        return apiError(API_ERRORS.INTERNAL, 500, invoiceError, 'organizer-invoice-get')
       }
 
       // If invoice doesn't exist, return 404
@@ -214,20 +204,13 @@ export async function GET(
       .maybeSingle()
 
     if (orgError) {
-      console.error('[invoice] Error fetching organisation:', orgError)
-      console.error('[invoice] Organisation ID used:', organisationId)
-      return NextResponse.json(
-        { error: 'Organisation not found', details: orgError.message },
-        { status: 404 }
-      )
+      return apiError(API_ERRORS.NOT_FOUND, 404, orgError, 'organizer-invoice-get')
     }
 
     if (!organisation) {
       console.error('[invoice] Organisation not found for ID:', organisationId)
-      console.error('[invoice] Booking organisation_id:', booking.organisation_id)
-      console.error('[invoice] User organisatie_id:', dbUser.organisatie_id)
       return NextResponse.json(
-        { error: 'Organisation not found', details: `No organisation found with ID: ${organisationId}` },
+        { error: 'Organisation not found' },
         { status: 404 }
       )
     }
@@ -408,11 +391,7 @@ export async function GET(
       original_invoice_number: originalInvoiceNumber // For credit notes: the invoice number of the original invoice being credited
     })
   } catch (error) {
-    console.error('[invoice] Exception:', error)
-    return NextResponse.json(
-      { error: 'Internal server error', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'organizer-invoice-get')
   }
 }
 
@@ -451,10 +430,7 @@ export async function PATCH(
     const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken)
     
     if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 }
-      )
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'organizer-invoice-patch')
     }
 
     // Get user's organisation_id
@@ -495,22 +471,14 @@ export async function PATCH(
       .single()
 
     if (updateError) {
-      console.error('[invoice] Error updating invoice:', updateError)
-      return NextResponse.json(
-        { error: 'Failed to update invoice', details: updateError.message },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, updateError, 'organizer-invoice-patch')
     }
 
     return NextResponse.json({
       invoice: updatedInvoice
     })
   } catch (error) {
-    console.error('[invoice] Exception:', error)
-    return NextResponse.json(
-      { error: 'Internal server error', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'organizer-invoice-patch')
   }
 }
 

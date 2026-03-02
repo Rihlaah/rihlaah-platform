@@ -53,18 +53,6 @@ export async function middleware(request: NextRequest) {
   // 1. Check Sessie
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   
-  // === DEBUG LOGGING ===
-  // Dit laat zien of de middleware de sessie ziet
-  if (!user) {
-    console.log(`[Middleware] ⚠️ NO USER found for path: ${pathname}. AuthError:`, authError?.message)
-    // Log ook even de cookies om te zien of ze überhaupt bestaan
-    const cookies = request.cookies.getAll().map(c => c.name).join(', ')
-    console.log(`[Middleware] Cookies present: ${cookies}`)
-  } else {
-    console.log(`[Middleware] ✅ User found: ${user.email} (${user.id})`)
-  }
-  // =====================
-
   // Als er geen user is -> redirect naar login
   if (!user) {
      if (pathname.startsWith('/api/')) {
@@ -79,15 +67,6 @@ export async function middleware(request: NextRequest) {
   const { data: isActive, error } = await supabase.rpc('is_user_active', { 
     p_user_id: user.id 
   })
-
-  // === DEBUG LOGGING ===
-  if (error) {
-    console.error(`[Middleware ERROR] RPC Failed for user ${user.email}:`, error)
-  }
-  if (isActive === false) {
-    console.warn(`[Middleware BLOCK] User ${user.email} is NOT active in DB. isActive returned: ${isActive}`)
-  }
-  // =====================
 
   if (error || isActive !== true) {
     await supabase.auth.signOut()

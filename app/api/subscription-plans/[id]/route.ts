@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -46,10 +47,7 @@ export async function PATCH(
     
     if (authError || !user) {
       console.log('[subscription-plans] Auth failed:', authError)
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 }
-      )
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'subscription-plans/[id]')
     }
 
     // Check if user is admin using admin client
@@ -103,11 +101,7 @@ export async function PATCH(
           .eq('status', 'actief')
         
         if (subError) {
-          console.error('Error fetching active subscriptions:', subError)
-          return NextResponse.json(
-            { error: 'Database error', message: subError.message },
-            { status: 500 }
-          )
+          return apiError(API_ERRORS.INTERNAL, 500, subError, 'subscription-plans/[id]')
         }
         
         if (activeSubscriptions && activeSubscriptions.length > 0) {
@@ -178,11 +172,7 @@ export async function PATCH(
       .single()
     
     if (error) {
-      console.error('Supabase error:', error)
-      return NextResponse.json(
-        { error: 'Database error', message: error.message },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, error, 'subscription-plans/[id]')
     }
     
     return NextResponse.json(data)

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string
@@ -35,11 +36,7 @@ export async function DELETE(
       .single()
 
     if (fetchError) {
-      console.error('[api/guides/documents] Error fetching document:', fetchError)
-      return NextResponse.json(
-        { error: `Failed to find document: ${fetchError.message}` },
-        { status: 404 }
-      )
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'guides-documents-delete')
     }
 
     if (!document) {
@@ -147,20 +144,12 @@ export async function DELETE(
       .eq('id', documentId)
 
     if (deleteError) {
-      console.error('[api/guides/documents] Error deleting document from database:', deleteError)
-      return NextResponse.json(
-        { error: `Database error: ${deleteError.message}` },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'guides-documents-delete')
     }
 
     return NextResponse.json({ success: true })
-  } catch (error: any) {
-    console.error('[api/guides/documents] Unexpected error:', error)
-    return NextResponse.json(
-      { error: error.message || 'An unexpected error occurred' },
-      { status: 500 }
-    )
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'guides-documents-delete')
   }
 }
 

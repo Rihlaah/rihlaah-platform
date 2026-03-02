@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { apiError, API_ERRORS } from '@/lib/api-error'
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -39,11 +40,7 @@ export async function GET(req: NextRequest) {
     console.log('[admin/users] User check:', { user: user?.id, error: authError?.message })
     
     if (authError || !user) {
-      console.log('[admin/users] Auth failed:', authError)
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 }
-      )
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'admin-users')
     }
 
     // Check if user is admin using admin client
@@ -76,11 +73,7 @@ export async function GET(req: NextRequest) {
       .order('created_at', { ascending: false })
 
     if (usersError) {
-      console.error('[admin/users] Error fetching users:', usersError)
-      return NextResponse.json(
-        { error: 'Failed to fetch users', details: usersError.message },
-        { status: 500 }
-      )
+      return apiError(API_ERRORS.INTERNAL, 500, usersError, 'admin-users')
     }
 
     // For guides: only include users that have a corresponding record in guides table
@@ -143,11 +136,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(filteredUsers)
   } catch (error) {
-    console.error('[admin/users] Error:', error)
-    return NextResponse.json(
-      { error: 'Internal Server Error', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
-    )
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'admin-users')
   }
 }
 
