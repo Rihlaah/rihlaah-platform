@@ -1,14 +1,13 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-
-import { tripService,userService } from '@/lib/database';
 import { supabase } from '@/lib/supabaseClient';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+import { userService, tripService } from '@/lib/database';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageTitle from '@/components/ui/PageTitle';
 import SelectField from '@/components/ui/SelectField';
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+import PageTitle from '@/components/ui/PageTitle';
 
 interface Booking {
   id: string;
@@ -34,6 +33,20 @@ interface Trip {
 }
 
 export default function BoekingenOverzichtPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        </div>
+      }
+    >
+      <BoekingenOverzichtContent />
+    </Suspense>
+  );
+}
+
+function BoekingenOverzichtContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [user, setUser] = useState<any>(null);
@@ -74,7 +87,9 @@ export default function BoekingenOverzichtPage() {
   // Load trips when user is available
   useEffect(() => {
     const loadTrips = async () => {
-      if (!user?.organisatie_id) {return;}
+      if (!user?.organisatie_id) {
+        return;
+      }
 
       try {
         const allTrips = await tripService.getByOrganisatieId(user.organisatie_id);
@@ -104,7 +119,9 @@ export default function BoekingenOverzichtPage() {
   }, [user, searchQuery, selectedTripId]);
 
   const loadBookings = async () => {
-    if (!user?.organisatie_id) {return;}
+    if (!user?.organisatie_id) {
+      return;
+    }
 
     try {
       setLoading(true);

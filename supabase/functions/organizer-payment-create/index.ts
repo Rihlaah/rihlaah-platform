@@ -429,38 +429,35 @@ serve(async (req) => {
     if (provider === 'cash') {
       console.log('[PaymentCreate] Step 10: Sending payment receipt email for cash payment');
       try {
-        const siteUrl =
-          Deno.env.get('SITE_URL') ||
-          Deno.env.get('NEXT_PUBLIC_SITE_URL') ||
-          'http://localhost:3000';
-        const adminSecret =
-          Deno.env.get('ADMIN_SECRET') || 'internal-secret-key-change-in-production';
-        const apiUrl = `${siteUrl}/api/internal/send-payment-receipt`;
+        const siteUrl = Deno.env.get("SITE_URL") || Deno.env.get("NEXT_PUBLIC_SITE_URL") || "http://localhost:3000";
+        const adminSecret = Deno.env.get("ADMIN_SECRET");
+        if (!adminSecret) {
+          console.error("[PaymentCreate] ADMIN_SECRET not configured — skipping payment receipt email");
+        } else {
+          const apiUrl = `${siteUrl}/api/internal/send-payment-receipt`;
 
-        console.log('[PaymentCreate] Calling payment receipt API:', apiUrl);
+          console.log("[PaymentCreate] Calling payment receipt API:", apiUrl);
 
-        const emailResponse = await fetch(apiUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-admin-secret': adminSecret,
-          },
-          body: JSON.stringify({
-            bookingId: booking_id,
-            paymentAmount: amountNum,
-            paymentMethod: provider,
-            organisationId: booking.organisation_id,
-          }),
-        });
+          const emailResponse = await fetch(apiUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-admin-secret': adminSecret,
+            },
+            body: JSON.stringify({
+              bookingId: booking_id,
+              paymentAmount: amountNum,
+              paymentMethod: provider,
+              organisationId: booking.organisation_id,
+            }),
+          });
 
         if (!emailResponse.ok) {
           const errorText = await emailResponse.text();
-          console.error(
-            `[PaymentCreate] Payment receipt email API returned error: ${emailResponse.status} - ${errorText}`,
-          );
+          console.error(`[PaymentCreate] Payment receipt email API returned error: ${emailResponse.status} - ${errorText}`);
           // Non-critical: payment was created successfully, continue with response
         } else {
-          console.log('[PaymentCreate] Payment receipt email sent successfully');
+          console.log("[PaymentCreate] Payment receipt email sent successfully");
         }
       } catch (emailError: any) {
         console.error(`[PaymentCreate] Error calling payment receipt email API:`, emailError);

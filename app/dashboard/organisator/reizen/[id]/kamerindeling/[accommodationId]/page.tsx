@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import {
@@ -24,7 +24,7 @@ import SectionTitle from '@/components/ui/SectionTitle';
 import SelectField from '@/components/ui/SelectField';
 import StandardModal from '@/components/ui/StandardModal';
 
-import type { RoomAssignment,RoomAvailability, RoomTypeCount, TripWithDetails } from '@/lib/types';
+import type { RoomAssignment, RoomAvailability, RoomTypeCount, TripWithDetails } from '@/lib/types';
 
 export default function RoomManagementPage() {
   const params = useParams();
@@ -209,7 +209,7 @@ export default function RoomManagementPage() {
       console.log('Persistent reasons from database:', persistentReasons);
 
       // Calculate default reasons for unassigned pilgrims using enrichedData
-      const hasExistingAssignments = enrichedData.some(
+      const hasExistingAssignments = enrichedData?.some(
         (room) => room.assignments && room.assignments.length > 0,
       );
 
@@ -752,21 +752,29 @@ export default function RoomManagementPage() {
 
   // Filter room availability based on search query
   const filteredRoomAvailability = roomAvailability.filter((room) => {
-    if (!searchQuery.trim()) {return true;}
+    if (!searchQuery.trim()) {
+      return true;
+    }
 
     const searchTerm = searchQuery.toLowerCase();
 
     // Search in room number
-    if (room.room_number.toLowerCase().includes(searchTerm)) {return true;}
+    if (room.room_number.toLowerCase().includes(searchTerm)) {
+      return true;
+    }
 
     // Search in room type
-    if (room.room_type.toLowerCase().includes(searchTerm)) {return true;}
+    if (room.room_type.toLowerCase().includes(searchTerm)) {
+      return true;
+    }
 
     // Search in pilgrim names
     if (room.assignments && room.assignments.length > 0) {
       return room.assignments.some((assignment) => {
         const pilgrim = assignment.pilgrim;
-        if (!pilgrim) {return false;}
+        if (!pilgrim) {
+          return false;
+        }
 
         const fullName = `${pilgrim.voornaam || ''} ${pilgrim.achternaam || ''}`.toLowerCase();
         const firstName = (pilgrim.voornaam || '').toLowerCase();

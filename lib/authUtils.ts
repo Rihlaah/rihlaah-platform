@@ -1,6 +1,6 @@
 import { getCurrentOrganisatieId } from './organisationStorage';
 import { getCurrentRole } from './roleStorage';
-import { getPrimaryRole,hasRole } from './roleUtils';
+import { getPrimaryRole, hasRole } from './roleUtils';
 import { supabase } from './supabaseClient';
 
 import type { UserWithOrganisatie } from './types';
@@ -127,7 +127,9 @@ export async function redirectToRoleDashboard(router: any): Promise<void> {
     const selectedRole = getCurrentRole();
     const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
     const roleToUse =
-      selectedRole && roles.includes(selectedRole) ? selectedRole : getPrimaryRole(dbUser.role);
+      selectedRole && roles.includes(selectedRole as (typeof roles)[number])
+        ? selectedRole
+        : getPrimaryRole(dbUser.role);
 
     switch (roleToUse) {
       case 'admin':

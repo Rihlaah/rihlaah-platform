@@ -3,9 +3,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
-import { sendBrandedPaymentReminder } from '@/lib/email';
-
-import type { NextRequest} from 'next/server';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 // Initialize Supabase admin client (service role for internal API)
 const supabaseAdmin = createClient(
@@ -23,7 +21,11 @@ export async function POST(request: NextRequest) {
   try {
     // Security check: Verify admin secret
     const adminSecret = request.headers.get('x-admin-secret');
-    const expectedSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
+    const expectedSecret = process.env.ADMIN_SECRET;
+    if (!expectedSecret) {
+      console.error('[Internal API] ADMIN_SECRET not configured');
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+    }
 
     if (!adminSecret || adminSecret !== expectedSecret) {
       return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
@@ -99,10 +101,7 @@ export async function POST(request: NextRequest) {
 
     if (!emailResult.success) {
       console.error('[Internal API] Failed to send email:', emailResult.error);
-      return NextResponse.json(
-        { error: 'Failed to send email', details: emailResult.error },
-        { status: 500 },
-      );
+      return apiError('Failed to send email', 500, emailResult.error, 'send-payment-reminder');
     }
 
     console.log(`[Internal API] Payment reminder email sent successfully to ${customerEmail}`);
@@ -116,13 +115,6 @@ export async function POST(request: NextRequest) {
       { status: 200 },
     );
   } catch (error: any) {
-    console.error('[Internal API] Unexpected error:', error);
-    return NextResponse.json(
-      {
-        error: 'Internal server error',
-        message: error?.message || 'Unknown error',
-      },
-      { status: 500 },
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'send-payment-reminder');
   }
 }

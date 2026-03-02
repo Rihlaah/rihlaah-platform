@@ -1,8 +1,6 @@
-import { NextResponse } from 'next/server';
-
+import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdminClient';
-
-import type { NextRequest} from 'next/server';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 export async function POST(request: NextRequest) {
   try {
@@ -60,15 +58,7 @@ export async function POST(request: NextRequest) {
       });
 
     if (error) {
-      console.error('Error uploading file:', error);
-      console.error('Error details:', JSON.stringify(error, null, 2));
-      return NextResponse.json(
-        {
-          error: `Upload mislukt: ${error.message || 'Unknown error'}`,
-          details: error,
-        },
-        { status: 500 },
-      );
+      return apiError('Upload mislukt', 500, error, 'note-attachment');
     }
 
     // Get public URL

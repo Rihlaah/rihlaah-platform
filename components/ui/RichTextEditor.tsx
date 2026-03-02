@@ -9,7 +9,7 @@ import OrderedList from '@tiptap/extension-ordered-list';
 import Paragraph from '@tiptap/extension-paragraph';
 import TextAlign from '@tiptap/extension-text-align';
 import Underline from '@tiptap/extension-underline';
-import { EditorContent,useEditor } from '@tiptap/react';
+import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
   AlignCenter,
@@ -25,7 +25,7 @@ import {
   Underline as UnderlineIcon,
 } from 'lucide-react';
 
-import type { ReactNode} from 'react';
+import type { ReactNode } from 'react';
 
 interface RichTextEditorProps {
   content: string;

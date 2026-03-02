@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { validateDiscountCode } from '@/lib/actions/validate-discount';
 
@@ -38,24 +38,24 @@ interface BookingSummaryProps {
 }
 
 export default function BookingSummary({
-  tripName,
-  startDate,
-  endDate,
-  durationDays,
+  tripName = '',
+  startDate = null,
+  endDate = null,
+  durationDays = 0,
   personsConfig,
-  travelers,
-  roomtypes,
-  selectedRooms,
-  extras,
-  selectedExtras,
+  travelers = {},
+  roomtypes = [],
+  selectedRooms = {},
+  extras = [],
+  selectedExtras = {},
   backgroundColor,
   buttonColor,
   textColor,
   headerBackgroundColor,
-  depositEnabled,
-  depositPercentage,
-  totalTravelers,
-  totalSelectedSpots,
+  depositEnabled = false,
+  depositPercentage = null,
+  totalTravelers = 0,
+  totalSelectedSpots = 0,
   bookingStep,
   setBookingStep,
   paymentRegulation,
@@ -115,7 +115,9 @@ export default function BookingSummary({
 
   // Format date
   const formatDate = (dateString: string | null): string => {
-    if (!dateString) {return '';}
+    if (!dateString) {
+      return '';
+    }
     try {
       const date = new Date(dateString);
       return date.toLocaleDateString('nl-NL', {
@@ -738,7 +740,9 @@ export default function BookingSummary({
               </div>
               {personsList.map((person: any) => {
                 const count = travelers[person.name] || 0;
-                if (count === 0) {return null;}
+                if (count === 0) {
+                  return null;
+                }
                 return (
                   <div key={person.name} className="flex items-center pl-0 text-gray-700">
                     <span className="flex-[2]">{person.name}:</span>
@@ -755,7 +759,9 @@ export default function BookingSummary({
               </div>
               {roomtypes.map((room) => {
                 const quantity = selectedRooms[room.id] || 0;
-                if (quantity === 0) {return null;}
+                if (quantity === 0) {
+                  return null;
+                }
                 return (
                   <div key={room.id} className="flex items-center pl-0 text-gray-700">
                     <span className="flex-[2]">{room.room_type}:</span>
@@ -781,7 +787,9 @@ export default function BookingSummary({
                 return (selectedExtras[extraKey] || 0) > 0;
               });
 
-              if (extrasWithQuantity.length === 0) {return null;}
+              if (extrasWithQuantity.length === 0) {
+                return null;
+              }
 
               return (
                 <div>
@@ -791,7 +799,9 @@ export default function BookingSummary({
                   {uniqueExtras.map(({ extra, originalIndex }) => {
                     const extraKey = `extra-${originalIndex}-${extra.code || extra.id || extra.name || 'unnamed'}`;
                     const quantity = selectedExtras[extraKey] || 0;
-                    if (quantity === 0) {return null;}
+                    if (quantity === 0) {
+                      return null;
+                    }
                     return (
                       <div key={extraKey} className="flex items-center pl-0 text-gray-700">
                         <span className="flex-[2]">{extra.name}:</span>
@@ -847,7 +857,9 @@ export default function BookingSummary({
                 // Iterate through selected rooms
                 roomtypes.forEach((room) => {
                   const roomQuantity = selectedRooms[room.id] || 0;
-                  if (roomQuantity === 0) {return;}
+                  if (roomQuantity === 0) {
+                    return;
+                  }
 
                   const roomPricePerPerson = room.price_per_person || 0;
                   const roomTypeLabel = room.room_type || 'Kamer';
@@ -868,8 +880,12 @@ export default function BookingSummary({
 
                     // Loop door alle person types in volgorde (queue-aanpak)
                     for (const [personType, remainingCount] of Object.entries(remainingTravelers)) {
-                      if (remainingSpaceInRoom <= 0) {break;}
-                      if (remainingCount <= 0) {continue;}
+                      if (remainingSpaceInRoom <= 0) {
+                        break;
+                      }
+                      if (remainingCount <= 0) {
+                        continue;
+                      }
 
                       // Bepaal hoeveel van dit type in de kamer passen
                       const countToAdd = Math.min(remainingCount, remainingSpaceInRoom);
@@ -953,7 +969,9 @@ export default function BookingSummary({
                 return uniqueExtras.map(({ extra, originalIndex }) => {
                   const extraKey = `extra-${originalIndex}-${extra.code || extra.id || extra.name || 'unnamed'}`;
                   const quantity = selectedExtras[extraKey] || 0;
-                  if (quantity === 0) {return null;}
+                  if (quantity === 0) {
+                    return null;
+                  }
 
                   const price = extra.price_per_person || extra.unit_price || 0;
                   const priceType = extra.price_type || 'per_person';

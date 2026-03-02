@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { Check } from 'lucide-react';
@@ -34,7 +34,7 @@ interface Alert {
   created_at: string;
 }
 
-export default function MeldingenPage() {
+function MeldingenContent() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [organisatorUser, setOrganisatorUser] = useState<any>(null);
@@ -237,8 +237,8 @@ export default function MeldingenPage() {
         // Sort by date field (user clicked on Datum column)
         transformedAlerts = transformedAlerts.sort((a, b) => {
           const dateField = sortField === 'created_at' ? 'created_at' : 'resolved_at';
-          const dateA = new Date(a[dateField]).getTime();
-          const dateB = new Date(b[dateField]).getTime();
+          const dateA = new Date(a[dateField] || 0).getTime();
+          const dateB = new Date(b[dateField] || 0).getTime();
           return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
         });
       } else if (activeTab === 'actueel') {
@@ -250,7 +250,9 @@ export default function MeldingenPage() {
         };
         transformedAlerts = transformedAlerts.sort((a, b) => {
           const urgencyDiff = urgencyOrder[a.urgency] - urgencyOrder[b.urgency];
-          if (urgencyDiff !== 0) {return urgencyDiff;}
+          if (urgencyDiff !== 0) {
+            return urgencyDiff;
+          }
           // Then sort by date (nieuw naar oud = desc)
           const dateA = new Date(a.created_at).getTime();
           const dateB = new Date(b.created_at).getTime();
@@ -267,7 +269,9 @@ export default function MeldingenPage() {
   };
 
   const toggleAlertStatus = async (alertId: string, currentStatus: boolean) => {
-    if (!user) {return;}
+    if (!user) {
+      return;
+    }
 
     try {
       const updateData = currentStatus
@@ -319,7 +323,9 @@ export default function MeldingenPage() {
   };
 
   const formatDate = (dateString: string | null) => {
-    if (!dateString) {return '-';}
+    if (!dateString) {
+      return '-';
+    }
     const date = new Date(dateString);
     return date.toLocaleDateString('nl-NL', {
       day: '2-digit',
@@ -522,5 +528,19 @@ export default function MeldingenPage() {
         )}
       </PageContainer>
     </div>
+  );
+}
+
+export default function MeldingenPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        </div>
+      }
+    >
+      <MeldingenContent />
+    </Suspense>
   );
 }

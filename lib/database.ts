@@ -44,6 +44,32 @@ export function getSupabaseAdmin() {
     },
   });
 }
+import type {
+  Organisatie,
+  Organisator,
+  Guide,
+  Pilgrim,
+  GuideDocument,
+  GuideTravel,
+  OrganisatieFormData,
+  OrganisatorFormData,
+  GuideFormData,
+  User,
+  UserWithOrganisatie,
+  SubscriptionPlan,
+  OrganizationSubscription,
+  OrganizationSubscriptionWithDetails,
+  SubscriptionPlanFormData,
+  OrganizationSubscriptionFormData,
+  OrganizationWithSubscription,
+  Trip,
+  TripFormData,
+  TripFlight,
+  TripAccommodation,
+  TripTransport,
+  TripWithDetails,
+  RoomAvailability,
+} from './types';
 
 // Organisatie functions
 export const organisatieService = {
@@ -205,7 +231,9 @@ export const organisatieService = {
   async getById(id: string) {
     const { data, error } = await supabase.from('organisaties').select('*').eq('id', id).single();
 
-    if (error) {throw error;}
+    if (error) {
+      throw error;
+    }
     return data as Organisatie;
   },
 
@@ -997,7 +1025,9 @@ export const organisatorService = {
 
     const { data, error } = await supabase.from('organisators').insert(organisatorData).select();
 
-    if (error) {throw error;}
+    if (error) {
+      throw error;
+    }
     return data as Organisator[];
   },
 
@@ -4708,14 +4738,25 @@ export const pilgrimService = {
     // Transform the data to match the expected format
     const bookings = bookingPilgrims
       .filter((bp) => bp.bookings) // Filter out null bookings
-      .map((bp) => ({
-        id: bp.bookings.id,
-        booking_number: bp.bookings.booking_number,
-        created_at: bp.bookings.created_at,
-        booking_status: bp.bookings.booking_status,
-        payment_status: bp.bookings.payment_status,
-        trip: bp.bookings.trip,
-      }))
+      .map((bp) => {
+        // Cast nested relation (Supabase infers array for joined tables)
+        const b = bp.bookings as unknown as {
+          id: string;
+          booking_number: string;
+          created_at: string;
+          booking_status: string;
+          payment_status: string;
+          trip: { id: string; reisnaam: string; startdatum: string; einddatum: string }[] | null;
+        };
+        return {
+          id: b.id,
+          booking_number: b.booking_number,
+          created_at: b.created_at,
+          booking_status: b.booking_status,
+          payment_status: b.payment_status,
+          trip: b.trip,
+        };
+      })
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()); // Sort by date descending
 
     return bookings;
@@ -5969,7 +6010,9 @@ export const groupService = {
   // Assign pilgrim to group
   // Batch assign multiple pilgrims to a group (optimized)
   async batchAssignPilgrims(groupId: string, pilgrimIds: string[], useAdmin: boolean = false) {
-    if (pilgrimIds.length === 0) {return [];}
+    if (pilgrimIds.length === 0) {
+      return [];
+    }
 
     const client = useAdmin ? getSupabaseAdmin() : supabase;
 
@@ -6291,7 +6334,9 @@ export const groupService = {
 
     // Process each booking group
     for (const [bookingNumber, pilgrimIds] of bookingGroupsArray) {
-      if (processedBookings.has(bookingNumber)) {continue;}
+      if (processedBookings.has(bookingNumber)) {
+        continue;
+      }
 
       console.log(`🔄 Processing booking ${bookingNumber} with ${pilgrimIds.length} pilgrims`);
 
@@ -6336,8 +6381,9 @@ export const groupService = {
 
         // Try to combine with other unprocessed booking groups
         for (const [otherBookingNumber, otherPilgrimIds] of bookingGroupsArray) {
-          if (otherBookingNumber === bookingNumber || processedBookings.has(otherBookingNumber))
-            {continue;}
+          if (otherBookingNumber === bookingNumber || processedBookings.has(otherBookingNumber)) {
+            continue;
+          }
 
           const combinedSize = remainingPilgrims.length + otherPilgrimIds.length;
           if (combinedSize <= maxPilgrims) {
@@ -6537,7 +6583,9 @@ export const groupService = {
 
     // Process booking groups
     for (const [bookingNumber, pilgrimIds] of bookingGroupsArray) {
-      if (processedBookings.has(bookingNumber)) {continue;}
+      if (processedBookings.has(bookingNumber)) {
+        continue;
+      }
 
       let remainingPilgrims = [...pilgrimIds];
 
@@ -6639,7 +6687,9 @@ export const groupService = {
 
     // Try combinations with other unprocessed booking groups
     for (const [otherBookingNumber, otherPilgrimIds] of bookingGroupsArray) {
-      if (processedBookings.has(otherBookingNumber)) {continue;}
+      if (processedBookings.has(otherBookingNumber)) {
+        continue;
+      }
 
       const combinedSize = remainingPilgrims.length + otherPilgrimIds.length;
       if (combinedSize <= maxPilgrims) {
@@ -6669,7 +6719,9 @@ export const groupService = {
 
   // Calculate score for an assignment
   calculateAssignmentScore(assignments: any[], strategy: any) {
-    if (!assignments || assignments.length === 0) {return 0;}
+    if (!assignments || assignments.length === 0) {
+      return 0;
+    }
 
     let totalSplits = 0;
     let totalUtilization = 0;
@@ -6708,7 +6760,9 @@ export const groupService = {
       .select('id, group_name, max_pilgrims')
       .eq('trip_id', tripId);
 
-    if (!groups) {return null;}
+    if (!groups) {
+      return null;
+    }
 
     // Check each group for available space
     for (const group of groups) {
@@ -7531,7 +7585,9 @@ export const unassignedPilgrimReasonsService = {
       .select()
       .single();
 
-    if (error) {throw error;}
+    if (error) {
+      throw error;
+    }
     return result;
   },
 
@@ -7547,7 +7603,9 @@ export const unassignedPilgrimReasonsService = {
       .eq('accommodation_id', accommodationId)
       .order('created_at', { ascending: false });
 
-    if (error) {throw error;}
+    if (error) {
+      throw error;
+    }
     return data || [];
   },
 
@@ -7558,7 +7616,9 @@ export const unassignedPilgrimReasonsService = {
       .eq('pilgrim_id', pilgrimId)
       .order('created_at', { ascending: false });
 
-    if (error) {throw error;}
+    if (error) {
+      throw error;
+    }
     return data || [];
   },
 
@@ -7570,14 +7630,18 @@ export const unassignedPilgrimReasonsService = {
       .select()
       .single();
 
-    if (error) {throw error;}
+    if (error) {
+      throw error;
+    }
     return data;
   },
 
   async delete(id: string) {
     const { error } = await supabase.from('unassigned_pilgrim_reasons').delete().eq('id', id);
 
-    if (error) {throw error;}
+    if (error) {
+      throw error;
+    }
   },
 
   async deleteByPilgrimId(pilgrimId: string) {
@@ -7586,7 +7650,9 @@ export const unassignedPilgrimReasonsService = {
       .delete()
       .eq('pilgrim_id', pilgrimId);
 
-    if (error) {throw error;}
+    if (error) {
+      throw error;
+    }
   },
 
   async deleteByAccommodationId(accommodationId: string) {
@@ -7595,7 +7661,9 @@ export const unassignedPilgrimReasonsService = {
       .delete()
       .eq('accommodation_id', accommodationId);
 
-    if (error) {throw error;}
+    if (error) {
+      throw error;
+    }
   },
 };
 
@@ -8047,7 +8115,7 @@ export const roomCopyService = {
             await roomAssignmentService.assignPilgrim({
               room_availability_id: newRoom.id,
               pilgrim_id: assignment.pilgrim_id,
-              assigned_by: assignment.assigned_by,
+              assigned_by: assignment.assigned_by ?? undefined,
             });
           }
         }

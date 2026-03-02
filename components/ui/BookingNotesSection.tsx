@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef,useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { MoreHorizontal, Paperclip } from 'lucide-react';
 
@@ -203,7 +203,9 @@ export default function BookingNotesSection({
                   {/* Dropdown Menu */}
                   {openMenuId === note.id && (
                     <div
-                      ref={(el) => (menuRefs.current[note.id] = el)}
+                      ref={(el) => {
+                        menuRefs.current[note.id] = el;
+                      }}
                       className="absolute right-0 z-10 mt-2 w-48 rounded-lg border border-gray-200 bg-white shadow-lg"
                     >
                       <button

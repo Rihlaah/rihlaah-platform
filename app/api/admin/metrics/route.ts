@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { NextRequest} from 'next/server';
+import { API_ERRORS, apiError } from '@/lib/api-error';
+
+import type { NextRequest } from 'next/server';
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -45,11 +47,7 @@ export async function GET(req: NextRequest) {
     console.log('[admin/metrics] User check:', { user: user?.id, error: authError?.message });
 
     if (authError || !user) {
-      console.log('[admin/metrics] Auth failed:', authError);
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 },
-      );
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'admin-metrics');
     }
 
     // Check if user is admin using admin client
@@ -115,11 +113,7 @@ export async function GET(req: NextRequest) {
     ].filter(Boolean);
 
     if (errors.length > 0) {
-      console.error('[admin/metrics] Errors fetching metrics:', errors);
-      return NextResponse.json(
-        { error: 'Failed to fetch metrics', details: errors },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, errors[0], 'admin-metrics');
     }
 
     const metrics = {
@@ -134,13 +128,6 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(metrics);
   } catch (error) {
-    console.error('[admin/metrics] Error:', error);
-    return NextResponse.json(
-      {
-        error: 'Internal Server Error',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 },
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'admin-metrics');
   }
 }

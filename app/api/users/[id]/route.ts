@@ -1,8 +1,6 @@
-import { NextResponse } from 'next/server';
-
+import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-
-import type { NextRequest} from 'next/server';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -32,11 +30,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .single();
 
     if (fetchError) {
-      console.error('[api/users] Error fetching user:', fetchError);
-      return NextResponse.json(
-        { error: 'User not found', details: fetchError.message },
-        { status: 404 },
-      );
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'users-patch');
     }
 
     if (!currentUser) {
@@ -50,9 +44,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       updated_at: new Date().toISOString(),
     };
 
-    if (body.voornaam !== undefined) {usersUpdateData.voornaam = body.voornaam;}
-    if (body.achternaam !== undefined) {usersUpdateData.achternaam = body.achternaam;}
-    if (body.status !== undefined) {usersUpdateData.status = body.status;}
+    if (body.voornaam !== undefined) {
+      usersUpdateData.voornaam = body.voornaam;
+    }
+    if (body.achternaam !== undefined) {
+      usersUpdateData.achternaam = body.achternaam;
+    }
+    if (body.status !== undefined) {
+      usersUpdateData.status = body.status;
+    }
 
     // Email can be updated for all roles via admin route
     if (body.email !== undefined) {
@@ -67,11 +67,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .single();
 
     if (usersUpdateError) {
-      console.error('[api/users] Error updating users table:', usersUpdateError);
-      return NextResponse.json(
-        { error: 'Failed to update user', details: usersUpdateError.message },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, usersUpdateError, 'users-patch');
     }
 
     // Handle role-specific updates
@@ -100,9 +96,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         updated_at: new Date().toISOString(),
       };
 
-      if (body.voornaam !== undefined) {pilgrimUpdateData.voornaam = body.voornaam;}
-      if (body.achternaam !== undefined) {pilgrimUpdateData.achternaam = body.achternaam;}
-      if (body.email !== undefined) {pilgrimUpdateData.email = body.email;}
+      if (body.voornaam !== undefined) {
+        pilgrimUpdateData.voornaam = body.voornaam;
+      }
+      if (body.achternaam !== undefined) {
+        pilgrimUpdateData.achternaam = body.achternaam;
+      }
+      if (body.email !== undefined) {
+        pilgrimUpdateData.email = body.email;
+      }
 
       const { error: pilgrimUpdateError } = await supabaseAdmin
         .from('pilgrims')
@@ -169,9 +171,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         updated_at: new Date().toISOString(),
       };
 
-      if (body.voornaam !== undefined) {guideUpdateData.voornaam = body.voornaam;}
-      if (body.achternaam !== undefined) {guideUpdateData.achternaam = body.achternaam;}
-      if (body.email !== undefined) {guideUpdateData.email = body.email;}
+      if (body.voornaam !== undefined) {
+        guideUpdateData.voornaam = body.voornaam;
+      }
+      if (body.achternaam !== undefined) {
+        guideUpdateData.achternaam = body.achternaam;
+      }
+      if (body.email !== undefined) {
+        guideUpdateData.email = body.email;
+      }
 
       const { error: guideUpdateError } = await supabaseAdmin
         .from('guides')
@@ -220,14 +228,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     console.log('[api/users] User updated successfully');
     return NextResponse.json({ user: updatedUser });
   } catch (error) {
-    console.error('[api/users] Unexpected error:', error);
-    return NextResponse.json(
-      {
-        error: 'Internal Server Error',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 },
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'users-patch');
   }
 }
 
@@ -249,8 +250,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       .single();
 
     if (fetchError) {
-      console.error('[api/users] Error fetching user:', fetchError);
-      return NextResponse.json({ error: `Database error: ${fetchError.message}` }, { status: 500 });
+      return apiError(API_ERRORS.INTERNAL, 500, fetchError, 'users-delete');
     }
 
     if (!user) {
@@ -268,11 +268,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
         .contains('role', ['admin']);
 
       if (countError) {
-        console.error('[api/users] Error checking admin count:', countError);
-        return NextResponse.json(
-          { error: 'Failed to check admin count', details: countError.message },
-          { status: 500 },
-        );
+        return apiError(API_ERRORS.INTERNAL, 500, countError, 'users-delete');
       }
 
       if (count === null || count === undefined) {
@@ -318,11 +314,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const { error: deleteError } = await supabaseAdmin.from('users').delete().eq('id', id);
 
     if (deleteError) {
-      console.error('[api/users] Error deleting user from users table:', deleteError);
-      return NextResponse.json(
-        { error: `Database error: ${deleteError.message}` },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'users-delete');
     }
 
     console.log('[api/users] User deleted successfully from users table');
@@ -337,13 +329,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
         'User deleted successfully. Auth user cleanup handled automatically by database trigger.',
     });
   } catch (error) {
-    console.error('[api/users] Unexpected error:', error);
-    return NextResponse.json(
-      {
-        error: 'Internal Server Error',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 },
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'users-delete');
   }
 }

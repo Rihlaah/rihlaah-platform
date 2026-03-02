@@ -1,10 +1,13 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { getSupabaseAdmin } from '@/lib/database';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 import { createClient } from '@supabase/supabase-js';
 
 import { getSupabaseAdmin } from '@/lib/database';
 
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 
 const supabaseAdmin = getSupabaseAdmin();
 
@@ -41,10 +44,7 @@ export async function GET(
     } = await supabase.auth.getUser(accessToken);
 
     if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 },
-      );
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'organizer-invoices');
     }
 
     // Get user's organisation_id
@@ -78,19 +78,11 @@ export async function GET(
       .order('created_at', { ascending: false });
 
     if (invoicesError) {
-      console.error('[invoices] Error fetching invoices:', invoicesError);
-      return NextResponse.json(
-        { error: 'Failed to fetch invoices', details: invoicesError.message },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, invoicesError, 'organizer-invoices');
     }
 
     return NextResponse.json({ invoices: invoices || [] });
-  } catch (error: any) {
-    console.error('[invoices] Exception:', error);
-    return NextResponse.json(
-      { error: 'Internal server error', details: error.message || 'Unknown error' },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'organizer-invoices');
   }
 }

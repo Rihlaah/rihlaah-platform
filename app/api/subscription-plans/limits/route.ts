@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -37,10 +39,7 @@ export async function GET(request: NextRequest) {
       error: authError,
     } = await supabase.auth.getUser(accessToken);
     if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 },
-      );
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'subscription-plans/limits');
     }
 
     // Get user from database
@@ -102,8 +101,7 @@ export async function GET(request: NextRequest) {
       .limit(1);
 
     if (error) {
-      console.error('Supabase error:', error);
-      return NextResponse.json({ error: `Database error: ${error.message}` }, { status: 500 });
+      return apiError(API_ERRORS.INTERNAL, 500, error, 'subscription-plans/limits');
     }
 
     if (!data || data.length === 0) {

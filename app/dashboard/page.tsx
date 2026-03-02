@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabaseClient';
 import Logo from '@/components/ui/Logo';
 import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal';
 
-import type { UserOrganisation,UserWithOrganisatie } from '@/lib/types';
+import type { UserOrganisation, UserWithOrganisatie } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 export default function DashboardPage() {
@@ -99,7 +99,7 @@ export default function DashboardPage() {
 
           // Use selected role if available and valid, otherwise use primary role
           const roleToUse =
-            selectedRole && roles.includes(selectedRole)
+            selectedRole && roles.includes(selectedRole as (typeof roles)[number])
               ? selectedRole
               : getPrimaryRole(dbUser.role);
 
@@ -161,7 +161,7 @@ export default function DashboardPage() {
 
           // Use selected role if available and valid, otherwise use primary role
           const roleToUse =
-            selectedRole && roles.includes(selectedRole)
+            selectedRole && roles.includes(selectedRole as (typeof roles)[number])
               ? selectedRole
               : getPrimaryRole(dbUser.role);
 
@@ -239,7 +239,9 @@ export default function DashboardPage() {
   }
 
   const handleOrganisationSelect = async (organisatieId: string) => {
-    if (!user) {return;}
+    if (!user) {
+      return;
+    }
 
     setShowOrganisationModal(false);
     setLoading(true);

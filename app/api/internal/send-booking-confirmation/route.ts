@@ -4,10 +4,10 @@ import { createClient } from '@supabase/supabase-js';
 
 import { DEFAULT_BRANDING, normalizeColor } from '@/lib/constants/branding';
 import { sendBrandedBookingConfirmation } from '@/lib/email';
-
+import { apiError, API_ERRORS } from '@/lib/api-error';
 import type { BookingLine } from '@/emails/BookingConfirmationEmail';
 import type { EmailBranding } from '@/emails/EmailLayout';
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 
 // Initialize Supabase admin client (service role for internal API)
 const supabaseAdmin = createClient(
@@ -137,7 +137,9 @@ function generateBookingLinesFromPilgrims(
       return;
     }
 
-    if (!roomType) {return;}
+    if (!roomType) {
+      return;
+    }
 
     const key = `${personTypeLabel}|${roomType}`;
     const existing = grouped.get(key);
@@ -216,7 +218,11 @@ export async function POST(request: NextRequest) {
   try {
     // Security check: Verify admin secret
     const adminSecret = request.headers.get('x-admin-secret');
-    const expectedSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
+    const expectedSecret = process.env.ADMIN_SECRET;
+    if (!expectedSecret) {
+      console.error('[Internal API] ADMIN_SECRET not configured');
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+    }
 
     if (!adminSecret || adminSecret !== expectedSecret) {
       return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
@@ -274,6 +280,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Cast nested relation (Supabase infers array for joined tables)
+    const trip = booking.trip as unknown as {
+      id: string;
+      reisnaam: string;
+      startdatum: string;
+      einddatum: string;
+    } | null;
+
     // Step 2: Fetch ALL booking_pilgrims for line generation
     const { data: allPilgrims, error: pilgrimsError } = await supabaseAdmin
       .from('booking_pilgrims')
@@ -323,7 +337,7 @@ export async function POST(request: NextRequest) {
     // Fallback if no lines generated
     if (lines.length === 0) {
       lines.push({
-        description: `${booking.trip?.reisnaam || 'Reis'} - Reizigers`,
+        description: `${trip?.reisnaam || 'Reis'} - Reizigers`,
         quantity: allPilgrims?.length || 1,
       });
     }
@@ -397,7 +411,9 @@ export async function POST(request: NextRequest) {
 
     // Step 7: Format dates
     const formatDate = (date: string | Date | null | undefined): string => {
-      if (!date) {return 'Niet opgegeven';}
+      if (!date) {
+        return 'Niet opgegeven';
+      }
       const d = new Date(date);
       return new Intl.DateTimeFormat('nl-NL', {
         day: 'numeric',
@@ -421,9 +437,9 @@ export async function POST(request: NextRequest) {
         to: mainBooker.email,
         customerName,
         bookingNumber: booking.booking_number,
-        tripName: booking.trip?.reisnaam || 'Reis',
-        startDate: formatDate(booking.trip?.startdatum),
-        endDate: formatDate(booking.trip?.einddatum),
+        tripName: trip?.reisnaam || 'Reis',
+        startDate: formatDate(trip?.startdatum),
+        endDate: formatDate(trip?.einddatum),
         lines,
         totalAmount,
         totalPaid, // NEW: Actual total paid amount
@@ -483,15 +499,6 @@ export async function POST(request: NextRequest) {
       );
     }
   } catch (error: any) {
-    console.error('[Internal API] Unexpected error:', error);
-    console.error('[Internal API] Error stack:', error?.stack);
-    return NextResponse.json(
-      {
-        error: 'Internal server error',
-        message: error?.message || 'Unknown error',
-        details: error?.stack || 'No stack trace available',
-      },
-      { status: 500 },
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'send-booking-confirmation');
   }
 }

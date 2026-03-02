@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { getBookingsByDiscountCode } from '@/lib/actions/organizer/discount-codes';
@@ -8,7 +8,7 @@ import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import StandardModal from '@/components/ui/StandardModal';
 
 import type { BookingWithMainBooker } from '@/lib/actions/organizer/discount-codes';
-import type { DiscountCodeFormData,DiscountCodeWithTrips, Trip } from '@/lib/types';
+import type { DiscountCodeFormData, DiscountCodeWithTrips, Trip } from '@/lib/types';
 
 interface DiscountCodeModalProps {
   isOpen: boolean;
@@ -100,7 +100,9 @@ export default function DiscountCodeModal({
   }, [activeTab, editingCode?.id, organisatieId]);
 
   const loadBookings = async () => {
-    if (!editingCode?.id || !organisatieId) {return;}
+    if (!editingCode?.id || !organisatieId) {
+      return;
+    }
 
     try {
       setLoadingBookings(true);
@@ -173,7 +175,9 @@ export default function DiscountCodeModal({
   };
 
   const formatDateForInput = (dateString: string | null) => {
-    if (!dateString) {return '';}
+    if (!dateString) {
+      return '';
+    }
     return new Date(dateString).toISOString().split('T')[0];
   };
 
@@ -320,6 +324,47 @@ export default function DiscountCodeModal({
                   <option value="fixed">Vast bedrag (€)</option>
                   <option value="percentage">Percentage (%)</option>
                 </select>
+              </div>
+              {/* Validity Period */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="mb-2 block text-base font-medium text-gray-700">
+                    Startdatum
+                  </label>
+                  <input
+                    type="date"
+                    value={formatDateForInput(formData.starts_at ?? null)}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        starts_at: e.target.value || null,
+                      })
+                    }
+                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-base font-medium text-gray-700">
+                    Einddatum
+                  </label>
+                  <input
+                    type="date"
+                    value={formatDateForInput(formData.expires_at ?? null)}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        expires_at: e.target.value || null,
+                      })
+                    }
+                    className={`w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 ${
+                      errors.expires_at ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                  />
+                  {errors.expires_at && (
+                    <p className="mt-1 text-sm text-red-600">{errors.expires_at}</p>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -599,7 +644,9 @@ export default function DiscountCodeModal({
           confirmButtonText="Verwijderen"
           cancelButtonText="Annuleren"
           onConfirm={async () => {
-            if (!editingCode?.id) {return;}
+            if (!editingCode?.id) {
+              return;
+            }
             try {
               setDeleting(true);
               await onDelete(editingCode.id);

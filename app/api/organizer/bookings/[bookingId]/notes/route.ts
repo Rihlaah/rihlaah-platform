@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
@@ -88,11 +90,7 @@ export async function POST(
       .single();
 
     if (createError) {
-      console.error('[api/booking-notes] Error creating note:', createError);
-      return NextResponse.json(
-        { error: `Failed to create note: ${createError.message}` },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, createError, 'booking-notes-create');
     }
 
     const userData = Array.isArray(note.user) ? note.user[0] : note.user;
@@ -105,11 +103,7 @@ export async function POST(
       author_name: authorName,
       author_id: dbUser.id,
     });
-  } catch (error: any) {
-    console.error('[api/booking-notes] Unexpected error:', error);
-    return NextResponse.json(
-      { error: error.message || 'An unexpected error occurred' },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking-notes-create');
   }
 }

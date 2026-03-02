@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string;
@@ -35,11 +37,7 @@ export async function DELETE(
       .single();
 
     if (fetchError) {
-      console.error('[api/pilgrims/documents] Error fetching document:', fetchError);
-      return NextResponse.json(
-        { error: `Failed to find document: ${fetchError.message}` },
-        { status: 404 },
-      );
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'pilgrims-documents-delete');
     }
 
     if (!document) {
@@ -53,7 +51,9 @@ export async function DELETE(
 
         // Helper function to extract file path from URL
         const extractFilePathFromUrl = (url: string, bucketName: string): string | null => {
-          if (!url) {return null;}
+          if (!url) {
+            return null;
+          }
           try {
             // Try format: /public/{bucket}/{path}
             const publicPath = `/public/${bucketName}/`;
@@ -164,19 +164,11 @@ export async function DELETE(
       .eq('id', documentId);
 
     if (deleteError) {
-      console.error('[api/pilgrims/documents] Error deleting document from database:', deleteError);
-      return NextResponse.json(
-        { error: `Database error: ${deleteError.message}` },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'pilgrims-documents-delete');
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error('[api/pilgrims/documents] Unexpected error:', error);
-    return NextResponse.json(
-      { error: error.message || 'An unexpected error occurred' },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-documents-delete');
   }
 }

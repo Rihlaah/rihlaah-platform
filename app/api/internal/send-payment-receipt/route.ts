@@ -3,9 +3,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
-import { sendBrandedPaymentReceipt } from '@/lib/email';
-
-import type { NextRequest} from 'next/server';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 // Initialize Supabase admin client (service role for internal API)
 const supabaseAdmin = createClient(
@@ -23,7 +21,11 @@ export async function POST(request: NextRequest) {
   try {
     // Security check: Verify admin secret
     const adminSecret = request.headers.get('x-admin-secret');
-    const expectedSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
+    const expectedSecret = process.env.ADMIN_SECRET;
+    if (!expectedSecret) {
+      console.error('[Internal API] ADMIN_SECRET not configured');
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+    }
 
     if (!adminSecret || adminSecret !== expectedSecret) {
       return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
@@ -71,6 +73,9 @@ export async function POST(request: NextRequest) {
         { status: 404 },
       );
     }
+
+    // Cast nested relation (Supabase infers array for joined tables)
+    const trip = booking.trip as unknown as { id: string; reisnaam: string } | null;
 
     // Step 2: Calculate financial status
     // Get all payments for this booking
@@ -152,7 +157,7 @@ export async function POST(request: NextRequest) {
       to: mainBooker.email,
       customerName,
       bookingNumber: booking.booking_number,
-      tripName: booking.trip?.reisnaam || 'Reis',
+      tripName: trip?.reisnaam || 'Reis',
       paymentAmount: Number(paymentAmount),
       paymentMethod,
       totalAmount,
@@ -192,10 +197,6 @@ export async function POST(request: NextRequest) {
       message: 'Payment receipt email sent successfully',
     });
   } catch (error: any) {
-    console.error('[Internal API] Unexpected error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error', details: error.message || 'Unknown error' },
-      { status: 500 },
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'send-payment-receipt');
   }
 }

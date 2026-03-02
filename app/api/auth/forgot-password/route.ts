@@ -3,7 +3,9 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
+import { API_ERRORS, apiError } from '@/lib/api-error';
 import { sendBrandedPasswordResetEmail } from '@/lib/email';
+import { rateLimit } from '@/lib/rate-limit';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -18,7 +20,11 @@ const supabaseAdmin = createClient(
 
 export async function POST(request: Request) {
   try {
-    const { email } = await request.json();
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown'
+    const { success } = rateLimit(`forgot-password:${ip}`, 5, 15 * 60 * 1000)
+    if (!success) return apiError(API_ERRORS.RATE_LIMITED, 429)
+
+    const { email } = await request.json()
 
     if (!email) {
       return NextResponse.json({ error: 'E-mailadres is verplicht' }, { status: 400 });

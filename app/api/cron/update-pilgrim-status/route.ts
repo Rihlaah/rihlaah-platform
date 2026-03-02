@@ -1,11 +1,8 @@
-import { NextResponse } from 'next/server';
-
+import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-
-import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedActivationEmail } from '@/lib/email';
-
-import type { NextRequest} from 'next/server';
+import { getOrganizationBranding } from '@/lib/actions/branding';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 // Beveiliging: check API key
 const CRON_SECRET = process.env.CRON_SECRET;
@@ -213,8 +210,13 @@ export async function GET(req: NextRequest) {
                         .limit(1)
                         .maybeSingle();
 
-                      if (!tripError && tripData?.trip?.reisnaam) {
-                        tripName = tripData.trip.reisnaam;
+                      const trip = tripData?.trip as unknown as {
+                        id: string;
+                        reisnaam: string;
+                        startdatum: string;
+                      } | null;
+                      if (!tripError && trip?.reisnaam) {
+                        tripName = trip.reisnaam;
                       }
                     }
 
@@ -343,16 +345,6 @@ export async function GET(req: NextRequest) {
       duration: `${duration}ms`,
     });
   } catch (error) {
-    const duration = Date.now() - startTime;
-    console.error('[Cronjob] Fatal error:', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: 'Internal server error',
-        details: error instanceof Error ? error.message : 'Unknown error',
-        duration: `${duration}ms`,
-      },
-      { status: 500 },
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'cron-update-pilgrim-status');
   }
 }

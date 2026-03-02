@@ -2,7 +2,10 @@ import { NextResponse } from 'next/server';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { NextRequest} from 'next/server';
+import { API_ERRORS, apiError } from '@/lib/api-error';
+import { rateLimit } from '@/lib/rate-limit';
+
+import type { NextRequest } from 'next/server';
 
 // Create admin client for database operations
 const supabaseAdmin = createClient(
@@ -18,7 +21,11 @@ const supabaseAdmin = createClient(
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown'
+    const { success } = rateLimit(`booking-create:${ip}`, 20, 15 * 60 * 1000)
+    if (!success) return apiError(API_ERRORS.RATE_LIMITED, 429)
+
+    const body = await req.json()
 
     // Extract and validate required fields
     const {
@@ -416,14 +423,11 @@ export async function POST(req: NextRequest) {
         errorMessage = 'Het limiet voor deze kortingscode is bereikt.';
       }
 
+      console.error('[booking/create] RPC error details:', { details: rpcError.details, hint: rpcError.hint, code: rpcError.code })
       return NextResponse.json(
-        {
-          error: errorMessage,
-          details: rpcError.details || rpcError.hint || rpcError.code || 'No additional details',
-          code: rpcError.code,
-        },
-        { status: 500 },
-      );
+        { error: errorMessage },
+        { status: 500 }
+      )
     }
 
     if (!bookingResult || bookingResult.length === 0) {
@@ -468,17 +472,10 @@ export async function POST(req: NextRequest) {
         created_at: booking.created_at,
         payment_status: booking.payment_status,
         booking_status: booking.booking_status,
-        version: booking.version,
-      },
-    });
+        version: booking.version
+      }
+    })
   } catch (error) {
-    console.error('[booking/create] Error:', error);
-    return NextResponse.json(
-      {
-        error: 'Internal server error',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 },
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking/create')
   }
 }

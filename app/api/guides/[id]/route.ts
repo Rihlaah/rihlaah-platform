@@ -1,10 +1,7 @@
-import { NextResponse } from 'next/server';
-
-import { createClient } from '@supabase/supabase-js';
-
+import { NextRequest, NextResponse } from 'next/server';
 import { guideService } from '@/lib/database';
-
-import type { NextRequest} from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 // Create admin client for server-side operations
 const supabaseAdmin = createClient(
@@ -36,11 +33,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       .single();
 
     if (fetchError) {
-      console.error('[api/guides] Error fetching guide:', fetchError);
-      return NextResponse.json(
-        { error: `Failed to find guide: ${fetchError.message}` },
-        { status: 404 },
-      );
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'guides-delete');
     }
 
     if (!guide) {
@@ -63,7 +56,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
         // Helper function to extract file path from URL
         const extractFilePathFromUrl = (url: string, bucketName: string): string | null => {
-          if (!url) {return null;}
+          if (!url) {
+            return null;
+          }
           try {
             const publicPath = `/public/${bucketName}/`;
             const publicIndex = url.indexOf(publicPath);
@@ -172,14 +167,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const { error: deleteError } = await supabaseAdmin.from('guides').delete().eq('id', id);
 
     if (deleteError) {
-      console.error('[api/guides] Error deleting guide:', deleteError);
-      return NextResponse.json(
-        {
-          error: 'Failed to delete guide',
-          details: deleteError.message,
-        },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'guides-delete');
     }
 
     // Update or delete the corresponding user record from public.users
@@ -267,23 +255,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       message: 'Guide deleted successfully',
     });
   } catch (error) {
-    console.error('[api/guides] Unexpected error:', error);
-    console.error(
-      '[api/guides] Error stack:',
-      error instanceof Error ? error.stack : 'No stack trace',
-    );
-
-    // Return more detailed error information for debugging
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    const errorStack = error instanceof Error ? error.stack : undefined;
-
-    return NextResponse.json(
-      {
-        error: 'Internal Server Error',
-        details: errorMessage,
-        stack: process.env.NODE_ENV === 'development' ? errorStack : undefined,
-      },
-      { status: 500 },
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'guides-delete');
   }
 }

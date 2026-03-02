@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { updateInvoiceStatus } from '@/lib/actions/finance';
@@ -39,7 +39,7 @@ const MONTHS = [
   { value: 12, label: 'December' },
 ];
 
-export default function FinancePage() {
+function FinanceContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [user, setUser] = useState<any>(null);
@@ -351,5 +351,19 @@ export default function FinancePage() {
         )}
       </PageContainer>
     </div>
+  );
+}
+
+export default function FinancePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        </div>
+      }
+    >
+      <FinanceContent />
+    </Suspense>
   );
 }

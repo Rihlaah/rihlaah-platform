@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { NextRequest} from 'next/server';
+import { API_ERRORS, apiError } from '@/lib/api-error';
+
+import type { NextRequest } from 'next/server';
 
 // Initialize Supabase admin client (service role for admin operations)
 const supabaseAdmin = createClient(
@@ -48,10 +50,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Ongeldige of verlopen link' }, { status: 400 });
       }
 
-      return NextResponse.json(
-        { error: error.message || 'Er is een fout opgetreden bij het opslaan van de gegevens' },
-        { status: 500 },
-      );
+      return apiError('Er is een fout opgetreden bij het opslaan van de gegevens', 500, error, 'save-draft')
     }
 
     if (!data || data.length === 0) {
@@ -67,10 +66,6 @@ export async function POST(req: NextRequest) {
       message: 'Gegevens tijdelijk opgeslagen',
     });
   } catch (error: any) {
-    console.error('[save-draft] Unexpected error:', error);
-    return NextResponse.json(
-      { error: error?.message || 'Er is een onverwachte fout opgetreden' },
-      { status: 500 },
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'save-draft')
   }
 }

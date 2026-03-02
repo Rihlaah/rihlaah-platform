@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -283,7 +285,9 @@ export async function POST(
     const findGroupWithMostSpace = (): GroupState | null => {
       return groups.reduce(
         (best, current) => {
-          if (!best) {return current;}
+          if (!best) {
+            return current;
+          }
           return current.availableSpace > best.availableSpace ? current : best;
         },
         null as GroupState | null,
@@ -387,14 +391,7 @@ export async function POST(
       const { error: insertError } = await supabase.from('group_pilgrims').insert(batch);
 
       if (insertError) {
-        console.error('❌ Error batch inserting assignments:', insertError);
-        return NextResponse.json(
-          {
-            error: 'Failed to assign pilgrims to groups',
-            details: insertError.message,
-          },
-          { status: 500 },
-        );
+        return apiError(API_ERRORS.INTERNAL, 500, insertError, 'refresh-groups');
       }
 
       insertedCount += batch.length;
@@ -428,13 +425,6 @@ export async function POST(
           : [],
     });
   } catch (error) {
-    console.error('❌ Error refreshing groups:', error);
-    return NextResponse.json(
-      {
-        error: 'Internal server error',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 },
-    );
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'refresh-groups');
   }
 }

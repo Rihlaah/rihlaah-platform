@@ -1,15 +1,14 @@
 'use client';
 
-import { useEffect, useMemo,useState } from 'react';
-import Link from 'next/link';
+import { useState, useEffect, useMemo, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-
-import { ChevronLeft, ChevronRight, Star, StarHalf  } from 'lucide-react';
-
-import { userService } from '@/lib/database';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
+import { userService } from '@/lib/database';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Star, StarHalf } from 'lucide-react';
 
 interface AnswerRow {
   rating_value: number | null;
@@ -44,7 +43,7 @@ function renderStars(avg: number, maxStars = 5, sizeClass = 'w-8 h-8') {
   return stars;
 }
 
-export default function FeedbackDetailPage() {
+function FeedbackDetailContent() {
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -94,7 +93,9 @@ export default function FeedbackDetailPage() {
   }, [router]);
 
   useEffect(() => {
-    if (!currentId) {return;}
+    if (!currentId) {
+      return;
+    }
     const fetchDetail = async () => {
       setLoading(true);
       setPilgrimId(null);
@@ -125,7 +126,9 @@ export default function FeedbackDetailPage() {
         const trip = first?.submission?.trip;
         setTripName(trip?.reisnaam ?? 'Onbekende reis');
         const fetchedTripId = first?.submission?.trip_id ?? null;
-        if (fetchedTripId) {setTripId(fetchedTripId);}
+        if (fetchedTripId) {
+          setTripId(fetchedTripId);
+        }
 
         const userId = first?.submission?.user_id;
         if (userId) {
@@ -159,10 +162,14 @@ export default function FeedbackDetailPage() {
   }, [answers]);
 
   const handlePrev = () => {
-    if (prevId) {router.push(`/dashboard/organisator/feedback/${prevId}?list=${listParam}`);}
+    if (prevId) {
+      router.push(`/dashboard/organisator/feedback/${prevId}?list=${listParam}`);
+    }
   };
   const handleNext = () => {
-    if (nextId) {router.push(`/dashboard/organisator/feedback/${nextId}?list=${listParam}`);}
+    if (nextId) {
+      router.push(`/dashboard/organisator/feedback/${nextId}?list=${listParam}`);
+    }
   };
 
   if (loading && answers.length === 0) {
@@ -273,5 +280,19 @@ export default function FeedbackDetailPage() {
         </div>
       </PageContainer>
     </div>
+  );
+}
+
+export default function FeedbackDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900" />
+        </div>
+      }
+    >
+      <FeedbackDetailContent />
+    </Suspense>
   );
 }

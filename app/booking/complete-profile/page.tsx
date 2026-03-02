@@ -347,7 +347,7 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
       maxWidth="max-w-3xl"
     >
       <CompleteProfileForm
-        booking={booking}
+        booking={booking as any}
         token={token}
         settings={settings}
         organisation={organisation}

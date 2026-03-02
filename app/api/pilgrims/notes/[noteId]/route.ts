@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
@@ -35,11 +37,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ no
       .single();
 
     if (fetchError) {
-      console.error('[api/pilgrims/notes] Error fetching current note:', fetchError);
-      return NextResponse.json(
-        { error: `Failed to find note: ${fetchError.message}` },
-        { status: 404 },
-      );
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'pilgrims-notes-patch');
     }
 
     // Delete removed attachments from storage
@@ -61,7 +59,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ no
         if (removedUrls.length > 0) {
           // Helper function to extract file path from URL
           const extractFilePathFromUrl = (url: string, bucketName: string): string | null => {
-            if (!url) {return null;}
+            if (!url) {
+              return null;
+            }
             try {
               const publicPath = `/public/${bucketName}/`;
               const publicIndex = url.indexOf(publicPath);
@@ -150,11 +150,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ no
       .eq('id', noteId);
 
     if (updateError) {
-      console.error('[api/pilgrims/notes] Error updating note:', updateError);
-      return NextResponse.json(
-        { error: `Database error: ${updateError.message}` },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, updateError, 'pilgrims-notes-patch');
     }
 
     // Then fetch the updated note with join using admin client
@@ -173,11 +169,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ no
       .single();
 
     if (selectNoteError) {
-      console.error('[api/pilgrims/notes] Error fetching updated note:', selectNoteError);
-      return NextResponse.json(
-        { error: `Database error: ${selectNoteError.message}` },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, selectNoteError, 'pilgrims-notes-patch');
     }
 
     // Handle user data - it might be an array or object
@@ -200,12 +192,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ no
           : [],
       user_name: userName,
     });
-  } catch (error: any) {
-    console.error('[api/pilgrims/notes] Unexpected error:', error);
-    return NextResponse.json(
-      { error: error.message || 'An unexpected error occurred' },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-notes-patch');
   }
 }
 
@@ -230,11 +218,7 @@ export async function DELETE(
       .single();
 
     if (fetchError) {
-      console.error('[api/pilgrims/notes] Error fetching note:', fetchError);
-      return NextResponse.json(
-        { error: `Failed to find note: ${fetchError.message}` },
-        { status: 404 },
-      );
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'pilgrims-notes-delete');
     }
 
     if (!note) {
@@ -252,7 +236,9 @@ export async function DELETE(
       try {
         // Helper function to extract file path from URL
         const extractFilePathFromUrl = (url: string, bucketName: string): string | null => {
-          if (!url) {return null;}
+          if (!url) {
+            return null;
+          }
           try {
             // Try format: /public/{bucket}/{path}
             const publicPath = `/public/${bucketName}/`;
@@ -358,19 +344,11 @@ export async function DELETE(
       .eq('id', noteId);
 
     if (deleteError) {
-      console.error('[api/pilgrims/notes] Error deleting note from database:', deleteError);
-      return NextResponse.json(
-        { error: `Database error: ${deleteError.message}` },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'pilgrims-notes-delete');
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error('[api/pilgrims/notes] Unexpected error:', error);
-    return NextResponse.json(
-      { error: error.message || 'An unexpected error occurred' },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-notes-delete');
   }
 }

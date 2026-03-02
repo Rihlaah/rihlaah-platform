@@ -27,7 +27,9 @@ interface PageProps {
 
 // Helper function to format payment method
 function formatPaymentMethod(paymentMethod: string | null): string {
-  if (!paymentMethod) {return 'Onbekend';}
+  if (!paymentMethod) {
+    return 'Onbekend';
+  }
 
   const method = paymentMethod.toLowerCase();
 
@@ -68,7 +70,9 @@ function formatPaymentMethod(paymentMethod: string | null): string {
 
 // Helper function to format amount
 function formatAmount(amount: number | string | null): string {
-  if (!amount) {return '€ 0,-';}
+  if (!amount) {
+    return '€ 0,-';
+  }
 
   const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
 
@@ -82,7 +86,9 @@ function formatAmount(amount: number | string | null): string {
 
 // Helper function to format date
 function formatDate(dateString: string | null): string {
-  if (!dateString) {return '';}
+  if (!dateString) {
+    return '';
+  }
 
   try {
     const date = new Date(dateString);
@@ -295,7 +301,10 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
       // Send confirmation email via internal API
       if (completionToken) {
         const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-        const adminSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
+        const adminSecret = process.env.ADMIN_SECRET;
+        if (!adminSecret) {
+          throw new Error('ADMIN_SECRET environment variable is not configured');
+        }
 
         try {
           const emailResponse = await fetch(`${siteUrl}/api/internal/send-booking-confirmation`, {

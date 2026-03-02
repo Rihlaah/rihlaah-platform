@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { NextRequest} from 'next/server';
+import { API_ERRORS, apiError } from '@/lib/api-error';
+
+import type { NextRequest } from 'next/server';
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -64,10 +66,7 @@ export async function GET(req: NextRequest) {
     } = await supabase.auth.getUser(accessToken);
 
     if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message },
-        { status: 401 },
-      );
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'admin-finance');
     }
 
     // Check if user is admin
@@ -108,16 +107,7 @@ export async function GET(req: NextRequest) {
       .order('bedrijfsnaam', { ascending: true });
 
     if (orgError) {
-      console.error('[admin/finance] Error fetching organizations:', {
-        message: orgError.message,
-        details: orgError.details,
-        hint: orgError.hint,
-        code: orgError.code,
-      });
-      return NextResponse.json(
-        { error: 'Failed to fetch organizations', details: orgError.message },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, orgError, 'admin-finance');
     }
 
     if (!organizations || organizations.length === 0) {
@@ -155,7 +145,10 @@ export async function GET(req: NextRequest) {
         }
 
         // Handle subscription data - subscription_plans is an array from the join
-        const subscriptionPlan = subscription?.subscription_plans;
+        const subscriptionPlan = subscription?.subscription_plans as unknown as
+          | { prijs?: number }
+          | { prijs?: number }[]
+          | null;
         const fixedCosts = Array.isArray(subscriptionPlan)
           ? subscriptionPlan[0]?.prijs || 0
           : subscriptionPlan?.prijs || 0;
@@ -200,7 +193,10 @@ export async function GET(req: NextRequest) {
         const totaalBedrag = fixedCosts + variabeleKosten;
 
         // Extract logo_url from booking settings (can be array or object)
-        const bookingSettings = org.organization_booking_settings;
+        const bookingSettings = org.organization_booking_settings as unknown as
+          | { branding_logo_url?: string | null }
+          | { branding_logo_url?: string | null }[]
+          | null;
         const logoUrl = Array.isArray(bookingSettings)
           ? bookingSettings[0]?.branding_logo_url || null
           : bookingSettings?.branding_logo_url || null;
@@ -220,11 +216,7 @@ export async function GET(req: NextRequest) {
     );
 
     return NextResponse.json({ data: financeData });
-  } catch (error: any) {
-    console.error('[admin/finance] Unexpected error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error', details: error.message },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'admin-finance');
   }
 }

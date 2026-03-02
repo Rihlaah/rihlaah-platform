@@ -123,7 +123,8 @@ export async function resendBookingCompletionEmail(bookingId: string): Promise<R
 
     // Step 5: Call the internal API to send the email
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-    const adminSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
+    const adminSecret = process.env.ADMIN_SECRET;
+    if (!adminSecret) throw new Error('ADMIN_SECRET environment variable is not configured');
 
     const emailResponse = await fetch(`${siteUrl}/api/internal/send-booking-confirmation`, {
       method: 'POST',
@@ -381,6 +382,13 @@ export async function sendManualPaymentReminder(
       };
     }
 
+    // Cast nested relation (Supabase infers array for joined tables)
+    const trip = booking.trip as unknown as {
+      id: string;
+      reisnaam: string;
+      startdatum: string;
+    } | null;
+
     // Step 3: Verify user has access to this booking's organisation
     if (!hasRole(dbUser.role, 'admin') && dbUser.organisatie_id !== booking.organisation_id) {
       console.error('[sendManualPaymentReminder] User does not have access to this booking');
@@ -457,12 +465,14 @@ export async function sendManualPaymentReminder(
 
     // Step 11: Format start date
     const formatDate = (dateString: string | null) => {
-      if (!dateString) {return 'Onbekend';}
+      if (!dateString) {
+        return 'Onbekend';
+      }
       const date = new Date(dateString);
       return date.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
     };
 
-    const startDate = formatDate(booking.trip?.startdatum);
+    const startDate = formatDate(trip?.startdatum ?? null);
 
     // Step 12: Get payment link (if available)
     const { data: latestPayment } = await supabaseAdmin
@@ -481,7 +491,7 @@ export async function sendManualPaymentReminder(
       to: mainBooker.email,
       customerName,
       bookingNumber: booking.booking_number,
-      tripName: booking.trip?.reisnaam || 'Reis',
+      tripName: trip?.reisnaam || 'Reis',
       startDate,
       outstandingBalance: outstandingBalanceFormatted,
       paymentLink,

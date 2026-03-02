@@ -39,7 +39,7 @@ export default function BookingContentWrapper({ bookingData }: BookingContentWra
   return (
     <>
       {/* Tab Navigation */}
-      <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+      <TabNavigation />
 
       {/* Tab Content */}
       <BookingContent bookingData={bookingData} activeTab={activeTab} />

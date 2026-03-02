@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef,useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { ChevronLeft, Loader2,TriangleAlert } from 'lucide-react';
+import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { COUNTRIES } from '@/lib/constants/countries';
@@ -44,6 +44,8 @@ interface TabNavigationProps {
   tripId?: string;
   organisationId?: string;
   isVolgeboekt?: boolean;
+  activeTab?: Tab;
+  onTabChange?: (tab: Tab) => void;
 }
 
 // Helper function to get array of days between start and end date
@@ -72,7 +74,9 @@ function getGridPosition(
   itemDateStr: string,
   itemEndDateStr?: string | null,
 ) {
-  if (!itemDateStr) {return { colStart: 1, colSpan: 1 };}
+  if (!itemDateStr) {
+    return { colStart: 1, colSpan: 1 };
+  }
 
   const [tsY, tsM, tsD] = tripStartStr.split('-').map(Number);
   const startBase = new Date(tsY, tsM - 1, tsD, 12, 0, 0);
@@ -94,7 +98,9 @@ function getGridPosition(
 
     const diffDuration = itemEnd.getTime() - itemStart.getTime();
     span = Math.round(diffDuration / (1000 * 60 * 60 * 24));
-    if (span < 1) {span = 1;}
+    if (span < 1) {
+      span = 1;
+    }
   }
 
   return { colStart: Math.max(1, startDay), colSpan: span };
@@ -172,16 +178,36 @@ export default function TabNavigation({
     const errors: Record<string, string> = {};
 
     // Check all required fields
-    if (!aanhef) {errors.aanhef = 'Aanhef is verplicht';}
-    if (!voornaam.trim()) {errors.voornaam = 'Voornaam is verplicht';}
-    if (!achternaam.trim()) {errors.achternaam = 'Achternaam is verplicht';}
-    if (!adres.trim()) {errors.adres = 'Adres is verplicht';}
-    if (!postcode.trim()) {errors.postcode = 'Postcode is verplicht';}
-    if (!plaats.trim()) {errors.plaats = 'Plaats is verplicht';}
-    if (!land.trim()) {errors.land = 'Land is verplicht';}
-    if (!geboortedatum) {errors.geboortedatum = 'Geboortedatum is verplicht';}
-    if (!telefoon.trim()) {errors.telefoon = 'Telefoon is verplicht';}
-    if (!emailadres.trim()) {errors.emailadres = 'E-mailadres is verplicht';}
+    if (!aanhef) {
+      errors.aanhef = 'Aanhef is verplicht';
+    }
+    if (!voornaam.trim()) {
+      errors.voornaam = 'Voornaam is verplicht';
+    }
+    if (!achternaam.trim()) {
+      errors.achternaam = 'Achternaam is verplicht';
+    }
+    if (!adres.trim()) {
+      errors.adres = 'Adres is verplicht';
+    }
+    if (!postcode.trim()) {
+      errors.postcode = 'Postcode is verplicht';
+    }
+    if (!plaats.trim()) {
+      errors.plaats = 'Plaats is verplicht';
+    }
+    if (!land.trim()) {
+      errors.land = 'Land is verplicht';
+    }
+    if (!geboortedatum) {
+      errors.geboortedatum = 'Geboortedatum is verplicht';
+    }
+    if (!telefoon.trim()) {
+      errors.telefoon = 'Telefoon is verplicht';
+    }
+    if (!emailadres.trim()) {
+      errors.emailadres = 'E-mailadres is verplicht';
+    }
 
     // Validate postcode format based on country
     if (postcode.trim()) {
@@ -699,19 +725,27 @@ export default function TabNavigation({
 
   // Helper om te bepalen of transport intercity is (grote verplaatsing tussen steden)
   const isIntercityTransport = (t: any) => {
-    if (!t.route_name) {return false;}
+    if (!t.route_name) {
+      return false;
+    }
     const lowerName = t.route_name.toLowerCase();
     const type = (t.transport_type || '').toLowerCase();
 
     // 1. Filter Airport transfers eruit
-    if (lowerName.includes('airport') || lowerName.includes('luchthaven')) {return false;}
+    if (lowerName.includes('airport') || lowerName.includes('luchthaven')) {
+      return false;
+    }
 
     // 2. Als het een TREIN is: Altijd tonen (dit is de rit tussen stations)
-    if (type === 'trein') {return true;}
+    if (type === 'trein') {
+      return true;
+    }
 
     // 3. Als het BUS (of overig) is:
     // Filter eruit als het een ritje naar het station is
-    if (lowerName.includes('station')) {return false;}
+    if (lowerName.includes('station')) {
+      return false;
+    }
 
     // 4. Wat overblijft is Hotel > Hotel busvervoer (Intercity)
     return true;
@@ -732,20 +766,26 @@ export default function TabNavigation({
 
   // REGEL 3: Accommodaties (ALLEEN Check-in, NIET Check-uit)
   accommodations?.forEach((acc: any) => {
-    if (acc.check_in_date) {importantDates.add(toYMD(acc.check_in_date));}
+    if (acc.check_in_date) {
+      importantDates.add(toYMD(acc.check_in_date));
+    }
     // check_out_date verwijderd om de tijdlijn schoner te houden
   });
 
   // REGEL 4: Activiteiten
   activities?.forEach((act: any) => {
-    if (act.datum) {importantDates.add(toYMD(act.datum));}
+    if (act.datum) {
+      importantDates.add(toYMD(act.datum));
+    }
   });
 
   // REGEL 5: Transport (ALLEEN intercity transport: grote verplaatsing tussen steden)
   transport
     ?.filter((t: any) => isIntercityTransport(t))
     .forEach((t: any) => {
-      if (t.transport_date) {importantDates.add(toYMD(t.transport_date));}
+      if (t.transport_date) {
+        importantDates.add(toYMD(t.transport_date));
+      }
     });
 
   // Generate dynamic grid template columns
@@ -904,8 +944,9 @@ export default function TabNavigation({
                         // Filter alle heenvluchten op deze dag (gebruik departure_time datum)
                         const dailyHeenFlights =
                           flights?.filter((f: any) => {
-                            if (f.flight_type !== 'heen' && f.flight_type !== 'heenreis')
-                              {return false;}
+                            if (f.flight_type !== 'heen' && f.flight_type !== 'heenreis') {
+                              return false;
+                            }
                             // Gebruik flight_date als die bestaat, anders startdatum
                             const flightDate = f.flight_date || startDate;
                             return flightDate ? toYMD(flightDate) === dayStr : false;
@@ -914,8 +955,9 @@ export default function TabNavigation({
                         // Filter alle terugvluchten op deze dag (gebruik departure_time datum)
                         const dailyTerugFlights =
                           flights?.filter((f: any) => {
-                            if (f.flight_type !== 'terug' && f.flight_type !== 'terugreis')
-                              {return false;}
+                            if (f.flight_type !== 'terug' && f.flight_type !== 'terugreis') {
+                              return false;
+                            }
                             // Gebruik flight_date als die bestaat, anders einddatum
                             const flightDate = f.flight_date || endDate;
                             return flightDate ? toYMD(flightDate) === dayStr : false;
@@ -982,7 +1024,9 @@ export default function TabNavigation({
                       {/* RIJ 3: VERBLIJF (ACCOMMODATIES) */}
                       {/* ------------------------------------------------------------------ */}
                       {accommodations?.map((acc: any, i: number) => {
-                        if (!acc.check_in_date) {return null;}
+                        if (!acc.check_in_date) {
+                          return null;
+                        }
                         const pos = startDate
                           ? getGridPosition(startDate, acc.check_in_date, acc.check_out_date)
                           : { colStart: 1, colSpan: 1 };
@@ -1032,12 +1076,18 @@ export default function TabNavigation({
                         // Filter alle intercity transport items op deze dag
                         const dailyTransports =
                           transport?.filter((t: any) => {
-                            if (!t.transport_date) {return false;}
-                            if (!isIntercityTransport(t)) {return false;}
+                            if (!t.transport_date) {
+                              return false;
+                            }
+                            if (!isIntercityTransport(t)) {
+                              return false;
+                            }
                             return toYMD(t.transport_date) === dayStr;
                           }) || [];
 
-                        if (dailyTransports.length === 0) {return null;}
+                        if (dailyTransports.length === 0) {
+                          return null;
+                        }
 
                         const pos = startDate
                           ? getGridPosition(startDate, dayStr)
@@ -1056,7 +1106,9 @@ export default function TabNavigation({
 
                                 // 2. Zoek Origin (Hotel waar check-out == transport datum)
                                 const originAcc = accommodations?.find((acc: any) => {
-                                  if (!acc.check_out_date) {return false;}
+                                  if (!acc.check_out_date) {
+                                    return false;
+                                  }
                                   return (
                                     String(acc.check_out_date).substring(0, 10) === transDateStr
                                   );
@@ -1064,7 +1116,9 @@ export default function TabNavigation({
 
                                 // 3. Zoek Destination (Hotel waar check-in == transport datum)
                                 const destAcc = accommodations?.find((acc: any) => {
-                                  if (!acc.check_in_date) {return false;}
+                                  if (!acc.check_in_date) {
+                                    return false;
+                                  }
                                   return (
                                     String(acc.check_in_date).substring(0, 10) === transDateStr
                                   );
@@ -1137,7 +1191,9 @@ export default function TabNavigation({
                       {activities
                         ?.filter((a: any) => a.naam && a.naam.toLowerCase().includes('umrah'))
                         .map((act: any, i: number) => {
-                          if (!act.datum) {return null;}
+                          if (!act.datum) {
+                            return null;
+                          }
                           const pos = startDate
                             ? getGridPosition(startDate, act.datum)
                             : { colStart: 1, colSpan: 1 };

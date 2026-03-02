@@ -26,6 +26,10 @@ export interface Organisatie {
   // Abonnementsplan (legacy - use organization_subscriptions table instead)
   abonnementsplan?: string | null;
 
+  // External integrations
+  logo_url?: string | null;
+  stripe_account_id?: string | null;
+
   // Timestamps
   created_at: string;
   updated_at: string;
@@ -319,6 +323,8 @@ export interface Trip {
   stuur_survey_dagen_na_reis?: number;
   auto_deactiveer_pelgrims_dagen_na_reis?: number;
 
+  slug?: string | null;
+
   created_at: string;
   updated_at: string;
 }
@@ -510,6 +516,9 @@ export interface Pilgrim {
   // Account and app usage
   verificatiestatus_documenten: 'Compleet' | 'Incompleet';
   appversie: string;
+
+  // Room assignment (enriched from trip_pilgrims)
+  room_type_booked?: '1-persoons' | '2-persoons' | '3-persoons' | '4-persoons' | null;
 
   created_at: string;
   updated_at: string;

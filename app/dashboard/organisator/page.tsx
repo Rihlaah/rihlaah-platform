@@ -71,7 +71,7 @@ export default function DashboardPage() {
     Financieel: 0,
     Operationeel: 0,
     Documentatie: 0,
-    Systeem: 0,
+    PaymentFailed: 0,
   });
   const router = useRouter();
 

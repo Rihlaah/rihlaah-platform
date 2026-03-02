@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
@@ -18,7 +20,9 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
 
 // Helper function to extract file path from URL
 function extractFilePathFromUrl(url: string, bucketName: string): string | null {
-  if (!url) {return null;}
+  if (!url) {
+    return null;
+  }
   try {
     // Try format: /public/{bucket}/{path}
     const publicPath = `/public/${bucketName}/`;
@@ -111,11 +115,7 @@ export async function PATCH(
       .single();
 
     if (fetchError) {
-      console.error('[api/booking-notes] Error fetching current note:', fetchError);
-      return NextResponse.json(
-        { error: `Failed to find note: ${fetchError.message}` },
-        { status: 404 },
-      );
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'booking-notes-patch');
     }
 
     // Verify booking belongs to user's organisation
@@ -193,11 +193,7 @@ export async function PATCH(
       .eq('id', noteId);
 
     if (updateError) {
-      console.error('[api/booking-notes] Error updating note:', updateError);
-      return NextResponse.json(
-        { error: `Failed to update note: ${updateError.message}` },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, updateError, 'booking-notes-patch');
     }
 
     // Fetch updated note with user info
@@ -216,11 +212,7 @@ export async function PATCH(
       .single();
 
     if (selectError) {
-      console.error('[api/booking-notes] Error fetching updated note:', selectError);
-      return NextResponse.json(
-        { error: `Failed to fetch updated note: ${selectError.message}` },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, selectError, 'booking-notes-patch');
     }
 
     const userData = Array.isArray(updatedNote.user) ? updatedNote.user[0] : updatedNote.user;
@@ -233,12 +225,8 @@ export async function PATCH(
       author_name: authorName,
       author_id: dbUser.id,
     });
-  } catch (error: any) {
-    console.error('[api/booking-notes] Unexpected error:', error);
-    return NextResponse.json(
-      { error: error.message || 'An unexpected error occurred' },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking-notes-patch');
   }
 }
 
@@ -288,11 +276,7 @@ export async function DELETE(
       .single();
 
     if (fetchError) {
-      console.error('[api/booking-notes] Error fetching note:', fetchError);
-      return NextResponse.json(
-        { error: `Failed to find note: ${fetchError.message}` },
-        { status: 404 },
-      );
+      return apiError(API_ERRORS.NOT_FOUND, 404, fetchError, 'booking-notes-delete');
     }
 
     if (!note) {
@@ -364,19 +348,11 @@ export async function DELETE(
       .eq('id', noteId);
 
     if (deleteError) {
-      console.error('[api/booking-notes] Error deleting note from database:', deleteError);
-      return NextResponse.json(
-        { error: `Database error: ${deleteError.message}` },
-        { status: 500 },
-      );
+      return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'booking-notes-delete');
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error('[api/booking-notes] Unexpected error:', error);
-    return NextResponse.json(
-      { error: error.message || 'An unexpected error occurred' },
-      { status: 500 },
-    );
+  } catch (error) {
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking-notes-delete');
   }
 }
