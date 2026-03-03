@@ -3,9 +3,6 @@ name: CI — Test Suite
 on:
   pull_request:
     branches: [main, develop]
-  # Phase 4 TODO: Add push trigger to main for post-merge coverage tracking
-  # push:
-  #   branches: [main]
 
 # Cancel in-progress runs when a new commit is pushed to the same PR
 concurrency:
@@ -15,7 +12,6 @@ concurrency:
 jobs:
   # ─────────────────────────────────────────────────────────
   # Job 1: Lint & Type Check
-  # Fast feedback — runs in ~30s and blocks nothing downstream.
   # ─────────────────────────────────────────────────────────
   quality:
     name: Lint & Type Check
@@ -27,31 +23,14 @@ jobs:
         with:
           node-version: "20"
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+      - run: npm install
 
-      - name: Get pnpm store path
-        id: cache
-        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+      - run: npm run lint
 
-      - uses: actions/cache@v4
-        with:
-          path: ${{ steps.cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: ${{ runner.os }}-pnpm-
-
-      - run: pnpm install --frozen-lockfile
-
-      - run: pnpm lint
-      # Phase 3: lint failures DO fail this job (lint is always enforced)
-
-      - run: pnpm type-check
+      - run: npm run type-check
 
   # ─────────────────────────────────────────────────────────
   # Job 2: Unit / Integration / API / UI / Regression Tests
-  # Phase 3: test failures do NOT fail CI (continue-on-error: true)
-  # Phase 4 TODO: Remove continue-on-error from each step.
   # ─────────────────────────────────────────────────────────
   unit-tests:
     name: Unit / Integration / UI Tests
@@ -64,26 +43,10 @@ jobs:
         with:
           node-version: "20"
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
-
-      - name: Get pnpm store path
-        id: cache
-        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
-
-      - uses: actions/cache@v4
-        with:
-          path: ${{ steps.cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: ${{ runner.os }}-pnpm-
-
-      - run: pnpm install --frozen-lockfile
+      - run: npm install
 
       - name: Run tests with coverage
-        # Phase 4 TODO: Remove continue-on-error — tests must pass for merge
-        continue-on-error: true
-        run: pnpm test:coverage
+        run: npm run test:coverage
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
@@ -91,7 +54,6 @@ jobs:
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
 
       - name: Print coverage summary
-        continue-on-error: true
         run: |
           if [ -f coverage/coverage-summary.json ]; then
             node -e "
@@ -102,13 +64,8 @@ jobs:
               console.log('Lines:     ', t.lines.pct + '%');
             "
           else
-            echo 'No coverage-summary.json found (tests may have failed to run)'
+            echo 'No coverage-summary.json found'
           fi
-
-      - name: Check thresholds (warn only)
-        # Phase 4 TODO: Remove continue-on-error once check-coverage.mjs enforces
-        continue-on-error: true
-        run: node scripts/check-coverage.mjs
 
       - name: Upload coverage HTML report
         if: always()
@@ -120,8 +77,6 @@ jobs:
 
   # ─────────────────────────────────────────────────────────
   # Job 3: E2E Tests (Chromium only)
-  # Phase 3: test failures do NOT fail CI (continue-on-error: true)
-  # Phase 4 TODO: Remove continue-on-error, add Firefox/WebKit
   # ─────────────────────────────────────────────────────────
   e2e-tests:
     name: E2E Tests (Chromium)
@@ -134,35 +89,17 @@ jobs:
         with:
           node-version: "20"
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
-
-      - name: Get pnpm store path
-        id: cache
-        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
-
-      - uses: actions/cache@v4
-        with:
-          path: ${{ steps.cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: ${{ runner.os }}-pnpm-
-
-      - run: pnpm install --frozen-lockfile
+      - run: npm install
 
       - name: Install Playwright Chromium browser
-        run: pnpm exec playwright install chromium --with-deps
+        run: npx playwright install chromium --with-deps
 
       - name: Run E2E tests (Chromium)
-        # Phase 4 TODO: Remove continue-on-error, add Firefox/WebKit projects
-        continue-on-error: true
-        run: pnpm test:e2e --project=chromium
+        run: npm run test:e2e -- --project=chromium
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
-          # Note: Phase 3 E2E tests only cover public routes.
-          # Authenticated E2E requires SUPABASE_SERVICE_ROLE_KEY (Phase 4).
 
       - name: Upload Playwright report
         if: always()
