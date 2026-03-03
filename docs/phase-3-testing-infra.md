@@ -811,6 +811,155 @@ Everything Phase 3 scaffolds intentionally, Phase 4 enforces:
 
 ---
 
+## PR Verification Checklist
+
+Run these steps locally before opening the pull request. Every item must pass
+or have a documented reason for failure.
+
+### 1. Install
+
+```bash
+pnpm install
+```
+
+Confirm no peer-dependency errors or resolution conflicts in the output.
+
+---
+
+### 2. Vitest — unit, integration, API, UI, regression
+
+```bash
+pnpm test
+```
+
+**What to check:**
+- All tests in `tests/` are discovered and run (currently 12 tests across 5 files)
+- No import errors — confirms `@/` alias resolves correctly from `vitest.config.ts`
+- No `vi.mock` errors — confirms `tests/setup.ts` is loaded
+- Snapshots in `tests/regression/` are written to `tests/regression/__snapshots__/`
+
+If a test fails, fix the test or the source before opening the PR.
+
+---
+
+### 3. Coverage report
+
+```bash
+pnpm test:coverage
+```
+
+**What to check:**
+- `coverage/` directory is created
+- `coverage/coverage-summary.json` exists (required by `check-coverage.mjs`)
+- `coverage/index.html` opens in a browser and shows source file breakdown
+- Run the warning script manually: `node scripts/check-coverage.mjs`
+- Review the output — warnings are expected in Phase 3, but note any metric at 0%
+  as that indicates a misconfiguration
+
+---
+
+### 4. TypeScript type check
+
+```bash
+pnpm type-check
+```
+
+**What to check:**
+- Zero type errors
+- Pay attention to any errors from the new test files (`tests/`, `e2e/`)
+- If `vitest` types are missing, confirm `vitest.config.ts` has `globals: true`
+  and `tsconfig.json` includes the `tests/` directory
+
+---
+
+### 5. Playwright install
+
+```bash
+pnpm exec playwright install chromium
+```
+
+Chromium must be installed before E2E tests can run. This only needs to be
+done once per machine.
+
+---
+
+### 6. E2E smoke tests (requires running dev server)
+
+```bash
+# Terminal 1
+pnpm dev
+
+# Terminal 2 (after dev server is ready on :3000)
+pnpm test:smoke
+```
+
+**What to check:**
+- `GET /login` returns 200
+- `GET /api/health` returns `{ status: "ok" }`
+- If the dev server fails to start, check for missing env vars in `.env.local`
+  (copy from `.env.example` and fill in Supabase placeholders)
+
+---
+
+### 7. E2E flow tests (requires running dev server)
+
+```bash
+pnpm test:e2e
+```
+
+**What to check:**
+- Homepage redirects to `/login` for unauthenticated users
+- Login page loads without console errors
+- Playwright HTML report is generated in `playwright-report/`
+- Open the report: `pnpm test:e2e:ui` (for interactive review)
+
+---
+
+### 8. Git log — confirm commit history is clean
+
+```bash
+git log --oneline main..HEAD
+```
+
+**What to check:**
+- Each commit does exactly one thing (no "and" in commit messages)
+- No debug files, `.env` files, or secrets accidentally staged
+- The 13-commit sequence matches the plan in `docs/phase-3-testing-infra.md`
+
+---
+
+### 9. Files that must NOT be committed
+
+```bash
+git status
+```
+
+Confirm these are absent from the staging area:
+- `.env` / `.env.local` — environment variables with real secrets
+- `coverage/` — generated artifact, excluded by `.gitignore`
+- `playwright-report/` — generated artifact
+- `test-results/` — generated artifact
+- `node_modules/` — dependencies
+
+If any of these appear, add them to `.gitignore` before committing.
+
+---
+
+### Summary table
+
+| Step | Command | Pass condition |
+|------|---------|----------------|
+| Install | `pnpm install` | No errors |
+| Unit tests | `pnpm test` | All tests pass |
+| Coverage | `pnpm test:coverage` | Report generated |
+| Type check | `pnpm type-check` | Zero errors |
+| PW install | `pnpm exec playwright install chromium` | No errors |
+| Smoke | `pnpm test:smoke` | /login 200, /api/health 200 |
+| E2E | `pnpm test:e2e` | Tests pass or fail gracefully |
+| Git log | `git log --oneline main..HEAD` | 13 focused commits |
+
+---
+
 ## Commit Sequence
 
 Following the feature-development rules (one thing per commit):
