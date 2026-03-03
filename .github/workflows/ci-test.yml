@@ -4,17 +4,16 @@ on:
   pull_request:
     branches: [main, develop]
 
-# Cancel in-progress runs when a new commit is pushed to the same PR
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   # ─────────────────────────────────────────────────────────
-  # Job 1: Lint & Type Check
+  # Job 1: Quality Checks (lint, format, types, folder structure)
   # ─────────────────────────────────────────────────────────
   quality:
-    name: Lint & Type Check
+    name: Quality Checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,12 +22,30 @@ jobs:
         with:
           node-version: "20"
 
-      - run: npm install
+      - name: Cache node_modules
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('package.json') }}
 
-      - name: Lint (placeholder)
+      - run: npm install
+        if: steps.cache.outputs.cache-hit != 'true'
+
+      # Phase 2 TODO: replace echo with: npm run lint
+      - name: Lint
         run: echo "lint not yet configured — skipping"
 
-      - run: npm run type-check
+      # Phase 2 TODO: replace echo with: npm run format:check
+      - name: Format check
+        run: echo "format:check not yet configured — skipping"
+
+      - name: Type check
+        run: npm run type-check
+
+      # Phase 2 TODO: replace echo with: npm run check:folders
+      - name: Folder structure check
+        run: echo "check:folders not yet configured — skipping"
 
   # ─────────────────────────────────────────────────────────
   # Job 2: Unit / Integration / API / UI / Regression Tests
@@ -44,7 +61,15 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Cache node_modules
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('package.json') }}
+
       - run: npm install
+        if: steps.cache.outputs.cache-hit != 'true'
 
       - name: Run tests with coverage
         run: npm run test:coverage
@@ -68,7 +93,7 @@ jobs:
             echo 'No coverage-summary.json found'
           fi
 
-      - name: Upload coverage HTML report
+      - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -90,7 +115,21 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Cache node_modules
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('package.json') }}
+
       - run: npm install
+        if: steps.cache.outputs.cache-hit != 'true'
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package.json') }}
 
       - name: Install Playwright Chromium browser
         run: npx playwright install chromium --with-deps
