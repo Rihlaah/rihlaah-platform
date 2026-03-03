@@ -20,7 +20,8 @@
     "test:perf": "k6 run perf/scripts/load.js",
     "test:lhci": "lhci autorun",
     "test:all": "pnpm test:coverage && pnpm test:e2e",
-    "test:ci": "vitest run --reporter=verbose --coverage && node scripts/check-coverage.mjs"
+    "test:ci": "vitest run --reporter=verbose --coverage && node scripts/check-coverage.mjs",
+    "type-check": "tsc --noEmit"
   },
   "dependencies": {
     "@react-email/components": "^1.0.1",
