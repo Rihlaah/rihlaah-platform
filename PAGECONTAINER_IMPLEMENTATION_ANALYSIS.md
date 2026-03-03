@@ -1,36 +1,33 @@
 # PageContainer Implementatie Analyse
 
 ## Overzicht
+
 Dit document analyseert de implementatie van het `PageContainer` component en de problemen die zijn ontstaan tijdens de refactoring.
 
 ## Achtergrond
+
 Het `PageContainer` component is geïntroduceerd om de layout-structuur te standaardiseren en DRY (Don't Repeat Yourself) code te bevorderen. Het component wrapt pagina content met consistente styling: `max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8`.
 
 ## Component Definitie
+
 **Bestand:** `components/ui/PageContainer.tsx`
 
 ```tsx
 interface PageContainerProps {
-  children: React.ReactNode
-  className?: string
-  as?: 'div' | 'main' | 'section'
+  children: React.ReactNode;
+  className?: string;
+  as?: 'div' | 'main' | 'section';
 }
 
-export default function PageContainer({ 
-  children, 
+export default function PageContainer({
+  children,
   className = '',
-  as: Component = 'div'
+  as: Component = 'div',
 }: PageContainerProps) {
-  const baseClasses = 'max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8'
-  const combinedClasses = className 
-    ? `${baseClasses} ${className}` 
-    : baseClasses
+  const baseClasses = 'max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8';
+  const combinedClasses = className ? `${baseClasses} ${className}` : baseClasses;
 
-  return (
-    <Component className={combinedClasses}>
-      {children}
-    </Component>
-  )
+  return <Component className={combinedClasses}>{children}</Component>;
 }
 ```
 
@@ -41,6 +38,7 @@ export default function PageContainer({
 **Probleem:** Tijdens de refactoring zijn meerdere bestanden aangepast waarbij `</div>` tags niet correct zijn vervangen door `</PageContainer>` tags, of er zijn extra closing tags toegevoegd.
 
 **Aangetaste Bestanden:**
+
 - `app/dashboard/organisator/boekingen/kortingscodes/page.tsx` ✅ **OPGELOST**
 - `app/dashboard/organisator/boekingen/statistieken/page.tsx` ✅ **OPGELOST**
 - `app/dashboard/organisator/pelgrims/[id]/page.tsx` ✅ **OPGELOST**
@@ -61,6 +59,7 @@ export default function PageContainer({
 **Oorzaak:** Er staat een extra `</div>` tag op regel 656 die niet overeenkomt met de JSX structuur. De `PageContainer` wordt geopend op regel 441, maar er zijn te veel closing `</div>` tags voordat de `</PageContainer>` tag op regel 657.
 
 **Structuur Analyse:**
+
 ```tsx
 // Regel 441: Opening
 <PageContainer>
@@ -165,9 +164,11 @@ export default function PageContainer({
 ## Aanbevolen Oplossingen
 
 ### 1. **Directe Fix**
+
 Verwijder de extra `</div>` tag op regel 656 in `app/dashboard/organisator/reizen/[id]/groepen/[groupId]/page.tsx`.
 
 ### 2. **Validatie Script**
+
 Maak een script dat automatisch controleert of alle `PageContainer` opening tags correcte closing tags hebben:
 
 ```bash
@@ -184,10 +185,13 @@ done
 ```
 
 ### 3. **ESLint Regel**
+
 Overweeg een ESLint regel toe te voegen die JSX tag matching valideert.
 
 ### 4. **Code Review Checklist**
+
 Voeg toe aan code review checklist:
+
 - [ ] Alle `PageContainer` opening tags hebben correcte closing tags
 - [ ] Geen extra `</div>` tags na `PageContainer` refactoring
 - [ ] Build test uitgevoerd na refactoring
@@ -195,16 +199,19 @@ Voeg toe aan code review checklist:
 ## Test Strategie
 
 ### 1. **Build Test**
+
 ```bash
 npm run build
 ```
 
 ### 2. **Linter Check**
+
 ```bash
 npm run lint
 ```
 
 ### 3. **Visual Inspection**
+
 Controleer elke pagina handmatig om te verifiëren dat de layout correct is.
 
 ## Conclusie
@@ -212,6 +219,7 @@ Controleer elke pagina handmatig om te verifiëren dat de layout correct is.
 De implementatie van `PageContainer` is grotendeels succesvol, maar er zijn enkele parsing errors ontstaan door inconsistente refactoring. Het belangrijkste probleem is een extra `</div>` tag in `app/dashboard/organisator/reizen/[id]/groepen/[groupId]/page.tsx` die moet worden verwijderd.
 
 **Volgende Stappen:**
+
 1. ✅ Fix de extra `</div>` tag in groepen/[groupId]/page.tsx - **VOLTOOID**
 2. ✅ Voer build test uit om te verifiëren - **VOLTOOID** (parsing errors opgelost)
 3. ⚠️ Overweeg validatie script voor toekomstige refactoringen
@@ -219,6 +227,7 @@ De implementatie van `PageContainer` is grotendeels succesvol, maar er zijn enke
 ## Build Status
 
 **Laatste Build Test:**
+
 - ✅ Parsing errors: **OPGELOST**
 - ⚠️ TypeScript errors: Er is nog een TypeScript error in `app/(public)/book/[orgSlug]/[tripSlug]/BookingContentWrapper.tsx` (niet gerelateerd aan PageContainer)
 - ✅ Linter: Geen errors in PageContainer gerelateerde bestanden
@@ -229,4 +238,3 @@ De implementatie van `PageContainer` is grotendeels succesvol, maar er zijn enke
 **Correct Geïmplementeerd:** 11/11 (100%)
 **Parsing Errors:** 0
 **Status:** ✅ **ALLE PAGECONTAINER IMPLEMENTATIES ZIJN CORRECT**
-

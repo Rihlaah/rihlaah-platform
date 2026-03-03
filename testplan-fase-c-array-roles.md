@@ -1,6 +1,7 @@
 # Testplan Fase C: Array-Based Roles
 
 ## Doel
+
 Valideren dat de migratie naar array-based roles succesvol is en alle functionaliteit correct werkt.
 
 ---
@@ -8,7 +9,9 @@ Valideren dat de migratie naar array-based roles succesvol is en alle functional
 ## Voorbereiding
 
 ### Stap 0.1: TypeScript Compilatie
+
 **Actie**: Controleer of TypeScript zonder errors compileert
+
 ```bash
 pnpm exec tsc --noEmit
 ```
@@ -20,11 +23,14 @@ pnpm exec tsc --noEmit
 ## Test 1: Login & Authenticatie
 
 ### Test 1.1: Login met Admin
-**Actie**: 
+
+**Actie**:
+
 1. Log in met een admin account
 2. Controleer of je naar het admin dashboard wordt doorgestuurd
 
-**Verwachting**: 
+**Verwachting**:
+
 - Login succesvol
 - Redirect naar `/dashboard/admin`
 - Geen errors in console
@@ -34,11 +40,14 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 1.2: Login met Organisator
-**Actie**: 
+
+**Actie**:
+
 1. Log in met een organisator account
 2. Controleer of je naar het organisator dashboard wordt doorgestuurd
 
-**Verwachting**: 
+**Verwachting**:
+
 - Login succesvol
 - Redirect naar `/dashboard/organisator`
 - Geen errors in console
@@ -48,11 +57,14 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 1.3: Login met Guide
-**Actie**: 
+
+**Actie**:
+
 1. Log in met een guide account
 2. Controleer of je naar het guide dashboard wordt doorgestuurd
 
-**Verwachting**: 
+**Verwachting**:
+
 - Login succesvol
 - Redirect naar `/dashboard/guide`
 - Geen errors in console
@@ -62,11 +74,14 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 1.4: Login met Pilgrim
-**Actie**: 
+
+**Actie**:
+
 1. Log in met een pilgrim account
 2. Controleer of je naar het pilgrim dashboard wordt doorgestuurd
 
-**Verwachting**: 
+**Verwachting**:
+
 - Login succesvol
 - Redirect naar `/dashboard/pilgrim`
 - Geen errors in console
@@ -78,12 +93,15 @@ pnpm exec tsc --noEmit
 ## Test 2: Dashboard Routing
 
 ### Test 2.1: Admin Dashboard Toegang
-**Actie**: 
+
+**Actie**:
+
 1. Log in als admin
 2. Navigeer naar `/dashboard/admin`
 3. Controleer of alle secties zichtbaar zijn (Reisorganisaties, Organisatoren, Begeleiders, Reizen, Pelgrims)
 
-**Verwachting**: 
+**Verwachting**:
+
 - Admin dashboard laadt zonder errors
 - Alle metric cards zijn zichtbaar
 - Geen console errors
@@ -93,12 +111,15 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 2.2: Organisator Dashboard Toegang
-**Actie**: 
+
+**Actie**:
+
 1. Log in als organisator
 2. Navigeer naar `/dashboard/organisator`
 3. Controleer of organisator-specifieke content zichtbaar is
 
-**Verwachting**: 
+**Verwachting**:
+
 - Organisator dashboard laadt zonder errors
 - Alleen data van eigen organisatie is zichtbaar
 - Geen console errors
@@ -108,12 +129,15 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 2.3: Guide Dashboard Toegang
-**Actie**: 
+
+**Actie**:
+
 1. Log in als guide
 2. Navigeer naar `/dashboard/guide`
 3. Controleer of guide-specifieke content zichtbaar is
 
-**Verwachting**: 
+**Verwachting**:
+
 - Guide dashboard laadt zonder errors
 - Guide-specifieke informatie is zichtbaar
 - Geen console errors
@@ -123,12 +147,15 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 2.4: Pilgrim Dashboard Toegang
-**Actie**: 
+
+**Actie**:
+
 1. Log in als pilgrim
 2. Navigeer naar `/dashboard/pilgrim`
 3. Controleer of pilgrim-specifieke content zichtbaar is
 
-**Verwachting**: 
+**Verwachting**:
+
 - Pilgrim dashboard laadt zonder errors
 - Pilgrim-specifieke informatie is zichtbaar
 - Geen console errors
@@ -140,12 +167,15 @@ pnpm exec tsc --noEmit
 ## Test 3: Access Control & RLS Policies
 
 ### Test 3.1: Organisator Ziet Alleen Eigen Data
-**Actie**: 
+
+**Actie**:
+
 1. Log in als organisator van organisatie A
 2. Navigeer naar pelgrims overzicht
 3. Controleer of alleen pelgrims van organisatie A zichtbaar zijn
 
-**Verwachting**: 
+**Verwachting**:
+
 - Alleen pelgrims van eigen organisatie zijn zichtbaar
 - Pelgrims van andere organisaties zijn niet zichtbaar
 - Geen errors
@@ -155,12 +185,15 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 3.2: Admin Ziet Alle Data
-**Actie**: 
+
+**Actie**:
+
 1. Log in als admin
 2. Navigeer naar gebruikers overzicht (`/dashboard/admin/gebruikers`)
 3. Controleer of alle gebruikers zichtbaar zijn (van alle organisaties)
 
-**Verwachting**: 
+**Verwachting**:
+
 - Alle gebruikers zijn zichtbaar
 - Geen errors
 
@@ -169,11 +202,14 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 3.3: Guide Ziet Alleen Eigen Organisatie Data
-**Actie**: 
+
+**Actie**:
+
 1. Log in als guide
 2. Controleer of guide alleen data van eigen organisatie ziet
 
-**Verwachting**: 
+**Verwachting**:
+
 - Guide ziet alleen relevante data van eigen organisatie
 - Geen toegang tot data van andere organisaties
 - Geen errors
@@ -183,11 +219,14 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 3.4: Pilgrim Ziet Alleen Eigen Data
-**Actie**: 
+
+**Actie**:
+
 1. Log in als pilgrim
 2. Controleer of pilgrim alleen eigen profiel en gerelateerde data ziet
 
-**Verwachting**: 
+**Verwachting**:
+
 - Pilgrim ziet alleen eigen profiel
 - Geen toegang tot andere pelgrims
 - Geen errors
@@ -199,13 +238,16 @@ pnpm exec tsc --noEmit
 ## Test 4: User Creation
 
 ### Test 4.1: Nieuwe Pelgrim Aanmaken
-**Actie**: 
+
+**Actie**:
+
 1. Log in als organisator
 2. Navigeer naar "Pelgrims" > "Nieuw"
 3. Vul alle velden in en maak een nieuwe pelgrim aan
 4. Controleer of pelgrim correct wordt aangemaakt
 
-**Verwachting**: 
+**Verwachting**:
+
 - Pelgrim wordt aangemaakt zonder errors
 - `users.role` bevat `['pilgrim']` (array formaat)
 - Pelgrim is zichtbaar in pelgrims overzicht
@@ -216,13 +258,16 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 4.2: Nieuwe Begeleider Aanmaken
-**Actie**: 
+
+**Actie**:
+
 1. Log in als organisator
 2. Navigeer naar "Begeleiders" > "Nieuw"
 3. Vul alle velden in en maak een nieuwe begeleider aan
 4. Controleer of begeleider correct wordt aangemaakt
 
-**Verwachting**: 
+**Verwachting**:
+
 - Begeleider wordt aangemaakt zonder errors
 - `users.role` bevat `['guide']` (array formaat)
 - Begeleider is zichtbaar in begeleiders overzicht
@@ -233,13 +278,16 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 4.3: Nieuwe Organisator Aanmaken (Admin)
-**Actie**: 
+
+**Actie**:
+
 1. Log in als admin
 2. Navigeer naar organisatoren overzicht
 3. Maak een nieuwe organisator aan
 4. Controleer of organisator correct wordt aangemaakt
 
-**Verwachting**: 
+**Verwachting**:
+
 - Organisator wordt aangemaakt zonder errors
 - `users.role` bevat `['organisator']` (array formaat)
 - Organisator is zichtbaar in organisatoren overzicht
@@ -252,13 +300,16 @@ pnpm exec tsc --noEmit
 ## Test 5: Storage Policies
 
 ### Test 5.1: Guide Document Upload
-**Actie**: 
+
+**Actie**:
+
 1. Log in als organisator
 2. Navigeer naar een begeleider profiel
 3. Upload een document voor de begeleider
 4. Controleer of upload succesvol is
 
-**Verwachting**: 
+**Verwachting**:
+
 - Document wordt geüpload zonder errors
 - Document is zichtbaar in begeleider profiel
 - Geen console errors
@@ -269,13 +320,16 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 5.2: Guide Photo Upload
-**Actie**: 
+
+**Actie**:
+
 1. Log in als organisator
 2. Navigeer naar een begeleider profiel
 3. Upload een foto voor de begeleider
 4. Controleer of upload succesvol is
 
-**Verwachting**: 
+**Verwachting**:
+
 - Foto wordt geüpload zonder errors
 - Foto is zichtbaar in begeleider profiel
 - Geen console errors
@@ -286,13 +340,16 @@ pnpm exec tsc --noEmit
 ---
 
 ### Test 5.3: Guide Document Download
-**Actie**: 
+
+**Actie**:
+
 1. Log in als organisator
 2. Navigeer naar een begeleider profiel met geüploade documenten
 3. Probeer een document te downloaden/bekijken
 4. Controleer of download succesvol is
 
-**Verwachting**: 
+**Verwachting**:
+
 - Document kan worden gedownload/bekeken
 - Geen errors
 - Storage policy werkt correct
@@ -304,18 +361,21 @@ pnpm exec tsc --noEmit
 ## Test 6: Database Queries
 
 ### Test 6.1: Array Query Test
+
 **Actie**: Voer de volgende query uit in Supabase SQL Editor:
+
 ```sql
 -- Test array query voor guides
-SELECT 
+SELECT
     id,
     email,
     role
-FROM public.users 
+FROM public.users
 WHERE role && ARRAY['guide']::text[];
 ```
 
-**Verwachting**: 
+**Verwachting**:
+
 - Query retourneert alle users met 'guide' rol
 - Geen errors
 - Resultaten zijn correct
@@ -325,18 +385,21 @@ WHERE role && ARRAY['guide']::text[];
 ---
 
 ### Test 6.2: Multiple Roles Query Test
+
 **Actie**: Voer de volgende query uit:
+
 ```sql
 -- Test query voor users met organisator OF guide rol
-SELECT 
+SELECT
     id,
     email,
     role
-FROM public.users 
+FROM public.users
 WHERE role && ARRAY['organisator', 'guide']::text[];
 ```
 
-**Verwachting**: 
+**Verwachting**:
+
 - Query retourneert alle users met 'organisator' OF 'guide' rol
 - Geen errors
 - Resultaten zijn correct
@@ -348,7 +411,9 @@ WHERE role && ARRAY['organisator', 'guide']::text[];
 ## Test 7: Admin Metrics
 
 ### Test 7.1: Admin Dashboard Metrics
-**Actie**: 
+
+**Actie**:
+
 1. Log in als admin
 2. Navigeer naar `/dashboard/admin`
 3. Controleer of alle metrics correct worden getoond:
@@ -358,7 +423,8 @@ WHERE role && ARRAY['organisator', 'guide']::text[];
    - Reizen count
    - Pelgrims count
 
-**Verwachting**: 
+**Verwachting**:
+
 - Alle metrics zijn zichtbaar
 - Aantallen zijn correct
 - Geen console errors
@@ -371,13 +437,16 @@ WHERE role && ARRAY['organisator', 'guide']::text[];
 ## Test 8: User Profile Pages
 
 ### Test 8.1: Pelgrim Profiel Pagina
-**Actie**: 
+
+**Actie**:
+
 1. Log in als organisator
 2. Navigeer naar een pelgrim profiel pagina
 3. Controleer of alle informatie correct wordt getoond
 4. Test status toggle (actief/inactief)
 
-**Verwachting**: 
+**Verwachting**:
+
 - Profiel pagina laadt zonder errors
 - Alle informatie is zichtbaar
 - Status toggle werkt
@@ -388,13 +457,16 @@ WHERE role && ARRAY['organisator', 'guide']::text[];
 ---
 
 ### Test 8.2: Begeleider Profiel Pagina
-**Actie**: 
+
+**Actie**:
+
 1. Log in als organisator
 2. Navigeer naar een begeleider profiel pagina
 3. Controleer of alle informatie correct wordt getoond
 4. Test status toggle (actief/inactief)
 
-**Verwachting**: 
+**Verwachting**:
+
 - Profiel pagina laadt zonder errors
 - Alle informatie is zichtbaar
 - Status toggle werkt
@@ -407,13 +479,16 @@ WHERE role && ARRAY['organisator', 'guide']::text[];
 ## Test 9: Excel Import
 
 ### Test 9.1: Pelgrims Excel Import
-**Actie**: 
+
+**Actie**:
+
 1. Log in als organisator
 2. Navigeer naar pelgrims overzicht
 3. Importeer een Excel bestand met pelgrims
 4. Controleer of pelgrims correct worden aangemaakt
 
-**Verwachting**: 
+**Verwachting**:
+
 - Excel import werkt zonder errors
 - Alle pelgrims worden aangemaakt
 - `users.role` bevat `['pilgrim']` voor alle geïmporteerde pelgrims
@@ -426,12 +501,15 @@ WHERE role && ARRAY['organisator', 'guide']::text[];
 ## Test 10: Console Errors Check
 
 ### Test 10.1: Algemene Console Check
-**Actie**: 
+
+**Actie**:
+
 1. Open browser developer tools (F12)
 2. Navigeer door de applicatie (admin, organisator, guide, pilgrim dashboards)
 3. Controleer console voor errors
 
-**Verwachting**: 
+**Verwachting**:
+
 - Geen TypeScript errors
 - Geen runtime errors
 - Geen network errors gerelateerd aan role queries
@@ -443,11 +521,14 @@ WHERE role && ARRAY['organisator', 'guide']::text[];
 ## Test 11: Edge Cases
 
 ### Test 11.1: User met Meerdere Rollen (Toekomst)
-**Actie**: 
+
+**Actie**:
+
 1. (Optioneel) Test met een user die meerdere rollen heeft
 2. Controleer of routing en access control correct werken
 
-**Verwachting**: 
+**Verwachting**:
+
 - User met meerdere rollen wordt correct behandeld
 - Primary role wordt gebruikt voor routing
 - Access control werkt voor alle rollen
@@ -459,6 +540,7 @@ WHERE role && ARRAY['organisator', 'guide']::text[];
 ## Samenvatting
 
 ### Checklist
+
 - [ ] Test 1: Login & Authenticatie (alle rollen)
 - [ ] Test 2: Dashboard Routing (alle dashboards)
 - [ ] Test 3: Access Control & RLS Policies
@@ -472,6 +554,7 @@ WHERE role && ARRAY['organisator', 'guide']::text[];
 - [ ] Test 11: Edge Cases (optioneel)
 
 ### Acceptatiecriteria
+
 ✅ Alle tests moeten slagen zonder errors
 ✅ Geen TypeScript compilatie errors
 ✅ Geen runtime errors in console
@@ -483,6 +566,7 @@ WHERE role && ARRAY['organisator', 'guide']::text[];
 ## Rollback Plan (indien nodig)
 
 Als er kritieke problemen zijn:
+
 1. Stop de applicatie
 2. Herstel database backup (indien nodig)
 3. Revert code changes via git
@@ -496,4 +580,3 @@ Als er kritieke problemen zijn:
 - Documenteer eventuele problemen
 - Test met verschillende browsers indien mogelijk
 - Controleer database queries in Supabase logs
-

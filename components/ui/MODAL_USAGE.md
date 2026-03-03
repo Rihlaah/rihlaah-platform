@@ -7,17 +7,15 @@ Een herbruikbare modal component met consistente styling voor alle modals in de 
 ### Basis Gebruik
 
 ```tsx
-import StandardModal from '@/components/ui/StandardModal'
+import StandardModal from '@/components/ui/StandardModal';
 
 function MyComponent() {
-  const [showModal, setShowModal] = useState(false)
+  const [showModal, setShowModal] = useState(false);
 
   return (
     <>
-      <button onClick={() => setShowModal(true)}>
-        Open Modal
-      </button>
-      
+      <button onClick={() => setShowModal(true)}>Open Modal</button>
+
       <StandardModal
         isOpen={showModal}
         title="Mijn Modal Titel"
@@ -26,7 +24,7 @@ function MyComponent() {
         <p>Hier komt de content van je modal</p>
       </StandardModal>
     </>
-  )
+  );
 }
 ```
 
@@ -43,28 +41,24 @@ function MyComponent() {
 ### Voorbeelden
 
 #### Simpele Informatie Modal
+
 ```tsx
-<StandardModal
-  isOpen={showInfoModal}
-  title="Informatie"
-  onClose={() => setShowInfoModal(false)}
->
-  <p className="text-center text-gray-600">
-    Dit is een simpele informatie modal.
-  </p>
+<StandardModal isOpen={showInfoModal} title="Informatie" onClose={() => setShowInfoModal(false)}>
+  <p className="text-center text-gray-600">Dit is een simpele informatie modal.</p>
 </StandardModal>
 ```
 
 #### Modal met Lijst
+
 ```tsx
 <StandardModal
   isOpen={showListModal}
   title="Selecteer Item"
   onClose={() => setShowListModal(false)}
 >
-  <div className="space-y-3 max-h-[400px] overflow-y-auto">
-    {items.map(item => (
-      <div key={item.id} className="p-3 border rounded-lg">
+  <div className="max-h-[400px] space-y-3 overflow-y-auto">
+    {items.map((item) => (
+      <div key={item.id} className="rounded-lg border p-3">
         <p>{item.name}</p>
       </div>
     ))}
@@ -73,15 +67,11 @@ function MyComponent() {
 ```
 
 #### Modal zonder Sluiten Button
+
 ```tsx
-<StandardModal
-  isOpen={showModal}
-  title="Loading..."
-  onClose={() => {}}
-  showCloseButton={false}
->
+<StandardModal isOpen={showModal} title="Loading..." onClose={() => {}} showCloseButton={false}>
   <div className="text-center">
-    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500 mx-auto"></div>
+    <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-yellow-500"></div>
     <p className="mt-4">Bezig met laden...</p>
   </div>
 </StandardModal>
@@ -94,23 +84,21 @@ Een gespecialiseerde modal voor bevestigingen, gebouwd op StandardModal.
 ### Basis Gebruik
 
 ```tsx
-import ConfirmationModal from '@/components/ui/ConfirmationModal'
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
 
 function MyComponent() {
-  const [showConfirm, setShowConfirm] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const handleConfirm = () => {
     // Uitvoeren van actie
-    console.log('Bevestigd!')
-    setShowConfirm(false)
-  }
+    console.log('Bevestigd!');
+    setShowConfirm(false);
+  };
 
   return (
     <>
-      <button onClick={() => setShowConfirm(true)}>
-        Verwijderen
-      </button>
-      
+      <button onClick={() => setShowConfirm(true)}>Verwijderen</button>
+
       <ConfirmationModal
         isOpen={showConfirm}
         title="Bevestig Actie"
@@ -119,7 +107,7 @@ function MyComponent() {
         onCancel={() => setShowConfirm(false)}
       />
     </>
-  )
+  );
 }
 ```
 
@@ -139,6 +127,7 @@ function MyComponent() {
 ### Voorbeelden
 
 #### Simpele Bevestiging
+
 ```tsx
 <ConfirmationModal
   isOpen={showDelete}
@@ -151,6 +140,7 @@ function MyComponent() {
 ```
 
 #### Bevestiging met Tekst Input
+
 ```tsx
 <ConfirmationModal
   isOpen={showDelete}
@@ -165,6 +155,7 @@ function MyComponent() {
 ```
 
 #### Bevestiging met Loading State
+
 ```tsx
 <ConfirmationModal
   isOpen={showSave}
@@ -180,6 +171,7 @@ function MyComponent() {
 ## Styling
 
 Alle modals gebruiken dezelfde styling:
+
 - Doorzichtige achtergrond: `rgba(0, 0, 0, 0.2)`
 - Witte modal met afgeronde hoeken: `rounded-2xl`
 - Gele titel: `text-yellow-500`

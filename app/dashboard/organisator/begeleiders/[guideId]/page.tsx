@@ -1,40 +1,42 @@
-"use client"
+'use client';
 
-import { useState, useEffect } from 'react'
-import { useRouter, useParams } from 'next/navigation'
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
-import PageContainer from '@/components/ui/PageContainer'
-import PageTitle from '@/components/ui/PageTitle'
-import SectionTitle from '@/components/ui/SectionTitle'
-import DataField from '@/components/ui/DataField'
-import EditButton from '@/components/ui/EditButton'
-import { guideService, userService } from '@/lib/database'
-import { supabase } from '@/lib/supabaseClient'
-import type { Guide, GuideFormData, GuideTravel, GuideDocument } from '@/lib/types'
-import Image from 'next/image'
-import ConfirmationModal from '@/components/ui/ConfirmationModal'
+import { useEffect,useState } from 'react';
+import Image from 'next/image';
+import { useParams,useRouter } from 'next/navigation';
+
+import { guideService, userService } from '@/lib/database';
+import { supabase } from '@/lib/supabaseClient';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
+import DataField from '@/components/ui/DataField';
+import EditButton from '@/components/ui/EditButton';
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
+import PageContainer from '@/components/ui/PageContainer';
+import PageTitle from '@/components/ui/PageTitle';
+import SectionTitle from '@/components/ui/SectionTitle';
+
+import type { Guide, GuideDocument,GuideFormData, GuideTravel } from '@/lib/types';
 
 export default function GuideProfilePage() {
-  const router = useRouter()
-  const params = useParams()
-  const guideId = params.guideId as string
-  
-  const [user, setUser] = useState<any>(null)
-  const [guide, setGuide] = useState<Guide | null>(null)
-  const [guideUser, setGuideUser] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [editingSection, setEditingSection] = useState<string | null>(null)
-  const [travels, setTravels] = useState<GuideTravel[]>([])
-  const [documents, setDocuments] = useState<GuideDocument[]>([])
-  const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  const [uploadingPhoto, setUploadingPhoto] = useState(false)
-  const [uploadingDocument, setUploadingDocument] = useState(false)
-  const [showDocumentUpload, setShowDocumentUpload] = useState(false)
-  const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null)
-  const [deletingDocument, setDeletingDocument] = useState<string | null>(null)
+  const router = useRouter();
+  const params = useParams();
+  const guideId = params.guideId as string;
+
+  const [user, setUser] = useState<any>(null);
+  const [guide, setGuide] = useState<Guide | null>(null);
+  const [guideUser, setGuideUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [editingSection, setEditingSection] = useState<string | null>(null);
+  const [travels, setTravels] = useState<GuideTravel[]>([]);
+  const [documents, setDocuments] = useState<GuideDocument[]>([]);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadingDocument, setUploadingDocument] = useState(false);
+  const [showDocumentUpload, setShowDocumentUpload] = useState(false);
+  const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null);
+  const [deletingDocument, setDeletingDocument] = useState<string | null>(null);
   const [formData, setFormData] = useState<GuideFormData>({
     voornaam: '',
     achternaam: '',
@@ -57,30 +59,32 @@ export default function GuideProfilePage() {
     visum_status: '',
     visum_vervaldatum: '',
     medische_aandoeningen: '',
-    rolstoel: false
-  })
+    rolstoel: false,
+  });
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        setLoading(true)
-        
+        setLoading(true);
+
         // Get current user
-        const { data: { user } } = await supabase.auth.getUser()
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
         if (!user) {
-          router.push('/login')
-          return
+          router.push('/login');
+          return;
         }
-        
-        setUser(user)
-        
+
+        setUser(user);
+
         // Get user data to find organisatie_id
-        const userData = await userService.getById(user.id)
+        const userData = await userService.getById(user.id);
         if (!userData || !userData.organisatie_id) {
-          setError('Geen organisatie gevonden voor deze gebruiker')
-          return
+          setError('Geen organisatie gevonden voor deze gebruiker');
+          return;
         }
-        
+
         // Check if this is a new guide creation
         if (guideId === 'nieuw') {
           // Initialize empty guide for new creation
@@ -112,20 +116,20 @@ export default function GuideProfilePage() {
             medische_aandoeningen: '',
             rolstoel: false,
             created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          } as Guide)
+            updated_at: new Date().toISOString(),
+          } as Guide);
         } else {
           // Load guide data for existing guide
-          const guideData = await guideService.getById(guideId)
-          
+          const guideData = await guideService.getById(guideId);
+
           // Security check: ensure the guide belongs to the user's organization
           if (guideData.organisatie_id !== userData.organisatie_id) {
-            setError('Je hebt geen toegang tot deze begeleider')
-            return
+            setError('Je hebt geen toegang tot deze begeleider');
+            return;
           }
-          
-          setGuide(guideData)
-          
+
+          setGuide(guideData);
+
           // Initialize formData with the loaded guideData immediately
           // This ensures formData is populated before any edit action
           setFormData({
@@ -150,9 +154,9 @@ export default function GuideProfilePage() {
             visum_status: guideData.visum_status || '',
             visum_vervaldatum: guideData.visum_vervaldatum || '',
             medische_aandoeningen: guideData.medische_aandoeningen || '',
-            rolstoel: guideData.rolstoel || false
-          })
-          
+            rolstoel: guideData.rolstoel || false,
+          });
+
           // Load guide user data (for last_login) - only for existing guides
           // In multi-org model, we need to get the user for this specific organisation
           if ((guideData as any).auth_user_id && guideData.organisatie_id) {
@@ -163,15 +167,15 @@ export default function GuideProfilePage() {
                 .select('*')
                 .eq('auth_user_id', (guideData as any).auth_user_id)
                 .eq('organisatie_id', guideData.organisatie_id)
-                .maybeSingle()
-              
+                .maybeSingle();
+
               if (userError) {
-                console.error('Error loading guide user data:', userError)
+                console.error('Error loading guide user data:', userError);
               } else {
-                setGuideUser(guideUserData)
+                setGuideUser(guideUserData);
               }
             } catch (err) {
-              console.error('Error loading guide user data:', err)
+              console.error('Error loading guide user data:', err);
             }
           }
         }
@@ -180,45 +184,44 @@ export default function GuideProfilePage() {
         if (guideId !== 'nieuw') {
           const [travelsData, documentsData] = await Promise.all([
             guideService.getTravelsByGuideId(guideId),
-            guideService.getDocumentsByGuideId(guideId)
-          ])
-          
-          setTravels(travelsData)
-          setDocuments(documentsData)
+            guideService.getDocumentsByGuideId(guideId),
+          ]);
+
+          setTravels(travelsData);
+          setDocuments(documentsData);
         } else {
           // Initialize empty arrays for new guide
-          setTravels([])
-          setDocuments([])
+          setTravels([]);
+          setDocuments([]);
         }
-        
       } catch (error) {
-        console.error('Error loading guide data:', error)
-        setError('Er is een fout opgetreden bij het laden van de begeleider gegevens')
+        console.error('Error loading guide data:', error);
+        setError('Er is een fout opgetreden bij het laden van de begeleider gegevens');
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
-    
+    };
+
     if (guideId) {
-      loadData()
+      loadData();
     }
-  }, [guideId, router])
+  }, [guideId, router]);
 
   const handleInputChange = (field: keyof GuideFormData, value: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [field]: value
-    }))
-  }
+      [field]: value,
+    }));
+  };
 
   const handleEditSection = (section: string) => {
     // Update formData from guide before opening edit mode
     // This ensures the form fields are populated with current guide data
     if (guide) {
-      updateFormDataFromGuide(guide)
+      updateFormDataFromGuide(guide);
     }
-    setEditingSection(section)
-  }
+    setEditingSection(section);
+  };
 
   const updateFormDataFromGuide = (guideData: Guide) => {
     setFormData({
@@ -243,73 +246,77 @@ export default function GuideProfilePage() {
       visum_status: guideData.visum_status || '',
       visum_vervaldatum: guideData.visum_vervaldatum || '',
       medische_aandoeningen: guideData.medische_aandoeningen || '',
-      rolstoel: guideData.rolstoel || false
-    })
-  }
+      rolstoel: guideData.rolstoel || false,
+    });
+  };
 
   const handleSaveSection = async (section: string) => {
-    if (!guide) return
-    
+    if (!guide) {return;}
+
     try {
-      setSaving(true)
-      setError(null)
-      
+      setSaving(true);
+      setError(null);
+
       // Ensure profielfoto_url is preserved from current guide data
       const dataToSave: Partial<GuideFormData> = {
         ...formData,
         profielfoto_url: guide.profielfoto_url || formData.profielfoto_url || undefined,
-        geslacht: formData.geslacht as 'man' | 'vrouw' | 'anders' | undefined || undefined
-      }
-      
+        geslacht: (formData.geslacht as 'man' | 'vrouw' | 'anders' | undefined) || undefined,
+      };
+
       // Update guide
-      const updatedGuide = await guideService.update(guide.id, dataToSave)
-      setGuide(updatedGuide)
-      setEditingSection(null)
-      
+      const updatedGuide = await guideService.update(guide.id, dataToSave);
+      setGuide(updatedGuide);
+      setEditingSection(null);
+
       // Update formData to match the updated guide data
-      updateFormDataFromGuide(updatedGuide)
-      
+      updateFormDataFromGuide(updatedGuide);
     } catch (error) {
-      console.error('Error saving guide:', error)
-      setError('Er is een fout opgetreden bij het opslaan van de begeleider')
+      console.error('Error saving guide:', error);
+      setError('Er is een fout opgetreden bij het opslaan van de begeleider');
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const handleDeleteGuide = async () => {
-    if (!guide) return
+    if (!guide) {return;}
 
     try {
-      setDeleting(true)
-      setError(null)
+      setDeleting(true);
+      setError(null);
 
       // Call API route for server-side deletion (includes storage cleanup)
       const response = await fetch(`/api/guides/${guide.id}`, {
-        method: 'DELETE'
-      })
+        method: 'DELETE',
+      });
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Er is een fout opgetreden bij het verwijderen van de begeleider')
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error || 'Er is een fout opgetreden bij het verwijderen van de begeleider',
+        );
       }
 
-      router.push('/dashboard/organisator/begeleiders')
-
+      router.push('/dashboard/organisator/begeleiders');
     } catch (error: any) {
-      console.error('Error deleting guide:', error)
-      setError(error.message || 'Er is een fout opgetreden bij het verwijderen van de begeleider')
+      console.error('Error deleting guide:', error);
+      setError(error.message || 'Er is een fout opgetreden bij het verwijderen van de begeleider');
     } finally {
-      setDeleting(false)
-      setDeleteConfirmation(null)
+      setDeleting(false);
+      setDeleteConfirmation(null);
     }
-  }
+  };
 
   const handleResetPassword = async () => {
-    if (!guide || !guide.email) return
+    if (!guide || !guide.email) {return;}
 
-    if (!confirm(`Weet je zeker dat je een wachtwoord-herstelmail wilt sturen naar ${guide.voornaam} ${guide.achternaam}?`)) {
-      return
+    if (
+      !confirm(
+        `Weet je zeker dat je een wachtwoord-herstelmail wilt sturen naar ${guide.voornaam} ${guide.achternaam}?`,
+      )
+    ) {
+      return;
     }
 
     try {
@@ -318,314 +325,330 @@ export default function GuideProfilePage() {
           email: guide.email,
           platform: 'web',
         },
-      })
+      });
 
-      if (error) throw error
+      if (error) {throw error;}
 
-      alert(`Er is een herstelmail verzonden naar ${guide.email}.`)
+      alert(`Er is een herstelmail verzonden naar ${guide.email}.`);
     } catch (error) {
-      console.error('Error sending reset email:', error)
-      alert('Er is iets misgegaan bij het versturen van de mail.')
+      console.error('Error sending reset email:', error);
+      alert('Er is iets misgegaan bij het versturen van de mail.');
     }
-  }
+  };
 
   const handleToggleStatus = async () => {
-    if (!guide || !guideUser) return
+    if (!guide || !guideUser) {return;}
 
     try {
-      setSaving(true)
-      setError(null)
+      setSaving(true);
+      setError(null);
 
-      const newStatus = guideUser.status === 'actief' ? 'inactief' : 'actief'
-      
+      const newStatus = guideUser.status === 'actief' ? 'inactief' : 'actief';
+
       // Update status only in public.users (not in guides table)
-      const updatedUser = await userService.updateStatus(guideUser.id, newStatus)
-      setGuideUser(updatedUser)
-
+      const updatedUser = await userService.updateStatus(guideUser.id, newStatus);
+      setGuideUser(updatedUser);
     } catch (error) {
-      console.error('Error updating guide status:', error)
-      setError('Er is een fout opgetreden bij het wijzigen van de accountstatus')
+      console.error('Error updating guide status:', error);
+      setError('Er is een fout opgetreden bij het wijzigen van de accountstatus');
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file || !guide) return
+    const file = event.target.files?.[0];
+    if (!file || !guide) {return;}
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      setError('Alleen afbeeldingen zijn toegestaan')
-      return
+      setError('Alleen afbeeldingen zijn toegestaan');
+      return;
     }
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      setError('Bestand is te groot. Maximum 5MB toegestaan')
-      return
+      setError('Bestand is te groot. Maximum 5MB toegestaan');
+      return;
     }
 
     try {
-      setUploadingPhoto(true)
-      setError(null)
+      setUploadingPhoto(true);
+      setError(null);
 
       // Create form data
-      const formData = new FormData()
-      formData.append('file', file)
-      formData.append('guideId', guide.id)
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('guideId', guide.id);
 
       // Upload to API
       const response = await fetch('/api/upload/profile-photo', {
         method: 'POST',
-        body: formData
-      })
+        body: formData,
+      });
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Upload mislukt')
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Upload mislukt');
       }
 
-      const { url: photoUrl } = await response.json()
+      const { url: photoUrl } = await response.json();
 
       // Update guide with new photo URL using the specific updateProfilePhoto function
-      const updatedGuide = await guideService.updateProfilePhoto(guide.id, photoUrl)
-      setGuide(updatedGuide)
-      
-      // Also update the formData state with the new photo URL
-      setFormData(prev => ({
-        ...prev,
-        profielfoto_url: photoUrl
-      }))
+      const updatedGuide = await guideService.updateProfilePhoto(guide.id, photoUrl);
+      setGuide(updatedGuide);
 
+      // Also update the formData state with the new photo URL
+      setFormData((prev) => ({
+        ...prev,
+        profielfoto_url: photoUrl,
+      }));
     } catch (error) {
-      console.error('Error uploading photo:', error)
-      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het uploaden van de foto')
+      console.error('Error uploading photo:', error);
+      setError(
+        error instanceof Error
+          ? error.message
+          : 'Er is een fout opgetreden bij het uploaden van de foto',
+      );
     } finally {
-      setUploadingPhoto(false)
+      setUploadingPhoto(false);
     }
-  }
+  };
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file || !guide) return
+    const file = event.target.files?.[0];
+    if (!file || !guide) {return;}
 
-    const documentName = (document.getElementById('documentName') as HTMLInputElement)?.value
-    const documentType = (document.getElementById('documentType') as HTMLSelectElement)?.value
+    const documentName = (document.getElementById('documentName') as HTMLInputElement)?.value;
+    const documentType = (document.getElementById('documentType') as HTMLSelectElement)?.value;
 
     if (!documentName) {
-      setError('Document naam is vereist')
-      return
+      setError('Document naam is vereist');
+      return;
     }
 
     // Validate file type
     const allowedTypes = [
       'application/pdf',
-      'image/jpeg', 
-      'image/jpg', 
-      'image/png', 
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
       'image/webp',
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    ]
-    
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ];
+
     if (!allowedTypes.includes(file.type)) {
-      setError('Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan')
-      return
+      setError('Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan');
+      return;
     }
 
     // Validate file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
-      setError('Bestand is te groot. Maximum 10MB toegestaan')
-      return
+      setError('Bestand is te groot. Maximum 10MB toegestaan');
+      return;
     }
 
     try {
-      setUploadingDocument(true)
-      setError(null)
+      setUploadingDocument(true);
+      setError(null);
 
       // Create form data
-      const formData = new FormData()
-      formData.append('file', file)
-      formData.append('guideId', guide.id)
-      formData.append('documentName', documentName)
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('guideId', guide.id);
+      formData.append('documentName', documentName);
       if (documentType) {
-        formData.append('documentType', documentType)
+        formData.append('documentType', documentType);
       }
 
       // Upload to API
       const response = await fetch('/api/upload/guide-document', {
         method: 'POST',
-        body: formData
-      })
+        body: formData,
+      });
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Upload mislukt')
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Upload mislukt');
       }
 
-      const { document: newDocument } = await response.json()
+      const { document: newDocument } = await response.json();
 
       // Add the new document to the documents list
-      setDocuments(prev => [newDocument, ...prev])
-      
+      setDocuments((prev) => [newDocument, ...prev]);
+
       // Reset form
-      setShowDocumentUpload(false)
-      ;(document.getElementById('documentName') as HTMLInputElement).value = ''
-      ;(document.getElementById('documentType') as HTMLSelectElement).value = ''
-      ;(document.getElementById('documentFile') as HTMLInputElement).value = ''
-
+      setShowDocumentUpload(false);
+      (document.getElementById('documentName') as HTMLInputElement).value = '';
+      (document.getElementById('documentType') as HTMLSelectElement).value = '';
+      (document.getElementById('documentFile') as HTMLInputElement).value = '';
     } catch (error) {
-      console.error('Error uploading document:', error)
-      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het uploaden van het document')
+      console.error('Error uploading document:', error);
+      setError(
+        error instanceof Error
+          ? error.message
+          : 'Er is een fout opgetreden bij het uploaden van het document',
+      );
     } finally {
-      setUploadingDocument(false)
+      setUploadingDocument(false);
     }
-  }
+  };
 
-  const handleDocumentOverwrite = async (documentId: string, event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
+  const handleDocumentOverwrite = async (
+    documentId: string,
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) {return;}
 
-    console.log('Starting document overwrite for document ID:', documentId)
+    console.log('Starting document overwrite for document ID:', documentId);
 
     // Validate file type
     const allowedTypes = [
       'application/pdf',
-      'image/jpeg', 
-      'image/jpg', 
-      'image/png', 
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
       'image/webp',
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    ]
-    
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ];
+
     if (!allowedTypes.includes(file.type)) {
-      setError('Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan')
-      return
+      setError('Alleen PDF, afbeeldingen, Word en Excel bestanden zijn toegestaan');
+      return;
     }
 
     // Validate file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
-      setError('Bestand is te groot. Maximum 10MB toegestaan')
-      return
+      setError('Bestand is te groot. Maximum 10MB toegestaan');
+      return;
     }
 
     try {
-      setOverwritingDocument(documentId)
-      setError(null)
+      setOverwritingDocument(documentId);
+      setError(null);
 
       // Create form data
-      const formData = new FormData()
-      formData.append('file', file)
-      formData.append('documentId', documentId)
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('documentId', documentId);
 
       // Upload to API
       const response = await fetch('/api/upload/guide-document-overwrite', {
         method: 'POST',
-        body: formData
-      })
+        body: formData,
+      });
 
       if (!response.ok) {
-        let errorMessage = 'Upload mislukt'
+        let errorMessage = 'Upload mislukt';
         try {
-          const errorData = await response.json()
-          errorMessage = errorData.error || errorMessage
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
         } catch (parseError) {
-          console.error('Error parsing response:', parseError)
-          errorMessage = `HTTP ${response.status}: ${response.statusText}`
+          console.error('Error parsing response:', parseError);
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`;
         }
-        throw new Error(errorMessage)
+        throw new Error(errorMessage);
       }
 
-      const responseData = await response.json()
-      console.log('Upload response:', responseData)
-      
+      const responseData = await response.json();
+      console.log('Upload response:', responseData);
+
       if (!responseData.document) {
-        throw new Error('Geen document data ontvangen van server')
+        throw new Error('Geen document data ontvangen van server');
       }
-      
-      const { document: updatedDocument } = responseData
+
+      const { document: updatedDocument } = responseData;
 
       // Update the document in the documents list
-      setDocuments(prev => prev.map(doc => 
-        doc.id === documentId ? updatedDocument : doc
-      ))
-
+      setDocuments((prev) => prev.map((doc) => (doc.id === documentId ? updatedDocument : doc)));
     } catch (error) {
-      console.error('Error overwriting document:', error)
-      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het overschrijven van het document')
+      console.error('Error overwriting document:', error);
+      setError(
+        error instanceof Error
+          ? error.message
+          : 'Er is een fout opgetreden bij het overschrijven van het document',
+      );
     } finally {
-      setOverwritingDocument(null)
+      setOverwritingDocument(null);
     }
-  }
+  };
 
   const handleDeleteDocument = async (documentId: string) => {
-    if (!confirm('Weet je zeker dat je dit document wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.')) {
-      return
+    if (
+      !confirm(
+        'Weet je zeker dat je dit document wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.',
+      )
+    ) {
+      return;
     }
 
     try {
-      setDeletingDocument(documentId)
-      setError(null)
+      setDeletingDocument(documentId);
+      setError(null);
 
       // Delete document via API (handles both database and storage cleanup)
       const response = await fetch(`/api/guides/documents/${documentId}`, {
-        method: 'DELETE'
-      })
+        method: 'DELETE',
+      });
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Fout bij het verwijderen van het document')
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Fout bij het verwijderen van het document');
       }
 
       // Remove document from the documents list
-      setDocuments(prev => prev.filter(doc => doc.id !== documentId))
-
+      setDocuments((prev) => prev.filter((doc) => doc.id !== documentId));
     } catch (error) {
-      console.error('Error deleting document:', error)
-      setError(error instanceof Error ? error.message : 'Er is een fout opgetreden bij het verwijderen van het document')
+      console.error('Error deleting document:', error);
+      setError(
+        error instanceof Error
+          ? error.message
+          : 'Er is een fout opgetreden bij het verwijderen van het document',
+      );
     } finally {
-      setDeletingDocument(null)
+      setDeletingDocument(null);
     }
-  }
+  };
 
   const handleCancelEdit = () => {
-    setEditingSection(null)
+    setEditingSection(null);
     // Reset form data to original guide data
     if (guide) {
-      updateFormDataFromGuide(guide)
+      updateFormDataFromGuide(guide);
     }
-  }
+  };
 
   const formatDate = (dateString: string) => {
-    if (!dateString) return '-'
-    return new Date(dateString).toLocaleDateString('nl-NL')
-  }
+    if (!dateString) {return '-';}
+    return new Date(dateString).toLocaleDateString('nl-NL');
+  };
 
   const formatDateTime = (dateString: string) => {
-    if (!dateString) return '-'
+    if (!dateString) {return '-';}
     return new Date(dateString).toLocaleString('nl-NL', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
       hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
+      minute: '2-digit',
+    });
+  };
 
   const getStatusBadge = (status: string) => {
     const statusColors = {
-      'actief': 'bg-green-100 text-green-800',
-      'inactief': 'bg-red-100 text-red-800',
-      'pending': 'bg-yellow-100 text-yellow-800'
-    }
-    return statusColors[status as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'
-  }
+      actief: 'bg-green-100 text-green-800',
+      inactief: 'bg-red-100 text-red-800',
+      pending: 'bg-yellow-100 text-yellow-800',
+    };
+    return statusColors[status as keyof typeof statusColors] || 'bg-gray-100 text-gray-800';
+  };
 
   if (loading) {
     return (
@@ -633,14 +656,14 @@ export default function GuideProfilePage() {
         <OrganisatorHeader currentPage="begeleiders" />
         <PageContainer>
           <div className="animate-pulse">
-            <div className="h-8 bg-gray-200 rounded w-48 mb-6"></div>
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="h-64 bg-gray-200 rounded"></div>
+            <div className="mb-6 h-8 w-48 rounded bg-gray-200"></div>
+            <div className="rounded-lg bg-white p-6 shadow">
+              <div className="h-64 rounded bg-gray-200"></div>
             </div>
           </div>
         </PageContainer>
       </div>
-    )
+    );
   }
 
   if (error || !guide) {
@@ -648,13 +671,13 @@ export default function GuideProfilePage() {
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="begeleiders" />
         <PageContainer>
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="rounded-lg bg-white p-6 shadow">
             <div className="text-center">
-              <h1 className="text-2xl font-bold text-gray-900 mb-4">Fout</h1>
-              <p className="text-gray-600 mb-6">{error || 'Begeleider niet gevonden'}</p>
+              <h1 className="mb-4 text-2xl font-bold text-gray-900">Fout</h1>
+              <p className="mb-6 text-gray-600">{error || 'Begeleider niet gevonden'}</p>
               <button
                 onClick={() => router.push('/dashboard/organisator/begeleiders')}
-                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+                className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
               >
                 Terug naar Begeleiders
               </button>
@@ -662,28 +685,28 @@ export default function GuideProfilePage() {
           </div>
         </PageContainer>
       </div>
-    )
+    );
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="begeleiders" />
-      
+
       <PageContainer>
         {/* Page Title */}
         <PageTitle title={`${guide.voornaam} ${guide.achternaam}`} />
-        
+
         {/* Error Message */}
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="text-red-600">{error}</p>
           </div>
         )}
 
         {/* Persoonsgegevens Section */}
-        <div className="bg-white rounded-lg shadow mb-6">
+        <div className="mb-6 rounded-lg bg-white shadow">
           <div className="p-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 <SectionTitle title="Persoonsgegevens" />
                 {editingSection !== 'persoonsgegevens' && (
@@ -694,34 +717,36 @@ export default function GuideProfilePage() {
                 <div className="flex space-x-2">
                   <button
                     onClick={handleCancelEdit}
-                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                    className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
                   >
                     Annuleer
                   </button>
                   <button
                     onClick={() => handleSaveSection('persoonsgegevens')}
                     disabled={saving}
-                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                    className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
                   >
                     {saving ? 'Opslaan...' : 'Opslaan'}
                   </button>
                 </div>
               )}
             </div>
-            
+
             <div className="flex gap-8">
               {/* Left side - Personal details */}
-              <div className="flex-1 max-w-4xl">
+              <div className="max-w-4xl flex-1">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     {editingSection === 'persoonsgegevens' ? (
                       <>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Voornaam</label>
+                        <label className="mb-1 block text-sm font-medium text-gray-700">
+                          Voornaam
+                        </label>
                         <input
                           type="text"
                           value={formData.voornaam}
                           onChange={(e) => handleInputChange('voornaam', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                          className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                         />
                       </>
                     ) : (
@@ -731,12 +756,14 @@ export default function GuideProfilePage() {
                   <div>
                     {editingSection === 'persoonsgegevens' ? (
                       <>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Achternaam</label>
+                        <label className="mb-1 block text-sm font-medium text-gray-700">
+                          Achternaam
+                        </label>
                         <input
                           type="text"
                           value={formData.achternaam}
                           onChange={(e) => handleInputChange('achternaam', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                          className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                         />
                       </>
                     ) : (
@@ -746,11 +773,13 @@ export default function GuideProfilePage() {
                   <div>
                     {editingSection === 'persoonsgegevens' ? (
                       <>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Geslacht</label>
+                        <label className="mb-1 block text-sm font-medium text-gray-700">
+                          Geslacht
+                        </label>
                         <select
                           value={formData.geslacht}
                           onChange={(e) => handleInputChange('geslacht', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                          className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                         >
                           <option value="">Selecteer geslacht</option>
                           <option value="man">Man</option>
@@ -758,33 +787,47 @@ export default function GuideProfilePage() {
                         </select>
                       </>
                     ) : (
-                      <DataField label="Geslacht" value={guide.geslacht ? guide.geslacht.charAt(0).toUpperCase() + guide.geslacht.slice(1) : '-'} />
+                      <DataField
+                        label="Geslacht"
+                        value={
+                          guide.geslacht
+                            ? guide.geslacht.charAt(0).toUpperCase() + guide.geslacht.slice(1)
+                            : '-'
+                        }
+                      />
                     )}
                   </div>
                   <div>
                     {editingSection === 'persoonsgegevens' ? (
                       <>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Geboortedatum</label>
+                        <label className="mb-1 block text-sm font-medium text-gray-700">
+                          Geboortedatum
+                        </label>
                         <input
                           type="date"
                           value={formData.geboortedatum}
                           onChange={(e) => handleInputChange('geboortedatum', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                          className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                         />
                       </>
                     ) : (
-                      <DataField label="Geboortedatum" value={formatDate(guide.geboortedatum || '')} />
+                      <DataField
+                        label="Geboortedatum"
+                        value={formatDate(guide.geboortedatum || '')}
+                      />
                     )}
                   </div>
                   <div>
                     {editingSection === 'persoonsgegevens' ? (
                       <>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Nationaliteit</label>
+                        <label className="mb-1 block text-sm font-medium text-gray-700">
+                          Nationaliteit
+                        </label>
                         <input
                           type="text"
                           value={formData.nationaliteit}
                           onChange={(e) => handleInputChange('nationaliteit', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                          className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                         />
                       </>
                     ) : (
@@ -794,11 +837,13 @@ export default function GuideProfilePage() {
                   <div>
                     {editingSection === 'persoonsgegevens' ? (
                       <>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Voorkeurstaal</label>
+                        <label className="mb-1 block text-sm font-medium text-gray-700">
+                          Voorkeurstaal
+                        </label>
                         <select
                           value={formData.voorkeurstaal}
                           onChange={(e) => handleInputChange('voorkeurstaal', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                          className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                         >
                           <option value="">Selecteer voorkeurstaal</option>
                           <option value="Nederlands">Nederlands</option>
@@ -808,24 +853,35 @@ export default function GuideProfilePage() {
                         </select>
                       </>
                     ) : (
-                      <DataField label="Voorkeurstaal" value={guide.voorkeurstaal || 'Nederlands'} />
+                      <DataField
+                        label="Voorkeurstaal"
+                        value={guide.voorkeurstaal || 'Nederlands'}
+                      />
                     )}
                   </div>
                 </div>
               </div>
-              
+
               {/* Right side - Profile photo */}
               <div className="flex-shrink-0">
-                <div className="w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden mb-3">
+                <div className="mb-3 flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-gray-200">
                   {guide.profielfoto_url ? (
                     <img
                       src={guide.profielfoto_url}
                       alt={`${guide.voornaam} ${guide.achternaam}`}
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   ) : (
-                    <svg className="w-16 h-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+                    <svg
+                      className="h-16 w-16 text-gray-400"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                        clipRule="evenodd"
+                      />
                     </svg>
                   )}
                 </div>
@@ -841,8 +897,8 @@ export default function GuideProfilePage() {
                     />
                     <label
                       htmlFor="photo-upload"
-                      className={`inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-yellow-400 hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-400 cursor-pointer transition-colors ${
-                        uploadingPhoto ? 'opacity-50 cursor-not-allowed' : ''
+                      className={`inline-flex cursor-pointer items-center rounded-md border border-transparent bg-yellow-400 px-3 py-2 text-sm leading-4 font-medium text-white transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none ${
+                        uploadingPhoto ? 'cursor-not-allowed opacity-50' : ''
                       }`}
                     >
                       {uploadingPhoto ? 'Uploaden...' : 'Upload'}
@@ -851,14 +907,13 @@ export default function GuideProfilePage() {
                 )}
               </div>
             </div>
-
           </div>
         </div>
 
         {/* Contactgegevens Section */}
-        <div className="bg-white rounded-lg shadow mb-6">
+        <div className="mb-6 rounded-lg bg-white shadow">
           <div className="p-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 <SectionTitle title="Contactgegevens" />
                 {editingSection !== 'contactgegevens' && (
@@ -869,32 +924,34 @@ export default function GuideProfilePage() {
                 <div className="flex space-x-2">
                   <button
                     onClick={handleCancelEdit}
-                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                    className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
                   >
                     Annuleer
                   </button>
                   <button
                     onClick={() => handleSaveSection('contactgegevens')}
                     disabled={saving}
-                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                    className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
                   >
                     {saving ? 'Opslaan...' : 'Opslaan'}
                   </button>
                 </div>
               )}
             </div>
-            
+
             <div className="max-w-4xl">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   {editingSection === 'contactgegevens' ? (
                     <>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">E-mail adres</label>
+                      <label className="mb-1 block text-sm font-medium text-gray-700">
+                        E-mail adres
+                      </label>
                       <input
                         type="email"
                         value={formData.email}
                         onChange={(e) => handleInputChange('email', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                       />
                     </>
                   ) : (
@@ -904,12 +961,12 @@ export default function GuideProfilePage() {
                 <div>
                   {editingSection === 'contactgegevens' ? (
                     <>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
+                      <label className="mb-1 block text-sm font-medium text-gray-700">Mobiel</label>
                       <input
                         type="tel"
                         value={formData.mobiel}
                         onChange={(e) => handleInputChange('mobiel', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                       />
                     </>
                   ) : (
@@ -919,12 +976,12 @@ export default function GuideProfilePage() {
                 <div>
                   {editingSection === 'contactgegevens' ? (
                     <>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Adres</label>
+                      <label className="mb-1 block text-sm font-medium text-gray-700">Adres</label>
                       <input
                         type="text"
                         value={formData.adres}
                         onChange={(e) => handleInputChange('adres', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                       />
                     </>
                   ) : (
@@ -934,12 +991,14 @@ export default function GuideProfilePage() {
                 <div>
                   {editingSection === 'contactgegevens' ? (
                     <>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Postcode</label>
+                      <label className="mb-1 block text-sm font-medium text-gray-700">
+                        Postcode
+                      </label>
                       <input
                         type="text"
                         value={formData.postcode}
                         onChange={(e) => handleInputChange('postcode', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                       />
                     </>
                   ) : (
@@ -949,12 +1008,14 @@ export default function GuideProfilePage() {
                 <div>
                   {editingSection === 'contactgegevens' ? (
                     <>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Woonplaats</label>
+                      <label className="mb-1 block text-sm font-medium text-gray-700">
+                        Woonplaats
+                      </label>
                       <input
                         type="text"
                         value={formData.woonplaats}
                         onChange={(e) => handleInputChange('woonplaats', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                       />
                     </>
                   ) : (
@@ -963,14 +1024,13 @@ export default function GuideProfilePage() {
                 </div>
               </div>
             </div>
-
           </div>
         </div>
 
         {/* Noodcontact Section */}
-        <div className="bg-white rounded-lg shadow mb-6">
+        <div className="mb-6 rounded-lg bg-white shadow">
           <div className="p-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 <SectionTitle title="Noodcontact" />
                 {editingSection !== 'noodcontact' && (
@@ -981,79 +1041,80 @@ export default function GuideProfilePage() {
                 <div className="flex space-x-2">
                   <button
                     onClick={handleCancelEdit}
-                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                    className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
                   >
                     Annuleer
                   </button>
                   <button
                     onClick={() => handleSaveSection('noodcontact')}
                     disabled={saving}
-                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                    className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
                   >
                     {saving ? 'Opslaan...' : 'Opslaan'}
                   </button>
                 </div>
               )}
             </div>
-            
+
             <div className="max-w-4xl">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Relatie</label>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">Relatie</label>
                   {editingSection === 'noodcontact' ? (
-                  <select
-                    value={formData.noodcontact_relatie}
-                    onChange={(e) => handleInputChange('noodcontact_relatie', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer relatie</option>
-                    <option value="Partner">Partner</option>
-                    <option value="Ouder">Ouder</option>
-                    <option value="Kind">Kind</option>
-                    <option value="Broer/Zus">Broer/Zus</option>
-                    <option value="Vriend/Vriendin">Vriend/Vriendin</option>
-                    <option value="Anders">Anders</option>
-                  </select>
-                ) : (
-                  <p className="text-gray-900">{guide.noodcontact_relatie || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Mobiel</label>
-                {editingSection === 'noodcontact' ? (
-                  <input
-                    type="tel"
-                    value={formData.noodcontact_mobiel}
-                    onChange={(e) => handleInputChange('noodcontact_mobiel', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.noodcontact_mobiel || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Volledige naam</label>
-                {editingSection === 'noodcontact' ? (
-                  <input
-                    type="text"
-                    value={formData.noodcontact_naam}
-                    onChange={(e) => handleInputChange('noodcontact_naam', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.noodcontact_naam || '-'}</p>
-                )}
+                    <select
+                      value={formData.noodcontact_relatie}
+                      onChange={(e) => handleInputChange('noodcontact_relatie', e.target.value)}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                    >
+                      <option value="">Selecteer relatie</option>
+                      <option value="Partner">Partner</option>
+                      <option value="Ouder">Ouder</option>
+                      <option value="Kind">Kind</option>
+                      <option value="Broer/Zus">Broer/Zus</option>
+                      <option value="Vriend/Vriendin">Vriend/Vriendin</option>
+                      <option value="Anders">Anders</option>
+                    </select>
+                  ) : (
+                    <p className="text-gray-900">{guide.noodcontact_relatie || '-'}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">Mobiel</label>
+                  {editingSection === 'noodcontact' ? (
+                    <input
+                      type="tel"
+                      value={formData.noodcontact_mobiel}
+                      onChange={(e) => handleInputChange('noodcontact_mobiel', e.target.value)}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{guide.noodcontact_mobiel || '-'}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Volledige naam
+                  </label>
+                  {editingSection === 'noodcontact' ? (
+                    <input
+                      type="text"
+                      value={formData.noodcontact_naam}
+                      onChange={(e) => handleInputChange('noodcontact_naam', e.target.value)}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{guide.noodcontact_naam || '-'}</p>
+                  )}
+                </div>
               </div>
             </div>
-            </div>
-
           </div>
         </div>
 
         {/* Reis- en documentinformatie Section */}
-        <div className="bg-white rounded-lg shadow mb-6">
+        <div className="mb-6 rounded-lg bg-white shadow">
           <div className="p-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 <SectionTitle title="Reis- en documentinformatie" />
                 {editingSection !== 'documentinformatie' && (
@@ -1064,90 +1125,97 @@ export default function GuideProfilePage() {
                 <div className="flex space-x-2">
                   <button
                     onClick={handleCancelEdit}
-                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                    className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
                   >
                     Annuleer
                   </button>
                   <button
                     onClick={() => handleSaveSection('documentinformatie')}
                     disabled={saving}
-                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                    className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
                   >
                     {saving ? 'Opslaan...' : 'Opslaan'}
                   </button>
                 </div>
               )}
             </div>
-            
+
             <div className="max-w-4xl">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Paspoortnummer</label>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Paspoortnummer
+                  </label>
                   {editingSection === 'documentinformatie' ? (
-                  <input
-                    type="text"
-                    value={formData.paspoortnummer}
-                    onChange={(e) => handleInputChange('paspoortnummer', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{guide.paspoortnummer || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum paspoort</label>
-                {editingSection === 'documentinformatie' ? (
-                  <input
-                    type="date"
-                    value={formData.paspoort_vervaldatum}
-                    onChange={(e) => handleInputChange('paspoort_vervaldatum', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{formatDate(guide.paspoort_vervaldatum || '')}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Visum status</label>
-                {editingSection === 'documentinformatie' ? (
-                  <select
-                    value={formData.visum_status}
-                    onChange={(e) => handleInputChange('visum_status', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  >
-                    <option value="">Selecteer status</option>
-                    <option value="Geldig">Geldig</option>
-                    <option value="Verlopen">Verlopen</option>
-                    <option value="Aangevraagd">Aangevraagd</option>
-                    <option value="Nog aanvragen">Nog aanvragen</option>
-                  </select>
-                ) : (
-                  <p className="text-gray-900">{guide.visum_status || '-'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Vervaldatum visum</label>
-                {editingSection === 'documentinformatie' ? (
-                  <input
-                    type="date"
-                    value={formData.visum_vervaldatum}
-                    onChange={(e) => handleInputChange('visum_vervaldatum', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                  />
-                ) : (
-                  <p className="text-gray-900">{formatDate(guide.visum_vervaldatum || '')}</p>
-                )}
+                    <input
+                      type="text"
+                      value={formData.paspoortnummer}
+                      onChange={(e) => handleInputChange('paspoortnummer', e.target.value)}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{guide.paspoortnummer || '-'}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Vervaldatum paspoort
+                  </label>
+                  {editingSection === 'documentinformatie' ? (
+                    <input
+                      type="date"
+                      value={formData.paspoort_vervaldatum}
+                      onChange={(e) => handleInputChange('paspoort_vervaldatum', e.target.value)}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{formatDate(guide.paspoort_vervaldatum || '')}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Visum status
+                  </label>
+                  {editingSection === 'documentinformatie' ? (
+                    <select
+                      value={formData.visum_status}
+                      onChange={(e) => handleInputChange('visum_status', e.target.value)}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                    >
+                      <option value="">Selecteer status</option>
+                      <option value="Geldig">Geldig</option>
+                      <option value="Verlopen">Verlopen</option>
+                      <option value="Aangevraagd">Aangevraagd</option>
+                      <option value="Nog aanvragen">Nog aanvragen</option>
+                    </select>
+                  ) : (
+                    <p className="text-gray-900">{guide.visum_status || '-'}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Vervaldatum visum
+                  </label>
+                  {editingSection === 'documentinformatie' ? (
+                    <input
+                      type="date"
+                      value={formData.visum_vervaldatum}
+                      onChange={(e) => handleInputChange('visum_vervaldatum', e.target.value)}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                    />
+                  ) : (
+                    <p className="text-gray-900">{formatDate(guide.visum_vervaldatum || '')}</p>
+                  )}
+                </div>
               </div>
             </div>
-            </div>
-
           </div>
         </div>
 
         {/* Medische en bijzondere behoeften Section */}
-        <div className="bg-white rounded-lg shadow mb-6">
+        <div className="mb-6 rounded-lg bg-white shadow">
           <div className="p-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 <SectionTitle title="Medische en bijzondere behoeften" />
                 {editingSection !== 'medische' && (
@@ -1158,30 +1226,32 @@ export default function GuideProfilePage() {
                 <div className="flex space-x-2">
                   <button
                     onClick={handleCancelEdit}
-                    className="bg-white text-yellow-400 border border-yellow-400 px-4 py-2 rounded text-sm hover:bg-yellow-50 transition-colors"
+                    className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
                   >
                     Annuleer
                   </button>
                   <button
                     onClick={() => handleSaveSection('medische')}
                     disabled={saving}
-                    className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 disabled:opacity-50 transition-colors"
+                    className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
                   >
                     {saving ? 'Opslaan...' : 'Opslaan'}
                   </button>
                 </div>
               )}
             </div>
-            
+
             <div className="max-w-4xl">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Medische aandoeningen</label>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Medische aandoeningen
+                </label>
                 {editingSection === 'medische' ? (
                   <textarea
                     value={formData.medische_aandoeningen}
                     onChange={(e) => handleInputChange('medische_aandoeningen', e.target.value)}
                     rows={2}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                     placeholder="Vermeld relevante medische informatie..."
                   />
                 ) : (
@@ -1189,73 +1259,96 @@ export default function GuideProfilePage() {
                 )}
               </div>
             </div>
-
           </div>
         </div>
 
         {/* Reizen Section */}
-        <div className="bg-white rounded-lg shadow mb-6">
+        <div className="mb-6 rounded-lg bg-white shadow">
           <div className="p-6">
             <SectionTitle title="Reizen" className="mb-4" />
-            
+
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                    >
                       Reisdatum
                     </th>
-                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                    >
                       Reis
                     </th>
-                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                    >
                       Reisstatus
                     </th>
-                    <th scope="col" className="relative px-6 py-3">
-                    </th>
+                    <th scope="col" className="relative px-6 py-3"></th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="divide-y divide-gray-200 bg-white">
                   {travels.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-6 py-4 whitespace-nowrap text-base text-gray-500 text-center">
+                      <td
+                        colSpan={4}
+                        className="px-6 py-4 text-center text-base whitespace-nowrap text-gray-500"
+                      >
                         Geen reizen gevonden.
                       </td>
                     </tr>
                   ) : (
                     travels.map((travel) => (
                       <tr key={travel.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900">
+                        <td className="px-6 py-4 text-base whitespace-nowrap text-gray-900">
                           {formatDate(travel.travel_date)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900">
+                        <td className="px-6 py-4 text-base whitespace-nowrap text-gray-900">
                           {travel.travel_name}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-base text-gray-900">
-                          <span className={`px-2 inline-flex text-sm leading-5 font-semibold rounded-full ${
-                            travel.travel_status === 'op_reis' ? 'bg-blue-100 text-blue-800' :
-                            travel.travel_status === 'voltooid' ? 'bg-green-100 text-green-800' :
-                            travel.travel_status === 'gearchiveerd' ? 'bg-gray-100 text-gray-800' :
-                            travel.travel_status === 'geannuleerd' ? 'bg-red-100 text-red-800' :
-                            'bg-yellow-100 text-yellow-800'
-                          }`}>
-                            {travel.travel_status === 'gepland' ? 'Gepland' :
-                             travel.travel_status === 'op_reis' ? 'Op reis' :
-                             travel.travel_status === 'gearchiveerd' ? 'Gearchiveerd' :
-                             travel.travel_status === 'voltooid' ? 'Voltooid' :
-                             travel.travel_status === 'geannuleerd' ? 'Geannuleerd' :
-                             'Onbekend'}
+                        <td className="px-6 py-4 text-base whitespace-nowrap text-gray-900">
+                          <span
+                            className={`inline-flex rounded-full px-2 text-sm leading-5 font-semibold ${
+                              travel.travel_status === 'op_reis'
+                                ? 'bg-blue-100 text-blue-800'
+                                : travel.travel_status === 'voltooid'
+                                  ? 'bg-green-100 text-green-800'
+                                  : travel.travel_status === 'gearchiveerd'
+                                    ? 'bg-gray-100 text-gray-800'
+                                    : travel.travel_status === 'geannuleerd'
+                                      ? 'bg-red-100 text-red-800'
+                                      : 'bg-yellow-100 text-yellow-800'
+                            }`}
+                          >
+                            {travel.travel_status === 'gepland'
+                              ? 'Gepland'
+                              : travel.travel_status === 'op_reis'
+                                ? 'Op reis'
+                                : travel.travel_status === 'gearchiveerd'
+                                  ? 'Gearchiveerd'
+                                  : travel.travel_status === 'voltooid'
+                                    ? 'Voltooid'
+                                    : travel.travel_status === 'geannuleerd'
+                                      ? 'Geannuleerd'
+                                      : 'Onbekend'}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-base font-medium">
-                          <button 
-                            onClick={() => router.push(`/dashboard/organisator/reizen/${travel.id}`)}
+                        <td className="px-6 py-4 text-right text-base font-medium whitespace-nowrap">
+                          <button
+                            onClick={() =>
+                              router.push(`/dashboard/organisator/reizen/${travel.id}`)
+                            }
                             className="text-yellow-400 hover:text-yellow-600"
                           >
-                            <img 
-                              src="/Arrow_icon.png" 
-                              alt="Navigate" 
-                              className="w-[40px] h-[40px]"
+                            <img
+                              src="/Arrow_icon.png"
+                              alt="Navigate"
+                              className="h-[40px] w-[40px]"
                             />
                           </button>
                         </td>
@@ -1269,13 +1362,13 @@ export default function GuideProfilePage() {
         </div>
 
         {/* Documenten Section */}
-        <div className="bg-white rounded-lg shadow mb-6">
+        <div className="mb-6 rounded-lg bg-white shadow">
           <div className="p-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-900">Documenten</h2>
-              <button 
+              <button
                 onClick={() => setShowDocumentUpload(!showDocumentUpload)}
-                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+                className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
               >
                 Upload
               </button>
@@ -1283,23 +1376,27 @@ export default function GuideProfilePage() {
 
             {/* Document Upload Form */}
             {showDocumentUpload && (
-              <div className="mb-6 p-4 bg-gray-50 rounded-lg border">
-                <h3 className="text-md font-medium text-gray-900 mb-4">Nieuw document uploaden</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="mb-6 rounded-lg border bg-gray-50 p-4">
+                <h3 className="text-md mb-4 font-medium text-gray-900">Nieuw document uploaden</h3>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Document naam</label>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Document naam
+                    </label>
                     <input
                       type="text"
                       id="documentName"
                       placeholder="bijv. Paspoort, Visum, Certificaat"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Document type</label>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Document type
+                    </label>
                     <select
                       id="documentType"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                     >
                       <option value="">Selecteer type</option>
                       <option value="paspoort">Paspoort</option>
@@ -1310,65 +1407,89 @@ export default function GuideProfilePage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Bestand</label>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">Bestand</label>
                     <input
                       type="file"
                       id="documentFile"
                       accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"
                       onChange={handleDocumentUpload}
                       disabled={uploadingDocument}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yellow-400 file:text-gray-800 hover:file:bg-yellow-500"
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 file:mr-4 file:rounded-full file:border-0 file:bg-yellow-400 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-800 hover:file:bg-yellow-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                     />
                   </div>
                 </div>
                 {uploadingDocument && (
-                  <div className="mt-3 text-sm text-gray-600">
-                    Document wordt geüpload...
-                  </div>
+                  <div className="mt-3 text-sm text-gray-600">Document wordt geüpload...</div>
                 )}
               </div>
             )}
-            
+
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                    >
                       Naam
                     </th>
-                    <th scope="col" className="px-6 py-3 text-left text-base font-medium text-gray-500 uppercase tracking-wider">
+                    <th
+                      scope="col"
+                      className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+                    >
                       Uploaddatum
                     </th>
-                    <th scope="col" className="relative px-6 py-3">
-                    </th>
+                    <th scope="col" className="relative px-6 py-3"></th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="divide-y divide-gray-200 bg-white">
                   {documents.length === 0 ? (
                     <tr>
-                      <td colSpan={3} className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
+                      <td
+                        colSpan={3}
+                        className="px-6 py-4 text-center text-sm whitespace-nowrap text-gray-500"
+                      >
                         Geen documenten gevonden.
                       </td>
                     </tr>
                   ) : (
                     documents.map((document) => (
                       <tr key={document.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-6 py-4 text-sm whitespace-nowrap text-gray-900">
                           {document.document_name}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-6 py-4 text-sm whitespace-nowrap text-gray-900">
                           {formatDateTime(document.upload_date)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex justify-end items-center space-x-4" style={{ marginRight: '50px' }}>
-                            <button 
+                        <td className="px-6 py-4 text-sm font-medium whitespace-nowrap">
+                          <div
+                            className="flex items-center justify-end space-x-4"
+                            style={{ marginRight: '50px' }}
+                          >
+                            <button
                               onClick={() => window.open(document.document_url, '_blank')}
-                              className="text-yellow-400 hover:text-yellow-500 transition-colors"
+                              className="text-yellow-400 transition-colors hover:text-yellow-500"
                               title="Document bekijken"
                             >
-                              <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              <svg
+                                className="h-[40px] w-[40px]"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                />
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                                />
                               </svg>
                             </button>
                             <div className="relative flex items-center">
@@ -1377,28 +1498,53 @@ export default function GuideProfilePage() {
                                 accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"
                                 onChange={(e) => handleDocumentOverwrite(document.id, e)}
                                 disabled={overwritingDocument === document.id}
-                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                                 id={`overwrite-${document.id}`}
                               />
-                              <button 
-                                className={`text-yellow-400 hover:text-yellow-500 transition-colors ${overwritingDocument === document.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              <button
+                                className={`text-yellow-400 transition-colors hover:text-yellow-500 ${overwritingDocument === document.id ? 'cursor-not-allowed opacity-50' : ''}`}
                                 title="Document overschrijven"
                                 disabled={overwritingDocument === document.id}
                               >
-                                <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0l-2-2m2 2l2-2" />
+                                <svg
+                                  className="h-[40px] w-[40px]"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                                  />
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M12 6v6m0 0l-2-2m2 2l2-2"
+                                  />
                                 </svg>
                               </button>
                             </div>
-                            <button 
+                            <button
                               onClick={() => handleDeleteDocument(document.id)}
                               disabled={deletingDocument === document.id}
-                              className={`text-red-500 hover:text-red-600 transition-colors ${deletingDocument === document.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              className={`text-red-500 transition-colors hover:text-red-600 ${deletingDocument === document.id ? 'cursor-not-allowed opacity-50' : ''}`}
                               title="Document verwijderen"
                             >
-                              <svg className="w-[40px] h-[40px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                              <svg
+                                className="h-[40px] w-[40px]"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                />
                               </svg>
                             </button>
                           </div>
@@ -1413,69 +1559,91 @@ export default function GuideProfilePage() {
         </div>
 
         {/* Toegang & appgebruik Section */}
-        <div className="bg-white rounded-lg shadow mb-6">
+        <div className="mb-6 rounded-lg bg-white shadow">
           <div className="p-6">
             <SectionTitle title="Toegang & appgebruik" className="mb-4" />
-            
+
             <div className="max-w-4xl">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Accountstatus</label>
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(guideUser?.status || 'pending')}`}>
-                    {(guideUser?.status || 'pending').charAt(0).toUpperCase() + (guideUser?.status || 'pending').slice(1)}
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Accountstatus
+                  </label>
+                  <span
+                    className={`inline-flex rounded-full px-2 text-xs leading-5 font-semibold ${getStatusBadge(guideUser?.status || 'pending')}`}
+                  >
+                    {(guideUser?.status || 'pending').charAt(0).toUpperCase() +
+                      (guideUser?.status || 'pending').slice(1)}
                   </span>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Laatste app login
+                  </label>
+                  <p className="text-gray-900">
+                    {guideUser?.last_login ? formatDateTime(guideUser.last_login) : 'Geen'}
+                  </p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">Appversie</label>
+                  <p className="text-gray-900">{guide.app_versie || '1.0.1'}</p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Verificatiestatus documenten
+                  </label>
+                  <span
+                    className={`inline-flex rounded-full px-2 text-xs leading-5 font-semibold ${
+                      guide.documenten_verificatiestatus === 'compleet'
+                        ? 'bg-green-100 text-green-800'
+                        : guide.documenten_verificatiestatus === 'pending'
+                          ? 'bg-yellow-100 text-yellow-800'
+                          : 'bg-red-100 text-red-800'
+                    }`}
+                  >
+                    {guide.documenten_verificatiestatus
+                      ? guide.documenten_verificatiestatus.charAt(0).toUpperCase() +
+                        guide.documenten_verificatiestatus.slice(1)
+                      : 'Pending'}
+                  </span>
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Laatste app login</label>
-                <p className="text-gray-900">{guideUser?.last_login ? formatDateTime(guideUser.last_login) : 'Geen'}</p>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Appversie</label>
-                <p className="text-gray-900">{guide.app_versie || '1.0.1'}</p>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Verificatiestatus documenten</label>
-                <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                  guide.documenten_verificatiestatus === 'compleet' ? 'bg-green-100 text-green-800' :
-                  guide.documenten_verificatiestatus === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                  'bg-red-100 text-red-800'
-                }`}>
-                  {guide.documenten_verificatiestatus ? guide.documenten_verificatiestatus.charAt(0).toUpperCase() + guide.documenten_verificatiestatus.slice(1) : 'Pending'}
-                </span>
-              </div>
-            </div>
             </div>
           </div>
         </div>
 
         {/* Beheer Section */}
-        <div className="bg-white rounded-lg shadow mb-6">
+        <div className="mb-6 rounded-lg bg-white shadow">
           <div className="p-6">
             <SectionTitle title="Beheer" className="mb-4" />
-            
+
             <div className="flex flex-wrap gap-3">
               <button
                 onClick={handleResetPassword}
-                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors"
+                className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500"
               >
                 Wachtwoord resetten
               </button>
-              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+              <button className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500">
                 Opnieuw uitnodigen
               </button>
-              <button 
+              <button
                 onClick={handleToggleStatus}
                 disabled={saving}
-                className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {saving ? 'Bezig...' : guideUser?.status === 'actief' ? 'Account deactiveren' : 'Account activeren'}
+                {saving
+                  ? 'Bezig...'
+                  : guideUser?.status === 'actief'
+                    ? 'Account deactiveren'
+                    : 'Account activeren'}
               </button>
-              <button className="bg-yellow-400 text-gray-800 px-4 py-2 rounded text-sm hover:bg-yellow-500 transition-colors">
+              <button className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500">
                 AVG anonimiseren
               </button>
-              <button 
+              <button
                 onClick={() => setDeleteConfirmation(guide.id)}
-                className="bg-red-600 text-white px-4 py-2 rounded text-sm hover:bg-red-700 transition-colors"
+                className="rounded bg-red-600 px-4 py-2 text-sm text-white transition-colors hover:bg-red-700"
               >
                 Begeleider verwijderen
               </button>
@@ -1487,7 +1655,7 @@ export default function GuideProfilePage() {
         <div className="flex justify-start">
           <button
             onClick={() => router.push('/dashboard/organisator/begeleiders')}
-            className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+            className="px-4 py-2 text-gray-600 transition-colors hover:text-gray-800"
           >
             ← Terug naar Begeleiders
           </button>
@@ -1508,5 +1676,5 @@ export default function GuideProfilePage() {
         />
       </PageContainer>
     </div>
-  )
+  );
 }

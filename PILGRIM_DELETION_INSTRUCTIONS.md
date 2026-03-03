@@ -9,6 +9,7 @@ This guide explains how to completely remove all pilgrims from the Rihlaah datab
 ## 📋 What Gets Deleted
 
 The deletion process removes:
+
 - All pilgrim records from `public.pilgrims`
 - All pilgrim user records from `public.users` (role = 'pilgrim')
 - All auth users from `auth.users` (pilgrim authentication)
@@ -19,6 +20,7 @@ The deletion process removes:
 ## 🚀 Step-by-Step Process
 
 ### Step 1: Backup Your Database
+
 ```bash
 # Create a backup before proceeding
 pg_dump your_database > backup_before_pilgrim_deletion.sql
@@ -40,10 +42,12 @@ pg_dump your_database > backup_before_pilgrim_deletion.sql
 If you want to also delete the auth users from `auth.users`:
 
 #### Option A: Via Supabase Dashboard
+
 1. Go to **Authentication** → **Users**
 2. Manually delete each pilgrim user
 
 #### Option B: Via Script (Recommended)
+
 1. Install dependencies:
    ```bash
    npm install @supabase/supabase-js
@@ -84,6 +88,7 @@ All counts should be 0.
 ## 🛡️ Safety Features
 
 The SQL script includes:
+
 - **Safety check** that must be manually enabled
 - **Verification queries** to confirm deletion
 - **Detailed logging** of what was deleted
@@ -92,15 +97,18 @@ The SQL script includes:
 ## 🔧 Troubleshooting
 
 ### If you get foreign key constraint errors:
+
 - Make sure you're running the script in the correct order
 - Check if there are any custom foreign key constraints
 
 ### If auth user deletion fails:
+
 - Verify you have the correct service role key
 - Check Supabase project permissions
 - Try deleting auth users manually via the dashboard
 
 ### If some pilgrims remain:
+
 - Check for any custom constraints or triggers
 - Verify the safety check was set to `TRUE`
 - Run the verification queries to identify remaining data
@@ -108,6 +116,7 @@ The SQL script includes:
 ## 📞 Support
 
 If you encounter issues:
+
 1. Check the Supabase logs
 2. Verify your database permissions
 3. Ensure all environment variables are set correctly
@@ -116,6 +125,7 @@ If you encounter issues:
 ## 🔄 Recovery
 
 If you need to recover data:
+
 1. Restore from your backup:
    ```bash
    psql your_database < backup_before_pilgrim_deletion.sql

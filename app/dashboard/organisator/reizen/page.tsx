@@ -1,147 +1,148 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabaseClient'
-import { userService, tripService, subscriptionPlanService } from '@/lib/database'
-import type { Trip } from '@/lib/types'
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader'
-import TripSettingsModal from '@/components/ui/TripSettingsModal'
-import StandardModal from '@/components/ui/StandardModal'
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable'
-import PageTitle from '@/components/ui/PageTitle'
-import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils'
+import { useEffect,useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { subscriptionPlanService,tripService, userService } from '@/lib/database';
+import { supabase } from '@/lib/supabaseClient';
+import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils';
+import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
+import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
+import PageTitle from '@/components/ui/PageTitle';
+import StandardModal from '@/components/ui/StandardModal';
+import TripSettingsModal from '@/components/ui/TripSettingsModal';
+
+import type { Trip } from '@/lib/types';
 
 export default function ReizenPage() {
-  const [user, setUser] = useState<any>(null)
-  const [trips, setTrips] = useState<Trip[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [showNewTrip, setShowNewTrip] = useState(false)
-  const [showSettingsModal, setShowSettingsModal] = useState(false)
-  const [showLimitModal, setShowLimitModal] = useState(false)
-  const [maxActieveReizen, setMaxActieveReizen] = useState<number | null>(null)
-  const [sortField, setSortField] = useState<string | null>(null)
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
-  const router = useRouter()
+  const [user, setUser] = useState<any>(null);
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showNewTrip, setShowNewTrip] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showLimitModal, setShowLimitModal] = useState(false);
+  const [maxActieveReizen, setMaxActieveReizen] = useState<number | null>(null);
+  const [sortField, setSortField] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const router = useRouter();
 
   useEffect(() => {
     const getUser = async () => {
       try {
-        const { data: { user: authUser } } = await supabase.auth.getUser()
+        const {
+          data: { user: authUser },
+        } = await supabase.auth.getUser();
         if (!authUser) {
-          router.push('/login')
-          return
+          router.push('/login');
+          return;
         }
 
-        const userData = await userService.getById(authUser.id)
+        const userData = await userService.getById(authUser.id);
         if (!userData) {
-          router.push('/login')
-          return
+          router.push('/login');
+          return;
         }
 
-        setUser(userData)
+        setUser(userData);
       } catch (error) {
-        console.error('Error getting user:', error)
-        router.push('/login')
+        console.error('Error getting user:', error);
+        router.push('/login');
       }
-    }
+    };
 
-    getUser()
-  }, [router])
+    getUser();
+  }, [router]);
 
   useEffect(() => {
     if (user) {
-      loadTrips()
+      loadTrips();
     }
-  }, [user])
+  }, [user]);
 
   const loadTrips = async () => {
-    if (!user?.organisatie_id) return
+    if (!user?.organisatie_id) {return;}
 
     try {
-      setLoading(true)
-      setError(null)
+      setLoading(true);
+      setError(null);
 
       // Load trips from database
-      const tripsData = await tripService.getByOrganisatieId(user.organisatie_id)
-      setTrips(tripsData)
+      const tripsData = await tripService.getByOrganisatieId(user.organisatie_id);
+      setTrips(tripsData);
     } catch (error) {
-      console.error('Error loading trips:', error)
-      setError('Er is een fout opgetreden bij het laden van de reizen')
+      console.error('Error loading trips:', error);
+      setError('Er is een fout opgetreden bij het laden van de reizen');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
-  const filteredTrips = trips.filter(trip => {
+  const filteredTrips = trips.filter((trip) => {
     if (!searchTerm.trim()) {
-      return true // Show all trips if search is empty
+      return true; // Show all trips if search is empty
     }
-    
-    const search = searchTerm.toLowerCase().trim()
-    const reisnaam = (trip.reisnaam || '').toLowerCase().trim()
-    
+
+    const search = searchTerm.toLowerCase().trim();
+    const reisnaam = (trip.reisnaam || '').toLowerCase().trim();
+
     // Search only in reisnaam using includes()
-    return reisnaam.includes(search)
-  })
+    return reisnaam.includes(search);
+  });
 
   const handleSort = (field: string) => {
     if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
-      setSortField(field)
-      setSortDirection('asc')
+      setSortField(field);
+      setSortDirection('asc');
     }
-  }
+  };
 
   const sortedTrips = [...filteredTrips].sort((a, b) => {
-    if (!sortField) return 0
+    if (!sortField) {return 0;}
 
-    let aValue: any
-    let bValue: any
+    let aValue: any;
+    let bValue: any;
 
     switch (sortField) {
       case 'startdatum':
-        aValue = new Date(a.startdatum)
-        bValue = new Date(b.startdatum)
-        break
+        aValue = new Date(a.startdatum);
+        bValue = new Date(b.startdatum);
+        break;
       case 'einddatum':
-        aValue = new Date(a.einddatum)
-        bValue = new Date(b.einddatum)
-        break
+        aValue = new Date(a.einddatum);
+        bValue = new Date(b.einddatum);
+        break;
       case 'status':
         // Use status from database
-        const statusOrder = { 'gepland': 0, 'op_reis': 1, 'gearchiveerd': 2 }
-        aValue = statusOrder[a.status as keyof typeof statusOrder] ?? 3
-        bValue = statusOrder[b.status as keyof typeof statusOrder] ?? 3
-        break
+        const statusOrder = { gepland: 0, op_reis: 1, gearchiveerd: 2 };
+        aValue = statusOrder[a.status as keyof typeof statusOrder] ?? 3;
+        bValue = statusOrder[b.status as keyof typeof statusOrder] ?? 3;
+        break;
       default:
-        return 0
+        return 0;
     }
 
-    if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1
-    if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1
-    return 0
-  })
-
+    if (aValue < bValue) {return sortDirection === 'asc' ? -1 : 1;}
+    if (aValue > bValue) {return sortDirection === 'asc' ? 1 : -1;}
+    return 0;
+  });
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('nl-NL', {
       day: '2-digit',
       month: '2-digit',
-      year: 'numeric'
-    })
-  }
+      year: 'numeric',
+    });
+  };
 
   // Define columns for DashboardTable
   const columns: Column<Trip>[] = [
     {
       header: 'Reisnaam',
-      render: (trip) => (
-        <span className="font-medium">{trip.reisnaam}</span>
-      ),
+      render: (trip) => <span className="font-medium">{trip.reisnaam}</span>,
     },
     {
       header: 'Startdatum',
@@ -170,124 +171,141 @@ export default function ReizenPage() {
     {
       header: 'Status',
       render: (trip) => {
-        const status = trip.status as 'gepland' | 'op_reis' | 'gearchiveerd'
+        const status = trip.status as 'gepland' | 'op_reis' | 'gearchiveerd';
         return (
-          <span className={`inline-flex px-3 py-1 text-base font-semibold rounded-full ${getTripStatusColor(status)}`}>
+          <span
+            className={`inline-flex rounded-full px-3 py-1 text-base font-semibold ${getTripStatusColor(status)}`}
+          >
             {getTripStatusText(status)}
           </span>
-        )
+        );
       },
       sortable: true,
       field: 'status',
     },
-  ]
+  ];
 
   const handleTripClick = (trip: Trip) => {
     // Navigate to trip details page
-    router.push(`/dashboard/organisator/reizen/${trip.id}`)
-  }
+    router.push(`/dashboard/organisator/reizen/${trip.id}`);
+  };
 
   const handleNewTripClick = async () => {
-    if (!user?.organisatie_id) return
+    if (!user?.organisatie_id) {return;}
 
     try {
       // Get access token for API call
-      const { data: { session } } = await supabase.auth.getSession()
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session?.access_token) {
         // On error, allow navigation (don't block user if check fails)
-        router.push('/dashboard/organisator/reizen/nieuw')
-        return
+        router.push('/dashboard/organisator/reizen/nieuw');
+        return;
       }
 
       // Check trip limit before navigating via API route
-      const activeTripsCount = await tripService.getActiveTripsCount(user.organisatie_id)
-      
+      const activeTripsCount = await tripService.getActiveTripsCount(user.organisatie_id);
+
       // Get limits via API route (server-side)
-      const limitsResponse = await fetch(`/api/subscription-plans/limits?organisatie_id=${user.organisatie_id}`, {
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`
-        }
-      })
+      const limitsResponse = await fetch(
+        `/api/subscription-plans/limits?organisatie_id=${user.organisatie_id}`,
+        {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        },
+      );
 
       if (!limitsResponse.ok) {
         // On error, allow navigation (don't block user if check fails)
-        router.push('/dashboard/organisator/reizen/nieuw')
-        return
+        router.push('/dashboard/organisator/reizen/nieuw');
+        return;
       }
 
-      const { limits } = await limitsResponse.json()
-      
+      const { limits } = await limitsResponse.json();
+
       if (limits) {
         // If maxActieveReizen is -1, it means unlimited
         if (limits.maxActieveReizen !== -1 && activeTripsCount >= limits.maxActieveReizen) {
-          setMaxActieveReizen(limits.maxActieveReizen)
-          setShowLimitModal(true)
-          return
+          setMaxActieveReizen(limits.maxActieveReizen);
+          setShowLimitModal(true);
+          return;
         }
       } else {
         // No active subscription found - show error
-        setMaxActieveReizen(0)
-        setShowLimitModal(true)
-        return
+        setMaxActieveReizen(0);
+        setShowLimitModal(true);
+        return;
       }
-      
+
       // Limit not reached, navigate to new trip page
-      router.push('/dashboard/organisator/reizen/nieuw')
+      router.push('/dashboard/organisator/reizen/nieuw');
     } catch (error) {
-      console.error('Error checking trip limit:', error)
+      console.error('Error checking trip limit:', error);
       // On error, allow navigation (don't block user if check fails)
-      router.push('/dashboard/organisator/reizen/nieuw')
+      router.push('/dashboard/organisator/reizen/nieuw');
     }
-  }
+  };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="reizen" />
-        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="animate-pulse">
-            <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
-            <div className="h-10 bg-gray-200 rounded w-1/3 mb-6"></div>
-            <div className="bg-white rounded-lg shadow">
-              <div className="h-12 bg-gray-200 rounded-t-lg"></div>
+            <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
+            <div className="mb-6 h-10 w-1/3 rounded bg-gray-200"></div>
+            <div className="rounded-lg bg-white shadow">
+              <div className="h-12 rounded-t-lg bg-gray-200"></div>
               {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-16 bg-gray-100 border-b border-gray-200"></div>
+                <div key={i} className="h-16 border-b border-gray-200 bg-gray-100"></div>
               ))}
             </div>
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="reizen" />
-        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="text-red-800">{error}</p>
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="reizen" />
-      
-      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+      <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Page Header */}
-        <div className="flex justify-between items-center mb-8">
+        <div className="mb-8 flex items-center justify-between">
           <PageTitle title="Reizen" />
-          
+
           <div className="flex items-center space-x-4">
             {/* Search */}
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                <svg
+                  className="h-5 w-5 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
                 </svg>
               </div>
               <input
@@ -295,26 +313,36 @@ export default function ReizenPage() {
                 placeholder="Zoeken"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="block w-64 pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                className="block w-64 rounded-lg border border-gray-300 py-2 pr-3 pl-10 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
               />
             </div>
 
             {/* New Trip Button */}
             <button
               onClick={handleNewTripClick}
-              className="bg-yellow-400 text-white px-6 py-2 rounded-lg hover:bg-yellow-500 transition-colors font-medium"
+              className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
             >
               Nieuwe reis aanmaken
             </button>
 
             {/* Settings Icon */}
-            <button 
+            <button
               onClick={() => setShowSettingsModal(true)}
-              className="p-2 text-yellow-400 hover:text-yellow-500 transition-colors"
+              className="p-2 text-yellow-400 transition-colors hover:text-yellow-500"
             >
               <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                />
               </svg>
             </button>
           </div>
@@ -332,11 +360,13 @@ export default function ReizenPage() {
         />
 
         {sortedTrips.length === 0 && !loading && (
-          <div className="text-center py-12">
+          <div className="py-12 text-center">
             {searchTerm.trim() ? (
-              <p className="text-gray-500 text-base">Geen reizen gevonden met "{searchTerm}" in de reisnaam</p>
+              <p className="text-base text-gray-500">
+                Geen reizen gevonden met "{searchTerm}" in de reisnaam
+              </p>
             ) : trips.length === 0 ? (
-              <p className="text-gray-500 text-base">Geen reizen gevonden</p>
+              <p className="text-base text-gray-500">Geen reizen gevonden</p>
             ) : null}
           </div>
         )}
@@ -350,7 +380,7 @@ export default function ReizenPage() {
           organisatieId={user.organisatie_id}
           onSettingsUpdated={() => {
             // Optionally reload trips or show success message
-            console.log('Trip settings updated')
+            console.log('Trip settings updated');
           }}
         />
       )}
@@ -362,11 +392,11 @@ export default function ReizenPage() {
         title="Maximum aantal reizen bereikt"
       >
         <p className="text-center text-gray-600">
-          {maxActieveReizen !== null && maxActieveReizen > 0 
+          {maxActieveReizen !== null && maxActieveReizen > 0
             ? `Het maximum van ${maxActieveReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`
             : 'Geen actief abonnementsplan gevonden. Neem contact op met uw accountmanager.'}
         </p>
       </StandardModal>
     </div>
-  )
+  );
 }

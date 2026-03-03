@@ -1,39 +1,42 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import StandardModal from './StandardModal'
-import dayjs from 'dayjs'
-import 'dayjs/locale/nl'
+import 'dayjs/locale/nl';
+
+import { useEffect,useState } from 'react';
+
+import dayjs from 'dayjs';
+
+import StandardModal from './StandardModal';
 
 // Set Dutch locale for dayjs
-dayjs.locale('nl')
+dayjs.locale('nl');
 
 interface Activity {
-  id: string
-  reis_id: string
-  datum: string
-  tijd: string
-  naam: string
-  omschrijving: string
-  opmerkingen?: string
-  is_manual?: boolean
-  activity_type?: string
-  deadline_tijd?: string | null
-  verzend_notificatie?: boolean
-  toon_in_schema?: boolean
-  type_reactie?: string | null
-  doelgroep?: string | null
+  id: string;
+  reis_id: string;
+  datum: string;
+  tijd: string;
+  naam: string;
+  omschrijving: string;
+  opmerkingen?: string;
+  is_manual?: boolean;
+  activity_type?: string;
+  deadline_tijd?: string | null;
+  verzend_notificatie?: boolean;
+  toon_in_schema?: boolean;
+  type_reactie?: string | null;
+  doelgroep?: string | null;
 }
 
 interface ActivityEditModalProps {
-  isOpen: boolean
-  onClose: () => void
-  activity: Activity | null
-  onSave: (updatedActivity: Activity) => void
-  onDelete: (activityId: string) => void
-  onCreate?: (newActivity: Omit<Activity, 'id'>) => void
-  isCreateMode?: boolean
-  selectedDate?: string
+  isOpen: boolean;
+  onClose: () => void;
+  activity: Activity | null;
+  onSave: (updatedActivity: Activity) => void;
+  onDelete: (activityId: string) => void;
+  onCreate?: (newActivity: Omit<Activity, 'id'>) => void;
+  isCreateMode?: boolean;
+  selectedDate?: string;
 }
 
 const ACTIVITY_TYPES = [
@@ -41,22 +44,22 @@ const ACTIVITY_TYPES = [
   { value: 'Vlucht', label: 'Vlucht' },
   { value: 'Verblijf', label: 'Verblijf' },
   { value: 'Transport', label: 'Transport' },
-  { value: 'Excursie', label: 'Excursie' }
-]
+  { value: 'Excursie', label: 'Excursie' },
+];
 
 const REACTIE_TYPES = [
   { value: 'no_response', label: 'Geen reactie vereist' },
   { value: 'mark_done', label: 'Markeren als gedaan' },
-  { value: 'photo_upload', label: 'Foto uploaden' }
-]
+  { value: 'photo_upload', label: 'Foto uploaden' },
+];
 
 const DOELGROEP_OPTIONS = [
   { value: 'all', label: 'Alle pelgrims' },
   { value: 'group_1', label: 'Groep 1' },
   { value: 'group_2', label: 'Groep 2' },
   { value: 'men', label: 'Mannen' },
-  { value: 'women', label: 'Vrouwen' }
-]
+  { value: 'women', label: 'Vrouwen' },
+];
 
 export default function ActivityEditModal({
   isOpen,
@@ -66,7 +69,7 @@ export default function ActivityEditModal({
   onDelete,
   onCreate,
   isCreateMode = false,
-  selectedDate
+  selectedDate,
 }: ActivityEditModalProps) {
   const [formData, setFormData] = useState({
     activiteitstype: 'Actie',
@@ -79,10 +82,10 @@ export default function ActivityEditModal({
     verzendNotificatie: false,
     toonInSchema: true,
     typeReactie: 'no_response',
-    doelgroep: 'all'
-  })
-  const [isLoading, setIsLoading] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
+    doelgroep: 'all',
+  });
+  const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Initialize form data when activity changes or create mode
   useEffect(() => {
@@ -98,8 +101,8 @@ export default function ActivityEditModal({
         verzendNotificatie: false,
         toonInSchema: true,
         typeReactie: 'no_response',
-        doelgroep: 'all'
-      })
+        doelgroep: 'all',
+      });
     } else if (activity) {
       setFormData({
         activiteitstype: activity.activity_type || 'Actie',
@@ -112,20 +115,20 @@ export default function ActivityEditModal({
         verzendNotificatie: activity.verzend_notificatie || false,
         toonInSchema: activity.toon_in_schema !== false,
         typeReactie: activity.type_reactie || 'no_response',
-        doelgroep: activity.doelgroep || 'all'
-      })
+        doelgroep: activity.doelgroep || 'all',
+      });
     }
-  }, [activity, isCreateMode, selectedDate])
+  }, [activity, isCreateMode, selectedDate]);
 
   const handleInputChange = (field: string, value: string | boolean) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [field]: value
-    }))
-  }
+      [field]: value,
+    }));
+  };
 
   const handleSave = async () => {
-    setIsLoading(true)
+    setIsLoading(true);
     try {
       if (isCreateMode && onCreate) {
         const newActivity = {
@@ -141,10 +144,10 @@ export default function ActivityEditModal({
           toon_in_schema: formData.toonInSchema,
           type_reactie: formData.typeReactie,
           doelgroep: formData.doelgroep,
-          is_manual: true // Handmatig toegevoegde activiteiten moeten beschermd worden
-        }
-        console.log('ActivityEditModal - Sending to parent (CREATE):', newActivity)
-        await onCreate(newActivity)
+          is_manual: true, // Handmatig toegevoegde activiteiten moeten beschermd worden
+        };
+        console.log('ActivityEditModal - Sending to parent (CREATE):', newActivity);
+        await onCreate(newActivity);
       } else if (activity) {
         const updatedActivity: Activity = {
           ...activity,
@@ -160,65 +163,63 @@ export default function ActivityEditModal({
           type_reactie: formData.typeReactie,
           doelgroep: formData.doelgroep,
           // Behoud de bestaande is_manual waarde (true voor handmatig toegevoegd, false voor systeem)
-          is_manual: activity.is_manual !== undefined ? activity.is_manual : true
-        }
-        console.log('ActivityEditModal - Sending to parent (UPDATE):', updatedActivity)
-        await onSave(updatedActivity)
+          is_manual: activity.is_manual !== undefined ? activity.is_manual : true,
+        };
+        console.log('ActivityEditModal - Sending to parent (UPDATE):', updatedActivity);
+        await onSave(updatedActivity);
       }
-      onClose()
+      onClose();
     } catch (error) {
-      console.error('Error saving activity:', error)
+      console.error('Error saving activity:', error);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const handleDelete = async () => {
-    if (!activity) return
+    if (!activity) {return;}
 
-    setIsDeleting(true)
+    setIsDeleting(true);
     try {
-      await onDelete(activity.id)
-      onClose()
+      await onDelete(activity.id);
+      onClose();
     } catch (error) {
-      console.error('Error deleting activity:', error)
+      console.error('Error deleting activity:', error);
     } finally {
-      setIsDeleting(false)
+      setIsDeleting(false);
     }
-  }
+  };
 
   const formatDate = (dateString: string) => {
-    return dayjs(dateString).format('dddd DD MMMM YYYY')
-  }
+    return dayjs(dateString).format('dddd DD MMMM YYYY');
+  };
 
-  if (!isCreateMode && !activity) return null
+  if (!isCreateMode && !activity) {return null;}
 
   return (
     <StandardModal
       isOpen={isOpen}
-      title={isCreateMode ? "Nieuwe activiteit" : "Activiteit bewerken"}
+      title={isCreateMode ? 'Nieuwe activiteit' : 'Activiteit bewerken'}
       onClose={onClose}
       showCloseButton={false}
       maxWidth="2xl"
       titleAlign="left"
     >
       {/* Date subtitle */}
-      <p className="text-gray-600 text-left mb-6 -mt-6">
+      <p className="-mt-6 mb-6 text-left text-gray-600">
         {isCreateMode ? formatDate(selectedDate || '') : formatDate(activity?.datum || '')}
       </p>
 
       {/* Form */}
       <div className="space-y-6">
         {/* Row 1: Categorie ↔ Titel */}
-        <div className="grid grid-cols-2 gap-6 items-center">
+        <div className="grid grid-cols-2 items-center gap-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Categorie
-            </label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">Categorie</label>
             <select
               value={formData.activiteitstype}
               onChange={(e) => handleInputChange('activiteitstype', e.target.value)}
-              className="w-full h-10 px-3 py-2 border border-yellow-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+              className="h-10 w-full rounded-lg border border-yellow-500 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500 focus:outline-none"
             >
               {ACTIVITY_TYPES.map((type) => (
                 <option key={type.value} value={type.value}>
@@ -228,73 +229,65 @@ export default function ActivityEditModal({
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Titel
-            </label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">Titel</label>
             <input
               type="text"
               value={formData.titel}
               onChange={(e) => handleInputChange('titel', e.target.value)}
-              className="w-full h-10 px-3 py-2 border border-yellow-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+              className="h-10 w-full rounded-lg border border-yellow-500 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500 focus:outline-none"
             />
           </div>
         </div>
 
         {/* Row 2: Datum ↔ Starttijd */}
-        <div className="grid grid-cols-2 gap-6 items-center">
+        <div className="grid grid-cols-2 items-center gap-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Datum
-            </label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">Datum</label>
             <input
               type="date"
               value={formData.datum}
               onChange={(e) => handleInputChange('datum', e.target.value)}
-              className="w-full h-10 px-3 py-2 border border-yellow-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+              className="h-10 w-full rounded-lg border border-yellow-500 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500 focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Starttijd
-            </label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">Starttijd</label>
             <input
               type="time"
               value={formData.starttijd}
               onChange={(e) => handleInputChange('starttijd', e.target.value)}
-              className="w-full h-10 px-3 py-2 border border-yellow-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+              className="h-10 w-full rounded-lg border border-yellow-500 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500 focus:outline-none"
             />
           </div>
         </div>
 
         {/* Row 3: Deadline */}
-        <div className="grid grid-cols-2 gap-6 items-center">
+        <div className="grid grid-cols-2 items-center gap-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="mb-2 block text-sm font-medium text-gray-700">
               Deadline (optioneel)
             </label>
             <input
               type="time"
               value={formData.deadline}
               onChange={(e) => handleInputChange('deadline', e.target.value)}
-              className="w-full h-10 px-3 py-2 border border-yellow-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+              className="h-10 w-full rounded-lg border border-yellow-500 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500 focus:outline-none"
             />
           </div>
           <div></div>
         </div>
 
         {/* Row 4: Verzendmethode */}
-        <div className="grid grid-cols-2 gap-6 items-center">
+        <div className="grid grid-cols-2 items-center gap-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Verzendmethode
-            </label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">Verzendmethode</label>
             <div className="space-y-2">
               <label className="flex items-center">
                 <input
                   type="checkbox"
                   checked={formData.verzendNotificatie}
                   onChange={(e) => handleInputChange('verzendNotificatie', e.target.checked)}
-                  className="w-4 h-4 text-yellow-500 border-yellow-500 rounded focus:ring-yellow-500 focus:ring-2"
+                  className="h-4 w-4 rounded border-yellow-500 text-yellow-500 focus:ring-2 focus:ring-yellow-500"
                 />
                 <span className="ml-2 text-sm text-gray-700">Stuur notificatie</span>
               </label>
@@ -303,7 +296,7 @@ export default function ActivityEditModal({
                   type="checkbox"
                   checked={formData.toonInSchema}
                   onChange={(e) => handleInputChange('toonInSchema', e.target.checked)}
-                  className="w-4 h-4 text-yellow-500 border-yellow-500 rounded focus:ring-yellow-500 focus:ring-2"
+                  className="h-4 w-4 rounded border-yellow-500 text-yellow-500 focus:ring-2 focus:ring-yellow-500"
                 />
                 <span className="ml-2 text-sm text-gray-700">Toon in reisschema</span>
               </label>
@@ -313,15 +306,13 @@ export default function ActivityEditModal({
         </div>
 
         {/* Row 5: Type Reactie ↔ Doelgroep */}
-        <div className="grid grid-cols-2 gap-6 items-center">
+        <div className="grid grid-cols-2 items-center gap-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Type Reactie
-            </label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">Type Reactie</label>
             <select
               value={formData.typeReactie}
               onChange={(e) => handleInputChange('typeReactie', e.target.value)}
-              className="w-full h-10 px-3 py-2 border border-yellow-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+              className="h-10 w-full rounded-lg border border-yellow-500 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500 focus:outline-none"
             >
               {REACTIE_TYPES.map((type) => (
                 <option key={type.value} value={type.value}>
@@ -331,13 +322,11 @@ export default function ActivityEditModal({
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Doelgroep
-            </label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">Doelgroep</label>
             <select
               value={formData.doelgroep}
               onChange={(e) => handleInputChange('doelgroep', e.target.value)}
-              className="w-full h-10 px-3 py-2 border border-yellow-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+              className="h-10 w-full rounded-lg border border-yellow-500 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500 focus:outline-none"
             >
               {DOELGROEP_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -349,46 +338,42 @@ export default function ActivityEditModal({
         </div>
 
         {/* Row 6: Omschrijving ↔ Opmerkingen */}
-        <div className="grid grid-cols-2 gap-6 items-start">
+        <div className="grid grid-cols-2 items-start gap-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Omschrijving
-            </label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">Omschrijving</label>
             <textarea
               value={formData.omschrijving}
               onChange={(e) => handleInputChange('omschrijving', e.target.value)}
               rows={4}
-              className="w-full h-[120px] px-3 py-2 border border-yellow-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent resize-none"
+              className="h-[120px] w-full resize-none rounded-lg border border-yellow-500 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500 focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Opmerkingen
-            </label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">Opmerkingen</label>
             <textarea
               value={formData.opmerkingen}
               onChange={(e) => handleInputChange('opmerkingen', e.target.value)}
               rows={4}
               placeholder="Extra informatie / opmerkingen voor de pelgrims"
-              className="w-full h-[120px] px-3 py-2 border border-yellow-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent resize-none"
+              className="h-[120px] w-full resize-none rounded-lg border border-yellow-500 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500 focus:outline-none"
             />
           </div>
         </div>
       </div>
 
       {/* Action Buttons */}
-      <div className="flex justify-between items-center mt-12">
+      <div className="mt-12 flex items-center justify-between">
         {/* Delete Button - Only show in edit mode */}
         {!isCreateMode && (
           <button
             onClick={handleDelete}
             disabled={isDeleting}
-            className="px-6 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-lg bg-red-500 px-6 py-3 text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isDeleting ? 'Verwijderen...' : 'Verwijder'}
           </button>
         )}
-        
+
         {/* Spacer for create mode */}
         {isCreateMode && <div></div>}
 
@@ -396,19 +381,19 @@ export default function ActivityEditModal({
         <div className="flex space-x-4">
           <button
             onClick={onClose}
-            className="px-6 py-3 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-gray-700 transition-colors hover:bg-gray-50"
           >
             Annuleer
           </button>
           <button
             onClick={handleSave}
             disabled={isLoading || !formData.titel.trim() || !formData.starttijd || !formData.datum}
-            className="px-6 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-lg bg-yellow-500 px-6 py-3 text-white transition-colors hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoading ? 'Opslaan...' : 'Opslaan'}
           </button>
         </div>
       </div>
     </StandardModal>
-  )
+  );
 }

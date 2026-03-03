@@ -40,7 +40,7 @@ Voer deze query uit in de SQL Editor:
 
 ```sql
 -- Check of de functie bestaat
-SELECT 
+SELECT
     routine_name,
     routine_type,
     data_type as return_type
@@ -50,6 +50,7 @@ WHERE routine_schema = 'public'
 ```
 
 **Verwachte output:**
+
 - `routine_name`: `rpc_complete_booking_with_pilgrims`
 - `routine_type`: `FUNCTION`
 - `return_type`: `TABLE`
@@ -58,7 +59,7 @@ WHERE routine_schema = 'public'
 
 ```sql
 -- Check de functie parameters
-SELECT 
+SELECT
     parameter_name,
     data_type,
     parameter_default
@@ -69,6 +70,7 @@ ORDER BY ordinal_position;
 ```
 
 **Verwachte output:**
+
 - `p_token` (TEXT)
 - `p_pilgrims_data` (jsonb)
 - `p_expected_version` (integer, nullable)
@@ -120,7 +122,7 @@ SELECT * FROM public.rpc_complete_booking_with_pilgrims(
 
 ```sql
 -- Check unique index op email per organisatie
-SELECT 
+SELECT
     indexname,
     indexdef
 FROM pg_indexes
@@ -130,6 +132,7 @@ WHERE schemaname = 'public'
 ```
 
 **Verwachte output:**
+
 - `unique_pilgrim_email_per_org` index moet bestaan
 
 ## Stap 5: Update Edge Function Schema (Nog Te Doen)
@@ -137,6 +140,7 @@ WHERE schemaname = 'public'
 ⚠️ **BELANGRIJK:** Het `PilgrimDataSchema` in `supabase/functions/_shared/booking/booking.schemas.ts` moet worden uitgebreid met de nieuwe velden voordat de frontend deze kan versturen.
 
 **Nieuwe velden die moeten worden toegevoegd:**
+
 - `email` (string, optional)
 - `phone` (string, optional)
 - `address` (string, optional)
@@ -151,15 +155,18 @@ WHERE schemaname = 'public'
 ## Troubleshooting
 
 ### Fout: "function already exists"
+
 - Dit is normaal als de functie al bestaat
 - De `CREATE OR REPLACE FUNCTION` statement overschrijft de oude versie
 - Geen actie nodig
 
 ### Fout: "column does not exist"
+
 - Check of de kolommen `medische_aandoeningen`, `rolstoel`, en `auth_user_id` bestaan in de `pilgrims` tabel
 - Als ze niet bestaan, voer eerst de tabel migratie uit
 
 ### Fout: "unique constraint violation"
+
 - Dit betekent dat er al een pelgrim bestaat met hetzelfde email binnen dezelfde organisatie
 - Dit is verwacht gedrag (idempotency)
 - De functie zou moeten updaten in plaats van inserten
@@ -176,4 +183,3 @@ WHERE schemaname = 'public'
 
 **Gemaakt op:** 2025-02-25  
 **Bestand:** `migrations/20250225_rpc_complete_booking_with_pilgrims.sql`
-

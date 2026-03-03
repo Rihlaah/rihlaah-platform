@@ -13,6 +13,7 @@ De timestamps voor login-activiteit worden niet getoond omdat de meeste pelgrims
 **UI Locatie:** Sectie "Toegang & appgebruik"
 
 **Code (regel 1819-1820):**
+
 ```typescript
 <p className="text-sm font-medium text-gray-700 mb-1">Laatste app login</p>
 <p className="text-gray-900">{pilgrimUser?.last_login ? formatDateTime(pilgrimUser.last_login) : 'Geen'}</p>
@@ -28,9 +29,9 @@ if (pilgrimData.auth_user_id && pilgrimData.organisatie_id) {
     .select('*')
     .eq('auth_user_id', pilgrimData.auth_user_id)
     .eq('organisatie_id', pilgrimData.organisatie_id)
-    .maybeSingle()
-  
-  setPilgrimUser(pilgrimUserData)
+    .maybeSingle();
+
+  setPilgrimUser(pilgrimUserData);
 }
 ```
 
@@ -43,6 +44,7 @@ if (pilgrimData.auth_user_id && pilgrimData.organisatie_id) {
 **UI Locatie:** Sectie "Systeemgegevens"
 
 **Code (regel 398-399):**
+
 ```typescript
 <label className="block text-sm font-medium text-gray-500 mb-1">Laatste activiteit</label>
 <p className="text-gray-900">{user.last_login ? formatDate(user.last_login) : 'Nog nooit ingelogd'}</p>
@@ -55,7 +57,7 @@ const { data: userData } = await supabase
   .from('users')
   .select(`*, organisatie:organisaties(id, bedrijfsnaam)`)
   .eq('id', databaseId)
-  .single()
+  .single();
 ```
 
 **Kolom gebruikt:** `public.users.last_login`
@@ -82,6 +84,7 @@ $$;
 ```
 
 **Kenmerken:**
+
 - `SECURITY DEFINER`: Omzeilt RLS, draait met postgres rechten
 - Update is gebaseerd op `auth_user_id`, niet op de `public.users.id`
 - In multi-org setup: update ALLE `users` records met dezelfde `auth_user_id`
@@ -92,25 +95,27 @@ De functie `updateLastLogin()` in `lib/authUtils.ts` roept de database functie a
 
 ```typescript
 export async function updateLastLogin(): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser()
-  
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   if (!user) {
-    console.warn('No user found to update last_login')
-    return
+    console.warn('No user found to update last_login');
+    return;
   }
 
   const { error } = await supabase.rpc('update_user_last_login', {
-    user_id: user.id  // Dit is de auth.users.id (UUID)
-  })
+    user_id: user.id, // Dit is de auth.users.id (UUID)
+  });
 }
 ```
 
 ### 2.3 Waar wordt `updateLastLogin()` aangeroepen?
 
-| Bestand | Regel(s) | Context |
-|---------|----------|---------|
-| `app/(auth)/login/page.tsx` | 91, 159, 307, 341 | Na succesvolle login |
-| `app/dashboard/page.tsx` | 81, 112, 238 | Bij laden van dashboard |
+| Bestand                     | Regel(s)          | Context                 |
+| --------------------------- | ----------------- | ----------------------- |
+| `app/(auth)/login/page.tsx` | 91, 159, 307, 341 | Na succesvolle login    |
+| `app/dashboard/page.tsx`    | 81, 112, 238      | Bij laden van dashboard |
 
 ---
 
@@ -203,10 +208,10 @@ CREATE TABLE IF NOT EXISTS public.users (
 
 ## 5. Conclusie
 
-| View | Kolom | Probleem |
-|------|-------|----------|
+| View                                                 | Kolom                     | Probleem                                                    |
+| ---------------------------------------------------- | ------------------------- | ----------------------------------------------------------- |
 | Organisator (`/dashboard/organisator/pelgrims/[id]`) | `public.users.last_login` | Pelgrim heeft geen `auth_user_id` → geen `pilgrimUser` data |
-| Admin (`/dashboard/admin/gebruikers/[id]`) | `public.users.last_login` | Als gebruiker nooit heeft ingelogd, is `last_login` NULL |
+| Admin (`/dashboard/admin/gebruikers/[id]`)           | `public.users.last_login` | Als gebruiker nooit heeft ingelogd, is `last_login` NULL    |
 
 ### Root Cause
 
@@ -254,6 +259,7 @@ Deze oplossing voegt een PostgreSQL trigger toe die automatisch `public.users.la
 ```
 
 #### Kenmerken:
+
 - **SECURITY DEFINER**: Draait met postgres rechten, omzeilt RLS
 - **Multi-org support**: Update alle `public.users` records voor dezelfde auth gebruiker
 - **Backfill**: Bestaande gebruikers worden bijgewerkt met hun huidige `last_sign_in_at`
@@ -262,13 +268,15 @@ Deze oplossing voegt een PostgreSQL trigger toe die automatisch `public.users.la
 ### Alternatieve opties (niet gekozen):
 
 #### Optie B: Toon "Geen account" i.p.v. "Geen" als auth_user_id ontbreekt
+
 - Verbeter de UI om het verschil te tonen tussen:
   - "Geen account aangemaakt"
-  - "Nooit ingelogd" 
+  - "Nooit ingelogd"
   - "Laatste login: [datum]"
 - Complexiteit: Laag
 
 #### Optie C: Valideer dat elke pelgrim een auth account krijgt
+
 - Wijzig import/creatie logica om altijd een auth account te maken
 - Complexiteit: Medium (kan leiden tot ongewenste uitnodigingsmails)
 
@@ -287,6 +295,7 @@ supabase db push
 ```
 
 Na de migratie:
+
 1. ✅ Bestaande gebruikers krijgen direct hun `last_login` bijgewerkt vanuit `auth.users.last_sign_in_at`
 2. ✅ Nieuwe logins worden automatisch gesynchroniseerd
 3. ✅ Admin en Organisator dashboards tonen de correcte "Laatste activiteit" / "Laatste app login"
@@ -295,13 +304,12 @@ Na de migratie:
 
 ## 8. Gerelateerde Bestanden
 
-| Bestand | Functie |
-|---------|---------|
-| `supabase/migrations/20251218_sync_last_login_trigger.sql` | **Migratie met trigger (FIX)** |
-| `app/dashboard/organisator/pelgrims/[id]/page.tsx` | Organisator pelgrim profiel |
-| `app/dashboard/admin/gebruikers/[id]/page.tsx` | Admin gebruiker profiel |
-| `lib/authUtils.ts` | `updateLastLogin()` functie (nu backup, trigger is primair) |
-| `lib/database.ts` | `userService.getByDatabaseId()` en andere user services |
-| `database-schema.sql` | Schema definitie met `last_login` kolom |
-| `backup_schema_v1_payments_completed.sql` | Database functie `update_user_last_login()` |
-
+| Bestand                                                    | Functie                                                     |
+| ---------------------------------------------------------- | ----------------------------------------------------------- |
+| `supabase/migrations/20251218_sync_last_login_trigger.sql` | **Migratie met trigger (FIX)**                              |
+| `app/dashboard/organisator/pelgrims/[id]/page.tsx`         | Organisator pelgrim profiel                                 |
+| `app/dashboard/admin/gebruikers/[id]/page.tsx`             | Admin gebruiker profiel                                     |
+| `lib/authUtils.ts`                                         | `updateLastLogin()` functie (nu backup, trigger is primair) |
+| `lib/database.ts`                                          | `userService.getByDatabaseId()` en andere user services     |
+| `database-schema.sql`                                      | Schema definitie met `last_login` kolom                     |
+| `backup_schema_v1_payments_completed.sql`                  | Database functie `update_user_last_login()`                 |

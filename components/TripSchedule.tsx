@@ -1,86 +1,94 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import dayjs from 'dayjs'
-import 'dayjs/locale/nl'
-import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
-import ActivityEditModal from './ui/ActivityEditModal'
+import 'dayjs/locale/nl';
+
+import { useEffect,useState } from 'react';
+
+import dayjs from 'dayjs';
+import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
+
+import ActivityEditModal from './ui/ActivityEditModal';
 
 // Extend dayjs with plugins
-dayjs.extend(isSameOrAfter)
+dayjs.extend(isSameOrAfter);
 
 // Set Dutch locale for dayjs
-dayjs.locale('nl')
+dayjs.locale('nl');
 
 interface Activity {
-  id: string
-  reis_id: string
-  datum: string
-  tijd: string
-  naam: string
-  omschrijving: string
-  opmerkingen?: string
-  is_manual?: boolean
+  id: string;
+  reis_id: string;
+  datum: string;
+  tijd: string;
+  naam: string;
+  omschrijving: string;
+  opmerkingen?: string;
+  is_manual?: boolean;
 }
 
 interface DayActivities {
-  date: string
-  dayNumber: number
-  dayName: string
-  formattedDate: string
-  activities: Activity[]
+  date: string;
+  dayNumber: number;
+  dayName: string;
+  formattedDate: string;
+  activities: Activity[];
 }
 
 interface TripScheduleProps {
-  tripId: string
-  startDate: string
-  endDate: string
-  tripStatus?: string
+  tripId: string;
+  startDate: string;
+  endDate: string;
+  tripStatus?: string;
 }
 
-export default function TripSchedule({ tripId, startDate, endDate, tripStatus }: TripScheduleProps) {
-  const [activities, setActivities] = useState<Activity[]>([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set())
-  const [showEditModal, setShowEditModal] = useState(false)
-  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null)
-  const [showCreateModal, setShowCreateModal] = useState(false)
-  const [selectedDate, setSelectedDate] = useState<string>('')
+export default function TripSchedule({
+  tripId,
+  startDate,
+  endDate,
+  tripStatus,
+}: TripScheduleProps) {
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<string>('');
 
   useEffect(() => {
-    fetchActivities()
-  }, [tripId])
+    fetchActivities();
+  }, [tripId]);
 
   const fetchActivities = async (isRefresh = false) => {
     try {
       if (isRefresh) {
-        setRefreshing(true)
+        setRefreshing(true);
       } else {
-        setLoading(true)
+        setLoading(true);
       }
-      setError(null)
-      
-      const response = await fetch(`/api/trips/${tripId}/schedule`)
-      
+      setError(null);
+
+      const response = await fetch(`/api/trips/${tripId}/schedule`);
+
       if (!response.ok) {
-        throw new Error('Failed to fetch activities')
+        throw new Error('Failed to fetch activities');
       }
 
-      const data = await response.json()
-      setActivities(data.activities || [])
+      const data = await response.json();
+      setActivities(data.activities || []);
     } catch (err) {
-      console.error('Error fetching activities:', err)
-      setError('Er is een fout opgetreden bij het ophalen van het reisschema')
+      console.error('Error fetching activities:', err);
+      setError('Er is een fout opgetreden bij het ophalen van het reisschema');
     } finally {
-      setLoading(false)
-      setRefreshing(false)
+      setLoading(false);
+      setRefreshing(false);
     }
-  }
+  };
 
   const handleRefresh = async () => {
-    setRefreshing(true)
+    setRefreshing(true);
     try {
       // Update system-generated activities
       const response = await fetch(`/api/trips/${tripId}/schedule`, {
@@ -89,45 +97,45 @@ export default function TripSchedule({ tripId, startDate, endDate, tripStatus }:
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ overwrite: true }),
-      })
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (data.success) {
         // Fetch all activities (including manual ones) to update the display
-        await fetchActivities(false)
-        console.log('Systeem-activiteiten succesvol bijgewerkt!')
+        await fetchActivities(false);
+        console.log('Systeem-activiteiten succesvol bijgewerkt!');
       } else {
-        console.error('Failed to refresh system activities:', data.error)
-        setError('Er is een fout opgetreden bij het bijwerken van de systeem-activiteiten')
+        console.error('Failed to refresh system activities:', data.error);
+        setError('Er is een fout opgetreden bij het bijwerken van de systeem-activiteiten');
       }
     } catch (error) {
-      console.error('Error refreshing system activities:', error)
-      setError('Er is een fout opgetreden bij het bijwerken van de systeem-activiteiten')
+      console.error('Error refreshing system activities:', error);
+      setError('Er is een fout opgetreden bij het bijwerken van de systeem-activiteiten');
     } finally {
-      setRefreshing(false)
+      setRefreshing(false);
     }
-  }
+  };
 
   const toggleDay = (date: string) => {
-    const newExpandedDays = new Set(expandedDays)
+    const newExpandedDays = new Set(expandedDays);
     if (newExpandedDays.has(date)) {
-      newExpandedDays.delete(date)
+      newExpandedDays.delete(date);
     } else {
-      newExpandedDays.add(date)
+      newExpandedDays.add(date);
     }
-    setExpandedDays(newExpandedDays)
-  }
+    setExpandedDays(newExpandedDays);
+  };
 
   const handleEditActivity = (activity: Activity) => {
-    setSelectedActivity(activity)
-    setShowEditModal(true)
-  }
+    setSelectedActivity(activity);
+    setShowEditModal(true);
+  };
 
   const handleCreateActivity = (date: string) => {
-    setSelectedDate(date)
-    setShowCreateModal(true)
-  }
+    setSelectedDate(date);
+    setShowCreateModal(true);
+  };
 
   const handleSaveNewActivity = async (newActivity: Omit<Activity, 'id'>) => {
     try {
@@ -138,23 +146,23 @@ export default function TripSchedule({ tripId, startDate, endDate, tripStatus }:
         },
         body: JSON.stringify({
           ...newActivity,
-          reis_id: tripId
+          reis_id: tripId,
         }),
-      })
+      });
 
       if (!response.ok) {
-        throw new Error('Failed to create activity')
+        throw new Error('Failed to create activity');
       }
 
-      const data = await response.json()
-      
+      const data = await response.json();
+
       // Update local state
-      setActivities(prev => [...prev, data.activity])
+      setActivities((prev) => [...prev, data.activity]);
     } catch (error) {
-      console.error('Error creating activity:', error)
-      throw error
+      console.error('Error creating activity:', error);
+      throw error;
     }
-  }
+  };
 
   const handleSaveActivity = async (updatedActivity: Activity) => {
     try {
@@ -164,115 +172,113 @@ export default function TripSchedule({ tripId, startDate, endDate, tripStatus }:
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(updatedActivity),
-      })
+      });
 
       if (!response.ok) {
-        throw new Error('Failed to update activity')
+        throw new Error('Failed to update activity');
       }
 
       // Update local state
-      setActivities(prev => 
-        prev.map(activity => 
-          activity.id === updatedActivity.id ? updatedActivity : activity
-        )
-      )
+      setActivities((prev) =>
+        prev.map((activity) => (activity.id === updatedActivity.id ? updatedActivity : activity)),
+      );
     } catch (error) {
-      console.error('Error updating activity:', error)
-      throw error
+      console.error('Error updating activity:', error);
+      throw error;
     }
-  }
+  };
 
   const handleDeleteActivity = async (activityId: string) => {
     try {
       const response = await fetch(`/api/trips/${tripId}/schedule/${activityId}`, {
         method: 'DELETE',
-      })
+      });
 
       if (!response.ok) {
-        throw new Error('Failed to delete activity')
+        throw new Error('Failed to delete activity');
       }
 
       // Update local state
-      setActivities(prev => prev.filter(activity => activity.id !== activityId))
+      setActivities((prev) => prev.filter((activity) => activity.id !== activityId));
     } catch (error) {
-      console.error('Error deleting activity:', error)
-      throw error
+      console.error('Error deleting activity:', error);
+      throw error;
     }
-  }
+  };
 
   const generateDays = (): DayActivities[] => {
-    const days: DayActivities[] = []
-    const start = dayjs(startDate)
-    const end = dayjs(endDate)
-    let current = start
-    let dayNumber = 1
+    const days: DayActivities[] = [];
+    const start = dayjs(startDate);
+    const end = dayjs(endDate);
+    let current = start;
+    let dayNumber = 1;
 
     while (current.isSame(end, 'day') || current.isBefore(end, 'day')) {
-      const dateStr = current.format('YYYY-MM-DD')
-      const dayActivities = activities.filter(activity => activity.datum === dateStr)
-      
+      const dateStr = current.format('YYYY-MM-DD');
+      const dayActivities = activities.filter((activity) => activity.datum === dateStr);
+
       days.push({
         date: dateStr,
         dayNumber,
         dayName: current.format('dddd'),
         formattedDate: current.format('DD MMMM YYYY'),
-        activities: dayActivities.sort((a, b) => a.tijd.localeCompare(b.tijd))
-      })
+        activities: dayActivities.sort((a, b) => a.tijd.localeCompare(b.tijd)),
+      });
 
-      current = current.add(1, 'day')
-      dayNumber++
+      current = current.add(1, 'day');
+      dayNumber++;
     }
 
-    return days
-  }
+    return days;
+  };
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg shadow p-6">
+      <div className="rounded-lg bg-white p-6 shadow">
         <div className="flex items-center justify-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-400"></div>
+          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-yellow-400"></div>
           <span className="ml-3 text-gray-600">Reisschema laden...</span>
         </div>
       </div>
-    )
+    );
   }
 
   if (error) {
     return (
-      <div className="bg-white rounded-lg shadow p-6">
-        <div className="text-center py-8">
-          <p className="text-red-600 mb-4">{error}</p>
+      <div className="rounded-lg bg-white p-6 shadow">
+        <div className="py-8 text-center">
+          <p className="mb-4 text-red-600">{error}</p>
           <button
             onClick={() => fetchActivities()}
-            className="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+            className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
           >
             Opnieuw proberen
           </button>
         </div>
       </div>
-    )
+    );
   }
 
-  const days = generateDays()
+  const days = generateDays();
 
   if (days.length === 0) {
     return (
-      <div className="bg-white rounded-lg shadow p-6">
-        <p className="text-gray-500 text-center py-8">Geen reisschema beschikbaar</p>
+      <div className="rounded-lg bg-white p-6 shadow">
+        <p className="py-8 text-center text-gray-500">Geen reisschema beschikbaar</p>
       </div>
-    )
+    );
   }
 
   return (
     <div className="space-y-20">
       {days.map((day) => {
-        const isExpanded = expandedDays.has(day.date)
-        
+        const isExpanded = expandedDays.has(day.date);
+
         return (
-          <div key={day.date} className="bg-white rounded-lg shadow">
+          <div key={day.date} className="rounded-lg bg-white shadow">
             {/* Day Header */}
-            <div 
-              className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition-colors"
+            <div
+              className="flex cursor-pointer items-center justify-between p-4 transition-colors hover:bg-gray-50"
               onClick={() => toggleDay(day.date)}
             >
               <h3 className="text-lg-custom font-semibold text-gray-800">
@@ -280,23 +286,28 @@ export default function TripSchedule({ tripId, startDate, endDate, tripStatus }:
               </h3>
               <div className="flex items-center space-x-3">
                 {isExpanded && tripStatus !== 'gearchiveerd' && (
-                  <button 
+                  <button
                     onClick={(e) => {
-                      e.stopPropagation()
-                      handleCreateActivity(day.date)
+                      e.stopPropagation();
+                      handleCreateActivity(day.date);
                     }}
-                    className="bg-yellow-400 text-gray-800 px-3 py-1 rounded hover:bg-yellow-500 transition-colors"
+                    className="rounded bg-yellow-400 px-3 py-1 text-gray-800 transition-colors hover:bg-yellow-500"
                   >
                     + Activiteit
                   </button>
                 )}
                 <svg
-                  className={`w-5 h-5 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                  className={`h-5 w-5 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
                 >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 9l-7 7-7-7"
+                  />
                 </svg>
               </div>
             </div>
@@ -306,48 +317,50 @@ export default function TripSchedule({ tripId, startDate, endDate, tripStatus }:
               <div className="border-t border-gray-200">
                 {day.activities.length === 0 ? (
                   <div className="p-6 text-center">
-                    <p className="text-gray-500">Er zijn geen groepsactiviteiten gepland voor deze dag</p>
+                    <p className="text-gray-500">
+                      Er zijn geen groepsactiviteiten gepland voor deze dag
+                    </p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     {/* Header */}
-                    <div className="flex py-4 border-b border-gray-200 text-lg text-gray-700 font-medium gap-2">
-                      <div className="w-[100px] flex justify-center items-center">Tijd</div>
-                      <div className="w-[200px] flex justify-center items-center">Activiteit</div>
+                    <div className="flex gap-2 border-b border-gray-200 py-4 text-lg font-medium text-gray-700">
+                      <div className="flex w-[100px] items-center justify-center">Tijd</div>
+                      <div className="flex w-[200px] items-center justify-center">Activiteit</div>
                       <div className="w-[10px]"></div>
-                      <div className="w-[500px] flex justify-center items-center">Omschrijving</div>
-                      <div className="w-[475px] flex justify-center items-center">Opmerkingen</div>
-                      <div className="w-[80px] flex justify-center items-center"></div>
+                      <div className="flex w-[500px] items-center justify-center">Omschrijving</div>
+                      <div className="flex w-[475px] items-center justify-center">Opmerkingen</div>
+                      <div className="flex w-[80px] items-center justify-center"></div>
                     </div>
-                    
+
                     {/* Rows */}
                     {day.activities.map((activity, index) => (
-                      <div 
-                        key={activity.id} 
-                        className={`flex py-4 border-b border-gray-100 items-center gap-2 ${index % 2 === 0 ? 'bg-yellow-50' : 'bg-white'} hover:bg-gray-50 transition-colors`}
+                      <div
+                        key={activity.id}
+                        className={`flex items-center gap-2 border-b border-gray-100 py-4 ${index % 2 === 0 ? 'bg-yellow-50' : 'bg-white'} transition-colors hover:bg-gray-50`}
                       >
-                        <div className="w-[100px] flex justify-center items-center text-lg text-gray-900 text-center">
+                        <div className="flex w-[100px] items-center justify-center text-center text-lg text-gray-900">
                           {activity.tijd.substring(0, 5)}
                         </div>
-                        <div className="w-[200px] flex justify-center items-center text-lg text-gray-900 text-center">
+                        <div className="flex w-[200px] items-center justify-center text-center text-lg text-gray-900">
                           {activity.naam}
                         </div>
                         <div className="w-[10px]"></div>
-                        <div className="w-[500px] flex justify-center items-center text-lg text-gray-900 text-center">
+                        <div className="flex w-[500px] items-center justify-center text-center text-lg text-gray-900">
                           {activity.omschrijving}
                         </div>
-                        <div className="w-[475px] flex justify-center items-center text-lg text-gray-900 text-center">
+                        <div className="flex w-[475px] items-center justify-center text-center text-lg text-gray-900">
                           {activity.opmerkingen || '-'}
                         </div>
-                        <div className="w-[80px] flex justify-center items-center">
+                        <div className="flex w-[80px] items-center justify-center">
                           <button
                             onClick={() => handleEditActivity(activity)}
                             className="text-yellow-400 hover:text-yellow-500"
                           >
-                            <img 
-                              src="/Arrow_icon.png" 
-                              alt="Bewerk activiteit" 
-                              className="w-[40px] h-[40px]"
+                            <img
+                              src="/Arrow_icon.png"
+                              alt="Bewerk activiteit"
+                              className="h-[40px] w-[40px]"
                             />
                           </button>
                         </div>
@@ -358,27 +371,27 @@ export default function TripSchedule({ tripId, startDate, endDate, tripStatus }:
               </div>
             )}
           </div>
-        )
+        );
       })}
-      
+
       {/* Activity Edit Modal */}
       <ActivityEditModal
         isOpen={showEditModal}
         onClose={() => {
-          setShowEditModal(false)
-          setSelectedActivity(null)
+          setShowEditModal(false);
+          setSelectedActivity(null);
         }}
         activity={selectedActivity}
         onSave={handleSaveActivity}
         onDelete={handleDeleteActivity}
       />
-      
+
       {/* Activity Create Modal */}
       <ActivityEditModal
         isOpen={showCreateModal}
         onClose={() => {
-          setShowCreateModal(false)
-          setSelectedDate('')
+          setShowCreateModal(false);
+          setSelectedDate('');
         }}
         activity={null}
         onSave={() => {}} // Not used in create mode
@@ -388,5 +401,5 @@ export default function TripSchedule({ tripId, startDate, endDate, tripStatus }:
         selectedDate={selectedDate}
       />
     </div>
-  )
+  );
 }

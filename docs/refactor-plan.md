@@ -214,6 +214,7 @@ rihlaah-web/
 ```
 
 **Key design decisions:**
+
 - `repositories/` = data access only (Supabase queries, no business logic)
 - `services/` = business logic only (orchestration, validation, calculations)
 - `helpers/` = pure utility functions (no side effects, no DB calls)
@@ -231,21 +232,23 @@ rihlaah-web/
 **Risk: HIGH | Dependencies: None | Must be done first**
 
 ### Problems
-| ID | Severity | Issue | Location |
-|----|----------|-------|----------|
-| S1 | CRITICAL | Hardcoded admin secret fallback `'internal-secret-key-change-in-production'` | 11 files (see below) |
-| S2 | HIGH | Error details (`error.message`, `rpcError.details`, `error.stack`) returned to client in 500 responses | 30+ API routes |
-| S3 | HIGH | No security headers (CSP, HSTS, X-Frame-Options) | `next.config.ts` |
-| S4 | MEDIUM | Debug/test pages accessible in production | 4 files |
-| S5 | MEDIUM | No rate limiting on any API routes | All 64 routes |
-| S6 | MEDIUM | 25MB server action body size limit (abuse vector) | `next.config.ts` |
-| S7 | LOW | No `.env.example` documenting required variables | Missing file |
-| S8 | LOW | 1000+ debug console.log statements logging sensitive data | Throughout |
+
+| ID  | Severity | Issue                                                                                                  | Location             |
+| --- | -------- | ------------------------------------------------------------------------------------------------------ | -------------------- |
+| S1  | CRITICAL | Hardcoded admin secret fallback `'internal-secret-key-change-in-production'`                           | 11 files (see below) |
+| S2  | HIGH     | Error details (`error.message`, `rpcError.details`, `error.stack`) returned to client in 500 responses | 30+ API routes       |
+| S3  | HIGH     | No security headers (CSP, HSTS, X-Frame-Options)                                                       | `next.config.ts`     |
+| S4  | MEDIUM   | Debug/test pages accessible in production                                                              | 4 files              |
+| S5  | MEDIUM   | No rate limiting on any API routes                                                                     | All 64 routes        |
+| S6  | MEDIUM   | 25MB server action body size limit (abuse vector)                                                      | `next.config.ts`     |
+| S7  | LOW      | No `.env.example` documenting required variables                                                       | Missing file         |
+| S8  | LOW      | 1000+ debug console.log statements logging sensitive data                                              | Throughout           |
 
 ### Execution Order
 
 **1.1 Remove hardcoded secret fallbacks (S1)**
 Files to modify (change `|| 'internal-secret-key-change-in-production'` to throw if missing):
+
 - `lib/actions/booking.ts`
 - `app/(public)/booking/success/page.tsx`
 - `app/api/internal/send-booking-confirmation/route.ts`
@@ -258,6 +261,7 @@ Files to modify (change `|| 'internal-secret-key-change-in-production'` to throw
 - `supabase/functions/cron-reminders/index.ts`
 
 **Implementation:** For each file, replace:
+
 ```typescript
 // BEFORE (vulnerable)
 const adminSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
@@ -285,6 +289,7 @@ Then replace error detail exposure in all API routes. Start with highest-traffic
 
 **1.3 Add security headers**
 Modify `next.config.ts` — add `headers()` with:
+
 - `Content-Security-Policy` (must allow Stripe JS, Supabase, and inline styles for Tailwind)
 - `Strict-Transport-Security` (HSTS)
 - `X-Frame-Options: DENY`
@@ -294,6 +299,7 @@ Modify `next.config.ts` — add `headers()` with:
 
 **1.4 Remove debug/test pages (S4)**
 Delete these files entirely:
+
 - `app/debug-user/` (full directory)
 - `app/test-amadeus-schedule/` (full directory)
 - `app/api/test-documents/` (full directory)
@@ -304,25 +310,31 @@ In `next.config.ts`, change `serverActions.bodySizeLimit` from `'25mb'` to `'4mb
 
 **1.6 Add rate limiting (S5)**
 Create `lib/rate-limit.ts` using in-memory Map with sliding window. Apply to:
+
 - `/api/auth/*` routes (10 req/min)
 - `/api/booking/create` (30 req/min)
 - `/api/booking/checkout` (20 req/min)
 - All public routes (60 req/min default)
 
 **Implementation pattern for each route:**
+
 ```typescript
 import { rateLimit } from '@/lib/rate-limit';
 const limiter = rateLimit({ interval: 60_000, uniqueTokenPerInterval: 500 });
 
 export async function POST(req: Request) {
-  try { await limiter.check(10, getClientIp(req)); }
-  catch { return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 }); }
+  try {
+    await limiter.check(10, getClientIp(req));
+  } catch {
+    return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
+  }
   // ... existing handler
 }
 ```
 
 **1.7 Create `.env.example` (S7)**
 Document all required environment variables with descriptions:
+
 ```
 NEXT_PUBLIC_SUPABASE_URL=         # Supabase project URL
 NEXT_PUBLIC_SUPABASE_ANON_KEY=    # Supabase anonymous key (public)
@@ -340,11 +352,13 @@ AMADEUS_API_SECRET=               # Amadeus flight API secret
 ```
 
 **1.8 Set up Gitleaks**
+
 - Add `.gitleaks.toml` config (allow known test values, `.env.example`)
 - Add `.github/workflows/gitleaks.yml` GitHub Actions workflow
 - Run one-time history scan: `gitleaks detect --source . --verbose`
 
 ### Verification Checklist (Phase 1)
+
 - [ ] `pnpm build` succeeds
 - [ ] No hardcoded secrets in codebase (`grep -r 'internal-secret-key' .` returns nothing)
 - [ ] All API error responses return generic messages in production mode
@@ -361,6 +375,7 @@ AMADEUS_API_SECRET=               # Amadeus flight API secret
 **Risk: LOW | Dependencies: Phase 1 complete**
 
 ### Problems
+
 - No ESLint configuration at all
 - No Prettier config file (only in devDependencies)
 - No `lint`, `format`, `type-check`, or `test` scripts in `package.json`
@@ -372,11 +387,13 @@ AMADEUS_API_SECRET=               # Amadeus flight API secret
 **2.1 ESLint setup**
 
 Install dependencies:
+
 ```bash
 pnpm add -D eslint @typescript-eslint/parser @typescript-eslint/eslint-plugin eslint-config-next eslint-plugin-react eslint-plugin-react-hooks
 ```
 
 Create `eslint.config.mjs` with flat config format. Rules aligned to `.claude/rules/clean-code.md`:
+
 ```javascript
 // Key rules (warn first to avoid blocking existing code):
 // max-lines-per-function: ["warn", { max: 50 }]
@@ -391,6 +408,7 @@ Create `eslint.config.mjs` with flat config format. Rules aligned to `.claude/ru
 Install: `pnpm add -D prettier-plugin-tailwindcss`
 
 Create `.prettierrc`:
+
 ```json
 {
   "semi": true,
@@ -407,6 +425,7 @@ Create `.prettierignore`: `node_modules`, `.next`, `public`, `supabase/.temp`, `
 **2.3 Package.json scripts**
 
 Add all missing scripts to `package.json`:
+
 ```json
 {
   "scripts": {
@@ -433,16 +452,19 @@ Add all missing scripts to `package.json`:
 Install: `pnpm add -D husky lint-staged`
 
 Setup:
+
 ```bash
 pnpm exec husky init
 ```
 
 `.husky/pre-commit`:
+
 ```bash
 pnpm exec lint-staged
 ```
 
 `package.json` lint-staged config:
+
 ```json
 {
   "lint-staged": {
@@ -459,6 +481,7 @@ Replace `date-fns` usage in `app/dashboard/organisator/page.tsx`.
 Remove: `pnpm remove date-fns`
 
 **How to find and replace:** Search for `import.*from ['"]date-fns` in the codebase. Each usage should be converted to the dayjs equivalent:
+
 - `format(date, 'yyyy-MM-dd')` → `dayjs(date).format('YYYY-MM-DD')`
 - `isAfter(a, b)` → `dayjs(a).isAfter(b)`
 - `differenceInDays(a, b)` → `dayjs(a).diff(b, 'day')`
@@ -468,6 +491,7 @@ Remove: `pnpm remove date-fns`
 Run `pnpm format` once to establish baseline. Commit as a standalone formatting commit with message: `style: apply Prettier formatting to entire codebase`. This must be a separate commit to keep `git blame` useful.
 
 ### Verification Checklist (Phase 2)
+
 - [ ] `pnpm lint` runs without errors
 - [ ] `pnpm format:check` passes
 - [ ] `pnpm type-check` passes
@@ -483,6 +507,7 @@ Run `pnpm format` once to establish baseline. Commit as a standalone formatting 
 **Risk: LOW | Dependencies: Phase 2 complete (needs lint/format scripts)**
 
 **IMPORTANT: This phase sets up testing SCAFFOLDING and CI integration only. Do NOT write comprehensive test suites here. The goal is:**
+
 - CI pipeline readiness (tests run in GitHub Actions)
 - Tooling validation (frameworks work correctly)
 - Environment validation (test runners can access the app)
@@ -493,11 +518,13 @@ Run `pnpm format` once to establish baseline. Commit as a standalone formatting 
 **3.1 Vitest setup + basic unit test**
 
 Install dependencies:
+
 ```bash
 pnpm add -D vitest @vitejs/plugin-react @testing-library/react @testing-library/jest-dom @testing-library/user-event jsdom
 ```
 
 Create `vitest.config.ts`:
+
 ```typescript
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
@@ -526,11 +553,13 @@ export default defineConfig({
 ```
 
 Create `src/test-setup.ts`:
+
 ```typescript
 import '@testing-library/jest-dom/vitest';
 ```
 
 Create ONE basic unit test to validate the setup — `src/lib/helpers/__tests__/sanity.test.ts`:
+
 ```typescript
 import { describe, it, expect } from 'vitest';
 
@@ -548,6 +577,7 @@ Verify: `pnpm test` passes with 1 test.
 Create ONE basic integration test that validates API route handler testing works — `src/app/api/__tests__/health.test.ts`:
 
 First, create a health check endpoint — `src/app/api/health/route.ts`:
+
 ```typescript
 import { NextResponse } from 'next/server';
 
@@ -557,6 +587,7 @@ export async function GET() {
 ```
 
 Then the test:
+
 ```typescript
 import { describe, it, expect } from 'vitest';
 import { GET } from '../health/route';
@@ -574,6 +605,7 @@ describe('GET /api/health', () => {
 **3.3 Smoke test setup**
 
 Create `src/__tests__/smoke.test.ts` — basic tests that verify critical pages render:
+
 ```typescript
 import { describe, it, expect } from 'vitest';
 
@@ -591,12 +623,14 @@ The real smoke tests (HTTP-level) will be in the CI workflow hitting deployed UR
 **3.4 Playwright setup + login page E2E test**
 
 Install:
+
 ```bash
 pnpm add -D @playwright/test
 pnpm exec playwright install --with-deps chromium
 ```
 
 Create `playwright.config.ts`:
+
 ```typescript
 import { defineConfig, devices } from '@playwright/test';
 
@@ -612,18 +646,19 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
-  projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-  ],
-  webServer: process.env.CI ? undefined : {
-    command: 'pnpm dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: true,
-  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: process.env.CI
+    ? undefined
+    : {
+        command: 'pnpm dev',
+        url: 'http://localhost:3000',
+        reuseExistingServer: true,
+      },
 });
 ```
 
 Create ONE E2E test — `e2e/login.spec.ts`:
+
 ```typescript
 import { test, expect } from '@playwright/test';
 
@@ -649,6 +684,7 @@ Verify: `pnpm test:e2e` passes with 2 tests.
 **3.5 k6 performance test setup + login page load test**
 
 Install k6 (system-level, not npm):
+
 ```bash
 # On CI (Ubuntu): sudo apt-get install k6
 # On macOS: brew install k6
@@ -656,6 +692,7 @@ Install k6 (system-level, not npm):
 ```
 
 Create `perf/login-load.js`:
+
 ```javascript
 import http from 'k6/http';
 import { check, sleep } from 'k6';
@@ -663,14 +700,14 @@ import { check, sleep } from 'k6';
 // Configuration: 100-200 concurrent virtual users loading the login page
 export const options = {
   stages: [
-    { duration: '30s', target: 100 },   // Ramp up to 100 users
-    { duration: '1m', target: 200 },     // Ramp up to 200 users
-    { duration: '30s', target: 200 },    // Hold at 200 users
-    { duration: '30s', target: 0 },      // Ramp down
+    { duration: '30s', target: 100 }, // Ramp up to 100 users
+    { duration: '1m', target: 200 }, // Ramp up to 200 users
+    { duration: '30s', target: 200 }, // Hold at 200 users
+    { duration: '30s', target: 0 }, // Ramp down
   ],
   thresholds: {
-    http_req_duration: ['p(95)<2000'],   // 95% of requests under 2s
-    http_req_failed: ['rate<0.05'],       // Less than 5% failure rate
+    http_req_duration: ['p(95)<2000'], // 95% of requests under 2s
+    http_req_failed: ['rate<0.05'], // Less than 5% failure rate
   },
 };
 
@@ -700,6 +737,7 @@ Run locally to validate: `k6 run --vus 10 --duration 10s perf/login-load.js` (re
 **3.6 CI integration**
 
 Add test jobs to the PR checks workflow (created in Phase 4, but the scripts are ready):
+
 - `pnpm test` — runs Vitest unit + integration tests
 - `pnpm test:e2e` — runs Playwright E2E tests (against preview deployment URL)
 - `pnpm test:perf` — runs k6 load test (against preview deployment URL, optional/manual)
@@ -707,6 +745,7 @@ Add test jobs to the PR checks workflow (created in Phase 4, but the scripts are
 The actual `.github/workflows/ci-pr-checks.yml` file is created in Phase 4.
 
 ### Verification Checklist (Phase 3)
+
 - [ ] `pnpm test` passes (3 unit/integration tests)
 - [ ] `pnpm test:e2e` passes (2 E2E tests against local dev server)
 - [ ] `k6 run --vus 10 --duration 10s perf/login-load.js` completes without errors
@@ -725,17 +764,18 @@ This phase establishes the full deployment pipeline and OTAP (Ontwikkeling, Test
 
 **Recommendation: Vercel. This is not a close call for this project.**
 
-| Criteria | Vercel | Cloudflare Pages |
-|----------|--------|------------------|
-| Next.js 15 App Router | Native first-party support | Via `@opennextjs/cloudflare` adapter |
-| Server Actions (`bodySizeLimit: '4mb'`) | Full support | Needs workarounds for large payloads |
-| Middleware (Supabase SSR cookies) | Native Edge Runtime | Works but not primary test target |
-| Turbopack builds | Native | Not applicable |
-| Preview deployments per PR | Automatic, zero-config | Supported, requires adapter setup |
-| Per-branch env var scoping | Native (Production/Preview/Development + branch filter) | Production/Preview only |
-| Cost (1-3 devs, Pro plan) | ~$20-60/month | ~$5/month |
+| Criteria                                | Vercel                                                  | Cloudflare Pages                     |
+| --------------------------------------- | ------------------------------------------------------- | ------------------------------------ |
+| Next.js 15 App Router                   | Native first-party support                              | Via `@opennextjs/cloudflare` adapter |
+| Server Actions (`bodySizeLimit: '4mb'`) | Full support                                            | Needs workarounds for large payloads |
+| Middleware (Supabase SSR cookies)       | Native Edge Runtime                                     | Works but not primary test target    |
+| Turbopack builds                        | Native                                                  | Not applicable                       |
+| Preview deployments per PR              | Automatic, zero-config                                  | Supported, requires adapter setup    |
+| Per-branch env var scoping              | Native (Production/Preview/Development + branch filter) | Production/Preview only              |
+| Cost (1-3 devs, Pro plan)               | ~$20-60/month                                           | ~$5/month                            |
 
 **Why Vercel:**
+
 1. **Already in use** — `.vercel` is in `.gitignore`, project is already deployed on Vercel.
 2. **Native compatibility** — The middleware at `middleware.ts` creates a Supabase server client, calls `getUser()`, runs an RPC `is_user_active`, and manages cookie state. This works on Vercel Edge Runtime with zero configuration.
 3. **64 API routes + 20 edge function callbacks** — All work natively. Migrating to Cloudflare means testing every single route with the OpenNext adapter.
@@ -747,17 +787,20 @@ This phase establishes the full deployment pipeline and OTAP (Ontwikkeling, Test
 **Recommendation: Branch-based for Development/Test/Acceptance. Tag-based for Production.**
 
 #### Why not pure branch-based:
+
 - No immutable release artifacts — "what's in production?" requires checking commit history
 - Rollback means reverting commits or force-pushing (destructive)
 - No audit trail of "version X was deployed at time Y"
 - Production deploys happen on every merge to `main` — no explicit release gate
 
 #### Why not pure tag-based:
+
 - Too much ceremony for daily development in a 1-3 person team
 - Lower environments (Test, Acceptance) need speed, not release discipline
 - Does not map naturally to Vercel's branch-based deployment model
 
 #### The hybrid approach gives you both:
+
 - **Speed** where it matters: merge a PR to `develop` → Test deploys automatically. No tagging ceremony.
 - **Control** where it matters: Production only deploys when you explicitly create a semver tag on `main`.
 - **Audit trail**: `git tag -l` shows every production release. `git log v1.1.0..v1.2.0` shows exactly what changed.
@@ -765,6 +808,7 @@ This phase establishes the full deployment pipeline and OTAP (Ontwikkeling, Test
 - **Same artifact promotion**: Vercel `promote` reuses the exact build artifact that was tested in Acceptance. No rebuild at production time.
 
 #### Tag convention: Semantic versioning `v{major}.{minor}.{patch}`
+
 - `v1.0.0` — initial production release after refactor
 - `v1.1.0` — new features
 - `v1.1.1` — patches and hotfixes
@@ -785,6 +829,7 @@ hotfix/*  ──PR──→ main ──auto──→ Acceptance ──tag──�
 ```
 
 **Branch purposes:**
+
 - **`main`** — Production-ready code. Every commit has passed CI and review.
 - **`develop`** — Integration branch. Where feature branches merge and are tested together.
 - **`feature/*`** — Feature branches. Short-lived, PR into `develop`.
@@ -794,73 +839,79 @@ hotfix/*  ──PR──→ main ──auto──→ Acceptance ──tag──�
 
 **4.4.1 Domain setup (Vercel)**
 
-| Environment | Domain | Vercel Config |
-|-------------|--------|---------------|
-| Development | `localhost:3000` | N/A (local) |
-| Test | `test.rihlaah.nl` | Branch alias → `develop` |
-| Acceptance | `staging.rihlaah.nl` | Branch alias → `main` (preview, not production) |
-| Production | `app.rihlaah.nl` | Production deployment (tag-triggered) |
+| Environment | Domain               | Vercel Config                                   |
+| ----------- | -------------------- | ----------------------------------------------- |
+| Development | `localhost:3000`     | N/A (local)                                     |
+| Test        | `test.rihlaah.nl`    | Branch alias → `develop`                        |
+| Acceptance  | `staging.rihlaah.nl` | Branch alias → `main` (preview, not production) |
+| Production  | `app.rihlaah.nl`     | Production deployment (tag-triggered)           |
 
 Configure in Vercel Dashboard:
+
 1. Add `app.rihlaah.nl` as production domain
 2. Add `staging.rihlaah.nl` as preview domain, assign to `main` branch
 3. Add `test.rihlaah.nl` as preview domain, assign to `develop` branch
 
 **4.4.2 Environment variable matrix (Vercel)**
 
-| Variable | Dev (local `.env.local`) | Test (Preview, branch: develop) | Acceptance (Preview, branch: main) | Production |
-|----------|--------------------------|----------------------------------|--------------------------------------|------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:54321` | Non-prod Supabase URL | Non-prod Supabase URL | Prod Supabase URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Local anon key | Non-prod anon key | Non-prod anon key | Prod anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Local service role key | Non-prod service role key | Non-prod service role key | Prod service role key |
-| `STRIPE_SECRET_KEY` | `sk_test_...` | `sk_test_...` | `sk_test_...` | **`sk_live_...`** |
-| `STRIPE_WEBHOOK_SECRET` | Stripe CLI `whsec_...` | Test `whsec_...` | Acceptance `whsec_...` | Prod `whsec_...` |
-| `RESEND_API_KEY` | Test key | Test key | Test key | Prod key |
-| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | `https://test.rihlaah.nl` | `https://staging.rihlaah.nl` | `https://app.rihlaah.nl` |
-| `ADMIN_SECRET` | Dev secret | **Unique** | **Unique** | **Unique** |
-| `CRON_SECRET` | Dev secret | **Unique** | **Unique** | **Unique** |
-| `NEXT_APP_CRON_SECRET` | Dev secret | **Unique** | **Unique** | **Unique** |
+| Variable                        | Dev (local `.env.local`) | Test (Preview, branch: develop) | Acceptance (Preview, branch: main) | Production               |
+| ------------------------------- | ------------------------ | ------------------------------- | ---------------------------------- | ------------------------ |
+| `NEXT_PUBLIC_SUPABASE_URL`      | `http://127.0.0.1:54321` | Non-prod Supabase URL           | Non-prod Supabase URL              | Prod Supabase URL        |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Local anon key           | Non-prod anon key               | Non-prod anon key                  | Prod anon key            |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Local service role key   | Non-prod service role key       | Non-prod service role key          | Prod service role key    |
+| `STRIPE_SECRET_KEY`             | `sk_test_...`            | `sk_test_...`                   | `sk_test_...`                      | **`sk_live_...`**        |
+| `STRIPE_WEBHOOK_SECRET`         | Stripe CLI `whsec_...`   | Test `whsec_...`                | Acceptance `whsec_...`             | Prod `whsec_...`         |
+| `RESEND_API_KEY`                | Test key                 | Test key                        | Test key                           | Prod key                 |
+| `NEXT_PUBLIC_SITE_URL`          | `http://localhost:3000`  | `https://test.rihlaah.nl`       | `https://staging.rihlaah.nl`       | `https://app.rihlaah.nl` |
+| `ADMIN_SECRET`                  | Dev secret               | **Unique**                      | **Unique**                         | **Unique**               |
+| `CRON_SECRET`                   | Dev secret               | **Unique**                      | **Unique**                         | **Unique**               |
+| `NEXT_APP_CRON_SECRET`          | Dev secret               | **Unique**                      | **Unique**                         | **Unique**               |
 
 **Critical rule:** NEVER share `ADMIN_SECRET`, `CRON_SECRET`, or `SUPABASE_SERVICE_ROLE_KEY` between Production and any other environment. Generate unique values per environment.
 
 **How to configure in Vercel:**
+
 - Set Production variables scoped to "Production" only
 - Set Test variables scoped to "Preview" with Git Branch filter `develop`
 - Set Acceptance variables scoped to "Preview" with Git Branch filter `main`
 
 **4.4.3 Supabase project setup**
 
-| Supabase Project | Used By | Purpose |
-|-----------------|---------|---------|
-| Local (`supabase start`) | Development | Free. Local DB, auth, storage. Already configured. |
+| Supabase Project          | Used By           | Purpose                                                           |
+| ------------------------- | ----------------- | ----------------------------------------------------------------- |
+| Local (`supabase start`)  | Development       | Free. Local DB, auth, storage. Already configured.                |
 | `rihlaah-nonprod` (cloud) | Test + Acceptance | Shared non-production cloud project. Test data. Stripe test mode. |
-| `rihlaah-prod` (cloud) | Production | Real users. Real data. Stripe live mode. |
+| `rihlaah-prod` (cloud)    | Production        | Real users. Real data. Stripe live mode.                          |
 
 **Why 2 cloud projects, not 3:**
+
 - Supabase Free Tier allows 2 active projects. Pro Plan ($25/mo) for more.
 - Maintaining schema migrations, edge function deployments, secrets, and RLS policies across 3+ cloud projects is excessive overhead for 1-3 devs.
 - Test and Acceptance share a Supabase project — acceptable because Acceptance is a short-lived verification gate, not a long-running environment.
 - Split to 3 cloud projects later if team grows or compliance requires full isolation.
 
 **Migration strategy:**
+
 - All migration files in `supabase/migrations/` must be applied in order to each project.
 - CI runs `supabase db push --project-ref <ref>` during deploy workflows.
 - Production migrations require the `environment: production` GitHub Actions gate (manual approval).
 
 **Edge function deployment:**
+
 - CI runs `supabase functions deploy --project-ref <ref>` for all 20 functions.
 - The `_shared/` directory deploys automatically as part of function deployment.
 
 **4.4.4 Stripe per-environment config**
 
-| Environment | Stripe Mode | Webhook Endpoint |
-|-------------|-------------|-----------------|
-| Development | Test (`sk_test_`) | Stripe CLI → `localhost:3000` |
-| Test | Test (`sk_test_`) | Supabase non-prod Edge Function → `test.rihlaah.nl` |
-| Acceptance | Test (`sk_test_`) | Supabase non-prod Edge Function → `staging.rihlaah.nl` |
-| Production | **Live** (`sk_live_`) | Supabase prod Edge Function → `app.rihlaah.nl` |
+| Environment | Stripe Mode           | Webhook Endpoint                                       |
+| ----------- | --------------------- | ------------------------------------------------------ |
+| Development | Test (`sk_test_`)     | Stripe CLI → `localhost:3000`                          |
+| Test        | Test (`sk_test_`)     | Supabase non-prod Edge Function → `test.rihlaah.nl`    |
+| Acceptance  | Test (`sk_test_`)     | Supabase non-prod Edge Function → `staging.rihlaah.nl` |
+| Production  | **Live** (`sk_live_`) | Supabase prod Edge Function → `app.rihlaah.nl`         |
 
 Configure Stripe Dashboard:
+
 - Test mode webhook: endpoint = `https://<nonprod-ref>.supabase.co/functions/v1/webhook-stripe`
 - Live mode webhook: endpoint = `https://<prod-ref>.supabase.co/functions/v1/webhook-stripe`
 
@@ -913,9 +964,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Dummy values for build-time validation (not real secrets)
-      NEXT_PUBLIC_SUPABASE_URL: "https://placeholder.supabase.co"
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "placeholder"
-      NEXT_PUBLIC_SITE_URL: "https://placeholder.vercel.app"
+      NEXT_PUBLIC_SUPABASE_URL: 'https://placeholder.supabase.co'
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'placeholder'
+      NEXT_PUBLIC_SITE_URL: 'https://placeholder.vercel.app'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -935,6 +986,7 @@ jobs:
 ```
 
 **Pipeline diagram:**
+
 ```
 ┌──────────┐   ┌──────────────┐
 │   Lint   │   │  Type-check  │   ← parallel, fast (~30s each)
@@ -980,7 +1032,7 @@ jobs:
     needs: deploy-supabase
     runs-on: ubuntu-latest
     steps:
-      - run: sleep 60  # Wait for Vercel deployment
+      - run: sleep 60 # Wait for Vercel deployment
       - run: curl -f https://test.rihlaah.nl/api/health || exit 1
       - run: curl -sf https://test.rihlaah.nl/login | grep -q 'login\|inloggen' || exit 1
 ```
@@ -996,7 +1048,7 @@ name: Deploy to Acceptance
 on:
   push:
     branches: [main]
-    tags-ignore: ['*']  # Don't run on tag pushes (handled by production workflow)
+    tags-ignore: ['*'] # Don't run on tag pushes (handled by production workflow)
 
 jobs:
   deploy-supabase:
@@ -1055,7 +1107,7 @@ jobs:
   deploy-supabase-prod:
     needs: validate-tag
     runs-on: ubuntu-latest
-    environment: production  # Requires manual approval in GitHub
+    environment: production # Requires manual approval in GitHub
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
@@ -1095,6 +1147,7 @@ jobs:
 ```
 
 **Key design element: `environment: production`** — This GitHub Environments feature enables:
+
 - Required reviewers (even for solo dev — acts as "are you sure?" gate)
 - Environment-scoped secrets (production Supabase keys, Stripe live keys)
 - Deployment protection rules
@@ -1103,6 +1156,7 @@ jobs:
 **4.5.5 Existing cron workflows — no changes**
 
 The 4 existing cron workflows must ONLY run against production:
+
 - `cron-check-abandoned-bookings.yml` — Every 10 min, Supabase Edge Function
 - `daily-system-checks.yml` — Daily 02:00 UTC, Next.js API endpoint
 - `trigger-reminders.yml` — Daily 09:00 UTC, Supabase Edge Functions
@@ -1113,6 +1167,7 @@ These reference GitHub Secrets that must contain production values. Do NOT param
 ### 4.6 Branch Protection Rules
 
 **`main` branch:**
+
 - Require pull request before merging
 - Require at least 1 approval (establish the habit even for solo dev)
 - Require status checks to pass: `lint`, `type-check`, `build`, `test`, `security`
@@ -1122,31 +1177,34 @@ These reference GitHub Secrets that must contain production values. Do NOT param
 - Require linear history (squash merge recommended)
 
 **`develop` branch:**
+
 - Require pull request before merging (no direct push)
 - Require status checks to pass: `lint`, `type-check`, `build`
 - Allow squash merge
 - No force push
 
 **`feature/*`, `hotfix/*` branches:**
+
 - No restrictions (developer autonomy)
 - Auto-delete after PR merge (GitHub setting)
 
 ### 4.7 Required GitHub Secrets
 
-| Secret | Where Used | Description |
-|--------|-----------|-------------|
-| `SUPABASE_ACCESS_TOKEN` | All deploy workflows | Supabase CLI auth token |
-| `SUPABASE_NONPROD_REF` | deploy-test, deploy-acceptance | Non-prod Supabase project reference |
-| `SUPABASE_PROD_REF` | deploy-production | Production Supabase project reference |
-| `VERCEL_TOKEN` | deploy-production | Vercel API token |
-| `VERCEL_ORG_ID` | deploy-production | Vercel organization ID |
-| `VERCEL_PROJECT_ID` | deploy-production | Vercel project ID |
-| `SUPABASE_SERVICE_ROLE_KEY` | Existing cron workflows | Production Supabase service role key |
-| `SUPABASE_PROJECT_REF` | Existing cron workflows | Production Supabase project reference |
-| `NEXT_PUBLIC_SITE_URL` | Existing cron workflows | `https://app.rihlaah.nl` |
-| `CRON_SECRET` | Existing cron workflows | Production cron secret |
+| Secret                      | Where Used                     | Description                           |
+| --------------------------- | ------------------------------ | ------------------------------------- |
+| `SUPABASE_ACCESS_TOKEN`     | All deploy workflows           | Supabase CLI auth token               |
+| `SUPABASE_NONPROD_REF`      | deploy-test, deploy-acceptance | Non-prod Supabase project reference   |
+| `SUPABASE_PROD_REF`         | deploy-production              | Production Supabase project reference |
+| `VERCEL_TOKEN`              | deploy-production              | Vercel API token                      |
+| `VERCEL_ORG_ID`             | deploy-production              | Vercel organization ID                |
+| `VERCEL_PROJECT_ID`         | deploy-production              | Vercel project ID                     |
+| `SUPABASE_SERVICE_ROLE_KEY` | Existing cron workflows        | Production Supabase service role key  |
+| `SUPABASE_PROJECT_REF`      | Existing cron workflows        | Production Supabase project reference |
+| `NEXT_PUBLIC_SITE_URL`      | Existing cron workflows        | `https://app.rihlaah.nl`              |
+| `CRON_SECRET`               | Existing cron workflows        | Production cron secret                |
 
 ### Verification Checklist (Phase 4)
+
 - [ ] `develop` branch created from `main`
 - [ ] Branch protection rules active on both `develop` and `main`
 - [ ] Vercel domains configured: `test.rihlaah.nl`, `staging.rihlaah.nl`, `app.rihlaah.nl`
@@ -1171,15 +1229,16 @@ These reference GitHub Secrets that must contain production values. Do NOT param
 This is the largest phase. Broken into 6 sub-phases, each leaving the app in a working state. After each sub-phase: push to `develop`, verify on `test.rihlaah.nl`, then promote to `main` and verify on `staging.rihlaah.nl`.
 
 ### Problems
-| Issue | Impact |
-|-------|--------|
-| `lib/database.ts` — 264KB, 7500+ lines, ALL DB operations in one file | Unmaintainable, untestable |
-| `lib/email.ts` — 988 lines with duplicate legacy + branded functions | Code duplication, 14 exports |
-| Supabase admin client created in 30+ separate files | Inconsistent, no single source of truth |
-| `lib/database.ts` imports browser client but runs server-side | Potential auth issues |
-| API routes mix validation + business logic + data access + error handling | Untestable, violates SRP |
-| Zod installed but unused in API routes (manual validation everywhere) | Inconsistent, error-prone |
-| No `src/` directory — flat structure at root | Poor organization |
+
+| Issue                                                                     | Impact                                  |
+| ------------------------------------------------------------------------- | --------------------------------------- |
+| `lib/database.ts` — 264KB, 7500+ lines, ALL DB operations in one file     | Unmaintainable, untestable              |
+| `lib/email.ts` — 988 lines with duplicate legacy + branded functions      | Code duplication, 14 exports            |
+| Supabase admin client created in 30+ separate files                       | Inconsistent, no single source of truth |
+| `lib/database.ts` imports browser client but runs server-side             | Potential auth issues                   |
+| API routes mix validation + business logic + data access + error handling | Untestable, violates SRP                |
+| Zod installed but unused in API routes (manual validation everywhere)     | Inconsistent, error-prone               |
+| No `src/` directory — flat structure at root                              | Poor organization                       |
 
 ### Sub-phase 5A: `src/` Migration + Supabase Client Centralization
 
@@ -1189,6 +1248,7 @@ This is the largest phase. Broken into 6 sub-phases, each leaving the app in a w
 4. Update `next.config.ts` if any paths reference moved files
 5. Create `src/lib/supabase/` with:
    - `admin.ts` — singleton service-role client:
+
      ```typescript
      import { createClient } from '@supabase/supabase-js';
 
@@ -1203,16 +1263,20 @@ This is the largest phase. Broken into 6 sub-phases, each leaving the app in a w
        return adminClient;
      }
      ```
+
    - `browser.ts` — browser client (anon key, for client components)
    - `server.ts` — server component client factory (per-request, uses cookies)
    - `index.ts` — re-exports all
+
 6. Replace ALL 30+ inline `createClient(SUPABASE_SERVICE_ROLE_KEY)` calls to use `getSupabaseAdmin()`
 7. Delete `lib/supabaseAdminClient.ts` after migration
 
 **How to find all inline client creations:**
+
 ```bash
 grep -rn "createClient.*SERVICE_ROLE" src/ --include="*.ts" --include="*.tsx"
 ```
+
 Replace each with: `import { getSupabaseAdmin } from '@/lib/supabase/admin'`
 
 8. Run `pnpm build` and `pnpm test` — verify everything still works
@@ -1222,13 +1286,14 @@ Replace each with: `import { getSupabaseAdmin } from '@/lib/supabase/admin'`
 
 1. Create `src/lib/validations/` with schemas for each domain
 2. Create `src/lib/helpers/api-validation.ts` — validation wrapper:
+
    ```typescript
    import { z } from 'zod';
    import { NextResponse } from 'next/server';
 
    export function validateBody<T extends z.ZodSchema>(
      schema: T,
-     body: unknown
+     body: unknown,
    ): { success: true; data: z.infer<T> } | { success: false; response: NextResponse } {
      const result = schema.safeParse(body);
      if (!result.success) {
@@ -1236,13 +1301,14 @@ Replace each with: `import { getSupabaseAdmin } from '@/lib/supabase/admin'`
          success: false,
          response: NextResponse.json(
            { error: 'Validation failed', details: result.error.flatten().fieldErrors },
-           { status: 400 }
+           { status: 400 },
          ),
        };
      }
      return { success: true, data: result.data };
    }
    ```
+
 3. Add schemas for the 10 most critical API inputs first:
    - `booking.schema.ts` — booking create, checkout, cancel
    - `pilgrim.schema.ts` — pilgrim CRUD
@@ -1253,6 +1319,7 @@ Replace each with: `import { getSupabaseAdmin } from '@/lib/supabase/admin'`
 4. Apply validation to the highest-traffic routes first: `booking/create`, `booking/checkout`, `pilgrims/[id]`
 
 **Route handler pattern after validation:**
+
 ```typescript
 export async function POST(req: Request) {
   const body = await req.json();
@@ -1266,21 +1333,22 @@ export async function POST(req: Request) {
 
 Split 7500+ lines into ~11 files in `src/lib/repositories/`:
 
-| Repository File | Source in `database.ts` | Approximate Lines |
-|----------------|------------------------|-------------------|
-| `organization.repository.ts` | `organisatieService.*` | ~600 |
-| `organizer.repository.ts` | `organisatorService.*` | ~400 |
-| `user.repository.ts` | `userService.*` | ~300 |
-| `subscription.repository.ts` | `subscriptionPlanService.*` + `organizationSubscriptionService.*` | ~500 |
-| `trip.repository.ts` | `tripService.*` | ~800 |
-| `pilgrim.repository.ts` | `pilgrimService.*` | ~700 |
-| `guide.repository.ts` | `guideService.*` | ~400 |
-| `group.repository.ts` | `groupService.*` | ~500 |
-| `room.repository.ts` | `roomTypeCountsService.*` + `roomAvailabilityService.*` + `roomAssignmentService.*` | ~600 |
-| `booking.repository.ts` | booking-related queries (extracted from API routes) | ~400 |
-| `trip-settings.repository.ts` | `tripSettingsService.*` | ~300 |
+| Repository File               | Source in `database.ts`                                                             | Approximate Lines |
+| ----------------------------- | ----------------------------------------------------------------------------------- | ----------------- |
+| `organization.repository.ts`  | `organisatieService.*`                                                              | ~600              |
+| `organizer.repository.ts`     | `organisatorService.*`                                                              | ~400              |
+| `user.repository.ts`          | `userService.*`                                                                     | ~300              |
+| `subscription.repository.ts`  | `subscriptionPlanService.*` + `organizationSubscriptionService.*`                   | ~500              |
+| `trip.repository.ts`          | `tripService.*`                                                                     | ~800              |
+| `pilgrim.repository.ts`       | `pilgrimService.*`                                                                  | ~700              |
+| `guide.repository.ts`         | `guideService.*`                                                                    | ~400              |
+| `group.repository.ts`         | `groupService.*`                                                                    | ~500              |
+| `room.repository.ts`          | `roomTypeCountsService.*` + `roomAvailabilityService.*` + `roomAssignmentService.*` | ~600              |
+| `booking.repository.ts`       | booking-related queries (extracted from API routes)                                 | ~400              |
+| `trip-settings.repository.ts` | `tripSettingsService.*`                                                             | ~300              |
 
 **Migration safety net:** Create `src/lib/repositories/index.ts` that re-exports all services under their original names:
+
 ```typescript
 export * from './organization.repository';
 export * from './organizer.repository';
@@ -1292,12 +1360,14 @@ Then update `database.ts` to become just: `export * from './repositories'`
 This means ALL existing imports of `database.ts` continue working without changes. Once verified, gradually update import paths in consuming files to point directly to repositories.
 
 **Each repository must:**
+
 - Import `getSupabaseAdmin()` from `@/lib/supabase/admin` (NOT the browser client)
 - Remove all `console.log` debug statements (Phase 1 S8)
 - Return typed data (no `any` — use types from `@/lib/types/`)
 - Use consistent error handling patterns
 
 **Execution strategy:** Extract one repository at a time. After each extraction:
+
 1. `pnpm build` — verify no type errors
 2. `pnpm test` — verify existing tests pass
 3. Manual smoke test the affected feature
@@ -1308,25 +1378,27 @@ This means ALL existing imports of `database.ts` continue working without change
 
 Split 988 lines into `src/lib/email/`:
 
-| File | Content |
-|------|---------|
-| `client.ts` | Resend singleton + `logEmailToDB` helper (uses `getSupabaseAdmin()`) |
-| `booking-confirmation.ts` | `sendBrandedBookingConfirmation` |
-| `booking-cancellation.ts` | `sendBrandedBookingCancellation` |
-| `account-activation.ts` | `sendBrandedActivationEmail` |
-| `password-reset.ts` | `sendBrandedPasswordResetEmail` |
-| `invoice.ts` | `sendBrandedInvoiceEmail` |
-| `payment-receipt.ts` | `sendBrandedPaymentReceiptEmail` |
-| `payment-reminder.ts` | `sendBrandedPaymentReminderEmail` |
-| `profile-reminder.ts` | `sendBrandedProfileCompletionReminderEmail` |
-| `guide-activation.ts` | `sendGuideActivationEmail` |
-| `guide-added.ts` | `sendBrandedGuideAddedEmail` |
-| `index.ts` | Re-exports all |
+| File                      | Content                                                              |
+| ------------------------- | -------------------------------------------------------------------- |
+| `client.ts`               | Resend singleton + `logEmailToDB` helper (uses `getSupabaseAdmin()`) |
+| `booking-confirmation.ts` | `sendBrandedBookingConfirmation`                                     |
+| `booking-cancellation.ts` | `sendBrandedBookingCancellation`                                     |
+| `account-activation.ts`   | `sendBrandedActivationEmail`                                         |
+| `password-reset.ts`       | `sendBrandedPasswordResetEmail`                                      |
+| `invoice.ts`              | `sendBrandedInvoiceEmail`                                            |
+| `payment-receipt.ts`      | `sendBrandedPaymentReceiptEmail`                                     |
+| `payment-reminder.ts`     | `sendBrandedPaymentReminderEmail`                                    |
+| `profile-reminder.ts`     | `sendBrandedProfileCompletionReminderEmail`                          |
+| `guide-activation.ts`     | `sendGuideActivationEmail`                                           |
+| `guide-added.ts`          | `sendBrandedGuideAddedEmail`                                         |
+| `index.ts`                | Re-exports all                                                       |
 
 **Remove legacy duplicates:** Delete `sendBookingConfirmation`, `sendActivationEmail`, `sendPasswordResetEmail`, `sendInvoiceEmail` (non-branded versions). Search for callers first:
+
 ```bash
 grep -rn "sendBookingConfirmation\|sendActivationEmail\|sendPasswordResetEmail\|sendInvoiceEmail" src/ --include="*.ts" --include="*.tsx"
 ```
+
 Migrate any remaining callers to the `sendBranded*` versions before deleting.
 
 ### Sub-phase 5E: Service Layer for Complex Routes
@@ -1334,6 +1406,7 @@ Migrate any remaining callers to the `sendBranded*` versions before deleting.
 Create `src/lib/services/` for business logic extraction. Start with the most complex routes:
 
 **`booking.service.ts`** — extracted from `api/booking/create/route.ts` (currently ~440 lines):
+
 ```typescript
 // The route handler becomes:
 export async function POST(req: Request) {
@@ -1359,11 +1432,13 @@ export async function POST(req: Request) {
 ```
 
 **`payment.service.ts`** — extracted from checkout route:
+
 - Stripe session creation
 - Payment method validation
 - Deposit vs full payment logic
 
 **Route handler pattern after refactor:**
+
 ```
 Parse request → Validate (Zod) → Call service → Return response
 ```
@@ -1394,7 +1469,9 @@ Each route handler should be 15-30 lines maximum. All business logic lives in se
    ```
 
 ### Verification Checklist (Phase 5)
+
 After each sub-phase:
+
 - [ ] `pnpm build` succeeds
 - [ ] `pnpm test` passes
 - [ ] `pnpm lint` passes
@@ -1402,6 +1479,7 @@ After each sub-phase:
 - [ ] Promote to Acceptance, smoke test on `staging.rihlaah.nl`
 
 After all sub-phases:
+
 - [ ] `database.ts` no longer exists as a god file (or is just a re-export)
 - [ ] `email.ts` no longer exists (replaced by `src/lib/email/`)
 - [ ] All Supabase clients use `getSupabaseAdmin()` singleton
@@ -1422,18 +1500,19 @@ This is the true validation and hardening phase. The architecture from Phase 5 i
 
 **Target: 80%+ coverage on critical paths.**
 
-| Priority | Test Target | File Pattern | Focus |
-|----------|------------|--------------|-------|
-| 1 | Validation schemas | `src/lib/validations/__tests__/*.test.ts` | Every schema: valid input, invalid input, edge cases |
-| 2 | API error helper | `src/lib/helpers/__tests__/api-error.test.ts` | Dev vs prod behavior, all error types |
-| 3 | Rate limiter | `src/lib/helpers/__tests__/rate-limit.test.ts` | Window reset, burst detection, IP extraction |
-| 4 | Booking service | `src/lib/services/__tests__/booking.service.test.ts` | Create, checkout, cancel, edge cases |
-| 5 | Payment service | `src/lib/services/__tests__/payment.service.test.ts` | Stripe session, deposit calc, refund |
-| 6 | Email dispatch | `src/lib/email/__tests__/*.test.ts` | Each template renders, Resend called correctly |
-| 7 | Repositories | `src/lib/repositories/__tests__/*.test.ts` | Query construction, error handling |
-| 8 | Utility helpers | `src/lib/helpers/__tests__/*.test.ts` | Role utils, trip utils, pure functions |
+| Priority | Test Target        | File Pattern                                         | Focus                                                |
+| -------- | ------------------ | ---------------------------------------------------- | ---------------------------------------------------- |
+| 1        | Validation schemas | `src/lib/validations/__tests__/*.test.ts`            | Every schema: valid input, invalid input, edge cases |
+| 2        | API error helper   | `src/lib/helpers/__tests__/api-error.test.ts`        | Dev vs prod behavior, all error types                |
+| 3        | Rate limiter       | `src/lib/helpers/__tests__/rate-limit.test.ts`       | Window reset, burst detection, IP extraction         |
+| 4        | Booking service    | `src/lib/services/__tests__/booking.service.test.ts` | Create, checkout, cancel, edge cases                 |
+| 5        | Payment service    | `src/lib/services/__tests__/payment.service.test.ts` | Stripe session, deposit calc, refund                 |
+| 6        | Email dispatch     | `src/lib/email/__tests__/*.test.ts`                  | Each template renders, Resend called correctly       |
+| 7        | Repositories       | `src/lib/repositories/__tests__/*.test.ts`           | Query construction, error handling                   |
+| 8        | Utility helpers    | `src/lib/helpers/__tests__/*.test.ts`                | Role utils, trip utils, pure functions               |
 
 **Mocking strategy:**
+
 - Mock Supabase client for repository tests (use `vi.mock('@/lib/supabase/admin')`)
 - Mock repositories for service tests
 - Mock services for API route integration tests
@@ -1445,31 +1524,32 @@ This is the true validation and hardening phase. The architecture from Phase 5 i
 
 Test API route handlers with mocked services:
 
-| Flow | Test File | What to Test |
-|------|-----------|-------------|
-| Booking creation | `src/app/api/booking/create/__tests__/route.test.ts` | Valid booking, invalid input (400), auth failure (401), rate limit (429), server error (500) |
-| Booking checkout | `src/app/api/booking/checkout/__tests__/route.test.ts` | Stripe session creation, payment method validation |
-| Auth login | `src/app/api/auth/__tests__/route.test.ts` | Valid credentials, invalid credentials, locked account |
-| Pilgrim CRUD | `src/app/api/pilgrims/__tests__/route.test.ts` | Create, read, update, delete, authorization |
-| Admin finance | `src/app/api/admin/finance/__tests__/route.test.ts` | Dashboard data, export, date range filtering |
-| Internal endpoints | `src/app/api/internal/__tests__/route.test.ts` | ADMIN_SECRET validation, missing secret (403) |
-| Cron endpoints | `src/app/api/cron/__tests__/route.test.ts` | CRON_SECRET validation, job execution |
-| Health check | `src/app/api/health/__tests__/route.test.ts` | Returns 200 with status ok |
+| Flow               | Test File                                              | What to Test                                                                                 |
+| ------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Booking creation   | `src/app/api/booking/create/__tests__/route.test.ts`   | Valid booking, invalid input (400), auth failure (401), rate limit (429), server error (500) |
+| Booking checkout   | `src/app/api/booking/checkout/__tests__/route.test.ts` | Stripe session creation, payment method validation                                           |
+| Auth login         | `src/app/api/auth/__tests__/route.test.ts`             | Valid credentials, invalid credentials, locked account                                       |
+| Pilgrim CRUD       | `src/app/api/pilgrims/__tests__/route.test.ts`         | Create, read, update, delete, authorization                                                  |
+| Admin finance      | `src/app/api/admin/finance/__tests__/route.test.ts`    | Dashboard data, export, date range filtering                                                 |
+| Internal endpoints | `src/app/api/internal/__tests__/route.test.ts`         | ADMIN_SECRET validation, missing secret (403)                                                |
+| Cron endpoints     | `src/app/api/cron/__tests__/route.test.ts`             | CRON_SECRET validation, job execution                                                        |
+| Health check       | `src/app/api/health/__tests__/route.test.ts`           | Returns 200 with status ok                                                                   |
 
 ### 6.3 Full E2E Regression Coverage
 
 **Target: All critical user journeys covered.**
 
-| Test File | Journey | Steps |
-|-----------|---------|-------|
-| `e2e/booking-flow.spec.ts` | Public booking | Homepage → Select trip → Fill form → Payment → Confirmation |
-| `e2e/admin-dashboard.spec.ts` | Admin login + dashboard | Login → View dashboard → Finance tab → Export |
-| `e2e/organizer-dashboard.spec.ts` | Organizer flow | Login → View trips → Manage pilgrims → Send emails |
-| `e2e/auth-flow.spec.ts` | Full auth cycle | Signup → Activate → Login → Forgot password → Reset → Login |
-| `e2e/payment-flow.spec.ts` | Payment scenarios | Deposit payment → Full payment → Cash payment → Refund |
-| `e2e/pilgrim-management.spec.ts` | Pilgrim CRUD | Add pilgrim → Edit profile → Assign room → Remove |
+| Test File                         | Journey                 | Steps                                                       |
+| --------------------------------- | ----------------------- | ----------------------------------------------------------- |
+| `e2e/booking-flow.spec.ts`        | Public booking          | Homepage → Select trip → Fill form → Payment → Confirmation |
+| `e2e/admin-dashboard.spec.ts`     | Admin login + dashboard | Login → View dashboard → Finance tab → Export               |
+| `e2e/organizer-dashboard.spec.ts` | Organizer flow          | Login → View trips → Manage pilgrims → Send emails          |
+| `e2e/auth-flow.spec.ts`           | Full auth cycle         | Signup → Activate → Login → Forgot password → Reset → Login |
+| `e2e/payment-flow.spec.ts`        | Payment scenarios       | Deposit payment → Full payment → Cash payment → Refund      |
+| `e2e/pilgrim-management.spec.ts`  | Pilgrim CRUD            | Add pilgrim → Edit profile → Assign room → Remove           |
 
 **Playwright configuration for CI:**
+
 - Run against `test.rihlaah.nl` (deployed Test environment)
 - Use Stripe test mode for payment flows
 - Capture screenshots on failure
@@ -1479,12 +1559,12 @@ Test API route handlers with mocked services:
 
 **Expand k6 tests to cover realistic load scenarios:**
 
-| Test File | Scenario | Virtual Users | Duration | Thresholds |
-|-----------|----------|---------------|----------|------------|
-| `perf/login-load.js` | Login page load | 200 concurrent | 3 min | p95 < 2s, < 5% errors |
-| `perf/booking-flow.js` | Full booking creation | 50 concurrent | 5 min | p95 < 5s, < 1% errors |
-| `perf/api-health.js` | API health check | 500 concurrent | 2 min | p95 < 500ms, < 0.1% errors |
-| `perf/dashboard-load.js` | Dashboard page load (authenticated) | 100 concurrent | 3 min | p95 < 3s, < 5% errors |
+| Test File                | Scenario                            | Virtual Users  | Duration | Thresholds                 |
+| ------------------------ | ----------------------------------- | -------------- | -------- | -------------------------- |
+| `perf/login-load.js`     | Login page load                     | 200 concurrent | 3 min    | p95 < 2s, < 5% errors      |
+| `perf/booking-flow.js`   | Full booking creation               | 50 concurrent  | 5 min    | p95 < 5s, < 1% errors      |
+| `perf/api-health.js`     | API health check                    | 500 concurrent | 2 min    | p95 < 500ms, < 0.1% errors |
+| `perf/dashboard-load.js` | Dashboard page load (authenticated) | 100 concurrent | 3 min    | p95 < 3s, < 5% errors      |
 
 **Run against:** `staging.rihlaah.nl` (Acceptance environment) to test with production-like infrastructure.
 
@@ -1513,6 +1593,7 @@ Test API route handlers with mocked services:
 Before tagging `v1.0.0`:
 
 **Code quality:**
+
 - [ ] `pnpm lint` passes with zero warnings
 - [ ] `pnpm type-check` passes
 - [ ] `pnpm build` succeeds
@@ -1520,12 +1601,14 @@ Before tagging `v1.0.0`:
 - [ ] No `console.log` statements (only `console.error` in catch blocks)
 
 **Testing:**
+
 - [ ] `pnpm test` passes — all unit + integration tests green
 - [ ] `pnpm test:e2e` passes — all E2E tests green on `staging.rihlaah.nl`
 - [ ] `pnpm test:perf` passes — all k6 thresholds met on `staging.rihlaah.nl`
 - [ ] Test coverage report generated and reviewed
 
 **Infrastructure:**
+
 - [ ] All OTAP environments verified and accessible
 - [ ] Environment variables correct per environment (double-check Stripe live vs test)
 - [ ] Supabase migrations in sync across all projects
@@ -1534,6 +1617,7 @@ Before tagging `v1.0.0`:
 - [ ] Branch protection rules active
 
 **Security:**
+
 - [ ] Gitleaks scan clean
 - [ ] `pnpm audit` — no critical vulnerabilities
 - [ ] Security headers present on production (`curl -I https://app.rihlaah.nl`)
@@ -1541,6 +1625,7 @@ Before tagging `v1.0.0`:
 - [ ] No secrets exposed in client-side bundles
 
 **Operational:**
+
 - [ ] Cron workflows functioning (abandoned bookings, reminders, status updates)
 - [ ] Stripe webhooks verified on production Supabase project
 - [ ] Email delivery verified via Resend dashboard
@@ -1576,19 +1661,19 @@ Phase 6 (Test & Hardening)    ← Full coverage. Regression. Performance. Securi
 
 ## Risk Register
 
-| Risk | Probability | Impact | Mitigation |
-|------|-------------|--------|------------|
-| Breaking booking flow during Phase 5 | HIGH | CRITICAL | Deploy each sub-phase to Test first. Smoke test after each extraction. OTAP catches issues before production. |
-| `src/` migration breaks all imports | MEDIUM | HIGH | Update tsconfig path alias first. CI `pnpm build` catches broken imports. |
-| Supabase client swap causes auth issues | MEDIUM | HIGH | Test each route individually. Keep old files as fallback until verified on Test environment. |
-| Supabase migration drift between environments | HIGH | HIGH | Always run migrations via CI workflows, never manually. Version control all migrations. |
-| Edge function secrets misconfigured per env | MEDIUM | CRITICAL | Create secrets checklist. Verify after every new edge function deployment. |
-| ESLint auto-fix changes logic | LOW | MEDIUM | Review all auto-fix diffs carefully before committing. |
-| `database.ts` split causes import errors | MEDIUM | MEDIUM | Re-export `index.ts` for backwards compatibility. CI catches broken imports. |
-| Rate limiting blocks legitimate users | MEDIUM | MEDIUM | Start generous (60 req/min). Monitor before tightening. |
-| Tag created on wrong branch | LOW | MEDIUM | `validate-tag` job in deploy-production.yml checks tag is on `main`. |
-| Vercel auto-deploy races with Supabase migration | MEDIUM | MEDIUM | Supabase deploy workflow runs on same push event. Brief schema mismatch window exists. Run migrations before deploying code that depends on new schema. |
-| Cron workflows accidentally targeting non-prod | LOW | HIGH | Cron workflow secrets are in GitHub Secrets (production only). Do NOT parameterize them. |
+| Risk                                             | Probability | Impact   | Mitigation                                                                                                                                              |
+| ------------------------------------------------ | ----------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Breaking booking flow during Phase 5             | HIGH        | CRITICAL | Deploy each sub-phase to Test first. Smoke test after each extraction. OTAP catches issues before production.                                           |
+| `src/` migration breaks all imports              | MEDIUM      | HIGH     | Update tsconfig path alias first. CI `pnpm build` catches broken imports.                                                                               |
+| Supabase client swap causes auth issues          | MEDIUM      | HIGH     | Test each route individually. Keep old files as fallback until verified on Test environment.                                                            |
+| Supabase migration drift between environments    | HIGH        | HIGH     | Always run migrations via CI workflows, never manually. Version control all migrations.                                                                 |
+| Edge function secrets misconfigured per env      | MEDIUM      | CRITICAL | Create secrets checklist. Verify after every new edge function deployment.                                                                              |
+| ESLint auto-fix changes logic                    | LOW         | MEDIUM   | Review all auto-fix diffs carefully before committing.                                                                                                  |
+| `database.ts` split causes import errors         | MEDIUM      | MEDIUM   | Re-export `index.ts` for backwards compatibility. CI catches broken imports.                                                                            |
+| Rate limiting blocks legitimate users            | MEDIUM      | MEDIUM   | Start generous (60 req/min). Monitor before tightening.                                                                                                 |
+| Tag created on wrong branch                      | LOW         | MEDIUM   | `validate-tag` job in deploy-production.yml checks tag is on `main`.                                                                                    |
+| Vercel auto-deploy races with Supabase migration | MEDIUM      | MEDIUM   | Supabase deploy workflow runs on same push event. Brief schema mismatch window exists. Run migrations before deploying code that depends on new schema. |
+| Cron workflows accidentally targeting non-prod   | LOW         | HIGH     | Cron workflow secrets are in GitHub Secrets (production only). Do NOT parameterize them.                                                                |
 
 ---
 
@@ -1596,17 +1681,17 @@ Phase 6 (Test & Hardening)    ← Full coverage. Regression. Performance. Securi
 
 After each phase, verify:
 
-| Check | Phase 1+ | Phase 2+ | Phase 3+ | Phase 4+ | Phase 5+ | Phase 6+ |
-|-------|----------|----------|----------|----------|----------|----------|
-| `pnpm build` succeeds | x | x | x | x | x | x |
-| Manual smoke test (login → booking → payment) | x | x | x | x | x | x |
-| `pnpm type-check` passes | | x | x | x | x | x |
-| `pnpm lint` passes | | x | x | x | x | x |
-| `pnpm test` passes | | | x | x | x | x |
-| `pnpm test:e2e` passes | | | x | x | x | x |
-| CI pipeline passes on PR | | | | x | x | x |
-| Deploy to Test succeeds | | | | x | x | x |
-| Deploy to Acceptance succeeds | | | | x | x | x |
-| Gitleaks scan clean | x | x | x | x | x | x |
-| `pnpm test:perf` thresholds met | | | | | | x |
-| Production-readiness checklist complete | | | | | | x |
+| Check                                         | Phase 1+ | Phase 2+ | Phase 3+ | Phase 4+ | Phase 5+ | Phase 6+ |
+| --------------------------------------------- | -------- | -------- | -------- | -------- | -------- | -------- |
+| `pnpm build` succeeds                         | x        | x        | x        | x        | x        | x        |
+| Manual smoke test (login → booking → payment) | x        | x        | x        | x        | x        | x        |
+| `pnpm type-check` passes                      |          | x        | x        | x        | x        | x        |
+| `pnpm lint` passes                            |          | x        | x        | x        | x        | x        |
+| `pnpm test` passes                            |          |          | x        | x        | x        | x        |
+| `pnpm test:e2e` passes                        |          |          | x        | x        | x        | x        |
+| CI pipeline passes on PR                      |          |          |          | x        | x        | x        |
+| Deploy to Test succeeds                       |          |          |          | x        | x        | x        |
+| Deploy to Acceptance succeeds                 |          |          |          | x        | x        | x        |
+| Gitleaks scan clean                           | x        | x        | x        | x        | x        | x        |
+| `pnpm test:perf` thresholds met               |          |          |          |          |          | x        |
+| Production-readiness checklist complete       |          |          |          |          |          | x        |

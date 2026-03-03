@@ -3,6 +3,7 @@
 ## Overzicht
 
 Dit plan beschrijft de migratie naar een multi-org user model waarbij:
+
 - Één centrale identiteit per persoon in `auth.users` (één `auth_user_id`)
 - Per organisatie een eigen gebruikersrecord in `public.users`
 - Optioneel profielrecords in `public.pilgrims` en `public.guides`
@@ -32,6 +33,7 @@ git push -u origin feature/multi-org-users
 ```
 
 **Controle**:
+
 ```bash
 git branch
 # Moet tonen: * feature/multi-org-users
@@ -66,6 +68,7 @@ supabase db dump -f backup_guides_data_${TIMESTAMP}.sql --data-only -t public.gu
 ```
 
 **Controle**:
+
 ```bash
 # Check bestandsgrootte (moet > 0)
 ls -lh backup_multi_org_*.sql
@@ -88,7 +91,7 @@ head -20 backup_multi_org_${TIMESTAMP}.sql
 
 ```sql
 -- Check unique constraints op auth_user_id in public.users
-SELECT 
+SELECT
     conname AS constraint_name,
     contype AS constraint_type,
     a.attname AS column_name
@@ -102,7 +105,7 @@ WHERE n.nspname = 'public'
   AND c.contype = 'u';
 
 -- Check unique constraints op auth_user_id in public.pilgrims
-SELECT 
+SELECT
     conname AS constraint_name,
     contype AS constraint_type,
     a.attname AS column_name
@@ -116,7 +119,7 @@ WHERE n.nspname = 'public'
   AND c.contype = 'u';
 
 -- Check unique constraints op auth_user_id in public.guides
-SELECT 
+SELECT
     conname AS constraint_name,
     contype AS constraint_type,
     a.attname AS column_name
@@ -156,7 +159,7 @@ BEGIN
       AND a.attname = 'auth_user_id'
       AND c.contype = 'u'
     LIMIT 1;
-    
+
     IF constraint_name_var IS NOT NULL THEN
         EXECUTE format('ALTER TABLE public.users DROP CONSTRAINT IF EXISTS %I', constraint_name_var);
         RAISE NOTICE 'Dropped constraint: %', constraint_name_var;
@@ -180,7 +183,7 @@ BEGIN
       AND a.attname = 'auth_user_id'
       AND c.contype = 'u'
     LIMIT 1;
-    
+
     IF constraint_name_var IS NOT NULL THEN
         EXECUTE format('ALTER TABLE public.pilgrims DROP CONSTRAINT IF EXISTS %I', constraint_name_var);
         RAISE NOTICE 'Dropped constraint: %', constraint_name_var;
@@ -204,7 +207,7 @@ BEGIN
       AND a.attname = 'auth_user_id'
       AND c.contype = 'u'
     LIMIT 1;
-    
+
     IF constraint_name_var IS NOT NULL THEN
         EXECUTE format('ALTER TABLE public.guides DROP CONSTRAINT IF EXISTS %I', constraint_name_var);
         RAISE NOTICE 'Dropped constraint: %', constraint_name_var;
@@ -215,6 +218,7 @@ END $$;
 ```
 
 **Controle**:
+
 ```sql
 -- Verifieer dat constraints zijn verwijderd
 \d public.users
@@ -222,7 +226,7 @@ END $$;
 \d public.guides
 
 -- Of via query:
-SELECT 
+SELECT
     conname AS constraint_name,
     contype AS constraint_type
 FROM pg_constraint c
@@ -237,6 +241,7 @@ WHERE n.nspname = 'public'
 **Acceptatie**: ✅ Geen unique constraints meer op `auth_user_id` in users/pilgrims/guides
 
 **Rollback** (indien nodig):
+
 ```sql
 -- Herstel unique constraint (pas constraint naam aan)
 -- ALTER TABLE public.users ADD CONSTRAINT users_auth_user_id_key UNIQUE (auth_user_id);
@@ -252,25 +257,26 @@ WHERE n.nspname = 'public'
 
 ```sql
 -- Unique index voor users: e-mail uniek per organisatie
-CREATE UNIQUE INDEX IF NOT EXISTS unique_user_email_per_org 
+CREATE UNIQUE INDEX IF NOT EXISTS unique_user_email_per_org
 ON public.users (organisatie_id, lower(email));
 
 -- Unique index voor pilgrims: e-mail uniek per organisatie
-CREATE UNIQUE INDEX IF NOT EXISTS unique_pilgrim_email_per_org 
+CREATE UNIQUE INDEX IF NOT EXISTS unique_pilgrim_email_per_org
 ON public.pilgrims (organisatie_id, lower(email));
 
 -- Unique index voor guides: e-mail uniek per organisatie
-CREATE UNIQUE INDEX IF NOT EXISTS unique_guide_email_per_org 
+CREATE UNIQUE INDEX IF NOT EXISTS unique_guide_email_per_org
 ON public.guides (organisatie_id, lower(email));
 ```
 
 **Controle**:
+
 ```sql
 -- Test: probeer duplicate e-mail binnenzelfde org (moet falen)
 -- Test: probeer zelfde e-mail in andere org (moet slagen)
 
 -- Verifieer indexen bestaan
-SELECT 
+SELECT
     indexname,
     indexdef
 FROM pg_indexes
@@ -281,6 +287,7 @@ ORDER BY tablename, indexname;
 ```
 
 **Test Query** (moet falen):
+
 ```sql
 -- Probeer duplicate e-mail inzelfde org (vervang met echte IDs)
 -- BEGIN;
@@ -295,6 +302,7 @@ ORDER BY tablename, indexname;
 **Acceptatie**: ✅ Duplicate e-mail binnen één org wordt geweigerd, zelfde e-mail mag in andere org bestaan
 
 **Rollback**:
+
 ```sql
 DROP INDEX IF EXISTS public.unique_user_email_per_org;
 DROP INDEX IF EXISTS public.unique_pilgrim_email_per_org;
@@ -325,10 +333,11 @@ CREATE INDEX IF NOT EXISTS idx_guides_org_auth ON public.guides(organisatie_id, 
 ```
 
 **Controle**:
+
 ```sql
 -- Verifieer index usage met EXPLAIN
 EXPLAIN ANALYZE
-SELECT * FROM public.users 
+SELECT * FROM public.users
 WHERE organisatie_id = 'some-org-id' AND auth_user_id = 'some-auth-id';
 
 -- Check of index wordt gebruikt (moet "Index Scan" tonen)
@@ -346,7 +355,7 @@ WHERE organisatie_id = 'some-org-id' AND auth_user_id = 'some-auth-id';
 
 ```sql
 -- Check huidige datatype van role kolom
-SELECT 
+SELECT
     column_name,
     data_type,
     column_default,
@@ -374,21 +383,22 @@ ORDER BY count DESC;
 ```sql
 -- Migreer role kolom naar text array
 -- Dit converteert bestaande waarden naar array formaat
-ALTER TABLE public.users 
-ALTER COLUMN role TYPE text[] 
+ALTER TABLE public.users
+ALTER COLUMN role TYPE text[]
 USING array[role]::text[];
 
 -- Voeg constraint toe voor geldige rollen
 ALTER TABLE public.users
-ADD CONSTRAINT users_role_check 
+ADD CONSTRAINT users_role_check
 CHECK (role <@ ARRAY['admin', 'organisator', 'guide', 'pilgrim']::text[]);
 
 -- Maak GIN index voor array queries
-CREATE INDEX IF NOT EXISTS users_role_gin_idx 
+CREATE INDEX IF NOT EXISTS users_role_gin_idx
 ON public.users USING gin(role);
 ```
 
 **Controle**:
+
 ```sql
 -- Verifieer dat bestaande rows array formaat hebben
 SELECT id, role, pg_typeof(role) as role_type
@@ -397,7 +407,7 @@ LIMIT 5;
 -- role moet type 'text[]' zijn en waarden zoals '{organisator}' tonen
 
 -- Test array queries
-SELECT * FROM public.users 
+SELECT * FROM public.users
 WHERE role && ARRAY['guide']::text[];
 -- Moet alle users met 'guide' rol teruggeven
 ```
@@ -405,6 +415,7 @@ WHERE role && ARRAY['guide']::text[];
 **Acceptatie**: ✅ Bestaande rows hebben role als array, array queries werken
 
 **Rollback**:
+
 ```sql
 -- Herstel naar single role (pas aan indien nodig)
 -- ALTER TABLE public.users ALTER COLUMN role TYPE text USING role[1];
@@ -422,7 +433,7 @@ WHERE role && ARRAY['guide']::text[];
 
 ```sql
 -- Check RLS status voor alle relevante tabellen
-SELECT 
+SELECT
     schemaname,
     tablename,
     rowsecurity as rls_enabled
@@ -450,11 +461,12 @@ ALTER TABLE public.trip_pilgrims ENABLE ROW LEVEL SECURITY;
 ```
 
 **Controle**:
+
 ```sql
 -- Verifieer RLS is ingeschakeld
-SELECT tablename, rowsecurity 
-FROM pg_tables 
-WHERE schemaname = 'public' 
+SELECT tablename, rowsecurity
+FROM pg_tables
+WHERE schemaname = 'public'
   AND tablename IN ('users', 'pilgrims', 'guides', 'trips', 'trip_pilgrims');
 -- rowsecurity moet 't' (true) zijn
 ```
@@ -472,7 +484,7 @@ WHERE schemaname = 'public'
 -- Let op: Dit kan bestaande toegang breken, dus voorzichtig!
 
 -- Check bestaande policies eerst
-SELECT 
+SELECT
     schemaname,
     tablename,
     policyname,
@@ -506,8 +518,8 @@ ON public.users
 FOR SELECT
 USING (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
     )
 );
@@ -518,8 +530,8 @@ ON public.users
 FOR INSERT
 WITH CHECK (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
           AND role && ARRAY['organisator', 'admin']::text[]
     )
@@ -530,8 +542,8 @@ ON public.users
 FOR UPDATE
 USING (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
           AND role && ARRAY['organisator', 'admin']::text[]
     )
@@ -545,6 +557,7 @@ USING (auth_user_id = auth.uid());
 ```
 
 **Controle**:
+
 ```sql
 -- Test policy (vervang met echte user ID)
 -- SET ROLE authenticated;
@@ -568,8 +581,8 @@ ON public.pilgrims
 FOR SELECT
 USING (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
           AND role && ARRAY['organisator', 'guide', 'admin']::text[]
     )
@@ -587,8 +600,8 @@ ON public.pilgrims
 FOR INSERT
 WITH CHECK (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
           AND role && ARRAY['organisator', 'admin']::text[]
     )
@@ -599,8 +612,8 @@ ON public.pilgrims
 FOR UPDATE
 USING (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
           AND role && ARRAY['organisator', 'admin']::text[]
     )
@@ -622,8 +635,8 @@ ON public.guides
 FOR SELECT
 USING (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
           AND role && ARRAY['organisator', 'guide', 'admin']::text[]
     )
@@ -641,8 +654,8 @@ ON public.guides
 FOR INSERT
 WITH CHECK (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
           AND role && ARRAY['organisator', 'admin']::text[]
     )
@@ -653,8 +666,8 @@ ON public.guides
 FOR UPDATE
 USING (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
           AND role && ARRAY['organisator', 'admin']::text[]
     )
@@ -676,8 +689,8 @@ ON public.trips
 FOR SELECT
 USING (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
     )
 );
@@ -688,8 +701,8 @@ ON public.trips
 FOR INSERT
 WITH CHECK (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
           AND role && ARRAY['organisator', 'admin']::text[]
     )
@@ -700,8 +713,8 @@ ON public.trips
 FOR UPDATE
 USING (
     organisatie_id IN (
-        SELECT organisatie_id 
-        FROM public.users 
+        SELECT organisatie_id
+        FROM public.users
         WHERE auth_user_id = auth.uid()
           AND role && ARRAY['organisator', 'admin']::text[]
     )
@@ -723,7 +736,7 @@ ON public.trip_pilgrims
 FOR SELECT
 USING (
     EXISTS (
-        SELECT 1 
+        SELECT 1
         FROM public.trips t
         JOIN public.users u ON t.organisatie_id = u.organisatie_id
         WHERE t.id = trip_pilgrims.trip_id
@@ -737,7 +750,7 @@ ON public.trip_pilgrims
 FOR INSERT
 WITH CHECK (
     EXISTS (
-        SELECT 1 
+        SELECT 1
         FROM public.trips t
         JOIN public.users u ON t.organisatie_id = u.organisatie_id
         WHERE t.id = trip_pilgrims.trip_id
@@ -751,7 +764,7 @@ ON public.trip_pilgrims
 FOR UPDATE
 USING (
     EXISTS (
-        SELECT 1 
+        SELECT 1
         FROM public.trips t
         JOIN public.users u ON t.organisatie_id = u.organisatie_id
         WHERE t.id = trip_pilgrims.trip_id
@@ -801,7 +814,7 @@ USING (
 
 ```sql
 -- Check of er triggers zijn die auth.users verwijderen
-SELECT 
+SELECT
     trigger_name,
     event_manipulation,
     event_object_table,
@@ -823,6 +836,7 @@ WHERE trigger_schema = 'public'
 **Actie**: Maak functie die voor één specifieke auth_user_id checkt of deze nog ergens wordt gebruikt, en alleen dan verwijdert
 
 **Waarom per-user?**
+
 - Efficiënter: checkt alleen de specifieke auth_user_id die wordt verwijderd
 - Sneller: geen scan van alle auth.users records
 - Real-time: cleanup gebeurt direct bij elke delete
@@ -849,39 +863,40 @@ BEGIN
         UNION ALL
         SELECT 1 FROM public.guides WHERE auth_user_id = p_auth_user_id
     ) INTO still_in_use;
-    
+
     -- Als nog in gebruik, niet verwijderen
     IF still_in_use THEN
         RETURN FALSE; -- Nog in gebruik, niet verwijderd
     END IF;
-    
+
     -- Check of het geen admin account is (admin accounts behouden)
     SELECT EXISTS(
-        SELECT 1 FROM auth.users 
-        WHERE id = p_auth_user_id 
+        SELECT 1 FROM auth.users
+        WHERE id = p_auth_user_id
         AND (
-            raw_user_meta_data->>'role' = 'admin' 
+            raw_user_meta_data->>'role' = 'admin'
             OR email LIKE '%@admin.%'
             OR EXISTS(
-                SELECT 1 FROM public.users 
-                WHERE auth_user_id = p_auth_user_id 
+                SELECT 1 FROM public.users
+                WHERE auth_user_id = p_auth_user_id
                 AND role && ARRAY['admin']::text[]
             )
         )
     ) INTO is_admin;
-    
+
     -- Alleen verwijderen als niet in gebruik EN geen admin
     IF NOT is_admin THEN
         DELETE FROM auth.users WHERE id = p_auth_user_id;
         RETURN TRUE; -- Verwijderd
     END IF;
-    
+
     RETURN FALSE; -- Niet verwijderd (admin account)
 END;
 $$;
 ```
 
 **Controle**:
+
 ```sql
 -- Test functie met specifieke auth_user_id
 -- SELECT public.cleanup_specific_orphan_auth_user('test-auth-user-id');
@@ -921,6 +936,7 @@ EXECUTE FUNCTION public.trigger_cleanup_specific_auth_user();
 ```
 
 **Controle**:
+
 ```sql
 -- Test trigger (verwijder test user en check of cleanup wordt aangeroepen)
 -- DELETE FROM public.users WHERE id = 'test-user-id';
@@ -936,17 +952,20 @@ EXECUTE FUNCTION public.trigger_cleanup_specific_auth_user();
 
 **Status**: ⏸️ **Niet nodig voor nu** - Per-user cleanup is voldoende voor normale operaties
 
-**Reden**: 
+**Reden**:
+
 - Per-user cleanup gebeurt real-time bij elke delete
 - Veel efficiënter dan periodieke scans
 - Geen vertraging in delete operaties
 
 **Wanneer wel nodig?**
+
 - Als er handmatige SQL deletes worden gedaan (zonder trigger)
 - Als er bulk data migraties zijn die triggers overslaan
 - Als extra safety net voor edge cases
 
 **Implementatie (later, indien nodig)**:
+
 ```sql
 -- Maak eerst een batch cleanup functie (voor alle orphaned users)
 CREATE OR REPLACE FUNCTION public.cleanup_all_orphan_auth_users()
@@ -972,8 +991,8 @@ BEGIN
             SELECT DISTINCT auth_user_id FROM public.guides WHERE auth_user_id IS NOT NULL
         )
         AND NOT EXISTS(
-            SELECT 1 FROM auth.users 
-            WHERE id = au.id 
+            SELECT 1 FROM auth.users
+            WHERE id = au.id
             AND (raw_user_meta_data->>'role' = 'admin' OR email LIKE '%@admin.%')
         )
     ) LOOP
@@ -983,7 +1002,7 @@ BEGIN
             auth_user_ids_to_delete := array_append(auth_user_ids_to_delete, auth_user_id);
         END IF;
     END LOOP;
-    
+
     RETURN QUERY SELECT deleted_count_var, auth_user_ids_to_delete;
 END;
 $$;
@@ -1005,21 +1024,20 @@ $$;
 **Actie**: Pas code aan om auth.users niet direct te verwijderen
 
 **Bestanden om aan te passen**:
+
 - `app/api/users/[id]/route.ts` (DELETE handler)
 - `app/api/pilgrims/[id]/route.ts` (DELETE handler)
 - `app/api/guides/[id]/route.ts` (DELETE handler)
 - `lib/database.ts` (userService.delete, pilgrimService.delete, guideService.delete)
 
 **Wijzigingen**:
+
 ```typescript
 // VOOR (verwijder auth.users direct):
 await supabaseAdmin.auth.admin.deleteUser(authUserId);
 
 // NA (verwijder alleen public record, trigger handelt auth.users af):
-await supabaseAdmin
-  .from('public.users')
-  .delete()
-  .eq('id', userId);
+await supabaseAdmin.from('public.users').delete().eq('id', userId);
 // Trigger roept automatisch cleanup_specific_orphan_auth_user(OLD.auth_user_id) aan
 // Dit checkt alleen of DEZE specifieke auth_user_id nog ergens wordt gebruikt
 ```
@@ -1062,7 +1080,7 @@ await supabaseAdmin
 
 ```sql
 -- Setup: Maak user met meerdere rollen
--- UPDATE public.users 
+-- UPDATE public.users
 -- SET role = ARRAY['organisator', 'guide']::text[]
 -- WHERE id = 'user-id';
 
@@ -1081,21 +1099,24 @@ await supabaseAdmin
 **Doel**: Verifiëren dat Row Level Security (RLS) policies correct werken en dat organisaties elkaars data niet kunnen zien of bewerken.
 
 **Wat wordt getest**:
+
 - Organisator van organisatie A kan alleen data van organisatie A zien
 - Organisator van organisatie B kan alleen data van organisatie B zien
 - Geen kruis-contaminatie tussen organisaties
 - Policies werken voor alle relevante tabellen (users, pilgrims, guides, trips, trip_pilgrims)
 
 **Voorbereiding**:
+
 1. Identificeer twee verschillende organisaties in de database
 2. Noteer de `organisatie_id` van beide organisaties
 3. Identificeer een organisator voor elke organisatie
 4. Noteer de `auth_user_id` van beide organisatoren
 
 **SQL Query om test data te vinden**:
+
 ```sql
 -- Vind twee verschillende organisaties
-SELECT 
+SELECT
     id AS organisatie_id,
     bedrijfsnaam,
     email,
@@ -1106,7 +1127,7 @@ ORDER BY created_at DESC
 LIMIT 2;
 
 -- Vind organisatoren voor elke organisatie
-SELECT 
+SELECT
     u.id AS user_id,
     u.auth_user_id,
     u.email,
@@ -1125,7 +1146,7 @@ ORDER BY o.bedrijfsnaam, u.created_at DESC;
 
 ```sql
 -- Check hoeveel users/pilgrims/guides/trips elke organisatie heeft
-SELECT 
+SELECT
     o.id AS organisatie_id,
     o.bedrijfsnaam,
     COUNT(DISTINCT u.id) AS users_count,
@@ -1142,6 +1163,7 @@ GROUP BY o.id, o.bedrijfsnaam;
 ```
 
 **Verwachte resultaten**:
+
 - Beide organisaties hebben data (users, pilgrims, guides, trips)
 - Aantal records per organisatie is > 0
 
@@ -1150,6 +1172,7 @@ GROUP BY o.id, o.bedrijfsnaam;
 **Test Stap 2: Test via Applicatie UI (Aanbevolen)**
 
 **2.1. Test als Organisator A**:
+
 1. Login als organisator van organisatie A
 2. Ga naar "Pelgrims" pagina
    - **Verwachte**: Alleen pelgrims van organisatie A zijn zichtbaar
@@ -1162,12 +1185,14 @@ GROUP BY o.id, o.bedrijfsnaam;
    - **Verwachte**: 404 of "Niet gevonden" error (RLS blokkeert toegang)
 
 **2.2. Test als Organisator B**:
+
 1. Logout en login als organisator van organisatie B
 2. Herhaal dezelfde stappen als bij 2.1
    - **Verwachte**: Alleen data van organisatie B is zichtbaar
    - **Niet verwacht**: Data van organisatie A
 
 **2.3. Test via Browser Developer Tools**:
+
 1. Open Network tab in browser DevTools
 2. Login als organisator A
 3. Bekijk API responses voor:
@@ -1184,12 +1209,13 @@ GROUP BY o.id, o.bedrijfsnaam;
 **⚠️ BELANGRIJK**: Deze tests vereisen directe database toegang met service role key of admin privileges. Normale gebruikers kunnen deze queries niet uitvoeren vanwege RLS.
 
 **3.1. Simuleer Organisator A Context**:
+
 ```sql
 -- Deze query simuleert wat organisator A zou zien
 -- (In werkelijkheid wordt dit gedaan via RLS policies)
 
 -- Check users die organisator A zou zien
-SELECT 
+SELECT
     'Users visible to Org A' AS test_type,
     COUNT(*) AS count,
     STRING_AGG(DISTINCT organisatie_id::text, ', ') AS organisatie_ids
@@ -1197,7 +1223,7 @@ FROM public.users
 WHERE organisatie_id = '<org-a-id>';
 
 -- Check pilgrims die organisator A zou zien
-SELECT 
+SELECT
     'Pilgrims visible to Org A' AS test_type,
     COUNT(*) AS count,
     STRING_AGG(DISTINCT organisatie_id::text, ', ') AS organisatie_ids
@@ -1205,7 +1231,7 @@ FROM public.pilgrims
 WHERE organisatie_id = '<org-a-id>';
 
 -- Check guides die organisator A zou zien
-SELECT 
+SELECT
     'Guides visible to Org A' AS test_type,
     COUNT(*) AS count,
     STRING_AGG(DISTINCT organisatie_id::text, ', ') AS organisatie_ids
@@ -1213,7 +1239,7 @@ FROM public.guides
 WHERE organisatie_id = '<org-a-id>';
 
 -- Check trips die organisator A zou zien
-SELECT 
+SELECT
     'Trips visible to Org A' AS test_type,
     COUNT(*) AS count,
     STRING_AGG(DISTINCT organisatie_id::text, ', ') AS organisatie_ids
@@ -1222,19 +1248,22 @@ WHERE organisatie_id = '<org-a-id>';
 ```
 
 **Verwachte resultaten**:
+
 - Alle `organisatie_ids` zijn gelijk aan `<org-a-id>`
 - Geen data van organisatie B
 
 **3.2. Simuleer Organisator B Context**:
+
 ```sql
 -- Herhaal dezelfde queries maar met '<org-b-id>'
 -- Verwachte: Alleen data van organisatie B
 ```
 
 **3.3. Verifieer Kruis-Contaminatie**:
+
 ```sql
 -- Check of er data van organisatie B zichtbaar is voor organisatie A
-SELECT 
+SELECT
     'Cross-contamination check' AS test_type,
     COUNT(*) AS org_b_data_visible_to_org_a
 FROM public.users
@@ -1251,9 +1280,10 @@ WHERE organisatie_id = '<org-b-id>'
 **Test Stap 4: Test RLS Policies Direct**
 
 **4.1. Check RLS Status**:
+
 ```sql
 -- Verifieer dat RLS is ingeschakeld
-SELECT 
+SELECT
     schemaname,
     tablename,
     rowsecurity AS rls_enabled
@@ -1265,14 +1295,15 @@ ORDER BY tablename;
 ```
 
 **4.2. Check Policies**:
+
 ```sql
 -- Verifieer dat policies bestaan en organisatie_id checks bevatten
-SELECT 
+SELECT
     schemaname,
     tablename,
     policyname,
     cmd,
-    CASE 
+    CASE
         WHEN qual::text LIKE '%organisatie_id%' THEN '✅ Has organisatie_id check'
         ELSE '❌ Missing organisatie_id check'
     END AS policy_check
@@ -1285,12 +1316,13 @@ ORDER BY tablename, policyname;
 ```
 
 **4.3. Test Policy Logic**:
+
 ```sql
 -- Test of policy logica correct is
 -- (Dit vereist admin privileges om RLS tijdelijk uit te schakelen)
 
 -- Check users policy: organisatoren zien alleen eigen org
-SELECT 
+SELECT
     'Users policy test' AS test_type,
     COUNT(*) AS total_users,
     COUNT(*) FILTER (WHERE organisatie_id = '<org-a-id>') AS org_a_users,
@@ -1305,6 +1337,7 @@ WHERE role && ARRAY['organisator']::text[];
 **Test Stap 5: Test Negatieve Cases (Security Tests)**
 
 **5.1. Probeer Data van Andere Organisatie te Wijzigen**:
+
 ```sql
 -- Probeer een pelgrim van organisatie B te updaten als organisator A
 -- (Dit zou moeten falen via RLS)
@@ -1314,6 +1347,7 @@ WHERE role && ARRAY['organisator']::text[];
 ```
 
 **5.2. Probeer Data van Andere Organisatie te Verwijderen**:
+
 ```sql
 -- Probeer een pelgrim van organisatie B te verwijderen als organisator A
 -- Via applicatie: Login als organisator A, probeer pelgrim van org B te verwijderen
@@ -1321,6 +1355,7 @@ WHERE role && ARRAY['organisator']::text[];
 ```
 
 **5.3. Probeer Data van Andere Organisatie aan te Maken**:
+
 ```sql
 -- Probeer een pelgrim aan te maken met organisatie_id van organisatie B
 -- (Terwijl je ingelogd bent als organisator A)
@@ -1333,10 +1368,11 @@ WHERE role && ARRAY['organisator']::text[];
 **Test Stap 6: Test Edge Cases**
 
 **6.1. User met Meerdere Rollen in Één Organisatie**:
+
 ```sql
--- Check of user met meerdere rollen (bijv. ['organisator', 'guide']) 
+-- Check of user met meerdere rollen (bijv. ['organisator', 'guide'])
 -- alleen data van eigen organisatie ziet
-SELECT 
+SELECT
     u.id AS user_id,
     u.email,
     u.role,
@@ -1352,10 +1388,11 @@ GROUP BY u.id, u.email, u.role, u.organisatie_id;
 ```
 
 **6.2. Admin User (Zou Alles Moeten Zien)**:
+
 ```sql
 -- Check of admin users alle organisaties kunnen zien
 -- (Admin policies moeten anders zijn dan organisator policies)
-SELECT 
+SELECT
     'Admin access check' AS test_type,
     COUNT(DISTINCT organisatie_id) AS visible_organisations
 FROM public.users
@@ -1368,6 +1405,7 @@ WHERE role && ARRAY['admin']::text[];
 **Acceptatie Criteria**:
 
 ✅ **Test is geslaagd als**:
+
 1. Organisator A ziet alleen data van organisatie A (via UI en API)
 2. Organisator B ziet alleen data van organisatie B (via UI en API)
 3. Geen kruis-contaminatie tussen organisaties
@@ -1377,6 +1415,7 @@ WHERE role && ARRAY['admin']::text[];
 7. Admin users kunnen alle organisaties zien (indien admin policies correct zijn)
 
 ❌ **Test is gefaald als**:
+
 1. Organisator A ziet data van organisatie B
 2. Organisator B ziet data van organisatie A
 3. RLS is niet actief op relevante tabellen
@@ -1388,15 +1427,19 @@ WHERE role && ARRAY['admin']::text[];
 **Troubleshooting**:
 
 **Probleem**: Organisator A ziet data van organisatie B
+
 - **Oplossing**: Check RLS policies - moeten `organisatie_id` checks bevatten
 
 **Probleem**: RLS is niet actief
+
 - **Oplossing**: Voer `ALTER TABLE public.<table> ENABLE ROW LEVEL SECURITY;` uit
 
 **Probleem**: Policies missen organisatie_id checks
+
 - **Oplossing**: Herstel policies met `fase-d-fix-users-policies.sql` of vergelijkbare scripts
 
 **Probleem**: Admin ziet geen data
+
 - **Oplossing**: Check admin policies - moeten `role && ARRAY['admin']::text[]` checks bevatten
 
 ---
@@ -1444,6 +1487,7 @@ WHERE role && ARRAY['admin']::text[];
 **Actie**: Documenteer rollback stappen
 
 **Code Rollback**:
+
 ```bash
 # Terug naar main branch
 git checkout main
@@ -1453,6 +1497,7 @@ git branch -D feature/multi-org-users
 ```
 
 **Database Rollback**:
+
 ```bash
 # Herstel volledige backup
 supabase db restore backup_multi_org_YYYYMMDD_HHMM.sql
@@ -1464,6 +1509,7 @@ supabase db restore backup_multi_org_YYYYMMDD_HHMM.sql
 ```
 
 **SQL Rollback (indien nodig)**:
+
 ```sql
 -- Herstel unique constraints
 ALTER TABLE public.users ADD CONSTRAINT users_auth_user_id_key UNIQUE (auth_user_id);
@@ -1498,23 +1544,27 @@ DROP FUNCTION IF EXISTS public.cleanup_orphan_auth_users();
 ## Checklist
 
 ### Fase A: Voorbereiden
+
 - [ ] Git branch aangemaakt
 - [ ] Database backup gemaakt
 - [ ] Backup geverifieerd
 
 ### Fase B: Multi-Org Schema
+
 - [x] Unique constraints op auth_user_id verwijderd
 - [x] E-mail uniek per organisatie (indexen aangemaakt)
 - [x] Performance indexen toegevoegd
 - [x] Database triggers gefixed voor multi-org support
 
 ### Fase C: Meerdere Rollen
+
 - [x] Role kolom gemigreerd naar text array
 - [x] Array queries werken
 - [x] Code aangepast voor array-based roles (roleUtils, authUtils, alle API routes)
 - [x] Database triggers aangepast voor array-based roles
 
 ### Fase D: RLS/Policies
+
 - [x] RLS ingeschakeld
 - [x] Policies aangemaakt voor users
 - [x] Policies aangemaakt voor pilgrims
@@ -1524,6 +1574,7 @@ DROP FUNCTION IF EXISTS public.cleanup_orphan_auth_users();
 - [x] Policies getest
 
 ### Fase E: Veilige Deletes
+
 - [x] Cleanup functie aangemaakt (met admin whitelist support)
 - [x] Trigger aangemaakt (after_delete_cleanup_specific_auth_user)
 - [x] Backend/API aangepast:
@@ -1535,6 +1586,7 @@ DROP FUNCTION IF EXISTS public.cleanup_orphan_auth_users();
 - [x] (Optioneel) Cronjob ingesteld - Niet nodig (per-user cleanup is voldoende)
 
 ### Fase F: Validatie
+
 - [x] Test case 1: Pelgrim in 2 orgs (getest: werkt goed)
 - [x] Test case 2: Meerdere rollen (getest: organisator + guide delete werkt correct)
 - [x] Test case 3: Kruis-org isolatie (getest: werkt goed)
@@ -1561,24 +1613,28 @@ DROP FUNCTION IF EXISTS public.cleanup_orphan_auth_users();
 ### ✅ Voltooide Fases
 
 **Fase B: Multi-Org Schema** - ✅ **100% Voltooid**
+
 - Unique constraints op `auth_user_id` verwijderd
 - E-mail uniek per organisatie (indexen aangemaakt)
 - Performance indexen toegevoegd
 - Database triggers gefixed voor multi-org support
 
 **Fase C: Meerdere Rollen** - ✅ **100% Voltooid**
+
 - Role kolom gemigreerd naar `text[]` array
 - Array queries werken correct
 - Code aangepast voor array-based roles (roleUtils, authUtils, alle API routes)
 - Database triggers aangepast voor array-based roles
 
 **Fase D: RLS/Policies** - ✅ **100% Voltooid**
+
 - RLS ingeschakeld op alle relevante tabellen
 - Policies aangemaakt voor users, pilgrims, guides, trips, trip_pilgrims
 - Policies bevatten `organisatie_id` checks en array-based role checks
 - Policies getest en werkend
 
 **Fase E: Veilige Deletes** - ✅ **100% Voltooid**
+
 - Cleanup functie aangemaakt (`cleanup_specific_orphan_auth_user`)
 - Trigger aangemaakt (`after_delete_cleanup_specific_auth_user`)
 - Backend/API aangepast (geen directe `auth.users` deletes meer)
@@ -1588,6 +1644,7 @@ DROP FUNCTION IF EXISTS public.cleanup_orphan_auth_users();
 ### ✅ Voltooide Fases (Vervolg)
 
 **Fase F: Validatie** - ✅ **100% Voltooid**
+
 - ✅ Test case 1: Pelgrim in 2 orgs (getest: werkt goed)
 - ✅ Test case 2: Meerdere rollen (getest: organisator + guide delete werkt correct)
 - ✅ Test case 3: Kruis-org isolatie (getest: werkt goed)
@@ -1598,15 +1655,17 @@ DROP FUNCTION IF EXISTS public.cleanup_orphan_auth_users();
 ### 📝 Bekende Issues / Toekomstige Verbeteringen
 
 **"Own Data" Policies voor Guides/Pilgrims**:
+
 - **Status**: ⚠️ **Bekend maar geaccepteerd voor nu**
 - **Issue**: Policies "Guides can view/update their own data" en "Pilgrims can view/update their own data" checken alleen `auth_user_id = auth.uid()`, niet `organisatie_id`
 - **Impact**: In multi-org model kan een guide/pilgrim theoretisch alle records met zijn `auth_user_id` zien (van alle organisaties), niet alleen van zijn huidige organisatie
 - **Beslissing**: Voor nu geen probleem - guide functionaliteit is nog niet gebouwd. Zal worden opgelost wanneer guide functionaliteit wordt geïmplementeerd
 - **Oplossing (later)**: Update policies om ook `organisatie_id` te checken:
+
   ```sql
   -- Huidig (mogelijk onveilig):
   USING (auth_user_id = auth.uid())
-  
+
   -- Aangepast (veilig):
   USING (
     auth_user_id = auth.uid()
@@ -1624,6 +1683,7 @@ DROP FUNCTION IF EXISTS public.cleanup_orphan_auth_users();
 ### 📊 Overall Progress
 
 **Totaal**: ✅ **100% Voltooid**
+
 - ✅ Fase A: Voorbereiden (verondersteld voltooid)
 - ✅ Fase B: Multi-Org Schema (100%)
 - ✅ Fase C: Meerdere Rollen (100%)
@@ -1638,8 +1698,8 @@ DROP FUNCTION IF EXISTS public.cleanup_orphan_auth_users();
 ## Support
 
 Bij problemen:
+
 1. Check de controle queries in elke stap
 2. Verifieer RLS policies met `EXPLAIN`
 3. Test met verschillende gebruikers
 4. Gebruik rollback plan indien nodig
-

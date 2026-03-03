@@ -1,7 +1,7 @@
 ---
 paths:
-  - "components/**"
-  - "app/**/*.tsx"
+  - 'components/**'
+  - 'app/**/*.tsx'
 ---
 
 # shadcn/ui Component Patterns
@@ -11,6 +11,7 @@ paths:
 ```bash
 npx shadcn@latest add [component]
 ```
+
 Components install to `components/ui/`
 
 ## Semantic Variants

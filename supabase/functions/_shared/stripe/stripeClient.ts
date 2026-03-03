@@ -1,7 +1,7 @@
 // Stripe Client Utilities
 // Stripe SDK initialization for Edge Functions
 
-import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
+import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 
 /**
  * Initialize Stripe client
@@ -9,15 +9,15 @@ import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
  * FIX: Gebruik Fetch HTTP Client voor Edge Runtime compatibiliteit
  */
 export function getStripeClient(): Stripe {
-  const secretKey = Deno.env.get("STRIPE_SECRET_KEY");
+  const secretKey = Deno.env.get('STRIPE_SECRET_KEY');
   if (!secretKey) {
-    throw new Error("STRIPE_SECRET_KEY environment variable is not set");
+    throw new Error('STRIPE_SECRET_KEY environment variable is not set');
   }
-  
+
   // FIX: Gebruik Fetch HTTP Client voor Edge Runtime compatibiliteit
   // Dit voorkomt "Deno.core.runMicrotasks() is not supported" errors
   return new Stripe(secretKey, {
-    apiVersion: "2023-10-16",
+    apiVersion: '2023-10-16',
     httpClient: Stripe.createFetchHttpClient(),
   });
 }
@@ -26,7 +26,7 @@ export function getStripeClient(): Stripe {
  * Create Stripe Checkout Session for connected account
  * Uses Direct Charges: session is created on behalf of the connected account
  * Payment goes directly to the connected account, minus the application fee
- * 
+ *
  * @param stripeClient - Stripe client instance (platform account)
  * @param connectedAccountId - Stripe Connect account ID
  * @param params - Checkout session parameters
@@ -48,17 +48,17 @@ export async function createCheckoutSession(
 ): Promise<Stripe.Checkout.Session> {
   // FIX: Gebruik Direct Charge (via stripeAccount header) in plaats van Transfer Data.
   // Hierdoor komen de webhooks binnen op het Connected Account, net als bij normale boekingen.
-  
+
   const session = await stripeClient.checkout.sessions.create(
     {
       payment_method_types: params.paymentMethodTypes,
-      mode: "payment",
+      mode: 'payment',
       line_items: [
         {
           price_data: {
             currency: params.currency.toLowerCase(),
             product_data: {
-              name: "Booking Payment",
+              name: 'Booking Payment',
             },
             unit_amount: params.amount,
           },
@@ -77,7 +77,7 @@ export async function createCheckoutSession(
     {
       // DIT IS DE KEY: Voer uit NAMENS de organisator
       stripeAccount: connectedAccountId,
-    }
+    },
   );
 
   return session;
@@ -96,17 +96,12 @@ export async function verifyWebhookSignature(
   secret: string,
 ): Promise<Stripe.Event> {
   const stripe = getStripeClient();
-  
+
   try {
     // FIX: Gebruik Async versie voor Edge Runtime support
-    const event = await stripe.webhooks.constructEventAsync(
-      payload,
-      signature,
-      secret,
-    );
+    const event = await stripe.webhooks.constructEventAsync(payload, signature, secret);
     return event;
   } catch (error) {
     throw new Error(`Webhook signature verification failed: ${error.message}`);
   }
 }
-

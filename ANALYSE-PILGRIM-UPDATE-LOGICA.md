@@ -7,22 +7,24 @@
 **Wat de functie doet**:
 
 1. **pelgrim_trips CTE** (regels 21-44):
+
    ```sql
    FROM users u
-   JOIN pilgrims p ON u.auth_user_id = p.auth_user_id 
+   JOIN pilgrims p ON u.auth_user_id = p.auth_user_id
    JOIN trip_pilgrims tp ON tp.pilgrim_id = p.id  -- ⚠️ INNER JOIN!
    JOIN trips t ON tp.trip_id = t.id
    ```
-   
+
    **Belangrijk**: Dit gebruikt **INNER JOIN** op `trip_pilgrims`, wat betekent:
    - ✅ Pelgrims **MET** trips worden meegenomen
    - ❌ Pelgrims **ZONDER** trips worden **NIET** meegenomen
 
 2. **Filter op relevante trips** (regel 41):
+
    ```sql
    AND p_current_date <= ((t.einddatum + COALESCE(t.auto_deactiveer_pelgrims_dagen_na_reis, 0)) + INTERVAL '30 days')
    ```
-   
+
    Dit betekent:
    - ✅ Trips die binnen 30 dagen na het window eind vallen worden meegenomen
    - ❌ Trips die meer dan 30 dagen geleden zijn afgelopen worden **NIET** meegenomen
@@ -45,12 +47,14 @@
 **Situatie**: Pelgrim heeft status `'actief'` maar is niet gekoppeld aan een trip.
 
 **Waarom niet geüpdatet**:
+
 - De functie gebruikt `INNER JOIN trip_pilgrims`
 - Pelgrims zonder trips worden niet meegenomen in de query
 - Ze verschijnen niet in `pelgrim_trips` CTE
 - Ze worden niet geüpdatet naar `'inactief'`
 
 **Voorbeeld**:
+
 ```sql
 -- Deze pelgrim wordt NIET geüpdatet:
 SELECT u.id, u.status, COUNT(tp.id) as aantal_trips
@@ -66,12 +70,14 @@ WHERE u.status = 'actief'
 **Situatie**: Pelgrim heeft status `'actief'` maar alle trips zijn meer dan 30 dagen geleden afgelopen.
 
 **Waarom niet geüpdatet**:
+
 - Filter op regel 41: `p_current_date <= ((t.einddatum + ...) + INTERVAL '30 days')`
 - Als alle trips ouder zijn dan 30 dagen, worden ze niet meegenomen
 - Pelgrim verschijnt niet in `pelgrim_trips` CTE
 - Ze worden niet geüpdatet naar `'inactief'`
 
 **Voorbeeld**:
+
 ```sql
 -- Deze pelgrim wordt NIET geüpdatet:
 -- Trip einddatum: 2025-10-01
@@ -86,6 +92,7 @@ WHERE u.status = 'actief'
 **Situatie**: Pelgrim heeft trips, maar ze zijn net buiten het 30-dagen relevante window.
 
 **Waarom niet geüpdatet**:
+
 - Zelfde reden als punt 2
 - De 30-dagen filter sluit deze trips uit
 
@@ -100,6 +107,7 @@ WHERE u.status = 'actief'
 **Wordt geüpdatet**: `'inactief'` → `'actief'`
 
 **Voorbeeld**:
+
 - Trip startdatum: 2025-11-25
 - toon_reisschema_dagen_voor_vertrek: 7
 - Window start: 2025-11-18
@@ -114,6 +122,7 @@ WHERE u.status = 'actief'
 **Wordt geüpdatet**: `'actief'` → `'inactief'`
 
 **Voorbeeld**:
+
 - Trip einddatum: 2025-11-10
 - auto_deactiveer_pelgrims_dagen_na_reis: 3
 - Window eind: 2025-11-13
@@ -130,6 +139,7 @@ WHERE u.status = 'actief'
 **Antwoord**: **NEE, die worden NIET geüpdatet!**
 
 **Reden**:
+
 1. De functie gebruikt `INNER JOIN trip_pilgrims`
 2. Pelgrims zonder trips worden niet meegenomen
 3. Ze verschijnen niet in de resultaten
@@ -170,7 +180,7 @@ pelgrims_zonder_trips AS (
     u.id AS user_id,
     u.status AS huidige_status
   FROM users u
-  JOIN pilgrims p ON u.auth_user_id = p.auth_user_id 
+  JOIN pilgrims p ON u.auth_user_id = p.auth_user_id
                  AND u.organisatie_id = p.organisatie_id
   LEFT JOIN trip_pilgrims tp ON tp.pilgrim_id = p.id
   WHERE u.organisatie_id = p_organisatie_id
@@ -203,15 +213,17 @@ Voeg een aparte query toe in de Edge Function voor pelgrims zonder trips:
 // Get pilgrims without trips who are active
 const { data: pilgrimsWithoutTrips, error: noTripsError } = await supabase
   .from('users')
-  .select(`
+  .select(
+    `
     id,
     status,
     organisatie_id,
     pilgrim:pilgrims!inner(id)
-  `)
+  `,
+  )
   .eq('organisatie_id', org.id)
   .eq('status', 'actief')
-  .not('pilgrim.trip_pilgrims', 'is', null)  // Geen trips
+  .not('pilgrim.trip_pilgrims', 'is', null); // Geen trips
 ```
 
 ---
@@ -222,14 +234,14 @@ const { data: pilgrimsWithoutTrips, error: noTripsError } = await supabase
 
 ```sql
 -- Vind pelgrims die actief zijn maar geen trips hebben
-SELECT 
+SELECT
   u.id AS user_id,
   u.status,
   u.organisatie_id,
   o.bedrijfsnaam,
   COUNT(tp.id) AS aantal_trips
 FROM users u
-JOIN pilgrims p ON u.auth_user_id = p.auth_user_id 
+JOIN pilgrims p ON u.auth_user_id = p.auth_user_id
                AND u.organisatie_id = p.organisatie_id
 JOIN organisaties o ON u.organisatie_id = o.id
 LEFT JOIN trip_pilgrims tp ON tp.pilgrim_id = p.id
@@ -243,13 +255,13 @@ HAVING COUNT(tp.id) = 0;
 
 ```sql
 -- Vind pelgrims die actief zijn maar alleen oude trips hebben (> 30 dagen)
-SELECT 
+SELECT
   u.id AS user_id,
   u.status,
   MAX((t.einddatum + COALESCE(t.auto_deactiveer_pelgrims_dagen_na_reis, 0)) + INTERVAL '30 days') AS laatste_relevante_datum,
   (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Amsterdam')::DATE AS huidige_datum
 FROM users u
-JOIN pilgrims p ON u.auth_user_id = p.auth_user_id 
+JOIN pilgrims p ON u.auth_user_id = p.auth_user_id
                AND u.organisatie_id = p.organisatie_id
 JOIN trip_pilgrims tp ON tp.pilgrim_id = p.id
 JOIN trips t ON tp.trip_id = t.id
@@ -258,7 +270,7 @@ WHERE u.organisatie_id = '5a415c4b-e327-4056-a504-7f3e55c7e19c'  -- Vervang met 
   AND t.startdatum IS NOT NULL
   AND t.einddatum IS NOT NULL
 GROUP BY u.id, u.status
-HAVING MAX((t.einddatum + COALESCE(t.auto_deactiveer_pelgrims_dagen_na_reis, 0)) + INTERVAL '30 days') 
+HAVING MAX((t.einddatum + COALESCE(t.auto_deactiveer_pelgrims_dagen_na_reis, 0)) + INTERVAL '30 days')
        < (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Amsterdam')::DATE;
 ```
 
@@ -267,17 +279,18 @@ HAVING MAX((t.einddatum + COALESCE(t.auto_deactiveer_pelgrims_dagen_na_reis, 0))
 ## 🎯 Conclusie
 
 **Huidige situatie**:
+
 - ✅ Pelgrims met trips binnen/buiten window → Worden geüpdatet
 - ❌ Pelgrims zonder trips → Worden **NIET** geüpdatet
 - ❌ Pelgrims met alleen oude trips (> 30 dagen) → Worden **NIET** geüpdatet
 
 **Verwacht gedrag**:
+
 - Pelgrims zonder trips die actief zijn → Moeten naar `'inactief'`
 - Pelgrims met alleen oude trips die actief zijn → Moeten naar `'inactief'`
 
-**Aanbeveling**: 
+**Aanbeveling**:
+
 - Pas de functie aan om ook pelgrims zonder trips te includeren
 - Of verhoog/verwijder de 30-dagen limiet
 - Of voeg aparte logica toe in de Edge Function
-
-

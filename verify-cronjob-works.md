@@ -3,6 +3,7 @@
 ## Het Probleem
 
 Je ziet geen "Crons" tab in het Supabase Dashboard. Dit kan betekenen:
+
 1. De Crons tab is niet beschikbaar in jouw Supabase versie/tier
 2. De config.toml is niet correct meegedeployed
 3. De cronjob draait wel, maar is niet zichtbaar in de UI
@@ -27,6 +28,7 @@ curl -X POST \
 ```
 
 Als dit werkt, betekent het dat:
+
 - ✅ Edge Function is correct gedeployed
 - ✅ Edge Function kan de database bereiken
 - ✅ De logica werkt
@@ -46,16 +48,19 @@ Als je morgen nieuwe logs ziet rond 00:01, werkt de cronjob!
 Als de config.toml cronjob niet werkt, kunnen we een externe cron service gebruiken:
 
 ### Optie A: GitHub Actions (Gratis)
+
 - Maak `.github/workflows/cronjob.yml`
 - Schedule: Dagelijks om 00:01 Europe/Amsterdam
 - Call de Edge Function via HTTP
 
 ### Optie B: Cron-job.org (Gratis)
+
 - Maak account op cron-job.org
 - Schedule: Dagelijks om 00:01 Europe/Amsterdam
 - Call de Edge Function via HTTP
 
 ### Optie C: Vercel Cron (als je Vercel gebruikt)
+
 - Maak `vercel.json` met cron configuratie
 - Call de Edge Function via HTTP
 
@@ -64,4 +69,3 @@ Als de config.toml cronjob niet werkt, kunnen we een externe cron service gebrui
 1. **Test eerst handmatig** - Verifieer dat de Edge Function werkt
 2. **Wacht tot morgen** - Check of de cronjob automatisch draait
 3. **Als het niet werkt** - Gebruik een externe cron service (GitHub Actions is het makkelijkst)
-

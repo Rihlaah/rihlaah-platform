@@ -1,6 +1,7 @@
 # Code Analyse: Booking Flow voor Database Trigger `total_fee` Berekening
 
 ## Doel
+
 Bepalen of een Database Trigger op de `bookings` tabel de juiste oplossing is voor het automatisch berekenen van `total_fee` wanneer een boeking de status `confirmed` krijgt.
 
 ---
@@ -14,13 +15,16 @@ Bepalen of een Database Trigger op de `bookings` tabel de juiste oplossing is vo
 ### Bewijs:
 
 #### Schema (`bookings` tabel):
+
 ```sql
 pilgrims_count INTEGER NOT NULL
 ```
+
 - **Locatie:** `migrations/create-booking-module-tables.sql` (regel 77)
 - **Type:** Directe kolom, niet een berekende waarde via COUNT()
 
 #### Berekening tijdens INSERT:
+
 **Locatie:** `supabase/migrations/20251219_fix_booking_status_and_deposit_logic.sql` (regels 91-104)
 
 ```sql
@@ -31,12 +35,13 @@ FROM jsonb_array_elements(p_room_selection);
 
 -- Validate pilgrims_count matches room_selection sum
 IF v_calculated_pilgrims_count != p_pilgrims_count THEN
-    RAISE EXCEPTION 'PILGRIMS_COUNT_MISMATCH: Calculated from room_selection: %, provided: %', 
+    RAISE EXCEPTION 'PILGRIMS_COUNT_MISMATCH: Calculated from room_selection: %, provided: %',
         v_calculated_pilgrims_count, p_pilgrims_count;
 END IF;
 ```
 
 **Conclusie:**
+
 - `pilgrims_count` wordt **berekend uit `room_selection` JSONB** tijdens de INSERT
 - Het wordt **direct opgeslagen** in de `bookings` tabel (regel 184: `v_calculated_pilgrims_count`)
 - Het is **NIET** een COUNT() query uit `booking_pilgrims` tabel
@@ -53,6 +58,7 @@ END IF;
 ### Bewijs:
 
 #### RPC Functie: `rpc_create_booking_with_pilgrims`
+
 **Locatie:** `supabase/migrations/20251219_fix_booking_status_and_deposit_logic.sql` (regels 154-196)
 
 ```sql
@@ -88,6 +94,7 @@ INSERT INTO public.bookings (
    - **✅ Trigger moet op `BEFORE UPDATE` werken**
 
 **Conclusie:**
+
 - **Beide scenario's komen voor:** INSERT met `confirmed` (cash) en UPDATE naar `confirmed` (Stripe)
 - **Trigger moet beide momenten afvangen:** `BEFORE INSERT OR UPDATE`
 
@@ -102,12 +109,13 @@ INSERT INTO public.bookings (
 ### Bewijs:
 
 #### RPC Functie: `rpc_process_checkout_session_completed`
+
 **Locatie:** `database_dump.sql` (regels 2204-2211) / `migrations/20250203_fix_payment_provider_booking_payments.sql` (regels 177-187)
 
 ```sql
 -- Update booking statuses
 UPDATE public.bookings
-SET 
+SET
     payment_status = v_new_status,
     booking_status = 'confirmed',
     version = version + 1,
@@ -116,6 +124,7 @@ WHERE id = v_booking_id;
 ```
 
 **Flow:**
+
 1. Boeking wordt aangemaakt met `booking_status = 'pending'` (INSERT)
 2. Stripe checkout wordt gestart
 3. Stripe webhook ontvangt `checkout.session.completed` event
@@ -127,6 +136,7 @@ WHERE id = v_booking_id;
    - Alle andere velden zijn compleet
 
 **Conclusie:**
+
 - **✅ `pilgrims_count` is gegarandeerd beschikbaar** op het moment van UPDATE
 - De booking is al volledig aangemaakt voordat de status wordt gewijzigd
 - **✅ Trigger-safe:** Geen risico op ontbrekende data
@@ -146,13 +156,14 @@ CREATE TRIGGER trigger_create_invoice_on_confirm
 AFTER UPDATE ON bookings
 FOR EACH ROW
 WHEN (
-    NEW.booking_status = 'confirmed' 
+    NEW.booking_status = 'confirmed'
     AND (OLD.booking_status IS NULL OR OLD.booking_status != 'confirmed')
 )
 EXECUTE FUNCTION public.trg_create_invoice_on_confirm();
 ```
 
 **Conclusie:**
+
 - **✅ Triggers zijn al in gebruik** in de codebase
 - Het patroon is al bewezen werkend
 - **✅ `BEFORE INSERT OR UPDATE` trigger is technisch haalbaar**
@@ -164,6 +175,7 @@ EXECUTE FUNCTION public.trg_create_invoice_on_confirm();
 ### Wat is beschikbaar in de trigger context?
 
 #### Bij INSERT (cash betaling → direct `confirmed`):
+
 - ✅ `pilgrims_count` - Direct berekend en opgeslagen
 - ✅ `organisation_id` - Beschikbaar
 - ✅ `booking_status` - Wordt op `'confirmed'` gezet
@@ -171,6 +183,7 @@ EXECUTE FUNCTION public.trg_create_invoice_on_confirm();
 - ✅ Alle andere booking velden
 
 #### Bij UPDATE (Stripe → `pending` → `confirmed`):
+
 - ✅ `pilgrims_count` - Al opgeslagen van INSERT
 - ✅ `organisation_id` - Beschikbaar
 - ✅ `OLD.booking_status` - `'pending'`
@@ -180,21 +193,25 @@ EXECUTE FUNCTION public.trg_create_invoice_on_confirm();
 ### Wat is nodig voor `total_fee` berekening?
 
 **Veronderstelling:**
+
 ```sql
 total_fee = pilgrims_count * price_per_pax
 ```
 
 Waar `price_per_pax` komt uit:
+
 - `organization_subscriptions.custom_price_per_pax` (als niet NULL)
 - OF `subscription_plans.price_per_pax` (als custom_price_per_pax IS NULL)
 
 **Data Flow:**
+
 1. `bookings.organisation_id` → `organization_subscriptions.organisatie_id`
 2. `organization_subscriptions.plan_id` → `subscription_plans.id`
 3. Bepaal `price_per_pax` (custom of standaard)
 4. Bereken: `pilgrims_count * price_per_pax`
 
 **Conclusie:**
+
 - **✅ Alle benodigde data is beschikbaar** in de trigger context
 - JOINs zijn mogelijk binnen de trigger functie
 - **✅ Trigger is technisch haalbaar**
@@ -204,24 +221,32 @@ Waar `price_per_pax` komt uit:
 ## 6. Risico Analyse
 
 ### Risico 1: `pilgrims_count` is 0 of NULL
+
 **Waarschijnlijkheid:** Laag
+
 - Er is een CHECK constraint: `pilgrims_count > 0` (zie `database_dump.sql` regel 3002)
 - Er is validatie in de RPC functie: `IF v_calculated_pilgrims_count < 1 THEN RAISE EXCEPTION`
 - **Mitigatie:** Trigger kan extra validatie toevoegen: `IF NEW.pilgrims_count IS NULL OR NEW.pilgrims_count <= 0 THEN RAISE EXCEPTION`
 
 ### Risico 2: `organisation_id` is NULL
+
 **Waarschijnlijkheid:** Zeer laag
+
 - `organisation_id` is `NOT NULL` in het schema
 - **Mitigatie:** Trigger kan validatie toevoegen
 
 ### Risico 3: Geen actief abonnement voor organisatie
+
 **Waarschijnlijkheid:** Medium
+
 - Organisatie kan geen actief abonnement hebben
 - `price_per_pax` kan niet worden bepaald
 - **Mitigatie:** Trigger kan `total_fee = 0` zetten of een default waarde gebruiken
 
 ### Risico 4: Race Condition bij gelijktijdige updates
+
 **Waarschijnlijkheid:** Laag
+
 - PostgreSQL triggers zijn atomisch binnen een transactie
 - **Mitigatie:** Geen extra actie nodig
 
@@ -232,6 +257,7 @@ Waar `price_per_pax` komt uit:
 ### ✅ **ADVIES: Optie B - Trigger op `BEFORE INSERT OR UPDATE`**
 
 **Reden:**
+
 1. **INSERT scenario:** Cash betalingen worden direct aangemaakt met `booking_status = 'confirmed'`
 2. **UPDATE scenario:** Stripe betalingen worden eerst `pending`, daarna `confirmed` via UPDATE
 3. **Data beschikbaarheid:** `pilgrims_count` is altijd beschikbaar op beide momenten
@@ -250,9 +276,9 @@ DECLARE
     v_total_fee NUMERIC;
 BEGIN
     -- Only calculate when status changes to 'confirmed'
-    IF NEW.booking_status = 'confirmed' 
+    IF NEW.booking_status = 'confirmed'
        AND (OLD.booking_status IS NULL OR OLD.booking_status != 'confirmed') THEN
-        
+
         -- Get price_per_pax from organization subscription (custom or default)
         SELECT COALESCE(
             os.custom_price_per_pax,
@@ -268,22 +294,22 @@ BEGIN
           AND os.eind_datum >= CURRENT_DATE
         ORDER BY os.start_datum DESC
         LIMIT 1;
-        
+
         -- If no active subscription found, set fee to 0
         IF v_price_per_pax IS NULL THEN
             v_price_per_pax := 0;
         END IF;
-        
+
         -- Calculate total_fee
         v_total_fee := NEW.pilgrims_count * v_price_per_pax;
-        
+
         -- Set total_fee on the booking
         NEW.total_fee := v_total_fee;
-        
-        RAISE NOTICE 'Total fee calculated for booking %: % (pilgrims: %, price_per_pax: %)', 
+
+        RAISE NOTICE 'Total fee calculated for booking %: % (pilgrims: %, price_per_pax: %)',
             NEW.id, v_total_fee, NEW.pilgrims_count, v_price_per_pax;
     END IF;
-    
+
     RETURN NEW;
 END;
 $$;
@@ -303,7 +329,7 @@ CREATE TRIGGER trigger_calculate_total_fee
 AFTER INSERT OR UPDATE ON bookings
 FOR EACH ROW
 WHEN (
-    NEW.booking_status = 'confirmed' 
+    NEW.booking_status = 'confirmed'
     AND (OLD.booking_status IS NULL OR OLD.booking_status != 'confirmed')
 )
 EXECUTE FUNCTION public.trg_calculate_total_fee();
@@ -315,15 +341,16 @@ EXECUTE FUNCTION public.trg_calculate_total_fee();
 
 ## 8. Samenvatting
 
-| Vraag | Antwoord | Conclusie |
-|-------|----------|-----------|
-| **Is `pilgrims_count` direct beschikbaar?** | ✅ JA - Directe kolom, berekend tijdens INSERT | Trigger-safe |
-| **Worden boekingen direct `confirmed` aangemaakt?** | ✅ JA - Bij cash betalingen | Trigger moet INSERT afvangen |
-| **Is `pilgrims_count` beschikbaar bij UPDATE?** | ✅ JA - Al opgeslagen van INSERT | Trigger-safe |
-| **Zijn er al triggers in gebruik?** | ✅ JA - Invoice trigger bestaat al | Bewezen patroon |
-| **Is alle benodigde data beschikbaar?** | ✅ JA - `organisation_id`, `pilgrims_count`, subscription data | Technisch haalbaar |
+| Vraag                                               | Antwoord                                                       | Conclusie                    |
+| --------------------------------------------------- | -------------------------------------------------------------- | ---------------------------- |
+| **Is `pilgrims_count` direct beschikbaar?**         | ✅ JA - Directe kolom, berekend tijdens INSERT                 | Trigger-safe                 |
+| **Worden boekingen direct `confirmed` aangemaakt?** | ✅ JA - Bij cash betalingen                                    | Trigger moet INSERT afvangen |
+| **Is `pilgrims_count` beschikbaar bij UPDATE?**     | ✅ JA - Al opgeslagen van INSERT                               | Trigger-safe                 |
+| **Zijn er al triggers in gebruik?**                 | ✅ JA - Invoice trigger bestaat al                             | Bewezen patroon              |
+| **Is alle benodigde data beschikbaar?**             | ✅ JA - `organisation_id`, `pilgrims_count`, subscription data | Technisch haalbaar           |
 
 **Eindconclusie:**
+
 - **✅ Trigger is de juiste oplossing**
 - **✅ Gebruik `BEFORE INSERT OR UPDATE` trigger**
 - **✅ Alle data is beschikbaar op het juiste moment**
@@ -344,4 +371,3 @@ EXECUTE FUNCTION public.trg_calculate_total_fee();
 **Datum:** 2 januari 2026  
 **Analist:** Codebase Analyse  
 **Status:** ✅ Goedgekeurd voor implementatie
-

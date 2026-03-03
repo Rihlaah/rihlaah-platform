@@ -21,7 +21,7 @@
 
 ## 1. Dashboard: Admin
 
-*Focus op: Global settings, Organisatie beheer, User masquerading, Data-isolatie.*
+_Focus op: Global settings, Organisatie beheer, User masquerading, Data-isolatie._
 
 ### 1.1 Authenticatie & Toegang
 
@@ -85,7 +85,7 @@
 
 ## 2. Dashboard: Organisator
 
-*Focus op: Data-isolatie (RLS), Reizen beheer, Pelgrims beheer, Analytics, Performance.*
+_Focus op: Data-isolatie (RLS), Reizen beheer, Pelgrims beheer, Analytics, Performance._
 
 ### 2.1 Authenticatie & Toegang
 
@@ -329,7 +329,7 @@
 
 ## 3. Public Pages
 
-*Focus op: SEO, Performance, Responsiveness, Dynamic Routes.*
+_Focus op: SEO, Performance, Responsiveness, Dynamic Routes._
 
 ### 3.1 Landing Pages
 
@@ -370,7 +370,7 @@
 
 ## 4. Booking Flow
 
-*Focus op: Conversie, Validatie, Betaling, Analytics Tracking, Desktop vs Mobile.*
+_Focus op: Conversie, Validatie, Betaling, Analytics Tracking, Desktop vs Mobile._
 
 ### 4.1 Desktop Booking Flow (`TabNavigation.tsx`)
 
@@ -539,7 +539,7 @@
 
 ## 5. API & Backend
 
-*Focus op: Response codes, Error handling, Database triggers, RLS policies.*
+_Focus op: Response codes, Error handling, Database triggers, RLS policies._
 
 ### 5.1 Booking API (`/api/booking/*`)
 
@@ -674,6 +674,7 @@
    - [ ] Organisator ziet boeking in statistieken
 
 **Verwachte Resultaten:**
+
 - Alle stappen voltooien zonder errors
 - Data is consistent tussen alle stappen
 - Analytics events zijn correct gelogd
@@ -710,6 +711,7 @@
    - [ ] Email confirmation is verstuurd
 
 **Verwachte Resultaten:**
+
 - Mobile view werkt correct
 - Aanbetaling wordt correct verwerkt
 - Analytics tracking werkt op mobile
@@ -759,6 +761,7 @@
    - [ ] Open meerdere tabs met zelfde booking
 
 **Verwachte Resultaten:**
+
 - Alle errors worden correct afgehandeld
 - Geen crashes of undefined errors
 - Gebruiker krijgt duidelijke feedback
@@ -1078,7 +1081,7 @@
 
 ## 17. Known Issues & Workarounds
 
-*Voeg hier bekende issues toe die tijdens testen worden gevonden.*
+_Voeg hier bekende issues toe die tijdens testen worden gevonden._
 
 - [ ] Issue 1: [Beschrijving]
 - [ ] Issue 2: [Beschrijving]
@@ -1088,13 +1091,16 @@
 
 ## 18. Test Sign-Off
 
-**Tester:** _________________  
-**Datum:** _________________  
+**Tester:** ********\_********  
+**Datum:** ********\_********  
 **Status:** [ ] Passed [ ] Failed [ ] Partial  
-**Opmerkingen:**  
-_________________________________________________  
-_________________________________________________  
-_________________________________________________
+**Opmerkingen:**
+
+---
+
+---
+
+---
 
 ---
 

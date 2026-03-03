@@ -3,12 +3,14 @@
 ## 1. OORSPRONKELIJK PROBLEEM
 
 ### Context
+
 - **Locatie**: Organisator Dashboard → Boekingen Detail Pagina (`/dashboard/organisator/boekingen/[id]`)
 - **Sectie**: "Betalingen" (Payments section)
 - **Probleem**: Bij aanbetalingen via iDEAL (Stripe webhook) werd de betaalmethode niet getoond in de "Betalingen" sectie
 - **Symptoom**: In plaats van "iDEAL" werd "-" getoond in de kolom "Betaalmethode"
 
 ### Root Cause Analyse
+
 1. **Data Flow**:
    - Gebruiker maakt boeking via public booking page
    - Gebruiker selecteert iDEAL als betaalmethode
@@ -26,8 +28,9 @@
    - Deze RPC functie slaat wel `payment_provider` op in `booking_payments`
 
 ### Originele Werking (VOOR de fix)
+
 - **Functie**: `rpc_process_checkout_session_completed` (originele versie in `migrations/20250225_rpc_process_checkout_session_completed.sql`)
-- **Functionaliteit**: 
+- **Functionaliteit**:
   - Verwerkt Stripe `checkout.session.completed` events
   - Update/creëert `booking_payments` record
   - Update `bookings.payment_status` en `bookings.booking_status`
@@ -42,13 +45,15 @@
 
 ### Script 1: `migrations/20250203_add_payment_provider_to_booking_payments.sql`
 
-**Doel**: 
+**Doel**:
+
 - Voeg `payment_provider` kolom toe aan `booking_payments` tabel
 - Update `rpc_process_checkout_session_completed` om `payment_provider` op te halen uit `bookings` en op te slaan in `booking_payments`
 
 **Wijzigingen**:
 
 1. **Kolom toevoegen**:
+
 ```sql
 ALTER TABLE public.booking_payments
 ADD COLUMN payment_provider TEXT;
@@ -70,6 +75,7 @@ ADD COLUMN payment_provider TEXT;
    - **GEWIJZIGD**: Retourneert `CASE WHEN p_payment_type = 'deposit' THEN 'deposit_paid'::TEXT ELSE 'paid'::TEXT END`
 
 **Volledige Code** (regels 33-232):
+
 ```sql
 CREATE OR REPLACE FUNCTION public.rpc_process_checkout_session_completed(
     p_stripe_checkout_session_id TEXT,
@@ -102,18 +108,18 @@ DECLARE
     v_payment_provider TEXT;  -- NIEUW: Variabele voor payment_provider
 BEGIN
     -- Start transaction (implicit in function)
-    
+
     -- Step 1: Find booking via payment record or direct booking_id
     IF p_booking_id IS NOT NULL THEN
         -- Direct booking_id provided (from metadata)
-        SELECT 
+        SELECT
             id,
             version,
             payment_status,
             booking_status,
             booking_number,
             payment_provider  -- NIEUW: Haal payment_provider op
-        INTO 
+        INTO
             v_booking_id,
             v_current_version,
             v_payment_status,
@@ -123,7 +129,7 @@ BEGIN
         FROM public.bookings
         WHERE id = p_booking_id
         FOR UPDATE; -- Lock booking row
-        
+
         -- Try to find existing payment
         SELECT id INTO v_payment_id
         FROM public.booking_payments
@@ -132,7 +138,7 @@ BEGIN
         FOR UPDATE;
     ELSE
         -- Find via payment record (preferred method)
-        SELECT 
+        SELECT
             bp.booking_id,
             bp.id,
             b.version,
@@ -140,7 +146,7 @@ BEGIN
             b.booking_status,
             b.booking_number,
             b.payment_provider  -- NIEUW: Haal payment_provider op
-        INTO 
+        INTO
             v_booking_id,
             v_payment_id,
             v_current_version,
@@ -153,12 +159,12 @@ BEGIN
         WHERE bp.stripe_checkout_session_id = p_stripe_checkout_session_id
         FOR UPDATE OF b; -- Lock booking row
     END IF;
-    
+
     -- If booking still not found, error
     IF v_booking_id IS NULL THEN
         RAISE EXCEPTION 'Booking not found for checkout session: %', p_stripe_checkout_session_id;
     END IF;
-    
+
     -- Step 2: Idempotency check - if already paid, return existing state
     IF v_payment_status IN ('paid', 'deposit_paid') THEN
         RETURN QUERY
@@ -171,17 +177,17 @@ BEGIN
             v_current_version;
         RETURN; -- Already processed, exit early
     END IF;
-    
+
     -- Step 3: Validate version if provided (optimistic locking)
     IF p_expected_version IS NOT NULL AND v_current_version != p_expected_version THEN
         RAISE EXCEPTION 'Version mismatch: expected %, got %', p_expected_version, v_current_version;
     END IF;
-    
+
     -- Step 4: Update or create payment record
     IF v_payment_id IS NOT NULL THEN
         -- Update existing payment record
         UPDATE public.booking_payments
-        SET 
+        SET
             stripe_payment_intent_id = p_stripe_payment_intent_id,
             stripe_status = 'paid',
             amount = (p_amount_total_cents::NUMERIC / 100.0),
@@ -210,22 +216,22 @@ BEGIN
             v_payment_provider  -- NIEUW: Insert payment_provider value
         ) RETURNING id INTO v_payment_id;
     END IF;
-    
+
     -- Step 5: Validate status transition before update
     PERFORM public.validate_booking_status_transition(
         v_current_booking_status, -- old_booking_status
         'confirmed',              -- new_booking_status
         v_payment_status,         -- old_payment_status
-        CASE 
+        CASE
             WHEN p_payment_type = 'deposit' THEN 'deposit_paid'
             ELSE 'paid'
         END                       -- new_payment_status
     );
-    
+
     -- Step 6: Update booking statuses
     UPDATE public.bookings
-    SET 
-        payment_status = CASE 
+    SET
+        payment_status = CASE
             WHEN p_payment_type = 'deposit' THEN 'deposit_paid'
             ELSE 'paid'
         END,
@@ -233,32 +239,32 @@ BEGIN
         version = version + 1,
         updated_at = now()
     WHERE id = v_booking_id;
-    
+
     -- Step 7: Check if completion token exists, create if not (fallback)
     SELECT EXISTS(
-        SELECT 1 
+        SELECT 1
         FROM public.booking_completion_tokens
-        WHERE booking_id = v_booking_id 
+        WHERE booking_id = v_booking_id
         AND used_at IS NULL
     ) INTO v_token_exists;
-    
+
     IF NOT v_token_exists THEN
         PERFORM public.rpc_generate_booking_completion_token(v_booking_id);
     END IF;
-    
+
     -- Return result
     RETURN QUERY
     SELECT
         v_booking_id,
         v_booking_number,
         v_payment_id,
-        CASE 
+        CASE
             WHEN p_payment_type = 'deposit' THEN 'deposit_paid'::TEXT
             ELSE 'paid'::TEXT
         END,
         'confirmed'::TEXT,
         v_current_version + 1;
-    
+
 EXCEPTION WHEN OTHERS THEN
     RAISE;
 END;
@@ -270,17 +276,21 @@ $$;
 ## 3. NADELIGE GEVOLGEN
 
 ### Probleem na uitvoeren van Script 1
+
 **Symptoom**: Na het uitvoeren van `migrations/20250203_add_payment_provider_to_booking_payments.sql`:
+
 - ❌ **iDEAL aanbetaling werkt NIET meer correct**
 - ❌ `booking_status` wordt **NIET** meer op `'confirmed'` gezet
 - ❌ `payment_status` wordt **NIET** meer op `'deposit_paid'` gezet
 - ✅ `payment_provider` wordt nu wel opgeslagen (dit deel werkt)
 
 ### Wat er gebeurde
+
 - **VOOR de fix**: iDEAL aanbetaling → `booking_status = 'confirmed'`, `payment_status = 'deposit_paid'` ✅
 - **NA de fix**: iDEAL aanbetaling → `booking_status` en `payment_status` worden **NIET** geüpdatet ❌
 
 ### Mogelijke Oorzaken
+
 1. **Exception in functie**: Mogelijk wordt er een exception gegooid die de transactie rollback doet
 2. **SELECT INTO probleem**: Mogelijk faalt de SELECT INTO statement als `payment_provider` NULL is in `bookings` tabel
 3. **Validate functie probleem**: Mogelijk faalt `validate_booking_status_transition` door een wijziging in de logica
@@ -291,6 +301,7 @@ $$;
 ## 4. ORIGINELE WERKENDE CODE
 
 ### Originele RPC Functie (WERKTE CORRECT)
+
 **Bestand**: `migrations/20250225_rpc_process_checkout_session_completed.sql`
 
 **Belangrijke verschillen met de nieuwe versie**:
@@ -320,6 +331,7 @@ $$;
    - **NIEUW**: Retourneert `CASE WHEN p_payment_type = 'deposit' THEN 'deposit_paid'::TEXT ELSE 'paid'::TEXT END`
 
 **Originele volledige functie** (regels 19-207):
+
 ```sql
 CREATE OR REPLACE FUNCTION public.rpc_process_checkout_session_completed(
     p_stripe_checkout_session_id TEXT,
@@ -351,17 +363,17 @@ DECLARE
     v_token_exists BOOLEAN;
 BEGIN
     -- Start transaction (implicit in function)
-    
+
     -- Step 1: Find booking via payment record or direct booking_id
     IF p_booking_id IS NOT NULL THEN
         -- Direct booking_id provided (from metadata)
-        SELECT 
+        SELECT
             id,
             version,
             payment_status,
             booking_status,
             booking_number
-        INTO 
+        INTO
             v_booking_id,
             v_current_version,
             v_payment_status,
@@ -370,7 +382,7 @@ BEGIN
         FROM public.bookings
         WHERE id = p_booking_id
         FOR UPDATE; -- Lock booking row
-        
+
         -- Try to find existing payment
         SELECT id INTO v_payment_id
         FROM public.booking_payments
@@ -379,14 +391,14 @@ BEGIN
         FOR UPDATE;
     ELSE
         -- Find via payment record (preferred method)
-        SELECT 
+        SELECT
             bp.booking_id,
             bp.id,
             b.version,
             b.payment_status,
             b.booking_status,
             b.booking_number
-        INTO 
+        INTO
             v_booking_id,
             v_payment_id,
             v_current_version,
@@ -398,12 +410,12 @@ BEGIN
         WHERE bp.stripe_checkout_session_id = p_stripe_checkout_session_id
         FOR UPDATE OF b; -- Lock booking row
     END IF;
-    
+
     -- If booking still not found, error
     IF v_booking_id IS NULL THEN
         RAISE EXCEPTION 'Booking not found for checkout session: %', p_stripe_checkout_session_id;
     END IF;
-    
+
     -- Step 2: Idempotency check - if already paid, return existing state
     IF v_payment_status = 'paid' THEN
         RETURN QUERY
@@ -416,17 +428,17 @@ BEGIN
             v_current_version;
         RETURN; -- Already processed, exit early
     END IF;
-    
+
     -- Step 3: Validate version if provided (optimistic locking)
     IF p_expected_version IS NOT NULL AND v_current_version != p_expected_version THEN
         RAISE EXCEPTION 'Version mismatch: expected %, got %', p_expected_version, v_current_version;
     END IF;
-    
+
     -- Step 4: Update or create payment record
     IF v_payment_id IS NOT NULL THEN
         -- Update existing payment record
         UPDATE public.booking_payments
-        SET 
+        SET
             stripe_payment_intent_id = p_stripe_payment_intent_id,
             stripe_status = 'paid',
             amount = (p_amount_total_cents::NUMERIC / 100.0),
@@ -452,22 +464,22 @@ BEGIN
             'paid'
         ) RETURNING id INTO v_payment_id;
     END IF;
-    
+
     -- Step 5: Validate status transition before update
     PERFORM public.validate_booking_status_transition(
         v_current_booking_status, -- old_booking_status
         'confirmed',              -- new_booking_status
         v_payment_status,         -- old_payment_status
-        CASE 
+        CASE
             WHEN p_payment_type = 'deposit' THEN 'deposit_paid'
             ELSE 'paid'
         END                       -- new_payment_status
     );
-    
+
     -- Step 6: Update booking statuses
     UPDATE public.bookings
-    SET 
-        payment_status = CASE 
+    SET
+        payment_status = CASE
             WHEN p_payment_type = 'deposit' THEN 'deposit_paid'
             ELSE 'paid'
         END,
@@ -475,23 +487,23 @@ BEGIN
         version = version + 1,
         updated_at = now()
     WHERE id = v_booking_id;
-    
+
     -- Step 7: Check if completion token exists, create if not (fallback)
     -- Note: Token should normally be created during checkout via rpc_generate_booking_completion_token
     -- This is a fallback in case token wasn't created during checkout
     SELECT EXISTS(
-        SELECT 1 
+        SELECT 1
         FROM public.booking_completion_tokens
-        WHERE booking_id = v_booking_id 
+        WHERE booking_id = v_booking_id
         AND used_at IS NULL
     ) INTO v_token_exists;
-    
+
     IF NOT v_token_exists THEN
         -- Use the proper token generation RPC function for fallback token creation
         -- This ensures consistent, cryptographically secure token generation
         PERFORM public.rpc_generate_booking_completion_token(v_booking_id);
     END IF;
-    
+
     -- Return result
     RETURN QUERY
     SELECT
@@ -501,10 +513,10 @@ BEGIN
         'paid'::TEXT,
         'confirmed'::TEXT,
         v_current_version + 1;
-    
+
     -- Transaction commits automatically on success
     -- On error, transaction rolls back automatically
-    
+
 EXCEPTION WHEN OTHERS THEN
     -- Re-raise exception (transaction will rollback automatically)
     RAISE;
@@ -521,22 +533,24 @@ $$;
 **Functie**: `handleCheckoutSessionCompleted` (regels 188-291)
 
 **RPC Call** (regels 203-214):
+
 ```typescript
 const { data: result, error: rpcError } = await supabase.rpc(
-  "rpc_process_checkout_session_completed",
+  'rpc_process_checkout_session_completed',
   {
     p_stripe_checkout_session_id: session.id,
     p_stripe_payment_intent_id: session.payment_intent,
     p_amount_total_cents: session.amount_total,
     p_currency: session.currency,
-    p_payment_type: booking.payment_method === "deposit" ? "deposit" : "full",
+    p_payment_type: booking.payment_method === 'deposit' ? 'deposit' : 'full',
     p_booking_id: bookingId, // Pass booking_id from metadata
     p_expected_version: booking.version || null, // Optional version check
-  }
+  },
 );
 ```
 
 **Parameters**:
+
 - `p_payment_type`: `"deposit"` als `booking.payment_method === "deposit"`, anders `"full"`
 - `p_booking_id`: UUID van de boeking (uit Stripe session metadata)
 
@@ -545,11 +559,13 @@ const { data: result, error: rpcError } = await supabase.rpc(
 ## 6. DATABASE SCHEMA
 
 ### `bookings` tabel
+
 - **Kolom**: `payment_provider TEXT` (nullable)
 - **Waarde**: Bijvoorbeeld `'ideal'`, `'bancontact'`, `'creditcard'`, etc.
 - **Wanneer gevuld**: Tijdens booking creation via `rpc_create_booking_with_pilgrims`
 
 ### `booking_payments` tabel
+
 - **Kolom**: `payment_provider TEXT` (nullable) - **TOEGEVOEGD door Script 1**
 - **Doel**: Slaat de betaalmethode op per betaling
 - **Probleem**: Was NULL voor alle betalingen die via Stripe webhook werden verwerkt
@@ -559,6 +575,7 @@ const { data: result, error: rpcError } = await supabase.rpc(
 ## 7. VERWACHT GEDRAG (CORRECT)
 
 ### Bij iDEAL Aanbetaling (deposit):
+
 1. Stripe webhook ontvangt `checkout.session.completed`
 2. Edge Function roept `rpc_process_checkout_session_completed` aan met:
    - `p_payment_type = 'deposit'`
@@ -570,6 +587,7 @@ const { data: result, error: rpcError } = await supabase.rpc(
    - ✅ `bookings.version` incrementeren
 
 ### Huidig Gedrag (FOUT):
+
 - ✅ `payment_provider` wordt opgeslagen
 - ❌ `payment_status` wordt **NIET** geüpdatet
 - ❌ `booking_status` wordt **NIET** geüpdatet
@@ -579,18 +597,22 @@ const { data: result, error: rpcError } = await supabase.rpc(
 ## 8. MOGELIJKE OORZAKEN VAN DE BUG
 
 ### Hypothese 1: SELECT INTO faalt als payment_provider NULL is
+
 - **Probleem**: Als `bookings.payment_provider` NULL is, kan de SELECT INTO statement falen
 - **Oplossing**: Gebruik `COALESCE(payment_provider, NULL)` of maak kolom optioneel in SELECT
 
 ### Hypothese 2: Exception wordt gegooid maar niet gelogd
+
 - **Probleem**: Mogelijk wordt er een exception gegooid in Step 5 (validate) of Step 6 (update)
 - **Oplossing**: Check database logs voor exceptions
 
 ### Hypothese 3: Idempotency check breekt te vroeg af
+
 - **Probleem**: De gewijzigde idempotency check `IF v_payment_status IN ('paid', 'deposit_paid')` kan te vroeg afbreken
 - **Oplossing**: Check of `v_payment_status` al `'deposit_paid'` is voordat de functie wordt aangeroepen
 
 ### Hypothese 4: Transactie rollback door constraint violation
+
 - **Probleem**: Mogelijk faalt de UPDATE/INSERT door een constraint violation
 - **Oplossing**: Check constraints op `booking_payments.payment_provider`
 
@@ -598,14 +620,16 @@ const { data: result, error: rpcError } = await supabase.rpc(
 
 ## 9. GEVRAAGDE ACTIE
 
-**Doel**: 
+**Doel**:
+
 1. Identificeer de exacte oorzaak van waarom `booking_status` en `payment_status` niet meer worden geüpdatet
 2. Fix de RPC functie zodat:
    - ✅ `payment_provider` wordt opgeslagen (dit werkt al)
    - ✅ `booking_status` wordt geüpdatet naar `'confirmed'` (dit werkt NIET)
    - ✅ `payment_status` wordt geüpdatet naar `'deposit_paid'` of `'paid'` (dit werkt NIET)
 
-**Belangrijk**: 
+**Belangrijk**:
+
 - De originele functie werkte perfect voor status updates
 - Alleen de `payment_provider` functionaliteit moet worden toegevoegd
 - Geen andere logica mag worden gewijzigd
@@ -620,4 +644,3 @@ const { data: result, error: rpcError } = await supabase.rpc(
 
 **Status**: ✅ Uitgevoerd in Supabase SQL Editor
 **Resultaat**: ❌ Functionaliteit gebroken - status updates werken niet meer
-

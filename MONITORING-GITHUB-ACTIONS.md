@@ -3,11 +3,13 @@
 ## 📊 Workflow Status Badge
 
 De workflow status badge is toegevoegd aan de README.md. Deze toont de status van de laatste workflow run:
+
 - ✅ **Green**: Laatste run was succesvol
 - ❌ **Red**: Laatste run is gefaald
 - ⚠️ **Yellow**: Workflow is bezig
 
-**Badge URL**: 
+**Badge URL**:
+
 ```
 https://github.com/rihlaah/rihlaah-mvp/workflows/Update%20Pilgrim%20Status%20Daily%20Cronjob/badge.svg
 ```
@@ -19,6 +21,7 @@ https://github.com/rihlaah/rihlaah-mvp/workflows/Update%20Pilgrim%20Status%20Dai
 ### Standaard Notificaties
 
 GitHub stuurt automatisch emails bij:
+
 - ✅ Workflow failures
 - ✅ Workflow cancellations
 - ✅ Workflow runs die langer dan 1 uur duren
@@ -36,6 +39,7 @@ GitHub stuurt automatisch emails bij:
 ### Email Notificaties
 
 Standaard ontvang je emails bij failures. Je kunt dit aanpassen in:
+
 - GitHub → Settings → Notifications → Email preferences
 - Selecteer "Actions" sectie
 - Kies welke events je per email wilt ontvangen
@@ -68,7 +72,7 @@ Standaard ontvang je emails bij failures. Je kunt dit aanpassen in:
 Na elke workflow run, verifieer in Supabase:
 
 ```sql
-SELECT 
+SELECT
   user_id,
   organisatie_id,
   oude_status,
@@ -89,6 +93,7 @@ ORDER BY created_at DESC;
 ### Workflow faalt regelmatig
 
 **Check**:
+
 1. Edge Function logs in Supabase Dashboard
 2. GitHub Actions logs voor error messages
 3. Verifieer dat GitHub Secrets correct zijn geconfigureerd
@@ -97,6 +102,7 @@ ORDER BY created_at DESC;
 ### Geen notificaties ontvangen
 
 **Check**:
+
 1. GitHub → Settings → Notifications → Actions
 2. Email preferences in GitHub Settings
 3. Check spam folder
@@ -105,6 +111,7 @@ ORDER BY created_at DESC;
 ### Badge toont verkeerde status
 
 **Oplossing**:
+
 - Badge update kan 1-2 minuten duren na workflow run
 - Refresh de README pagina
 - Check of workflow naam exact overeenkomt: "Update Pilgrim Status Daily Cronjob"
@@ -116,6 +123,7 @@ ORDER BY created_at DESC;
 ### Slack Notificaties
 
 Je kunt Slack notificaties toevoegen via:
+
 - GitHub Apps (bijv. Slack GitHub App)
 - Webhooks naar Slack
 - GitHub Actions met Slack API
@@ -123,6 +131,7 @@ Je kunt Slack notificaties toevoegen via:
 ### External Monitoring Services
 
 Integreer met:
+
 - **Sentry**: Voor error tracking
 - **Datadog**: Voor metrics en monitoring
 - **PagerDuty**: Voor incident management
@@ -130,6 +139,7 @@ Integreer met:
 ### Custom Alerts
 
 Voeg custom alerting toe aan de workflow:
+
 ```yaml
 - name: Send alert on failure
   if: failure()
@@ -155,5 +165,3 @@ Voeg custom alerting toe aan de workflow:
 - [GitHub Actions Documentation](https://docs.github.com/en/actions)
 - [GitHub Actions Monitoring](https://docs.github.com/en/actions/monitoring-and-troubleshooting-workflows)
 - [Workflow Status Badges](https://docs.github.com/en/actions/monitoring-and-troubleshooting-workflows/adding-a-workflow-status-badge)
-
-

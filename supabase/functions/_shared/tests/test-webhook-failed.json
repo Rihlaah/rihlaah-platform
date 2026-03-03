@@ -44,4 +44,3 @@
     "Payment failure should not change booking_status (stays as 'pending')"
   ]
 }
-

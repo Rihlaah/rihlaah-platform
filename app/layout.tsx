@@ -1,23 +1,26 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import { Toaster } from "sonner";
+import './globals.css';
+
+import { Geist, Geist_Mono } from 'next/font/google';
+
+import { Toaster } from 'sonner';
+
+import type { Metadata } from 'next';
 
 const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+  variable: '--font-geist-sans',
+  subsets: ['latin'],
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  variable: '--font-geist-mono',
+  subsets: ['latin'],
 });
 
 export const metadata: Metadata = {
-  title: "Rihlaah",
-  description: "Your Rihlah, Guided with Sakinah",
+  title: 'Rihlaah',
+  description: 'Your Rihlah, Guided with Sakinah',
   icons: {
-    icon: "/r-logo.png?v=2",
+    icon: '/r-logo.png?v=2',
   },
 };
 
@@ -28,11 +31,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         {children}
-        <Toaster 
+        <Toaster
           position="bottom-center"
           visibleToasts={1}
           expand={true}
@@ -41,7 +42,7 @@ export default function RootLayout({
             classNames: {
               // Dit is de wrapper om jouw ErrorToast heen (de <li> tag)
               // We forceren hier dat hij de breedte van het scherm pakt
-              toast: 'w-full flex justify-center !bg-transparent !border-none !shadow-none', 
+              toast: 'w-full flex justify-center !bg-transparent !border-none !shadow-none',
             },
             style: {
               width: '100%', // Forceer container breedte

@@ -1,3 +1,5 @@
+import * as React from 'react';
+
 import {
   Body,
   Button,
@@ -12,19 +14,18 @@ import {
   Section,
   Text,
 } from '@react-email/components';
-import * as React from 'react';
 
 // ============================================
 // Types
 // ============================================
 
 interface EmailBranding {
-  logoUrl: string;                  // branding_logo_url
-  headerBackgroundColor: string;    // branding_header_background_color
-  buttonColor: string;              // branding_button_color
-  companyName: string;              // Naam van organisatie
-  companyEmail: string;             // Email organisatie
-  companyPhone: string;             // Telefoon organisatie
+  logoUrl: string; // branding_logo_url
+  headerBackgroundColor: string; // branding_header_background_color
+  buttonColor: string; // branding_button_color
+  companyName: string; // Naam van organisatie
+  companyEmail: string; // Email organisatie
+  companyPhone: string; // Telefoon organisatie
 }
 
 interface EmailLayoutProps {
@@ -67,15 +68,15 @@ const getColor = (color: string | undefined, fallback: string): string => {
 const getContrastColor = (hexColor: string): string => {
   // Remove # if present
   const hex = hexColor.replace('#', '');
-  
+
   // Parse RGB values
   const r = parseInt(hex.substr(0, 2), 16);
   const g = parseInt(hex.substr(2, 2), 16);
   const b = parseInt(hex.substr(4, 2), 16);
-  
+
   // Calculate luminance (simple formula)
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  
+
   // Return white for dark backgrounds, dark for light backgrounds
   return luminance > 0.5 ? '#1F2937' : '#FFFFFF';
 };
@@ -97,7 +98,7 @@ export const EmailLayout = ({
   // CTA button now always uses headerBackgroundColor (design change)
   // ctaButtonColor prop is kept for backward compatibility but ignored
   const buttonBgColor = headerBgColor; // Always use header color for CTA buttons
-  
+
   // Calculate contrast colors
   const headerTextColor = getContrastColor(headerBgColor);
   const buttonTextColor = getContrastColor(headerBgColor); // Calculate based on header color for consistency
@@ -111,7 +112,6 @@ export const EmailLayout = ({
       <Preview>{previewText}</Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
-          
           {/* ============================================ */}
           {/* 1. TOP BAR - Logo & Company Name (White) */}
           {/* ============================================ */}
@@ -130,7 +130,7 @@ export const EmailLayout = ({
                 )}
               </Column>
               <Column style={styles.companyNameColumn}>
-                <Text 
+                <Text
                   style={{
                     ...styles.companyName,
                     color: buttonBgColor,
@@ -145,13 +145,13 @@ export const EmailLayout = ({
           {/* ============================================ */}
           {/* 2. COLORED HEADER - Title */}
           {/* ============================================ */}
-          <Section 
+          <Section
             style={{
               ...styles.header,
               backgroundColor: headerBgColor,
             }}
           >
-            <Text 
+            <Text
               style={{
                 ...styles.headerTitle,
                 color: headerTextColor,
@@ -164,9 +164,7 @@ export const EmailLayout = ({
           {/* ============================================ */}
           {/* 3. BODY - Children Content (White) */}
           {/* ============================================ */}
-          <Section style={styles.content}>
-            {children}
-          </Section>
+          <Section style={styles.content}>{children}</Section>
 
           {/* ============================================ */}
           {/* 4. CTA SECTION - Optional Button (White) */}
@@ -189,13 +187,13 @@ export const EmailLayout = ({
           {/* ============================================ */}
           {/* 5. COLORED FOOTER - Contact Info */}
           {/* ============================================ */}
-          <Section 
+          <Section
             style={{
               ...styles.footer,
               backgroundColor: headerBgColor,
             }}
           >
-            <Text 
+            <Text
               style={{
                 ...styles.footerTitle,
                 color: headerTextColor,
@@ -203,16 +201,16 @@ export const EmailLayout = ({
             >
               Hulp nodig? We staan altijd voor u klaar!
             </Text>
-            
-            <Text 
+
+            <Text
               style={{
                 ...styles.footerContact,
                 color: headerTextColor,
               }}
             >
-              <Link 
+              <Link
                 href={`mailto:${branding.companyEmail}`}
-                style={{ 
+                style={{
                   color: headerTextColor,
                   textDecoration: 'underline',
                 }}
@@ -220,9 +218,9 @@ export const EmailLayout = ({
                 {branding.companyEmail}
               </Link>
             </Text>
-            
+
             {branding.companyPhone && (
-              <Text 
+              <Text
                 style={{
                   ...styles.footerContact,
                   color: headerTextColor,
@@ -232,7 +230,6 @@ export const EmailLayout = ({
               </Text>
             )}
           </Section>
-
         </Container>
       </Body>
     </Html>
@@ -246,7 +243,8 @@ export const EmailLayout = ({
 const styles = {
   body: {
     backgroundColor: '#F3F4F6',
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, sans-serif',
+    fontFamily:
+      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, sans-serif',
     margin: '0',
     padding: '0',
   },
@@ -366,4 +364,3 @@ export default EmailLayout;
 
 // Re-export types for consumers
 export type { EmailBranding, EmailLayoutProps };
-

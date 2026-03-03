@@ -1,18 +1,17 @@
-'use client'
+'use client';
 
 interface CloseButtonProps {
-  buttonColor: string
+  buttonColor: string;
 }
 
 export default function CloseButton({ buttonColor }: CloseButtonProps) {
   return (
     <button
       onClick={() => window.close()}
-      className="w-full py-3 px-6 rounded-lg font-semibold text-white transition-colors"
+      className="w-full rounded-lg px-6 py-3 font-semibold text-white transition-colors"
       style={{ backgroundColor: buttonColor }}
     >
       Sluiten
     </button>
-  )
+  );
 }
-

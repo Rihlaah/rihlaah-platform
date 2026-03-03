@@ -1,6 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
 import { apiError, API_ERRORS } from '@/lib/api-error';
+
+import type { NextRequest } from 'next/server';
 
 // Initialize Supabase Admin Client
 const supabaseAdmin = createClient(
@@ -11,13 +14,10 @@ const supabaseAdmin = createClient(
       autoRefreshToken: false,
       persistSession: false,
     },
-  }
+  },
 );
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const userId = id;
   console.log(`[API] Getting group and guide for user ID: ${userId}`);
@@ -35,7 +35,7 @@ export async function GET(
       return NextResponse.json({ groupName: null, guideName: null }, { status: 200 });
     }
 
-    const { hasRole } = await import('@/lib/roleUtils')
+    const { hasRole } = await import('@/lib/roleUtils');
     if (!hasRole(user.role, 'pilgrim')) {
       console.log(`[API] User is not a pilgrim: ${user.role}`);
       return NextResponse.json({ groupName: null, guideName: null }, { status: 200 });
@@ -75,7 +75,8 @@ export async function GET(
     // Find the group_pilgrims entry for this pilgrim
     const { data: groupPilgrim, error: groupPilgrimError } = await supabaseAdmin
       .from('group_pilgrims')
-      .select(`
+      .select(
+        `
         group:groups(
           id,
           group_name,
@@ -85,7 +86,8 @@ export async function GET(
             achternaam
           )
         )
-      `)
+      `,
+      )
       .eq('pilgrim_id', pilgrim.id)
       .maybeSingle();
 

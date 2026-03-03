@@ -1,6 +1,7 @@
 # 🔍 Analyse: Stripe Webhook Email Verzending Probleem
 
 ## Probleem
+
 De Stripe webhook werkt (database wordt geüpdatet), maar de bevestigingsmail wordt **niet** verstuurd.
 
 ## Code Analyse: `supabase/functions/webhook-stripe/index.ts`
@@ -8,6 +9,7 @@ De Stripe webhook werkt (database wordt geüpdatet), maar de bevestigingsmail wo
 ### Volgorde van Operaties ✅
 
 **Regel 264-336:** Database update via RPC
+
 ```typescript
 const { data: result, error: rpcError } = await supabase.rpc(
   "rpc_process_checkout_session_completed",
@@ -17,6 +19,7 @@ const { data: result, error: rpcError } = await supabase.rpc(
 ```
 
 **Regel 339-405:** Email verzending (NA database update)
+
 ```typescript
 // Step 6: Send booking confirmation email
 try {
@@ -33,6 +36,7 @@ try {
 ### Probleem 1: `organisationId` Check (Regel 344-349)
 
 **Code:**
+
 ```typescript
 const organisationId = booking.organisation_id;
 if (!organisationId) {
@@ -44,6 +48,7 @@ if (!organisationId) {
 ```
 
 **Issue:**
+
 - ❌ Als `organisationId` ontbreekt, wordt de email **NIET** verstuurd
 - ❌ Er wordt alleen een error gelogd, maar de webhook faalt niet
 - ❌ Geen error wordt gegooid, dus Stripe denkt dat alles OK is
@@ -55,6 +60,7 @@ if (!organisationId) {
 ### Probleem 2: Token Check (Regel 351-365)
 
 **Code:**
+
 ```typescript
 const { data: tokenData, error: tokenError } = await supabase
   .from('booking_completion_tokens')
@@ -77,11 +83,13 @@ if (tokenError) {
 ```
 
 **Issues:**
+
 1. ❌ **Als token fetch faalt:** Email wordt niet verstuurd, alleen gelogd
 2. ❌ **Als geen token gevonden:** Email wordt niet verstuurd, alleen gewaarschuwd
 3. ❌ **Geen fallback mechanisme:** Als token ontbreekt, wordt email niet verstuurd
 
-**Impact:** 
+**Impact:**
+
 - Als het token niet bestaat (bijv. niet aangemaakt tijdens checkout)
 - Als het token al gebruikt is (`used_at IS NOT NULL`)
 - Als er een database error is bij het ophalen van het token
@@ -93,6 +101,7 @@ if (tokenError) {
 ### Probleem 3: Email API Call Errors worden "Ingeslikt" (Regel 374-399)
 
 **Code:**
+
 ```typescript
 try {
   const emailResponse = await fetch(apiUrl, {
@@ -120,11 +129,13 @@ try {
 ```
 
 **Issues:**
+
 1. ❌ **Als email API niet OK is (4xx/5xx):** Alleen gelogd, webhook faalt niet
 2. ❌ **Als fetch call faalt (network error):** Alleen gelogd, webhook faalt niet
 3. ❌ **Geen retry mechanisme:** Als email faalt, wordt het niet opnieuw geprobeerd
 
-**Impact:** 
+**Impact:**
+
 - Als de email API down is
 - Als er een authenticatie fout is (`x-admin-secret` incorrect)
 - Als er een network error is
@@ -137,6 +148,7 @@ try {
 ### Probleem 4: Outer Try/Catch "Ins likt" Alles (Regel 341-405)
 
 **Code:**
+
 ```typescript
 try {
   // Hele email flow hier
@@ -150,6 +162,7 @@ try {
 ```
 
 **Issue:**
+
 - ❌ **Alle errors in de email flow worden "ingeslikt"**
 - ❌ Geen error wordt gegooid naar de webhook handler
 - ❌ Webhook retourneert altijd `200 OK` aan Stripe
@@ -186,26 +199,30 @@ try {
 ## Debugging Aanbevelingen
 
 ### Check 1: Token Bestaan
+
 ```sql
-SELECT * FROM booking_completion_tokens 
-WHERE booking_id = '<booking_id>' 
+SELECT * FROM booking_completion_tokens
+WHERE booking_id = '<booking_id>'
   AND used_at IS NULL
 ORDER BY created_at DESC
 LIMIT 1;
 ```
 
 ### Check 2: Email API Logs
+
 - Check Next.js logs voor `/api/internal/send-booking-confirmation` calls
 - Check of `x-admin-secret` header correct is
 - Check of de API überhaupt wordt aangeroepen
 
 ### Check 3: Webhook Logs
+
 - Check Supabase Edge Function logs voor:
   - `[Webhook] No active completion token found`
   - `[Webhook] Email API returned error`
   - `[Webhook] Error calling email API`
 
 ### Check 4: Organisation ID
+
 ```sql
 SELECT id, organisation_id FROM bookings WHERE id = '<booking_id>';
 ```
@@ -217,6 +234,7 @@ SELECT id, organisation_id FROM bookings WHERE id = '<booking_id>';
 **De "breuk" zit in regel 341-405:** De hele email flow zit in een try/catch die **alle errors inslikt** zonder de webhook te laten falen.
 
 **Specifieke problemen:**
+
 1. ✅ Token check faalt stil (regel 363-365)
 2. ✅ Email API call errors worden genegeerd (regel 388-391, 396-399)
 3. ✅ Organisation ID check faalt stil (regel 346-348)
@@ -224,9 +242,9 @@ SELECT id, organisation_id FROM bookings WHERE id = '<booking_id>';
 
 **Resultaat:** Database wordt geüpdatet (want RPC call faalt niet), maar email wordt niet verstuurd (want email flow faalt stil).
 
-**Fix nodig:** 
+**Fix nodig:**
+
 - Voeg betere error logging toe
 - Voeg fallback mechanisme toe (bijv. token genereren als ontbreekt)
 - Overweeg email retry mechanisme
 - Of: Gooi error als email kritiek is (maar dan moet Stripe retry doen)
-

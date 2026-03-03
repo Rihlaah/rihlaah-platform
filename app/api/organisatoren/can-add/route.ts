@@ -1,40 +1,43 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { getSupabaseAdmin } from '@/lib/database'
-import { hasAnyRole, hasRole } from '@/lib/roleUtils'
-import { apiError, API_ERRORS } from '@/lib/api-error'
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { getSupabaseAdmin } from '@/lib/database';
+import { hasAnyRole, hasRole } from '@/lib/roleUtils';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
 const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
   auth: {
     autoRefreshToken: false,
-    persistSession: false
-  }
-})
+    persistSession: false,
+  },
+});
 
 export async function GET(request: NextRequest) {
   try {
     // Get access token from Authorization header
-    const authHeader = request.headers.get('authorization')
+    const authHeader = request.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return NextResponse.json(
         { error: 'Unauthorized - No authorization token found' },
-        { status: 401 }
-      )
+        { status: 401 },
+      );
     }
 
-    const accessToken = authHeader.substring(7)
+    const accessToken = authHeader.substring(7);
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    )
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    );
 
     // Verify user
-    const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken)
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser(accessToken);
     if (authError || !user) {
-      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'organisatoren-can-add')
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'organisatoren-can-add');
     }
 
     // Get user from database
@@ -42,40 +45,37 @@ export async function GET(request: NextRequest) {
       .from('users')
       .select('role, organisatie_id')
       .eq('auth_user_id', user.id)
-      .single()
+      .single();
 
     if (dbError || !dbUser) {
       return NextResponse.json(
         { error: 'Unauthorized - User not found in database' },
-        { status: 401 }
-      )
+        { status: 401 },
+      );
     }
 
     // Check if user is organisator or admin
     if (!hasAnyRole(dbUser.role, ['organisator', 'admin'])) {
       return NextResponse.json(
         { error: 'Unauthorized - Organisator or admin access required' },
-        { status: 403 }
-      )
+        { status: 403 },
+      );
     }
 
     // Get organisatie_id from query params or use user's organisatie_id
-    const { searchParams } = new URL(request.url)
-    const organisatieId = searchParams.get('organisatie_id') || dbUser.organisatie_id
+    const { searchParams } = new URL(request.url);
+    const organisatieId = searchParams.get('organisatie_id') || dbUser.organisatie_id;
 
     if (!organisatieId) {
-      return NextResponse.json(
-        { error: 'organisatie_id is required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'organisatie_id is required' }, { status: 400 });
     }
 
     // Verify organisatie_id matches (unless admin)
     if (hasRole(dbUser.role, 'organisator') && dbUser.organisatie_id !== organisatieId) {
       return NextResponse.json(
         { error: 'Forbidden - Cannot check limits for other organisations' },
-        { status: 403 }
-      )
+        { status: 403 },
+      );
     }
 
     // Get current count of active organisators
@@ -84,88 +84,92 @@ export async function GET(request: NextRequest) {
       .select('*', { count: 'exact', head: true })
       .eq('organisatie_id', organisatieId)
       .contains('role', ['organisator'])
-      .eq('status', 'actief')
+      .eq('status', 'actief');
 
     if (countError) {
-      return apiError(API_ERRORS.INTERNAL, 500, countError, 'organisatoren-can-add')
+      return apiError(API_ERRORS.INTERNAL, 500, countError, 'organisatoren-can-add');
     }
 
-    const currentCount = count || 0
+    const currentCount = count || 0;
 
     // Get subscription plan limits
     const { data, error } = await supabaseAdmin
       .from('organization_subscriptions')
-      .select(`
+      .select(
+        `
         plan_id,
         status,
         subscription_plans!inner(
           organisatoren,
           actieve_reizen
         )
-      `)
+      `,
+      )
       .eq('organisatie_id', organisatieId)
       .eq('status', 'actief')
       .order('start_datum', { ascending: false })
-      .limit(1)
-    
+      .limit(1);
+
     if (error) {
-      return apiError(API_ERRORS.INTERNAL, 500, error, 'organisatoren-can-add')
+      return apiError(API_ERRORS.INTERNAL, 500, error, 'organisatoren-can-add');
     }
-    
+
     if (!data || data.length === 0) {
       return NextResponse.json({
         canAdd: false,
-        reason: 'Geen actief abonnementsplan gevonden. Neem contact op met uw accountmanager.'
-      })
+        reason: 'Geen actief abonnementsplan gevonden. Neem contact op met uw accountmanager.',
+      });
     }
-    
-    const subscription = data[0]
-    
+
+    const subscription = data[0];
+
     // Handle different data structures from Supabase join
-    let plan
+    let plan;
     if (Array.isArray(subscription.subscription_plans)) {
-      plan = subscription.subscription_plans.length > 0 ? subscription.subscription_plans[0] : null
-    } else if (subscription.subscription_plans && typeof subscription.subscription_plans === 'object') {
-      plan = subscription.subscription_plans
+      plan = subscription.subscription_plans.length > 0 ? subscription.subscription_plans[0] : null;
+    } else if (
+      subscription.subscription_plans &&
+      typeof subscription.subscription_plans === 'object'
+    ) {
+      plan = subscription.subscription_plans;
     } else {
-      plan = null
+      plan = null;
     }
-    
+
     if (!plan) {
       return NextResponse.json({
         canAdd: false,
-        reason: 'Geen actief abonnementsplan gevonden. Neem contact op met uw accountmanager.'
-      })
+        reason: 'Geen actief abonnementsplan gevonden. Neem contact op met uw accountmanager.',
+      });
     }
-    
+
     // Check if maxOrganisatoren is -1 (unlimited) or if current count is less than limit
-    const maxOrganisatoren = plan.organisatoren ?? 0
-    
+    const maxOrganisatoren = plan.organisatoren ?? 0;
+
     if (maxOrganisatoren === -1) {
       // Unlimited
       return NextResponse.json({
         canAdd: true,
         currentCount,
-        maxOrganisatoren: -1
-      })
+        maxOrganisatoren: -1,
+      });
     }
-    
+
     if (currentCount >= maxOrganisatoren) {
       return NextResponse.json({
         canAdd: false,
         reason: `Het maximum aantal organisatoren (${maxOrganisatoren}) voor dit abonnement is bereikt.`,
         currentCount,
-        maxOrganisatoren
-      })
+        maxOrganisatoren,
+      });
     }
-    
+
     return NextResponse.json({
       canAdd: true,
       currentCount,
-      maxOrganisatoren
-    })
+      maxOrganisatoren,
+    });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'organisatoren-can-add')
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'organisatoren-can-add');
   }
 }
-

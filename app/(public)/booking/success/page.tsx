@@ -1,158 +1,154 @@
-import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
-import { Roboto } from 'next/font/google'
-import BookingNotFound from '@/components/public/BookingNotFound'
-import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults'
-import PublicPageLayout from '@/components/public/PublicPageLayout'
-import BookingSuccessTracker from './BookingSuccessTracker'
+import { Roboto } from 'next/font/google';
+import Link from 'next/link';
 
-const roboto = Roboto({ 
-  subsets: ['latin'], 
+import { createClient } from '@supabase/supabase-js';
+
+import BookingNotFound from '@/components/public/BookingNotFound';
+import PublicPageLayout from '@/components/public/PublicPageLayout';
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
+
+import BookingSuccessTracker from './BookingSuccessTracker';
+
+const roboto = Roboto({
+  subsets: ['latin'],
   weight: ['300', '400', '500', '700'],
   variable: '--font-roboto',
-})
+});
 
 interface PageProps {
   searchParams: Promise<{
-    booking_id?: string
-    booking?: string  // Edge Function flow uses 'booking' instead of 'booking_id'
-    session_id?: string
-    token?: string    // Edge Function flow uses 'token'
-    method?: string
-  }>
+    booking_id?: string;
+    booking?: string; // Edge Function flow uses 'booking' instead of 'booking_id'
+    session_id?: string;
+    token?: string; // Edge Function flow uses 'token'
+    method?: string;
+  }>;
 }
 
 // Helper function to format payment method
 function formatPaymentMethod(paymentMethod: string | null): string {
-  if (!paymentMethod) return 'Onbekend'
-  
-  const method = paymentMethod.toLowerCase()
-  
+  if (!paymentMethod) {
+    return 'Onbekend';
+  }
+
+  const method = paymentMethod.toLowerCase();
+
   // Map database values to display names
   const paymentMethodMap: Record<string, string> = {
     // Payment regulation (full/deposit) - alleen als fallback
-    'full': 'Volledig betaald',
-    'deposit': 'Aanbetaling',
+    full: 'Volledig betaald',
+    deposit: 'Aanbetaling',
     // Payment providers (deze hebben prioriteit)
-    'cash': 'Contant betalen op kantoor',
-    'ideal': 'iDEAL',
-    'bancontact': 'Bancontact',
-    'credit_card': 'Creditcard',
-    'credit_debit': 'Creditcard',
-    'card': 'Creditcard',
-    'sofort': 'Sofort',
-    'giropay': 'Giropay',
-    'eps': 'EPS',
-    'p24': 'Przelewy24',
-    'sepa_debit': 'SEPA Direct Debit',
-  }
-  
+    cash: 'Contant betalen op kantoor',
+    ideal: 'iDEAL',
+    bancontact: 'Bancontact',
+    credit_card: 'Creditcard',
+    credit_debit: 'Creditcard',
+    card: 'Creditcard',
+    sofort: 'Sofort',
+    giropay: 'Giropay',
+    eps: 'EPS',
+    p24: 'Przelewy24',
+    sepa_debit: 'SEPA Direct Debit',
+  };
+
   // Check exact match first
   if (paymentMethodMap[method]) {
-    return paymentMethodMap[method]
+    return paymentMethodMap[method];
   }
-  
+
   // Check if it contains any known method
   for (const [key, value] of Object.entries(paymentMethodMap)) {
     if (method.includes(key)) {
-      return value
+      return value;
     }
   }
-  
+
   // Return capitalized version if no match
-  return paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1)
+  return paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1);
 }
 
 // Helper function to format amount
 function formatAmount(amount: number | string | null): string {
-  if (!amount) return '€ 0,-'
-  
-  const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount
-  
+  if (!amount) {
+    return '€ 0,-';
+  }
+
+  const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+
   return new Intl.NumberFormat('nl-NL', {
     style: 'currency',
     currency: 'EUR',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(numAmount)
+  }).format(numAmount);
 }
 
 // Helper function to format date
 function formatDate(dateString: string | null): string {
-  if (!dateString) return ''
-  
+  if (!dateString) {
+    return '';
+  }
+
   try {
-    const date = new Date(dateString)
+    const date = new Date(dateString);
     return date.toLocaleDateString('nl-NL', {
       day: 'numeric',
       month: 'long',
-      year: 'numeric'
-    })
+      year: 'numeric',
+    });
   } catch {
-    return dateString
+    return dateString;
   }
 }
 
 export default async function BookingSuccessPage({ searchParams }: PageProps) {
-  console.log('[booking/success] Page called')
-  const params = await searchParams
-  console.log('[booking/success] Search params:', params)
-  
+  console.log('[booking/success] Page called');
+  const params = await searchParams;
+  console.log('[booking/success] Search params:', params);
+
   // Support both flows:
   // - Next.js API route flow: uses 'booking_id'
   // - Edge Function flow: uses 'booking'
-  const bookingId = params.booking_id || params.booking
-  console.log('[booking/success] Booking ID:', bookingId)
+  const bookingId = params.booking_id || params.booking;
+  console.log('[booking/success] Booking ID:', bookingId);
 
   if (!bookingId) {
-    console.error('[booking/success] No booking ID provided')
-    return (
-      <BookingNotFound 
-        organisation={DEFAULT_ORG_INFO}
-        branding={DEFAULT_BRANDING}
-      />
-    )
+    console.error('[booking/success] No booking ID provided');
+    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
   if (!supabaseUrl || !supabaseServiceKey) {
-    throw new Error('Supabase configuration missing')
+    throw new Error('Supabase configuration missing');
   }
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey, {
     auth: {
       autoRefreshToken: false,
-      persistSession: false
-    }
-  })
+      persistSession: false,
+    },
+  });
 
   // 1. Get booking to find organisation_id and trip_id
   const { data: booking, error: bookingError } = await supabase
     .from('bookings')
-    .select('id, booking_number, organisation_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider, payment_status')
+    .select(
+      'id, booking_number, organisation_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider, payment_status',
+    )
     .eq('id', bookingId)
-    .maybeSingle()
+    .maybeSingle();
 
   if (bookingError) {
-    console.error('[booking/success] Error fetching booking:', bookingError)
-    return (
-      <BookingNotFound 
-        organisation={DEFAULT_ORG_INFO}
-        branding={DEFAULT_BRANDING}
-      />
-    )
+    console.error('[booking/success] Error fetching booking:', bookingError);
+    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
   if (!booking) {
-    console.error('[booking/success] Booking not found:', bookingId)
-    return (
-      <BookingNotFound 
-        organisation={DEFAULT_ORG_INFO}
-        branding={DEFAULT_BRANDING}
-      />
-    )
+    console.error('[booking/success] Booking not found:', bookingId);
+    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
   // 2. Get trip for trip name and dates
@@ -160,26 +156,16 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
     .from('trips')
     .select('id, reisnaam, startdatum, einddatum, slug')
     .eq('id', booking.trip_id)
-    .maybeSingle()
+    .maybeSingle();
 
   if (tripError) {
-    console.error('[booking/success] Error fetching trip:', tripError)
-    return (
-      <BookingNotFound 
-        organisation={DEFAULT_ORG_INFO}
-        branding={DEFAULT_BRANDING}
-      />
-    )
+    console.error('[booking/success] Error fetching trip:', tripError);
+    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
   if (!trip) {
-    console.error('[booking/success] Trip not found:', booking.trip_id)
-    return (
-      <BookingNotFound 
-        organisation={DEFAULT_ORG_INFO}
-        branding={DEFAULT_BRANDING}
-      />
-    )
+    console.error('[booking/success] Trip not found:', booking.trip_id);
+    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
   // 3. Get organisation for contact info and slug
@@ -187,101 +173,101 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
     .from('organisaties')
     .select('id, bedrijfsnaam, email, telefoon, slug')
     .eq('id', booking.organisation_id)
-    .maybeSingle()
+    .maybeSingle();
 
   if (orgError) {
-    console.error('[booking/success] Error fetching organisation:', orgError)
-    return (
-      <BookingNotFound 
-        organisation={DEFAULT_ORG_INFO}
-        branding={DEFAULT_BRANDING}
-      />
-    )
+    console.error('[booking/success] Error fetching organisation:', orgError);
+    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
   if (!organisation) {
-    console.error('[booking/success] Organisation not found:', booking.organisation_id)
-    return (
-      <BookingNotFound 
-        organisation={DEFAULT_ORG_INFO}
-        branding={DEFAULT_BRANDING}
-      />
-    )
+    console.error('[booking/success] Organisation not found:', booking.organisation_id);
+    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
   // 4. Get organization booking settings for branding
   const { data: orgSettings, error: settingsError } = await supabase
     .from('organization_booking_settings')
-    .select('branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color')
+    .select(
+      'branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color',
+    )
     .eq('organisatie_id', booking.organisation_id)
-    .maybeSingle()
+    .maybeSingle();
 
   if (settingsError) {
-    console.error('[booking/success] Error fetching organization booking settings:', settingsError)
-    console.error('[booking/success] Settings error details:', JSON.stringify(settingsError, null, 2))
+    console.error('[booking/success] Error fetching organization booking settings:', settingsError);
+    console.error(
+      '[booking/success] Settings error details:',
+      JSON.stringify(settingsError, null, 2),
+    );
     // Don't throw - use defaults instead
   }
 
   if (!orgSettings) {
-    console.warn('[booking/success] No organization booking settings found for organisation:', booking.organisation_id)
+    console.warn(
+      '[booking/success] No organization booking settings found for organisation:',
+      booking.organisation_id,
+    );
   }
 
-  const headerBackgroundColor = orgSettings?.branding_header_background_color || '#F9F4E8'
-  const logoUrl = orgSettings?.branding_logo_url || null
-  const secondaryColor = orgSettings?.branding_secondary_color || '#ffffff'
-  const backgroundColor = orgSettings?.branding_background_color || '#f3f4f6'
+  const headerBackgroundColor = orgSettings?.branding_header_background_color || '#F9F4E8';
+  const logoUrl = orgSettings?.branding_logo_url || null;
+  const secondaryColor = orgSettings?.branding_secondary_color || '#ffffff';
+  const backgroundColor = orgSettings?.branding_background_color || '#f3f4f6';
 
   // Get contact info
-  const organisationEmail = organisation.email || '[organisatie.email]'
-  const organisationPhone = organisation.telefoon || '[organisatie.telefoon]'
+  const organisationEmail = organisation.email || '[organisatie.email]';
+  const organisationPhone = organisation.telefoon || '[organisatie.telefoon]';
 
   // Build return link to booking page
-  const orgSlug = organisation.slug || organisation.bedrijfsnaam.toLowerCase().replace(/\s+/g, '-')
-  const tripSlug = trip.slug || 'trip'
-  const returnLink = `/book/${orgSlug}/${tripSlug}`
+  const orgSlug = organisation.slug || organisation.bedrijfsnaam.toLowerCase().replace(/\s+/g, '-');
+  const tripSlug = trip.slug || 'trip';
+  const returnLink = `/book/${orgSlug}/${tripSlug}`;
 
   // Format dates
-  const formattedStartDate = formatDate(trip.startdatum)
-  const formattedEndDate = formatDate(trip.einddatum)
-  const dateRange = formattedStartDate && formattedEndDate 
-    ? `${formattedStartDate} t/m ${formattedEndDate}`
-    : formattedStartDate || formattedEndDate || 'Datum niet beschikbaar'
+  const formattedStartDate = formatDate(trip.startdatum);
+  const formattedEndDate = formatDate(trip.einddatum);
+  const dateRange =
+    formattedStartDate && formattedEndDate
+      ? `${formattedStartDate} t/m ${formattedEndDate}`
+      : formattedStartDate || formattedEndDate || 'Datum niet beschikbaar';
 
   // Format payment method - gebruik payment_provider als die beschikbaar is, anders fallback naar payment_method
-  const displayPaymentMethod = params.method === 'cash' 
-    ? 'Contant betalen op kantoor'
-    : booking.payment_provider 
-      ? formatPaymentMethod(booking.payment_provider)
-      : formatPaymentMethod(booking.payment_method)
+  const displayPaymentMethod =
+    params.method === 'cash'
+      ? 'Contant betalen op kantoor'
+      : booking.payment_provider
+        ? formatPaymentMethod(booking.payment_provider)
+        : formatPaymentMethod(booking.payment_method);
 
   // Bereken betaald en openstaand bedrag op basis van payment_status
-  const totalAmount = booking.total_amount || 0
-  const depositAmount = booking.deposit_amount || 0
-  
+  const totalAmount = booking.total_amount || 0;
+  const depositAmount = booking.deposit_amount || 0;
+
   // Bepaal het werkelijk betaalde bedrag o.b.v. status
-  let paidAmount = 0
-  
+  let paidAmount = 0;
+
   if (booking.payment_status === 'paid') {
     // Alleen als status echt 'paid' is (bijv. Stripe) is alles betaald
-    paidAmount = totalAmount
+    paidAmount = totalAmount;
   } else if (booking.payment_status === 'deposit_paid') {
     // Bij aanbetaling
-    paidAmount = depositAmount
+    paidAmount = depositAmount;
   } else {
     // Bij 'unpaid' (zoals Cash) of andere status
-    paidAmount = 0
+    paidAmount = 0;
   }
-  
+
   // Het openstaande bedrag is simpelweg Totaal - Betaald
-  const outstandingAmount = totalAmount - paidAmount
+  const outstandingAmount = totalAmount - paidAmount;
 
   // ---------------------------------------------------------
   // CASH PAYMENT: Generate token and send confirmation email
   // For online payments, the Stripe webhook handles this
   // ---------------------------------------------------------
   if (params.method === 'cash') {
-    console.log('[booking/success] Cash payment detected, sending confirmation email')
-    
+    console.log('[booking/success] Cash payment detected, sending confirmation email');
+
     try {
       // Check if token already exists (to prevent duplicate emails on page refresh)
       const { data: existingToken } = await supabase
@@ -290,33 +276,35 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: false })
         .limit(1)
-        .maybeSingle()
+        .maybeSingle();
 
-      let completionToken: string | null = null
+      let completionToken: string | null = null;
 
       if (existingToken) {
-        console.log('[booking/success] Token already exists, skipping generation')
-        completionToken = existingToken.token
+        console.log('[booking/success] Token already exists, skipping generation');
+        completionToken = existingToken.token;
       } else {
         // Generate completion token
         const { data: tokenRow, error: tokenError } = await supabase.rpc(
           'rpc_generate_booking_completion_token',
-          { p_booking_id: bookingId }
-        )
+          { p_booking_id: bookingId },
+        );
 
         if (tokenError) {
-          console.error('[booking/success] Error generating completion token:', tokenError)
+          console.error('[booking/success] Error generating completion token:', tokenError);
         } else if (tokenRow && tokenRow.length > 0) {
-          completionToken = tokenRow[0].token
-          console.log('[booking/success] Completion token generated successfully')
+          completionToken = tokenRow[0].token;
+          console.log('[booking/success] Completion token generated successfully');
         }
       }
 
       // Send confirmation email via internal API
       if (completionToken) {
-        const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
-        const adminSecret = process.env.ADMIN_SECRET
-        if (!adminSecret) throw new Error('ADMIN_SECRET environment variable is not configured')
+        const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+        const adminSecret = process.env.ADMIN_SECRET;
+        if (!adminSecret) {
+          throw new Error('ADMIN_SECRET environment variable is not configured');
+        }
 
         try {
           const emailResponse = await fetch(`${siteUrl}/api/internal/send-booking-confirmation`, {
@@ -330,20 +318,24 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
               token: completionToken,
               organisationId: booking.organisation_id,
             }),
-          })
+          });
 
           if (!emailResponse.ok) {
-            const errorText = await emailResponse.text()
-            console.error('[booking/success] Email API returned error:', emailResponse.status, errorText)
+            const errorText = await emailResponse.text();
+            console.error(
+              '[booking/success] Email API returned error:',
+              emailResponse.status,
+              errorText,
+            );
           } else {
-            console.log('[booking/success] Confirmation email sent successfully')
+            console.log('[booking/success] Confirmation email sent successfully');
           }
         } catch (emailError) {
-          console.error('[booking/success] Error calling email API:', emailError)
+          console.error('[booking/success] Error calling email API:', emailError);
         }
       }
     } catch (cashFlowError) {
-      console.error('[booking/success] Error in cash payment email flow:', cashFlowError)
+      console.error('[booking/success] Error in cash payment email flow:', cashFlowError);
       // Non-critical: continue showing success page
     }
   }
@@ -366,20 +358,18 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
       >
         {/* Analytics Tracker */}
         <BookingSuccessTracker tripId={booking.trip_id} />
-        
-        <div 
-          className="p-12 text-center"
-          style={{ backgroundColor: secondaryColor }}
-        >
+
+        <div className="p-12 text-center" style={{ backgroundColor: secondaryColor }}>
           {/* Header Sectie */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold mb-4 text-gray-900">
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">
               Bedankt! Uw boeking is succesvol afgerond.
             </h1>
-            <p className="text-gray-600 mb-2">
-              We hebben uw betaling ontvangen en uw boeking is bevestigd. U ontvangt binnen enkele minuten een boekingsbevestiging per mail.
+            <p className="mb-2 text-gray-600">
+              We hebben uw betaling ontvangen en uw boeking is bevestigd. U ontvangt binnen enkele
+              minuten een boekingsbevestiging per mail.
             </p>
-            <p className="text-xs text-gray-400 mb-8">
+            <p className="mb-8 text-xs text-gray-400">
               Geen e-mail ontvangen? Controleer uw spamfolder of neem contact op met{' '}
               <a href={`mailto:${organisationEmail}`} className="underline">
                 {organisationEmail}
@@ -388,97 +378,65 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
           </div>
 
           {/* Boekingsoverzicht (Het Beige Vlak) */}
-          <div 
-            className="rounded-2xl p-8 mb-8 max-w-lg mx-auto"
-            style={{ backgroundColor }}
-          >
-            <h2 className="font-bold text-xl mb-6 text-center text-gray-900">
-              Boekingsoverzicht
-            </h2>
-            
+          <div className="mx-auto mb-8 max-w-lg rounded-2xl p-8" style={{ backgroundColor }}>
+            <h2 className="mb-6 text-center text-xl font-bold text-gray-900">Boekingsoverzicht</h2>
+
             {/* Grid Layout voor details */}
             <div className="grid grid-cols-2 gap-y-2">
               {/* Boekingsnummer */}
-              <div className="text-right font-bold text-gray-700 pr-4">
-                Boekingsnummer:
-              </div>
-              <div className="text-left text-gray-900">
-                {booking.booking_number}
-              </div>
+              <div className="pr-4 text-right font-bold text-gray-700">Boekingsnummer:</div>
+              <div className="text-left text-gray-900">{booking.booking_number}</div>
 
               {/* Reis */}
-              <div className="text-right font-bold text-gray-700 pr-4">
-                Reis:
-              </div>
-              <div className="text-left text-gray-900">
-                {trip.reisnaam}
-              </div>
+              <div className="pr-4 text-right font-bold text-gray-700">Reis:</div>
+              <div className="text-left text-gray-900">{trip.reisnaam}</div>
 
               {/* Reisdata */}
-              <div className="text-right font-bold text-gray-700 pr-4">
-                Reisdata:
-              </div>
-              <div className="text-left text-gray-900">
-                {dateRange}
-              </div>
+              <div className="pr-4 text-right font-bold text-gray-700">Reisdata:</div>
+              <div className="text-left text-gray-900">{dateRange}</div>
 
               {/* Aantal reizigers */}
-              <div className="text-right font-bold text-gray-700 pr-4">
-                Aantal reizigers:
-              </div>
-              <div className="text-left text-gray-900">
-                {booking.pilgrims_count}
-              </div>
+              <div className="pr-4 text-right font-bold text-gray-700">Aantal reizigers:</div>
+              <div className="text-left text-gray-900">{booking.pilgrims_count}</div>
 
               {/* Totaal bedrag */}
-              <div className="text-right font-bold text-gray-700 pr-4">
-                Totaal bedrag:
-              </div>
-              <div className="text-left text-gray-900">
-                {formatAmount(booking.total_amount)}
-              </div>
+              <div className="pr-4 text-right font-bold text-gray-700">Totaal bedrag:</div>
+              <div className="text-left text-gray-900">{formatAmount(booking.total_amount)}</div>
 
               {/* Betaald */}
-              <div className="text-right font-bold text-gray-700 pr-4">
-                Betaald:
-              </div>
-              <div className="text-left text-gray-900">
-                {formatAmount(paidAmount)}
-              </div>
+              <div className="pr-4 text-right font-bold text-gray-700">Betaald:</div>
+              <div className="text-left text-gray-900">{formatAmount(paidAmount)}</div>
 
               {/* Openstaand */}
-              <div className="text-right font-bold text-gray-700 pr-4">
-                Openstaand:
-              </div>
-              <div className="text-left text-gray-900">
-                {formatAmount(outstandingAmount)}
-              </div>
+              <div className="pr-4 text-right font-bold text-gray-700">Openstaand:</div>
+              <div className="text-left text-gray-900">{formatAmount(outstandingAmount)}</div>
 
               {/* Betaalmethode */}
-              <div className="text-right font-bold text-gray-700 pr-4">
-                Betaalmethode:
-              </div>
-              <div className="text-left text-gray-900">
-                {displayPaymentMethod}
-              </div>
+              <div className="pr-4 text-right font-bold text-gray-700">Betaalmethode:</div>
+              <div className="text-left text-gray-900">{displayPaymentMethod}</div>
             </div>
           </div>
 
           {/* Instructies (Stappen) */}
-          <div className="text-center mx-auto max-w-xl space-y-1 text-gray-700 mb-8 leading-relaxed">
+          <div className="mx-auto mb-8 max-w-xl space-y-1 text-center leading-relaxed text-gray-700">
             <p>Stap 1: Controleer uw gegevens in de bevestigingsmail.</p>
-            <p>Stap 2: U ontvangt een mail om uw gegevens en die van uw mede-reizigers in te vullen.</p>
-            <p>Stap 3: Een aantal dagen voor vertrek ontvangt u een mail met een link om een account aan te maken in onze pelgrim-app.</p>
+            <p>
+              Stap 2: U ontvangt een mail om uw gegevens en die van uw mede-reizigers in te vullen.
+            </p>
+            <p>
+              Stap 3: Een aantal dagen voor vertrek ontvangt u een mail met een link om een account
+              aan te maken in onze pelgrim-app.
+            </p>
           </div>
 
           {/* Contact */}
-          <div className="text-gray-600 mb-12">
+          <div className="mb-12 text-gray-600">
             <p>
               Voor vragen kunt u ons mailen op{' '}
               <a href={`mailto:${organisationEmail}`} className="underline">
                 {organisationEmail}
-              </a>
-              {' '}of bellen op{' '}
+              </a>{' '}
+              of bellen op{' '}
               <a href={`tel:${organisationPhone}`} className="underline">
                 {organisationPhone}
               </a>
@@ -488,10 +446,10 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
           {/* CTA Knop */}
           <Link
             href={returnLink}
-            className="inline-block px-12 py-4 rounded-xl font-bold text-lg hover:brightness-95 transition"
-            style={{ 
+            className="inline-block rounded-xl px-12 py-4 text-lg font-bold transition hover:brightness-95"
+            style={{
               backgroundColor: backgroundColor,
-              color: '#000000'
+              color: '#000000',
             }}
           >
             Terug naar reisinformatie
@@ -499,6 +457,5 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
         </div>
       </PublicPageLayout>
     </div>
-  )
+  );
 }
-

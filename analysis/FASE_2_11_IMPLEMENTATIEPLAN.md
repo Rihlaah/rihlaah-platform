@@ -1,4 +1,5 @@
 # Fase 2.11 — High Risk Fixes: Volledig Implementatieplan
+
 **Datum:** 2025-02-25  
 **Module:** Rihlaah Booking Module  
 **Fase:** 2.11 - High Risk Fixes (Complete Implementatieplan)
@@ -21,12 +22,14 @@
 ### Probleembeschrijving
 
 **Exacte Locatie in Code:**
+
 - `supabase/functions/booking-create/index.ts` (regels 174-215)
 - `migrations/20250225_rpc_create_booking_with_pilgrims.sql` (geen room availability check)
 
 **Hoe Overbooking Nu Kan Plaatsvinden:**
 
 **Scenario 1: Twee gelijktijdige requests**
+
 ```
 Tijd | Request A                          | Request B                          | Database State
 -----|-------------------------------------|-------------------------------------|----------------
@@ -42,36 +45,43 @@ Resultaat: 6 bookings voor 5 beschikbare kamers! ❌
 ```
 
 **Scenario 2: Count wordt niet geüpdatet**
+
 - `room_type_counts.count` wordt **NOOIT** geüpdatet na booking creation
 - Count blijft altijd hetzelfde, ongeacht hoeveel bookings er zijn gemaakt
 - Overbooking is **GARANTEERD** bij meerdere gelijktijdige requests
 
 **Queries die Schrijven naar room_type_counts:**
+
 - ❌ **GEEN** - `room_type_counts` wordt alleen gelezen, nooit geschreven na booking
 - ✅ Alleen organisator kan `room_type_counts` updaten via admin panel
 - ❌ Geen automatische decrement bij booking creation
 
 **Queries die Schrijven naar room_availability:**
+
 - ✅ `room_availability` wordt gebruikt voor room assignment (na booking-complete)
 - ❌ Maar `room_type_counts.count` wordt niet gebruikt voor availability check
 
 **Queries die Schrijven naar trip_pilgrims:**
+
 - ✅ `trip_pilgrims` wordt aangemaakt in `rpc_complete_booking_with_pilgrims`
 - ❌ Maar dit gebeurt NA booking creation, niet tijdens
 
 ### Locking Analyse
 
 **Is SELECT FOR UPDATE Nodig?**
+
 - ✅ **JA** - `room_type_counts` rows moeten worden gelockt tijdens booking creation
 - ✅ Lock moet gebeuren in RPC function (niet in Edge Function)
 - ✅ Lock moet gebeuren VOOR validatie, niet erna
 
 **Is Atomic Decrement Nodig?**
+
 - ✅ **JA** - `room_type_counts.count` moet worden gedecrementeerd na succesvolle booking
 - ✅ Decrement moet in dezelfde transactie als booking insert
 - ✅ Als booking faalt, moet count niet worden gedecrementeerd (rollback)
 
 **Waar Race Conditions Exact Ontstaan:**
+
 1. **Tijdens `booking-create`** (Edge Function):
    - Regel 175: `getRoomTypeCountsByIds()` - geen locking
    - Regel 193: `validateRoomSelection()` - gebruikt oude count
@@ -85,6 +95,7 @@ Resultaat: 6 bookings voor 5 beschikbare kamers! ❌
 ### Integratie Zonder Flow te Breken
 
 **Huidige Flow:**
+
 ```
 booking-create/index.ts:
 1. Valideer input
@@ -97,6 +108,7 @@ booking-create/index.ts:
 ```
 
 **Nieuwe Flow (met fix):**
+
 ```
 booking-create/index.ts:
 1. Valideer input
@@ -112,6 +124,7 @@ booking-create/index.ts:
 ```
 
 **Backwards Compatibility:**
+
 - ✅ Geen breaking changes voor API contract
 - ⚠️ Bestaande bookings kunnen inconsistent zijn (count niet gedecrementeerd)
 - ✅ Nieuwe bookings worden correct afgehandeld
@@ -123,37 +136,42 @@ booking-create/index.ts:
 ### Probleembeschrijving
 
 **Exacte Locatie in Code:**
+
 - `supabase/functions/booking-create/index.ts` (regels 240-280) - prijs wordt opgeslagen
 - `supabase/functions/booking-checkout/index.ts` (regels 131-144) - prijs wordt herberekend
 
 **Hoe Prijzen Nu Kunnen Verschillen:**
 
 **Scenario:**
+
 ```
 Tijd | Actie                                    | Database State
 -----|------------------------------------------|----------------
 T1   | booking-create: GET room_type_counts    | price_per_person = 100
-T2   | Calculate price: 3 × 100 = 300          | 
+T2   | Calculate price: 3 × 100 = 300          |
 T3   | INSERT booking: total_amount = 300      | bookings.total_amount = 300
 T4   | Organisator wijzigt prijs               | price_per_person = 150
 T5   | booking-checkout: GET room_type_counts  | price_per_person = 150
-T6   | Re-calculate price: 3 × 150 = 450       | 
+T6   | Re-calculate price: 3 × 150 = 450       |
 T7   | Stripe Checkout: amount = 450           | bookings.total_amount = 300 (oud!)
 Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
 ```
 
 **Waar Prijs Opnieuw Wordt Berekend:**
+
 - ✅ `booking-create`: Prijs wordt berekend en opgeslagen in `bookings.total_amount`
 - ✅ `booking-checkout`: Prijs wordt **herberekend** maar booking wordt **niet geüpdatet**
 - ❌ Discrepantie tussen `bookings.total_amount` en Stripe checkout amount
 
 **Impact op Deposit:**
+
 - Als deposit percentage 25% is:
   - Create: deposit = 300 × 0.25 = 75
   - Checkout: deposit = 450 × 0.25 = 112.50
   - ❌ Klant betaalt 112.50 maar booking heeft 75 opgeslagen
 
 **Impact op Bestellingen die Openstaan:**
+
 - Bookings in `pending` status hebben mogelijk verkeerde prijs
 - Checkout gebruikt nieuwe prijs, maar booking heeft oude prijs
 - Inconsistente data tussen booking en payment
@@ -163,26 +181,31 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
 #### Voorstel 1: Prijs Snapshotten (Huidige Implementatie Verbeteren)
 
 **Huidige Implementatie:**
+
 - ✅ Prijs wordt al opgeslagen in `bookings.total_amount` (snapshot)
 - ❌ Maar checkout herberekent en gebruikt nieuwe prijs
 
 **Verbetering:**
+
 - ✅ Gebruik opgeslagen prijs uit booking (niet herberekenen)
 - ✅ Valideer dat prijs niet te veel is veranderd (waarschuwing)
 - ✅ Update booking als prijs significant is veranderd (>20%)
 
 **Voordelen:**
+
 - ✅ Klant betaalt wat hij heeft gezien tijdens create
 - ✅ Geen verrassingen bij checkout
 - ✅ Consistente data
 
 **Nadelen:**
+
 - ⚠️ Als prijs is verlaagd, betaalt klant te veel
 - ⚠️ Als prijs is verhoogd, organisator krijgt te weinig
 
 #### Voorstel 2: Prijs Revalidatie + Mismatch Errors
 
 **Implementatie:**
+
 - ✅ Checkout herberekent prijs (huidige implementatie)
 - ✅ Vergelijk met opgeslagen prijs
 - ✅ Als verschil > 5%: waarschuw organisator (niet blokkeer)
@@ -190,11 +213,13 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
 - ✅ Update booking met nieuwe prijs als verschil < 20%
 
 **Voordelen:**
+
 - ✅ Detecteert prijs wijzigingen
 - ✅ Beschermt tegen grote verschillen
 - ✅ Flexibel voor kleine wijzigingen
 
 **Nadelen:**
+
 - ⚠️ Complexere logica
 - ⚠️ Klant kan verrast worden door prijs wijziging
 
@@ -209,6 +234,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
 #### 3.1 `bookings` Tabel
 
 **Huidige Constraints:**
+
 - ✅ `booking_number` UNIQUE
 - ✅ `organisation_id` FK → `organisaties.id`
 - ✅ `trip_id` FK → `trips.id`
@@ -220,6 +246,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Booking met 0 pilgrims mogelijk
    - **Impact:** HIGH - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE bookings
    ADD CONSTRAINT check_pilgrims_count_positive
@@ -230,6 +257,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Negatieve prijzen mogelijk
    - **Impact:** HIGH - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE bookings
    ADD CONSTRAINT check_total_amount_non_negative
@@ -240,6 +268,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Negatieve prijzen mogelijk
    - **Impact:** HIGH - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE bookings
    ADD CONSTRAINT check_rooms_amount_non_negative
@@ -250,6 +279,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Negatieve prijzen mogelijk
    - **Impact:** HIGH - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE bookings
    ADD CONSTRAINT check_extras_amount_non_negative
@@ -260,6 +290,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Invalid status values mogelijk
    - **Impact:** HIGH - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE bookings
    ADD CONSTRAINT check_booking_status
@@ -270,6 +301,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Invalid status values mogelijk
    - **Impact:** HIGH - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE bookings
    ADD CONSTRAINT check_payment_status
@@ -280,6 +312,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Invalid payment method mogelijk
    - **Impact:** HIGH - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE bookings
    ADD CONSTRAINT check_payment_method
@@ -290,6 +323,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Inconsistente data tussen pilgrims_count en room_selection
    - **Impact:** HIGH - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE bookings
    ADD CONSTRAINT check_pilgrims_count_matches_room_selection
@@ -314,6 +348,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
 #### 3.2 `booking_pilgrims` Tabel
 
 **Huidige Constraints:**
+
 - ✅ `type` CHECK (`type IN ('main', 'additional')`)
 - ✅ `booking_id` FK → `bookings.id`
 
@@ -323,6 +358,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Lege strings mogelijk
    - **Impact:** MEDIUM - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE booking_pilgrims
    ADD CONSTRAINT check_first_name_not_empty
@@ -333,6 +369,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Lege strings mogelijk
    - **Impact:** MEDIUM - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE booking_pilgrims
    ADD CONSTRAINT check_last_name_not_empty
@@ -352,6 +389,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
 #### 3.3 `booking_payments` Tabel
 
 **Huidige Constraints:**
+
 - ✅ `payment_type` CHECK (`payment_type IN ('full', 'deposit', 'remainder')`)
 - ✅ `booking_id` FK → `bookings.id`
 
@@ -361,6 +399,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Negatieve of nul bedragen mogelijk
    - **Impact:** HIGH - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE booking_payments
    ADD CONSTRAINT check_amount_positive
@@ -371,6 +410,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Invalid currency codes mogelijk
    - **Impact:** MEDIUM - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE booking_payments
    ADD CONSTRAINT check_currency_valid
@@ -390,6 +430,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
 #### 3.4 `room_type_counts` Tabel
 
 **Huidige Constraints:**
+
 - ✅ `(accommodation_id, room_type)` UNIQUE
 - ✅ `accommodation_id` FK → `trip_accommodations.id`
 
@@ -399,6 +440,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Negatieve counts mogelijk
    - **Impact:** HIGH - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE room_type_counts
    ADD CONSTRAINT check_count_non_negative
@@ -418,6 +460,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
 #### 3.5 `booking_completion_tokens` Tabel
 
 **Huidige Constraints:**
+
 - ✅ `token` UNIQUE
 - ✅ `booking_id` FK → `bookings.id`
 
@@ -427,6 +470,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
    - **Risico:** Token kan direct expired zijn
    - **Impact:** MEDIUM - invalid data
    - **SQL:**
+
    ```sql
    ALTER TABLE booking_completion_tokens
    ADD CONSTRAINT check_expires_at_after_created_at
@@ -446,11 +490,13 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
 ### Impact op Bestaande Data
 
 **Risico's:**
+
 - ⚠️ CHECK constraints kunnen bestaande data breken
 - ⚠️ Data cleanup nodig vóór constraint toevoeging
 - ⚠️ Migration strategy nodig
 
 **Migration Strategy:**
+
 1. **Data cleanup script** - fix invalid data vóór constraint toevoeging
 2. **Gradual rollout** - test op staging eerst
 3. **Rollback plan** - constraints kunnen worden verwijderd
@@ -462,6 +508,7 @@ Resultaat: Booking heeft verkeerde prijs opgeslagen! ❌
 ### Mogelijke Verkeerde State Transitions
 
 **Huidige State Machine (Niet Geenforced):**
+
 ```
 booking_status:
   pending → confirmed (via webhook)
@@ -564,6 +611,7 @@ Invalid Combinations:
 **Hoe Transitions Kunnen Worden Afgedwongen:**
 
 1. **Database-level CHECK constraint:**
+
    ```sql
    ALTER TABLE bookings
    ADD CONSTRAINT check_booking_payment_status_consistency
@@ -577,6 +625,7 @@ Invalid Combinations:
    ```
 
 2. **RPC-level state machine function:**
+
    ```sql
    CREATE OR REPLACE FUNCTION public.validate_booking_status_transition(
      p_current_booking_status TEXT,
@@ -601,95 +650,113 @@ Invalid Combinations:
 
 ### Matrix van Cross-Field Validatieproblemen
 
-| Field 1 | Field 2 | Probleem | Impact | Locatie |
-|---------|---------|----------|--------|---------|
-| `pilgrims_count` | `room_selection[].quantity` sum | Mismatch mogelijk | HIGH | `booking-create/index.ts:143` |
-| `total_amount` | `rooms_amount + extras_amount` | Mismatch mogelijk | HIGH | `rpc_create_booking_with_pilgrims` |
-| `room_type_booked` | `room_selection[].room_type_label` | Mismatch mogelijk | MEDIUM | `rpc_complete_booking_with_pilgrims` |
-| `booking_status` | `payment_status` | Inconsistente states | HIGH | Alle flows |
-| `gender` | `co_bookers_together` | Gender separation | MEDIUM | Room assignment |
-| `trip_settings.flags` | `booking_status` | Flags vs status | MEDIUM | `booking-checkout` |
+| Field 1               | Field 2                            | Probleem             | Impact | Locatie                              |
+| --------------------- | ---------------------------------- | -------------------- | ------ | ------------------------------------ |
+| `pilgrims_count`      | `room_selection[].quantity` sum    | Mismatch mogelijk    | HIGH   | `booking-create/index.ts:143`        |
+| `total_amount`        | `rooms_amount + extras_amount`     | Mismatch mogelijk    | HIGH   | `rpc_create_booking_with_pilgrims`   |
+| `room_type_booked`    | `room_selection[].room_type_label` | Mismatch mogelijk    | MEDIUM | `rpc_complete_booking_with_pilgrims` |
+| `booking_status`      | `payment_status`                   | Inconsistente states | HIGH   | Alle flows                           |
+| `gender`              | `co_bookers_together`              | Gender separation    | MEDIUM | Room assignment                      |
+| `trip_settings.flags` | `booking_status`                   | Flags vs status      | MEDIUM | `booking-checkout`                   |
 
 ### Concrete Oplossingen
 
 #### 1. `pilgrims_count` vs `room_selection[].quantity` sum
 
 **Probleem:**
+
 - Client kan `pilgrims_count` manipuleren
 - Validatie gebeurt alleen in Edge Function, niet in RPC
 
 **Oplossing:**
+
 - ✅ Bereken `pilgrims_count` automatisch uit `room_selection` in RPC
 - ✅ Verwijder `pilgrims_count` parameter uit RPC (of maak optioneel)
 - ✅ CHECK constraint in database
 
 **Locatie:**
+
 - `migrations/20250225_rpc_create_booking_with_pilgrims.sql` (regel 27, 88)
 - `supabase/functions/booking-create/index.ts` (regel 143-157)
 
 #### 2. `total_amount` vs `rooms_amount + extras_amount`
 
 **Probleem:**
+
 - Client kan `total_amount` manipuleren
 - Validatie gebeurt niet
 
 **Oplossing:**
+
 - ✅ Bereken `total_amount` automatisch in RPC
 - ✅ CHECK constraint in database
 
 **Locatie:**
+
 - `migrations/20250225_rpc_create_booking_with_pilgrims.sql` (regel 89-91)
 
 #### 3. `room_type_booked` vs `room_selection[].room_type_label`
 
 **Probleem:**
+
 - `room_type_booked` komt uit `booking_pilgrims.preferred_roomtype`
 - Geen validatie dat dit bestaat in `room_selection`
 
 **Oplossing:**
+
 - ✅ Valideer in `rpc_complete_booking_with_pilgrims`
 - ✅ Check dat `preferred_roomtype` exists in `bookings.room_selection`
 
 **Locatie:**
+
 - `migrations/20250225_rpc_complete_booking_with_pilgrims.sql` (regel 240-242)
 
 #### 4. `booking_status` vs `payment_status`
 
 **Probleem:**
+
 - Inconsistente states mogelijk
 - Geen enforcement
 
 **Oplossing:**
+
 - ✅ CHECK constraint (zie sectie 4)
 - ✅ State machine function
 
 **Locatie:**
+
 - Alle RPC functions die status updaten
 
 #### 5. `gender` vs `co_bookers_together`
 
 **Probleem:**
+
 - Gender separation nodig voor room assignment
 - `co_bookers_together = true` betekent same-gender pilgrims
 
 **Oplossing:**
+
 - ✅ Validatie in room assignment logic (bestaande code)
 - ⚠️ Geen fix nodig in booking module (wordt afgehandeld in room assignment)
 
 **Locatie:**
+
 - `lib/automaticRoomAssignment.ts` (bestaande code)
 
 #### 6. `trip_settings.flags` vs `booking_status`
 
 **Probleem:**
+
 - Flags kunnen wijzigen tussen create en checkout
 - Geen validatie dat flags consistent zijn met booking status
 
 **Oplossing:**
+
 - ✅ Re-validate flags in checkout (huidige implementatie)
 - ✅ Error als flags inconsistent zijn
 
 **Locatie:**
+
 - `supabase/functions/booking-checkout/index.ts` (regel 100-129)
 
 ---
@@ -699,11 +766,13 @@ Invalid Combinations:
 ## Fix HR-01: Room Availability Locking
 
 ### Wat Er Misgaat
+
 - Twee gelijktijdige requests kunnen overbooking veroorzaken
 - `room_type_counts.count` wordt niet geüpdatet na booking
 - Geen locking op `room_type_counts` rows
 
 ### Waar Het Misgaat
+
 - **Bestand:** `migrations/20250225_rpc_create_booking_with_pilgrims.sql`
 - **Regel:** Geen room availability check (hele functie)
 - **Bestand:** `supabase/functions/booking-create/index.ts`
@@ -712,6 +781,7 @@ Invalid Combinations:
 ### Wat de Fix Precies Moet Zijn
 
 **SQL Migratie:**
+
 ```sql
 -- migrations/20250225_rpc_create_booking_with_pilgrims_room_locking.sql
 -- Update rpc_create_booking_with_pilgrims to add room availability locking
@@ -728,62 +798,66 @@ DECLARE
     v_available_count INTEGER;
 BEGIN
     -- ... existing code (booking number generation) ...
-    
+
     -- NEW: Step 1.5: Lock and validate room availability
     FOR v_room_item IN SELECT * FROM jsonb_array_elements(p_room_selection) LOOP
         v_requested_quantity := (v_room_item->>'quantity')::INTEGER;
-        
+
         -- Lock room_type_counts row
         SELECT id, count, is_bookable, price_per_person
         INTO v_room_type_count
         FROM public.room_type_counts
         WHERE id = (v_room_item->>'room_type_count_id')::UUID
         FOR UPDATE; -- Lock row to prevent concurrent modifications
-        
+
         -- Check if room type exists
         IF NOT FOUND THEN
             RAISE EXCEPTION 'Room type % not found', v_room_item->>'room_type_count_id';
         END IF;
-        
+
         -- Check if room is bookable
         IF NOT v_room_type_count.is_bookable THEN
             RAISE EXCEPTION 'Room type % is not bookable', v_room_type_count.id;
         END IF;
-        
+
         -- Check availability
         IF v_requested_quantity > v_room_type_count.count THEN
-            RAISE EXCEPTION 'Room type % is not available (requested: %, available: %)', 
+            RAISE EXCEPTION 'Room type % is not available (requested: %, available: %)',
                 v_room_type_count.id, v_requested_quantity, v_room_type_count.count;
         END IF;
-        
+
         -- Decrement count (will be committed with booking)
         UPDATE public.room_type_counts
         SET count = count - v_requested_quantity,
             updated_at = now()
         WHERE id = v_room_type_count.id;
     END LOOP;
-    
+
     -- ... existing code (booking insert, booking_pilgrims insert) ...
 END;
 $$;
 ```
 
 **RPC Updates:**
+
 - ✅ Add room availability locking
 - ✅ Add availability validation
 - ✅ Add count decrement
 - ✅ All in same transaction
 
 **Edge Function Updates:**
+
 - ✅ Geen wijzigingen nodig (validatie blijft als pre-check)
 - ✅ RPC zal definitieve validatie doen
 
 **Backwards Compatibility:**
+
 - ✅ Geen breaking changes voor API
 - ⚠️ Bestaande bookings kunnen inconsistent zijn (count niet gedecrementeerd)
 - ✅ Data cleanup script nodig voor bestaande bookings
 
 **Test Cases:**
+
 1. Twee gelijktijdige requests voor laatste kamer → slechts één moet slagen
 2. Request voor meer kamers dan beschikbaar → moet falen met duidelijke error
 3. Request na count update → moet nieuwe count gebruiken
@@ -794,11 +868,13 @@ $$;
 ## Fix HR-02: Pricing Mismatch Protection
 
 ### Wat Er Misgaat
+
 - Prijs kan wijzigen tussen create en checkout
 - Checkout herberekent prijs maar update booking niet
 - Discrepantie tussen `bookings.total_amount` en Stripe amount
 
 ### Waar Het Misgaat
+
 - **Bestand:** `supabase/functions/booking-checkout/index.ts`
 - **Regel:** 131-144 (prijs herberekening)
 - **Bestand:** `migrations/20250225_rpc_initiate_booking_checkout.sql`
@@ -807,10 +883,12 @@ $$;
 ### Wat de Fix Precies Moet Zijn
 
 **SQL Migratie:**
+
 - ❌ Geen nieuwe migratie nodig
 - ✅ Update bestaande RPC om prijs te valideren
 
 **RPC Updates:**
+
 ```sql
 -- In rpc_initiate_booking_checkout:
 -- Add price validation (optional, as safeguard)
@@ -821,15 +899,17 @@ $$;
 ```
 
 **Edge Function Updates:**
+
 ```typescript
 // supabase/functions/booking-checkout/index.ts
 // Regel 131-144: Gebruik opgeslagen prijs uit booking
 
 // OLD:
 const priceResult = calculatePrice(priceInput);
-const paymentAmount = validated.payment_method === "deposit" && priceResult.depositAmount
-  ? priceResult.depositAmount
-  : priceResult.totalAmount;
+const paymentAmount =
+  validated.payment_method === 'deposit' && priceResult.depositAmount
+    ? priceResult.depositAmount
+    : priceResult.totalAmount;
 
 // NEW:
 // Use stored price from booking (snapshot)
@@ -847,22 +927,27 @@ const priceDifferencePercent = (priceDifference / storedTotalAmount) * 100;
 
 if (priceDifferencePercent > 20) {
   // Log warning but don't block (price snapshot is source of truth)
-  console.warn(`Price mismatch detected: stored=${storedTotalAmount}, recalculated=${recalculatedTotal}, diff=${priceDifferencePercent}%`);
+  console.warn(
+    `Price mismatch detected: stored=${storedTotalAmount}, recalculated=${recalculatedTotal}, diff=${priceDifferencePercent}%`,
+  );
   // Optionally: notify organisator via email
 }
 
 // Use stored price for payment (snapshot is source of truth)
-const paymentAmount = validated.payment_method === "deposit" && booking.deposit_amount
-  ? booking.deposit_amount
-  : storedTotalAmount;
+const paymentAmount =
+  validated.payment_method === 'deposit' && booking.deposit_amount
+    ? booking.deposit_amount
+    : storedTotalAmount;
 ```
 
 **Backwards Compatibility:**
+
 - ✅ Geen breaking changes
 - ✅ Bestaande bookings blijven werken
 - ✅ Prijs snapshot is source of truth
 
 **Test Cases:**
+
 1. Prijs wijzigt tussen create en checkout → checkout gebruikt opgeslagen prijs
 2. Prijs verschil > 20% → waarschuwing wordt gelogd
 3. Deposit calculation → gebruikt opgeslagen deposit_amount
@@ -872,17 +957,20 @@ const paymentAmount = validated.payment_method === "deposit" && booking.deposit_
 ## Fix HR-03: CHECK Constraints
 
 ### Wat Er Misgaat
+
 - Invalid data kan worden opgeslagen
 - Geen database-level validatie
 - Negatieve prijzen, invalid status values mogelijk
 
 ### Waar Het Misgaat
+
 - **Bestand:** `migrations/create-booking-module-tables.sql`
 - **Regel:** Alle tabellen (geen CHECK constraints)
 
 ### Wat de Fix Precies Moet Zijn
 
 **SQL Migratie:**
+
 ```sql
 -- migrations/20250225_booking_check_constraints.sql
 
@@ -984,6 +1072,7 @@ CHECK (used_at IS NULL OR used_at >= created_at);
 ```
 
 **Data Cleanup Script:**
+
 ```sql
 -- migrations/20250225_booking_data_cleanup.sql
 -- Fix invalid data before adding constraints
@@ -1027,17 +1116,21 @@ WHERE booking_status = 'confirmed' AND payment_status NOT IN ('paid', 'deposit_p
 ```
 
 **RPC Updates:**
+
 - ❌ Geen RPC updates nodig (constraints zijn database-level)
 
 **Edge Function Updates:**
+
 - ❌ Geen Edge Function updates nodig (constraints zijn database-level)
 
 **Backwards Compatibility:**
+
 - ⚠️ Data cleanup nodig vóór constraint toevoeging
 - ⚠️ Constraints kunnen bestaande data breken
 - ✅ Nieuwe bookings worden correct gevalideerd
 
 **Test Cases:**
+
 1. Invalid data insert → moet falen met constraint error
 2. Valid data insert → moet slagen
 3. Data cleanup script → moet invalid data fixen
@@ -1047,17 +1140,20 @@ WHERE booking_status = 'confirmed' AND payment_status NOT IN ('paid', 'deposit_p
 ## Fix HR-04: Status Model Enforcement
 
 ### Wat Er Misgaat
+
 - Invalid status transitions mogelijk
 - Geen state machine enforcement
 - Inconsistente states tussen booking_status en payment_status
 
 ### Waar Het Misgaat
+
 - **Bestand:** Alle RPC functions die status updaten
 - **Bestand:** Admin panel (mogelijk handmatige status wijzigingen)
 
 ### Wat de Fix Precies Moet Zijn
 
 **SQL Migratie:**
+
 ```sql
 -- migrations/20250225_booking_status_state_machine.sql
 
@@ -1073,29 +1169,29 @@ BEGIN
     IF p_current_booking_status = 'pending' AND p_new_booking_status IN ('confirmed', 'cancelled') THEN
         RETURN TRUE;
     END IF;
-    
+
     IF p_current_booking_status = 'confirmed' AND p_new_booking_status = 'cancelled' THEN
         RETURN TRUE;
     END IF;
-    
+
     -- Invalid transitions
     IF p_current_booking_status = 'confirmed' AND p_new_booking_status = 'pending' THEN
         RETURN FALSE;
     END IF;
-    
+
     IF p_current_booking_status = 'cancelled' AND p_new_booking_status IN ('pending', 'confirmed') THEN
         RETURN FALSE;
     END IF;
-    
+
     -- Valid combinations of booking_status and payment_status
     IF p_new_booking_status = 'pending' AND p_new_payment_status NOT IN ('unpaid', 'awaiting_payment', 'failed') THEN
         RETURN FALSE;
     END IF;
-    
+
     IF p_new_booking_status = 'confirmed' AND p_new_payment_status NOT IN ('paid', 'deposit_paid') THEN
         RETURN FALSE;
     END IF;
-    
+
     -- Default: allow transition
     RETURN TRUE;
 END;
@@ -1109,6 +1205,7 @@ $$ LANGUAGE plpgsql;
 ```
 
 **RPC Updates:**
+
 ```sql
 -- In rpc_process_checkout_session_completed:
 -- Add state machine validation
@@ -1119,20 +1216,23 @@ IF NOT public.validate_booking_status_transition(
     v_current_payment_status,
     'paid'
 ) THEN
-    RAISE EXCEPTION 'Invalid status transition: booking_status % -> confirmed, payment_status % -> paid', 
+    RAISE EXCEPTION 'Invalid status transition: booking_status % -> confirmed, payment_status % -> paid',
         v_current_booking_status, v_current_payment_status;
 END IF;
 ```
 
 **Edge Function Updates:**
+
 - ❌ Geen Edge Function updates nodig (validatie gebeurt in RPC)
 
 **Backwards Compatibility:**
+
 - ✅ Geen breaking changes (alleen extra validatie)
 - ✅ Bestaande bookings blijven werken
 - ⚠️ Invalid transitions worden nu geblokkeerd
 
 **Test Cases:**
+
 1. Valid transition → moet slagen
 2. Invalid transition → moet falen met duidelijke error
 3. Status consistency → moet worden gehandhaafd
@@ -1142,11 +1242,13 @@ END IF;
 ## Fix HR-05: Cross-Field Validation Framework
 
 ### Wat Er Misgaat
+
 - Inconsistente data tussen gerelateerde velden
 - Geen gecentraliseerde validatie
 - Validatie gebeurt op verschillende plaatsen
 
 ### Waar Het Misgaat
+
 - **Bestand:** `migrations/20250225_rpc_create_booking_with_pilgrims.sql`
 - **Regel:** 27, 88 (pilgrims_count parameter)
 - **Bestand:** `supabase/functions/booking-create/index.ts`
@@ -1155,10 +1257,12 @@ END IF;
 ### Wat de Fix Precies Moet Zijn
 
 **SQL Migratie:**
+
 - ✅ CHECK constraints (zie Fix HR-03)
 - ✅ RPC updates om automatisch te berekenen
 
 **RPC Updates:**
+
 ```sql
 -- In rpc_create_booking_with_pilgrims:
 -- Calculate pilgrims_count automatically from room_selection
@@ -1176,7 +1280,7 @@ BEGIN
     SELECT COALESCE(SUM((value->>'quantity')::INTEGER), 0)
     INTO v_calculated_pilgrims_count
     FROM jsonb_array_elements(p_room_selection);
-    
+
     -- Use calculated value instead of parameter
     INSERT INTO bookings (
         -- ...
@@ -1191,6 +1295,7 @@ END;
 ```
 
 **Edge Function Updates:**
+
 ```typescript
 // supabase/functions/booking-create/index.ts
 // Regel 143-157: Remove pilgrims_count validation (RPC will calculate)
@@ -1212,11 +1317,13 @@ if (totalPilgrimsFromRooms !== validated.pilgrims_count) {
 ```
 
 **Backwards Compatibility:**
+
 - ⚠️ RPC signature wijzigt (p_pilgrims_count wordt optioneel of verwijderd)
 - ✅ Edge Function kan worden aangepast om backwards compatible te blijven
 - ✅ Bestaande bookings blijven werken
 
 **Test Cases:**
+
 1. pilgrims_count mismatch → RPC berekent automatisch correcte waarde
 2. total_amount mismatch → CHECK constraint blokkeert
 3. Cross-field validaties → werken correct
@@ -1230,9 +1337,11 @@ if (totalPilgrimsFromRooms !== validated.pilgrims_count) {
 **Doel:** Fix invalid data vóór constraint toevoeging
 
 **Migraties:**
+
 1. `migrations/20250225_booking_data_cleanup.sql`
 
 **Test:**
+
 - Run cleanup script
 - Verify invalid data is fixed
 - Check data consistency
@@ -1246,9 +1355,11 @@ if (totalPilgrimsFromRooms !== validated.pilgrims_count) {
 **Doel:** Voorkom invalid data op database-level
 
 **Migraties:**
+
 1. `migrations/20250225_booking_check_constraints.sql`
 
 **Test:**
+
 - Try to insert invalid data → moet falen
 - Try to insert valid data → moet slagen
 - Check existing data → moet consistent zijn
@@ -1262,9 +1373,11 @@ if (totalPilgrimsFromRooms !== validated.pilgrims_count) {
 **Doel:** Voorkom overbooking
 
 **Migraties:**
+
 1. `migrations/20250225_rpc_create_booking_with_pilgrims_room_locking.sql`
 
 **Test:**
+
 - Twee gelijktijdige requests → slechts één moet slagen
 - Overbooking → moet falen
 - Count decrement → moet correct werken
@@ -1278,10 +1391,12 @@ if (totalPilgrimsFromRooms !== validated.pilgrims_count) {
 **Doel:** Voorkom invalid status transitions
 
 **Migraties:**
+
 1. `migrations/20250225_booking_status_state_machine.sql`
 2. Update alle RPC functions met state machine validatie
 
 **Test:**
+
 - Invalid transitions → moeten falen
 - Valid transitions → moeten slagen
 - Status consistency → moet worden gehandhaafd
@@ -1295,9 +1410,11 @@ if (totalPilgrimsFromRooms !== validated.pilgrims_count) {
 **Doel:** Voorkom prijs inconsistenties
 
 **Edge Function Updates:**
+
 1. `supabase/functions/booking-checkout/index.ts` (regel 131-144)
 
 **Test:**
+
 - Prijs wijziging → checkout gebruikt opgeslagen prijs
 - Prijs verschil > 20% → waarschuwing wordt gelogd
 
@@ -1310,12 +1427,15 @@ if (totalPilgrimsFromRooms !== validated.pilgrims_count) {
 **Doel:** Voorkom data inconsistenties
 
 **Migraties:**
+
 1. Update `rpc_create_booking_with_pilgrims` om automatisch te berekenen
 
 **Edge Function Updates:**
+
 1. `supabase/functions/booking-create/index.ts` (regel 143-157)
 
 **Test:**
+
 - pilgrims_count mismatch → RPC berekent automatisch
 - Cross-field validaties → werken correct
 
@@ -1350,6 +1470,7 @@ Stap 6: Cross-Field Validation (parallel)
 - ✅ Booking number race condition → al opgelost in Fase 2.10.1
 
 **Validatie:**
+
 - Twee gelijktijdige requests voor laatste kamer → slechts één slaagt
 - Count wordt correct gedecrementeerd
 - Geen overbooking mogelijk
@@ -1363,6 +1484,7 @@ Stap 6: Cross-Field Validation (parallel)
 - ✅ Geen discrepantie tussen booking en payment
 
 **Validatie:**
+
 - Prijs wijziging tussen create en checkout → checkout gebruikt opgeslagen prijs
 - Prijs verschil > 20% → waarschuwing wordt gelogd
 - Deposit calculation → gebruikt opgeslagen deposit_amount
@@ -1376,6 +1498,7 @@ Stap 6: Cross-Field Validation (parallel)
 - ✅ Geen invalid data mogelijk
 
 **Validatie:**
+
 - Invalid data insert → faalt met constraint error
 - Valid data insert → slaagt
 - Bestaande data → is consistent
@@ -1389,6 +1512,7 @@ Stap 6: Cross-Field Validation (parallel)
 - ✅ Status consistency wordt gehandhaafd
 
 **Validatie:**
+
 - Valid transition → slaagt
 - Invalid transition → faalt met duidelijke error
 - Status consistency → wordt gehandhaafd
@@ -1402,6 +1526,7 @@ Stap 6: Cross-Field Validation (parallel)
 - ✅ Cross-field validaties werken correct
 
 **Validatie:**
+
 - pilgrims_count mismatch → RPC berekent automatisch
 - total_amount mismatch → CHECK constraint blokkeert
 - Cross-field validaties → werken correct
@@ -1415,6 +1540,7 @@ Stap 6: Cross-Field Validation (parallel)
 - ✅ Geen data loss
 
 **Validatie:**
+
 - Bestaande bookings → kunnen worden opgehaald
 - Bestaande bookings → kunnen worden geüpdatet
 - Geen data corruptie
@@ -1428,6 +1554,7 @@ Stap 6: Cross-Field Validation (parallel)
 - ✅ Alle bestanden → correct geformatteerd
 
 **Validatie:**
+
 - Run linter → geen errors
 - Run type check → geen errors
 - Code review → alle checks slagen
@@ -1441,6 +1568,7 @@ Stap 6: Cross-Field Validation (parallel)
 - ✅ Input validatie blijft correct
 
 **Validatie:**
+
 - Security scan → geen nieuwe vulnerabilities
 - RLS policies → werken correct
 - Input validatie → werkt correct
@@ -1454,6 +1582,7 @@ Stap 6: Cross-Field Validation (parallel)
 - ✅ End-to-end tests → alle slagen
 
 **Validatie:**
+
 - Run test suite → alle tests slagen
 - Test coverage → minimaal 80%
 - Edge cases → zijn getest
@@ -1477,4 +1606,3 @@ Stap 6: Cross-Field Validation (parallel)
 ---
 
 **Einde FASE_2_11_IMPLEMENTATIEPLAN.md**
-

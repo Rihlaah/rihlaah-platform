@@ -32,7 +32,7 @@ export interface BookingSettingsMerged {
 /**
  * Merge organization booking settings with trip overrides
  * Trip overrides take precedence over organization defaults
- * 
+ *
  * @param organisationSettings - Full row from organization_booking_settings
  * @param tripSettings - Full row from trip_booking_settings
  * @returns Merged booking settings
@@ -42,49 +42,32 @@ export function mergeBookingSettings(
   tripSettings: any,
 ): BookingSettingsMerged {
   // 2.1 personsConfig: trip override OR org default
-  const personsConfig =
-    tripSettings.persons_config_override ??
-    organisationSettings.persons_config;
+  const personsConfig = tripSettings.persons_config_override ?? organisationSettings.persons_config;
 
   // 2.2 roomtypesConfig: trip override OR org default
   const roomtypesConfig =
-    tripSettings.roomtypes_config_override ??
-    organisationSettings.roomtypes_config;
+    tripSettings.roomtypes_config_override ?? organisationSettings.roomtypes_config;
 
   // 2.3 extrasConfig: trip override OR org default
-  const extrasConfig =
-    tripSettings.extras_config_override ??
-    organisationSettings.extras_config;
+  const extrasConfig = tripSettings.extras_config_override ?? organisationSettings.extras_config;
 
   // 2.4 depositEnabled: trip override OR org default OR false
   const depositEnabled =
-    tripSettings.deposit_enabled ??
-    organisationSettings.deposit_enabled_default ??
-    false;
+    tripSettings.deposit_enabled ?? organisationSettings.deposit_enabled_default ?? false;
 
   // 2.5 depositPercentage: trip override OR org default OR null
   const depositPercentage =
-    tripSettings.deposit_percentage ??
-    organisationSettings.deposit_percentage_default ??
-    null;
+    tripSettings.deposit_percentage ?? organisationSettings.deposit_percentage_default ?? null;
 
   // 2.6 paymentProviders: trip override OR org default OR empty array
   const paymentProviders =
-    tripSettings.payment_providers ??
-    organisationSettings.payment_providers_default ??
-    [];
+    tripSettings.payment_providers ?? organisationSettings.payment_providers_default ?? [];
 
   // 2.7 longInfo: trip override OR org default OR null
-  const longInfo =
-    tripSettings.longinfo_override ??
-    organisationSettings.longinfo_default ??
-    null;
+  const longInfo = tripSettings.longinfo_override ?? organisationSettings.longinfo_default ?? null;
 
   // 2.8 faq: trip override OR org default OR empty array
-  const faq =
-    tripSettings.faq ??
-    organisationSettings.faq_default ??
-    [];
+  const faq = tripSettings.faq ?? organisationSettings.faq_default ?? [];
 
   // 2.9 branding: ALWAYS from organisationSettings only (no trip overrides)
   const branding = {
@@ -122,12 +105,9 @@ export function mergeBookingSettings(
  * Get applicable extras config
  * Returns trip override if exists, otherwise org default
  */
-export function getApplicableExtrasConfig(
-  orgExtrasConfig: any,
-  tripExtrasOverride: any,
-): any {
+export function getApplicableExtrasConfig(orgExtrasConfig: any, tripExtrasOverride: any): any {
   // TODO: Implement extras config resolution
-  throw new Error("Not implemented yet");
+  throw new Error('Not implemented yet');
 }
 
 /**
@@ -141,6 +121,5 @@ export function getApplicableDepositSettings(
   tripDepositPercentage: number | null,
 ): { enabled: boolean; percentage: number | null } {
   // TODO: Implement deposit settings resolution
-  throw new Error("Not implemented yet");
+  throw new Error('Not implemented yet');
 }
-

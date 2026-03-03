@@ -3,22 +3,24 @@
 ## 🔍 Analyse: Waar haalt de code de webhook secret vandaan?
 
 ### Code Analyse
+
 **Bestand:** `supabase/functions/webhook-stripe/index.ts` (regel 56)
 
 ```typescript
-const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
 ```
 
 **Conclusie:**
+
 - ✅ De Edge Function gebruikt `Deno.env.get()` - dit leest uit **Supabase Edge Function Secrets**
 - ❌ `.env.local` wordt **NIET** gebruikt door Supabase Edge Functions
 - `.env.local` is alleen voor Next.js API routes (server-side), niet voor Edge Functions
 
 ### Waar moet de secret staan?
 
-| Locatie | Gebruikt door | Voor |
-|---------|---------------|------|
-| `.env.local` | Next.js API routes | Lokaal development (Next.js) |
+| Locatie                            | Gebruikt door               | Voor                                         |
+| ---------------------------------- | --------------------------- | -------------------------------------------- |
+| `.env.local`                       | Next.js API routes          | Lokaal development (Next.js)                 |
 | **Supabase Edge Function Secrets** | **Supabase Edge Functions** | **Productie & Development (Edge Functions)** |
 
 **⚠️ BELANGRIJK:** De webhook secret moet in **Supabase Edge Function Secrets** staan, niet in `.env.local`!
@@ -32,6 +34,7 @@ const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
 De webhook die je via Stripe CLI hebt aangemaakt is alleen voor **lokale development**. Deze moet je verwijderen of negeren voor productie.
 
 **Stripe CLI webhook:**
+
 - ✅ Handig voor lokale development/testing
 - ❌ Werkt niet voor productie (alleen op je MacBook)
 - ❌ Gebruikt een andere secret dan productie
@@ -107,6 +110,7 @@ supabase functions deploy webhook-stripe
 ```
 
 **Of via Supabase Dashboard:**
+
 - Ga naar Edge Functions → webhook-stripe
 - Klik op "Deploy" of gebruik de CLI
 
@@ -140,6 +144,7 @@ supabase functions deploy webhook-stripe
 ### Probleem: Webhook wordt niet ontvangen
 
 **Check:**
+
 1. ✅ Is de webhook endpoint URL correct? (moet eindigen op `/functions/v1/webhook-stripe`)
 2. ✅ Is de Edge Function gedeployed?
 3. ✅ Zijn de events correct geselecteerd in Stripe?
@@ -148,6 +153,7 @@ supabase functions deploy webhook-stripe
 ### Probleem: "Webhook secret not configured"
 
 **Oplossing:**
+
 - Check of `STRIPE_WEBHOOK_SECRET` in Supabase Edge Function Secrets staat
 - Check of de waarde correct is (moet beginnen met `whsec_...`)
 - Redeploy de Edge Function na het toevoegen van de secret
@@ -155,6 +161,7 @@ supabase functions deploy webhook-stripe
 ### Probleem: "Invalid webhook signature"
 
 **Oplossing:**
+
 - Verifieer dat je de **juiste** signing secret gebruikt (uit Stripe Dashboard, niet uit Stripe CLI)
 - Check of de secret correct is gekopieerd (geen extra spaties)
 - Verifieer dat je de secret van de **juiste webhook endpoint** gebruikt
@@ -162,6 +169,7 @@ supabase functions deploy webhook-stripe
 ### Probleem: Webhook events worden niet getriggerd
 
 **Check:**
+
 1. Gebruik je **test mode** of **live mode** in Stripe?
 2. Zijn de events geselecteerd in de webhook configuratie?
 3. Worden de events getriggerd in Stripe Dashboard? (check "Recent events")
@@ -181,12 +189,12 @@ supabase functions deploy webhook-stripe
 
 ### Belangrijke verschillen:
 
-| Aspect | Lokale (Stripe CLI) | Productie (Stripe Dashboard) |
-|--------|---------------------|------------------------------|
-| **Endpoint** | `localhost:3000` | `https://[project].supabase.co/functions/v1/webhook-stripe` |
-| **Secret** | `whsec_...` (CLI) | `whsec_...` (Dashboard - **ANDERE** secret!) |
-| **Locatie Secret** | `.env.local` (voor Next.js) | **Supabase Edge Function Secrets** |
-| **Gebruik** | Development/testing | Productie |
+| Aspect             | Lokale (Stripe CLI)         | Productie (Stripe Dashboard)                                |
+| ------------------ | --------------------------- | ----------------------------------------------------------- |
+| **Endpoint**       | `localhost:3000`            | `https://[project].supabase.co/functions/v1/webhook-stripe` |
+| **Secret**         | `whsec_...` (CLI)           | `whsec_...` (Dashboard - **ANDERE** secret!)                |
+| **Locatie Secret** | `.env.local` (voor Next.js) | **Supabase Edge Function Secrets**                          |
+| **Gebruik**        | Development/testing         | Productie                                                   |
 
 ---
 
@@ -195,4 +203,3 @@ supabase functions deploy webhook-stripe
 - **Twee verschillende secrets:** De Stripe CLI secret en de Stripe Dashboard secret zijn **verschillend**!
 - **Twee verschillende webhooks:** Je hebt een lokale webhook (voor development) en een productie webhook (voor live)
 - **Supabase Edge Functions lezen NIET uit `.env.local`:** Ze gebruiken alleen Supabase Edge Function Secrets
-

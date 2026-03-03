@@ -2,49 +2,47 @@
 // POST /api/organizer/settings/booking
 // Create/update organization booking settings
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { OrganizationBookingSettingsInputSchema } from "../_shared/booking/booking.schemas.ts";
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+import { OrganizationBookingSettingsInputSchema } from '../_shared/booking/booking.schemas.ts';
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
 serve(async (req) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
   }
 
-  if (req.method !== "POST" && req.method !== "GET") {
-    return new Response(
-      JSON.stringify({ error: { message: "Method not allowed" } }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 405,
-      },
-    );
+  if (req.method !== 'POST' && req.method !== 'GET') {
+    return new Response(JSON.stringify({ error: { message: 'Method not allowed' } }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 405,
+    });
   }
 
   // Handle GET request (fetch settings)
-  if (req.method === "GET") {
+  if (req.method === 'GET') {
     try {
       // Initialize Supabase client with service role
       const supabase = createClient(
-        Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
       );
 
       // =====================================================
       // Step 1: Validate authentication
       // =====================================================
-      const authHeader = req.headers.get("Authorization");
-      if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      const authHeader = req.headers.get('Authorization');
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
         return new Response(
-          JSON.stringify({ error: { message: "Unauthorized - No authorization token found" } }),
+          JSON.stringify({ error: { message: 'Unauthorized - No authorization token found' } }),
           {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             status: 401,
           },
         );
@@ -53,13 +51,16 @@ serve(async (req) => {
       const accessToken = authHeader.substring(7); // Remove 'Bearer ' prefix
 
       // Verify user with access token
-      const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken);
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser(accessToken);
 
       if (authError || !user) {
         return new Response(
-          JSON.stringify({ error: { message: "Unauthorized - Invalid or expired token" } }),
+          JSON.stringify({ error: { message: 'Unauthorized - Invalid or expired token' } }),
           {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             status: 401,
           },
         );
@@ -69,16 +70,16 @@ serve(async (req) => {
       // Step 2: Get user's organisation_id
       // =====================================================
       const { data: dbUser, error: dbError } = await supabase
-        .from("users")
-        .select("id, organisatie_id, role")
-        .eq("auth_user_id", user.id)
+        .from('users')
+        .select('id, organisatie_id, role')
+        .eq('auth_user_id', user.id)
         .single();
 
       if (dbError || !dbUser) {
         return new Response(
-          JSON.stringify({ error: { message: "Unauthorized - User not found in database" } }),
+          JSON.stringify({ error: { message: 'Unauthorized - User not found in database' } }),
           {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             status: 401,
           },
         );
@@ -86,9 +87,9 @@ serve(async (req) => {
 
       if (!dbUser.organisatie_id) {
         return new Response(
-          JSON.stringify({ error: { message: "User has no associated organisation" } }),
+          JSON.stringify({ error: { message: 'User has no associated organisation' } }),
           {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             status: 403,
           },
         );
@@ -98,22 +99,22 @@ serve(async (req) => {
       // Step 3: Fetch organization booking settings
       // =====================================================
       const { data: settings, error: fetchError } = await supabase
-        .from("organization_booking_settings")
-        .select("*")
-        .eq("organisatie_id", dbUser.organisatie_id)
+        .from('organization_booking_settings')
+        .select('*')
+        .eq('organisatie_id', dbUser.organisatie_id)
         .maybeSingle();
 
       if (fetchError) {
-        console.error("Error fetching organization booking settings:", fetchError);
+        console.error('Error fetching organization booking settings:', fetchError);
         return new Response(
           JSON.stringify({
             error: {
-              message: "Failed to fetch organization booking settings",
+              message: 'Failed to fetch organization booking settings',
               details: fetchError.message,
             },
           }),
           {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             status: 500,
           },
         );
@@ -126,20 +127,20 @@ serve(async (req) => {
           data: settings || {},
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 200,
         },
       );
     } catch (error) {
-      console.error("Unexpected error in organizer-settings-booking (GET):", error);
+      console.error('Unexpected error in organizer-settings-booking (GET):', error);
       return new Response(
         JSON.stringify({
           error: {
-            message: error.message || "Internal server error",
+            message: error.message || 'Internal server error',
           },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 500,
         },
       );
@@ -149,19 +150,19 @@ serve(async (req) => {
   try {
     // Initialize Supabase client with service role
     const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
     // =====================================================
     // Step 1: Validate authentication
     // =====================================================
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return new Response(
-        JSON.stringify({ error: { message: "Unauthorized - No authorization token found" } }),
+        JSON.stringify({ error: { message: 'Unauthorized - No authorization token found' } }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 401,
         },
       );
@@ -170,13 +171,16 @@ serve(async (req) => {
     const accessToken = authHeader.substring(7); // Remove 'Bearer ' prefix
 
     // Verify user with access token (service_role can also verify tokens)
-    const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken);
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser(accessToken);
 
     if (authError || !user) {
       return new Response(
-        JSON.stringify({ error: { message: "Unauthorized - Invalid or expired token" } }),
+        JSON.stringify({ error: { message: 'Unauthorized - Invalid or expired token' } }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 401,
         },
       );
@@ -186,16 +190,16 @@ serve(async (req) => {
     // Step 2: Get user's organisation_id
     // =====================================================
     const { data: dbUser, error: dbError } = await supabase
-      .from("users")
-      .select("id, organisatie_id, role")
-      .eq("auth_user_id", user.id)
+      .from('users')
+      .select('id, organisatie_id, role')
+      .eq('auth_user_id', user.id)
       .single();
 
     if (dbError || !dbUser) {
       return new Response(
-        JSON.stringify({ error: { message: "Unauthorized - User not found in database" } }),
+        JSON.stringify({ error: { message: 'Unauthorized - User not found in database' } }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 401,
         },
       );
@@ -203,9 +207,9 @@ serve(async (req) => {
 
     if (!dbUser.organisatie_id) {
       return new Response(
-        JSON.stringify({ error: { message: "User has no associated organisation" } }),
+        JSON.stringify({ error: { message: 'User has no associated organisation' } }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 403,
         },
       );
@@ -213,15 +217,17 @@ serve(async (req) => {
 
     // Check if user is organisator or admin
     const userRoles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
-    const hasPermission = userRoles.some((role: string) => 
-      role === "organisator" || role === "admin"
+    const hasPermission = userRoles.some(
+      (role: string) => role === 'organisator' || role === 'admin',
     );
 
     if (!hasPermission) {
       return new Response(
-        JSON.stringify({ error: { message: "Unauthorized - Organisator or admin access required" } }),
+        JSON.stringify({
+          error: { message: 'Unauthorized - Organisator or admin access required' },
+        }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 403,
         },
       );
@@ -231,9 +237,15 @@ serve(async (req) => {
     // Step 3: Parse and validate input
     // =====================================================
     const body = await req.json();
-    console.log('Received body.default_room_config:', JSON.stringify(body.default_room_config, null, 2));
+    console.log(
+      'Received body.default_room_config:',
+      JSON.stringify(body.default_room_config, null, 2),
+    );
     const validated = OrganizationBookingSettingsInputSchema.parse(body);
-    console.log('Validated default_room_config:', JSON.stringify(validated.default_room_config, null, 2));
+    console.log(
+      'Validated default_room_config:',
+      JSON.stringify(validated.default_room_config, null, 2),
+    );
 
     // =====================================================
     // Step 4: Prepare data for UPSERT
@@ -297,7 +309,14 @@ serve(async (req) => {
       updateData.faq_default = validated.faq_default;
     }
     if (validated.default_room_config !== undefined) {
-      console.log('Setting updateData.default_room_config with image_urls:', JSON.stringify(validated.default_room_config.map((r: any) => ({ name: r.name, image_url: r.image_url })), null, 2));
+      console.log(
+        'Setting updateData.default_room_config with image_urls:',
+        JSON.stringify(
+          validated.default_room_config.map((r: any) => ({ name: r.name, image_url: r.image_url })),
+          null,
+          2,
+        ),
+      );
       updateData.default_room_config = validated.default_room_config;
     }
 
@@ -305,31 +324,48 @@ serve(async (req) => {
     // Step 5: UPSERT organization_booking_settings
     // =====================================================
     // Use upsert with conflict resolution on organisatie_id
-    console.log('About to upsert with updateData.default_room_config:', JSON.stringify(updateData.default_room_config?.map((r: any) => ({ name: r.name, image_url: r.image_url })), null, 2));
+    console.log(
+      'About to upsert with updateData.default_room_config:',
+      JSON.stringify(
+        updateData.default_room_config?.map((r: any) => ({ name: r.name, image_url: r.image_url })),
+        null,
+        2,
+      ),
+    );
     const { data: savedSettings, error: upsertError } = await supabase
-      .from("organization_booking_settings")
+      .from('organization_booking_settings')
       .upsert(updateData, {
-        onConflict: "organisatie_id",
+        onConflict: 'organisatie_id',
         ignoreDuplicates: false,
       })
       .select()
       .single();
-    
+
     if (savedSettings) {
-      console.log('Saved default_room_config:', JSON.stringify(savedSettings.default_room_config?.map((r: any) => ({ name: r.name, image_url: r.image_url })), null, 2));
+      console.log(
+        'Saved default_room_config:',
+        JSON.stringify(
+          savedSettings.default_room_config?.map((r: any) => ({
+            name: r.name,
+            image_url: r.image_url,
+          })),
+          null,
+          2,
+        ),
+      );
     }
 
     if (upsertError) {
-      console.error("Error upserting organization booking settings:", upsertError);
+      console.error('Error upserting organization booking settings:', upsertError);
       return new Response(
         JSON.stringify({
           error: {
-            message: "Failed to save organization booking settings",
+            message: 'Failed to save organization booking settings',
             details: upsertError.message,
           },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 500,
         },
       );
@@ -344,37 +380,37 @@ serve(async (req) => {
         data: savedSettings,
       }),
       {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 200,
       },
     );
   } catch (error) {
     // Handle Zod validation errors
-    if (error.name === "ZodError") {
+    if (error.name === 'ZodError') {
       return new Response(
         JSON.stringify({
           error: {
-            message: "Validation error",
+            message: 'Validation error',
             details: error.errors,
           },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 400,
         },
       );
     }
 
     // Handle other errors
-    console.error("Unexpected error in organizer-settings-booking:", error);
+    console.error('Unexpected error in organizer-settings-booking:', error);
     return new Response(
       JSON.stringify({
         error: {
-          message: error.message || "Internal server error",
+          message: error.message || 'Internal server error',
         },
       }),
       {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       },
     );

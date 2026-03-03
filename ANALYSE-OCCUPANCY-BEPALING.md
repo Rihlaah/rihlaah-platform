@@ -1,7 +1,9 @@
 # Analyse: Occupancy Bepaling Logica in Booking Public Config API
 
 ## 📍 Locatie
+
 De occupancy-bepaling logica staat in:
+
 ```
 supabase/functions/booking-public-config/index.ts
 ```
@@ -18,8 +20,8 @@ const extractOccupancy = (roomType: string): number => {
 
 const roomtypes = roomTypes.map((rt) => ({
   room_type_count_id: rt.id,
-  room_type_label: rt.room_type || "Unknown",
-  occupancy: extractOccupancy(rt.room_type || "2-persoons"),
+  room_type_label: rt.room_type || 'Unknown',
+  occupancy: extractOccupancy(rt.room_type || '2-persoons'),
   quantity: rt.count || 0,
   unit_price_per_person: rt.price_per_person || 0,
   price_label: rt.price_label || null,
@@ -32,6 +34,7 @@ const roomtypes = roomTypes.map((rt) => ({
 ## 📋 Stap-voor-stap Logica Uitleg
 
 ### Stap 1: Bronkolom
+
 - **Kolom gebruikt:** `room_type_counts.room_type` (VARCHAR(50))
 - **Voorbeelden van waarden:**
   - `"2-persoons"`
@@ -40,6 +43,7 @@ const roomtypes = roomTypes.map((rt) => ({
   - `"1-persoonskamer"`
 
 ### Stap 2: String Parsing
+
 - **Methode:** JavaScript `String.match()` met regex
 - **Regex pattern:** `/(\d+)/`
 - **Wat het doet:**
@@ -48,23 +52,28 @@ const roomtypes = roomTypes.map((rt) => ({
   - Retourneert een array met de match, of `null` als geen match
 
 **Voorbeelden:**
+
 - `"2-persoons".match(/(\d+)/)` → `["2", "2"]` (match[0] = volledige match, match[1] = capture group)
 - `"3-persoonskamer".match(/(\d+)/)` → `["3", "3"]`
 - `"Double room".match(/(\d+)/)` → `null`
 
 ### Stap 3: Conversie naar Number
+
 - **Methode:** `parseInt(match[1])`
 - **Wat het doet:**
   - Converteert de eerste capture group (het getal) naar een integer
   - `match[1]` is de eerste capture group uit de regex
 
 ### Stap 4: Fallback Logica
+
 - **Als match gevonden:** Retourneert het geparsede getal
 - **Als geen match:** Retourneert `2` (hardcoded default)
 - **Als `room_type` NULL/undefined:** Gebruikt eerst `"2-persoons"` als fallback string, dan extractie
 
 ### Stap 5: Aannames over Structuur
+
 De logica gaat uit van:
+
 - ✅ Het **eerste getal** in de string is altijd de occupancy
 - ✅ Format is meestal: `"{nummer}-persoons"` of `"{nummer}-persoonskamer"`
 - ⚠️ Als er geen getal is, wordt `2` gebruikt (mogelijk incorrect)
@@ -74,16 +83,19 @@ De logica gaat uit van:
 ## ⚠️ Problemen met Huidige Logica
 
 ### 1. Beperkte Pattern Matching
+
 - **Werkt alleen** als het eerste getal in de string de occupancy is
 - **Probleem:** Als er meerdere getallen zijn, pakt het de eerste (mogelijk verkeerd)
 - **Voorbeeld:** `"Suite 202 voor 2 personen"` → pakt `202` in plaats van `2`
 
 ### 2. Geen Validatie
+
 - Geen check of het getal logisch is (bijv. tussen 1-10)
 - Geen check of de string een bekende structuur heeft
 - Geen error handling voor edge cases
 
 ### 3. Taalafhankelijk
+
 - **Werkt alleen** met Nederlandse labels (`"-persoons"`)
 - **Probleem bij Engelstalige labels:**
   - `"2-person room"` → `2` ✅ (toevallig goed)
@@ -92,6 +104,7 @@ De logica gaat uit van:
   - `"Twin room"` → `2` ⚠️ (fallback, mogelijk correct)
 
 ### 4. Geen Consistentie Check
+
 - Deze logica staat **alleen** in `booking-public-config/index.ts`
 - Andere API's (zoals `booking-calculate`) gebruiken deze extractie **niet** (nog niet geïmplementeerd)
 - Geen gedeelde utility functie voor hergebruik
@@ -100,26 +113,27 @@ De logica gaat uit van:
 
 ## 🧪 Test Cases: Wat Gebeurt Er?
 
-| Input String | Regex Match | Result | Correct? | Opmerking |
-|--------------|-------------|--------|----------|-----------|
-| `"2-persoons"` | `"2"` | `2` | ✅ | Perfect |
-| `"3-persoonskamer"` | `"3"` | `3` | ✅ | Perfect |
-| `"1-persoons"` | `"1"` | `1` | ✅ | Perfect |
-| `"4-persoons"` | `"4"` | `4` | ✅ | Perfect |
-| `"Double room"` | Geen match | `2` (fallback) | ⚠️ | Mogelijk fout |
-| `"Single"` | Geen match | `2` (fallback) | ❌ | **Fout! Zou 1 moeten zijn** |
-| `"Suite 202"` | `"202"` | `202` | ❌ | **Fout! Pakt kamer nummer, niet occupancy** |
-| `"Luxe 4-persoons"` | `"4"` | `4` | ✅ | Werkt (pakt eerste getal) |
-| `"Twin room"` | Geen match | `2` (fallback) | ⚠️ | Mogelijk correct, maar niet zeker |
-| `"1-persoonskamer"` | `"1"` | `1` | ✅ | Perfect |
-| `NULL` | N/A | `2` (fallback) | ⚠️ | Onbekend (gebruikt "2-persoons" eerst) |
-| `""` (leeg) | N/A | `2` (fallback) | ⚠️ | Onbekend |
+| Input String        | Regex Match | Result         | Correct? | Opmerking                                   |
+| ------------------- | ----------- | -------------- | -------- | ------------------------------------------- |
+| `"2-persoons"`      | `"2"`       | `2`            | ✅       | Perfect                                     |
+| `"3-persoonskamer"` | `"3"`       | `3`            | ✅       | Perfect                                     |
+| `"1-persoons"`      | `"1"`       | `1`            | ✅       | Perfect                                     |
+| `"4-persoons"`      | `"4"`       | `4`            | ✅       | Perfect                                     |
+| `"Double room"`     | Geen match  | `2` (fallback) | ⚠️       | Mogelijk fout                               |
+| `"Single"`          | Geen match  | `2` (fallback) | ❌       | **Fout! Zou 1 moeten zijn**                 |
+| `"Suite 202"`       | `"202"`     | `202`          | ❌       | **Fout! Pakt kamer nummer, niet occupancy** |
+| `"Luxe 4-persoons"` | `"4"`       | `4`            | ✅       | Werkt (pakt eerste getal)                   |
+| `"Twin room"`       | Geen match  | `2` (fallback) | ⚠️       | Mogelijk correct, maar niet zeker           |
+| `"1-persoonskamer"` | `"1"`       | `1`            | ✅       | Perfect                                     |
+| `NULL`              | N/A         | `2` (fallback) | ⚠️       | Onbekend (gebruikt "2-persoons" eerst)      |
+| `""` (leeg)         | N/A         | `2` (fallback) | ⚠️       | Onbekend                                    |
 
 ---
 
 ## 🔄 Consistentie in Andere API's
 
 ### Huidige Status
+
 - ✅ **Alleen geïmplementeerd in:** `booking-public-config/index.ts`
 - ❌ **Niet geïmplementeerd in:**
   - `booking-calculate/index.ts` (nog TODO)
@@ -127,6 +141,7 @@ De logica gaat uit van:
   - Andere booking API's
 
 ### Probleem
+
 - **Geen gedeelde utility functie** voor occupancy extractie
 - Elke API zou zijn eigen logica kunnen implementeren (inconsistentie risico)
 - Geen single source of truth
@@ -161,16 +176,20 @@ De logica gaat uit van:
 ## 💡 Aanbevolen Verbeteringen
 
 ### 1. Database Kolom Toevoegen (Beste Oplossing)
+
 ```sql
 ALTER TABLE room_type_counts
 ADD COLUMN occupancy INTEGER;
 ```
+
 - **Voordeel:** Single source of truth
 - **Voordeel:** Geen parsing nodig
 - **Voordeel:** Werkt met alle talen/formats
 
 ### 2. Gedeelde Utility Functie
+
 Maak een functie in `_shared/booking/`:
+
 ```typescript
 // supabase/functions/_shared/booking/room.utils.ts
 export function extractOccupancyFromRoomType(roomType: string): number | null {
@@ -180,6 +199,7 @@ export function extractOccupancyFromRoomType(roomType: string): number | null {
 ```
 
 ### 3. Validatie Toevoegen
+
 ```typescript
 const occupancy = extractOccupancy(rt.room_type);
 if (occupancy < 1 || occupancy > 10) {
@@ -189,18 +209,21 @@ if (occupancy < 1 || occupancy > 10) {
 ```
 
 ### 4. Betere Fallback Strategie
+
 - Gebruik `null` in plaats van hardcoded `2`
 - Of gooi een error als occupancy niet bepaald kan worden
 - Of gebruik een configuratie tabel met mappings
 
 ### 5. Configuratie Mapping
+
 Maak een mapping tabel of configuratie:
+
 ```typescript
 const OCCUPANCY_MAPPINGS = {
-  "single": 1,
-  "double": 2,
-  "twin": 2,
-  "triple": 3,
+  single: 1,
+  double: 2,
+  twin: 2,
+  triple: 3,
   // etc.
 };
 ```
@@ -210,6 +233,7 @@ const OCCUPANCY_MAPPINGS = {
 ## 📊 Samenvatting
 
 ### Huidige Implementatie
+
 - ✅ Werkt voor Nederlandse labels met format `"{nummer}-persoons"`
 - ⚠️ Gebruikt hardcoded fallback `2` bij geen match
 - ❌ Ondersteunt geen Engelstalige labels zonder cijfers
@@ -217,15 +241,16 @@ const OCCUPANCY_MAPPINGS = {
 - ❌ Geen validatie of error handling
 
 ### Risico's
+
 1. **Incorrecte occupancy** bij labels zonder cijfers
 2. **Inconsistentie** tussen verschillende API's
 3. **Geen toekomstbestendigheid** voor andere talen/formats
 
 ### Aanbeveling
+
 **Voeg `occupancy` kolom toe aan `room_type_counts` tabel** - dit is de meest betrouwbare en toekomstbestendige oplossing.
 
 ---
 
 **Document gegenereerd:** 2025-02-24  
 **Gebaseerd op:** `supabase/functions/booking-public-config/index.ts` (regels 224-239)
-

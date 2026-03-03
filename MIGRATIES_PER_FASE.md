@@ -3,15 +3,19 @@
 ## 📊 Overzicht
 
 ### Fase 2.10.1 — Transaction Framework
+
 **7 database migraties** (allemaal met prefix `20250225_`)
 
 ### Fase 2.10.2 — Real Price Calculation Engine
+
 **0 database migraties** (alleen code wijzigingen)
 
 ### Fase 2.10.3 — Integratie Prijsberekening in booking-create
+
 **0 database migraties** (alleen code wijzigingen)
 
 ### Fase 2.10.4 — Idempotency voor Stripe Webhooks
+
 **1 database migratie** (met prefix `20250225_`)
 
 ---
@@ -46,6 +50,7 @@ Deze migraties zijn **al uitgevoerd** (zoals je aangaf):
 ## ✅ Fase 2.10.2 — Real Price Calculation Engine (0 migraties)
 
 **Geen database migraties** — alleen code wijzigingen:
+
 - `supabase/functions/_shared/booking/price.utils.ts`
 - `supabase/functions/_shared/db/booking.queries.ts`
 - `supabase/functions/_shared/booking/booking.schemas.ts`
@@ -57,6 +62,7 @@ Deze migraties zijn **al uitgevoerd** (zoals je aangaf):
 ## ✅ Fase 2.10.3 — Integratie Prijsberekening (0 migraties)
 
 **Geen database migraties** — alleen code wijzigingen:
+
 - `supabase/functions/booking-create/index.ts`
 
 ---
@@ -68,32 +74,36 @@ Deze migraties zijn **al uitgevoerd** (zoals je aangaf):
 ### `20250225_create_stripe_event_log.sql`
 
 **Wat het doet:**
+
 - Maakt `stripe_event_log` tabel aan
 - Voor idempotency van Stripe webhooks
 - Voorkomt dubbele verwerking van dezelfde webhook events
 
 **Hoe uitvoeren:**
+
 1. Open Supabase Dashboard → SQL Editor
 2. Kopieer en plak de volledige inhoud van `migrations/20250225_create_stripe_event_log.sql`
 3. Klik "Run"
 
 **Validatie na uitvoering:**
+
 ```sql
 -- Check of tabel bestaat
-SELECT table_name 
-FROM information_schema.tables 
-WHERE table_schema = 'public' 
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
   AND table_name = 'stripe_event_log';
 
 -- Check kolommen
-SELECT column_name, data_type 
-FROM information_schema.columns 
-WHERE table_schema = 'public' 
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_schema = 'public'
   AND table_name = 'stripe_event_log'
 ORDER BY ordinal_position;
 ```
 
 **Verwacht resultaat:**
+
 - 1 row in eerste query (tabel bestaat)
 - 5 kolommen in tweede query (id, booking_id, event_type, received_at, processed_at)
 
@@ -101,19 +111,19 @@ ORDER BY ordinal_position;
 
 ## 📝 Samenvatting
 
-| Fase | Database Migraties | Status |
-|------|-------------------|--------|
-| 2.10.1 | 7 migraties | ✅ Al uitgevoerd |
-| 2.10.2 | 0 migraties | ✅ Geen migraties nodig |
-| 2.10.3 | 0 migraties | ✅ Geen migraties nodig |
-| 2.10.4 | 1 migratie | ⚠️ **Nog uit te voeren** |
+| Fase   | Database Migraties | Status                   |
+| ------ | ------------------ | ------------------------ |
+| 2.10.1 | 7 migraties        | ✅ Al uitgevoerd         |
+| 2.10.2 | 0 migraties        | ✅ Geen migraties nodig  |
+| 2.10.3 | 0 migraties        | ✅ Geen migraties nodig  |
+| 2.10.4 | 1 migratie         | ⚠️ **Nog uit te voeren** |
 
 ---
 
 ## 🎯 Wat je nu moet doen
 
 **Alleen deze 1 migratie uitvoeren:**
+
 - `migrations/20250225_create_stripe_event_log.sql`
 
 Dat is alles! 🎉
-

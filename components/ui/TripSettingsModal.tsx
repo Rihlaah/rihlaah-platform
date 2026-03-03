@@ -1,54 +1,56 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { tripSettingsService } from '@/lib/database'
-import type { TripSettings } from '@/lib/types'
+import { useEffect,useState } from 'react';
+
+import { tripSettingsService } from '@/lib/database';
+
+import type { TripSettings } from '@/lib/types';
 
 interface TripSettingsModalProps {
-  isOpen: boolean
-  onClose: () => void
-  organisatieId: string
-  onSettingsUpdated?: () => void
+  isOpen: boolean;
+  onClose: () => void;
+  organisatieId: string;
+  onSettingsUpdated?: () => void;
 }
 
-export default function TripSettingsModal({ 
-  isOpen, 
-  onClose, 
+export default function TripSettingsModal({
+  isOpen,
+  onClose,
   organisatieId,
-  onSettingsUpdated 
+  onSettingsUpdated,
 }: TripSettingsModalProps) {
-  const [settings, setSettings] = useState<TripSettings | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [settings, setSettings] = useState<TripSettings | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Load settings when modal opens
   useEffect(() => {
     if (isOpen && organisatieId) {
-      loadSettings()
+      loadSettings();
     }
-  }, [isOpen, organisatieId])
+  }, [isOpen, organisatieId]);
 
   const loadSettings = async () => {
-    setLoading(true)
-    setError(null)
-    
+    setLoading(true);
+    setError(null);
+
     try {
-      const settingsData = await tripSettingsService.getOrCreate(organisatieId)
-      setSettings(settingsData)
+      const settingsData = await tripSettingsService.getOrCreate(organisatieId);
+      setSettings(settingsData);
     } catch (error) {
-      console.error('Error loading trip settings:', error)
-      setError('Er is een fout opgetreden bij het laden van de instellingen')
+      console.error('Error loading trip settings:', error);
+      setError('Er is een fout opgetreden bij het laden van de instellingen');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleSave = async () => {
-    if (!settings) return
+    if (!settings) {return;}
 
-    setSaving(true)
-    setError(null)
+    setSaving(true);
+    setError(null);
 
     try {
       await tripSettingsService.update(settings.id, {
@@ -56,117 +58,134 @@ export default function TripSettingsModal({
         pushbericht_reisschema_wijziging: settings.pushbericht_reisschema_wijziging,
         toon_reisschema_dagen_voor_vertrek: settings.toon_reisschema_dagen_voor_vertrek,
         stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis,
-        auto_deactiveer_pelgrims_dagen_na_reis: settings.auto_deactiveer_pelgrims_dagen_na_reis
-      })
+        auto_deactiveer_pelgrims_dagen_na_reis: settings.auto_deactiveer_pelgrims_dagen_na_reis,
+      });
 
-      onSettingsUpdated?.()
-      onClose()
+      onSettingsUpdated?.();
+      onClose();
     } catch (error) {
-      console.error('Error saving trip settings:', error)
-      setError('Er is een fout opgetreden bij het opslaan van de instellingen')
+      console.error('Error saving trip settings:', error);
+      setError('Er is een fout opgetreden bij het opslaan van de instellingen');
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const handleMaxGroepsgrootteChange = (delta: number) => {
-    if (!settings) return
-    
-    const newValue = Math.max(1, Math.min(100, settings.max_groepsgrootte + delta))
-    setSettings({ ...settings, max_groepsgrootte: newValue })
-  }
+    if (!settings) {return;}
+
+    const newValue = Math.max(1, Math.min(100, settings.max_groepsgrootte + delta));
+    setSettings({ ...settings, max_groepsgrootte: newValue });
+  };
 
   const handleToggleChange = (field: keyof TripSettings) => {
-    if (!settings) return
-    
-    setSettings({ 
-      ...settings, 
-      [field]: !settings[field] 
-    })
-  }
+    if (!settings) {return;}
+
+    setSettings({
+      ...settings,
+      [field]: !settings[field],
+    });
+  };
 
   const handleDaysChange = (field: keyof TripSettings, delta: number) => {
-    if (!settings) return
-    
-    const currentValue = settings[field] as number
-    const newValue = Math.max(0, Math.min(365, currentValue + delta))
-    setSettings({ 
-      ...settings, 
-      [field]: newValue 
-    })
-  }
+    if (!settings) {return;}
 
-  if (!isOpen) return null
+    const currentValue = settings[field] as number;
+    const newValue = Math.max(0, Math.min(365, currentValue + delta));
+    setSettings({
+      ...settings,
+      [field]: newValue,
+    });
+  };
+
+  if (!isOpen) {return null;}
 
   return (
-    <div 
-      className="fixed inset-0 flex items-center justify-center z-50"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
       style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}
       onClick={onClose}
     >
-      <div 
-        className="bg-white rounded-lg shadow-xl p-8 w-full max-w-2xl mx-4"
+      <div
+        className="mx-4 w-full max-w-2xl rounded-lg bg-white p-8 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-yellow-400">
-            Standaard instellingen voor reizen
-          </h2>
+          <h2 className="text-2xl font-bold text-yellow-400">Standaard instellingen voor reizen</h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-gray-400 transition-colors hover:text-gray-600"
             disabled={saving}
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
 
         {/* Content */}
         {loading ? (
-          <div className="flex justify-center items-center py-8">
+          <div className="flex items-center justify-center py-8">
             <div className="text-gray-600">Laden...</div>
           </div>
         ) : error ? (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="text-red-800">{error}</p>
           </div>
         ) : settings ? (
           <div className="space-y-6">
             {/* Maximale groepsgrootte */}
-            <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
-              <label className="text-sm font-medium text-gray-700">
-                Maximale groepsgrootte
-              </label>
+            <div
+              className="flex items-center justify-between pb-4"
+              style={{ borderBottom: '1px solid #c2c2c2' }}
+            >
+              <label className="text-sm font-medium text-gray-700">Maximale groepsgrootte</label>
               <div className="flex items-center space-x-3">
                 <button
                   onClick={() => handleMaxGroepsgrootteChange(-1)}
-                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-yellow-400 text-gray-800 transition-colors hover:bg-yellow-500"
                   disabled={saving}
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M20 12H4"
+                    />
                   </svg>
                 </button>
-                <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
                   {settings.max_groepsgrootte}
                 </span>
                 <button
                   onClick={() => handleMaxGroepsgrootteChange(1)}
-                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-yellow-400 text-gray-800 transition-colors hover:bg-yellow-500"
                   disabled={saving}
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                    />
                   </svg>
                 </button>
               </div>
             </div>
 
             {/* Pushbericht bij wijziging in reisschema */}
-            <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
+            <div
+              className="flex items-center justify-between pb-4"
+              style={{ borderBottom: '1px solid #c2c2c2' }}
+            >
               <label className="text-sm font-medium text-gray-700">
                 Pushbericht bij wijziging in reisschema
               </label>
@@ -186,60 +205,86 @@ export default function TripSettingsModal({
             </div>
 
             {/* Toon reisschema vanaf */}
-            <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
+            <div
+              className="flex items-center justify-between pb-4"
+              style={{ borderBottom: '1px solid #c2c2c2' }}
+            >
               <label className="text-sm font-medium text-gray-700">
                 Toon reisschema vanaf (dagen voor vertrek)
               </label>
               <div className="flex items-center space-x-3">
                 <button
                   onClick={() => handleDaysChange('toon_reisschema_dagen_voor_vertrek', -1)}
-                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-yellow-400 text-gray-800 transition-colors hover:bg-yellow-500"
                   disabled={saving}
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M20 12H4"
+                    />
                   </svg>
                 </button>
-                <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
                   {settings.toon_reisschema_dagen_voor_vertrek}
                 </span>
                 <button
                   onClick={() => handleDaysChange('toon_reisschema_dagen_voor_vertrek', 1)}
-                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-yellow-400 text-gray-800 transition-colors hover:bg-yellow-500"
                   disabled={saving}
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                    />
                   </svg>
                 </button>
               </div>
             </div>
 
             {/* Stuur survey aantal dagen na reis */}
-            <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid #c2c2c2' }}>
+            <div
+              className="flex items-center justify-between pb-4"
+              style={{ borderBottom: '1px solid #c2c2c2' }}
+            >
               <label className="text-sm font-medium text-gray-700">
                 Stuur survey aantal dagen na reis
               </label>
               <div className="flex items-center space-x-3">
                 <button
                   onClick={() => handleDaysChange('stuur_survey_dagen_na_reis', -1)}
-                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-yellow-400 text-gray-800 transition-colors hover:bg-yellow-500"
                   disabled={saving}
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M20 12H4"
+                    />
                   </svg>
                 </button>
-                <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
                   {settings.stuur_survey_dagen_na_reis}
                 </span>
                 <button
                   onClick={() => handleDaysChange('stuur_survey_dagen_na_reis', 1)}
-                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-yellow-400 text-gray-800 transition-colors hover:bg-yellow-500"
                   disabled={saving}
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                    />
                   </svg>
                 </button>
               </div>
@@ -253,23 +298,33 @@ export default function TripSettingsModal({
               <div className="flex items-center space-x-3">
                 <button
                   onClick={() => handleDaysChange('auto_deactiveer_pelgrims_dagen_na_reis', -1)}
-                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-yellow-400 text-gray-800 transition-colors hover:bg-yellow-500"
                   disabled={saving}
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M20 12H4"
+                    />
                   </svg>
                 </button>
-                <span className="text-lg font-semibold text-gray-800 min-w-[2rem] text-center">
+                <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
                   {settings.auto_deactiveer_pelgrims_dagen_na_reis ?? 14}
                 </span>
                 <button
                   onClick={() => handleDaysChange('auto_deactiveer_pelgrims_dagen_na_reis', 1)}
-                  className="w-8 h-8 rounded-full bg-yellow-400 text-gray-800 flex items-center justify-center hover:bg-yellow-500 transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-yellow-400 text-gray-800 transition-colors hover:bg-yellow-500"
                   disabled={saving}
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                    />
                   </svg>
                 </button>
               </div>
@@ -282,12 +337,12 @@ export default function TripSettingsModal({
           <button
             onClick={handleSave}
             disabled={loading || saving || !settings}
-            className="bg-yellow-400 text-gray-800 px-8 py-3 rounded-lg font-medium hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-lg bg-yellow-400 px-8 py-3 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? 'Opslaan...' : 'Opslaan'}
           </button>
         </div>
       </div>
     </div>
-  )
+  );
 }

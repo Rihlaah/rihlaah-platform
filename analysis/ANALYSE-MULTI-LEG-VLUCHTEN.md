@@ -14,6 +14,7 @@ Deze analyse beschrijft de impact van het toevoegen van ondersteuning voor multi
 ### 1.1 Huidige Structuur (`trip_flights`)
 
 **Huidige tabel structuur:**
+
 ```sql
 CREATE TABLE IF NOT EXISTS public.trip_flights (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -32,24 +33,26 @@ CREATE TABLE IF NOT EXISTS public.trip_flights (
 ```
 
 **Huidige TypeScript Interface:**
+
 ```typescript
 export interface TripFlight {
-  id: string
-  trip_id: string
-  flight_type: 'heen' | 'terug'
-  connection_type: 'direct' | 'met_overstap'
-  airline: string
-  flight_number: string
-  departure_time: string
-  departure_airport: string
-  arrival_airport: string
-  arrival_time: string
-  created_at: string
-  updated_at: string
+  id: string;
+  trip_id: string;
+  flight_type: 'heen' | 'terug';
+  connection_type: 'direct' | 'met_overstap';
+  airline: string;
+  flight_number: string;
+  departure_time: string;
+  departure_airport: string;
+  arrival_airport: string;
+  arrival_time: string;
+  created_at: string;
+  updated_at: string;
 }
 ```
 
-**Probleem:** 
+**Probleem:**
+
 - Er is geen manier om de **volgorde** van vluchtsegmenten vast te leggen
 - Er is geen manier om vluchtsegmenten te **groeperen** (welke segmenten horen bij elkaar)
 - De `connection_type` kolom geeft alleen aan of er een overstap is, maar niet hoeveel segmenten
@@ -57,8 +60,9 @@ export interface TripFlight {
 ### 1.2 Schema Voorstel
 
 **Optie A: Leg Order Kolom (Aanbevolen)**
+
 ```sql
-ALTER TABLE public.trip_flights 
+ALTER TABLE public.trip_flights
 ADD COLUMN leg_order INTEGER NOT NULL DEFAULT 1;
 
 -- Index voor snelle queries
@@ -66,41 +70,45 @@ CREATE INDEX idx_trip_flights_leg_order ON public.trip_flights(trip_id, flight_t
 
 -- Constraint: leg_order moet uniek zijn per trip_id + flight_type combinatie
 ALTER TABLE public.trip_flights
-ADD CONSTRAINT unique_leg_order_per_trip_type 
+ADD CONSTRAINT unique_leg_order_per_trip_type
 UNIQUE(trip_id, flight_type, leg_order);
 ```
 
 **Voordelen:**
+
 - Eenvoudig te implementeren
 - Backward compatible (default waarde 1)
 - Geen extra tabellen nodig
 - Efficiënte queries mogelijk
 
 **Nadelen:**
+
 - Geen expliciete groepering (maar dit is niet nodig als we `flight_type` + `leg_order` gebruiken)
 
 **TypeScript Interface Update:**
+
 ```typescript
 export interface TripFlight {
-  id: string
-  trip_id: string
-  flight_type: 'heen' | 'terug'
-  leg_order: number  // NIEUW: 1, 2, 3, etc. voor volgorde binnen flight_type
-  connection_type: 'direct' | 'met_overstap'  // Kan worden afgeleid van leg_order > 1
-  airline: string
-  flight_number: string
-  departure_time: string
-  departure_airport: string
-  arrival_airport: string
-  arrival_time: string
-  created_at: string
-  updated_at: string
+  id: string;
+  trip_id: string;
+  flight_type: 'heen' | 'terug';
+  leg_order: number; // NIEUW: 1, 2, 3, etc. voor volgorde binnen flight_type
+  connection_type: 'direct' | 'met_overstap'; // Kan worden afgeleid van leg_order > 1
+  airline: string;
+  flight_number: string;
+  departure_time: string;
+  departure_airport: string;
+  arrival_airport: string;
+  arrival_time: string;
+  created_at: string;
+  updated_at: string;
 }
 ```
 
 **Optie B: Connection ID (Alternatief)**
+
 ```sql
-ALTER TABLE public.trip_flights 
+ALTER TABLE public.trip_flights
 ADD COLUMN connection_id UUID,
 ADD COLUMN leg_order INTEGER NOT NULL DEFAULT 1;
 
@@ -108,6 +116,7 @@ ADD COLUMN leg_order INTEGER NOT NULL DEFAULT 1;
 ```
 
 **Nadelen:**
+
 - Complexer
 - Niet nodig als we `flight_type` + `leg_order` gebruiken
 - Extra logica nodig voor het genereren van connection_id's
@@ -123,161 +132,180 @@ ADD COLUMN leg_order INTEGER NOT NULL DEFAULT 1;
 #### 🔴 **Hoog Risico: Wizard State (`page.tsx`)**
 
 **Huidige Code:**
+
 ```typescript
 heenvlucht: {
-  flight_type: string
-  flight_number: string
-  departure_airport: string
-  airline: string
-  departure_time: string
-  arrival_airport: string
-  arrival_time: string
-  flight_date: string
+  flight_type: string;
+  flight_number: string;
+  departure_airport: string;
+  airline: string;
+  departure_time: string;
+  arrival_airport: string;
+  arrival_time: string;
+  flight_date: string;
 }
 ```
 
 **Probleem:**
+
 - `heenvlucht` en `terugvlucht` zijn **enkele objecten**, niet arrays
 - Alle code die `formData.heenvlucht.arrival_time` gebruikt, zal breken
 - `calculateLogistics()` gebruikt `heenvlucht.arrival_time` direct (regel 471)
 
 **Impact:**
+
 - **BREAKING:** Alle code die `formData.heenvlucht.*` of `formData.terugvlucht.*` gebruikt moet worden aangepast
 - **BREAKING:** UI componenten die vluchten tonen verwachten een enkel object
 
 **Fix Vereist:**
+
 ```typescript
 // NIEUW:
 heenvlucht: Array<{
-  flight_type: string
-  flight_number: string
-  departure_airport: string
-  airline: string
-  departure_time: string
-  arrival_airport: string
-  arrival_time: string
-  flight_date: string
-  leg_order: number  // NIEUW
-}>
+  flight_type: string;
+  flight_number: string;
+  departure_airport: string;
+  airline: string;
+  departure_time: string;
+  arrival_airport: string;
+  arrival_time: string;
+  flight_date: string;
+  leg_order: number; // NIEUW
+}>;
 
 // Gebruik in calculateLogistics:
-const lastHeenvlucht = formData.heenvlucht[formData.heenvlucht.length - 1]
-const arrivalTime = lastHeenvlucht.arrival_time
+const lastHeenvlucht = formData.heenvlucht[formData.heenvlucht.length - 1];
+const arrivalTime = lastHeenvlucht.arrival_time;
 ```
 
 #### 🔴 **Hoog Risico: Logistieke Tijdlijn (`calculateLogistics`)**
 
 **Huidige Code (regel 471-472):**
+
 ```typescript
-const arrivalTime = prev.heenvlucht.arrival_time
-const arrivalDate = prev.heenvlucht.flight_date || prev.startdatum
+const arrivalTime = prev.heenvlucht.arrival_time;
+const arrivalDate = prev.heenvlucht.flight_date || prev.startdatum;
 ```
 
 **Probleem:**
+
 - Gebruikt direct `heenvlucht.arrival_time` zonder te checken of het een array is
 - Moet de **laatste** vlucht in de reeks pakken voor aankomsttijd
 - Moet de **eerste** vlucht pakken voor vertrektijd
 
 **Impact:**
+
 - Transport berekeningen zullen falen
 - Hotel check-in tijden worden verkeerd berekend
 
 **Fix Vereist:**
+
 ```typescript
 // Helper functie:
-const getLastFlight = (flights: Flight[]) => flights[flights.length - 1]
-const getFirstFlight = (flights: Flight[]) => flights[0]
+const getLastFlight = (flights: Flight[]) => flights[flights.length - 1];
+const getFirstFlight = (flights: Flight[]) => flights[0];
 
 // In calculateLogistics:
-const lastHeenvlucht = getLastFlight(prev.heenvlucht)
-const arrivalTime = lastHeenvlucht.arrival_time
-const arrivalDate = lastHeenvlucht.flight_date || prev.startdatum
+const lastHeenvlucht = getLastFlight(prev.heenvlucht);
+const arrivalTime = lastHeenvlucht.arrival_time;
+const arrivalDate = lastHeenvlucht.flight_date || prev.startdatum;
 
 // Voor terugvlucht:
-const firstTerugvlucht = getFirstFlight(prev.terugvlucht)
-const departureTime = firstTerugvlucht.departure_time
+const firstTerugvlucht = getFirstFlight(prev.terugvlucht);
+const departureTime = firstTerugvlucht.departure_time;
 ```
 
 #### 🟡 **Middel Risico: Reisschema Generator (`route.ts`)**
 
 **Huidige Code (regel 409-410):**
+
 ```typescript
-const heenvlucht = trip.flights?.find((f: any) => f.flight_type === 'heen')
-const terugvlucht = trip.flights?.find((f: any) => f.flight_type === 'terug')
+const heenvlucht = trip.flights?.find((f: any) => f.flight_type === 'heen');
+const terugvlucht = trip.flights?.find((f: any) => f.flight_type === 'terug');
 ```
 
 **Probleem:**
+
 - `.find()` pakt alleen de **eerste** vlucht met `flight_type === 'heen'`
 - Als er meerdere segmenten zijn, worden alleen de eerste getoond
 - Geen activiteiten voor tussenstops
 
 **Impact:**
+
 - Alleen eerste vluchtsegment wordt getoond in reisschema
 - Tussenstops worden niet weergegeven
 - Laatste aankomsttijd wordt niet gebruikt voor transport berekening
 
 **Fix Vereist:**
+
 ```typescript
 // Sorteer vluchten op leg_order en pak alle segmenten
-const heenvluchtSegments = trip.flights
-  ?.filter((f: any) => f.flight_type === 'heen')
-  .sort((a: any, b: any) => a.leg_order - b.leg_order) || []
+const heenvluchtSegments =
+  trip.flights
+    ?.filter((f: any) => f.flight_type === 'heen')
+    .sort((a: any, b: any) => a.leg_order - b.leg_order) || [];
 
-const terugvluchtSegments = trip.flights
-  ?.filter((f: any) => f.flight_type === 'terug')
-  .sort((a: any, b: any) => a.leg_order - b.leg_order) || []
+const terugvluchtSegments =
+  trip.flights
+    ?.filter((f: any) => f.flight_type === 'terug')
+    .sort((a: any, b: any) => a.leg_order - b.leg_order) || [];
 
 // Genereer activiteit voor elk segment
 heenvluchtSegments.forEach((segment, index) => {
   addActivity({
     naam: index === 0 ? 'Heenvlucht' : `Overstap vlucht ${index + 1}`,
     // ...
-  })
-})
+  });
+});
 
 // Gebruik laatste segment voor transport berekening
-const lastHeenvlucht = heenvluchtSegments[heenvluchtSegments.length - 1]
+const lastHeenvlucht = heenvluchtSegments[heenvluchtSegments.length - 1];
 ```
 
 #### 🟡 **Middel Risico: Template Variabelen (`template.utils.ts`)**
 
 **Huidige Code (regel 226-234):**
-```typescript
-const heenvlucht = findFlightByType(['heen', 'heenreis'])
-const vluchtHeen = heenvlucht?.airline ? getValue(heenvlucht.airline) : ''
-resolved = resolved.replace(/\{\{vlucht_heen\}\}/g, vluchtHeen)
 
-const terugvlucht = findFlightByType(['terug', 'terugreis'])
-const vluchtTerug = terugvlucht?.airline ? getValue(terugvlucht.airline) : ''
-resolved = resolved.replace(/\{\{vlucht_terug\}\}/g, vluchtTerug)
+```typescript
+const heenvlucht = findFlightByType(['heen', 'heenreis']);
+const vluchtHeen = heenvlucht?.airline ? getValue(heenvlucht.airline) : '';
+resolved = resolved.replace(/\{\{vlucht_heen\}\}/g, vluchtHeen);
+
+const terugvlucht = findFlightByType(['terug', 'terugreis']);
+const vluchtTerug = terugvlucht?.airline ? getValue(terugvlucht.airline) : '';
+resolved = resolved.replace(/\{\{vlucht_terug\}\}/g, vluchtTerug);
 ```
 
 **Probleem:**
+
 - `findFlightByType()` gebruikt `.find()` - pakt alleen eerste vlucht
 - Als er meerdere airlines zijn (bijv. KLM + Saudia), wordt alleen de eerste getoond
 - Geen manier om alle airlines te tonen
 
 **Impact:**
+
 - Template variabelen tonen mogelijk verkeerde airline
 - Gebruikers verwachten mogelijk alle airlines te zien
 
 **Fix Opties:**
 
 **Optie 1: Comma-separated lijst (Aanbevolen)**
+
 ```typescript
-const heenvluchtSegments = flights.filter(f => 
-  ['heen', 'heenreis'].includes(f.flight_type?.toLowerCase())
-).sort((a, b) => (a.leg_order || 1) - (b.leg_order || 1))
+const heenvluchtSegments = flights
+  .filter((f) => ['heen', 'heenreis'].includes(f.flight_type?.toLowerCase()))
+  .sort((a, b) => (a.leg_order || 1) - (b.leg_order || 1));
 
 const vluchtHeen = heenvluchtSegments
-  .map(f => f.airline)
+  .map((f) => f.airline)
   .filter((airline, index, arr) => arr.indexOf(airline) === index) // Unieke airlines
-  .join(', ')
+  .join(', ');
 
-resolved = resolved.replace(/\{\{vlucht_heen\}\}/g, vluchtHeen)
+resolved = resolved.replace(/\{\{vlucht_heen\}\}/g, vluchtHeen);
 ```
 
 **Optie 2: Nieuwe variabelen**
+
 ```typescript
 // Nieuwe variabelen:
 {{vlucht_heen_1}} -> Eerste segment airline
@@ -290,6 +318,7 @@ resolved = resolved.replace(/\{\{vlucht_heen\}\}/g, vluchtHeen)
 #### 🟢 **Laag Risico: Detailpagina Weergave (`[id]/page.tsx`)**
 
 **Huidige Code (regel 2262):**
+
 ```typescript
 {trip.flights.map((flight, index) => (
   <div key={flight.id}>
@@ -300,14 +329,17 @@ resolved = resolved.replace(/\{\{vlucht_heen\}\}/g, vluchtHeen)
 ```
 
 **Probleem:**
+
 - Gebruikt `index` om te bepalen of het heen- of terugvlucht is
 - Werkt niet correct als er meerdere segmenten zijn
 
 **Impact:**
+
 - Visuele weergave kan verwarrend zijn
 - Niet kritiek, maar UX probleem
 
 **Fix Vereist:**
+
 ```typescript
 // Groepeer vluchten per flight_type en sorteer op leg_order
 const heenvluchten = trip.flights
@@ -338,6 +370,7 @@ terugvluchten.map((flight, index) => (
 #### 🟢 **Laag Risico: Database Save Logica (`database.ts`)**
 
 **Huidige Code (regel 5045-5064):**
+
 ```typescript
 async createFlight(tripId: string, flightData: ...) {
   const { data, error } = await supabase
@@ -354,26 +387,29 @@ async createFlight(tripId: string, flightData: ...) {
 ```
 
 **Probleem:**
+
 - Werkt alleen voor één vlucht per keer
 - Wizard roept dit 2x aan (heen + terug)
 
 **Impact:**
+
 - Moet worden aangepast om meerdere vluchten per keer te kunnen opslaan
 - Of wizard moet loop gebruiken
 
 **Fix Vereist:**
+
 ```typescript
 // In handleSubmit (page.tsx):
 // Oude code:
-await tripService.createFlight(newTrip.id, { ...heenvlucht })
+await tripService.createFlight(newTrip.id, { ...heenvlucht });
 
 // Nieuwe code:
 for (const segment of formData.heenvlucht) {
   await tripService.createFlight(newTrip.id, {
     ...segment,
     flight_type: 'heen',
-    leg_order: segment.leg_order || 1
-  })
+    leg_order: segment.leg_order || 1,
+  });
 }
 ```
 
@@ -384,6 +420,7 @@ for (const segment of formData.heenvlucht) {
 ### 3.1 Database & Migratie
 
 **Bestanden:**
+
 - `supabase/migrations/[datum]_add_leg_order_to_flights.sql` (nieuw)
   - Voeg `leg_order` kolom toe
   - Voeg index toe
@@ -391,6 +428,7 @@ for (const segment of formData.heenvlucht) {
   - Update bestaande records (set `leg_order = 1`)
 
 **Acties:**
+
 1. Maak migratie bestand
 2. Test migratie op development database
 3. Update TypeScript interface in `lib/types.ts`
@@ -398,6 +436,7 @@ for (const segment of formData.heenvlucht) {
 ### 3.2 Wizard State & UI (`app/dashboard/organisator/reizen/nieuw/page.tsx`)
 
 **Functies/Code Secties:**
+
 - `TripCreationData` interface (regel 14-79)
   - Wijzig `heenvlucht` van object naar `Array<Flight>`
   - Wijzig `terugvlucht` van object naar `Array<Flight>`
@@ -427,9 +466,10 @@ for (const segment of formData.heenvlucht) {
   - Visuele indicatie van volgorde (1, 2, 3, etc.)
 
 **Nieuwe Functies:**
+
 ```typescript
 const addFlightSegment = (type: 'heen' | 'terug') => {
-  setFormData(prev => ({
+  setFormData((prev) => ({
     ...prev,
     [type === 'heen' ? 'heenvlucht' : 'terugvlucht']: [
       ...prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht'],
@@ -442,29 +482,31 @@ const addFlightSegment = (type: 'heen' | 'terug') => {
         arrival_airport: '',
         arrival_time: '',
         flight_date: '',
-        leg_order: prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht'].length + 1
-      }
-    ]
-  }))
-}
+        leg_order: prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht'].length + 1,
+      },
+    ],
+  }));
+};
 
 const removeFlightSegment = (type: 'heen' | 'terug', index: number) => {
-  setFormData(prev => {
-    const segments = prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht']
-    const newSegments = segments.filter((_, i) => i !== index)
-      .map((segment, i) => ({ ...segment, leg_order: i + 1 })) // Hernummer
-    
+  setFormData((prev) => {
+    const segments = prev[type === 'heen' ? 'heenvlucht' : 'terugvlucht'];
+    const newSegments = segments
+      .filter((_, i) => i !== index)
+      .map((segment, i) => ({ ...segment, leg_order: i + 1 })); // Hernummer
+
     return {
       ...prev,
-      [type === 'heen' ? 'heenvlucht' : 'terugvlucht']: newSegments
-    }
-  })
-}
+      [type === 'heen' ? 'heenvlucht' : 'terugvlucht']: newSegments,
+    };
+  });
+};
 ```
 
 ### 3.3 Logistieke Tijdlijn (Stap 5)
 
 **Visuele Weergave:**
+
 - **Optie A:** Meerdere blokjes (één per segment)
   - Voordeel: Duidelijk, toont alle informatie
   - Nadeel: Kan veel ruimte innemen
@@ -476,6 +518,7 @@ const removeFlightSegment = (type: 'heen' | 'terug', index: number) => {
 **Aanbeveling:** Gebruik **Optie A** (meerdere blokjes) voor duidelijkheid.
 
 **Code Aanpassingen:**
+
 - Stap 5 UI component
 - Toon alle vluchtsegmenten in chronologische volgorde
 - Gebruik `leg_order` voor visuele nummering
@@ -483,30 +526,35 @@ const removeFlightSegment = (type: 'heen' | 'terug', index: number) => {
 ### 3.4 Template Variabelen (`utils/template.utils.ts`)
 
 **Functies:**
+
 - `resolveTripTemplate` (regel 51-352)
   - Wijzig `findFlightByType` om alle segmenten te vinden
   - Update `{{vlucht_heen}}` en `{{vlucht_terug}}` logica
   - Implementeer comma-separated lijst voor meerdere airlines
 
 **Nieuwe Variabelen (Optioneel):**
+
 - `{{vlucht_heen_1}}` - Eerste segment airline
 - `{{vlucht_heen_2}}` - Tweede segment airline
 - `{{vlucht_heen_all}}` - Alle airlines (comma-separated)
 - `{{vlucht_terug_1}}`, `{{vlucht_terug_2}}`, `{{vlucht_terug_all}}`
 
 **Bestand:**
+
 - `components/booking/TemplateVariableToolbar.tsx`
   - Voeg nieuwe variabelen toe aan `TEMPLATE_VARIABLES` array (optioneel)
 
 ### 3.5 Reisschema Generator (`app/api/trips/[tripId]/schedule/route.ts`)
 
 **Functies:**
+
 - `generateActivitiesFromTripData` (regel 377-587)
   - Wijzig vlucht ophalen logica (regel 409-410)
   - Genereer activiteit voor elk vluchtsegment
   - Gebruik laatste segment voor transport berekening
 
 **Code Aanpassingen:**
+
 ```typescript
 // Oude code (regel 409-427):
 const heenvlucht = trip.flights?.find((f: any) => f.flight_type === 'heen')
@@ -540,12 +588,14 @@ if (lastHeenvlucht && sortedAccommodations.length > 0) {
 ### 3.6 Detailpagina Weergave (`app/dashboard/organisator/reizen/[id]/page.tsx`)
 
 **Code Secties:**
+
 - Vlucht sectie rendering (regel 2233-2400)
   - Groepeer vluchten per `flight_type`
   - Sorteer op `leg_order`
   - Toon visuele indicatie van volgorde
 
 **Aanpassingen:**
+
 - Update `handleEditClick('vlucht')` logica
 - Update `handleSave` logica voor meerdere vluchten
 - Update UI om segmenten te tonen met nummering
@@ -553,6 +603,7 @@ if (lastHeenvlucht && sortedAccommodations.length > 0) {
 ### 3.7 Database Service (`lib/database.ts`)
 
 **Functies:**
+
 - `createFlight` (regel 5045-5064)
   - Geen wijzigingen nodig (werkt al voor individuele vluchten)
   - Wizard moet loop gebruiken
@@ -570,16 +621,17 @@ if (lastHeenvlucht && sortedAccommodations.length > 0) {
 ### 4.1 Fase 1: Database & Types (Week 1)
 
 1. **Migratie maken:**
+
    ```sql
    -- supabase/migrations/[datum]_add_leg_order_to_flights.sql
-   ALTER TABLE public.trip_flights 
-   ADD COLUMN IF NOT EXISTS leg_order INTEGER NOT NULL DEFAULT 1;
-   
-   CREATE INDEX IF NOT EXISTS idx_trip_flights_leg_order 
-   ON public.trip_flights(trip_id, flight_type, leg_order);
-   
    ALTER TABLE public.trip_flights
-   ADD CONSTRAINT unique_leg_order_per_trip_type 
+   ADD COLUMN IF NOT EXISTS leg_order INTEGER NOT NULL DEFAULT 1;
+
+   CREATE INDEX IF NOT EXISTS idx_trip_flights_leg_order
+   ON public.trip_flights(trip_id, flight_type, leg_order);
+
+   ALTER TABLE public.trip_flights
+   ADD CONSTRAINT unique_leg_order_per_trip_type
    UNIQUE(trip_id, flight_type, leg_order);
    ```
 

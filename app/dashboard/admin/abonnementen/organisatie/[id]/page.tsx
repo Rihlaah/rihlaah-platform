@@ -1,112 +1,119 @@
-"use client"
+'use client';
 
-import { useState, useEffect } from 'react'
-import { useRouter, useParams } from 'next/navigation'
-import AdminHeader from '@/components/ui/AdminHeader'
-import PageContainer from '@/components/ui/PageContainer'
-import PageTitle from '@/components/ui/PageTitle'
-import DataField from '@/components/ui/DataField'
-import { organizationSubscriptionService, subscriptionPlanService } from '@/lib/database'
-import type { OrganizationSubscriptionWithDetails, OrganizationSubscriptionFormData, SubscriptionPlan } from '@/lib/types'
+import { useEffect,useState } from 'react';
+import { useParams,useRouter } from 'next/navigation';
+
+import { organizationSubscriptionService, subscriptionPlanService } from '@/lib/database';
+import AdminHeader from '@/components/ui/AdminHeader';
+import DataField from '@/components/ui/DataField';
+import PageContainer from '@/components/ui/PageContainer';
+import PageTitle from '@/components/ui/PageTitle';
+
+import type {
+  OrganizationSubscriptionFormData,
+  OrganizationSubscriptionWithDetails,
+  SubscriptionPlan,
+} from '@/lib/types';
 
 export default function AbonnementProfielPage() {
-  const router = useRouter()
-  const params = useParams()
-  const subscriptionId = params.id as string
+  const router = useRouter();
+  const params = useParams();
+  const subscriptionId = params.id as string;
 
-  const [subscription, setSubscription] = useState<OrganizationSubscriptionWithDetails | null>(null)
-  const [plans, setPlans] = useState<SubscriptionPlan[]>([])
+  const [subscription, setSubscription] = useState<OrganizationSubscriptionWithDetails | null>(
+    null,
+  );
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [formData, setFormData] = useState<OrganizationSubscriptionFormData>({
     plan_id: '',
     start_datum: '',
     eind_datum: '',
     status: 'actief',
-    custom_price_per_pax: null
-  })
+    custom_price_per_pax: null,
+  });
   // Use string value for custom_price_per_pax input to allow clearing
-  const [customPricePerPaxInput, setCustomPricePerPaxInput] = useState<string>('')
-  const [editing, setEditing] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState("")
-  const [success, setSuccess] = useState("")
+  const [customPricePerPaxInput, setCustomPricePerPaxInput] = useState<string>('');
+  const [editing, setEditing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
   useEffect(() => {
     const loadData = async () => {
-      if (!subscriptionId) return
-      
+      if (!subscriptionId) {return;}
+
       try {
-        setLoading(true)
-        setError("")
-        
-        console.log('Loading subscription:', subscriptionId)
-        
+        setLoading(true);
+        setError('');
+
+        console.log('Loading subscription:', subscriptionId);
+
         // Load subscription and plans in parallel
         const [subscriptionData, plansData] = await Promise.all([
           organizationSubscriptionService.getById(subscriptionId),
-          subscriptionPlanService.getAll()
-        ])
-        
-        setSubscription(subscriptionData)
-        setPlans(plansData)
+          subscriptionPlanService.getAll(),
+        ]);
+
+        setSubscription(subscriptionData);
+        setPlans(plansData);
         setFormData({
           plan_id: subscriptionData.plan_id,
           start_datum: subscriptionData.start_datum,
           eind_datum: subscriptionData.eind_datum,
           status: subscriptionData.status,
-          custom_price_per_pax: subscriptionData.custom_price_per_pax
-        })
-        setCustomPricePerPaxInput(subscriptionData.custom_price_per_pax?.toString() || '')
+          custom_price_per_pax: subscriptionData.custom_price_per_pax,
+        });
+        setCustomPricePerPaxInput(subscriptionData.custom_price_per_pax?.toString() || '');
       } catch (err) {
-        console.error('Error loading subscription:', err)
-        setError('Er is een fout opgetreden bij het laden van het abonnement.')
+        console.error('Error loading subscription:', err);
+        setError('Er is een fout opgetreden bij het laden van het abonnement.');
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
+    };
 
-    loadData()
-  }, [subscriptionId])
+    loadData();
+  }, [subscriptionId]);
 
   const handleSave = async () => {
-    if (!subscription) return
+    if (!subscription) {return;}
 
     try {
-      setSaving(true)
-      setError("")
-      setSuccess("")
-      
+      setSaving(true);
+      setError('');
+      setSuccess('');
+
       // Convert custom_price_per_pax input to number or null
-      const customPricePerPax = customPricePerPaxInput.trim() === '' 
-        ? null 
-        : parseFloat(customPricePerPaxInput) || null
-      
+      const customPricePerPax =
+        customPricePerPaxInput.trim() === '' ? null : parseFloat(customPricePerPaxInput) || null;
+
       if (customPricePerPax !== null && customPricePerPax < 0) {
-        setError('Prijs per pelgrim (Override) moet een positief getal zijn of leeg blijven.')
-        setSaving(false)
-        return
+        setError('Prijs per pelgrim (Override) moet een positief getal zijn of leeg blijven.');
+        setSaving(false);
+        return;
       }
 
       const submitData: OrganizationSubscriptionFormData = {
         ...formData,
-        custom_price_per_pax: customPricePerPax
-      }
-      
-      console.log('Saving subscription:', submitData)
-      await organizationSubscriptionService.update(subscription.id, submitData)
-      
+        custom_price_per_pax: customPricePerPax,
+      };
+
+      console.log('Saving subscription:', submitData);
+      await organizationSubscriptionService.update(subscription.id, submitData);
+
       // Reload subscription data
-      const updatedSubscription = await organizationSubscriptionService.getById(subscription.id)
-      setSubscription(updatedSubscription)
-      setEditing(false)
-      setSuccess("Abonnement succesvol bijgewerkt.")
+      const updatedSubscription = await organizationSubscriptionService.getById(subscription.id);
+      setSubscription(updatedSubscription);
+      setEditing(false);
+      setSuccess('Abonnement succesvol bijgewerkt.');
     } catch (err) {
-      console.error('Error saving subscription:', err)
-      setError('Er is een fout opgetreden bij het opslaan van het abonnement.')
+      console.error('Error saving subscription:', err);
+      setError('Er is een fout opgetreden bij het opslaan van het abonnement.');
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const handleCancel = () => {
     if (subscription) {
@@ -115,45 +122,45 @@ export default function AbonnementProfielPage() {
         start_datum: subscription.start_datum,
         eind_datum: subscription.eind_datum,
         status: subscription.status,
-        custom_price_per_pax: subscription.custom_price_per_pax
-      })
-      setCustomPricePerPaxInput(subscription.custom_price_per_pax?.toString() || '')
+        custom_price_per_pax: subscription.custom_price_per_pax,
+      });
+      setCustomPricePerPaxInput(subscription.custom_price_per_pax?.toString() || '');
     }
-    setEditing(false)
-    setError("")
-    setSuccess("")
-  }
+    setEditing(false);
+    setError('');
+    setSuccess('');
+  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('nl-NL', {
       day: '2-digit',
       month: '2-digit',
-      year: 'numeric'
-    })
-  }
+      year: 'numeric',
+    });
+  };
 
   const formatDateForInput = (dateString: string) => {
-    return new Date(dateString).toISOString().split('T')[0]
-  }
+    return new Date(dateString).toISOString().split('T')[0];
+  };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
         <AdminHeader currentPage="abonnement-profiel" />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="animate-pulse">
-            <div className="h-8 bg-gray-200 rounded w-48 mb-8"></div>
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+            <div className="mb-8 h-8 w-48 rounded bg-gray-200"></div>
+            <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
               <div className="space-y-4">
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="h-4 bg-gray-200 rounded"></div>
+                  <div key={i} className="h-4 rounded bg-gray-200"></div>
                 ))}
               </div>
             </div>
           </div>
         </main>
       </div>
-    )
+    );
   }
 
   if (!subscription) {
@@ -163,28 +170,30 @@ export default function AbonnementProfielPage() {
         <PageContainer>
           <div className="text-center">
             <PageTitle title="Abonnement niet gevonden" />
-            <p className="text-gray-600 mb-8">Het opgevraagde abonnement kon niet worden gevonden.</p>
+            <p className="mb-8 text-gray-600">
+              Het opgevraagde abonnement kon niet worden gevonden.
+            </p>
             <button
               onClick={() => router.push('/dashboard/admin/abonnementen')}
-              className="bg-yellow-400 text-white px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+              className="rounded-lg bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500"
             >
               Terug naar abonnementen
             </button>
           </div>
         </PageContainer>
       </div>
-    )
+    );
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="abonnement-profiel" />
-      
+
       <PageContainer>
         <div className="mb-8">
           <button
             onClick={() => router.push('/dashboard/admin/abonnementen')}
-            className="text-gray-600 hover:text-gray-800 transition-colors mb-4"
+            className="mb-4 text-gray-600 transition-colors hover:text-gray-800"
           >
             ← Terug naar abonnementen
           </button>
@@ -192,27 +201,27 @@ export default function AbonnementProfielPage() {
         </div>
 
         {error && (
-          <div className="mb-6 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md">
+          <div className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-600">
             {error}
           </div>
         )}
 
         {success && (
-          <div className="mb-6 bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded-md">
+          <div className="mb-6 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-green-600">
             {success}
           </div>
         )}
 
-        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
           {editing ? (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Plan</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Plan</label>
                   <select
                     value={formData.plan_id}
                     onChange={(e) => setFormData({ ...formData, plan_id: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
                   >
                     <option value="">Selecteer een plan</option>
                     {plans.map((plan) => (
@@ -223,11 +232,11 @@ export default function AbonnementProfielPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Status</label>
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
                   >
                     <option value="actief">Actief</option>
                     <option value="inactief">Inactief</option>
@@ -236,48 +245,52 @@ export default function AbonnementProfielPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Startdatum</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Startdatum</label>
                   <input
                     type="date"
                     value={formatDateForInput(formData.start_datum)}
                     onChange={(e) => setFormData({ ...formData, start_datum: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Einddatum</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Einddatum</label>
                   <input
                     type="date"
                     value={formatDateForInput(formData.eind_datum)}
                     onChange={(e) => setFormData({ ...formData, eind_datum: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Prijs per pelgrim (Override) (€)</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Prijs per pelgrim (Override) (€)
+                  </label>
                   <input
                     type="number"
                     step="0.01"
                     min="0"
                     value={customPricePerPaxInput}
                     onChange={(e) => setCustomPricePerPaxInput(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
                     placeholder="Laat leeg om de standaard plan-prijs te gebruiken"
                   />
-                  <p className="text-xs text-gray-500 mt-1">Laat leeg om de standaard plan-prijs te gebruiken</p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Laat leeg om de standaard plan-prijs te gebruiken
+                  </p>
                 </div>
               </div>
               <div className="flex space-x-3">
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="bg-yellow-400 text-white px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors disabled:opacity-50"
+                  className="rounded-lg bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500 disabled:opacity-50"
                 >
                   {saving ? 'Opslaan...' : 'Opslaan'}
                 </button>
                 <button
                   onClick={handleCancel}
-                  className="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors"
+                  className="rounded-lg bg-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-400"
                 >
                   Annuleren
                 </button>
@@ -285,54 +298,47 @@ export default function AbonnementProfielPage() {
             </div>
           ) : (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <DataField 
-                  label="Organisatie" 
-                  value={subscription.organisatie?.bedrijfsnaam || 'Onbekend'} 
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <DataField
+                  label="Organisatie"
+                  value={subscription.organisatie?.bedrijfsnaam || 'Onbekend'}
                 />
-                <DataField 
-                  label="Huidig plan" 
-                  value={subscription.plan?.naam || 'Onbekend'} 
-                />
-                <DataField 
-                  label="Startdatum" 
-                  value={formatDate(subscription.start_datum)} 
-                />
-                <DataField 
-                  label="Einddatum" 
-                  value={formatDate(subscription.eind_datum)} 
-                />
-                <DataField 
-                  label="Status" 
+                <DataField label="Huidig plan" value={subscription.plan?.naam || 'Onbekend'} />
+                <DataField label="Startdatum" value={formatDate(subscription.start_datum)} />
+                <DataField label="Einddatum" value={formatDate(subscription.eind_datum)} />
+                <DataField
+                  label="Status"
                   value={
-                    <span className={`inline-flex px-3 py-1 text-base font-medium rounded-full ${
-                      subscription.status === 'actief' 
-                        ? 'bg-green-100 text-green-800' 
-                        : subscription.status === 'verlopen'
-                        ? 'bg-red-100 text-red-800'
-                        : subscription.status === 'geannuleerd'
-                        ? 'bg-gray-100 text-gray-800'
-                        : 'bg-yellow-100 text-yellow-800'
-                    }`}>
+                    <span
+                      className={`inline-flex rounded-full px-3 py-1 text-base font-medium ${
+                        subscription.status === 'actief'
+                          ? 'bg-green-100 text-green-800'
+                          : subscription.status === 'verlopen'
+                            ? 'bg-red-100 text-red-800'
+                            : subscription.status === 'geannuleerd'
+                              ? 'bg-gray-100 text-gray-800'
+                              : 'bg-yellow-100 text-yellow-800'
+                      }`}
+                    >
                       {subscription.status.charAt(0).toUpperCase() + subscription.status.slice(1)}
                     </span>
-                  } 
+                  }
                 />
-                <DataField 
-                  label="Prijs per pelgrim" 
+                <DataField
+                  label="Prijs per pelgrim"
                   value={
-                    subscription.custom_price_per_pax !== null 
+                    subscription.custom_price_per_pax !== null
                       ? `€${subscription.custom_price_per_pax.toFixed(2)} (Override)`
                       : subscription.plan?.price_per_pax !== undefined
-                      ? `€${subscription.plan.price_per_pax.toFixed(2)} (Standaard)`
-                      : 'Niet ingesteld'
-                  } 
+                        ? `€${subscription.plan.price_per_pax.toFixed(2)} (Standaard)`
+                        : 'Niet ingesteld'
+                  }
                 />
               </div>
               <div className="flex space-x-3">
                 <button
                   onClick={() => setEditing(true)}
-                  className="bg-yellow-400 text-white px-4 py-2 rounded-lg hover:bg-yellow-500 transition-colors"
+                  className="rounded-lg bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500"
                 >
                   Bewerken
                 </button>
@@ -342,5 +348,5 @@ export default function AbonnementProfielPage() {
         </div>
       </PageContainer>
     </div>
-  )
+  );
 }

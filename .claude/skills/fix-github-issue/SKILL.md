@@ -3,7 +3,7 @@ name: fix-github-issue
 description: Analyze and fix a GitHub issue
 disable-model-invocation: true
 allowed-tools: Bash(gh *), Bash(git *), Bash(npm *)
-argument-hint: "[issue-number]"
+argument-hint: '[issue-number]'
 ---
 
 Analyze and fix the GitHub issue: $ARGUMENTS
@@ -35,6 +35,7 @@ Analyze and fix the GitHub issue: $ARGUMENTS
    - Push the branch and create a PR linking to the issue
 
 **Important:**
+
 - Always use the GitHub CLI (`gh`) for GitHub operations
 - Reference the issue number in commits and PR
 - Include testing instructions in the PR

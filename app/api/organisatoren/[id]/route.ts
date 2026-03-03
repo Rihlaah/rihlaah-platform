@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { apiError, API_ERRORS } from '@/lib/api-error'
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -9,27 +9,21 @@ const supabaseAdmin = createClient(
   {
     auth: {
       autoRefreshToken: false,
-      persistSession: false
-    }
-  }
-)
+      persistSession: false,
+    },
+  },
+);
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const organisatorId = id
+    const organisatorId = id;
 
     if (!organisatorId) {
-      return NextResponse.json(
-        { error: 'Organisator ID is required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Organisator ID is required' }, { status: 400 });
     }
 
-    console.log('[api/organisatoren] Deleting organisator with ID:', organisatorId)
+    console.log('[api/organisatoren] Deleting organisator with ID:', organisatorId);
 
     // First get the full user record to check all roles
     const { data: user, error: fetchError } = await supabaseAdmin
@@ -37,75 +31,84 @@ export async function DELETE(
       .select('id, email, auth_user_id, role, organisatie_id')
       .eq('id', organisatorId)
       .contains('role', ['organisator'])
-      .single()
+      .single();
 
     if (fetchError) {
-      return apiError(API_ERRORS.INTERNAL, 500, fetchError, 'organisatoren-delete')
+      return apiError(API_ERRORS.INTERNAL, 500, fetchError, 'organisatoren-delete');
     }
 
     if (!user) {
-      return NextResponse.json(
-        { error: 'Organisator not found' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Organisator not found' }, { status: 404 });
     }
 
-    console.log('[api/organisatoren] Found organisator to delete:', user.email, 'with roles:', user.role)
+    console.log(
+      '[api/organisatoren] Found organisator to delete:',
+      user.email,
+      'with roles:',
+      user.role,
+    );
 
     // Check if user has multiple roles
-    const currentRoles = Array.isArray(user.role) ? user.role : [user.role]
-    const hasMultipleRoles = currentRoles.length > 1
+    const currentRoles = Array.isArray(user.role) ? user.role : [user.role];
+    const hasMultipleRoles = currentRoles.length > 1;
 
     if (hasMultipleRoles) {
       // User has multiple roles, remove only 'organisator' role
-      const updatedRoles = currentRoles.filter(role => role !== 'organisator')
-      
-      console.log(`[api/organisatoren] User has multiple roles, removing 'organisator' role. Remaining roles:`, updatedRoles)
-      
+      const updatedRoles = currentRoles.filter((role) => role !== 'organisator');
+
+      console.log(
+        `[api/organisatoren] User has multiple roles, removing 'organisator' role. Remaining roles:`,
+        updatedRoles,
+      );
+
       const { error: updateError } = await supabaseAdmin
         .from('users')
         .update({
           role: updatedRoles,
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         })
-        .eq('id', organisatorId)
+        .eq('id', organisatorId);
 
       if (updateError) {
-        return apiError(API_ERRORS.INTERNAL, 500, updateError, 'organisatoren-delete')
+        return apiError(API_ERRORS.INTERNAL, 500, updateError, 'organisatoren-delete');
       }
 
-      console.log('[api/organisatoren] Organisator role removed successfully, user still has other roles')
+      console.log(
+        '[api/organisatoren] Organisator role removed successfully, user still has other roles',
+      );
 
-      return NextResponse.json({ 
+      return NextResponse.json({
         success: true,
-        message: 'Organisator role removed successfully. User still has other roles.'
-      })
+        message: 'Organisator role removed successfully. User still has other roles.',
+      });
     } else {
       // User only has 'organisator' role, delete the entire user record
-      console.log(`[api/organisatoren] User only has 'organisator' role, deleting entire user record`)
-      
+      console.log(
+        `[api/organisatoren] User only has 'organisator' role, deleting entire user record`,
+      );
+
       const { error: deleteError } = await supabaseAdmin
         .from('users')
         .delete()
-        .eq('id', organisatorId)
+        .eq('id', organisatorId);
 
       if (deleteError) {
-        return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'organisatoren-delete')
+        return apiError(API_ERRORS.INTERNAL, 500, deleteError, 'organisatoren-delete');
       }
 
-      console.log('[api/organisatoren] Organisator deleted successfully from users table')
+      console.log('[api/organisatoren] Organisator deleted successfully from users table');
 
       // Note: auth.users cleanup is now handled automatically by database trigger
       // The trigger cleanup_specific_orphan_auth_user() will check if this auth_user_id
       // is still used in other organizations, and only delete auth.users if it's orphaned
 
-      return NextResponse.json({ 
+      return NextResponse.json({
         success: true,
-        message: 'Organisator deleted successfully. Auth user cleanup handled automatically by database trigger.'
-      })
+        message:
+          'Organisator deleted successfully. Auth user cleanup handled automatically by database trigger.',
+      });
     }
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'organisatoren-delete')
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'organisatoren-delete');
   }
 }
-

@@ -41,6 +41,7 @@ max_occupancy INTEGER NOT NULL DEFAULT 1
 ```
 
 **Gebruik:**
+
 - ✅ **Definitieve bron van waarheid** voor hoeveel personen in een kamer kunnen
 - ✅ Gebruikt in alle room assignment logica
 - ✅ Gebruikt in occupancy berekeningen
@@ -48,28 +49,31 @@ max_occupancy INTEGER NOT NULL DEFAULT 1
 **Voorbeelden van gebruik:**
 
 #### A. Room Occupancy API
+
 **Bestand:** `app/api/trips/[tripId]/room-occupancy/route.ts`  
 **Regels:** 135-136
 
 ```typescript
-const currentOccupancy = assignmentsForRoom.length
-const isFullyOccupied = currentOccupancy >= room.max_occupancy
+const currentOccupancy = assignmentsForRoom.length;
+const isFullyOccupied = currentOccupancy >= room.max_occupancy;
 ```
 
 #### B. Automatic Room Assignment
+
 **Bestand:** `lib/automaticRoomAssignment.ts`  
 **Regels:** 551, 704, 754, 882
 
 ```typescript
-const availableSpots = room.max_occupancy - currentAssignments.length
+const availableSpots = room.max_occupancy - currentAssignments.length;
 ```
 
 #### C. Room Assignment Service
+
 **Bestand:** `lib/database.ts`  
 **Regels:** 6658, 6685
 
 ```typescript
-max_occupancy: number  // In interface en create/update functies
+max_occupancy: number; // In interface en create/update functies
 ```
 
 ---
@@ -77,6 +81,7 @@ max_occupancy: number  // In interface en create/update functies
 ### 1.2 String Parsing Methoden (⚠️ INCONSISTENT!)
 
 #### A. Regex Parsing (Booking Public Config)
+
 **Bestand:** `supabase/functions/booking-public-config/index.ts`  
 **Regels:** 226-229
 
@@ -88,11 +93,13 @@ const extractOccupancy = (roomType: string): number => {
 ```
 
 **Probleem:**
+
 - ❌ Gebruikt regex om getal uit string te halen
 - ❌ Fallback naar hardcoded `2` als geen match
 - ❌ Geen validatie of error handling
 
 #### B. Hardcoded Switch Statement (Automatic Room Assignment)
+
 **Bestand:** `lib/automaticRoomAssignment.ts`  
 **Regels:** 847-859
 
@@ -112,31 +119,36 @@ private getRoomCapacity(roomType: string): number {
 ```
 
 **Probleem:**
+
 - ❌ Hardcoded switch statement
 - ❌ Alleen ondersteunt 1-4 personen
 - ❌ Fallback naar `2` als type niet herkend wordt
 - ❌ Niet schaalbaar voor nieuwe room types
 
 **Gebruik:**
+
 - Regel 502: `const roomCapacity = this.getRoomCapacity(group.room_type)`
 - Regel 693: `const roomCapacity = this.getRoomCapacity(pilgrims[0].room_type)`
 - Regel 741: `const roomCapacity = this.getRoomCapacity(roomType as any)`
 - Regel 962: `max_occupancy: this.getRoomCapacity(roomType)`
 
 #### C. String Split Parsing (Database Service)
+
 **Bestand:** `lib/database.ts`  
 **Regel:** 6383
 
 ```typescript
-const roomCapacity = parseInt(addition.room_type.split('-')[0])
+const roomCapacity = parseInt(addition.room_type.split('-')[0]);
 ```
 
 **Probleem:**
+
 - ❌ String split parsing (fragiel)
 - ❌ Geen error handling
 - ❌ Kan `NaN` retourneren als format niet klopt
 
 **Gebruik:**
+
 - Bij het aanmaken van nieuwe rooms vanuit `room_type_counts`
 
 ---
@@ -179,14 +191,15 @@ trip_accommodations (id)
 
 ```typescript
 // Count existing rooms by type
-const existingRoomCounts = new Map()
+const existingRoomCounts = new Map();
 for (const room of existingRooms) {
-  const count = existingRoomCounts.get(room.room_type) || 0
-  existingRoomCounts.set(room.room_type, count + 1)
+  const count = existingRoomCounts.get(room.room_type) || 0;
+  existingRoomCounts.set(room.room_type, count + 1);
 }
 ```
 
 **Probleem:**
+
 - ⚠️ Geen database-level integriteit
 - ⚠️ String matching kan falen bij typfouten
 - ⚠️ Geen automatische synchronisatie
@@ -217,13 +230,14 @@ for (const room of existingRooms) {
 
 ```typescript
 const { data: roomTypesData, error: roomTypesError } = await supabase
-  .from("room_type_counts")
-  .select("id, room_type, price_per_person, is_bookable, price_label, count")
-  .in("accommodation_id", accommodationIds)
-  .eq("is_bookable", true)
+  .from('room_type_counts')
+  .select('id, room_type, price_per_person, is_bookable, price_label, count')
+  .in('accommodation_id', accommodationIds)
+  .eq('is_bookable', true);
 ```
 
 **Gebruik:**
+
 - ✅ `price_per_person` - voor prijsberekening
 - ✅ `is_bookable` - filter voor boekbare kamers
 - ✅ `price_label` - display label
@@ -237,16 +251,17 @@ const { data: roomTypesData, error: roomTypesError } = await supabase
 
 ```typescript
 const loadRoomTypeCounts = async () => {
-  const countsData = await roomTypeCountsService.getByAccommodationId(accommodationId)
-  const updatedRoomTypes = countsData.map(rtc => ({
-    type: rtc.room_type,  // Display label
+  const countsData = await roomTypeCountsService.getByAccommodationId(accommodationId);
+  const updatedRoomTypes = countsData.map((rtc) => ({
+    type: rtc.room_type, // Display label
     quantity: rtc.count.toString(),
-    remarks: rtc.remarks || ''
-  }))
-}
+    remarks: rtc.remarks || '',
+  }));
+};
 ```
 
 **Gebruik:**
+
 - ✅ Display label in UI
 - ✅ Aantal kamers (`count`)
 - ✅ Opmerkingen (`remarks`)
@@ -261,7 +276,7 @@ async applyRoomChanges(accommodationId: string, changes: any) {
   // ...
   for (const addition of changes.additions || []) {
     const roomCapacity = parseInt(addition.room_type.split('-')[0])  // ⚠️ PARSING!
-    
+
     const roomData = {
       accommodation_id: accommodationId,
       room_number: nextRoomNumber,
@@ -269,13 +284,14 @@ async applyRoomChanges(accommodationId: string, changes: any) {
       max_occupancy: roomCapacity,     // BEREKEND uit string
       is_available: true
     }
-    
+
     await roomAvailabilityService.create(roomData)
   }
 }
 ```
 
 **Probleem:**
+
 - ❌ `max_occupancy` wordt BEREKEND uit `room_type` string
 - ❌ Geen validatie of error handling
 - ❌ Als `room_type` format verandert, breekt dit
@@ -291,16 +307,19 @@ async applyRoomChanges(accommodationId: string, changes: any) {
 
 ```typescript
 // CRITICAL: Check room capacity before assignment
-const currentAssignments = await this.getCurrentRoomAssignments(room.id)
-const currentOccupancy = currentAssignments.length
-const availableSpots = room.max_occupancy - currentOccupancy
+const currentAssignments = await this.getCurrentRoomAssignments(room.id);
+const currentOccupancy = currentAssignments.length;
+const availableSpots = room.max_occupancy - currentOccupancy;
 
 if (pilgrims.length > availableSpots) {
-  throw new Error(`Room capacity exceeded: trying to assign ${pilgrims.length} pilgrims to room with only ${availableSpots} available spots`)
+  throw new Error(
+    `Room capacity exceeded: trying to assign ${pilgrims.length} pilgrims to room with only ${availableSpots} available spots`,
+  );
 }
 ```
 
 **Gebruik:**
+
 - ✅ **Definitieve check** voor room capacity
 - ✅ Voorkomt overbezetting
 - ✅ Gebruikt in alle assignment logica
@@ -318,12 +337,13 @@ private async getAvailableRooms(): Promise<RoomAvailability[]> {
     .eq('accommodation_id', this.accommodationId)
     .eq('is_available', true)  // Filter op beschikbaarheid
     .order('room_number')
-  
+
   return data || []
 }
 ```
 
 **Gebruik:**
+
 - ✅ Filter op `is_available = true`
 - ✅ Sorteert op `room_number`
 - ✅ Gebruikt voor room assignment algoritme
@@ -335,16 +355,17 @@ private async getAvailableRooms(): Promise<RoomAvailability[]> {
 
 ```typescript
 // First try to use rooms of the exact booked type
-const exactTypeRooms = await this.getAllRoomsOfType(group.room_type)
+const exactTypeRooms = await this.getAllRoomsOfType(group.room_type);
 
 // Fill exact type rooms first
-await this.fillRoomsFromList(exactTypeRooms, pilgrims, allowMixedGender)
+await this.fillRoomsFromList(exactTypeRooms, pilgrims, allowMixedGender);
 
 // IMPORTANT: Only place pilgrims in their exact room type
 // If no exact room type is available, pilgrims should remain unassigned
 ```
 
 **Gebruik:**
+
 - ✅ Matching op `room_type` (string)
 - ✅ Alleen exacte type match (geen fallback)
 - ✅ Gebruikt `max_occupancy` voor capacity checks
@@ -358,6 +379,7 @@ await this.fillRoomsFromList(exactTypeRooms, pilgrims, allowMixedGender)
 **✅ `room_availability.max_occupancy` is de definitieve bron van waarheid**
 
 **Redenen:**
+
 1. Database kolom met INTEGER type (niet afhankelijk van string parsing)
 2. Gebruikt in alle kritieke capacity checks
 3. Wordt gecontroleerd voordat assignments worden gemaakt
@@ -366,6 +388,7 @@ await this.fillRoomsFromList(exactTypeRooms, pilgrims, allowMixedGender)
 **❌ `room_type_counts.room_type` is NIET de bron van waarheid voor occupancy**
 
 **Redenen:**
+
 1. Is een VARCHAR string (geen numerieke waarde)
 2. Wordt gebruikt voor matching en display labels
 3. Occupancy wordt BEREKEND uit deze string (fragiel!)
@@ -378,6 +401,7 @@ await this.fillRoomsFromList(exactTypeRooms, pilgrims, allowMixedGender)
 **❌ JA, de huidige implementatie maakt foutieve assumpties:**
 
 #### Probleem 1: Regex Parsing
+
 ```typescript
 // supabase/functions/booking-public-config/index.ts:226-229
 const extractOccupancy = (roomType: string): number => {
@@ -387,17 +411,21 @@ const extractOccupancy = (roomType: string): number => {
 ```
 
 **Assumpties:**
+
 - ❌ Assumeert dat eerste getal in string altijd occupancy is
 - ❌ Fallback naar `2` als geen match (mogelijk incorrect)
 - ❌ Geen validatie of error handling
 
 #### Probleem 2: Geen Database Query
+
 De booking-public-config API:
+
 - ✅ Queries `room_type_counts` voor prijzen en labels
 - ❌ Queries **NIET** `room_availability` voor echte occupancy
 - ❌ Berekent occupancy uit string parsing (fragiel!)
 
 **Aanbeveling:**
+
 - Query `room_availability` om echte `max_occupancy` te krijgen
 - Of voeg `occupancy` kolom toe aan `room_type_counts`
 
@@ -408,30 +436,32 @@ De booking-public-config API:
 #### ✅ Prioriteit 1: Fix Occupancy Bepaling
 
 **Optie A: Query `room_availability` (Aanbevolen)**
+
 ```typescript
 // In booking-public-config/index.ts
 const { data: roomAvailability } = await supabase
-  .from("room_availability")
-  .select("room_type, max_occupancy")
-  .in("accommodation_id", accommodationIds)
-  .eq("is_available", true)
+  .from('room_availability')
+  .select('room_type, max_occupancy')
+  .in('accommodation_id', accommodationIds)
+  .eq('is_available', true);
 
 // Group by room_type and get max_occupancy
-const occupancyMap = new Map()
-roomAvailability.forEach(room => {
+const occupancyMap = new Map();
+roomAvailability.forEach((room) => {
   if (!occupancyMap.has(room.room_type)) {
-    occupancyMap.set(room.room_type, room.max_occupancy)
+    occupancyMap.set(room.room_type, room.max_occupancy);
   }
-})
+});
 
 // Use in roomtypes mapping
 const roomtypes = roomTypes.map((rt) => ({
   occupancy: occupancyMap.get(rt.room_type) || 2, // Fallback
   // ...
-}))
+}));
 ```
 
 **Optie B: Voeg `occupancy` Kolom Toe aan `room_type_counts`**
+
 ```sql
 ALTER TABLE room_type_counts
 ADD COLUMN occupancy INTEGER;
@@ -453,29 +483,30 @@ WHERE occupancy IS NULL;
  */
 export function getOccupancyFromRoomType(
   roomType: string,
-  roomAvailability?: { room_type: string; max_occupancy: number }[]
+  roomAvailability?: { room_type: string; max_occupancy: number }[],
 ): number {
   // Method 1: If roomAvailability provided, use max_occupancy
   if (roomAvailability) {
-    const room = roomAvailability.find(r => r.room_type === roomType)
-    if (room) return room.max_occupancy
+    const room = roomAvailability.find((r) => r.room_type === roomType);
+    if (room) return room.max_occupancy;
   }
-  
+
   // Method 2: Parse from string (fallback)
-  const match = roomType.match(/^(\d+)-persoons/)
-  if (match) return parseInt(match[1])
-  
+  const match = roomType.match(/^(\d+)-persoons/);
+  if (match) return parseInt(match[1]);
+
   // Method 3: Hardcoded fallback
-  return 2
+  return 2;
 }
 ```
 
 #### ✅ Prioriteit 3: Valideer Consistentie
 
 **Check script:**
+
 ```sql
 -- Check for inconsistent occupancy
-SELECT 
+SELECT
   rtc.room_type,
   rtc.count,
   COUNT(ra.id) as actual_rooms,
@@ -483,11 +514,11 @@ SELECT
   MIN(ra.max_occupancy) as min_occupancy,
   MAX(ra.max_occupancy) as max_occupancy
 FROM room_type_counts rtc
-LEFT JOIN room_availability ra 
-  ON rtc.accommodation_id = ra.accommodation_id 
+LEFT JOIN room_availability ra
+  ON rtc.accommodation_id = ra.accommodation_id
   AND rtc.room_type = ra.room_type
 GROUP BY rtc.id, rtc.room_type, rtc.count
-HAVING COUNT(ra.id) != rtc.count 
+HAVING COUNT(ra.id) != rtc.count
    OR MIN(ra.max_occupancy) != MAX(ra.max_occupancy);
 ```
 
@@ -497,23 +528,25 @@ HAVING COUNT(ra.id) != rtc.count
 
 ### 6.1 Huidige Risico's
 
-| Risico | Waarschijnlijkheid | Impact | Prioriteit |
-|--------|-------------------|--------|------------|
-| String parsing faalt bij nieuwe formats | Hoog | Hoog | 🔴 Kritiek |
-| Inconsistentie tussen parsing methoden | Hoog | Medium | 🟠 Hoog |
-| Geen validatie bij room creation | Medium | Hoog | 🟠 Hoog |
-| Fallback naar incorrecte waarde (2) | Medium | Medium | 🟡 Medium |
-| Geen database constraint | Laag | Hoog | 🟡 Medium |
+| Risico                                  | Waarschijnlijkheid | Impact | Prioriteit |
+| --------------------------------------- | ------------------ | ------ | ---------- |
+| String parsing faalt bij nieuwe formats | Hoog               | Hoog   | 🔴 Kritiek |
+| Inconsistentie tussen parsing methoden  | Hoog               | Medium | 🟠 Hoog    |
+| Geen validatie bij room creation        | Medium             | Hoog   | 🟠 Hoog    |
+| Fallback naar incorrecte waarde (2)     | Medium             | Medium | 🟡 Medium  |
+| Geen database constraint                | Laag               | Hoog   | 🟡 Medium  |
 
 ### 6.2 Impact op Booking Flow
 
 **Als we niets doen:**
+
 - ❌ Booking flow kan incorrecte occupancy tonen
-- ❌ Prijsberekening kan fout zijn (occupancy * price_per_person)
+- ❌ Prijsberekening kan fout zijn (occupancy \* price_per_person)
 - ❌ Room assignment kan falen als occupancy niet klopt
 - ❌ Gebruikers kunnen kamers boeken die niet bestaan
 
 **Als we fixen:**
+
 - ✅ Betrouwbare occupancy data
 - ✅ Consistente prijsberekening
 - ✅ Correcte room assignment
@@ -577,4 +610,3 @@ HAVING COUNT(ra.id) != rtc.count
 
 **Document gegenereerd:** 2025-02-24  
 **Gebaseerd op:** Volledige codebase analyse van kamerindelingslogica
-

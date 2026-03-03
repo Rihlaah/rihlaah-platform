@@ -2,7 +2,8 @@
 
 ## Probleem Beschrijving
 
-**Symptoom**: 
+**Symptoom**:
+
 - Na het aanmaken van een betaling via de boeking-detail-pagina wordt de error "Payment creation failed - No payment ID returned" getoond
 - **MAAR**: De betaling wordt wel correct opgeslagen in de database (`booking_payments` tabel)
 - **EN**: De betaling wordt correct getoond op de pagina na refresh
@@ -22,11 +23,12 @@
    - `handleAddPayment()` functie wordt aangeroepen (regel 296)
 
 2. **API Call** (regel 331-344):
+
    ```typescript
    const response = await fetch(`${cleanUrl}/functions/v1/organizer-payment-create`, {
      method: 'POST',
      headers: {
-       'Authorization': `Bearer ${session.access_token}`,
+       Authorization: `Bearer ${session.access_token}`,
        'Content-Type': 'application/json',
      },
      body: JSON.stringify({
@@ -36,7 +38,7 @@
        provider: paymentProvider,
        payment_type: paymentType,
      }),
-   })
+   });
    ```
 
 3. **Edge Function** (`supabase/functions/organizer-payment-create/index.ts`):
@@ -58,9 +60,9 @@
 ```typescript
 if (!paymentResult || paymentResult.length === 0) {
   return new Response(
-    JSON.stringify({ error: { message: "Payment creation failed - No result returned" } }),
+    JSON.stringify({ error: { message: 'Payment creation failed - No result returned' } }),
     {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500,
     },
   );
@@ -70,16 +72,17 @@ const paymentId = paymentResult[0]?.id || paymentResult[0]?.payment_id;
 
 if (!paymentId) {
   return new Response(
-    JSON.stringify({ error: { message: "Payment creation failed - No payment ID returned" } }),
+    JSON.stringify({ error: { message: 'Payment creation failed - No payment ID returned' } }),
     {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500,
     },
   );
 }
 ```
 
-**Probleem**: 
+**Probleem**:
+
 - De Edge Function verwacht dat `paymentResult` een array is met minimaal 1 element
 - Het eerste element moet een `id` of `payment_id` property hebben
 - Als de RPC functie een andere structuur teruggeeft, faalt deze check
@@ -163,7 +166,7 @@ BEGIN
         p_stripe_status,
         p_description
     ) RETURNING id INTO v_payment_id;
-    
+
     -- Return both id and payment_id for compatibility
     RETURN QUERY
     SELECT v_payment_id AS id, v_payment_id AS payment_id;
@@ -192,11 +195,14 @@ if (Array.isArray(paymentResult) && paymentResult.length > 0) {
 
 if (!paymentId) {
   // Log de werkelijke structuur voor debugging
-  console.error("[organizer-payment-create] Unexpected RPC return structure:", JSON.stringify(paymentResult));
+  console.error(
+    '[organizer-payment-create] Unexpected RPC return structure:',
+    JSON.stringify(paymentResult),
+  );
   return new Response(
-    JSON.stringify({ error: { message: "Payment creation failed - No payment ID returned" } }),
+    JSON.stringify({ error: { message: 'Payment creation failed - No payment ID returned' } }),
     {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500,
     },
   );
@@ -211,20 +217,20 @@ Als de betaling wel wordt aangemaakt, maar de return structuur niet klopt, kunne
 // Als paymentId niet gevonden wordt, maar er geen RPC error was
 // Probeer de payment opnieuw op te halen via een query
 if (!paymentId && !rpcError) {
-  console.warn("[organizer-payment-create] Payment ID not in return, querying database...");
-  
+  console.warn('[organizer-payment-create] Payment ID not in return, querying database...');
+
   // Query de laatste payment voor deze booking
   const { data: lastPayment, error: queryError } = await supabase
-    .from("booking_payments")
-    .select("id")
-    .eq("booking_id", booking_id)
-    .order("created_at", { ascending: false })
+    .from('booking_payments')
+    .select('id')
+    .eq('booking_id', booking_id)
+    .order('created_at', { ascending: false })
     .limit(1)
     .single();
-  
+
   if (!queryError && lastPayment) {
     paymentId = lastPayment.id;
-    console.log("[organizer-payment-create] Found payment ID via query:", paymentId);
+    console.log('[organizer-payment-create] Found payment ID via query:', paymentId);
   }
 }
 ```
@@ -240,6 +246,7 @@ if (!paymentId && !rpcError) {
 3. **Log de werkelijke return structuur** voor debugging
 
 Dit zorgt ervoor dat:
+
 - ✅ De error wordt opgelost
 - ✅ De functionaliteit blijft werken (backward compatible)
 - ✅ We kunnen debuggen als er nog problemen zijn
@@ -249,6 +256,7 @@ Dit zorgt ervoor dat:
 ## Debug Stappen
 
 1. **Check of RPC functie bestaat**:
+
    ```sql
    SELECT proname, pg_get_function_arguments(oid) AS arguments, pg_get_function_result(oid) AS return_type
    FROM pg_proc
@@ -256,6 +264,7 @@ Dit zorgt ervoor dat:
    ```
 
 2. **Test RPC functie direct**:
+
    ```sql
    SELECT * FROM rpc_create_organizer_payment(
      'booking-uuid'::UUID,
@@ -285,10 +294,10 @@ Dit zorgt ervoor dat:
 ## Conclusie
 
 De error "Payment creation failed - No payment ID returned" wordt getoond omdat:
+
 1. De RPC functie `rpc_create_organizer_payment` waarschijnlijk niet bestaat of een andere return structuur heeft
 2. De Edge Function verwacht een specifieke structuur (`paymentResult[0]?.id` of `paymentResult[0]?.payment_id`)
 3. De betaling wordt wel aangemaakt omdat de INSERT statement in de RPC functie wordt uitgevoerd
 4. De error wordt getoond, maar de functionaliteit werkt omdat de pagina de data opnieuw ophaalt
 
 **Oplossing**: Maak de RPC functie aan met de juiste return structuur, of pas de Edge Function aan om flexibeler om te gaan met verschillende return structuren.
-

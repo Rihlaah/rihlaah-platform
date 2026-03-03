@@ -2,10 +2,10 @@
 // Server-side price calculation helpers
 
 import type {
-  BookingRoomSelection,
   BookingExtraSelection,
+  BookingRoomSelection,
   ExtraConfigItem,
-} from "./booking.types.ts";
+} from './booking.types.ts';
 
 // =====================================================
 // Price Calculation Types
@@ -82,7 +82,7 @@ export interface ExtrasConfigData {
   code: string;
   name: string;
   description?: string;
-  price_type: "per_person" | "per_booking";
+  price_type: 'per_person' | 'per_booking';
   unit_price: number;
   max_quantity: number | null;
   is_default_selected?: boolean;
@@ -95,7 +95,7 @@ export interface ExtrasConfigData {
 
 /**
  * Validate room selection against database room type counts
- * 
+ *
  * @param roomSelection - Room selection from user input
  * @param roomTypeCountsMap - Map of room_type_count_id -> RoomTypeCountData
  * @returns Array of validation results
@@ -155,7 +155,7 @@ export function validateRoomSelection(
 
 /**
  * Validate extras selection against database extras config
- * 
+ *
  * @param extrasSelection - Extras selection from user input
  * @param extrasConfigMap - Map of extra_code -> ExtrasConfigData
  * @returns Array of validation results
@@ -233,16 +233,14 @@ export function validateExtrasSelection(
 /**
  * Calculate rooms amount from room selection
  * Formula: Σ (quantity × unit_price_per_person)
- * 
+ *
  * IMPORTANT: Occupancy is NOT used in price calculation
  * Occupancy is only metadata for room assignment later
- * 
+ *
  * @param roomSelection - Room selection with prices
  * @returns Total rooms amount
  */
-export function computeRoomsAmount(
-  roomSelection: RoomSelectionWithPrice,
-): number {
+export function computeRoomsAmount(roomSelection: RoomSelectionWithPrice): number {
   let total = 0;
 
   for (const room of roomSelection) {
@@ -258,16 +256,14 @@ export function computeRoomsAmount(
 
 /**
  * Calculate extras amount from extras selection
- * 
+ *
  * per_person: unit_price × quantity
  * per_booking: unit_price (quantity ignored)
- * 
+ *
  * @param extrasSelection - Extras selection
  * @returns Total extras amount
  */
-export function computeExtrasAmount(
-  extrasSelection: BookingExtraSelection | undefined,
-): number {
+export function computeExtrasAmount(extrasSelection: BookingExtraSelection | undefined): number {
   if (!extrasSelection || extrasSelection.length === 0) {
     return 0;
   }
@@ -275,10 +271,10 @@ export function computeExtrasAmount(
   let total = 0;
 
   for (const extra of extrasSelection) {
-    if (extra.price_type === "per_person") {
+    if (extra.price_type === 'per_person') {
       // Per person: multiply unit_price by quantity
       total += extra.unit_price * extra.quantity;
-    } else if (extra.price_type === "per_booking") {
+    } else if (extra.price_type === 'per_booking') {
       // Per booking: unit_price only (quantity doesn't affect price)
       total += extra.unit_price;
     }
@@ -290,15 +286,12 @@ export function computeExtrasAmount(
 
 /**
  * Calculate total amount from rooms and extras
- * 
+ *
  * @param roomsAmount - Total rooms amount
  * @param extrasAmount - Total extras amount
  * @returns Total amount
  */
-export function computeTotals(
-  roomsAmount: number,
-  extrasAmount: number,
-): number {
+export function computeTotals(roomsAmount: number, extrasAmount: number): number {
   // Round intermediate results first
   const roomsRounded = Math.round(roomsAmount * 100) / 100;
   const extrasRounded = Math.round(extrasAmount * 100) / 100;
@@ -310,7 +303,7 @@ export function computeTotals(
 
 /**
  * Calculate deposit amount
- * 
+ *
  * @param totalAmount - Total booking amount
  * @param depositEnabled - Whether deposit is enabled
  * @param depositPercentage - Deposit percentage (0-100)
@@ -340,16 +333,14 @@ export function computeDeposit(
 /**
  * Calculate total pilgrims count from room selection
  * Formula: sum(room_selection[].quantity)
- * 
+ *
  * IMPORTANT: NOT occupancy × quantity
  * Occupancy is metadata for room assignment, not for counting pilgrims
- * 
+ *
  * @param roomSelection - Room selection
  * @returns Total pilgrims count
  */
-export function calculateTotalPilgrims(
-  roomSelection: BookingRoomSelection,
-): number {
+export function calculateTotalPilgrims(roomSelection: BookingRoomSelection): number {
   return roomSelection.reduce((sum, room) => sum + room.quantity, 0);
 }
 
@@ -360,13 +351,11 @@ export function calculateTotalPilgrims(
 /**
  * Main price calculation function (pure business logic)
  * Calculates rooms, extras, total, and deposit amounts
- * 
+ *
  * @param input - Price calculation parameters
  * @returns Calculated price breakdown
  */
-export function calculatePrice(
-  input: PriceCalculationInput,
-): PriceCalculationResult {
+export function calculatePrice(input: PriceCalculationInput): PriceCalculationResult {
   // 1. Calculate rooms amount
   // Formula: Σ (quantity × unit_price_per_person)
   // Occupancy is NOT used in calculation (metadata only)
@@ -379,11 +368,7 @@ export function calculatePrice(
   const totalAmount = computeTotals(roomsAmount, extrasAmount);
 
   // 4. Calculate deposit amount (if enabled)
-  const depositAmount = computeDeposit(
-    totalAmount,
-    input.depositEnabled,
-    input.depositPercentage,
-  );
+  const depositAmount = computeDeposit(totalAmount, input.depositEnabled, input.depositPercentage);
 
   return {
     roomsAmount,
@@ -396,7 +381,7 @@ export function calculatePrice(
 /**
  * Assert that price snapshot matches recalculation within tolerance
  * Used for sanity checks in booking-checkout
- * 
+ *
  * @param snapshotTotal - Stored total amount from booking
  * @param recalculatedTotal - Recalculated total amount
  * @param toleranceInCents - Tolerance in cents (default: 0 = exact match)

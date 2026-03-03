@@ -24,6 +24,7 @@ Deze guide helpt je verifiëren dat de Edge Function cronjob correct werkt en pe
 4. Check voor succesvolle executions (groene entries)
 
 **Wat te zoeken**:
+
 - ✅ `[Edge Function] Starting pilgrim status update for date: YYYY-MM-DD`
 - ✅ `[Edge Function] Completed: { success: true, ... }`
 - ❌ `[Edge Function] Fatal error: ...`
@@ -52,10 +53,12 @@ curl -X POST \
 ```
 
 **Vervang**:
+
 - `YOUR_SERVICE_ROLE_KEY` met je Service Role Key
 - `YOUR_PROJECT_REF` met je Project Reference ID
 
 **Verwachte output**:
+
 ```json
 {
   "success": true,
@@ -83,26 +86,32 @@ curl -X POST \
 Open **Supabase Dashboard** → **SQL Editor** en voer de queries uit uit `stap-4-6-verificatie-queries.sql`.
 
 **Query 1: Check of er updates zijn gelogd**
+
 - Dit toont alle cronjob updates in `pilgrim_status_updates_log`
 - Je zou entries moeten zien met `update_type = 'cronjob'`
 
 **Query 2: Check recente status updates**
+
 - Dit toont statistieken van de laatste 24 uur
 - Check of `total_updates > 0` als er pelgrims zijn die geupdate moeten worden
 
 **Query 3: Check welke pelgrims recent zijn geupdate**
+
 - Dit toont details van recent geupdate pelgrims
 - Check of de status updates logisch zijn (bijv. `actief` → `inactief` of vice versa)
 
 **Query 4: Check of er pelgrims zijn die geupdate MOETEN worden**
+
 - Dit toont pelgrims die binnen het trip window vallen maar nog niet de juiste status hebben
 - Als er resultaten zijn, betekent dit dat de cronjob nog niet heeft gedraaid of dat er een probleem is
 
 **Query 5: Check cronjob execution history**
+
 - Dit toont wanneer de cronjob voor het laatst heeft gedraaid
 - Check of er recente executions zijn (bijv. vandaag of gisteren)
 
 **Query 6: Check voor errors in de logs**
+
 - Dit toont eventuele errors in de logs
 - Als er errors zijn, moet je deze onderzoeken
 
@@ -143,11 +152,13 @@ Na de eerste automatische run:
 ### Probleem: Geen logs in Edge Function
 
 **Mogelijke oorzaken**:
+
 - Edge Function is niet correct gedeployed
 - Cron schedule is niet correct geconfigureerd
 - Edge Function heeft nog niet gedraaid (wacht tot volgende dag)
 
 **Oplossing**:
+
 1. Check of de Edge Function correct is gedeployed: `supabase functions list`
 2. Check `config.toml` voor correct schedule
 3. Test handmatig (zie Stap 2) om te verifiëren dat de functie werkt
@@ -155,11 +166,13 @@ Na de eerste automatische run:
 ### Probleem: Edge Function geeft errors
 
 **Mogelijke oorzaken**:
+
 - Service Role Key is niet correct geconfigureerd
 - Database functie `get_pilgrims_with_trip_windows` bestaat niet
 - Database connectie problemen
 
 **Oplossing**:
+
 1. Check Edge Function logs voor specifieke error messages
 2. Verifieer dat `SUPABASE_URL` en `SUPABASE_SERVICE_ROLE_KEY` environment variables correct zijn
 3. Check of `get_pilgrims_with_trip_windows` functie bestaat in de database
@@ -167,11 +180,13 @@ Na de eerste automatische run:
 ### Probleem: Geen updates in database logs
 
 **Mogelijke oorzaken**:
+
 - Er zijn geen pelgrims die geupdate moeten worden
 - Cronjob heeft nog niet gedraaid
 - Database functie retourneert geen resultaten
 
 **Oplossing**:
+
 1. Voer Query 4 uit om te checken of er pelgrims zijn die geupdate moeten worden
 2. Check of de cronjob daadwerkelijk heeft gedraaid (Query 5)
 3. Test handmatig (zie Stap 2) om te verifiëren dat updates worden gelogd
@@ -179,11 +194,13 @@ Na de eerste automatische run:
 ### Probleem: Status updates zijn niet correct
 
 **Mogelijke oorzaken**:
+
 - Trip dates zijn niet correct
 - `toon_reisschema_dagen_voor_vertrek` of `auto_deactiveer_pilgrims_dagen_na_reis` zijn niet correct
 - Database functie logica is niet correct
 
 **Oplossing**:
+
 1. Check trip dates en settings voor specifieke pelgrims
 2. Verifieer dat `get_pilgrims_with_trip_windows` functie correct werkt
 3. Check `pilgrim_status_updates_log` voor details van updates
@@ -223,4 +240,3 @@ Als je problemen tegenkomt:
 2. Check **Edge Function Logs** in Supabase Dashboard
 3. Check **Database Logs** via de verificatie queries
 4. Test handmatig om te isoleren waar het probleem zit
-

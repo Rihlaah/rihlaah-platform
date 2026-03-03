@@ -14,11 +14,13 @@ Deze analyse identificeert alle API-endpoints die worden gebruikt door publieke 
 ## Gevonden API Endpoints
 
 ### 1. `/api/booking/create`
+
 **Locatie:** `app/(public)/book/[orgSlug]/[tripSlug]/TabNavigation.tsx` (regel 534)  
 **Methode:** `POST`  
 **Gebruik:** Aanmaken van een nieuwe boeking door publieke gebruikers
 
 **Request Body:**
+
 ```typescript
 {
   trip_id: string,
@@ -36,7 +38,8 @@ Deze analyse identificeert alle API-endpoints die worden gebruikt door publieke 
 }
 ```
 
-**Publiek?** ✅ **JA**  
+**Publiek?** ✅ **JA**
+
 - Gebruikers zonder account moeten boekingen kunnen aanmaken
 - Dit is de core functionaliteit van de publieke booking flow
 
@@ -46,18 +49,21 @@ Deze analyse identificeert alle API-endpoints die worden gebruikt door publieke 
 ---
 
 ### 2. `/api/booking/[bookingId]/checkout`
+
 **Locatie:** `app/(public)/book/[orgSlug]/[tripSlug]/TabNavigation.tsx` (regel 558)  
 **Methode:** `POST`  
 **Gebruik:** Initiëren van Stripe Checkout sessie voor een boeking
 
 **Request Body:**
+
 ```typescript
 {
-  payment_method: 'full' | 'deposit'
+  payment_method: 'full' | 'deposit';
 }
 ```
 
-**Publiek?** ✅ **JA**  
+**Publiek?** ✅ **JA**
+
 - Publieke gebruikers moeten kunnen betalen voor hun boeking
 - Dit is een kritieke stap in de payment flow
 
@@ -67,18 +73,21 @@ Deze analyse identificeert alle API-endpoints die worden gebruikt door publieke 
 ---
 
 ### 3. `/api/internal/send-booking-confirmation`
+
 **Locatie:** `app/(public)/booking/success/page.tsx` (regel 320)  
 **Methode:** `POST`  
 **Gebruik:** Versturen van bevestigingsmail na succesvolle boeking
 
 **Headers:**
+
 ```typescript
 {
   'x-admin-secret': string
 }
 ```
 
-**Publiek?** ⚠️ **DEELS**  
+**Publiek?** ⚠️ **DEELS**
+
 - Deze route wordt aangeroepen vanuit een Server Component (`booking/success/page.tsx`)
 - Gebruikt `x-admin-secret` header voor authenticatie
 - **BELANGRIJK:** Staat al in middleware als `/api/internal` (regel 8-12)
@@ -91,13 +100,15 @@ Deze analyse identificeert alle API-endpoints die worden gebruikt door publieke 
 ## Server Actions
 
 ### 4. `validateDiscountCode` (Server Action)
+
 **Locatie:** `app/(public)/book/[orgSlug]/[tripSlug]/BookingSummary.tsx` (regel 4, 192, 244)  
 **Bestand:** `lib/actions/validate-discount.ts`  
 **Type:** Next.js Server Action (`'use server'`)
 
 **Gebruik:** Valideren van kortingscodes tijdens het boeken
 
-**Publiek?** ✅ **JA**  
+**Publiek?** ✅ **JA**
+
 - Publieke gebruikers moeten kortingscodes kunnen valideren
 - Dit is onderdeel van de booking flow
 
@@ -110,6 +121,7 @@ Deze analyse identificeert alle API-endpoints die worden gebruikt door publieke 
 ## Supabase Edge Functions
 
 ### 5. `/functions/v1/payment-checkout` (Supabase Edge Function)
+
 **Locatie:** `app/(public)/pay/[id]/PaymentClient.tsx` (regel 25)  
 **Type:** Supabase Edge Function (niet Next.js API route)  
 **Methode:** `POST`
@@ -117,13 +129,15 @@ Deze analyse identificeert alle API-endpoints die worden gebruikt door publieke 
 **Gebruik:** Aanmaken van Stripe Checkout sessie voor een bestaande payment
 
 **Request Body:**
+
 ```typescript
 {
-  payment_id: string
+  payment_id: string;
 }
 ```
 
-**Publiek?** ✅ **JA**  
+**Publiek?** ✅ **JA**
+
 - Publieke gebruikers moeten kunnen betalen via de `/pay/[id]` pagina
 - Dit is een directe betalingslink flow
 
@@ -135,57 +149,59 @@ Deze analyse identificeert alle API-endpoints die worden gebruikt door publieke 
 
 ## Samenvatting Tabel
 
-| Endpoint | Type | Publiek? | In publicPaths? | Impact | Actie Vereist |
-|----------|------|----------|-----------------|--------|---------------|
-| `/api/booking/create` | Next.js API | ✅ JA | ❌ NEE | ⚠️ HOOG | ✅ TOEVOEGEN |
-| `/api/booking/[bookingId]/checkout` | Next.js API | ✅ JA | ❌ NEE | ⚠️ HOOG | ✅ TOEVOEGEN |
-| `/api/internal/send-booking-confirmation` | Next.js API | ⚠️ DEELS | ✅ JA (via `/api/internal`) | ✅ GEEN | ❌ GEEN |
-| `validateDiscountCode` | Server Action | ✅ JA | ✅ N/A | ✅ GEEN | ❌ GEEN |
-| `/functions/v1/payment-checkout` | Edge Function | ✅ JA | ✅ N/A | ✅ GEEN | ❌ GEEN |
+| Endpoint                                  | Type          | Publiek? | In publicPaths?             | Impact  | Actie Vereist |
+| ----------------------------------------- | ------------- | -------- | --------------------------- | ------- | ------------- |
+| `/api/booking/create`                     | Next.js API   | ✅ JA    | ❌ NEE                      | ⚠️ HOOG | ✅ TOEVOEGEN  |
+| `/api/booking/[bookingId]/checkout`       | Next.js API   | ✅ JA    | ❌ NEE                      | ⚠️ HOOG | ✅ TOEVOEGEN  |
+| `/api/internal/send-booking-confirmation` | Next.js API   | ⚠️ DEELS | ✅ JA (via `/api/internal`) | ✅ GEEN | ❌ GEEN       |
+| `validateDiscountCode`                    | Server Action | ✅ JA    | ✅ N/A                      | ✅ GEEN | ❌ GEEN       |
+| `/functions/v1/payment-checkout`          | Edge Function | ✅ JA    | ✅ N/A                      | ✅ GEEN | ❌ GEEN       |
 
 ---
 
 ## Aanbevolen Wijzigingen
 
 ### Optie 1: Specifieke Routes Toevoegen (Aanbevolen)
+
 Voeg de volgende paths toe aan de `publicPaths` array in `middleware.ts`:
 
 ```typescript
 const publicPaths = [
-  '/login', 
-  '/register', 
-  '/api/public', 
-  '/api/auth', 
-  '/auth', 
-  '/booking', 
-  '/book', 
-  '/pay', 
-  '/api/booking/create',        // ✅ NIEUW
-  '/api/booking',               // ✅ NIEUW (matcht /api/booking/[bookingId]/checkout)
-  '/_next', 
-  '/favicon.ico'
-]
+  '/login',
+  '/register',
+  '/api/public',
+  '/api/auth',
+  '/auth',
+  '/booking',
+  '/book',
+  '/pay',
+  '/api/booking/create', // ✅ NIEUW
+  '/api/booking', // ✅ NIEUW (matcht /api/booking/[bookingId]/checkout)
+  '/_next',
+  '/favicon.ico',
+];
 ```
 
 **Voordeel:** Specifiek en duidelijk welke routes publiek zijn
 
 ### Optie 2: Wildcard Pattern (Alternatief)
+
 Gebruik een wildcard pattern voor alle booking API routes:
 
 ```typescript
 const publicPaths = [
-  '/login', 
-  '/register', 
-  '/api/public', 
-  '/api/auth', 
-  '/auth', 
-  '/booking', 
-  '/book', 
-  '/pay', 
-  '/api/booking',               // ✅ Matcht alle /api/booking/* routes
-  '/_next', 
-  '/favicon.ico'
-]
+  '/login',
+  '/register',
+  '/api/public',
+  '/api/auth',
+  '/auth',
+  '/booking',
+  '/book',
+  '/pay',
+  '/api/booking', // ✅ Matcht alle /api/booking/* routes
+  '/_next',
+  '/favicon.ico',
+];
 ```
 
 **Voordeel:** Automatisch toekomstige booking API routes worden meegenomen  
@@ -239,12 +255,14 @@ const publicPaths = [
 ## Security Overwegingen
 
 ### ✅ Veilige Endpoints
+
 - `/api/booking/create`: Valideert input server-side, gebruikt service role key
 - `/api/booking/[bookingId]/checkout`: Valideert booking status, gebruikt Stripe Connect
 - Server Actions: Gebruiken service role key, geen RLS bypass issues
 - Edge Functions: Hebben eigen authenticatie logica
 
 ### ⚠️ Aandachtspunten
+
 - Zorg dat `/api/booking/*` routes server-side validatie hebben
 - Controleer dat booking IDs niet gemanipuleerd kunnen worden
 - Valideer dat alleen `pending` bookings kunnen worden gecheckout
@@ -254,6 +272,7 @@ const publicPaths = [
 ## Conclusie
 
 **Kritieke Endpoints die moeten worden toegevoegd:**
+
 1. ✅ `/api/booking/create` - **VERPLICHT** voor booking flow
 2. ✅ `/api/booking` - **VERPLICHT** voor checkout flow (matcht `/api/booking/[bookingId]/checkout`)
 
@@ -262,7 +281,7 @@ Gebruik **Optie 1** (specifieke routes) voor duidelijkheid, of **Optie 2** (wild
 
 **Impact:**
 Zonder deze wijzigingen kunnen publieke gebruikers:
+
 - ❌ Geen boekingen aanmaken
 - ❌ Geen betalingen initiëren
 - ✅ Wel pagina's bezoeken (maar functionaliteit werkt niet)
-

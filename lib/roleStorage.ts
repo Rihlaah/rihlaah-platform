@@ -5,20 +5,19 @@
 
 export function setCurrentRole(role: string) {
   if (typeof window !== 'undefined') {
-    sessionStorage.setItem('current_role', role)
+    sessionStorage.setItem('current_role', role);
   }
 }
 
 export function getCurrentRole(): string | null {
   if (typeof window !== 'undefined') {
-    return sessionStorage.getItem('current_role')
+    return sessionStorage.getItem('current_role');
   }
-  return null
+  return null;
 }
 
 export function clearCurrentRole() {
   if (typeof window !== 'undefined') {
-    sessionStorage.removeItem('current_role')
+    sessionStorage.removeItem('current_role');
   }
 }
-
