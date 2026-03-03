@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom';
+import { vi } from 'vitest';
 
 // Mock: next/navigation
 // Prevents "useRouter must be used within Router" errors in jsdom.
