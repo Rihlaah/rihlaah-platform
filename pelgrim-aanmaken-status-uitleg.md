@@ -5,11 +5,13 @@
 ### Flow bij Pelgrim Aanmaken:
 
 1. **Formulier State** (regel 55)
+
    ```typescript
-   accountstatus: 'Actief' as 'Actief' | 'Inactief'
+   accountstatus: 'Actief' as 'Actief' | 'Inactief';
    ```
 
 2. **Dropdown in UI** (regels 398-407)
+
    ```typescript
    <select value={formData.accountstatus}>
      <option value="Actief">Actief</option>
@@ -18,11 +20,13 @@
    ```
 
 3. **Bij Submit** (regel 192)
+
    ```typescript
    accountstatus: formData.accountstatus,  // Wordt meegestuurd in pilgrimData
    ```
 
 4. **In `pilgrimService.createWithUser()`** (regels 3532-3545)
+
    ```typescript
    // users record wordt aangemaakt met HARDCODED status
    status: 'actief',  // ← Altijd 'actief', ongeacht dropdown waarde!
@@ -43,11 +47,13 @@
 ### Flow bij Pelgrim Aanmaken (met `users.status`):
 
 1. **Formulier State** (blijft hetzelfde of hernoemen)
+
    ```typescript
-   status: 'actief' as 'actief' | 'inactief'  // Of accountstatus behouden
+   status: 'actief' as 'actief' | 'inactief'; // Of accountstatus behouden
    ```
 
 2. **Dropdown in UI** (blijft hetzelfde, maar waarden aanpassen)
+
    ```typescript
    <select value={formData.status}>
      <option value="actief">Actief</option>
@@ -56,12 +62,14 @@
    ```
 
 3. **Bij Submit** (waarde doorgeven voor users.status)
+
    ```typescript
    // De status waarde moet worden doorgegeven aan createWithUser()
    // Niet meer in pilgrimData, maar als aparte parameter
    ```
 
 4. **In `pilgrimService.createWithUser()`** (regels 3532-3545)
+
    ```typescript
    // users record wordt aangemaakt met dropdown waarde
    status: statusFromForm,  // ← Gebruik dropdown waarde!
@@ -80,6 +88,7 @@
 ### ✅ **JA, dit is mogelijk!**
 
 **Redenen:**
+
 1. De dropdown bestaat al - we hoeven hem niet te verwijderen
 2. De waarde wordt al opgehaald uit het formulier
 3. We moeten alleen de waarde gebruiken voor `users.status` in plaats van `pilgrims.accountstatus`
@@ -102,28 +111,31 @@
 
 3. **Submit Handler** (regel 200)
    - Roep `createWithUser()` aan met status parameter:
+
    ```typescript
    const pilgrimResult = await pilgrimService.createWithUser(
-     pilgrimData, 
-     temporaryPassword, 
-     userId, 
+     pilgrimData,
+     temporaryPassword,
+     userId,
      user.id,
-     formData.status  // ← Nieuwe parameter voor users.status
-   )
+     formData.status, // ← Nieuwe parameter voor users.status
+   );
    ```
 
 4. **`pilgrimService.createWithUser()` Signature** (regel 3512)
+
    ```typescript
    async createWithUser(
-     pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>, 
-     password: string, 
-     authUserId: string, 
+     pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>,
+     password: string,
+     authUserId: string,
      createdBy?: string,
      status?: 'actief' | 'inactief'  // ← Nieuwe parameter
    )
    ```
 
 5. **`pilgrimService.createWithUser()` Implementation** (regel 3541)
+
    ```typescript
    status: status || 'actief',  // ← Gebruik parameter, default 'actief'
    ```
@@ -164,6 +176,7 @@ status: status || 'actief',  // Gebruik parameter in plaats van hardcoded
 ## Impact Analyse
 
 ### ✅ **Voordelen:**
+
 1. Dropdown blijft behouden (zoals gewenst)
 2. Organisator kan status instellen bij aanmaken
 3. Consistente aanpak met guides
@@ -171,11 +184,13 @@ status: status || 'actief',  // Gebruik parameter in plaats van hardcoded
 5. Geen `pilgrims.accountstatus` meer nodig
 
 ### ⚠️ **Aandachtspunten:**
+
 1. Waarden moeten worden aangepast: `'Actief'/'Inactief'` → `'actief'/'inactief'`
 2. TypeScript types moeten worden aangepast
 3. Default waarde: Als geen status wordt gekozen, gebruik `'actief'` (zoals nu)
 
 ### 🔄 **Wijzigingen Overzicht:**
+
 - **Formulier**: Waarden aanpassen (kleine letters)
 - **Submit**: Status doorgeven als parameter
 - **Service**: Status parameter accepteren en gebruiken voor `users.status`
@@ -188,10 +203,10 @@ status: status || 'actief',  // Gebruik parameter in plaats van hardcoded
 **Ja, dit is mogelijk en aan te raden!**
 
 De dropdown kan blijven bestaan, maar moet:
+
 1. Waarden gebruiken die overeenkomen met `users.status` (`'actief'/'inactief'`)
 2. De waarde doorgeven aan `createWithUser()` als parameter
 3. De waarde gebruiken om `users.status` te zetten (in plaats van hardcoded 'actief')
 4. `accountstatus` niet meer gebruiken voor `pilgrims` tabel
 
 Dit is consistent met hoe guides werken en geeft organisatoren controle over de status bij aanmaken.
-

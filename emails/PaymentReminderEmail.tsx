@@ -1,12 +1,7 @@
-import {
-  Column,
-  Hr,
-  Link,
-  Row,
-  Section,
-  Text,
-} from '@react-email/components';
 import * as React from 'react';
+
+import { Column, Hr, Link, Row, Section, Text } from '@react-email/components';
+
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -16,21 +11,21 @@ import EmailLayout, { type EmailBranding } from './EmailLayout';
 interface PaymentReminderEmailProps {
   // Customer Info
   customerName: string;
-  
+
   // Booking Details
   bookingNumber: string;
   tripName: string;
   startDate: string;
-  
+
   // Financial
   outstandingBalance: string; // Already formatted as currency string
-  
+
   // CTA
   paymentLink?: string; // Link naar dashboard/betaalpagina
-  
+
   // Deadline
   deadline?: string; // Optional deadline (default: "48 uur")
-  
+
   // Branding
   branding: EmailBranding;
 }
@@ -54,20 +49,20 @@ export const PaymentReminderEmail = ({
     try {
       const tripDate = new Date(startDateString);
       const today = new Date();
-      
+
       // Reset tijd naar middernacht voor accurate dag-berekening
       today.setHours(0, 0, 0, 0);
       tripDate.setHours(0, 0, 0, 0);
-      
+
       // Bereken verschil in milliseconden en converteer naar dagen
       const diffTime = tripDate.getTime() - today.getTime();
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      
+
       // Als het verschil negatief is (reis is al geweest), toon "binnenkort"
       if (diffDays < 0) {
         return 'binnenkort';
       }
-      
+
       // Als minder dan 14 dagen, toon aantal dagen
       if (diffDays < 14) {
         if (diffDays === 1) {
@@ -75,7 +70,7 @@ export const PaymentReminderEmail = ({
         }
         return `${diffDays} dagen`;
       }
-      
+
       // Als 14 dagen of meer, toon aantal weken (afgerond)
       const weeks = Math.round(diffDays / 7);
       if (weeks === 1) {
@@ -93,23 +88,19 @@ export const PaymentReminderEmail = ({
   const previewText = `Betalingsherinnering: Je ${tripName} reis over ${timeUntilTrip}`;
 
   return (
-    <EmailLayout
-      previewText={previewText}
-      headerTitle="Betalingsherinnering"
-      branding={branding}
-    >
+    <EmailLayout previewText={previewText} headerTitle="Betalingsherinnering" branding={branding}>
       {/* Introduction */}
       <Section style={styles.section}>
-        <Text style={styles.greeting}>
-          Beste {customerName},
-        </Text>
-        
+        <Text style={styles.greeting}>Beste {customerName},</Text>
+
         <Text style={styles.paragraph}>
-          Over {timeUntilTrip} vertrekt je reis <strong>{tripName}</strong> in shaa Allah. We kijken er naar uit!
+          Over {timeUntilTrip} vertrekt je reis <strong>{tripName}</strong> in shaa Allah. We kijken
+          er naar uit!
         </Text>
 
         <Text style={styles.paragraph}>
-          We zien echter dat de betaling voor boeking <strong>{bookingNumber}</strong> nog niet volledig is voldaan.
+          We zien echter dat de betaling voor boeking <strong>{bookingNumber}</strong> nog niet
+          volledig is voldaan.
         </Text>
       </Section>
 
@@ -118,12 +109,8 @@ export const PaymentReminderEmail = ({
         <Row style={styles.boxRow}>
           <Column style={styles.boxColumn}>
             <Text style={styles.boxTitle}>Openstaand bedrag</Text>
-            <Text style={styles.outstandingAmount}>
-              {outstandingBalance}
-            </Text>
-            <Text style={styles.boxSubtext}>
-              Vertrekdatum: {startDate}
-            </Text>
+            <Text style={styles.outstandingAmount}>{outstandingBalance}</Text>
+            <Text style={styles.boxSubtext}>Vertrekdatum: {startDate}</Text>
           </Column>
         </Row>
       </Section>
@@ -136,7 +123,9 @@ export const PaymentReminderEmail = ({
 
         {paymentLink ? (
           <Text style={styles.paragraph}>
-            Je hebt eerder een betaallink per mail ontvangen, gebruik deze link om te betalen. Mocht je de betaallink kwijt zijn of liever contant willen betalen, neem dan contact met ons op om de de betaling in orde te maken.
+            Je hebt eerder een betaallink per mail ontvangen, gebruik deze link om te betalen. Mocht
+            je de betaallink kwijt zijn of liever contant willen betalen, neem dan contact met ons
+            op om de de betaling in orde te maken.
           </Text>
         ) : (
           <Text style={styles.paragraph}>
@@ -151,19 +140,18 @@ export const PaymentReminderEmail = ({
           Heb je vragen over deze betaling? Neem dan contact met ons op via{' '}
           <Link href={`mailto:${branding.companyEmail}`} style={styles.link}>
             {branding.companyEmail}
-          </Link>
-          {' '}of bel{' '}
+          </Link>{' '}
+          of bel{' '}
           <Link href={`tel:${branding.companyPhone}`} style={styles.link}>
             {branding.companyPhone}
-          </Link>.
+          </Link>
+          .
         </Text>
       </Section>
 
       {/* Closing */}
       <Section style={styles.section}>
-        <Text style={styles.closing}>
-          We zien je graag op {startDate}!
-        </Text>
+        <Text style={styles.closing}>We zien je graag op {startDate}!</Text>
       </Section>
     </EmailLayout>
   );
@@ -235,4 +223,3 @@ const styles = {
 };
 
 export default PaymentReminderEmail;
-

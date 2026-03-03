@@ -1,4 +1,5 @@
 # ANALYSE-B: End-to-End Flow Trace
+
 **Datum:** 2025-02-24  
 **Module:** Rihlaah Booking Module  
 **Fase:** 2.9 - End-to-End Validatie & Hardening
@@ -24,12 +25,14 @@
 ### Stap-voor-stap trace
 
 #### Stap 1: Request parsing
+
 - **Input:** URL path segments
 - **Actie:** Parse `orgSlug` en `tripSlug` uit pathname
 - **Validatie:** Check of beide slugs aanwezig zijn
 - **Risico:** ⚠️ Geen validatie op slug format (kan speciale karakters bevatten)
 
 #### Stap 2: Organisation lookup
+
 - **Query 1:** `SELECT * FROM organisaties WHERE slug = ? AND status = 'actief'`
 - **Fallback:** `SELECT * FROM organisaties WHERE bedrijfsnaam ILIKE ? AND status = 'actief'`
 - **Output:** `organisation.id`, `bedrijfsnaam`, `stripe_account_id`, `application_fee_percentage`
@@ -39,6 +42,7 @@
   - ⚠️ Geen rate limiting → kan brute force worden
 
 #### Stap 3: Trip lookup
+
 - **Query 1:** `SELECT * FROM trips WHERE slug = ? AND organisatie_id = ?`
 - **Fallback 1:** `SELECT * FROM trips WHERE reiscode = ? AND organisatie_id = ?`
 - **Fallback 2:** `SELECT * FROM trips WHERE reisnaam ILIKE ? AND organisatie_id = ?`
@@ -49,6 +53,7 @@
   - ⚠️ Geen validatie dat trip in de toekomst is
 
 #### Stap 4: Settings ophalen
+
 - **Query 1:** `SELECT * FROM organization_booking_settings WHERE organisatie_id = ?`
 - **Query 2:** `SELECT * FROM trip_booking_settings WHERE trip_id = ?`
 - **Validatie:** Minimaal één settings moet bestaan
@@ -58,14 +63,17 @@
   - ⚠️ Geen caching → elke request doet 2 queries
 
 #### Stap 5: Flags check
+
 - **Check:** `mergedSettings.flags.enableBookingUrl === false` → 404
 - **Risico:** ⚠️ Flags worden pas NA settings merge gecheckt (inefficiënt)
 
 #### Stap 6: Accommodations ophalen
+
 - **Query:** `SELECT id FROM trip_accommodations WHERE trip_id = ?`
 - **Risico:** ⚠️ Geen error handling als query faalt (alleen console.error)
 
 #### Stap 7: Room types ophalen
+
 - **Query:** `SELECT * FROM room_type_counts WHERE accommodation_id IN (...) AND is_bookable = true`
 - **Output:** `id`, `room_type`, `price_per_person`, `is_bookable`, `price_label`, `count`
 - **Risico's:**
@@ -73,6 +81,7 @@
   - ⚠️ Geen validatie dat `count` > 0 is
 
 #### Stap 8: Occupancy ophalen
+
 - **Query:** `SELECT room_type, max_occupancy FROM room_availability WHERE accommodation_id IN (...) AND is_available = true`
 - **Mapping:** Build `Map<room_type, max_occupancy>`
 - **Risico's:**
@@ -81,23 +90,24 @@
   - ⚠️ Warning wordt gelogd maar flow gaat door met `null`
 
 #### Stap 9: Response bouwen
+
 - **Output:** JSON met organisation, trip, roomtypes, extras, settings
 - **Risico:** ⚠️ Geen validatie dat alle required fields aanwezig zijn
 
 ### Database Queries Overzicht
 
-| Stap | Query | Type | Performance |
-|------|-------|------|-------------|
-| 2 | `organisaties` (slug) | SELECT | ⚠️ Geen index op slug |
-| 2 | `organisaties` (bedrijfsnaam) | SELECT | ⚠️ ILIKE is traag |
-| 3 | `trips` (slug) | SELECT | ⚠️ Geen index op slug |
-| 3 | `trips` (reiscode) | SELECT | ✅ Index op reiscode |
-| 3 | `trips` (reisnaam) | SELECT | ⚠️ ILIKE is traag |
-| 4 | `organization_booking_settings` | SELECT | ✅ Index op organisatie_id |
-| 4 | `trip_booking_settings` | SELECT | ✅ Index op trip_id |
-| 6 | `trip_accommodations` | SELECT | ✅ Index op trip_id |
-| 7 | `room_type_counts` | SELECT | ⚠️ IN query kan traag zijn |
-| 8 | `room_availability` | SELECT | ⚠️ IN query kan traag zijn |
+| Stap | Query                           | Type   | Performance                |
+| ---- | ------------------------------- | ------ | -------------------------- |
+| 2    | `organisaties` (slug)           | SELECT | ⚠️ Geen index op slug      |
+| 2    | `organisaties` (bedrijfsnaam)   | SELECT | ⚠️ ILIKE is traag          |
+| 3    | `trips` (slug)                  | SELECT | ⚠️ Geen index op slug      |
+| 3    | `trips` (reiscode)              | SELECT | ✅ Index op reiscode       |
+| 3    | `trips` (reisnaam)              | SELECT | ⚠️ ILIKE is traag          |
+| 4    | `organization_booking_settings` | SELECT | ✅ Index op organisatie_id |
+| 4    | `trip_booking_settings`         | SELECT | ✅ Index op trip_id        |
+| 6    | `trip_accommodations`           | SELECT | ✅ Index op trip_id        |
+| 7    | `room_type_counts`              | SELECT | ⚠️ IN query kan traag zijn |
+| 8    | `room_availability`             | SELECT | ⚠️ IN query kan traag zijn |
 
 **Totaal:** 10 queries per request (geen caching)
 
@@ -142,6 +152,7 @@
 ### Status: ❌ **NIET GEÏMPLEMENTEERD**
 
 **Alle TODO's zijn nog aanwezig:**
+
 - ❌ Validate trip and organisation belong together
 - ❌ Get room prices from room_type_counts
 - ❌ Get applicable extras config
@@ -154,23 +165,28 @@
 ### Verwachte Flow (gebaseerd op booking-checkout)
 
 #### Stap 1: Input validatie
+
 - **Schema:** `BookingCalculateInputSchema`
 - **Validatie:** UUID format, positive numbers, enum values
 
 #### Stap 2: Trip/Organisation verificatie
+
 - **Query:** `SELECT * FROM trips WHERE id = ? AND organisatie_id = ?`
 - **Risico:** ⚠️ Moet geïmplementeerd worden
 
 #### Stap 3: Settings ophalen
+
 - **Queries:** Zelfde als FLOW 1 (stap 4)
 - **Merging:** `mergeBookingSettings()`
 
 #### Stap 4: Room prices ophalen
+
 - **Query:** `SELECT * FROM room_type_counts WHERE id IN (room_type_count_ids)`
 - **Mapping:** Build price map
 - **Risico:** ⚠️ Geen validatie dat alle room types bestaan
 
 #### Stap 5: Price calculation
+
 - **Function:** `calculatePrice(roomSelection, extrasSelection, depositEnabled, depositPercentage)`
 - **Formula:** `roomsAmount = Σ(quantity × unit_price_per_person × occupancy)`
 - **Risico's:**
@@ -179,6 +195,7 @@
   - ⚠️ Geen validatie dat prijzen >= 0 zijn
 
 #### Stap 6: Response
+
 - **Output:** `{ roomsAmount, extrasAmount, totalAmount, depositAmount }`
 
 ### Kritieke Issues
@@ -206,6 +223,7 @@
 ### Stap-voor-stap trace
 
 #### Stap 1: Input validatie
+
 - **Schema:** `BookingCreateInputSchema.parse(body)`
 - **Validatie:**
   - ✅ UUID format
@@ -216,23 +234,27 @@
 - **Risico:** ⚠️ Geen validatie dat gender "man" of "vrouw" is (alleen `.min(1)`)
 
 #### Stap 2: Gender normalisatie
+
 - **Function:** `normalizeGender(validated.main_booker.gender)`
 - **Output:** `"man"` of `"vrouw"`
 - **Risico:** ⚠️ Error wordt gegooid maar niet specifiek afgehandeld
 
 #### Stap 3: Trip verificatie
+
 - **Query:** `SELECT id, reiscode, organisatie_id FROM trips WHERE id = ?`
 - **Validatie:** Trip moet bestaan
 - **Validatie:** `trip.organisatie_id === validated.organisation_id`
 - **Risico:** ✅ Goed geïmplementeerd
 
 #### Stap 4: Pilgrims count validatie
+
 - **Berekening:** `totalPilgrimsFromRooms = Σ(room.quantity)`
 - **Validatie:** `totalPilgrimsFromRooms === validated.pilgrims_count`
 - **Validatie:** `totalPilgrimsFromRooms >= 1`
 - **Risico:** ✅ Goed geïmplementeerd
 
 #### Stap 5: Booking number generatie
+
 - **Function:** `generateBookingNumberForOrganisation(supabase, organisationId, tripCode)`
 - **RPC Call:** `increment_booking_number(p_organisatie_id)`
 - **RPC Logic:**
@@ -246,6 +268,7 @@
   - ⚠️ Geen validatie dat tripCode bestaat
 
 #### Stap 6: Booking INSERT
+
 - **Query:** `INSERT INTO bookings (...) VALUES (...)`
 - **Data:**
   - `booking_number`: gegenereerd
@@ -260,7 +283,8 @@
   - ⚠️ Geen idempotency check
 
 #### Stap 7: Booking_pilgrims INSERT
-- **Berekening:** 
+
+- **Berekening:**
   - Main booker: 1 record
   - Additional: `Σ(room.quantity) - 1` records
 - **Query:** `INSERT INTO booking_pilgrims (...) VALUES (...), (...), ...`
@@ -272,16 +296,17 @@
   - ⚠️ Geen validatie dat aantal records overeenkomt met `pilgrims_count`
 
 #### Stap 8: Response
+
 - **Output:** `{ ok: true, booking: { id, booking_number, status, payment_status, created_at } }`
 
 ### Database Queries Overzicht
 
-| Stap | Query | Type | Transaction? |
-|------|-------|------|---------------|
-| 3 | `trips` | SELECT | ❌ |
-| 5 | `increment_booking_number` | RPC | ✅ (atomisch) |
-| 6 | `bookings` | INSERT | ❌ |
-| 7 | `booking_pilgrims` | INSERT | ❌ |
+| Stap | Query                      | Type   | Transaction?  |
+| ---- | -------------------------- | ------ | ------------- |
+| 3    | `trips`                    | SELECT | ❌            |
+| 5    | `increment_booking_number` | RPC    | ✅ (atomisch) |
+| 6    | `bookings`                 | INSERT | ❌            |
+| 7    | `booking_pilgrims`         | INSERT | ❌            |
 
 **Totaal:** 4 database operaties (geen transaction wrapper)
 
@@ -341,30 +366,36 @@
 ### Stap-voor-stap trace
 
 #### Stap 1: Input validatie
+
 - **Schema:** `BookingCheckoutInputSchema.parse(body)`
 - **Validatie:** UUID format, enum values
 
 #### Stap 2: Booking ophalen
+
 - **Query:** `SELECT * FROM bookings WHERE id = ?`
 - **Function:** `getBookingById(supabase, booking_id)`
 - **Risico:** ⚠️ Geen validatie dat booking bestaat (wordt gegooid als error)
 
 #### Stap 3: Booking status validatie
+
 - **Check:** `booking.booking_status === "pending"`
 - **Check:** `booking.payment_status === "unpaid"`
 - **Risico:** ⚠️ Race condition mogelijk (tussen check en update)
 
 #### Stap 4: Settings ophalen
+
 - **Queries:** Zelfde als FLOW 1 (stap 4)
 - **Merging:** `mergeBookingSettings()`
 
 #### Stap 5: Flags validatie
+
 - **Check:** `enableBookingUrl === true` → 404
 - **Check:** `tripIsBookable === true` → 409
 - **Check:** `isSoldOut === false` → 409
 - **Risico:** ✅ Goed geïmplementeerd
 
 #### Stap 6: Prijsherberekening
+
 - **Input:** `booking.room_selection`, `booking.extras_selection`
 - **Function:** `calculatePrice(roomSelection, extrasSelection, depositEnabled, depositPercentage)`
 - **Output:** `{ roomsAmount, extrasAmount, totalAmount, depositAmount }`
@@ -374,31 +405,37 @@
   - ⚠️ Geen validatie dat room types nog bookable zijn
 
 #### Stap 7: Payment amount bepalen
+
 - **Logic:** `payment_method === "deposit" ? depositAmount : totalAmount`
 - **Risico:** ⚠️ Geen validatie dat `depositAmount` niet NULL is als deposit gekozen is
 
 #### Stap 8: Organisation Stripe account
+
 - **Query:** `SELECT stripe_account_id, application_fee_percentage FROM organisaties WHERE id = ?`
 - **Function:** `getOrganisationWithStripe()`
 - **Validatie:** `stripe_account_id` moet bestaan
 - **Risico:** ✅ Goed geïmplementeerd
 
 #### Stap 9: Application fee berekening
+
 - **Function:** `getOrganisationApplicationFeePercentage()`
 - **Function:** `calculateApplicationFee({ totalAmount, applicationFeePercentage })`
 - **Output:** Fee in cents
 - **Risico:** ⚠️ Geen validatie dat percentage tussen 0-100 is
 
 #### Stap 10: Main booker ophalen
+
 - **Query:** `SELECT email, first_name, last_name FROM booking_pilgrims WHERE booking_id = ? AND type = 'main'`
 - **Risico:** ⚠️ Geen validatie dat main booker bestaat
 
 #### Stap 11: Completion token generatie
+
 - **Function:** `generateBookingCompletionToken()` → 32 char base64url
 - **Function:** `getBookingCompletionExpiryDate()` → +14 dagen
 - **Risico:** ✅ Goed geïmplementeerd
 
 #### Stap 12: Stripe Checkout Session
+
 - **Function:** `createCheckoutSession(stripe, connectedAccountId, params)`
 - **Stripe API:** `stripe.checkout.sessions.create()`
 - **Metadata:** `{ booking_id, organisation_id, user_email }`
@@ -408,6 +445,7 @@
   - ⚠️ Geen error handling voor Stripe API failures
 
 #### Stap 13: Booking_payment INSERT
+
 - **Query:** `INSERT INTO booking_payments (...) VALUES (...)`
 - **Data:**
   - `stripe_checkout_session_id`: session.id
@@ -419,6 +457,7 @@
   - ⚠️ Geen UNIQUE constraint op `stripe_checkout_session_id` → kan duplicates
 
 #### Stap 14: Completion token INSERT
+
 - **Query:** `INSERT INTO booking_completion_tokens (...) VALUES (...)`
 - **Data:**
   - `booking_id`: booking.id
@@ -431,29 +470,32 @@
   - ⚠️ Geen error handling (alleen console.error)
 
 #### Stap 15: Booking status update
+
 - **Query:** `UPDATE bookings SET payment_status = 'awaiting_payment' WHERE id = ?`
 - **Function:** `updateBookingPaymentStatus()`
 - **Risico:** ⚠️ Geen transaction → kan inconsistent zijn met payment record
 
 #### Stap 16: Afterfill invite email
+
 - **Function:** `sendBookingEmail({ type: "booking_afterfill_invite", ... })`
 - **Risico:** ⚠️ Email failure breekt flow niet (goed)
 
 #### Stap 17: Response
+
 - **Output:** `{ ok: true, url: checkoutSession.url }`
 
 ### Database Queries Overzicht
 
-| Stap | Query | Type | Transaction? |
-|------|-------|------|---------------|
-| 2 | `bookings` | SELECT | ❌ |
-| 4 | `organization_booking_settings` | SELECT | ❌ |
-| 4 | `trip_booking_settings` | SELECT | ❌ |
-| 8 | `organisaties` | SELECT | ❌ |
-| 10 | `booking_pilgrims` | SELECT | ❌ |
-| 13 | `booking_payments` | INSERT | ❌ |
-| 14 | `booking_completion_tokens` | INSERT | ❌ (tabel bestaat niet!) |
-| 15 | `bookings` | UPDATE | ❌ |
+| Stap | Query                           | Type   | Transaction?             |
+| ---- | ------------------------------- | ------ | ------------------------ |
+| 2    | `bookings`                      | SELECT | ❌                       |
+| 4    | `organization_booking_settings` | SELECT | ❌                       |
+| 4    | `trip_booking_settings`         | SELECT | ❌                       |
+| 8    | `organisaties`                  | SELECT | ❌                       |
+| 10   | `booking_pilgrims`              | SELECT | ❌                       |
+| 13   | `booking_payments`              | INSERT | ❌                       |
+| 14   | `booking_completion_tokens`     | INSERT | ❌ (tabel bestaat niet!) |
+| 15   | `bookings`                      | UPDATE | ❌                       |
 
 **Totaal:** 8 database operaties (geen transaction wrapper)
 
@@ -517,12 +559,14 @@
 ### Stap-voor-stap trace
 
 #### Stap 1: Signature verificatie
+
 - **Input:** `stripe-signature` header, request body
 - **Function:** `verifyWebhookSignature(body, signature, webhookSecret)`
 - **Stripe API:** `stripe.webhooks.constructEvent()`
 - **Risico:** ✅ Goed geïmplementeerd
 
 #### Stap 2: Event routing
+
 - **Switch:** `event.type`
 - **Cases:**
   - `checkout.session.completed` → `handleCheckoutSessionCompleted()`
@@ -534,20 +578,24 @@
 #### Stap 3: Checkout Session Completed Handler
 
 ##### 3.1 Booking ID extractie
+
 - **Source:** `session.metadata.booking_id`
 - **Validatie:** Moet aanwezig zijn
 - **Risico:** ⚠️ Geen validatie dat booking_id UUID format is
 
 ##### 3.2 Booking ophalen
+
 - **Query:** `SELECT * FROM bookings WHERE id = ?`
 - **Function:** `getBookingById()`
 - **Risico:** ⚠️ Geen error handling als booking niet bestaat
 
 ##### 3.3 Idempotency check
+
 - **Check:** `booking.payment_status === "paid"` → skip
 - **Risico:** ✅ Goed geïmplementeerd
 
 ##### 3.4 Payment record vinden/aanmaken
+
 - **Query:** `SELECT * FROM booking_payments WHERE stripe_checkout_session_id = ?`
 - **Logic:**
   - Als bestaat → UPDATE
@@ -557,6 +605,7 @@
   - ⚠️ Geen validatie dat amount overeenkomt
 
 ##### 3.5 Booking status updates
+
 - **Query 1:** `UPDATE bookings SET payment_status = 'paid' WHERE id = ?`
 - **Query 2:** `UPDATE bookings SET booking_status = 'confirmed' WHERE id = ?`
 - **Risico's:**
@@ -564,6 +613,7 @@
   - ⚠️ Geen validatie dat status transition geldig is
 
 ##### 3.6 Completion token generatie
+
 - **Query:** `SELECT token FROM booking_completion_tokens WHERE booking_id = ? AND used_at IS NULL`
 - **Logic:**
   - Als bestaat → gebruik bestaande
@@ -573,6 +623,7 @@
   - ⚠️ Geen transaction → kan race condition hebben
 
 ##### 3.7 Confirmation email
+
 - **Query:** `SELECT email, first_name, last_name FROM booking_pilgrims WHERE booking_id = ? AND type = 'main'`
 - **Function:** `sendBookingEmail({ type: "booking_confirmation", ... })`
 - **Risico:** ⚠️ Email failure breekt flow niet (goed)
@@ -580,19 +631,23 @@
 #### Stap 4: Payment Failed Handler
 
 ##### 4.1 Payment record vinden
+
 - **Query:** `SELECT booking_id FROM booking_payments WHERE stripe_payment_intent_id = ?`
 - **Risico:** ⚠️ Geen error handling als payment niet bestaat
 
 ##### 4.2 Payment record update
+
 - **Query:** `UPDATE booking_payments SET stripe_status = 'failed' WHERE id = ?`
 - **Function:** `updateBookingPayment()`
 
 ##### 4.3 Booking status update
+
 - **Query:** `UPDATE bookings SET payment_status = 'failed' WHERE id = ?`
 - **Function:** `updateBookingPaymentStatus()`
 - **Risico:** ⚠️ Geen transaction
 
 ##### 4.4 Payment failed email
+
 - **Query:** Zelfde als 3.7
 - **Function:** `sendBookingEmail({ type: "booking_payment_failed", ... })`
 
@@ -675,6 +730,7 @@
 ### Stap-voor-stap trace
 
 #### Stap 1: Input validatie
+
 - **Schema:** `BookingCompleteInputSchema.parse(body)`
 - **Validatie:**
   - ✅ Token string (min 1)
@@ -682,6 +738,7 @@
   - ✅ Per pilgrim: required fields
 
 #### Stap 2: Token validatie
+
 - **Query:** `SELECT booking_id, used_at, expires_at FROM booking_completion_tokens WHERE token = ?`
 - **Validaties:**
   - Token moet bestaan
@@ -692,11 +749,13 @@
   - ⚠️ Geen validatie dat token format geldig is
 
 #### Stap 3: Booking ophalen
+
 - **Query:** `SELECT id, booking_number, trip_id, organisation_id, room_selection FROM bookings WHERE id = ?`
 - **Validatie:** Booking moet bestaan
 - **Risico:** ⚠️ Geen validatie dat booking confirmed is
 
 #### Stap 4: Booking_pilgrims ophalen
+
 - **Query:** `SELECT id, type, preferred_roomtype FROM booking_pilgrims WHERE booking_id = ? ORDER BY created_at`
 - **Validatie:** Aantal moet overeenkomen met `validated.pilgrims.length`
 - **Risico:** ✅ Goed geïmplementeerd
@@ -704,18 +763,22 @@
 #### Stap 5: Per pilgrim verwerken (loop)
 
 ##### 5.1 Booking_pilgrim vinden
+
 - **Match:** `booking_pilgrim.id === pilgrimInput.booking_pilgrim_id`
 - **Risico:** ⚠️ Geen validatie dat booking_pilgrim bij booking hoort
 
 ##### 5.2 Gender normalisatie
+
 - **Function:** `normalizeGender(pilgrimInput.gender)`
 - **Output:** `"man"` of `"vrouw"`
 
 ##### 5.3 Required fields validatie
+
 - **Check:** `first_name` en `last_name` moeten aanwezig zijn
 - **Risico:** ⚠️ Andere required fields niet gevalideerd
 
 ##### 5.4 Pilgrim CREATE/UPDATE
+
 - **Logic:**
   - Als `booking_pilgrim.pilgrim_id` bestaat → UPDATE
   - Anders → CREATE
@@ -728,10 +791,12 @@
   - ⚠️ Gebruikt placeholder email als niet beschikbaar
 
 ##### 5.5 Booking_pilgrim UPDATE
+
 - **Query:** `UPDATE booking_pilgrims SET pilgrim_id = ?, first_name = ?, ... WHERE id = ?`
 - **Risico:** ⚠️ Geen transaction
 
 ##### 5.6 Trip_pilgrim INSERT
+
 - **Query:** `INSERT INTO trip_pilgrims (trip_id, pilgrim_id, booking_number, co_bookers_together, room_type_booked) VALUES (...)`
 - **Data:**
   - `booking_number`: booking.booking_number
@@ -743,32 +808,35 @@
   - ⚠️ Geen validatie dat room_type_booked geldig is
 
 ##### 5.7 Main_pilgrim_id update
+
 - **Logic:** Als main booker → update `bookings.main_pilgrim_id`
 - **Query:** `UPDATE bookings SET main_pilgrim_id = ? WHERE id = ?`
 - **Risico:** ⚠️ Geen transaction
 
 #### Stap 6: Token markeren als gebruikt
+
 - **Query:** `UPDATE booking_completion_tokens SET used_at = now() WHERE token = ?`
 - **Risico's:**
   - ❌ **KRITIEK:** Tabel bestaat niet!
   - ⚠️ Geen transaction → kan partial state hebben
 
 #### Stap 7: Response
+
 - **Output:** `{ ok: true, booking_id, booking_number, pilgrims_processed }`
 
 ### Database Queries Overzicht
 
-| Stap | Query | Type | Transaction? |
-|------|-------|------|---------------|
-| 2 | `booking_completion_tokens` | SELECT | ❌ (tabel bestaat niet!) |
-| 3 | `bookings` | SELECT | ❌ |
-| 4 | `booking_pilgrims` | SELECT | ❌ |
-| 5.4 | `pilgrims` | UPDATE/INSERT | ❌ |
-| 5.4 | `booking_pilgrims` | SELECT (email) | ❌ |
-| 5.5 | `booking_pilgrims` | UPDATE | ❌ |
-| 5.6 | `trip_pilgrims` | INSERT | ❌ |
-| 5.7 | `bookings` | UPDATE | ❌ |
-| 6 | `booking_completion_tokens` | UPDATE | ❌ (tabel bestaat niet!) |
+| Stap | Query                       | Type           | Transaction?             |
+| ---- | --------------------------- | -------------- | ------------------------ |
+| 2    | `booking_completion_tokens` | SELECT         | ❌ (tabel bestaat niet!) |
+| 3    | `bookings`                  | SELECT         | ❌                       |
+| 4    | `booking_pilgrims`          | SELECT         | ❌                       |
+| 5.4  | `pilgrims`                  | UPDATE/INSERT  | ❌                       |
+| 5.4  | `booking_pilgrims`          | SELECT (email) | ❌                       |
+| 5.5  | `booking_pilgrims`          | UPDATE         | ❌                       |
+| 5.6  | `trip_pilgrims`             | INSERT         | ❌                       |
+| 5.7  | `bookings`                  | UPDATE         | ❌                       |
+| 6    | `booking_completion_tokens` | UPDATE         | ❌ (tabel bestaat niet!) |
 
 **Totaal:** ~10+ queries per request (geen transaction wrapper)
 
@@ -830,33 +898,39 @@
 ## Samenvatting Kritieke Issues per Flow
 
 ### FLOW 1 (Public Config)
+
 - ⚠️ Geen caching (performance)
 - ⚠️ Geen UNIQUE constraints op slugs
 - ⚠️ Geen rate limiting
 - ⚠️ Occupancy consistency issues
 
 ### FLOW 2 (Calculate)
+
 - ❌ **NIET GEÏMPLEMENTEERD**
 
 ### FLOW 3 (Create)
+
 - ❌ Prijzen zijn 0 (moet berekend worden)
 - ❌ Geen transaction
 - ⚠️ Geen room type validatie
 - ⚠️ Geen trip flags check
 
 ### FLOW 4 (Checkout)
+
 - ❌ **KRITIEK:** `booking_completion_tokens` tabel bestaat niet
 - ❌ Geen transaction
 - ⚠️ Geen idempotency
 - ⚠️ Race condition mogelijk
 
 ### FLOW 5 (Webhook)
+
 - ❌ **KRITIEK:** `booking_completion_tokens` tabel bestaat niet
 - ❌ Geen transaction
 - ⚠️ Geen retry mechanisme
 - ⚠️ Geen amount validatie
 
 ### FLOW 6 (Complete)
+
 - ❌ **KRITIEK:** `booking_completion_tokens` tabel bestaat niet
 - ❌ Geen transaction (zeer kritiek!)
 - ⚠️ Geen idempotency
@@ -866,4 +940,3 @@
 ---
 
 **Einde ANALYSE-B-FLOW**
-

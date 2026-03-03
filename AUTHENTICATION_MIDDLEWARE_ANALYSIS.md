@@ -11,13 +11,12 @@
 
 ```typescript
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
-  ],
-}
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+};
 ```
 
 ### Analyse:
+
 - ✅ **Matcht ALLE routes** behalve:
   - `_next/static`
   - `_next/image`
@@ -35,18 +34,29 @@ export const config = {
 ### Stap 1: Public Paths Check (regel 46-50)
 
 ```typescript
-const publicPaths = ['/login', '/register', '/api/public', '/api/auth', '/auth', '/booking', '/_next', '/favicon.ico']
-if (publicPaths.some(path => pathname.startsWith(path))) {
-  return response
+const publicPaths = [
+  '/login',
+  '/register',
+  '/api/public',
+  '/api/auth',
+  '/auth',
+  '/booking',
+  '/_next',
+  '/favicon.ico',
+];
+if (publicPaths.some((path) => pathname.startsWith(path))) {
+  return response;
 }
 ```
 
 **Probleem geïdentificeerd:**
+
 - ❌ `/book` staat **NIET** in de `publicPaths` array
 - ❌ `/pay` staat **NIET** in de `publicPaths` array
 - ✅ `/booking` staat er wel in, maar dat is een andere route
 
 **Gevolg:**
+
 - Routes die beginnen met `/book/...` worden **NIET** overgeslagen
 - Routes die beginnen met `/pay/...` worden **NIET** overgeslagen
 - De middleware gaat door naar de authenticatie check
@@ -55,20 +65,24 @@ if (publicPaths.some(path => pathname.startsWith(path))) {
 
 ```typescript
 // 1. Check Sessie
-const { data: { user }, error: authError } = await supabase.auth.getUser()
+const {
+  data: { user },
+  error: authError,
+} = await supabase.auth.getUser();
 
 // Als er geen user is -> redirect naar login
 if (!user) {
   if (pathname.startsWith('/api/')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  const url = request.nextUrl.clone()
-  url.pathname = '/login'
-  return NextResponse.redirect(url)
+  const url = request.nextUrl.clone();
+  url.pathname = '/login';
+  return NextResponse.redirect(url);
 }
 ```
 
 **Gevolg:**
+
 - Voor routes die niet in `publicPaths` staan (zoals `/book/...` en `/pay/...`):
   1. De middleware checkt of er een user sessie is
   2. Als er **geen user** is → **redirect naar `/login`**
@@ -81,11 +95,13 @@ if (!user) {
 **Locatie:** `app/layout.tsx`
 
 ### Analyse:
+
 - ✅ `app/layout.tsx` doet **GEEN** server-side sessie validatie
 - ✅ Het is puur een wrapper component zonder authenticatie logica
 - ❌ `app/(public)/layout.tsx` bestaat **NIET**
 
 **Conclusie:**
+
 - De layout veroorzaakt **NIET** de redirect
 - Het probleem zit volledig in de middleware
 
@@ -124,6 +140,7 @@ Redirect: → /login ❌
 ```
 
 **Verwacht gedrag:**
+
 ```
 Request: /book/org-slug/trip-slug
     ↓
@@ -138,12 +155,12 @@ Return response: ✅ Laat pagina laden
 
 ## Samenvatting
 
-| Component | Status | Impact |
-|-----------|--------|--------|
-| **Matcher** | Matcht `/book` en `/pay` | Routes worden verwerkt |
-| **Public Paths** | `/book` en `/pay` ontbreken | Routes worden als beveiligd gezien |
-| **Sessie Check** | Redirect bij geen user | Publieke bezoekers worden geredirect |
-| **Layout** | Geen validatie | Geen impact |
+| Component        | Status                      | Impact                               |
+| ---------------- | --------------------------- | ------------------------------------ |
+| **Matcher**      | Matcht `/book` en `/pay`    | Routes worden verwerkt               |
+| **Public Paths** | `/book` en `/pay` ontbreken | Routes worden als beveiligd gezien   |
+| **Sessie Check** | Redirect bij geen user      | Publieke bezoekers worden geredirect |
+| **Layout**       | Geen validatie              | Geen impact                          |
 
 **Conclusie:**
 De redirect gebeurt omdat `/book` en `/pay` routes **niet** worden herkend als publieke routes in de `publicPaths` array. De middleware behandelt ze als beveiligde routes en vereist authenticatie, waardoor publieke bezoekers (zonder sessie) worden geredirect naar `/login`.
@@ -156,21 +173,21 @@ Voeg de volgende paths toe aan de `publicPaths` array in `middleware.ts`:
 
 ```typescript
 const publicPaths = [
-  '/login', 
-  '/register', 
-  '/api/public', 
-  '/api/auth', 
-  '/auth', 
-  '/booking',  // Bestaand
-  '/book',      // ✅ TOEVOEGEN
-  '/pay',       // ✅ TOEVOEGEN
-  '/_next', 
-  '/favicon.ico'
-]
+  '/login',
+  '/register',
+  '/api/public',
+  '/api/auth',
+  '/auth',
+  '/booking', // Bestaand
+  '/book', // ✅ TOEVOEGEN
+  '/pay', // ✅ TOEVOEGEN
+  '/_next',
+  '/favicon.ico',
+];
 ```
 
 Dit zorgt ervoor dat:
+
 - Routes die beginnen met `/book/...` worden overgeslagen
 - Routes die beginnen met `/pay/...` worden overgeslagen
 - Publieke bezoekers kunnen deze pagina's bezoeken zonder login
-

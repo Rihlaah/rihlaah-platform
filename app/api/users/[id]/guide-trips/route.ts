@@ -1,6 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
 import { apiError, API_ERRORS } from '@/lib/api-error';
+
+import type { NextRequest } from 'next/server';
 
 // Initialize Supabase Admin Client
 const supabaseAdmin = createClient(
@@ -11,13 +14,10 @@ const supabaseAdmin = createClient(
       autoRefreshToken: false,
       persistSession: false,
     },
-  }
+  },
 );
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id: userId } = await params;
   console.log(`[API] Getting active trips with groups for guide user ID: ${userId}`);
 
@@ -34,7 +34,7 @@ export async function GET(
       return NextResponse.json({ trips: [] }, { status: 200 });
     }
 
-    const { hasRole } = await import('@/lib/roleUtils')
+    const { hasRole } = await import('@/lib/roleUtils');
     if (!hasRole(user.role, 'guide')) {
       console.log(`[API] User is not a guide: ${user.role}`);
       return NextResponse.json({ trips: [] }, { status: 200 });
@@ -86,7 +86,8 @@ export async function GET(
     // Get trips where guide is assigned via groups (via groups.guide_id) with active status
     const { data: groupData, error: groupError } = await supabaseAdmin
       .from('groups')
-      .select(`
+      .select(
+        `
         id,
         group_name,
         trip:trips!inner(
@@ -94,7 +95,8 @@ export async function GET(
           reisnaam,
           status
         )
-      `)
+      `,
+      )
       .eq('guide_id', guide.id);
 
     if (groupError) {
@@ -107,11 +109,11 @@ export async function GET(
 
     // Add direct trips (these don't have groups, so we'll show them without group name)
     if (directTrips) {
-      directTrips.forEach(trip => {
+      directTrips.forEach((trip) => {
         if (!tripMap.has(trip.id)) {
           tripMap.set(trip.id, {
             reisnaam: trip.reisnaam,
-            groups: [] // Direct trips don't have groups
+            groups: [], // Direct trips don't have groups
           });
         }
       });
@@ -135,7 +137,7 @@ export async function GET(
             // New trip, add it with this group
             tripMap.set(tripId, {
               reisnaam: tripName,
-              groups: groupName ? [groupName] : []
+              groups: groupName ? [groupName] : [],
             });
           }
         }
@@ -161,4 +163,3 @@ export async function GET(
     return apiError(API_ERRORS.INTERNAL, 500, error, 'guide-trips');
   }
 }
-

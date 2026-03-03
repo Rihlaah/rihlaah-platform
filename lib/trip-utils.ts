@@ -2,7 +2,7 @@
  * Utility functions for trip status calculations
  */
 
-export type TripStatus = 'gepland' | 'op_reis' | 'gearchiveerd'
+export type TripStatus = 'gepland' | 'op_reis' | 'gearchiveerd';
 
 /**
  * Calculate trip status based on start and end dates
@@ -11,23 +11,23 @@ export type TripStatus = 'gepland' | 'op_reis' | 'gearchiveerd'
  * @returns Calculated trip status
  */
 export const calculateTripStatus = (startDate: string, endDate: string): TripStatus => {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0) // Reset time to start of day
-  
-  const start = new Date(startDate)
-  start.setHours(0, 0, 0, 0)
-  
-  const end = new Date(endDate)
-  end.setHours(0, 0, 0, 0)
-  
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // Reset time to start of day
+
+  const start = new Date(startDate);
+  start.setHours(0, 0, 0, 0);
+
+  const end = new Date(endDate);
+  end.setHours(0, 0, 0, 0);
+
   if (start > today) {
-    return 'gepland'
+    return 'gepland';
   } else if (end >= today) {
-    return 'op_reis'
+    return 'op_reis';
   } else {
-    return 'gearchiveerd'
+    return 'gearchiveerd';
   }
-}
+};
 
 /**
  * Get CSS classes for trip status badge
@@ -37,15 +37,15 @@ export const calculateTripStatus = (startDate: string, endDate: string): TripSta
 export const getTripStatusColor = (status: TripStatus): string => {
   switch (status) {
     case 'gepland':
-      return 'bg-blue-100 text-blue-800'
+      return 'bg-blue-100 text-blue-800';
     case 'op_reis':
-      return 'bg-green-100 text-green-800'
+      return 'bg-green-100 text-green-800';
     case 'gearchiveerd':
-      return 'bg-gray-100 text-gray-800'
+      return 'bg-gray-100 text-gray-800';
     default:
-      return 'bg-gray-100 text-gray-800'
+      return 'bg-gray-100 text-gray-800';
   }
-}
+};
 
 /**
  * Get display text for trip status
@@ -55,12 +55,12 @@ export const getTripStatusColor = (status: TripStatus): string => {
 export const getTripStatusText = (status: TripStatus): string => {
   switch (status) {
     case 'gepland':
-      return 'Gepland'
+      return 'Gepland';
     case 'op_reis':
-      return 'Op reis'
+      return 'Op reis';
     case 'gearchiveerd':
-      return 'Gearchiveerd'
+      return 'Gearchiveerd';
     default:
-      return status
+      return status;
   }
-}
+};

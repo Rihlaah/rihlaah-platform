@@ -5,6 +5,7 @@
 De Edge Function code wordt **niet uitgevoerd** (`execution_id: null`), wat betekent dat Supabase's authenticatie middleware de request blokkeert **voordat** de code wordt uitgevoerd.
 
 **Dit betekent:**
+
 - ❌ De code die we net hebben toegevoegd wordt niet bereikt
 - ❌ Supabase blokkeert de request op platform niveau
 - ❌ We moeten de Edge Function configureren om geen authenticatie te vereisen
@@ -18,9 +19,11 @@ Supabase Edge Functions kunnen worden geconfigureerd om geen authenticatie te ve
 ### Stap 1: Voeg SUPABASE_ANON_KEY toe aan Edge Function Secrets
 
 **Ga naar:**
+
 - Supabase Dashboard → Edge Functions → `webhook-stripe` → Settings → Secrets
 
 **Voeg toe:**
+
 - **Name:** `SUPABASE_ANON_KEY`
 - **Value:** Je Supabase anon key (uit Settings → API → Project API keys → anon)
 
@@ -38,6 +41,7 @@ supabase functions deploy webhook-stripe
 ```
 
 **Of via Supabase Dashboard:**
+
 - Edge Functions → `webhook-stripe` → Code tab
 - Klik op "Deploy" of "Save"
 
@@ -61,12 +65,14 @@ supabase functions deploy webhook-stripe
 ## 🔒 Beveiliging
 
 **Waarom is dit veilig?**
+
 - ✅ Stripe signature verificatie valideert dat de request echt van Stripe komt
 - ✅ Anon key validatie voorkomt ongeautoriseerde calls
 - ✅ Database operaties gebruiken service_role key (veilig)
 - ✅ Webhook secret voorkomt ongeautoriseerde calls
 
 **De beveiliging bestaat uit meerdere lagen:**
+
 1. **Anon key validatie** - Alleen requests met correcte anon key worden geaccepteerd
 2. **Stripe signature verificatie** - Alleen requests met geldige Stripe signature worden verwerkt
 3. **Service role key** - Database operaties gebruiken service_role key (veilig)
@@ -76,9 +82,9 @@ supabase functions deploy webhook-stripe
 ## 📝 Samenvatting
 
 **Probleem:** Supabase blokkeert webhook requests voordat code wordt uitgevoerd
-**Oplossing:** 
+**Oplossing:**
+
 1. Voeg `SUPABASE_ANON_KEY` toe als Edge Function Secret
 2. Deploy Edge Function opnieuw
 3. Code valideert nu `apikey` query parameter tegen anon key
-**Waarom:** Anon key validatie + Stripe signature = veilige webhook handler
-
+   **Waarom:** Anon key validatie + Stripe signature = veilige webhook handler

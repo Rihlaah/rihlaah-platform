@@ -5,7 +5,7 @@
 export const MEDICAL_CONDITIONS = [
   // Standaard optie bovenaan
   'Geen medische aandoeningen',
-  
+
   // Alfabetisch gesorteerde aandoeningen
   'ADHD / ADD',
   'Allergie (insecten)',
@@ -33,4 +33,3 @@ export const MEDICAL_CONDITIONS = [
   'Visuele beperking (Blind / Slechtziend)',
   'Zwangerschap',
 ];
-

@@ -1,6 +1,7 @@
 # Analyse: Kamerindeling Functionaliteit
 
 ## Inhoudsopgave
+
 1. [Database Schema & Relaties](#1-database-schema--relaties)
 2. [Logica & Validatie](#2-logica--validatie)
 3. [Benodigde Queries](#3-benodigde-queries)
@@ -11,9 +12,11 @@
 ## 1. Database Schema & Relaties
 
 ### 1.1 Tabel: `room_availability`
+
 **Doel:** Bevat alle kamers voor een accommodatie.
 
 **Schema:**
+
 ```sql
 CREATE TABLE public.room_availability (
     id UUID PRIMARY KEY,
@@ -24,27 +27,31 @@ CREATE TABLE public.room_availability (
     is_available BOOLEAN DEFAULT true,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
-    
+
     UNIQUE(accommodation_id, room_number)       -- Elke kamer heeft uniek nummer per accommodatie
 );
 ```
 
 **Belangrijke Velden:**
+
 - `accommodation_id`: Koppeling naar `trip_accommodations`
 - `room_number`: Uniek kamernummer binnen de accommodatie
 - `room_type`: Type kamer (moet overeenkomen met `room_type_counts.room_type`)
 - `max_occupancy`: **Maximum aantal bedgebruikers** (babies tellen niet mee)
 
 **Indexes:**
+
 - `idx_room_availability_accommodation_id` op `accommodation_id`
 - `idx_room_availability_room_number` op `room_number`
 
 ---
 
 ### 1.2 Tabel: `room_assignments`
+
 **Doel:** Koppelt pelgrims aan kamers.
 
 **Schema:**
+
 ```sql
 CREATE TABLE public.room_assignments (
     id UUID PRIMARY KEY,
@@ -52,26 +59,30 @@ CREATE TABLE public.room_assignments (
     pilgrim_id UUID NOT NULL REFERENCES pilgrims(id) ON DELETE CASCADE,
     assigned_at TIMESTAMPTZ DEFAULT NOW(),
     assigned_by UUID REFERENCES users(id) ON DELETE SET NULL,
-    
+
     UNIQUE(pilgrim_id, room_availability_id)     -- Een pelgrim kan maar 1x per kamer toegewezen zijn
 );
 ```
 
 **Belangrijke Velden:**
+
 - `room_availability_id`: Koppeling naar `room_availability`
 - `pilgrim_id`: Koppeling naar `pilgrims`
 - `assigned_by`: Gebruiker die de toewijzing heeft gemaakt (optioneel)
 
 **Indexes:**
+
 - `idx_room_assignments_room_availability_id` op `room_availability_id`
 - `idx_room_assignments_pilgrim_id` op `pilgrim_id`
 
 ---
 
 ### 1.3 Tabel: `room_type_counts`
+
 **Doel:** Bevat de kamerbeschikbaarheid per kamertype (niet de individuele kamers).
 
 **Schema:**
+
 ```sql
 CREATE TABLE public.room_type_counts (
     id UUID PRIMARY KEY,
@@ -86,12 +97,13 @@ CREATE TABLE public.room_type_counts (
     description_3 TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
-    
+
     UNIQUE(accommodation_id, room_type)        -- Eén record per kamertype per accommodatie
 );
 ```
 
 **Belangrijke Velden:**
+
 - `accommodation_id`: Koppeling naar `trip_accommodations`
 - `room_type`: Type kamer (moet overeenkomen met `room_availability.room_type`)
 - `count`: Aantal kamers van dit type
@@ -99,26 +111,29 @@ CREATE TABLE public.room_type_counts (
 ---
 
 ### 1.4 Tabel: `trip_pilgrims`
+
 **Doel:** Koppelt pelgrims aan trips en bevat booking-specifieke data.
 
 **Relevante Velden voor Kamerindeling:**
+
 ```sql
 CREATE TABLE public.trip_pilgrims (
     id UUID PRIMARY KEY,
     trip_id UUID NOT NULL REFERENCES trips(id),
     pilgrim_id UUID NOT NULL REFERENCES pilgrims(id),
-    
+
     -- KAMERINDELING VELDEN:
     booking_number VARCHAR(50),              -- Groepeert co-bookers
     co_bookers_together BOOLEAN DEFAULT FALSE,
     room_type_booked VARCHAR(20),            -- '1-persoons', '2-persoons', '3-persoons', '4-persoons', NULL (voor babies)
-    
+
     -- ... andere velden
 );
 ```
 
 **Belangrijke Velden:**
-- `room_type_booked`: 
+
+- `room_type_booked`:
   - **Niet NULL**: Pelgrim heeft een bed geboekt (telt mee voor bezetting)
   - **NULL**: Pelgrim is een baby (telt NIET mee voor bezetting, maar kan wel in kamer)
 - `booking_number`: Groepeert pelgrims die samen geboekt hebben
@@ -138,6 +153,7 @@ trips (1) ──< (N) trip_pilgrims
 ```
 
 **Query Flow:**
+
 1. Haal `room_availability` op voor een `accommodation_id`
 2. Haal `room_assignments` op met `pilgrim` data (via join)
 3. Haal `trip_pilgrims` data op om `room_type_booked` te krijgen
@@ -152,28 +168,27 @@ trips (1) ──< (N) trip_pilgrims
 **Belangrijk:** Bezetting wordt berekend op basis van **bedgebruikers**, niet alle pelgrims.
 
 **Logica:**
+
 ```typescript
 // Bepaal of pelgrim een bedgebruiker is
-const isBedUser = pilgrim.room_type_booked !== null && 
-                  pilgrim.room_type_booked !== undefined
+const isBedUser = pilgrim.room_type_booked !== null && pilgrim.room_type_booked !== undefined;
 
 // Tel alleen bedgebruikers
-const bedUsers = assignments.filter(a => 
-  a.pilgrim?.room_type_booked !== null && 
-  a.pilgrim?.room_type_booked !== undefined
-).length
+const bedUsers = assignments.filter(
+  (a) => a.pilgrim?.room_type_booked !== null && a.pilgrim?.room_type_booked !== undefined,
+).length;
 
 // Tel babies apart (voor display)
-const babies = assignments.filter(a => 
-  a.pilgrim?.room_type_booked === null || 
-  a.pilgrim?.room_type_booked === undefined
-).length
+const babies = assignments.filter(
+  (a) => a.pilgrim?.room_type_booked === null || a.pilgrim?.room_type_booked === undefined,
+).length;
 
 // Bezetting display: "bedUsers/max_occupancy + X babies"
 // Bijv: "3/4 + 1 baby"
 ```
 
 **Code Locatie:**
+
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/page.tsx` (regel 909-916)
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/page.tsx` (regel 679-687, 777-785)
 
@@ -184,28 +199,28 @@ const babies = assignments.filter(a =>
 **Regel:** Een kamer is vol wanneer `bedUsers >= max_occupancy`.
 
 **Validatie bij Toevoegen Pelgrim:**
+
 ```typescript
 // Check of pelgrim een baby is
-const isBaby = !pilgrim?.room_type_booked || 
-               pilgrim.room_type_booked === null
+const isBaby = !pilgrim?.room_type_booked || pilgrim.room_type_booked === null;
 
 if (!isBaby) {
   // Voor niet-babies: check of er ruimte is
   const bedUsers = (selectedRoom.assignments || []).filter(
-    a => a.pilgrim?.room_type_booked !== null && 
-         a.pilgrim?.room_type_booked !== undefined
-  ).length
-  
+    (a) => a.pilgrim?.room_type_booked !== null && a.pilgrim?.room_type_booked !== undefined,
+  ).length;
+
   if (bedUsers >= selectedRoom.max_occupancy) {
     // KAMER IS VOL - Toevoegen niet toegestaan
-    setError('Deze kamer is vol')
-    return
+    setError('Deze kamer is vol');
+    return;
   }
 }
 // Babies kunnen altijd worden toegevoegd (tellen niet mee voor bezetting)
 ```
 
 **Code Locatie:**
+
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/page.tsx` (regel 438-453, 849-857)
 
 ---
@@ -215,6 +230,7 @@ if (!isBaby) {
 **Regel:** `max_occupancy` is het maximum aantal **bedgebruikers** (niet inclusief babies).
 
 **Waar wordt dit vastgelegd:**
+
 1. **Bij aanmaken kamer:** `room_availability.max_occupancy` wordt gezet op basis van `room_type`:
    - `'1-persoons'` → `max_occupancy = 1`
    - `'2-persoons'` → `max_occupancy = 2`
@@ -224,6 +240,7 @@ if (!isBaby) {
 2. **In database:** `room_availability.max_occupancy` kolom
 
 **Code Locatie:**
+
 - `lib/database.ts` - `applyRoomChanges()` functie (waar kamers worden aangemaakt)
 
 ---
@@ -231,36 +248,36 @@ if (!isBaby) {
 ### 2.4 Validatie: Pelgrim Toevoegen
 
 **Regels:**
+
 1. ✅ **Baby toevoegen:** Altijd toegestaan (telt niet mee voor bezetting)
 2. ✅ **Bedgebruiker toevoegen:** Alleen als `bedUsers < max_occupancy`
 3. ❌ **Kamer vol:** Toevoegen niet toegestaan als `bedUsers >= max_occupancy`
 
 **Code Flow:**
+
 ```typescript
 // 1. Check of pelgrim baby is
-const isBaby = !pilgrim?.room_type_booked || 
-               pilgrim.room_type_booked === null
+const isBaby = !pilgrim?.room_type_booked || pilgrim.room_type_booked === null;
 
 // 2. Als niet-baby: check bezetting
 if (!isBaby) {
-  const bedUsers = room.assignments.filter(
-    a => a.pilgrim?.room_type_booked !== null
-  ).length
-  
+  const bedUsers = room.assignments.filter((a) => a.pilgrim?.room_type_booked !== null).length;
+
   if (bedUsers >= room.max_occupancy) {
     // ERROR: Kamer is vol
-    return
+    return;
   }
 }
 
 // 3. Voeg pelgrim toe aan kamer
 await roomAssignmentService.assignPilgrim({
   room_availability_id: room.id,
-  pilgrim_id: pilgrimId
-})
+  pilgrim_id: pilgrimId,
+});
 ```
 
 **Code Locatie:**
+
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/page.tsx` (regel 430-554)
 
 ---
@@ -268,23 +285,26 @@ await roomAssignmentService.assignPilgrim({
 ### 2.5 Validatie: Pelgrim Verwijderen
 
 **Regels:**
+
 1. ✅ **Altijd toegestaan:** Elke pelgrim kan uit een kamer worden verwijderd
 2. ✅ **Reason wordt opgeslagen:** Reden wordt opgeslagen in `unassigned_pilgrim_reasons` tabel
 3. ✅ **Pelgrim komt in "Niet geplaatst in kamer" lijst**
 
 **Code Flow:**
+
 ```typescript
 // 1. Verwijder assignment uit database
 await roomAssignmentService.removePilgrimWithReason(
-  assignmentId, 
-  `Handmatig uit kamer verwijderd door ${userName}`
-)
+  assignmentId,
+  `Handmatig uit kamer verwijderd door ${userName}`,
+);
 
 // 2. Reason wordt automatisch opgeslagen in database
 // 3. Pelgrim wordt toegevoegd aan unassigned lijst
 ```
 
 **Code Locatie:**
+
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/page.tsx` (regel 344-428)
 - `lib/database.ts` - `removePilgrimWithReason()` (regel 7364-7422)
 
@@ -295,6 +315,7 @@ await roomAssignmentService.removePilgrimWithReason(
 **Geen expliciete status kolom:** Er is geen `gender` of `status` kolom in `room_availability`.
 
 **Gender wordt bepaald via:**
+
 - `pilgrims.geslacht` (via `room_assignments` → `pilgrims`)
 - Wordt gebruikt voor automatische kamerindeling (niet voor handmatige toewijzing)
 
@@ -307,10 +328,12 @@ await roomAssignmentService.removePilgrimWithReason(
 ### 3.1 Alle Kamers van een Accommodatie Ophalen (met Bezetting)
 
 **Query:**
+
 ```typescript
 const { data, error } = await supabase
   .from('room_availability')
-  .select(`
+  .select(
+    `
     *,
     assignments:room_assignments(
       id,
@@ -330,28 +353,29 @@ const { data, error } = await supabase
         )
       )
     )
-  `)
+  `,
+  )
   .eq('accommodation_id', accommodationId)
-  .order('room_number', { ascending: true })
+  .order('room_number', { ascending: true });
 ```
 
 **Data Mapping:**
+
 ```typescript
 // Na query: map trip_pilgrims data naar pilgrim object
-data.forEach(room => {
-  room.assignments.forEach(assignment => {
+data.forEach((room) => {
+  room.assignments.forEach((assignment) => {
     if (assignment.pilgrim?.trip_pilgrims) {
-      const tripPilgrim = assignment.pilgrim.trip_pilgrims.find(
-        tp => tp.trip_id === tripId
-      )
-      assignment.pilgrim.room_type_booked = tripPilgrim?.room_type_booked || null
-      delete assignment.pilgrim.trip_pilgrims // Cleanup
+      const tripPilgrim = assignment.pilgrim.trip_pilgrims.find((tp) => tp.trip_id === tripId);
+      assignment.pilgrim.room_type_booked = tripPilgrim?.room_type_booked || null;
+      delete assignment.pilgrim.trip_pilgrims; // Cleanup
     }
-  })
-})
+  });
+});
 ```
 
 **Code Locatie:**
+
 - `lib/database.ts` - `roomAvailabilityService.getByAccommodationId()` (regel 6937-6989)
 
 ---
@@ -363,7 +387,8 @@ data.forEach(room => {
 ```typescript
 const { data, error } = await supabase
   .from('room_availability')
-  .select(`
+  .select(
+    `
     *,
     assignments:room_assignments(
       id,
@@ -383,12 +408,14 @@ const { data, error } = await supabase
         )
       )
     )
-  `)
+  `,
+  )
   .eq('id', roomId)
-  .single()
+  .single();
 ```
 
 **Code Locatie:**
+
 - `lib/database.ts` - `roomAvailabilityService.getByAccommodationId()` (kan gefilterd worden)
 
 ---
@@ -396,15 +423,17 @@ const { data, error } = await supabase
 ### 3.3 Pelgrim Toevoegen aan Kamer
 
 **Query:**
+
 ```typescript
 const { data, error } = await supabase
   .from('room_assignments')
   .insert({
     room_availability_id: roomId,
     pilgrim_id: pilgrimId,
-    assigned_by: userId // Optioneel
+    assigned_by: userId, // Optioneel
   })
-  .select(`
+  .select(
+    `
     *,
     pilgrim:pilgrims(
       id,
@@ -414,18 +443,21 @@ const { data, error } = await supabase
       mobiel,
       profielfoto_url
     )
-  `)
-  .single()
+  `,
+  )
+  .single();
 ```
 
 **Validatie (vooraf):**
+
 ```typescript
 // 1. Check of kamer vol is (zie 2.2)
 // 2. Check of trip gearchiveerd is
-await checkTripArchivedViaRoomAvailability(roomId)
+await checkTripArchivedViaRoomAvailability(roomId);
 ```
 
 **Code Locatie:**
+
 - `lib/database.ts` - `roomAssignmentService.assignPilgrim()` (regel 7297-7331)
 
 ---
@@ -433,34 +465,35 @@ await checkTripArchivedViaRoomAvailability(roomId)
 ### 3.4 Pelgrim uit Kamer Halen
 
 **Query:**
+
 ```typescript
 // 1. Haal assignment op om accommodation_id te krijgen
 const { data: assignment } = await supabase
   .from('room_assignments')
-  .select(`
+  .select(
+    `
     pilgrim_id,
     room_availability:room_availability_id (
       accommodation_id
     )
-  `)
+  `,
+  )
   .eq('id', assignmentId)
-  .single()
+  .single();
 
 // 2. Verwijder assignment
-const { error } = await supabase
-  .from('room_assignments')
-  .delete()
-  .eq('id', assignmentId)
+const { error } = await supabase.from('room_assignments').delete().eq('id', assignmentId);
 
 // 3. Sla reason op in unassigned_pilgrim_reasons
 await unassignedPilgrimReasonsService.create({
   pilgrim_id: assignment.pilgrim_id,
   accommodation_id: assignment.room_availability.accommodation_id,
-  reason: reason
-})
+  reason: reason,
+});
 ```
 
 **Code Locatie:**
+
 - `lib/database.ts` - `roomAssignmentService.removePilgrimWithReason()` (regel 7364-7422)
 
 ---
@@ -468,27 +501,27 @@ await unassignedPilgrimReasonsService.create({
 ### 3.5 "Niet geplaatst in kamer" Lijst
 
 **Logica:**
+
 ```typescript
 // 1. Haal alle pelgrims van de trip op
-const allPilgrims = trip.pilgrims // Via tripService.getWithDetails()
+const allPilgrims = trip.pilgrims; // Via tripService.getWithDetails()
 
 // 2. Haal alle room_assignments op voor deze accommodatie
-const rooms = await roomAvailabilityService.getByAccommodationId(accommodationId)
-const assignedPilgrimIds = new Set()
+const rooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
+const assignedPilgrimIds = new Set();
 
-rooms.forEach(room => {
-  room.assignments?.forEach(assignment => {
-    assignedPilgrimIds.add(assignment.pilgrim_id)
-  })
-})
+rooms.forEach((room) => {
+  room.assignments?.forEach((assignment) => {
+    assignedPilgrimIds.add(assignment.pilgrim_id);
+  });
+});
 
 // 3. Filter pelgrims die niet in assignments zitten
-const unassigned = allPilgrims.filter(
-  pilgrim => !assignedPilgrimIds.has(pilgrim.id)
-)
+const unassigned = allPilgrims.filter((pilgrim) => !assignedPilgrimIds.has(pilgrim.id));
 ```
 
 **Code Locatie:**
+
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/page.tsx` (regel 276-288)
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/page.tsx` (regel 106-117)
 
@@ -499,21 +532,23 @@ const unassigned = allPilgrims.filter(
 **Query:** Gebruik de data uit 3.1, dan bereken:
 
 ```typescript
-room.assignments.forEach(assignment => {
-  const isBedUser = assignment.pilgrim?.room_type_booked !== null &&
-                    assignment.pilgrim?.room_type_booked !== undefined
-  
+room.assignments.forEach((assignment) => {
+  const isBedUser =
+    assignment.pilgrim?.room_type_booked !== null &&
+    assignment.pilgrim?.room_type_booked !== undefined;
+
   if (isBedUser) {
-    bedUsers++
+    bedUsers++;
   } else {
-    babies++
+    babies++;
   }
-})
+});
 
 // Display: `${bedUsers}/${room.max_occupancy}${babies > 0 ? ` + ${babies} ${babies === 1 ? 'baby' : "baby's"}` : ''}`
 ```
 
 **Code Locatie:**
+
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/page.tsx` (regel 907-917)
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/page.tsx` (regel 677-687)
 
@@ -524,6 +559,7 @@ room.assignments.forEach(assignment => {
 ### 4.1 Pagina: `/kamerindeling/[accommodationId]`
 
 **Sectie: "Kamerindeling"**
+
 - **Doel:** Overzicht van alle kamers met bezetting
 - **Kolommen:**
   1. **Kamernummer:** `room_availability.room_number`
@@ -532,12 +568,14 @@ room.assignments.forEach(assignment => {
   4. **Bezetting:** `bedUsers/max_occupancy + X babies`
 
 **Sectie: "Niet geplaatst in kamer"**
+
 - **Doel:** Lijst van pelgrims zonder kamer
-- **Weergave:** 
+- **Weergave:**
   - Pelgrimnaam
   - Reden (indien beschikbaar): "Niet toegewezen", "Handmatig verwijderd", etc.
 
 **Code Locatie:**
+
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/page.tsx` (regel 826-959)
 
 ---
@@ -545,6 +583,7 @@ room.assignments.forEach(assignment => {
 ### 4.2 Pagina: `/kamerindeling/[accommodationId]/bewerken`
 
 **Linker Kolom: "Kamerlijst"**
+
 - **Doel:** Overzicht van alle kamers (klikbaar)
 - **Kolommen:**
   1. **Kamer:** `room_availability.room_number`
@@ -553,6 +592,7 @@ room.assignments.forEach(assignment => {
   4. **Select:** Pijl icoon
 
 **Rechter Kolom: "Geselecteerde Kamer"**
+
 - **Doel:** Details van geselecteerde kamer
 - **Functionaliteit:**
   - **Kamernaam bewerken:** Klik op edit icoon → input veld → Opslaan
@@ -560,15 +600,17 @@ room.assignments.forEach(assignment => {
   - **Kamer verwijderen:** Alleen zichtbaar in edit mode → Verwijder alle pelgrims + kamer
 
 **Rechter Kolom: "Niet geplaatst in kamer"**
+
 - **Doel:** Lijst van pelgrims zonder kamer
 - **Functionaliteit:**
   - **Pelgrim toevoegen:** Klik op plus icoon → Voeg toe aan geselecteerde kamer
-  - **Validatie:** 
+  - **Validatie:**
     - ✅ Baby: Altijd toegestaan
     - ✅ Bedgebruiker: Alleen als `bedUsers < max_occupancy`
     - ❌ Kamer vol: Button disabled, tooltip "Kamer is vol"
 
 **Code Locatie:**
+
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/page.tsx` (regel 595-898)
 
 ---
@@ -576,18 +618,18 @@ room.assignments.forEach(assignment => {
 ### 4.3 Regels voor Toevoegen Pelgrim
 
 **Regel 1: Baby Check**
+
 ```typescript
-const isBaby = !pilgrim.room_type_booked || 
-               pilgrim.room_type_booked === null
+const isBaby = !pilgrim.room_type_booked || pilgrim.room_type_booked === null;
 ```
+
 - ✅ **Baby:** Altijd toegestaan (telt niet mee voor bezetting)
 - ✅ **Bedgebruiker:** Check bezetting
 
 **Regel 2: Bezetting Check**
+
 ```typescript
-const bedUsers = room.assignments.filter(
-  a => a.pilgrim?.room_type_booked !== null
-).length
+const bedUsers = room.assignments.filter((a) => a.pilgrim?.room_type_booked !== null).length;
 
 if (bedUsers >= room.max_occupancy) {
   // ERROR: Kamer is vol
@@ -595,6 +637,7 @@ if (bedUsers >= room.max_occupancy) {
 ```
 
 **Regel 3: Gearchiveerde Reis**
+
 ```typescript
 if (trip.status === 'gearchiveerd') {
   // ERROR: Kan niet bewerken
@@ -602,6 +645,7 @@ if (trip.status === 'gearchiveerd') {
 ```
 
 **Code Locatie:**
+
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/page.tsx` (regel 430-554)
 
 ---
@@ -609,13 +653,16 @@ if (trip.status === 'gearchiveerd') {
 ### 4.4 Regels voor Verwijderen Pelgrim
 
 **Regel 1: Altijd Toegestaan**
+
 - Elke pelgrim kan uit een kamer worden verwijderd (geen validatie nodig)
 
 **Regel 2: Reason Opslaan**
+
 - Reden wordt opgeslagen in `unassigned_pilgrim_reasons` tabel
 - Format: `"Handmatig uit kamer verwijderd door [userName]"`
 
 **Regel 3: Gearchiveerde Reis**
+
 ```typescript
 if (trip.status === 'gearchiveerd') {
   // ERROR: Kan niet bewerken
@@ -623,6 +670,7 @@ if (trip.status === 'gearchiveerd') {
 ```
 
 **Code Locatie:**
+
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/page.tsx` (regel 344-428)
 
 ---
@@ -630,17 +678,21 @@ if (trip.status === 'gearchiveerd') {
 ### 4.5 Regels voor Kamer Verwijderen
 
 **Regel 1: Verwijder Alle Pelgrims Eerst**
+
 - Alle pelgrims in de kamer worden eerst verwijderd
 - Reason: `"Kamer verwijderd door [userName]"`
 
 **Regel 2: Verwijder Kamer**
+
 - Kamer wordt verwijderd uit `room_availability`
 - `room_assignments` worden automatisch verwijderd (CASCADE)
 
 **Regel 3: Update Room Type Counts**
+
 - `room_type_counts` worden bijgewerkt na verwijdering
 
 **Code Locatie:**
+
 - `app/dashboard/organisator/reizen/[id]/kamerindeling/[accommodationId]/bewerken/page.tsx` (regel 268-319)
 
 ---
@@ -648,22 +700,26 @@ if (trip.status === 'gearchiveerd') {
 ## 5. Samenvatting: Belangrijkste Punten voor Flutter Implementatie
 
 ### 5.1 Database Tabellen
+
 - ✅ `room_availability`: Kamers per accommodatie
 - ✅ `room_assignments`: Pelgrim-to-kamer koppelingen
 - ✅ `trip_pilgrims`: Bevat `room_type_booked` (NULL = baby)
 
 ### 5.2 Bezetting Logica
+
 - ✅ **Bedgebruikers tellen:** `room_type_booked !== null`
 - ✅ **Babies tellen niet:** `room_type_booked === null`
 - ✅ **Max bezetting:** `bedUsers < max_occupancy` (voor toevoegen)
 
 ### 5.3 Validatie Regels
+
 - ✅ **Baby toevoegen:** Altijd toegestaan
 - ✅ **Bedgebruiker toevoegen:** Alleen als `bedUsers < max_occupancy`
 - ✅ **Pelgrim verwijderen:** Altijd toegestaan
 - ✅ **Gearchiveerde reis:** Geen bewerkingen toegestaan
 
 ### 5.4 Queries
+
 - ✅ **Kamers ophalen:** Join `room_availability` + `room_assignments` + `pilgrims` + `trip_pilgrims`
 - ✅ **Pelgrim toevoegen:** INSERT in `room_assignments`
 - ✅ **Pelgrim verwijderen:** DELETE uit `room_assignments` + INSERT in `unassigned_pilgrim_reasons`
@@ -674,6 +730,7 @@ if (trip.status === 'gearchiveerd') {
 ## 6. Extra: Unassigned Pilgrim Reasons
 
 **Tabel:** `unassigned_pilgrim_reasons`
+
 - **Doel:** Bewaart redenen waarom pelgrims niet in kamer zitten
 - **Velden:**
   - `pilgrim_id`
@@ -681,6 +738,7 @@ if (trip.status === 'gearchiveerd') {
   - `reason` (bijv. "Niet toegewezen", "Handmatig verwijderd", etc.)
 
 **Gebruik:**
+
 - Toon reden in "Niet geplaatst in kamer" sectie
 - Wordt automatisch opgeslagen bij verwijderen pelgrim
 - Wordt gebruikt voor automatische kamerindeling (buiten scope van deze analyse)

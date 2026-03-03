@@ -1,9 +1,7 @@
-import {
-  Link,
-  Section,
-  Text,
-} from '@react-email/components';
 import * as React from 'react';
+
+import { Link, Section, Text } from '@react-email/components';
+
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -25,7 +23,6 @@ export const GuideAddedEmail = ({
   organizationName,
   branding: initialBranding, // We hernoemen de prop zodat we hem kunnen overschrijven
 }: GuideAddedEmailProps) => {
-  
   // 1. Bepaal de Site URL voor het logo (fallback naar localhost in dev)
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
@@ -34,10 +31,10 @@ export const GuideAddedEmail = ({
     ...initialBranding,
     companyName: 'Rihlaah',
     // Forceer het Rihlaah Logo (moet absolute URL zijn voor e-mail clients)
-    logoUrl: `${siteUrl}/r-logo.png`, 
+    logoUrl: `${siteUrl}/r-logo.png`,
     // Forceer Rihlaah Oranje
     buttonColor: '#F4B201',
-    headerBackgroundColor: '#F4B201', 
+    headerBackgroundColor: '#F4B201',
   };
 
   const previewText = `Je bent toegevoegd als begeleider bij ${organizationName}`;
@@ -53,20 +50,21 @@ export const GuideAddedEmail = ({
       }}
     >
       {/* Introduction */}
-      <Text style={styles.greeting}>
-        Beste {firstName},
-      </Text>
-      
+      <Text style={styles.greeting}>Beste {firstName},</Text>
+
       <Text style={styles.paragraph}>
-        De organisatie <strong>{organizationName}</strong> heeft je toegevoegd als begeleider op het Rihlaah platform.
+        De organisatie <strong>{organizationName}</strong> heeft je toegevoegd als begeleider op het
+        Rihlaah platform.
       </Text>
 
       <Text style={styles.paragraph}>
-        We hebben geconstateerd dat je al een Rihlaah-account hebt. Je hoeft geen nieuw account aan te maken.
+        We hebben geconstateerd dat je al een Rihlaah-account hebt. Je hoeft geen nieuw account aan
+        te maken.
       </Text>
 
       <Text style={styles.paragraph}>
-        Je kunt met je bestaande inloggegevens inloggen om toegang te krijgen tot de omgeving van <strong>{organizationName}</strong>.
+        Je kunt met je bestaande inloggegevens inloggen om toegang te krijgen tot de omgeving van{' '}
+        <strong>{organizationName}</strong>.
       </Text>
 
       {/* Help Section */}
@@ -117,4 +115,3 @@ const styles = {
 
 export default GuideAddedEmail;
 export type { GuideAddedEmailProps };
-

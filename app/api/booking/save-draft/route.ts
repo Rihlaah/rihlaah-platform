@@ -1,6 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { apiError, API_ERRORS } from '@/lib/api-error'
+import { NextResponse } from 'next/server';
+
+import { createClient } from '@supabase/supabase-js';
+
+import { API_ERRORS, apiError } from '@/lib/api-error';
+
+import type { NextRequest } from 'next/server';
 
 // Initialize Supabase admin client (service role for admin operations)
 const supabaseAdmin = createClient(
@@ -11,8 +15,8 @@ const supabaseAdmin = createClient(
       autoRefreshToken: false,
       persistSession: false,
     },
-  }
-)
+  },
+);
 
 /**
  * API Route: Save booking draft
@@ -20,61 +24,48 @@ const supabaseAdmin = createClient(
  */
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json()
-    const { token, pilgrims } = body
+    const body = await req.json();
+    const { token, pilgrims } = body;
 
     // Validate input
     if (!token || typeof token !== 'string') {
-      return NextResponse.json(
-        { error: 'Token is required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Token is required' }, { status: 400 });
     }
 
     if (!pilgrims || !Array.isArray(pilgrims) || pilgrims.length === 0) {
-      return NextResponse.json(
-        { error: 'Pilgrims data is required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Pilgrims data is required' }, { status: 400 });
     }
 
     // Call RPC function to save draft
     const { data, error } = await supabaseAdmin.rpc('rpc_save_booking_draft', {
       p_token: token,
       p_pilgrims_data: pilgrims,
-    })
+    });
 
     if (error) {
-      console.error('[save-draft] RPC error:', error)
-      
+      console.error('[save-draft] RPC error:', error);
+
       // Handle specific error messages
       if (error.message?.includes('TOKEN_NOT_FOUND') || error.message?.includes('TOKEN_EXPIRED')) {
-        return NextResponse.json(
-          { error: 'Ongeldige of verlopen link' },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: 'Ongeldige of verlopen link' }, { status: 400 });
       }
 
       return apiError('Er is een fout opgetreden bij het opslaan van de gegevens', 500, error, 'save-draft')
     }
 
     if (!data || data.length === 0) {
-      return NextResponse.json(
-        { error: 'Geen data teruggekregen van de server' },
-        { status: 500 }
-      )
+      return NextResponse.json({ error: 'Geen data teruggekregen van de server' }, { status: 500 });
     }
 
-    const result = data[0]
+    const result = data[0];
 
     return NextResponse.json({
       ok: true,
       booking_id: result.booking_id,
       pilgrims_updated: result.pilgrims_updated,
       message: 'Gegevens tijdelijk opgeslagen',
-    })
+    });
   } catch (error: any) {
     return apiError(API_ERRORS.INTERNAL, 500, error, 'save-draft')
   }
 }
-

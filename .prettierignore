@@ -1,0 +1,6 @@
+node_modules
+.next
+public
+supabase/.temp
+*.generated.*
+pnpm-lock.yaml

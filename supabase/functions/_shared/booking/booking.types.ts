@@ -5,14 +5,9 @@
 // Booking Status Types
 // =====================================================
 
-export type BookingStatus = "pending" | "confirmed" | "cancelled";
+export type BookingStatus = 'pending' | 'confirmed' | 'cancelled';
 
-export type PaymentStatus =
-  | "unpaid"
-  | "awaiting_payment"
-  | "deposit_paid"
-  | "paid"
-  | "failed";
+export type PaymentStatus = 'unpaid' | 'awaiting_payment' | 'deposit_paid' | 'paid' | 'failed';
 
 // =====================================================
 // Booking Number
@@ -43,7 +38,7 @@ export type BookingRoomSelection = BookingRoomSelectionItem[];
 // Extras Configuration & Selection
 // =====================================================
 
-export type ExtraPriceType = "per_person" | "per_booking";
+export type ExtraPriceType = 'per_person' | 'per_booking';
 
 export interface ExtraConfigItem {
   code: string;
@@ -80,22 +75,22 @@ export interface ApplicationFeeCalculationInput {
 // Gender Types
 // =====================================================
 
-export type BookingGender = "man" | "vrouw";
+export type BookingGender = 'man' | 'vrouw';
 
 // =====================================================
 // Email Types
 // =====================================================
 
 export type BookingEmailType =
-  | "booking_confirmation"
-  | "booking_afterfill_invite"
-  | "booking_payment_failed";
+  | 'booking_confirmation'
+  | 'booking_afterfill_invite'
+  | 'booking_payment_failed';
 
 // =====================================================
 // Checkout Types
 // =====================================================
 
-export type CheckoutStatus = "initiated" | "paid" | "failed";
+export type CheckoutStatus = 'initiated' | 'paid' | 'failed';
 
 export interface StripeCheckoutResult {
   checkoutUrl: string;
@@ -128,7 +123,7 @@ export interface PriceCalculationResponse {
   extrasAmount: number;
   totalAmount: number;
   depositAmount: number | null;
-  currency: "EUR";
+  currency: 'EUR';
   breakdown: {
     rooms: PriceCalculationBreakdownRoom[];
     extras: PriceCalculationBreakdownExtra[];
@@ -138,4 +133,3 @@ export interface PriceCalculationResponse {
     timestamp: string; // ISO string
   };
 }
-

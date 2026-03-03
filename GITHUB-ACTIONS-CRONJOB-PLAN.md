@@ -3,17 +3,20 @@
 ## 📋 Huidige Situatie Analyse
 
 ### Wat werkt al:
+
 - ✅ Edge Function `update-pilgrim-status` is gedeployed en werkt
 - ✅ Edge Function logica is compleet en getest (handmatige test was succesvol)
 - ✅ Database functie `get_pilgrims_with_trip_windows` bestaat en werkt
 - ✅ Edge Function gebruikt environment variables: `SUPABASE_URL` en `SUPABASE_SERVICE_ROLE_KEY`
 
 ### Wat niet werkt:
+
 - ❌ Supabase Edge Function Scheduler via `config.toml` werkt niet op Free Tier
 - ❌ pg_cron is niet beschikbaar op Free Tier
 - ❌ Geen automatische scheduling
 
 ### Edge Function Details:
+
 - **URL Format**: `https://{PROJECT_REF}.supabase.co/functions/v1/update-pilgrim-status`
 - **Method**: POST
 - **Authentication**: Bearer token met Service Role Key
@@ -24,6 +27,7 @@
 ## 🎯 Doel
 
 Implementeer GitHub Actions workflow die:
+
 1. Dagelijks om 00:01 Europe/Amsterdam de Edge Function aanroept
 2. Error handling en logging bevat
 3. Notificaties stuurt bij failures (optioneel)
@@ -66,7 +70,8 @@ Implementeer GitHub Actions workflow die:
    - `SUPABASE_SERVICE_ROLE_KEY`: Service Role Key (secret)
    - Optioneel: `SUPABASE_URL`: Volledige Supabase URL (kan ook worden opgebouwd uit PROJECT_REF)
 
-**Verificatie**: 
+**Verificatie**:
+
 - Check dat secrets zijn toegevoegd (niet zichtbaar, alleen namen)
 - Documenteer welke secrets zijn toegevoegd (zonder waarden!)
 
@@ -81,6 +86,7 @@ Implementeer GitHub Actions workflow die:
 #### 3.1: Maak de directory structuur
 
 **Via Terminal/Command Line**:
+
 ```bash
 # Navigeer naar project root (als je daar nog niet bent)
 cd /path/to/rihlaah-mvp
@@ -93,6 +99,7 @@ ls -la .github/workflows
 ```
 
 **Via File Explorer/IDE**:
+
 1. Open je project in je IDE (VS Code, etc.)
 2. Maak een nieuwe folder genaamd `.github` in de root van je project
    - **Let op**: De folder naam begint met een punt (`.`), dit is een "hidden" folder
@@ -101,6 +108,7 @@ ls -la .github/workflows
    - In VS Code: Rechtsklik op `.github` → New Folder → `workflows`
 
 **Via Git**:
+
 ```bash
 # Maak directory en voeg een placeholder toe (Git trackt geen lege directories)
 mkdir -p .github/workflows
@@ -111,6 +119,7 @@ git add .github/workflows/.gitkeep
 #### 3.2: Verifieer directory structuur
 
 Na het aanmaken zou je de volgende structuur moeten hebben:
+
 ```
 rihlaah-mvp/
   .github/
@@ -120,6 +129,7 @@ rihlaah-mvp/
 ```
 
 **Verificatie commando's**:
+
 ```bash
 # Check of directory bestaat
 ls -la .github/workflows
@@ -133,20 +143,24 @@ find .github -type d
 #### 3.3: Belangrijke notities
 
 **Git tracking**:
+
 - De `.github` directory wordt automatisch getrackt door Git
 - Workflow bestanden in `.github/workflows/` worden automatisch herkend door GitHub
 - Je hoeft geen speciale Git configuratie te doen
 
 **Directory naam**:
+
 - ✅ Correct: `.github/workflows/` (met punt voor `.github`)
 - ❌ Fout: `github/workflows/` (zonder punt)
 - ❌ Fout: `.github/workflow/` (enkelvoud, moet meervoud zijn)
 
 **Permissions**:
+
 - Geen speciale permissions nodig
 - Standaard file permissions zijn voldoende
 
 **Bestandsstructuur**:
+
 - Workflow bestanden moeten de extensie `.yml` of `.yaml` hebben
 - Bestandsnaam kan vrij gekozen worden, maar gebruik een duidelijke naam
 - Aanbevolen naam: `update-pilgrim-status-cronjob.yml`
@@ -162,6 +176,7 @@ touch .github/workflows/.gitkeep
 Dit is niet strikt noodzakelijk, maar kan handig zijn als je de directory structuur wilt behouden voordat je het workflow bestand toevoegt.
 
 **Output**: Directory structuur:
+
 ```
 .github/
   workflows/
@@ -169,6 +184,7 @@ Dit is niet strikt noodzakelijk, maar kan handig zijn als je de directory struct
 ```
 
 **Verificatie**:
+
 - [ ] Directory `.github/workflows/` bestaat
 - [ ] Directory is zichtbaar in je IDE/file explorer
 - [ ] Je kunt bestanden aanmaken in deze directory
@@ -183,7 +199,7 @@ Dit is niet strikt noodzakelijk, maar kan handig zijn als je de directory struct
 
 1. **Name**: `Update Pilgrim Status Daily Cronjob`
 
-2. **Trigger**: 
+2. **Trigger**:
    - Schedule: Dagelijks om 00:01 Europe/Amsterdam
    - Cron syntax: `1 0 * * *` (in UTC, moet worden aangepast voor Europe/Amsterdam)
    - Voor 00:01 Europe/Amsterdam:
@@ -214,6 +230,7 @@ Dit is niet strikt noodzakelijk, maar kan handig zijn als je de directory struct
    - Log statistieken (aantal organisaties, pelgrims, updates)
 
 **Workflow Template**:
+
 ```yaml
 name: Update Pilgrim Status Daily Cronjob
 
@@ -234,30 +251,30 @@ jobs:
         run: |
           # Build Edge Function URL
           EDGE_FUNCTION_URL="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/update-pilgrim-status"
-          
+
           # Call Edge Function
           echo "🔄 Calling Edge Function: ${EDGE_FUNCTION_URL}"
           echo "⏰ Time: $(date -u +"%Y-%m-%d %H:%M:%S UTC")"
-          
+
           RESPONSE=$(curl -s -w "\n%{http_code}" -X POST \
             -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
             -H "Content-Type: application/json" \
             "${EDGE_FUNCTION_URL}")
-          
+
           # Split response body and HTTP status code
           HTTP_BODY=$(echo "$RESPONSE" | head -n -1)
           HTTP_CODE=$(echo "$RESPONSE" | tail -n 1)
-          
+
           echo "📊 HTTP Status Code: ${HTTP_CODE}"
           echo "📄 Response Body:"
           echo "$HTTP_BODY" | jq '.' || echo "$HTTP_BODY"
-          
+
           # Check for errors
           if [ "$HTTP_CODE" -ne 200 ]; then
             echo "❌ Error: Edge Function returned HTTP ${HTTP_CODE}"
             exit 1
           fi
-          
+
           # Check response body for success
           SUCCESS=$(echo "$HTTP_BODY" | jq -r '.success // false')
           if [ "$SUCCESS" != "true" ]; then
@@ -265,7 +282,7 @@ jobs:
             echo "$HTTP_BODY" | jq '.error // .message' || echo "Unknown error"
             exit 1
           fi
-          
+
           # Log statistics
           echo "✅ Edge Function executed successfully"
           echo "$HTTP_BODY" | jq '{
@@ -295,6 +312,7 @@ jobs:
    - ✅ Geen errors
 
 **Verificatie**:
+
 - Check Edge Function logs in Supabase Dashboard
 - Check database logs: `pilgrim_status_updates_log` tabel
 - Verifieer dat updates correct zijn uitgevoerd
@@ -384,19 +402,24 @@ Na implementatie, verifieer:
 ## 🔧 Troubleshooting
 
 ### Workflow faalt met "Secret not found"
+
 - **Oplossing**: Check of secrets correct zijn toegevoegd in GitHub Settings → Secrets
 
 ### Workflow faalt met "HTTP 401 Unauthorized"
+
 - **Oplossing**: Check of Service Role Key correct is in GitHub Secrets
 
 ### Workflow faalt met "HTTP 404 Not Found"
+
 - **Oplossing**: Check of Project Reference ID correct is en Edge Function is gedeployed
 
 ### Workflow draait niet automatisch
+
 - **Oplossing**: Check cron syntax, GitHub Actions gebruikt UTC tijd
 - **Oplossing**: Check of workflow is gecommit en gepusht naar main branch
 
 ### Edge Function werkt maar workflow faalt
+
 - **Oplossing**: Check response parsing, mogelijk JSON parsing error
 - **Oplossing**: Check error handling logica
 
@@ -407,10 +430,12 @@ Na implementatie, verifieer:
 **Huidige Schedule**: `1 23 * * *` (23:01 UTC)
 
 **Tijd Conversie**:
+
 - **Winter (CET = UTC+1)**: 23:01 UTC = 00:01 CET ✅
 - **Zomer (CEST = UTC+2)**: 23:01 UTC = 01:01 CEST (1 uur later)
 
 **Alternatieven**:
+
 - Voor exact 00:01 in beide seizoenen: Handmatig aanpassen bij tijdswisseling
 - Of accepteer 1 uur verschil in zomer (aanbevolen)
 
@@ -450,17 +475,19 @@ Na implementatie, verifieer:
 ## 📝 Samenvatting
 
 **Wat wordt geïmplementeerd**:
+
 - GitHub Actions workflow die dagelijks de Edge Function aanroept
 - Error handling en logging
 - Monitoring via GitHub Actions UI
 
 **Wat blijft hetzelfde**:
+
 - Edge Function code (geen wijzigingen nodig)
 - Database functie (geen wijzigingen nodig)
 - Logica en business rules (geen wijzigingen nodig)
 
 **Wat wordt verwijderd/gearchiveerd**:
+
 - `config.toml` (niet actief op Free Tier, kan worden bewaard voor documentatie)
 
 **Tijdsinschatting**: 1-2 uur voor volledige implementatie en testen
-

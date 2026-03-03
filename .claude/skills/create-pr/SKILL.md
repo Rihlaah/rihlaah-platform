@@ -11,15 +11,19 @@ Create a pull request with a concise summary and testing instructions.
 
 ```markdown
 ## Summary
+
 [3 sentences max: what changed, why, impact]
 
 ## Breaking Changes
+
 [Only if applicable - remove section if none]
 
 ## How to Test
+
 [Step-by-step testing instructions]
 
 ---
+
 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 
@@ -32,6 +36,7 @@ Generated with [Claude Code](https://claude.com/claude-code)
 5. Create PR using `gh pr create` with the format above
 
 **Important:**
+
 - Summary should be 3 sentences maximum
 - Focus on the "why" not just the "what"
 - Test steps should be specific and actionable

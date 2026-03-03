@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
-import { sendBrandedProfileReminder } from '@/lib/email';
+
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { apiError, API_ERRORS } from '@/lib/api-error';
+import { sendBrandedProfileReminder } from '@/lib/email';
 
 // Initialize Supabase admin client (service role for internal API)
 const supabaseAdmin = createClient(
@@ -13,7 +15,7 @@ const supabaseAdmin = createClient(
       autoRefreshToken: false,
       persistSession: false,
     },
-  }
+  },
 );
 
 export async function POST(request: NextRequest) {
@@ -27,30 +29,49 @@ export async function POST(request: NextRequest) {
     }
 
     if (!adminSecret || adminSecret !== expectedSecret) {
-      return NextResponse.json(
-        { error: 'Unauthorized: Invalid admin secret' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
     }
 
     // Parse request body
     const body = await request.json();
-    const { tokenId, customerEmail, customerName, bookingNumber, completionLink, expiresInHours, organisationId } = body;
+    const {
+      tokenId,
+      customerEmail,
+      customerName,
+      bookingNumber,
+      completionLink,
+      expiresInHours,
+      organisationId,
+    } = body;
 
-    if (!customerEmail || !customerName || !bookingNumber || !completionLink || typeof expiresInHours !== 'number' || !organisationId) {
+    if (
+      !customerEmail ||
+      !customerName ||
+      !bookingNumber ||
+      !completionLink ||
+      typeof expiresInHours !== 'number' ||
+      !organisationId
+    ) {
       return NextResponse.json(
-        { error: 'Missing required fields: customerEmail, customerName, bookingNumber, completionLink, expiresInHours, organisationId are required' },
-        { status: 400 }
+        {
+          error:
+            'Missing required fields: customerEmail, customerName, bookingNumber, completionLink, expiresInHours, organisationId are required',
+        },
+        { status: 400 },
       );
     }
 
-    console.log(`[Internal API] Sending profile reminder to ${customerEmail} (expires in ${expiresInHours} hours)`);
+    console.log(
+      `[Internal API] Sending profile reminder to ${customerEmail} (expires in ${expiresInHours} hours)`,
+    );
 
     // Get organization branding
     const { branding, error: brandingError } = await getOrganizationBranding(organisationId);
-    
+
     if (brandingError) {
-      console.warn(`[Internal API] Could not load branding for org ${organisationId}: ${brandingError}`);
+      console.warn(
+        `[Internal API] Could not load branding for org ${organisationId}: ${brandingError}`,
+      );
       // Continue with default branding
     }
 
@@ -78,10 +99,9 @@ export async function POST(request: NextRequest) {
         message: 'Profile reminder email sent successfully',
         email: customerEmail,
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error: any) {
     return apiError(API_ERRORS.INTERNAL, 500, error, 'send-profile-reminder');
   }
 }
-

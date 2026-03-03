@@ -1,66 +1,72 @@
-import { createClient } from '@supabase/supabase-js'
-import { Roboto } from 'next/font/google'
-import PaymentClient from './PaymentClient'
-import BookingNotFound from '@/components/public/BookingNotFound'
-import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults'
-import PublicPageLayout from '@/components/public/PublicPageLayout'
+import { Roboto } from 'next/font/google';
 
-const roboto = Roboto({ 
-  subsets: ['latin'], 
+import { createClient } from '@supabase/supabase-js';
+
+import BookingNotFound from '@/components/public/BookingNotFound';
+import PublicPageLayout from '@/components/public/PublicPageLayout';
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
+
+import PaymentClient from './PaymentClient';
+
+const roboto = Roboto({
+  subsets: ['latin'],
   weight: ['300', '400', '500', '700'],
   variable: '--font-roboto',
-})
+});
 
 interface PageProps {
   params: Promise<{
-    id: string
-  }>
+    id: string;
+  }>;
   searchParams: Promise<{
-    status?: string
-    redirect_status?: string
-  }>
+    status?: string;
+    redirect_status?: string;
+  }>;
 }
 
 // Helper function to format amount
 function formatAmount(amount: number | string | null): string {
-  if (!amount) return '€ 0,00'
-  
-  const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount
-  
+  if (!amount) {
+    return '€ 0,00';
+  }
+
+  const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+
   return new Intl.NumberFormat('nl-NL', {
     style: 'currency',
     currency: 'EUR',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(numAmount)
+  }).format(numAmount);
 }
 
 export default async function PaymentPage({ params, searchParams }: PageProps) {
-  const { id: paymentId } = await params
-  const searchParamsResolved = await searchParams
-  const { status, redirect_status } = searchParamsResolved
-  
-  // Check if this is a success redirect from Stripe payment
-  const isSuccessRedirect = redirect_status === 'succeeded' || status === 'success'
+  const { id: paymentId } = await params;
+  const searchParamsResolved = await searchParams;
+  const { status, redirect_status } = searchParamsResolved;
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  
+  // Check if this is a success redirect from Stripe payment
+  const isSuccessRedirect = redirect_status === 'succeeded' || status === 'success';
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
   if (!supabaseUrl || !supabaseServiceKey) {
-    throw new Error('Supabase configuration missing')
+    throw new Error('Supabase configuration missing');
   }
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey, {
     auth: {
       autoRefreshToken: false,
-      persistSession: false
-    }
-  })
+      persistSession: false,
+    },
+  });
 
   // Fetch payment with booking and organisation
   const { data: paymentData, error: paymentError } = await supabase
     .from('booking_payments')
-    .select(`
+    .select(
+      `
       id,
       amount,
       currency,
@@ -80,70 +86,67 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
           reisnaam
         )
       )
-    `)
+    `,
+    )
     .eq('id', paymentId)
-    .single()
+    .single();
 
   if (paymentError || !paymentData) {
-    console.error('[pay] Payment not found:', paymentError)
-    return (
-      <BookingNotFound
-        organisation={DEFAULT_ORG_INFO}
-        branding={DEFAULT_BRANDING}
-      />
-    )
+    console.error('[pay] Payment not found:', paymentError);
+    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
   // Cast nested relation (Supabase infers array for joined tables)
   const booking = paymentData.booking as unknown as {
-    id: string; booking_number: string; organisation_id: string;
-    booking_status: string; payment_status: string; total_amount: number;
+    id: string;
+    booking_number: string;
+    organisation_id: string;
+    booking_status: string;
+    payment_status: string;
+    total_amount: number;
     trip: { id: string; reisnaam: string } | null;
-  }
+  };
 
   // Get organisation with contact details
   const { data: organisation, error: orgError } = await supabase
     .from('organisaties')
     .select('id, bedrijfsnaam, adres, postcode, plaats, telefoon, email')
     .eq('id', booking.organisation_id)
-    .single()
+    .single();
 
   if (orgError || !organisation) {
-    console.error('[pay] Organisation not found:', orgError)
-    return (
-      <BookingNotFound 
-        organisation={DEFAULT_ORG_INFO}
-        branding={DEFAULT_BRANDING}
-      />
-    )
+    console.error('[pay] Organisation not found:', orgError);
+    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
   // Get organization booking settings for branding
   const { data: orgSettings } = await supabase
     .from('organization_booking_settings')
-    .select(`
+    .select(
+      `
       branding_primary_color,
       branding_button_color,
       branding_background_color,
       branding_header_background_color,
       branding_logo_url,
       branding_secondary_color
-    `)
+    `,
+    )
     .eq('organisatie_id', organisation.id)
-    .maybeSingle()
+    .maybeSingle();
 
   const payment = {
     ...paymentData,
     booking,
     organisation,
-  }
+  };
 
-  const primaryColor = orgSettings?.branding_primary_color || '#000000'
-  const buttonColor = orgSettings?.branding_button_color || primaryColor
-  const backgroundColor = orgSettings?.branding_background_color || '#f3f4f6'
-  const headerBackgroundColor = orgSettings?.branding_header_background_color || '#000000'
-  const logoUrl = orgSettings?.branding_logo_url || null
-  const secondaryColor = orgSettings?.branding_secondary_color || '#ffffff'
+  const primaryColor = orgSettings?.branding_primary_color || '#000000';
+  const buttonColor = orgSettings?.branding_button_color || primaryColor;
+  const backgroundColor = orgSettings?.branding_background_color || '#f3f4f6';
+  const headerBackgroundColor = orgSettings?.branding_header_background_color || '#000000';
+  const logoUrl = orgSettings?.branding_logo_url || null;
+  const secondaryColor = orgSettings?.branding_secondary_color || '#ffffff';
 
   // Calculate total paid amount from all successful payments
   const { data: allPayments } = await supabase
@@ -152,25 +155,27 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
     .eq('booking_id', booking.id)
     .in('stripe_status', ['paid', 'succeeded'])
     .neq('payment_type', 'refund')
-    .gt('amount', 0)
+    .gt('amount', 0);
 
-  const totalPaid = allPayments?.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) || 0
-  const bookingTotal = booking.total_amount || 0
-  const outstandingBalance = Math.max(0, bookingTotal - totalPaid)
+  const totalPaid = allPayments?.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) || 0;
+  const bookingTotal = booking.total_amount || 0;
+  const outstandingBalance = Math.max(0, bookingTotal - totalPaid);
 
   // Format organisation address
   const formatAddress = () => {
-    const parts = []
-    if (organisation.adres) parts.push(organisation.adres)
-    if (organisation.postcode && organisation.plaats) {
-      parts.push(`${organisation.postcode} ${organisation.plaats}`)
-    } else if (organisation.postcode) {
-      parts.push(organisation.postcode)
-    } else if (organisation.plaats) {
-      parts.push(organisation.plaats)
+    const parts = [];
+    if (organisation.adres) {
+      parts.push(organisation.adres);
     }
-    return parts.join('\n')
-  }
+    if (organisation.postcode && organisation.plaats) {
+      parts.push(`${organisation.postcode} ${organisation.plaats}`);
+    } else if (organisation.postcode) {
+      parts.push(organisation.postcode);
+    } else if (organisation.plaats) {
+      parts.push(organisation.plaats);
+    }
+    return parts.join('\n');
+  };
 
   // Helper function to format currency
   const formatCurrency = (amount: number): string => {
@@ -179,11 +184,21 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
       currency: 'EUR',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    }).format(amount)
-  }
+    }).format(amount);
+  };
 
   // Helper component for blocking pages
-  const BlockingPage = ({ title, message, extraInfo, showWarning = false }: { title: string; message: string; extraInfo?: string; showWarning?: boolean }) => (
+  const BlockingPage = ({
+    title,
+    message,
+    extraInfo,
+    showWarning = false,
+  }: {
+    title: string;
+    message: string;
+    extraInfo?: string;
+    showWarning?: boolean;
+  }) => (
     <div className={roboto.className}>
       <PublicPageLayout
         settings={{
@@ -199,61 +214,73 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
         }}
         maxWidth="max-w-lg"
       >
-        <div className="p-12 text-center min-h-[500px] flex flex-col justify-center">
+        <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
           {/* Icoon */}
-          <div className="flex justify-center mb-6">
+          <div className="mb-6 flex justify-center">
             {showWarning ? (
-              <svg className="w-40 h-40 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              <svg
+                className="h-40 w-40 text-red-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
               </svg>
             ) : (
               <div className="text-green-600">
-                <svg className="w-20 h-20 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={3}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <svg
+                  className="mx-auto h-20 w-20"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  strokeWidth={3}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
                 </svg>
               </div>
             )}
           </div>
 
           {/* Titel */}
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">
-            {title}
-          </h1>
+          <h1 className="mb-4 text-2xl font-bold text-gray-900">{title}</h1>
 
           {/* Uitleg */}
-          <p className="text-gray-600 mb-4 leading-relaxed">
-            {message}
-          </p>
+          <p className="mb-4 leading-relaxed text-gray-600">{message}</p>
 
           {/* Extra info */}
-          {extraInfo && (
-            <p className="text-gray-600 mb-4 leading-relaxed">
-              {extraInfo}
-            </p>
-          )}
+          {extraInfo && <p className="mb-4 leading-relaxed text-gray-600">{extraInfo}</p>}
 
           {/* Contact Informatie */}
           <div className="mt-8">
-            <p className="text-gray-600 mb-4 leading-relaxed">
+            <p className="mb-4 leading-relaxed text-gray-600">
               <span className="font-semibold text-gray-900">Hulp nodig?</span>
             </p>
-            <p className="text-gray-600 mb-4 leading-relaxed">
+            <p className="mb-4 leading-relaxed text-gray-600">
               Neem contact op met uw reisorganisatie.
             </p>
-            <p className="text-gray-600 mb-4 leading-relaxed">
+            <p className="mb-4 leading-relaxed text-gray-600">
               E-mail: {organisation?.email || 'info@umrahtravell.nl'}
             </p>
-            <p className="text-gray-600 leading-relaxed">
+            <p className="leading-relaxed text-gray-600">
               Telefoon: {organisation?.telefoon || '02355667785'}
             </p>
           </div>
         </div>
       </PublicPageLayout>
     </div>
-  )
+  );
 
   // Gatekeeper checks: Prevent overpayment scenarios
-  
+
   // Check 1: Booking is cancelled
   if (booking.booking_status === 'cancelled') {
     return (
@@ -261,7 +288,7 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
         title="Betaling niet mogelijk"
         message="Deze boeking is geannuleerd. U kunt hier geen betaling meer voor verrichten."
       />
-    )
+    );
   }
 
   // Check 2: Already fully paid
@@ -273,7 +300,7 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
         title="Betaling reeds voldaan"
         message="Deze boeking is reeds volledig betaald. Er is geen openstaand saldo meer."
       />
-    )
+    );
   }
 
   // Check 3: Payment link amount too high (overpayment risk)
@@ -285,11 +312,15 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
         extraInfo="Vraag een nieuwe betaallink aan voor het correcte restbedrag."
         showWarning={true}
       />
-    )
+    );
   }
 
   // Check if payment is already paid or if this is a success redirect
-  if (payment.stripe_status === 'paid' || payment.stripe_status === 'succeeded' || isSuccessRedirect) {
+  if (
+    payment.stripe_status === 'paid' ||
+    payment.stripe_status === 'succeeded' ||
+    isSuccessRedirect
+  ) {
     return (
       <div className={roboto.className}>
         <PublicPageLayout
@@ -306,21 +337,32 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
           }}
           maxWidth="max-w-lg"
         >
-          <div className="p-12 text-center min-h-[500px] flex flex-col justify-center">
-            <div className="text-green-600 mb-4">
-              <svg className="w-20 h-20 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={3}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
+            <div className="mb-4 text-green-600">
+              <svg
+                className="mx-auto h-20 w-20"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth={3}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-4">Bedankt voor uw betaling!</h1>
-            <p className="text-lg text-gray-600 leading-relaxed">
-              We hebben uw betaling in goede orde ontvangen.<br />
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">Bedankt voor uw betaling!</h1>
+            <p className="text-lg leading-relaxed text-gray-600">
+              We hebben uw betaling in goede orde ontvangen.
+              <br />
               Nu is het aan ons om er een onvergetelijke reis van te maken. Tot snel!
             </p>
           </div>
         </PublicPageLayout>
       </div>
-    )
+    );
   }
 
   // Payment is pending - show payment form
@@ -340,18 +382,18 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
         }}
         maxWidth="max-w-lg"
       >
-        <div className="p-12 text-center min-h-[500px] flex flex-col justify-center">
+        <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
           {/* Title */}
-          <h1 className="text-3xl font-bold text-gray-900 mb-8">
+          <h1 className="mb-8 text-3xl font-bold text-gray-900">
             Betaalverzoek van {payment.organisation.bedrijfsnaam}
           </h1>
 
           {/* Payment Details */}
-          <div className="space-y-6 mb-8">
+          <div className="mb-8 space-y-6">
             {/* Boekingsnummer */}
             {payment.booking.booking_number && (
               <div>
-                <p className="text-base text-gray-600 mb-1">Boekingsnummer</p>
+                <p className="mb-1 text-base text-gray-600">Boekingsnummer</p>
                 <p className="text-lg text-gray-900">#{payment.booking.booking_number}</p>
               </div>
             )}
@@ -359,7 +401,7 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
             {/* Omschrijving */}
             {payment.description && (
               <div>
-                <p className="text-base text-gray-600 mb-1">Omschrijving</p>
+                <p className="mb-1 text-base text-gray-600">Omschrijving</p>
                 <p className="text-lg text-gray-900">{payment.description}</p>
               </div>
             )}
@@ -367,14 +409,14 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
             {/* Reis */}
             {payment.booking.trip && (
               <div>
-                <p className="text-base text-gray-600 mb-1">Reis</p>
+                <p className="mb-1 text-base text-gray-600">Reis</p>
                 <p className="text-lg text-gray-900">{payment.booking.trip.reisnaam}</p>
               </div>
             )}
 
             {/* Te betalen */}
             <div>
-              <p className="text-lg text-gray-600 mb-2">Te betalen</p>
+              <p className="mb-2 text-lg text-gray-600">Te betalen</p>
               <p className="text-5xl font-bold text-gray-900">{formatAmount(payment.amount)}</p>
             </div>
           </div>
@@ -384,6 +426,5 @@ export default async function PaymentPage({ params, searchParams }: PageProps) {
         </div>
       </PublicPageLayout>
     </div>
-  )
+  );
 }
-

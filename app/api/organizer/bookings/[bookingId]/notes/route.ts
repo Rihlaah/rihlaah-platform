@@ -1,51 +1,45 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { apiError, API_ERRORS } from '@/lib/api-error'
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { apiError, API_ERRORS } from '@/lib/api-error';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string;
 
-const supabase = createClient(supabaseUrl, supabaseAnonKey)
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
   auth: {
     autoRefreshToken: false,
-    persistSession: false
-  }
-})
+    persistSession: false,
+  },
+});
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: Promise<{ bookingId: string }> }
+  { params }: { params: Promise<{ bookingId: string }> },
 ) {
   try {
-    const { bookingId } = await params
-    const body = await req.json()
+    const { bookingId } = await params;
+    const body = await req.json();
 
     if (!bookingId) {
-      return NextResponse.json(
-        { error: 'Booking ID is required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Booking ID is required' }, { status: 400 });
     }
 
     // Get authenticated user
-    const authHeader = req.headers.get('authorization')
+    const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const token = authHeader.replace('Bearer ', '')
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+    const token = authHeader.replace('Bearer ', '');
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser(token);
 
     if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // Get user's organisation
@@ -53,13 +47,10 @@ export async function POST(
       .from('users')
       .select('id, organisatie_id')
       .eq('auth_user_id', user.id)
-      .single()
+      .single();
 
     if (dbError || !dbUser) {
-      return NextResponse.json(
-        { error: 'User not found' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
     // Verify booking belongs to user's organisation
@@ -68,13 +59,10 @@ export async function POST(
       .select('id, organisation_id')
       .eq('id', bookingId)
       .eq('organisation_id', dbUser.organisatie_id)
-      .single()
+      .single();
 
     if (bookingError || !booking) {
-      return NextResponse.json(
-        { error: 'Booking not found or access denied' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Booking not found or access denied' }, { status: 404 });
     }
 
     // Create note
@@ -84,33 +72,34 @@ export async function POST(
         booking_id: bookingId,
         user_id: dbUser.id,
         note_text: body.note_text,
-        attachments: Array.isArray(body.attachments) ? body.attachments : []
+        attachments: Array.isArray(body.attachments) ? body.attachments : [],
       })
-      .select(`
+      .select(
+        `
         *,
         user:users!booking_notes_user_id_fkey(
           voornaam,
           achternaam
         )
-      `)
-      .single()
+      `,
+      )
+      .single();
 
     if (createError) {
-      return apiError(API_ERRORS.INTERNAL, 500, createError, 'booking-notes-create')
+      return apiError(API_ERRORS.INTERNAL, 500, createError, 'booking-notes-create');
     }
 
-    const userData = Array.isArray(note.user) ? note.user[0] : note.user
-    const authorName = userData 
+    const userData = Array.isArray(note.user) ? note.user[0] : note.user;
+    const authorName = userData
       ? `${userData.voornaam || ''} ${userData.achternaam || ''}`.trim()
-      : 'Onbekende gebruiker'
+      : 'Onbekende gebruiker';
 
     return NextResponse.json({
       ...note,
       author_name: authorName,
-      author_id: dbUser.id
-    })
+      author_id: dbUser.id,
+    });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking-notes-create')
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking-notes-create');
   }
 }
-

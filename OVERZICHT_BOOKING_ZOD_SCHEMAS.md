@@ -9,6 +9,7 @@ Dit document geeft een overzicht van alle bestanden waar Zod schema's voor de bo
 ## 📁 Hoofdbestand: Gedeelde Schema's
 
 ### `supabase/functions/_shared/booking/booking.schemas.ts`
+
 **Locatie:** `/supabase/functions/_shared/booking/booking.schemas.ts`
 
 **Beschrijving:** Centraal bestand met alle Zod schema's voor de booking module.
@@ -16,6 +17,7 @@ Dit document geeft een overzicht van alle bestanden waar Zod schema's voor de bo
 **Gedefinieerde Schema's:**
 
 #### 1. **Room Selection Schema's**
+
 - `BookingRoomSelectionItemSchema`
   - `room_type_count_id`: UUID (verplicht)
   - `room_type_label`: string (min 1, trimmed)
@@ -28,6 +30,7 @@ Dit document geeft een overzicht van alle bestanden waar Zod schema's voor de bo
   - Validatie: alle quantities moeten positief zijn
 
 #### 2. **Extras Selection Schema's**
+
 - `BookingExtraSelectionItemSchema`
   - `extra_code`: string (min 1, trimmed)
   - `name`: string (min 1, trimmed)
@@ -41,6 +44,7 @@ Dit document geeft een overzicht van alle bestanden waar Zod schema's voor de bo
   - Validatie: alle quantities moeten positief zijn
 
 #### 3. **Price Calculation Schema**
+
 - `BookingCalculateInputSchema`
   - `trip_id`: UUID (verplicht)
   - `organisation_id`: UUID (verplicht)
@@ -52,6 +56,7 @@ Dit document geeft een overzicht van alle bestanden waar Zod schema's voor de bo
   - **Validatie:** Minimaal 1 kamer vereist
 
 #### 4. **Booking Create Schema's**
+
 - `MainBookerSchema`
   - `gender`: string (verplicht, min 1) ⚠️ **REQUIRED**
   - `first_name`: string (min 1)
@@ -74,11 +79,13 @@ Dit document geeft een overzicht van alle bestanden waar Zod schema's voor de bo
   - `main_booker`: `MainBookerSchema` (verplicht)
 
 #### 5. **Booking Checkout Schema**
+
 - `BookingCheckoutInputSchema`
   - `booking_id`: UUID (verplicht)
   - `payment_method`: enum ("full" | "deposit")
 
 #### 6. **Booking Complete Schema's**
+
 - `PilgrimDataSchema`
   - `booking_pilgrim_id`: UUID (verplicht)
   - `first_name`: string (min 1)
@@ -103,30 +110,38 @@ Dit document geeft een overzicht van alle bestanden waar Zod schema's voor de bo
 ## 🔗 Gebruik in Edge Functions
 
 ### 1. `booking-calculate/index.ts`
+
 **Gebruikt:** `BookingCalculateInputSchema`
+
 ```typescript
-import { BookingCalculateInputSchema } from "../_shared/booking/booking.schemas.ts";
+import { BookingCalculateInputSchema } from '../_shared/booking/booking.schemas.ts';
 const validated = BookingCalculateInputSchema.parse(body);
 ```
 
 ### 2. `booking-create/index.ts`
+
 **Gebruikt:** `BookingCreateInputSchema`
+
 ```typescript
-import { BookingCreateInputSchema } from "../_shared/booking/booking.schemas.ts";
+import { BookingCreateInputSchema } from '../_shared/booking/booking.schemas.ts';
 const validated = BookingCreateInputSchema.parse(body);
 ```
 
 ### 3. `booking-checkout/index.ts`
+
 **Gebruikt:** `BookingCheckoutInputSchema`
+
 ```typescript
-import { BookingCheckoutInputSchema } from "../_shared/booking/booking.schemas.ts";
+import { BookingCheckoutInputSchema } from '../_shared/booking/booking.schemas.ts';
 const validated = BookingCheckoutInputSchema.parse(body);
 ```
 
 ### 4. `booking-complete/index.ts`
+
 **Gebruikt:** `BookingCompleteInputSchema`
+
 ```typescript
-import { BookingCompleteInputSchema } from "../_shared/booking/booking.schemas.ts";
+import { BookingCompleteInputSchema } from '../_shared/booking/booking.schemas.ts';
 const validated = BookingCompleteInputSchema.parse(body);
 ```
 
@@ -135,9 +150,11 @@ const validated = BookingCompleteInputSchema.parse(body);
 ## 📝 Lokaal Gedefinieerde Schema's
 
 ### `organizer-booking-notes/index.ts`
+
 **Locatie:** `/supabase/functions/organizer-booking-notes/index.ts`
 
 **Lokaal Schema:**
+
 - `BookingNoteInputSchema`
   - `note_text`: string (min 1, verplicht)
 
@@ -148,11 +165,13 @@ const validated = BookingCompleteInputSchema.parse(body);
 ## 🧪 Test Bestanden
 
 ### `booking-gender-validation.test.ts`
+
 **Locatie:** `/supabase/functions/_shared/booking/booking-gender-validation.test.ts`
 
 **Beschrijving:** Test cases voor gender validatie in booking schema's.
 
 **Test Cases:**
+
 - `BookingCreateInputSchema: gender is required`
   - Test: valid input met gender
   - Test: invalid input zonder gender (moet falen)
@@ -167,19 +186,20 @@ const validated = BookingCompleteInputSchema.parse(body);
 
 ## 📊 Schema Overzicht Tabel
 
-| Schema | Gebruikt in | Verplichte Velden | Opmerkingen |
-|--------|-------------|-------------------|-------------|
-| `BookingCalculateInputSchema` | `booking-calculate` | trip_id, organisation_id, room_selection, pilgrims_count, payment_method | Cross-field validatie: pilgrims_count = sum(room_selection.quantity) |
-| `BookingCreateInputSchema` | `booking-create` | trip_id, organisation_id, room_selection, pilgrims_count, payment_method, main_booker | main_booker.gender is verplicht |
-| `BookingCheckoutInputSchema` | `booking-checkout` | booking_id, payment_method | - |
-| `BookingCompleteInputSchema` | `booking-complete` | token, pilgrims | pilgrims[].gender is verplicht |
-| `BookingNoteInputSchema` | `organizer-booking-notes` | note_text | Lokaal gedefinieerd |
+| Schema                        | Gebruikt in               | Verplichte Velden                                                                     | Opmerkingen                                                          |
+| ----------------------------- | ------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `BookingCalculateInputSchema` | `booking-calculate`       | trip_id, organisation_id, room_selection, pilgrims_count, payment_method              | Cross-field validatie: pilgrims_count = sum(room_selection.quantity) |
+| `BookingCreateInputSchema`    | `booking-create`          | trip_id, organisation_id, room_selection, pilgrims_count, payment_method, main_booker | main_booker.gender is verplicht                                      |
+| `BookingCheckoutInputSchema`  | `booking-checkout`        | booking_id, payment_method                                                            | -                                                                    |
+| `BookingCompleteInputSchema`  | `booking-complete`        | token, pilgrims                                                                       | pilgrims[].gender is verplicht                                       |
+| `BookingNoteInputSchema`      | `organizer-booking-notes` | note_text                                                                             | Lokaal gedefinieerd                                                  |
 
 ---
 
 ## 🔑 Belangrijke Validaties
 
 ### Gender Validatie
+
 - **Verplicht in:**
   - `MainBookerSchema.gender` (booking-create)
   - `PilgrimDataSchema.gender` (booking-complete)
@@ -187,11 +207,13 @@ const validated = BookingCompleteInputSchema.parse(body);
 - **Normalisatie:** Wordt genormaliseerd via `normalizeGender()` utility (zie `gender.utils.ts`)
 
 ### Cross-Field Validaties
+
 - **`pilgrims_count` validatie:** Moet gelijk zijn aan de som van alle `room_selection` quantities
 - **Room selection validatie:** Minimaal 1 kamer vereist
 - **Quantity validaties:** Alle quantities moeten positief zijn (min 1)
 
 ### UUID Validaties
+
 - Alle ID velden (`trip_id`, `organisation_id`, `booking_id`, `room_type_count_id`, `booking_pilgrim_id`) worden gevalideerd als UUID's
 
 ---
@@ -234,4 +256,3 @@ Bij het wijzigen van schema's:
 **Laatste update:** 2025-02-25  
 **Aantal schema's:** 9 (8 gedeeld + 1 lokaal)  
 **Aantal Edge Functions die schema's gebruiken:** 5
-

@@ -5,6 +5,7 @@
 **Probleem:** De password reset flow gebruikt inconsistente redirect URLs, wat resulteert in een mix van client-side (hash fragments) en server-side (PKCE/cookies) flows. De `update-password` pagina verwacht tokens in de URL, maar de callback route zet cookies.
 
 **Status:**
+
 - ✅ `app/api/auth/forgot-password/route.ts` - **GEFIXT** (gebruikt callback route)
 - ❌ `app/api/auth/send-organizer-activation/route.ts` - **NOG FOUT** (direct naar update-password)
 - ❌ `lib/actions/pilgrims.ts` - **NOG FOUT** (direct naar update-password)
@@ -20,10 +21,11 @@
 **Locatie:** Regel 81
 
 **Code:**
+
 ```typescript
 // FIX: Stuur gebruiker eerst naar de callback route om in te loggen (PKCE flow),
 // daarna pas doorsturen naar de update-password pagina.
-const redirectTo = `${siteUrl}/auth/callback?next=/auth/update-password`
+const redirectTo = `${siteUrl}/auth/callback?next=/auth/update-password`;
 ```
 
 **Status:** ✅ **CORRECT** - Gebruikt callback route met `next` parameter.
@@ -35,23 +37,25 @@ const redirectTo = `${siteUrl}/auth/callback?next=/auth/update-password`
 **Locatie:** Regel 34
 
 **Code:**
+
 ```typescript
-const redirectUrl = `${siteUrl}/auth/update-password`
+const redirectUrl = `${siteUrl}/auth/update-password`;
 
 const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
   type: 'recovery',
   email: email,
   options: {
-    redirectTo: redirectUrl,  // ❌ FOUT: Direct naar update-password
+    redirectTo: redirectUrl, // ❌ FOUT: Direct naar update-password
   },
-})
+});
 ```
 
 **Probleem:** Direct redirect naar `/auth/update-password` zonder via callback route te gaan. Dit resulteert in een client-side flow met hash fragments (`#access_token=...`) in plaats van server-side PKCE flow.
 
 **Fix Vereist:**
+
 ```typescript
-const redirectUrl = `${siteUrl}/auth/callback?next=/auth/update-password`
+const redirectUrl = `${siteUrl}/auth/callback?next=/auth/update-password`;
 ```
 
 ---
@@ -61,23 +65,25 @@ const redirectUrl = `${siteUrl}/auth/callback?next=/auth/update-password`
 **Locatie:** Regel 74
 
 **Code:**
+
 ```typescript
-const redirectTo = `${siteUrl}/auth/update-password`
+const redirectTo = `${siteUrl}/auth/update-password`;
 
 const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
   type: 'recovery',
   email: pilgrim.email,
   options: {
-    redirectTo: redirectTo,  // ❌ FOUT: Direct naar update-password
+    redirectTo: redirectTo, // ❌ FOUT: Direct naar update-password
   },
-})
+});
 ```
 
 **Probleem:** Zelfde probleem als hierboven - direct redirect zonder callback route.
 
 **Fix Vereist:**
+
 ```typescript
-const redirectTo = `${siteUrl}/auth/callback?next=/auth/update-password`
+const redirectTo = `${siteUrl}/auth/callback?next=/auth/update-password`;
 ```
 
 ---
@@ -87,23 +93,25 @@ const redirectTo = `${siteUrl}/auth/callback?next=/auth/update-password`
 **Locatie:** Regel 220
 
 **Code:**
+
 ```typescript
-const redirectUrl = `${siteUrl}/auth/update-password`
+const redirectUrl = `${siteUrl}/auth/update-password`;
 
 const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
   type: 'recovery',
   email: userData.email,
   options: {
-    redirectTo: redirectUrl,  // ❌ FOUT: Direct naar update-password
+    redirectTo: redirectUrl, // ❌ FOUT: Direct naar update-password
   },
-})
+});
 ```
 
 **Probleem:** Zelfde probleem - direct redirect zonder callback route.
 
 **Fix Vereist:**
+
 ```typescript
-const redirectUrl = `${siteUrl}/auth/callback?next=/auth/update-password`
+const redirectUrl = `${siteUrl}/auth/callback?next=/auth/update-password`;
 ```
 
 ---
@@ -113,23 +121,25 @@ const redirectUrl = `${siteUrl}/auth/callback?next=/auth/update-password`
 **Locatie:** Regel 651
 
 **Code:**
+
 ```typescript
-const redirectUrl = `${siteUrl}/auth/update-password`
+const redirectUrl = `${siteUrl}/auth/update-password`;
 
 const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
   type: 'recovery',
   email: email,
   options: {
-    redirectTo: redirectUrl,  // ❌ FOUT: Direct naar update-password
+    redirectTo: redirectUrl, // ❌ FOUT: Direct naar update-password
   },
-})
+});
 ```
 
 **Probleem:** Zelfde probleem - direct redirect zonder callback route.
 
 **Fix Vereist:**
+
 ```typescript
-const redirectUrl = `${siteUrl}/auth/callback?next=/auth/update-password`
+const redirectUrl = `${siteUrl}/auth/callback?next=/auth/update-password`;
 ```
 
 ---
@@ -141,15 +151,16 @@ const redirectUrl = `${siteUrl}/auth/callback?next=/auth/update-password`
 **Locatie:** Volledig bestand
 
 **Code:**
+
 ```typescript
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url)
-  const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/dashboard'
+  const { searchParams, origin } = new URL(request.url);
+  const code = searchParams.get('code');
+  const next = searchParams.get('next') ?? '/dashboard';
 
   if (code) {
     // Create response first which we will attach cookies to
-    const response = NextResponse.redirect(`${origin}${next}`)
+    const response = NextResponse.redirect(`${origin}${next}`);
 
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -157,32 +168,33 @@ export async function GET(request: NextRequest) {
       {
         cookies: {
           getAll() {
-            return request.cookies.getAll()
+            return request.cookies.getAll();
           },
           setAll(cookiesToSet) {
             cookiesToSet.forEach(({ name, value, options }) => {
-              request.cookies.set(name, value) // Update request for immediate usage
-              response.cookies.set(name, value, options) // Update response for browser
-            })
+              request.cookies.set(name, value); // Update request for immediate usage
+              response.cookies.set(name, value, options); // Update response for browser
+            });
           },
         },
-      }
-    )
+      },
+    );
 
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      return response
+      return response;
     }
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_code_error`)
+  return NextResponse.redirect(`${origin}/login?error=auth_code_error`);
 }
 ```
 
 **Status:** ✅ **CORRECT GEÏMPLEMENTEERD**
 
 **Bevindingen:**
+
 1. ✅ Gebruikt `exchangeCodeForSession(code)` - correct PKCE flow
 2. ✅ Zet cookies op `response` object - correct voor browser
 3. ✅ Ondersteunt `next` parameter voor custom redirects
@@ -199,43 +211,47 @@ export async function GET(request: NextRequest) {
 **Locatie:** Regel 102-132 (useEffect voor sessie check)
 
 **Code:**
+
 ```typescript
 useEffect(() => {
   const checkSession = async () => {
     // Check if we have access token in URL (from magic link)
-    const accessToken = searchParams.get('access_token')
-    const refreshToken = searchParams.get('refresh_token')
-    
+    const accessToken = searchParams.get('access_token');
+    const refreshToken = searchParams.get('refresh_token');
+
     if (accessToken && refreshToken) {
       // Set session from URL params
       const { data, error } = await supabase.auth.setSession({
         access_token: accessToken,
         refresh_token: refreshToken,
-      })
-      
+      });
+
       if (!error && data.session) {
-        setIsValidSession(true)
+        setIsValidSession(true);
       } else {
-        setError("Ongeldige of verlopen activatie link.")
+        setError('Ongeldige of verlopen activatie link.');
       }
     } else {
       // Check if user already has an active session
-      const { data: { session } } = await supabase.auth.getSession()
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (session) {
-        setIsValidSession(true)
+        setIsValidSession(true);
       } else {
-        setError("Geen geldige sessie gevonden. Gebruik de activatie link uit uw e-mail.")
+        setError('Geen geldige sessie gevonden. Gebruik de activatie link uit uw e-mail.');
       }
     }
-  }
+  };
 
-  checkSession()
-}, [searchParams])
+  checkSession();
+}, [searchParams]);
 ```
 
 **Status:** ⚠️ **GEMIXTE IMPLEMENTATIE** - Ondersteunt beide flows, maar prioriteert verkeerde flow.
 
 **Bevindingen:**
+
 1. ✅ **Goed:** Controleert eerst op URL params (`access_token`, `refresh_token`) - voor client-side flow
 2. ✅ **Goed:** Fallback naar `getSession()` - voor server-side flow met cookies
 3. ⚠️ **Probleem:** Prioriteert URL params boven cookies, wat betekent dat als beide aanwezig zijn, de URL params worden gebruikt (verkeerde flow)
@@ -271,16 +287,19 @@ useEffect(() => {
 ### 4.2 Waarom Stap 1 Niet Aansluit Op Stap 2 en 3
 
 **Discrepantie 1: Link Generators**
+
 - ❌ 4 van de 5 link generators gebruiken direct `/auth/update-password`
 - ✅ 1 van de 5 link generators gebruikt `/auth/callback?next=/auth/update-password`
 - **Impact:** Inconsistente flows - sommige links werken, andere niet
 
 **Discrepantie 2: Client Pagina Prioriteit**
+
 - De `update-password` pagina prioriteert URL params boven cookies
 - Dit werkt, maar is niet optimaal omdat de callback route GEEN URL params zou moeten achterlaten
 - **Impact:** Pagina werkt, maar is niet optimaal geoptimaliseerd voor server-side flow
 
 **Discrepantie 3: Middleware Compatibiliteit**
+
 - Middleware leest sessie uit cookies (via `createServerClient` met cookies)
 - Client-side flow slaat sessie op in localStorage
 - **Impact:** Middleware kan sessie niet lezen bij client-side flow → gebruiker wordt doorgestuurd naar login
@@ -300,12 +319,13 @@ Update alle link generators om de callback route te gebruiken:
 5. ❌ `app/api/booking/process-completion/route.ts` - **FIX NODIG**
 
 **Fix Pattern:**
+
 ```typescript
 // OUD:
-const redirectUrl = `${siteUrl}/auth/update-password`
+const redirectUrl = `${siteUrl}/auth/update-password`;
 
 // NIEUW:
-const redirectUrl = `${siteUrl}/auth/callback?next=/auth/update-password`
+const redirectUrl = `${siteUrl}/auth/callback?next=/auth/update-password`;
 ```
 
 ### Prioriteit 2: Optimaliseer Client Pagina (Optioneel)
@@ -314,15 +334,17 @@ De `update-password` pagina kan worden geoptimaliseerd om eerst cookies te check
 
 ```typescript
 // Check if user already has an active session (from cookies)
-const { data: { session } } = await supabase.auth.getSession()
+const {
+  data: { session },
+} = await supabase.auth.getSession();
 if (session) {
-  setIsValidSession(true)
-  return
+  setIsValidSession(true);
+  return;
 }
 
 // Fallback: Check if we have access token in URL (legacy client-side flow)
-const accessToken = searchParams.get('access_token')
-const refreshToken = searchParams.get('refresh_token')
+const accessToken = searchParams.get('access_token');
+const refreshToken = searchParams.get('refresh_token');
 if (accessToken && refreshToken) {
   // ... setSession logic
 }
@@ -336,11 +358,11 @@ if (accessToken && refreshToken) {
 
 **Root Cause:** Inconsistente `redirectTo` URLs in link generators. De meeste gebruiken direct `/auth/update-password`, wat resulteert in een client-side flow met hash fragments. Alleen `forgot-password` route gebruikt de correcte callback route.
 
-**Impact:** 
+**Impact:**
+
 - Organisator activatie links werken niet correct
 - Pelgrim activatie links werken niet correct
 - Password reset links werken WEL (na fix)
 - Middleware kan sessies niet lezen bij client-side flow
 
 **Oplossing:** Update alle link generators om `/auth/callback?next=/auth/update-password` te gebruiken in plaats van direct `/auth/update-password`.
-

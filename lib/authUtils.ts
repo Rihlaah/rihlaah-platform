@@ -1,8 +1,9 @@
-import { supabase } from './supabaseClient'
-import { hasRole, getPrimaryRole } from './roleUtils'
-import { getCurrentOrganisatieId } from './organisationStorage'
-import { getCurrentRole } from './roleStorage'
-import type { UserWithOrganisatie } from './types'
+import { getCurrentOrganisatieId } from './organisationStorage';
+import { getCurrentRole } from './roleStorage';
+import { getPrimaryRole, hasRole } from './roleUtils';
+import { supabase } from './supabaseClient';
+
+import type { UserWithOrganisatie } from './types';
 
 /**
  * Get user data, automatically handling multi-org users
@@ -12,56 +13,58 @@ import type { UserWithOrganisatie } from './types'
 export async function getUserData(authUserId: string): Promise<UserWithOrganisatie | null> {
   try {
     // Dynamic import to avoid circular dependencies
-    const { userService } = await import('./database')
-    
+    const { userService } = await import('./database');
+
     // First check if user has multiple organisations
-    const organisations = await userService.getUserOrganisations(authUserId)
-    
+    const organisations = await userService.getUserOrganisations(authUserId);
+
     // If user has multiple organisations, check if one is selected
     if (organisations.length > 1) {
-      const currentOrganisatieId = getCurrentOrganisatieId()
-      
+      const currentOrganisatieId = getCurrentOrganisatieId();
+
       if (currentOrganisatieId) {
         // Use selected organisation
-        return await userService.getUserByAuthIdAndOrganisatie(authUserId, currentOrganisatieId)
+        return await userService.getUserByAuthIdAndOrganisatie(authUserId, currentOrganisatieId);
       } else {
         // No organisation selected - this should have been handled in login/dashboard
         // But for safety, try getById (might fail, but that's expected)
-        return await userService.getById(authUserId)
+        return await userService.getById(authUserId);
       }
     }
-    
+
     // User has 0 or 1 organisation - use standard getById
-    return await userService.getById(authUserId)
+    return await userService.getById(authUserId);
   } catch (error) {
-    console.error('Error in getUserData:', error)
-    throw error
+    console.error('Error in getUserData:', error);
+    throw error;
   }
 }
 
 export async function updateLastLogin(): Promise<void> {
   try {
-    const { data: { user } } = await supabase.auth.getUser()
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
-      console.warn('No user found to update last_login')
-      return
+      console.warn('No user found to update last_login');
+      return;
     }
 
-    console.log('Updating last_login for user:', user.id)
-    
+    console.log('Updating last_login for user:', user.id);
+
     // Call the database function to update last_login
     const { error } = await supabase.rpc('update_user_last_login', {
-      user_id: user.id
-    })
+      user_id: user.id,
+    });
 
     if (error) {
-      console.error('Error updating last_login:', error)
+      console.error('Error updating last_login:', error);
     } else {
-      console.log('Successfully updated last_login')
+      console.log('Successfully updated last_login');
     }
   } catch (error) {
-    console.error('Exception updating last_login:', error)
+    console.error('Exception updating last_login:', error);
   }
 }
 
@@ -71,29 +74,31 @@ export async function updateLastLogin(): Promise<void> {
  */
 export async function checkUserRole(requiredRole: string): Promise<any | null> {
   try {
-    const { data: { user } } = await supabase.auth.getUser()
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
-      console.warn('No authenticated user found')
-      return null
+      console.warn('No authenticated user found');
+      return null;
     }
 
-    const dbUser = await getUserData(user.id)
-    
+    const dbUser = await getUserData(user.id);
+
     if (!dbUser) {
-      console.warn('User not found in database')
-      return null
+      console.warn('User not found in database');
+      return null;
     }
 
     if (!hasRole(dbUser.role, requiredRole)) {
-      console.warn(`User role '${dbUser.role}' does not match required role '${requiredRole}'`)
-      return null
+      console.warn(`User role '${dbUser.role}' does not match required role '${requiredRole}'`);
+      return null;
     }
 
-    return dbUser
+    return dbUser;
   } catch (error) {
-    console.error('Error checking user role:', error)
-    return null
+    console.error('Error checking user role:', error);
+    return null;
   }
 }
 
@@ -102,45 +107,48 @@ export async function checkUserRole(requiredRole: string): Promise<any | null> {
  */
 export async function redirectToRoleDashboard(router: any): Promise<void> {
   try {
-    const { data: { user } } = await supabase.auth.getUser()
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
-      router.push("/login")
-      return
+      router.push('/login');
+      return;
     }
 
-    const dbUser = await getUserData(user.id)
-    
+    const dbUser = await getUserData(user.id);
+
     if (!dbUser) {
-      router.push("/login")
-      return
+      router.push('/login');
+      return;
     }
 
     // Use selected role (from sessionStorage) or primary role (fallback) for routing
-    const selectedRole = getCurrentRole()
-    const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role]
-    const roleToUse = selectedRole && roles.includes(selectedRole as typeof roles[number])
-      ? selectedRole
-      : getPrimaryRole(dbUser.role)
-    
+    const selectedRole = getCurrentRole();
+    const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
+    const roleToUse =
+      selectedRole && roles.includes(selectedRole as (typeof roles)[number])
+        ? selectedRole
+        : getPrimaryRole(dbUser.role);
+
     switch (roleToUse) {
       case 'admin':
-        router.push("/dashboard/admin")
-        break
+        router.push('/dashboard/admin');
+        break;
       case 'organisator':
-        router.push("/dashboard/organisator")
-        break
+        router.push('/dashboard/organisator');
+        break;
       case 'guide':
-        router.push("/dashboard/guide")
-        break
+        router.push('/dashboard/guide');
+        break;
       case 'pilgrim':
-        router.push("/dashboard/pilgrim")
-        break
+        router.push('/dashboard/pilgrim');
+        break;
       default:
-        router.push("/login")
+        router.push('/login');
     }
   } catch (error) {
-    console.error('Error redirecting to role dashboard:', error)
-    router.push("/login")
+    console.error('Error redirecting to role dashboard:', error);
+    router.push('/login');
   }
 }

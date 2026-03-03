@@ -11,7 +11,7 @@ export const NATIONALITIES = [
   'Turkse',
   'Surinaamse',
   'Indonesische',
-  
+
   // Rest van A tot Z
   'Afghaanse',
   'Albanese',
@@ -192,4 +192,3 @@ export const NATIONALITIES = [
   'Zweedse',
   'Zwitserse',
 ];
-

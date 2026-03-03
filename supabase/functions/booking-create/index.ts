@@ -2,54 +2,52 @@
 // POST /api/booking/create
 // Creates a booking with full price calculation
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { BookingCreateInputSchema } from "../_shared/booking/booking.schemas.ts";
-import { normalizeGender } from "../_shared/booking/gender.utils.ts";
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+import { BookingCreateInputSchema } from '../_shared/booking/booking.schemas.ts';
+import { mergeBookingSettings } from '../_shared/booking/config.utils.ts';
+import { normalizeGender } from '../_shared/booking/gender.utils.ts';
 import {
-  getOrganizationBookingSettings,
-  getTripBookingSettings,
-  getTripWithValidation,
-  getRoomTypeCountsByIds,
-  getExtrasConfig,
-} from "../_shared/db/booking.queries.ts";
-import { mergeBookingSettings } from "../_shared/booking/config.utils.ts";
-import {
-  validateRoomSelection,
-  validateExtrasSelection,
   calculatePrice,
   calculateTotalPilgrims,
+  type ExtrasConfigData,
   type RoomSelectionItemWithPrice,
   type RoomTypeCountData,
-  type ExtrasConfigData,
-} from "../_shared/booking/price.utils.ts";
+  validateExtrasSelection,
+  validateRoomSelection,
+} from '../_shared/booking/price.utils.ts';
+import {
+  getExtrasConfig,
+  getOrganizationBookingSettings,
+  getRoomTypeCountsByIds,
+  getTripBookingSettings,
+  getTripWithValidation,
+} from '../_shared/db/booking.queries.ts';
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
 serve(async (req) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
   }
 
-  if (req.method !== "POST") {
-    return new Response(
-      JSON.stringify({ error: { message: "Method not allowed" } }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 405,
-      },
-    );
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: { message: 'Method not allowed' } }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 405,
+    });
   }
 
   try {
     // Initialize Supabase client
     const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
     // =====================================================
@@ -73,18 +71,15 @@ serve(async (req) => {
     // =====================================================
     // Step 3: Get booking settings (org + trip)
     // =====================================================
-    const orgSettings = await getOrganizationBookingSettings(
-      supabase,
-      validated.organisation_id,
-    );
+    const orgSettings = await getOrganizationBookingSettings(supabase, validated.organisation_id);
 
     if (!orgSettings) {
       return new Response(
         JSON.stringify({
-          error: { message: "Organization booking settings not found" },
+          error: { message: 'Organization booking settings not found' },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 404,
         },
       );
@@ -102,10 +97,10 @@ serve(async (req) => {
     if (!mergedSettings.flags.enableBookingUrl) {
       return new Response(
         JSON.stringify({
-          error: { message: "Booking is not enabled for this trip" },
+          error: { message: 'Booking is not enabled for this trip' },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 403,
         },
       );
@@ -115,10 +110,10 @@ serve(async (req) => {
     if (!mergedSettings.flags.tripIsBookable) {
       return new Response(
         JSON.stringify({
-          error: { message: "This trip is not currently bookable" },
+          error: { message: 'This trip is not currently bookable' },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 403,
         },
       );
@@ -128,10 +123,10 @@ serve(async (req) => {
     if (mergedSettings.flags.isSoldOut) {
       return new Response(
         JSON.stringify({
-          error: { message: "This trip is sold out" },
+          error: { message: 'This trip is sold out' },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 403,
         },
       );
@@ -150,7 +145,7 @@ serve(async (req) => {
           },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 400,
         },
       );
@@ -159,10 +154,13 @@ serve(async (req) => {
     if (totalPilgrimsFromRooms < 1) {
       return new Response(
         JSON.stringify({
-          error: { message: "At least one pilgrim is required (room_selection quantities must sum to >= 1)" },
+          error: {
+            message:
+              'At least one pilgrim is required (room_selection quantities must sum to >= 1)',
+          },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 400,
         },
       );
@@ -203,12 +201,12 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({
           error: {
-            message: "Room selection validation failed",
+            message: 'Room selection validation failed',
             details: roomValidationErrors,
           },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 400,
         },
       );
@@ -253,12 +251,12 @@ serve(async (req) => {
         return new Response(
           JSON.stringify({
             error: {
-              message: "Extras selection validation failed",
+              message: 'Extras selection validation failed',
               details: extrasValidationErrors,
             },
           }),
           {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             status: 400,
           },
         );
@@ -290,38 +288,39 @@ serve(async (req) => {
     // Step 9.5: Prepare extras selection with prices (snapshot)
     // CRITICAL: We must enrich extras with price snapshots from database
     // =====================================================
-    const extrasSelectionWithPrice = validated.extras_selection && validated.extras_selection.length > 0
-      ? validated.extras_selection.map((extra) => {
-          const extraConfig = extrasConfigMap.get(extra.extra_code);
-          if (!extraConfig) {
-            // Should be validated already, but fallback to original if config missing
-            console.warn(`[booking-create] Extra config not found for ${extra.extra_code}, using original data`);
-            return extra;
-          }
+    const extrasSelectionWithPrice =
+      validated.extras_selection && validated.extras_selection.length > 0
+        ? validated.extras_selection.map((extra) => {
+            const extraConfig = extrasConfigMap.get(extra.extra_code);
+            if (!extraConfig) {
+              // Should be validated already, but fallback to original if config missing
+              console.warn(
+                `[booking-create] Extra config not found for ${extra.extra_code}, using original data`,
+              );
+              return extra;
+            }
 
-          // Get snapshot values from database config
-          const unitPrice = extraConfig.unit_price;
-          const priceType = extraConfig.price_type;
-          
-          // Calculate total_price based on price_type
-          const totalPrice = priceType === 'per_person'
-            ? unitPrice * extra.quantity
-            : unitPrice;
+            // Get snapshot values from database config
+            const unitPrice = extraConfig.unit_price;
+            const priceType = extraConfig.price_type;
 
-          // Round to 2 decimal places
-          const roundedTotalPrice = Math.round(totalPrice * 100) / 100;
+            // Calculate total_price based on price_type
+            const totalPrice = priceType === 'per_person' ? unitPrice * extra.quantity : unitPrice;
 
-          // Return enriched object with price snapshots
-          return {
-            extra_code: extra.extra_code,
-            name: extraConfig.name, // Use name from config (snapshot)
-            unit_price: unitPrice, // Snapshot from database
-            price_type: priceType, // Snapshot from database
-            quantity: extra.quantity,
-            total_price: roundedTotalPrice, // Calculated snapshot
-          };
-        })
-      : null;
+            // Round to 2 decimal places
+            const roundedTotalPrice = Math.round(totalPrice * 100) / 100;
+
+            // Return enriched object with price snapshots
+            return {
+              extra_code: extra.extra_code,
+              name: extraConfig.name, // Use name from config (snapshot)
+              unit_price: unitPrice, // Snapshot from database
+              price_type: priceType, // Snapshot from database
+              quantity: extra.quantity,
+              total_price: roundedTotalPrice, // Calculated snapshot
+            };
+          })
+        : null;
 
     // =====================================================
     // Step 10: Calculate prices using price calculation engine
@@ -356,19 +355,27 @@ serve(async (req) => {
     // Step 12: Call RPC function to create booking with pilgrims in a single transaction
     // CRITICAL: We use enriched data with price snapshots (roomSelectionWithPrice, extrasSelectionWithPrice)
     // =====================================================
-    
+
     // DEBUGGING: Log de data die we naar de DB gaan sturen
-    console.log("[booking-create] --- PAYLOAD CHECK ---");
-    console.log("[booking-create] Room Selection (Enriched):", JSON.stringify(roomSelectionWithPrice?.[0] || "Empty"));
-    console.log("[booking-create] Extras Selection (Enriched):", JSON.stringify(extrasSelectionWithPrice?.[0] || "Empty"));
-    
+    console.log('[booking-create] --- PAYLOAD CHECK ---');
+    console.log(
+      '[booking-create] Room Selection (Enriched):',
+      JSON.stringify(roomSelectionWithPrice?.[0] || 'Empty'),
+    );
+    console.log(
+      '[booking-create] Extras Selection (Enriched):',
+      JSON.stringify(extrasSelectionWithPrice?.[0] || 'Empty'),
+    );
+
     // Check of we per ongeluk de validated versie gebruiken
     if (JSON.stringify(roomSelectionWithPrice) === JSON.stringify(validated.room_selection)) {
-        console.error("[booking-create] WAARSCHUWING: Enriched data is identiek aan input! Dit klopt niet.");
+      console.error(
+        '[booking-create] WAARSCHUWING: Enriched data is identiek aan input! Dit klopt niet.',
+      );
     }
-    
+
     const { data: bookingResult, error: rpcError } = await supabase.rpc(
-      "rpc_create_booking_with_pilgrims",
+      'rpc_create_booking_with_pilgrims',
       {
         p_organisation_id: validated.organisation_id,
         p_trip_id: validated.trip_id,
@@ -387,66 +394,70 @@ serve(async (req) => {
         p_payment_method: validated.payment_method,
         p_payment_provider: validated.payment_provider || null, // NIEUW: Payment provider (ideal, bancontact, creditcard, cash, etc.)
         p_calculated_amounts: calculatedAmountsWithDeposit,
-      }
+      },
     );
 
     if (rpcError || !bookingResult || bookingResult.length === 0) {
-      console.error("Error creating booking via RPC:", rpcError);
-      
+      console.error('Error creating booking via RPC:', rpcError);
+
       // Handle specific error codes from RPC
-      const errorMessage = rpcError?.message || "Unknown error";
-      
+      const errorMessage = rpcError?.message || 'Unknown error';
+
       // Room capacity exceeded
-      if (errorMessage.includes("ROOM_CAPACITY_EXCEEDED")) {
+      if (errorMessage.includes('ROOM_CAPACITY_EXCEEDED')) {
         return new Response(
           JSON.stringify({
             ok: false,
-            code: "ROOM_CAPACITY_EXCEEDED",
+            code: 'ROOM_CAPACITY_EXCEEDED',
             error: {
-              message: "The requested room type is no longer available. Please select different rooms.",
+              message:
+                'The requested room type is no longer available. Please select different rooms.',
             },
           }),
           {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             status: 409, // Conflict
           },
         );
       }
-      
+
       // Room type not found or not bookable
-      if (errorMessage.includes("ROOM_TYPE_NOT_FOUND") || errorMessage.includes("ROOM_TYPE_NOT_BOOKABLE")) {
+      if (
+        errorMessage.includes('ROOM_TYPE_NOT_FOUND') ||
+        errorMessage.includes('ROOM_TYPE_NOT_BOOKABLE')
+      ) {
         return new Response(
           JSON.stringify({
             ok: false,
-            code: "ROOM_TYPE_INVALID",
+            code: 'ROOM_TYPE_INVALID',
             error: {
-              message: "One or more selected room types are invalid or no longer bookable.",
+              message: 'One or more selected room types are invalid or no longer bookable.',
             },
           }),
           {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             status: 400,
           },
         );
       }
-      
+
       // Pilgrims count mismatch
-      if (errorMessage.includes("PILGRIMS_COUNT_MISMATCH")) {
+      if (errorMessage.includes('PILGRIMS_COUNT_MISMATCH')) {
         return new Response(
           JSON.stringify({
             ok: false,
-            code: "PILGRIMS_COUNT_MISMATCH",
+            code: 'PILGRIMS_COUNT_MISMATCH',
             error: {
-              message: "Pilgrims count does not match room selection quantities.",
+              message: 'Pilgrims count does not match room selection quantities.',
             },
           }),
           {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             status: 400,
           },
         );
       }
-      
+
       // Generic error
       return new Response(
         JSON.stringify({
@@ -455,7 +466,7 @@ serve(async (req) => {
           },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 500,
         },
       );
@@ -480,26 +491,26 @@ serve(async (req) => {
           extras_amount: bookingData.extras_amount || priceResult.extrasAmount,
           total_amount: bookingData.total_amount || priceResult.totalAmount,
           deposit_amount: bookingData.deposit_amount || priceResult.depositAmount,
-          currency: "EUR",
+          currency: 'EUR',
         },
       }),
       {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 201,
       },
     );
   } catch (error) {
     // Handle Zod validation errors
-    if (error.name === "ZodError") {
+    if (error.name === 'ZodError') {
       return new Response(
         JSON.stringify({
           error: {
-            message: "Validation failed",
+            message: 'Validation failed',
             details: error.errors,
           },
         }),
         {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           status: 400,
         },
       );
@@ -509,11 +520,11 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         error: {
-          message: error.message || "Internal server error",
+          message: error.message || 'Internal server error',
         },
       }),
       {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 400,
       },
     );

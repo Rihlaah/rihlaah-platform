@@ -5,11 +5,13 @@
 **Error:** `401 Unauthorized - Missing authorization header`
 
 **Oorzaak:**
+
 - Supabase Edge Functions vereisen standaard een `Authorization` header
 - Stripe webhooks sturen **geen** Authorization header mee
 - Supabase's ingebouwde authenticatie middleware blokkeert de request voordat de code wordt uitgevoerd
 
 **Bewijs:**
+
 - Webhook wordt ontvangen (invocations zijn zichtbaar)
 - Maar krijgt 401 error voordat de code wordt uitgevoerd
 - Geen logs in Edge Function (code wordt niet bereikt)
@@ -23,20 +25,25 @@ Supabase Edge Functions kunnen worden aangeroepen met de **anon key** in plaats 
 ### Stap 1: Update Webhook URL in Stripe
 
 **Huidige URL (verkeerd):**
+
 ```
 https://wtukjbzgkimqfrotrneg.supabase.co/functions/v1/webhook-stripe
 ```
 
 **Nieuwe URL (correct):**
+
 ```
 https://wtukjbzgkimqfrotrneg.supabase.co/functions/v1/webhook-stripe?apikey=YOUR_ANON_KEY
 ```
 
 **Of met Authorization header in URL (alternatief):**
+
 ```
 https://wtukjbzgkimqfrotrneg.supabase.co/functions/v1/webhook-stripe
 ```
+
 En voeg in Stripe Dashboard een custom header toe:
+
 - Header name: `Authorization`
 - Header value: `Bearer YOUR_ANON_KEY`
 
@@ -47,6 +54,7 @@ En voeg in Stripe Dashboard een custom header toe:
 ### Stap 2: Vind je Supabase Anon Key
 
 **Ga naar:**
+
 - Supabase Dashboard → Settings → API
 - Scroll naar **"Project API keys"**
 - Kopieer de **"anon"** key (niet de "service_role" key!)
@@ -80,8 +88,8 @@ Je kunt de Edge Function code aanpassen om expliciet de anon key te accepteren, 
 ```typescript
 // In plaats van service_role, gebruik anon key voor webhook
 const supabase = createClient(
-  Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_ANON_KEY")!, // Gebruik anon key
+  Deno.env.get('SUPABASE_URL')!,
+  Deno.env.get('SUPABASE_ANON_KEY')!, // Gebruik anon key
 );
 ```
 
@@ -103,6 +111,7 @@ const supabase = createClient(
 ## 🔒 Beveiliging
 
 **Waarom is dit veilig?**
+
 - ✅ Stripe signature verificatie valideert dat de request echt van Stripe komt
 - ✅ Anon key geeft alleen toegang tot de Edge Function, niet tot de database
 - ✅ Database operaties gebruiken service_role key (veilig)
@@ -118,4 +127,3 @@ const supabase = createClient(
 **Oplossing:** Voeg `?apikey=YOUR_ANON_KEY` toe aan webhook URL in Stripe
 **Waarom:** Anon key maakt functie publiek toegankelijk, maar Stripe signature blijft beveiliging
 **Actie:** Update webhook URL in Stripe Dashboard met anon key als query parameter
-

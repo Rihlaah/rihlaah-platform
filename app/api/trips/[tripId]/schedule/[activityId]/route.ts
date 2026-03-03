@@ -1,27 +1,33 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabaseAdminClient'
-import { tripService } from '@/lib/database'
+import { NextResponse } from 'next/server';
+
+import { tripService } from '@/lib/database';
+import { supabaseAdmin } from '@/lib/supabaseAdminClient';
+
+import type { NextRequest} from 'next/server';
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ tripId: string; activityId: string }> }
+  { params }: { params: Promise<{ tripId: string; activityId: string }> },
 ) {
   try {
-    const { tripId, activityId } = await params
-    
+    const { tripId, activityId } = await params;
+
     // Check if trip is archived
-    const isArchived = await tripService.isArchived(tripId)
+    const isArchived = await tripService.isArchived(tripId);
     if (isArchived) {
-      return NextResponse.json({ 
-        error: 'Cannot update activity: trip is archived' 
-      }, { status: 403 })
+      return NextResponse.json(
+        {
+          error: 'Cannot update activity: trip is archived',
+        },
+        { status: 403 },
+      );
     }
-    
-    const updatedActivity = await request.json()
+
+    const updatedActivity = await request.json();
 
     // Validate required fields
     if (!updatedActivity.tijd || !updatedActivity.naam || !updatedActivity.datum) {
-      return NextResponse.json({ error: 'Tijd, naam en datum zijn verplicht' }, { status: 400 })
+      return NextResponse.json({ error: 'Tijd, naam en datum zijn verplicht' }, { status: 400 });
     }
 
     // Fetch existing activity to preserve is_manual if not explicitly provided
@@ -30,7 +36,7 @@ export async function PUT(
       .select('is_manual')
       .eq('id', activityId)
       .eq('reis_id', tripId)
-      .single()
+      .single();
 
     // Update the activity with all fields including new ones
     const updateData: any = {
@@ -47,10 +53,13 @@ export async function PUT(
       type_reactie: updatedActivity.type_reactie || null,
       doelgroep: updatedActivity.doelgroep || null,
       // Behoud bestaande is_manual waarde als deze niet expliciet wordt meegegeven
-      is_manual: updatedActivity.is_manual !== undefined ? updatedActivity.is_manual : (existingActivity?.is_manual ?? true)
-    }
+      is_manual:
+        updatedActivity.is_manual !== undefined
+          ? updatedActivity.is_manual
+          : (existingActivity?.is_manual ?? true),
+    };
 
-    console.log('TripSchedule API - Updating in DB:', updateData)
+    console.log('TripSchedule API - Updating in DB:', updateData);
 
     const { data, error } = await supabaseAdmin
       .from('activiteiten')
@@ -58,42 +67,44 @@ export async function PUT(
       .eq('id', activityId)
       .eq('reis_id', tripId)
       .select()
-      .single()
+      .single();
 
     if (error) {
-      console.error('Error updating activity:', error)
-      return NextResponse.json({ error: 'Failed to update activity' }, { status: 500 })
+      console.error('Error updating activity:', error);
+      return NextResponse.json({ error: 'Failed to update activity' }, { status: 500 });
     }
 
     if (!data) {
-      return NextResponse.json({ error: 'Activity not found' }, { status: 404 })
+      return NextResponse.json({ error: 'Activity not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       activity: data,
-      message: 'Activiteit succesvol bijgewerkt'
-    })
-
+      message: 'Activiteit succesvol bijgewerkt',
+    });
   } catch (error) {
-    console.error('Error in activity update:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error('Error in activity update:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ tripId: string; activityId: string }> }
+  { params }: { params: Promise<{ tripId: string; activityId: string }> },
 ) {
   try {
-    const { tripId, activityId } = await params
+    const { tripId, activityId } = await params;
 
     // Check if trip is archived
-    const isArchived = await tripService.isArchived(tripId)
+    const isArchived = await tripService.isArchived(tripId);
     if (isArchived) {
-      return NextResponse.json({ 
-        error: 'Cannot delete activity: trip is archived' 
-      }, { status: 403 })
+      return NextResponse.json(
+        {
+          error: 'Cannot delete activity: trip is archived',
+        },
+        { status: 403 },
+      );
     }
 
     // Delete the activity
@@ -101,20 +112,19 @@ export async function DELETE(
       .from('activiteiten')
       .delete()
       .eq('id', activityId)
-      .eq('reis_id', tripId)
+      .eq('reis_id', tripId);
 
     if (error) {
-      console.error('Error deleting activity:', error)
-      return NextResponse.json({ error: 'Failed to delete activity' }, { status: 500 })
+      console.error('Error deleting activity:', error);
+      return NextResponse.json({ error: 'Failed to delete activity' }, { status: 500 });
     }
 
-    return NextResponse.json({ 
+    return NextResponse.json({
       success: true,
-      message: 'Activiteit succesvol verwijderd'
-    })
-
+      message: 'Activiteit succesvol verwijderd',
+    });
   } catch (error) {
-    console.error('Error in activity deletion:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error('Error in activity deletion:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

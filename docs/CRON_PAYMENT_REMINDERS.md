@@ -13,6 +13,7 @@ De `cron-payment-reminders` functie is een **Supabase Edge Function** die automa
 ## Doel
 
 Automatisch betalingsherinneringen versturen voor boekingen die:
+
 - Status `confirmed` hebben
 - Nog niet volledig betaald zijn (`payment_status != 'paid'`)
 - Een openstaand saldo hebben (`outstandingBalance > 0`)
@@ -27,8 +28,8 @@ De functie controleert eerst of de request geautoriseerd is:
 
 ```typescript
 // Controleert of Authorization header overeenkomt met CRON_SECRET
-const authHeader = req.headers.get("Authorization");
-const expectedSecret = Deno.env.get("CRON_SECRET");
+const authHeader = req.headers.get('Authorization');
+const expectedSecret = Deno.env.get('CRON_SECRET');
 ```
 
 - **Vereist:** `Authorization: Bearer {CRON_SECRET}` header
@@ -68,6 +69,7 @@ Query criteria in Supabase:
 ```
 
 **Filtering:**
+
 - `booking_status = 'confirmed'` - Alleen bevestigde boekingen
 - `payment_status != 'paid'` - Nog niet volledig betaald
 - `payment_reminder_sent = false` - Nog geen herinnering verstuurd
@@ -78,10 +80,9 @@ Query criteria in Supabase:
 Voor elke booking wordt het volgende gedaan:
 
 1. **Vind hoofdboeker:**
+
    ```typescript
-   const mainBooker = booking.booking_pilgrims?.find(
-     (p: any) => p.type === "main"
-   );
+   const mainBooker = booking.booking_pilgrims?.find((p: any) => p.type === 'main');
    ```
 
 2. **Controleer email:**
@@ -89,17 +90,20 @@ Voor elke booking wordt het volgende gedaan:
    - Als geen hoofdboeker → skip booking
 
 3. **Haal betalingen op:**
+
    ```typescript
    .from("booking_payments")
    .select("amount, stripe_status, payment_provider")
    .eq("booking_id", booking.id)
    .or("stripe_status.in.(paid,succeeded),payment_provider.eq.cash,payment_provider.eq.contant")
    ```
+
    - Haalt alleen **succesvolle** betalingen op:
      - Stripe: `stripe_status IN ('paid', 'succeeded')`
      - Cash: `payment_provider IN ('cash', 'contant')`
 
 4. **Bereken openstaand saldo:**
+
    ```typescript
    const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);
    const outstandingBalance = Math.max(0, totalAmount - totalPaid);
@@ -117,10 +121,10 @@ De functie loopt door alle boekingen met openstaand saldo en verstuurt emails **
 for (const reminder of remindersToSend) {
   // 1. Roep API aan
   const emailResponse = await fetch(`${siteUrl}/api/internal/send-payment-reminder`, {
-    method: "POST",
+    method: 'POST',
     headers: {
-      "Content-Type": "application/json",
-      "x-admin-secret": adminSecret,
+      'Content-Type': 'application/json',
+      'x-admin-secret': adminSecret,
     },
     body: JSON.stringify({
       bookingId,
@@ -136,10 +140,7 @@ for (const reminder of remindersToSend) {
 
   // 2. Update database bij succes
   if (emailResponse.ok) {
-    await supabase
-      .from("bookings")
-      .update({ payment_reminder_sent: true })
-      .eq("id", bookingId);
+    await supabase.from('bookings').update({ payment_reminder_sent: true }).eq('id', bookingId);
   }
 
   // 3. Wacht 1 seconde (Resend rate limits)
@@ -148,6 +149,7 @@ for (const reminder of remindersToSend) {
 ```
 
 **Belangrijke details:**
+
 - **Sequentieel:** Emails worden één voor één verstuurd (niet parallel)
 - **Rate limiting:** 1 seconde delay tussen emails (Resend API limits)
 - **Non-blocking:** Als één email faalt, gaat de functie door met de rest
@@ -197,25 +199,30 @@ Resend API → Email naar klant
 ## Belangrijke Features
 
 ### 1. Timing
+
 - Alleen voor trips die **precies 14 dagen vanaf nu** starten
 - Gebruikt start van de dag voor nauwkeurige vergelijking
 
 ### 2. Openstaand Saldo Check
+
 - Berekent exacte openstaande bedragen
 - Skip boekingen zonder saldo automatisch
 - Markeert automatisch als "sent" om dubbele herinneringen te voorkomen
 
 ### 3. Sequentieel Verzenden
+
 - Emails worden één voor één verstuurd
 - 1 seconde delay tussen emails (Resend rate limits)
 - Voorkomt API throttling
 
 ### 4. Non-Blocking Error Handling
+
 - Als één email faalt, gaat de functie door met de rest
 - Alle fouten worden gelogd en gerapporteerd in de response
 - Database updates gebeuren alleen bij succesvolle verzending
 
 ### 5. Automatische Cleanup
+
 - Boekingen zonder openstaand saldo worden automatisch gemarkeerd als "sent"
 - Voorkomt onnodige herinneringen voor volledig betaalde boekingen
 
@@ -260,4 +267,3 @@ Logs zijn beschikbaar in Supabase Edge Functions logs.
 - **API Route:** `app/api/internal/send-payment-reminder/route.ts`
 - **Email Template:** `lib/email.ts` → `sendBrandedPaymentReminder()`
 - **GitHub Actions:** `.github/workflows/trigger-reminders.yml`
-

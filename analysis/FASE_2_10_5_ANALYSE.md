@@ -1,4 +1,5 @@
 # Fase 2.10.5 — Analyse: booking_completion_tokens Hardening
+
 **Datum:** 2025-02-25  
 **Doel:** Volledige analyse van booking_completion_tokens voor race condition fixes, locking, en consistent gebruik
 
@@ -21,34 +22,34 @@ CREATE TABLE IF NOT EXISTS public.booking_completion_tokens (
 
 ### A.2 Schema Validatie
 
-| Kolom | Type | Verplicht | Constraints | Status |
-|-------|------|-----------|-------------|--------|
-| `id` | UUID | ✅ NOT NULL | PRIMARY KEY | ✅ Correct |
-| `booking_id` | UUID | ✅ NOT NULL | FK → bookings.id, ON DELETE CASCADE | ✅ Correct |
-| `token` | TEXT | ✅ NOT NULL | UNIQUE | ✅ Correct |
-| `expires_at` | TIMESTAMPTZ | ✅ NOT NULL | - | ✅ Correct |
-| `used_at` | TIMESTAMPTZ | ❌ NULLABLE | - | ✅ Correct |
-| `created_at` | TIMESTAMPTZ | ✅ NOT NULL | DEFAULT now() | ✅ Correct |
-| `updated_at` | TIMESTAMPTZ | ❌ **ONTBREEKT** | - | ❌ **PROBLEEM** |
+| Kolom        | Type        | Verplicht        | Constraints                         | Status          |
+| ------------ | ----------- | ---------------- | ----------------------------------- | --------------- |
+| `id`         | UUID        | ✅ NOT NULL      | PRIMARY KEY                         | ✅ Correct      |
+| `booking_id` | UUID        | ✅ NOT NULL      | FK → bookings.id, ON DELETE CASCADE | ✅ Correct      |
+| `token`      | TEXT        | ✅ NOT NULL      | UNIQUE                              | ✅ Correct      |
+| `expires_at` | TIMESTAMPTZ | ✅ NOT NULL      | -                                   | ✅ Correct      |
+| `used_at`    | TIMESTAMPTZ | ❌ NULLABLE      | -                                   | ✅ Correct      |
+| `created_at` | TIMESTAMPTZ | ✅ NOT NULL      | DEFAULT now()                       | ✅ Correct      |
+| `updated_at` | TIMESTAMPTZ | ❌ **ONTBREEKT** | -                                   | ❌ **PROBLEEM** |
 
 ### A.3 Indexes Analyse
 
-| Index | Kolom | Type | Status |
-|-------|-------|------|--------|
-| `idx_booking_completion_tokens_token` | `token` | B-tree | ✅ Aanwezig (UNIQUE constraint) |
-| `idx_booking_completion_tokens_booking_id` | `booking_id` | B-tree | ✅ Aanwezig |
-| `idx_booking_completion_tokens_expires_at` | `expires_at` | B-tree | ✅ Aanwezig |
-| `idx_booking_completion_tokens_used_at` | `used_at` | Partial (WHERE used_at IS NULL) | ✅ Aanwezig |
+| Index                                      | Kolom        | Type                            | Status                          |
+| ------------------------------------------ | ------------ | ------------------------------- | ------------------------------- |
+| `idx_booking_completion_tokens_token`      | `token`      | B-tree                          | ✅ Aanwezig (UNIQUE constraint) |
+| `idx_booking_completion_tokens_booking_id` | `booking_id` | B-tree                          | ✅ Aanwezig                     |
+| `idx_booking_completion_tokens_expires_at` | `expires_at` | B-tree                          | ✅ Aanwezig                     |
+| `idx_booking_completion_tokens_used_at`    | `used_at`    | Partial (WHERE used_at IS NULL) | ✅ Aanwezig                     |
 
 ### A.4 Constraints Analyse
 
-| Constraint | Type | Status | Opmerking |
-|------------|------|--------|-----------|
-| PRIMARY KEY | `id` | ✅ Aanwezig | Correct |
-| UNIQUE | `token` | ✅ Aanwezig | Voorkomt duplicate tokens |
-| FOREIGN KEY | `booking_id` → `bookings.id` | ✅ Aanwezig | Correct |
-| CHECK | `used_at >= created_at OR used_at IS NULL` | ❌ **ONTBREEKT** | **PROBLEEM: Geen validatie** |
-| UNIQUE | `(booking_id, token)` | ❌ **ONTBREEKT** | **PROBLEEM: Kan meerdere tokens per booking hebben** |
+| Constraint  | Type                                       | Status           | Opmerking                                            |
+| ----------- | ------------------------------------------ | ---------------- | ---------------------------------------------------- |
+| PRIMARY KEY | `id`                                       | ✅ Aanwezig      | Correct                                              |
+| UNIQUE      | `token`                                    | ✅ Aanwezig      | Voorkomt duplicate tokens                            |
+| FOREIGN KEY | `booking_id` → `bookings.id`               | ✅ Aanwezig      | Correct                                              |
+| CHECK       | `used_at >= created_at OR used_at IS NULL` | ❌ **ONTBREEKT** | **PROBLEEM: Geen validatie**                         |
+| UNIQUE      | `(booking_id, token)`                      | ❌ **ONTBREEKT** | **PROBLEEM: Kan meerdere tokens per booking hebben** |
 
 ### A.5 Schema Problemen
 
@@ -77,6 +78,7 @@ CREATE TABLE IF NOT EXISTS public.booking_completion_tokens (
 #### B.1.1 `booking-checkout/index.ts` (Regels 178-224)
 
 **Huidige Implementatie:**
+
 ```typescript
 // Generate completion token for after-booking flow
 const completionToken = generateBookingCompletionToken();
@@ -86,18 +88,19 @@ const expiryDate = getBookingCompletionExpiryDate();
 
 // Call RPC function to create payment, token, and update booking status
 const { data: checkoutResult, error: rpcError } = await supabase.rpc(
-  "rpc_initiate_booking_checkout",
+  'rpc_initiate_booking_checkout',
   {
     p_token_data: {
       token: completionToken,
       expires_at: expiryDate,
     },
     // ...
-  }
+  },
 );
 ```
 
 **Problemen:**
+
 1. ❌ **Token wordt gegenereerd VOOR RPC call**
    - **Risico:** Als RPC faalt, is token al gegenereerd maar niet opgeslagen
    - **Impact:** Token kan niet opnieuw gebruikt worden (UNIQUE constraint)
@@ -117,6 +120,7 @@ const { data: checkoutResult, error: rpcError } = await supabase.rpc(
 #### B.1.2 `rpc_initiate_booking_checkout` (Regels 96-107)
 
 **Huidige Implementatie:**
+
 ```sql
 -- Step 3: Insert booking_completion_tokens record
 INSERT INTO public.booking_completion_tokens (
@@ -133,6 +137,7 @@ INSERT INTO public.booking_completion_tokens (
 ```
 
 **Problemen:**
+
 1. ❌ **`ON CONFLICT DO NOTHING` zonder error handling**
    - **Risico:** Als token al bestaat, wordt insert stil genegeerd
    - **Impact:** Geen feedback dat token al bestaat → booking heeft mogelijk geen token
@@ -150,12 +155,13 @@ INSERT INTO public.booking_completion_tokens (
 #### B.1.3 `rpc_process_checkout_session_completed` (Regels 155-178)
 
 **Huidige Implementatie:**
+
 ```sql
 -- Step 6: Check if completion token exists, create if not
 SELECT EXISTS(
-    SELECT 1 
+    SELECT 1
     FROM public.booking_completion_tokens
-    WHERE booking_id = v_booking_id 
+    WHERE booking_id = v_booking_id
     AND used_at IS NULL
 ) INTO v_token_exists;
 
@@ -175,6 +181,7 @@ END IF;
 ```
 
 **Problemen:**
+
 1. ❌ **KRITIEK: Gebruikt `gen_random_uuid()::TEXT` als token**
    - **Risico:** Token is niet URL-safe, niet 32+ characters, niet cryptographically secure
    - **Impact:** **CRITICAL** - Token format mismatch met rest van systeem
@@ -195,12 +202,13 @@ END IF;
 #### B.2.1 `booking-complete/index.ts` (Regels 49-83)
 
 **Huidige Implementatie:**
+
 ```typescript
 // Get booking from token
 const { data: tokenData, error: tokenError } = await supabase
-  .from("booking_completion_tokens")
-  .select("booking_id, used_at, expires_at")
-  .eq("token", validated.token)
+  .from('booking_completion_tokens')
+  .select('booking_id, used_at, expires_at')
+  .eq('token', validated.token)
   .single();
 
 if (tokenError || !tokenData) {
@@ -217,6 +225,7 @@ if (tokenData.expires_at && new Date(tokenData.expires_at) < new Date()) {
 ```
 
 **Problemen:**
+
 1. ❌ **Geen SELECT FOR UPDATE (geen locking)**
    - **Risico:** **CRITICAL RACE CONDITION**
    - **Scenario:**
@@ -239,9 +248,10 @@ if (tokenData.expires_at && new Date(tokenData.expires_at) < new Date()) {
 #### B.2.2 `rpc_complete_booking_with_pilgrims` (Regels 51-86)
 
 **Huidige Implementatie:**
+
 ```sql
 -- Step 1: Validate token and lock token row
-SELECT 
+SELECT
     bct.booking_id,
     bct.used_at,
     bct.expires_at,
@@ -249,7 +259,7 @@ SELECT
     b.trip_id,
     b.organisation_id,
     b.version
-INTO 
+INTO
     v_booking_id,
     v_token_used_at,
     v_token_expires_at,
@@ -279,6 +289,7 @@ END IF;
 ```
 
 **Problemen:**
+
 1. ✅ **SELECT FOR UPDATE gebruikt** (goed!)
 2. ✅ **Validatie gebeurt in transactie** (goed!)
 3. ⚠️ **Geen check of token format geldig is**
@@ -293,6 +304,7 @@ END IF;
 #### B.3.1 `rpc_complete_booking_with_pilgrims` (Regels 244-247)
 
 **Huidige Implementatie:**
+
 ```sql
 -- Step 5: Mark token as used
 UPDATE public.booking_completion_tokens
@@ -301,6 +313,7 @@ WHERE token = p_token;
 ```
 
 **Problemen:**
+
 1. ✅ **Gebeurt in transactie** (goed!)
 2. ✅ **Gebeurt na SELECT FOR UPDATE** (goed!)
 3. ⚠️ **Geen check of token al used_at heeft**
@@ -313,13 +326,13 @@ WHERE token = p_token;
 
 ### B.4 Code-Path Overzicht
 
-| Flow | Token Creation | Token Validatie | Token Consumptie | Transactie | Locking |
-|------|----------------|-----------------|-----------------|------------|---------|
-| `booking-checkout` | ✅ TypeScript | ❌ N/A | ❌ N/A | ✅ RPC | ⚠️ RPC only |
-| `rpc_initiate_booking_checkout` | ✅ SQL INSERT | ❌ N/A | ❌ N/A | ✅ Ja | ⚠️ Booking only |
-| `webhook-stripe` (completed) | ⚠️ Fallback SQL | ❌ N/A | ❌ N/A | ✅ RPC | ❌ Geen |
-| `booking-complete` | ❌ N/A | ❌ Edge Function | ❌ N/A | ❌ N/A | ❌ **GEEN** |
-| `rpc_complete_booking_with_pilgrims` | ❌ N/A | ✅ SQL + Lock | ✅ SQL UPDATE | ✅ Ja | ✅ **Ja** |
+| Flow                                 | Token Creation  | Token Validatie  | Token Consumptie | Transactie | Locking         |
+| ------------------------------------ | --------------- | ---------------- | ---------------- | ---------- | --------------- |
+| `booking-checkout`                   | ✅ TypeScript   | ❌ N/A           | ❌ N/A           | ✅ RPC     | ⚠️ RPC only     |
+| `rpc_initiate_booking_checkout`      | ✅ SQL INSERT   | ❌ N/A           | ❌ N/A           | ✅ Ja      | ⚠️ Booking only |
+| `webhook-stripe` (completed)         | ⚠️ Fallback SQL | ❌ N/A           | ❌ N/A           | ✅ RPC     | ❌ Geen         |
+| `booking-complete`                   | ❌ N/A          | ❌ Edge Function | ❌ N/A           | ❌ N/A     | ❌ **GEEN**     |
+| `rpc_complete_booking_with_pilgrims` | ❌ N/A          | ✅ SQL + Lock    | ✅ SQL UPDATE    | ✅ Ja      | ✅ **Ja**       |
 
 ---
 
@@ -328,15 +341,18 @@ WHERE token = p_token;
 ### C.1 Critical Risks
 
 #### Risk #1: Race Condition in Token Validatie (booking-complete)
+
 **Locatie:** `booking-complete/index.ts` (regels 49-83)
 
 **Scenario:**
+
 1. Request A: SELECT token → `used_at IS NULL` ✅
 2. Request B: SELECT token → `used_at IS NULL` ✅ (tegelijkertijd!)
 3. Request A: RPC call → markeert token als used
 4. Request B: RPC call → markeert token als used (duplicate processing!)
 
 **Impact:**
+
 - Dubbele verwerking van booking-complete
 - Dubbele creation van trip_pilgrims records
 - Data inconsistentie
@@ -348,9 +364,11 @@ WHERE token = p_token;
 ---
 
 #### Risk #2: Token Generatie buiten Transactie (booking-checkout)
+
 **Locatie:** `booking-checkout/index.ts` (regels 178-224)
 
 **Scenario:**
+
 1. Token wordt gegenereerd in TypeScript
 2. RPC call faalt (bijv. booking status invalid)
 3. Token is al gegenereerd maar niet opgeslagen
@@ -358,6 +376,7 @@ WHERE token = p_token;
 5. Eerste token kan niet meer gebruikt worden (UNIQUE constraint)
 
 **Impact:**
+
 - Token waste (niet kritiek, maar inefficient)
 - Mogelijk token collision (zeer onwaarschijnlijk met 32+ chars)
 
@@ -368,14 +387,17 @@ WHERE token = p_token;
 ---
 
 #### Risk #3: Incorrect Token Format in Fallback (webhook)
+
 **Locatie:** `rpc_process_checkout_session_completed` (regel 174)
 
 **Scenario:**
+
 - Fallback token creation gebruikt `gen_random_uuid()::TEXT`
 - Dit is niet URL-safe, niet 32+ characters, niet cryptographically secure
 - Token format mismatch met rest van systeem
 
 **Impact:**
+
 - Token kan niet gebruikt worden in booking-complete (format mismatch)
 - Security risico (zwakkere token)
 
@@ -388,14 +410,17 @@ WHERE token = p_token;
 ### C.2 High Risks
 
 #### Risk #4: Geen Error Handling bij Token Conflict
+
 **Locatie:** `rpc_initiate_booking_checkout` (regel 107)
 
 **Scenario:**
+
 - `ON CONFLICT (token) DO NOTHING` zonder error
 - Als token al bestaat, wordt insert stil genegeerd
 - Booking heeft mogelijk geen token
 
 **Impact:**
+
 - Booking zonder token → booking-complete kan niet werken
 - Geen feedback naar Edge Function
 
@@ -406,14 +431,17 @@ WHERE token = p_token;
 ---
 
 #### Risk #5: Meerdere Tokens per Booking
+
 **Locatie:** `rpc_initiate_booking_checkout` + `rpc_process_checkout_session_completed`
 
 **Scenario:**
+
 - Checkout maakt token aan
 - Webhook maakt ook token aan (fallback)
 - Booking heeft nu 2 tokens
 
 **Impact:**
+
 - Inconsistentie (welke token moet gebruikt worden?)
 - Confusion in booking-complete flow
 
@@ -426,9 +454,11 @@ WHERE token = p_token;
 ### C.3 Medium Risks
 
 #### Risk #6: Geen `updated_at` Tracking
+
 **Locatie:** Database schema
 
 **Impact:**
+
 - Geen audit trail van token updates
 - Moeilijker te debuggen
 
@@ -437,9 +467,11 @@ WHERE token = p_token;
 ---
 
 #### Risk #7: Geen CHECK Constraint op `used_at >= created_at`
+
 **Locatie:** Database schema
 
 **Impact:**
+
 - Invalid data mogelijk (zeer onwaarschijnlijk)
 - Database-level validatie ontbreekt
 
@@ -452,6 +484,7 @@ WHERE token = p_token;
 ### D.1 Database Migraties
 
 #### Migratie 1: Add `updated_at` Column
+
 **Bestand:** `migrations/20250225_add_updated_at_to_booking_completion_tokens.sql`
 
 ```sql
@@ -478,6 +511,7 @@ EXECUTE FUNCTION update_booking_completion_tokens_updated_at();
 ---
 
 #### Migratie 2: Add CHECK Constraint
+
 **Bestand:** `migrations/20250225_add_check_constraint_booking_completion_tokens.sql`
 
 ```sql
@@ -491,6 +525,7 @@ CHECK (used_at IS NULL OR used_at >= created_at);
 ---
 
 #### Migratie 3: Add Composite Index
+
 **Bestand:** `migrations/20250225_add_composite_index_booking_completion_tokens.sql`
 
 ```sql
@@ -506,11 +541,13 @@ WHERE used_at IS NULL;
 ### D.2 RPC Functions
 
 #### RPC 1: `rpc_generate_booking_completion_token`
+
 **Bestand:** `migrations/20250225_rpc_generate_booking_completion_token.sql`
 
 **Doel:** Atomische token generatie met locking
 
 **Functionaliteit:**
+
 - SELECT ... FOR UPDATE op bookings row
 - Check of booking al een unused token heeft
 - Genereer cryptographically secure token (32+ chars, URL-safe)
@@ -518,10 +555,12 @@ WHERE used_at IS NULL;
 - Return token + expiry
 
 **Parameters:**
+
 - `p_booking_id UUID`
 - `p_expires_in_days INTEGER DEFAULT 14`
 
 **Returns:**
+
 - `token TEXT`
 - `expires_at TIMESTAMPTZ`
 
@@ -530,21 +569,25 @@ WHERE used_at IS NULL;
 ---
 
 #### RPC 2: `rpc_consume_booking_completion_token`
+
 **Bestand:** `migrations/20250225_rpc_consume_booking_completion_token.sql`
 
 **Doel:** Atomische token validatie + consumptie
 
 **Functionaliteit:**
+
 - SELECT ... FOR UPDATE op booking_completion_tokens row
 - Valideer token (exists, not expired, not used)
 - UPDATE used_at = now()
 - Return validation status
 
 **Parameters:**
+
 - `p_token TEXT`
 - `p_booking_id UUID` (optional, voor extra validatie)
 
 **Returns:**
+
 - `is_valid BOOLEAN`
 - `booking_id UUID`
 - `error_message TEXT` (als invalid)
@@ -556,7 +599,9 @@ WHERE used_at IS NULL;
 ### D.3 Edge Functions Refactoring
 
 #### Refactor 1: `booking-checkout/index.ts`
+
 **Wijzigingen:**
+
 - Verwijder token generatie in TypeScript
 - Roep `rpc_generate_booking_completion_token` aan
 - Gebruik returned token voor Stripe success URL
@@ -566,7 +611,9 @@ WHERE used_at IS NULL;
 ---
 
 #### Refactor 2: `booking-complete/index.ts`
+
 **Wijzigingen:**
+
 - Verwijder token validatie in Edge Function
 - Roep `rpc_consume_booking_completion_token` aan vóór RPC call
 - Gebruik returned booking_id voor RPC call
@@ -576,7 +623,9 @@ WHERE used_at IS NULL;
 ---
 
 #### Refactor 3: `rpc_process_checkout_session_completed`
+
 **Wijzigingen:**
+
 - Verwijder fallback token creation (of gebruik correcte token generatie)
 - Gebruik `rpc_generate_booking_completion_token` als fallback nodig is
 
@@ -585,7 +634,9 @@ WHERE used_at IS NULL;
 ---
 
 #### Refactor 4: `rpc_initiate_booking_checkout`
+
 **Wijzigingen:**
+
 - Verwijder token INSERT (token wordt nu gegenereerd via RPC)
 - Of: gebruik `rpc_generate_booking_completion_token` binnen deze RPC
 
@@ -594,7 +645,9 @@ WHERE used_at IS NULL;
 ---
 
 #### Refactor 5: `rpc_complete_booking_with_pilgrims`
+
 **Wijzigingen:**
+
 - Verwijder token validatie (wordt nu gedaan via `rpc_consume_booking_completion_token`)
 - Verwijder token UPDATE (wordt nu gedaan via `rpc_consume_booking_completion_token`)
 - Focus alleen op pilgrim processing
@@ -606,7 +659,9 @@ WHERE used_at IS NULL;
 ### D.4 Helper Functions
 
 #### Helper 1: `createCompletionToken()` in `booking.queries.ts`
+
 **Functionaliteit:**
+
 - Wrapper rond `rpc_generate_booking_completion_token`
 - Error handling
 - Type safety
@@ -616,7 +671,9 @@ WHERE used_at IS NULL;
 ---
 
 #### Helper 2: `validateCompletionToken()` in `booking.queries.ts`
+
 **Functionaliteit:**
+
 - Wrapper rond `rpc_consume_booking_completion_token`
 - Error handling
 - Type safety
@@ -626,7 +683,9 @@ WHERE used_at IS NULL;
 ---
 
 #### Helper 3: `consumeCompletionToken()` in `booking.queries.ts`
+
 **Functionaliteit:**
+
 - Alias voor `validateCompletionToken` (validatie + consumptie zijn gecombineerd)
 - Of: aparte functie als we validatie en consumptie willen scheiden
 
@@ -661,15 +720,15 @@ WHERE used_at IS NULL;
 
 ## 📊 E. Samenvatting Risico's
 
-| Risk # | Beschrijving | Prioriteit | Impact | Waarschijnlijkheid |
-|--------|--------------|------------|--------|-------------------|
-| 1 | Race condition in token validatie | 🔴 CRITICAL | Dubbele verwerking | Medium |
-| 2 | Token generatie buiten transactie | 🟠 HIGH | Token waste | Low |
-| 3 | Incorrect token format in fallback | 🟠 HIGH | Token onbruikbaar | Low |
-| 4 | Geen error handling bij conflict | 🟡 MEDIUM | Booking zonder token | Very Low |
-| 5 | Meerdere tokens per booking | 🟡 MEDIUM | Inconsistentie | Low |
-| 6 | Geen updated_at tracking | 🟢 LOW | Geen audit trail | N/A |
-| 7 | Geen CHECK constraint | 🟢 LOW | Invalid data mogelijk | Very Low |
+| Risk # | Beschrijving                       | Prioriteit  | Impact                | Waarschijnlijkheid |
+| ------ | ---------------------------------- | ----------- | --------------------- | ------------------ |
+| 1      | Race condition in token validatie  | 🔴 CRITICAL | Dubbele verwerking    | Medium             |
+| 2      | Token generatie buiten transactie  | 🟠 HIGH     | Token waste           | Low                |
+| 3      | Incorrect token format in fallback | 🟠 HIGH     | Token onbruikbaar     | Low                |
+| 4      | Geen error handling bij conflict   | 🟡 MEDIUM   | Booking zonder token  | Very Low           |
+| 5      | Meerdere tokens per booking        | 🟡 MEDIUM   | Inconsistentie        | Low                |
+| 6      | Geen updated_at tracking           | 🟢 LOW      | Geen audit trail      | N/A                |
+| 7      | Geen CHECK constraint              | 🟢 LOW      | Invalid data mogelijk | Very Low           |
 
 ---
 
@@ -705,4 +764,3 @@ WHERE used_at IS NULL;
 ---
 
 **Einde FASE_2_10_5_ANALYSE.md**
-

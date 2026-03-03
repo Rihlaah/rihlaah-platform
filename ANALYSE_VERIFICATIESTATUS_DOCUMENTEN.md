@@ -13,11 +13,12 @@ De waarde komt uit de **database kolom** `pilgrims.verificatiestatus_documenten`
 ```sql
 -- Schema definitie
 verificatiestatus_documenten TEXT NOT NULL DEFAULT 'Incompleet'
-CONSTRAINT "pilgrims_verificatiestatus_documenten_check" 
+CONSTRAINT "pilgrims_verificatiestatus_documenten_check"
   CHECK (verificatiestatus_documenten IN ('Compleet', 'Incompleet'))
 ```
 
 **Toegestane waarden:**
+
 - `'Compleet'`
 - `'Incompleet'`
 
@@ -39,11 +40,11 @@ De waarde wordt **direct uit de database** getoond, zonder berekening of transfo
 
 ## 3. Hoe wordt de waarde initieel gezet?
 
-| Situatie | Waarde | Bron |
-|----------|--------|------|
+| Situatie                                  | Waarde         | Bron                                           |
+| ----------------------------------------- | -------------- | ---------------------------------------------- |
 | **Nieuwe pelgrim (handmatig aangemaakt)** | `'Incompleet'` | Hardcoded default in `pelgrims/nieuw/page.tsx` |
-| **Pelgrim import (Excel)** | `'Incompleet'` | Database DEFAULT waarde |
-| **Na boeking via website** | `'Incompleet'` | Database DEFAULT waarde |
+| **Pelgrim import (Excel)**                | `'Incompleet'` | Database DEFAULT waarde                        |
+| **Na boeking via website**                | `'Incompleet'` | Database DEFAULT waarde                        |
 
 **Code referentie (handmatig aanmaken):**
 
@@ -62,13 +63,13 @@ Er is **geen automatische logica** die de status verandert naar `'Compleet'`.
 
 **Onderzochte locaties:**
 
-| Locatie | Resultaat |
-|---------|-----------|
-| Database triggers | Geen gevonden |
-| RPC functies | Geen UPDATE op `verificatiestatus_documenten` |
-| `process-completion` API route | Geen update van dit veld |
-| Document upload handlers | Geen update van dit veld |
-| Cron jobs | Geen validatie van documenten |
+| Locatie                        | Resultaat                                     |
+| ------------------------------ | --------------------------------------------- |
+| Database triggers              | Geen gevonden                                 |
+| RPC functies                   | Geen UPDATE op `verificatiestatus_documenten` |
+| `process-completion` API route | Geen update van dit veld                      |
+| Document upload handlers       | Geen update van dit veld                      |
+| Cron jobs                      | Geen validatie van documenten                 |
 
 ---
 
@@ -104,13 +105,13 @@ Bij begeleiders (`/dashboard/organisator/begeleiders/[guideId]`) is er een verge
 
 ## 7. Conclusie
 
-| Vraag | Antwoord |
-|-------|----------|
-| **Is het hardcoded?** | Nee, het komt uit de database |
-| **Wordt het berekend?** | Nee, het is een statische waarde |
-| **Kan het veranderen?** | Alleen via directe database wijziging |
-| **Huidige waarde voor bijna alle pelgrims** | `'Incompleet'` (database default) |
-| **Feature status** | Onvolledig geïmplementeerd |
+| Vraag                                       | Antwoord                              |
+| ------------------------------------------- | ------------------------------------- |
+| **Is het hardcoded?**                       | Nee, het komt uit de database         |
+| **Wordt het berekend?**                     | Nee, het is een statische waarde      |
+| **Kan het veranderen?**                     | Alleen via directe database wijziging |
+| **Huidige waarde voor bijna alle pelgrims** | `'Incompleet'` (database default)     |
+| **Feature status**                          | Onvolledig geïmplementeerd            |
 
 ---
 
@@ -123,8 +124,8 @@ Maak een trigger of cron job die controleert of documenten compleet zijn:
 ```sql
 -- Pseudo-logica
 IF EXISTS (
-  SELECT 1 FROM pilgrim_documents 
-  WHERE pilgrim_id = X 
+  SELECT 1 FROM pilgrim_documents
+  WHERE pilgrim_id = X
   AND document_type = 'passport'
 ) THEN
   UPDATE pilgrims SET verificatiestatus_documenten = 'Compleet'
@@ -151,18 +152,17 @@ Update status automatisch in `migrateDraftDocuments()` na succesvolle passport u
 await supabaseAdmin
   .from('pilgrims')
   .update({ verificatiestatus_documenten: 'Compleet' })
-  .eq('id', pilgrimId)
+  .eq('id', pilgrimId);
 ```
 
 ---
 
 ## 9. Gerelateerde Bestanden
 
-| Bestand | Relevant voor |
-|---------|---------------|
-| `app/dashboard/organisator/pelgrims/[id]/page.tsx` | UI weergave |
-| `app/dashboard/organisator/pelgrims/nieuw/page.tsx` | Initiële waarde bij aanmaken |
-| `lib/types.ts` | TypeScript interface definitie |
-| `create-pilgrims-table.sql` | Database schema |
-| `backup_schema_v1_payments_completed.sql` | Schema referentie |
-
+| Bestand                                             | Relevant voor                  |
+| --------------------------------------------------- | ------------------------------ |
+| `app/dashboard/organisator/pelgrims/[id]/page.tsx`  | UI weergave                    |
+| `app/dashboard/organisator/pelgrims/nieuw/page.tsx` | Initiële waarde bij aanmaken   |
+| `lib/types.ts`                                      | TypeScript interface definitie |
+| `create-pilgrims-table.sql`                         | Database schema                |
+| `backup_schema_v1_payments_completed.sql`           | Schema referentie              |

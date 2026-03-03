@@ -13,6 +13,7 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
 **Probleem:** Twee gelijktijdige booking-create requests konden tot overbooking leiden.
 
 **Oplossing:**
+
 - `rpc_create_booking_with_pilgrims` gebruikt nu `SELECT ... FOR UPDATE` op `room_type_counts` rijen
 - Binnen dezelfde transactie wordt gecontroleerd of de nieuwe booking binnen de maximale capaciteit past
 - Bij overschrijding → `ROOM_CAPACITY_EXCEEDED` exception
@@ -20,10 +21,12 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
 - `booking-create/index.ts` handelt specifieke error codes af (409 Conflict voor capacity exceeded)
 
 **Bestanden:**
+
 - `migrations/20250225_rpc_create_booking_with_pilgrims_room_locking.sql` (nieuwe versie met locking)
 - `supabase/functions/booking-create/index.ts` (error handling toegevoegd)
 
 **Test:**
+
 - `supabase/functions/_shared/tests/room-capacity-locking.sql`
 
 ---
@@ -33,6 +36,7 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
 **Probleem:** Prices werden herberekend in `booking-checkout`, wat risico gaf als prijzen of settings veranderd waren.
 
 **Oplossing:**
+
 - `booking-checkout/index.ts` gebruikt nu **opgeslagen prijzen** uit de booking als bron van waarheid
 - Sanity check: herberekening wordt alleen gebruikt voor validatie
 - Bij prijsverschil > 20% → `409 PRICE_MISMATCH` (blokkeert checkout)
@@ -41,6 +45,7 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
 - Application fee gebruikt opgeslagen `total_amount` (niet `paymentAmount`)
 
 **Bestanden:**
+
 - `supabase/functions/booking-checkout/index.ts` (refactored voor snapshot pricing)
 - `supabase/functions/_shared/booking/price.utils.ts` (helper `assertPriceSnapshotMatchesRecalculation` toegevoegd)
 
@@ -51,6 +56,7 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
 **Probleem:** `booking_status` en `payment_status` konden vrij worden gezet zonder enforced transitions.
 
 **Oplossing:**
+
 - Nieuwe SQL functie: `validate_booking_status_transition(old_booking_status, new_booking_status, old_payment_status, new_payment_status)`
 - Enforces state machine rules:
   - Initial state: `NULL → pending/unpaid`
@@ -65,6 +71,7 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
   - `rpc_process_payment_failed`
 
 **Bestanden:**
+
 - `migrations/20250225_booking_status_state_machine.sql` (nieuwe functie + constraints)
 - `migrations/20250225_rpc_create_booking_with_pilgrims_room_locking.sql` (status validation toegevoegd)
 - `migrations/20250225_rpc_initiate_booking_checkout.sql` (status validation toegevoegd)
@@ -72,6 +79,7 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
 - `migrations/20250225_rpc_process_payment_failed.sql` (status validation toegevoegd)
 
 **Test:**
+
 - `supabase/functions/_shared/tests/status-machine-validation.sql`
 
 ---
@@ -81,6 +89,7 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
 **Probleem:** Geen database-level validatie voor basale integriteit.
 
 **Oplossing:**
+
 - CHECK constraints toegevoegd voor:
   - `bookings`: `pilgrims_count > 0`, amounts non-negative, `total_amount = rooms_amount + extras_amount`, status consistency
   - `booking_pilgrims`: `first_name`/`last_name` not empty, `gender` valid if not null
@@ -89,9 +98,11 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
   - `booking_completion_tokens`: `expires_at > created_at`, `used_at >= created_at` if not null
 
 **Bestanden:**
+
 - `migrations/20250225_booking_check_constraints.sql` (alle constraints)
 
 **Test:**
+
 - `supabase/functions/_shared/tests/check-constraints-validation.sql`
 
 ---
@@ -101,6 +112,7 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
 **Probleem:** Kernrelaties tussen velden werden niet gevalideerd in de database/RPC-laag.
 
 **Oplossing:**
+
 - `rpc_create_booking_with_pilgrims`:
   - Berekent `pilgrims_count` uit `room_selection` (sum van quantities)
   - Valideert dat `pilgrims_count` parameter overeenkomt met berekende waarde
@@ -111,6 +123,7 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
 - `booking-complete/index.ts` handelt specifieke error codes af (400 Bad Request)
 
 **Bestanden:**
+
 - `migrations/20250225_rpc_create_booking_with_pilgrims_room_locking.sql` (cross-field validations toegevoegd)
 - `migrations/20250225_rpc_complete_booking_with_pilgrims.sql` (cross-field validations toegevoegd)
 - `supabase/functions/booking-complete/index.ts` (error handling toegevoegd)
@@ -120,11 +133,13 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
 ## 📁 Nieuwe Bestanden
 
 ### Migraties:
+
 1. `migrations/20250225_rpc_create_booking_with_pilgrims_room_locking.sql` - RPC met room locking en cross-field validations
 2. `migrations/20250225_booking_status_state_machine.sql` - Status state machine functie en CHECK constraints
 3. `migrations/20250225_booking_check_constraints.sql` - Database CHECK constraints voor integriteit
 
 ### Tests:
+
 1. `supabase/functions/_shared/tests/room-capacity-locking.sql` - Test voor room availability locking
 2. `supabase/functions/_shared/tests/status-machine-validation.sql` - Test voor status state machine
 3. `supabase/functions/_shared/tests/check-constraints-validation.sql` - Test voor CHECK constraints
@@ -134,14 +149,17 @@ Fase 2.11.2 is succesvol geïmplementeerd. Alle High-Risk fixes zijn toegepast o
 ## 🔄 Aangepaste Bestanden
 
 ### Edge Functions:
+
 1. `supabase/functions/booking-create/index.ts` - Error handling voor room capacity errors
 2. `supabase/functions/booking-checkout/index.ts` - Pricing protection (snapshot pricing)
 3. `supabase/functions/booking-complete/index.ts` - Error handling voor cross-field validation errors
 
 ### Shared Utils:
+
 1. `supabase/functions/_shared/booking/price.utils.ts` - Helper `assertPriceSnapshotMatchesRecalculation` toegevoegd
 
 ### RPC Functions (SQL):
+
 1. `migrations/20250225_rpc_initiate_booking_checkout.sql` - Status validation toegevoegd
 2. `migrations/20250225_rpc_process_checkout_session_completed.sql` - Status validation toegevoegd
 3. `migrations/20250225_rpc_process_payment_failed.sql` - Status validation toegevoegd
@@ -221,4 +239,3 @@ Alle test files zijn aangemaakt en kunnen worden uitgevoerd in de Supabase SQL E
 ---
 
 **Fase 2.11.2 – High Risk Fixes (Implementatie) voltooid** ✅
-

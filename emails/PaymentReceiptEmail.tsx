@@ -1,12 +1,7 @@
-import {
-  Column,
-  Hr,
-  Link,
-  Row,
-  Section,
-  Text,
-} from '@react-email/components';
 import * as React from 'react';
+
+import { Column, Hr, Link, Row, Section, Text } from '@react-email/components';
+
 import EmailLayout, { type EmailBranding } from './EmailLayout';
 
 // ============================================
@@ -16,23 +11,23 @@ import EmailLayout, { type EmailBranding } from './EmailLayout';
 interface PaymentReceiptEmailProps {
   // Customer Info
   customerName: string;
-  
+
   // Booking Details
   bookingNumber: string;
   tripName: string;
-  
+
   // Payment Details
   paymentAmount: number;
   paymentMethod: string; // 'cash', 'ideal', 'bancontact', etc.
-  
+
   // Financial Summary
   totalAmount: number; // Totale reissom
   paidAmount: number; // Reeds voldaan (inclusief deze betaling)
   outstandingAmount: number; // Openstaand saldo
-  
+
   // CTA
   paymentLink?: string; // Link naar betaalpagina (alleen als outstandingAmount > 0)
-  
+
   // Branding
   branding: EmailBranding;
 }
@@ -50,15 +45,15 @@ const formatCurrency = (amount: number): string => {
 
 const formatPaymentMethod = (method: string): string => {
   const methodMap: Record<string, string> = {
-    'cash': 'Contant',
-    'contant': 'Contant',
-    'ideal': 'iDEAL',
-    'bancontact': 'Bancontact',
-    'credit_card': 'Creditcard',
-    'creditcard': 'Creditcard',
-    'card': 'Creditcard',
+    cash: 'Contant',
+    contant: 'Contant',
+    ideal: 'iDEAL',
+    bancontact: 'Bancontact',
+    credit_card: 'Creditcard',
+    creditcard: 'Creditcard',
+    card: 'Creditcard',
   };
-  
+
   return methodMap[method.toLowerCase()] || method.charAt(0).toUpperCase() + method.slice(1);
 };
 
@@ -82,22 +77,15 @@ export const PaymentReceiptEmail = ({
   const hasOutstanding = outstandingAmount > 0;
 
   return (
-    <EmailLayout
-      previewText={previewText}
-      headerTitle="Betaling ontvangen"
-      branding={branding}
-    >
+    <EmailLayout previewText={previewText} headerTitle="Betaling ontvangen" branding={branding}>
       {/* Introduction */}
       <Section style={styles.section}>
+        <Text style={styles.paragraph}>Beste {customerName},</Text>
         <Text style={styles.paragraph}>
-          Beste {customerName},
+          We hebben uw betaling van {formatCurrency(paymentAmount)} ontvangen voor boeking{' '}
+          <strong>{bookingNumber}</strong> ({tripName}).
         </Text>
-        <Text style={styles.paragraph}>
-          We hebben uw betaling van {formatCurrency(paymentAmount)} ontvangen voor boeking <strong>{bookingNumber}</strong> ({tripName}).
-        </Text>
-        <Text style={styles.paragraph}>
-          Hieronder vindt u een overzicht van uw betalingen.
-        </Text>
+        <Text style={styles.paragraph}>Hieronder vindt u een overzicht van uw betalingen.</Text>
       </Section>
 
       {/* Payment Details Box */}
@@ -128,9 +116,9 @@ export const PaymentReceiptEmail = ({
             <Text style={styles.tableHeaderTextRight}>Bedrag</Text>
           </Column>
         </Row>
-        
+
         <Hr style={styles.tableDivider} />
-        
+
         <Row style={styles.tableRow}>
           <Column style={styles.colLabel}>
             <Text style={styles.tableCell}>Totale boekingsbedrag</Text>
@@ -139,7 +127,7 @@ export const PaymentReceiptEmail = ({
             <Text style={styles.tableCellRight}>{formatCurrency(totalAmount)}</Text>
           </Column>
         </Row>
-        
+
         <Row style={styles.tableRow}>
           <Column style={styles.colLabel}>
             <Text style={styles.tableCell}>Reeds voldaan</Text>
@@ -148,9 +136,9 @@ export const PaymentReceiptEmail = ({
             <Text style={styles.tableCellRight}>{formatCurrency(paidAmount)}</Text>
           </Column>
         </Row>
-        
+
         <Hr style={styles.tableDivider} />
-        
+
         <Row style={styles.tableRow}>
           <Column style={styles.colLabel}>
             <Text style={styles.tableCellBold}>Nog te betalen</Text>
@@ -167,16 +155,15 @@ export const PaymentReceiptEmail = ({
       {hasOutstanding ? (
         <Section style={styles.section}>
           <Text style={styles.paragraph}>
-            Er staat nog een bedrag van {formatCurrency(outstandingAmount)} open. Neem contact met ons op om de betaling hiervan in orde te maken.
+            Er staat nog een bedrag van {formatCurrency(outstandingAmount)} open. Neem contact met
+            ons op om de betaling hiervan in orde te maken.
           </Text>
         </Section>
       ) : (
         <Section style={styles.paidSection}>
           <Row>
             <Column>
-              <Text style={styles.paidText}>
-              ✓ Alles voldaan
-              </Text>
+              <Text style={styles.paidText}>✓ Alles voldaan</Text>
             </Column>
           </Row>
         </Section>
@@ -185,7 +172,8 @@ export const PaymentReceiptEmail = ({
       {/* Footer Note */}
       <Section style={styles.section}>
         <Text style={styles.footerNote}>
-          Heeft u vragen over deze betaling? Neem dan contact met ons op via {branding.companyEmail} of {branding.companyPhone}.
+          Heeft u vragen over deze betaling? Neem dan contact met ons op via {branding.companyEmail}{' '}
+          of {branding.companyPhone}.
         </Text>
       </Section>
     </EmailLayout>
@@ -311,4 +299,3 @@ const styles = {
 };
 
 export default PaymentReceiptEmail;
-

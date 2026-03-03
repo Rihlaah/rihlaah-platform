@@ -7,6 +7,7 @@ Een guide kan inderdaad in meerdere organisaties werken - dat is een **feature**
 ## Het Scenario
 
 ### Stap 1: Guide werkt in 2 organisaties
+
 ```
 Guide X (auth_user_id = 87f33bdc-...)
 ├── Guide record in Organisatie A (organisatie_id = A)
@@ -14,22 +15,26 @@ Guide X (auth_user_id = 87f33bdc-...)
 ```
 
 ### Stap 2: Guide logt in via Organisatie A
+
 - Applicatie haalt `public.users` record op voor Organisatie A
 - Applicatie gebruikt `organisatie_id = A` voor alle queries
 - **MAAR**: RLS policies worden **onafhankelijk** van applicatie queries geëvalueerd
 
 ### Stap 3: Guide bekijkt zijn profiel
+
 **Applicatie query:**
+
 ```typescript
 // Applicatie filtert op organisatie_id
 const { data } = await supabase
   .from('guides')
   .select('*')
   .eq('auth_user_id', authUser.id)
-  .eq('organisatie_id', currentOrganisatieId) // ✅ Filtert op organisatie
+  .eq('organisatie_id', currentOrganisatieId); // ✅ Filtert op organisatie
 ```
 
 **RLS Policy evaluatie:**
+
 ```sql
 -- Policy "Guides can view their own data"
 USING (auth_user_id = auth.uid())
@@ -64,11 +69,13 @@ SELECT * FROM public.guides;
 **Het hangt af van je security requirements:**
 
 ### ✅ **GEEN probleem als:**
+
 - Je vertrouwt volledig op applicatie-niveau filtering
 - Gebruikers hebben geen directe database toegang
 - Je accepteert dat een guide beide records kan zien (als feature)
 
 ### ❌ **WEL een probleem als:**
+
 - Je wilt **defense in depth** (meerdere security lagen)
 - Gebruikers kunnen directe database queries uitvoeren
 - Organisaties moeten **volledig geïsoleerd** zijn op database niveau
@@ -101,9 +108,9 @@ FOR SELECT USING (
 **Het is geen probleem dat een guide in meerdere organisaties werkt** - dat is een feature.
 
 **Het probleem is dat RLS policies niet filteren op `organisatie_id`**, wat betekent dat:
+
 - Een guide theoretisch alle records met zijn `auth_user_id` kan zien
 - Dit kan een security issue zijn als je volledige isolatie wilt op database niveau
 - Dit kan een compliance issue zijn (GDPR: "data minimization")
 
 **Aanbeveling**: Update de policies om ook `organisatie_id` te checken voor **defense in depth** en **volledige isolatie**.
-

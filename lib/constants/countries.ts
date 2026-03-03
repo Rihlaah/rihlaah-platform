@@ -6,7 +6,7 @@ export const COUNTRIES = [
   // Nederland en België bovenaan
   'Nederland',
   'België',
-  
+
   // Rest van A tot Z (alfabetisch)
   'Afghanistan',
   'Albanië',
@@ -18,7 +18,7 @@ export const COUNTRIES = [
   'Armenië',
   'Australië',
   'Azerbeidzjan',
-  'Bahama\'s',
+  "Bahama's",
   'Bahrein',
   'Bangladesh',
   'Barbados',
@@ -200,5 +200,4 @@ export const COUNTRIES = [
   'Zuid-Soedan',
   'Zweden',
   'Zwitserland',
-]
-
+];

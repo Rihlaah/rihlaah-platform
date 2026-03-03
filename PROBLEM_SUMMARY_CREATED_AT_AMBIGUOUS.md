@@ -15,6 +15,7 @@ De error komt uit de PostgreSQL RPC functie `rpc_create_booking_with_pilgrims` d
 ## Huidige Status
 
 **Verificatie Resultaten:**
+
 - ✅ `v_created_at TIMESTAMPTZ` is gedeclareerd in DECLARE sectie
 - ✅ RETURNING clause gebruikt: `RETURNING id, created_at INTO v_booking_id, v_created_at`
 - ✅ RETURN QUERY gebruikt: `v_created_at` (niet `created_at`)
@@ -24,11 +25,13 @@ De error komt uit de PostgreSQL RPC functie `rpc_create_booking_with_pilgrims` d
 ## Wat is al geprobeerd
 
 ### 1. Eerste Fix Pogingen
+
 - **`migrations/fix_rpc_created_at_ambiguous.sql`**: Toegevoegd `v_created_at` variabele declaratie en gebruikt in RETURN QUERY
 - **`migrations/fix_created_at_direct.sql`**: Volledige functie vervanging met fix
 - **`migrations/fix_created_at_simple.sql`**: Eenvoudigere versie van de fix
 
 ### 2. Verificatie Scripts
+
 - **`migrations/verify_rpc_function_fix_v2.sql`**: Controleert of fix is toegepast
 - **`migrations/debug_return_query.sql`**: Toont de RETURN QUERY sectie
 - **`migrations/check_all_created_at_usage.sql`**: Controleert alle uses van created_at
@@ -36,7 +39,8 @@ De error komt uit de PostgreSQL RPC functie `rpc_create_booking_with_pilgrims` d
 **Resultaat**: Alle verificaties tonen dat de fix correct is toegepast, maar de error blijft.
 
 ### 3. Force Recreate Pogingen
-- **`migrations/force_fix_created_at.sql`**: 
+
+- **`migrations/force_fix_created_at.sql`**:
   - DROP FUNCTION met CASCADE
   - Split RETURNING clause in twee stappen (eerst `id`, dan aparte SELECT voor `created_at`)
   - Expliciete tabel prefix gebruikt
@@ -46,6 +50,7 @@ De error komt uit de PostgreSQL RPC functie `rpc_create_booking_with_pilgrims` d
 ## Technische Details
 
 ### Functie Structuur
+
 ```sql
 CREATE OR REPLACE FUNCTION public.rpc_create_booking_with_pilgrims(
     p_organisation_id UUID,
@@ -69,16 +74,19 @@ RETURNS TABLE (
 ```
 
 ### Problematische Sectie
+
 De error komt waarschijnlijk uit de RETURNING clause:
+
 ```sql
-INSERT INTO public.bookings (...) 
-VALUES (...) 
+INSERT INTO public.bookings (...)
+VALUES (...)
 RETURNING id, created_at INTO v_booking_id, v_created_at;
 ```
 
 PostgreSQL geeft aan dat `created_at` ambigu is - het kan zowel een PL/pgSQL variabele als een tabel kolom zijn.
 
 ### Huidige Fix (in force_fix_created_at.sql)
+
 ```sql
 -- Split in twee stappen:
 RETURNING id INTO v_booking_id;
@@ -122,10 +130,10 @@ WHERE id = v_booking_id;
 ## Vraag voor Gemini
 
 Hoe kunnen we de "column reference 'created_at' is ambiguous" error oplossen in de PostgreSQL functie `rpc_create_booking_with_pilgrims` wanneer:
+
 - De variabele `v_created_at` correct is gedeclareerd
 - RETURN QUERY correct `v_created_at` gebruikt
 - Maar de RETURNING clause `created_at INTO v_created_at` nog steeds ambiguïteit veroorzaakt
 - Alle verificaties tonen dat de fix correct is toegepast, maar de error blijft
 
 Wat zijn mogelijke oorzaken en oplossingen?
-

@@ -3,21 +3,25 @@
 ## ✅ Voltooide Stappen
 
 ### Stap E.1: Analyse ✅
+
 - SQL script gemaakt: `fase-e-1-analyze-delete-logic.sql`
 - Geïdentificeerd waar `auth.users` wordt verwijderd in de codebase
 
 ### Stap E.2: Cleanup Functie ✅
+
 - SQL script gemaakt: `fase-e-2-create-cleanup-function.sql`
 - Functie `cleanup_specific_orphan_auth_user(p_auth_user_id UUID)` aangemaakt
 - Checkt alleen de specifieke `auth_user_id` die wordt verwijderd
 - Verwijdert alleen als niet meer in gebruik EN geen admin account
 
 ### Stap E.3: Trigger ✅
+
 - SQL script gemaakt: `fase-e-3-create-trigger.sql`
 - Trigger `after_delete_cleanup_specific_auth_user` aangemaakt
 - Roept automatisch cleanup aan na delete op `public.users`
 
 ### Stap E.4: Backend Code Aangepast ✅
+
 De volgende bestanden zijn aangepast om **niet langer direct** `auth.users` te verwijderen:
 
 1. ✅ `app/api/users/[id]/route.ts` - DELETE handler
@@ -28,6 +32,7 @@ De volgende bestanden zijn aangepast om **niet langer direct** `auth.users` te v
 6. ✅ `lib/database.ts` - `userService.delete()` en `organisatorService.delete()`
 
 **Niet aangepast** (rollback/cleanup scenario's - blijven zoals ze zijn):
+
 - `app/api/auth/create-admin/route.ts` - rollback bij admin creation failure
 - `app/api/import/pilgrims/route.ts` - rollback bij import failure
 - `app/api/auth/delete-user/route.ts` - expliciete auth user delete route (admin tool)
@@ -35,6 +40,7 @@ De volgende bestanden zijn aangepast om **niet langer direct** `auth.users` te v
 ## 📋 Volgende Stappen
 
 ### 1. Database Scripts Uitvoeren
+
 Voer de volgende SQL scripts uit in Supabase SQL Editor (in volgorde):
 
 1. **`fase-e-2-create-cleanup-function.sql`**
@@ -46,6 +52,7 @@ Voer de volgende SQL scripts uit in Supabase SQL Editor (in volgorde):
    - Verificatie: Check of trigger bestaat
 
 ### 2. Testen
+
 Test de volgende scenario's:
 
 1. **Single-org delete**: Verwijder een pelgrim/guide/user in één organisatie
@@ -67,8 +74,8 @@ Test de volgende scenario's:
 
 ```sql
 -- Check of cleanup functie bestaat
-SELECT proname, pg_get_function_arguments(oid) 
-FROM pg_proc 
+SELECT proname, pg_get_function_arguments(oid)
+FROM pg_proc
 WHERE proname = 'cleanup_specific_orphan_auth_user';
 
 -- Check of trigger bestaat
@@ -83,7 +90,7 @@ SELECT public.cleanup_specific_orphan_auth_user('00000000-0000-0000-0000-0000000
 
 ## ⚠️ Belangrijke Notities
 
-1. **Trigger werkt alleen op `public.users`**: 
+1. **Trigger werkt alleen op `public.users`**:
    - Als je direct `public.pilgrims` of `public.guides` verwijdert (zonder `public.users`), wordt de trigger niet aangeroepen
    - Dit is OK, want in de API routes verwijderen we altijd eerst `public.users` (of via cascade)
 
@@ -94,4 +101,3 @@ SELECT public.cleanup_specific_orphan_auth_user('00000000-0000-0000-0000-0000000
 3. **Multi-org support**:
    - De cleanup functie checkt of een `auth_user_id` nog ergens wordt gebruikt
    - Als er nog koppelingen zijn in andere organisaties, blijft `auth.users` bestaan
-

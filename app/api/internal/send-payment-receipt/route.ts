@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
-import { sendBrandedPaymentReceipt } from '@/lib/email';
+
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { apiError, API_ERRORS } from '@/lib/api-error';
+import { sendBrandedPaymentReceipt } from '@/lib/email';
 
 // Initialize Supabase admin client (service role for internal API)
 const supabaseAdmin = createClient(
@@ -13,7 +15,7 @@ const supabaseAdmin = createClient(
       autoRefreshToken: false,
       persistSession: false,
     },
-  }
+  },
 );
 
 export async function POST(request: NextRequest) {
@@ -27,10 +29,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!adminSecret || adminSecret !== expectedSecret) {
-      return NextResponse.json(
-        { error: 'Unauthorized: Invalid admin secret' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
     }
 
     // Parse request body
@@ -39,17 +38,23 @@ export async function POST(request: NextRequest) {
 
     if (!bookingId || !paymentAmount || !paymentMethod || !organisationId) {
       return NextResponse.json(
-        { error: 'Missing required fields: bookingId, paymentAmount, paymentMethod, and organisationId are required' },
-        { status: 400 }
+        {
+          error:
+            'Missing required fields: bookingId, paymentAmount, paymentMethod, and organisationId are required',
+        },
+        { status: 400 },
       );
     }
 
-    console.log(`[Internal API] Sending payment receipt for booking ${bookingId}, amount: ${paymentAmount}`);
+    console.log(
+      `[Internal API] Sending payment receipt for booking ${bookingId}, amount: ${paymentAmount}`,
+    );
 
     // Step 1: Fetch booking with trip info
     const { data: booking, error: bookingError } = await supabaseAdmin
       .from('bookings')
-      .select(`
+      .select(
+        `
         id,
         booking_number,
         total_amount,
@@ -57,7 +62,8 @@ export async function POST(request: NextRequest) {
           id,
           reisnaam
         )
-      `)
+      `,
+      )
       .eq('id', bookingId)
       .single();
 
@@ -65,12 +71,12 @@ export async function POST(request: NextRequest) {
       console.error('[Internal API] Error fetching booking:', bookingError);
       return NextResponse.json(
         { error: 'Booking not found', details: bookingError?.message },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     // Cast nested relation (Supabase infers array for joined tables)
-    const trip = booking.trip as unknown as { id: string; reisnaam: string } | null
+    const trip = booking.trip as unknown as { id: string; reisnaam: string } | null;
 
     // Step 2: Calculate financial status
     // Get all payments for this booking
@@ -105,21 +111,24 @@ export async function POST(request: NextRequest) {
       console.error('[Internal API] Error fetching main booker:', bookerError);
       return NextResponse.json(
         { error: 'Main booker not found or has no email', details: bookerError?.message },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     // Step 4: Get organization branding
     const { branding, error: brandingError } = await getOrganizationBranding(organisationId);
     if (brandingError) {
-      console.warn(`[Internal API] Could not load branding for org ${organisationId}: ${brandingError}`);
+      console.warn(
+        `[Internal API] Could not load branding for org ${organisationId}: ${brandingError}`,
+      );
       // Continue with default branding
     }
 
     // Step 5: Format customer name
-    const customerName = mainBooker.first_name && mainBooker.last_name
-      ? `${mainBooker.first_name} ${mainBooker.last_name}`
-      : mainBooker.first_name || 'Geachte klant';
+    const customerName =
+      mainBooker.first_name && mainBooker.last_name
+        ? `${mainBooker.first_name} ${mainBooker.last_name}`
+        : mainBooker.first_name || 'Geachte klant';
 
     // Step 6: Get payment link if outstanding amount > 0
     let paymentLink: string | undefined;
@@ -163,7 +172,7 @@ export async function POST(request: NextRequest) {
       console.error('[Internal API] Failed to send payment receipt email:', emailResult.error);
       return NextResponse.json(
         { error: 'Failed to send email', details: emailResult.error },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -192,4 +201,3 @@ export async function POST(request: NextRequest) {
     return apiError(API_ERRORS.INTERNAL, 500, error, 'send-payment-receipt');
   }
 }
-

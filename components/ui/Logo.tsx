@@ -1,14 +1,14 @@
-'use client'
+'use client';
 
-import React from 'react'
-import { Lexend_Deca } from 'next/font/google'
+import React from 'react';
+import { Lexend_Deca } from 'next/font/google';
 
-const lexend = Lexend_Deca({ subsets: ['latin'], weight: ['700'] })
+const lexend = Lexend_Deca({ subsets: ['latin'], weight: ['700'] });
 
 interface LogoProps {
-  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
-  showTagline?: boolean
-  className?: string
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  showTagline?: boolean;
+  className?: string;
 }
 
 export default function Logo({ size = 'md', showTagline = true, className = '' }: LogoProps) {
@@ -17,8 +17,8 @@ export default function Logo({ size = 'md', showTagline = true, className = '' }
     md: 'text-2xl',
     lg: 'text-3xl',
     xl: 'text-4xl',
-    '2xl': 'text-6xl'
-  }
+    '2xl': 'text-6xl',
+  };
 
   return (
     <div className={`flex flex-col ${className}`}>
@@ -27,10 +27,10 @@ export default function Logo({ size = 'md', showTagline = true, className = '' }
         <span className="text-[#F4B201]">.</span>
       </div>
       {showTagline && (
-        <div className="uppercase text-[0.6rem] tracking-widest text-gray-400 mt-1">
+        <div className="mt-1 text-[0.6rem] tracking-widest text-gray-400 uppercase">
           YOUR RIHLAH, GUIDED WITH SAKINAH
         </div>
       )}
     </div>
-  )
+  );
 }
