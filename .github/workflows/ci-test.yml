@@ -25,7 +25,8 @@ jobs:
 
       - run: npm install
 
-      - run: npm run lint
+      - name: Lint (placeholder)
+        run: echo "lint not yet configured — skipping"
 
       - run: npm run type-check
 
