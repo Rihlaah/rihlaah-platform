@@ -32,20 +32,17 @@ jobs:
       - run: npm install
         if: steps.cache.outputs.cache-hit != 'true'
 
-      # Phase 2 TODO: replace echo with: npm run lint
       - name: Lint
-        run: echo "lint not yet configured — skipping"
+        run: npm run lint
 
-      # Phase 2 TODO: replace echo with: npm run format:check
       - name: Format check
-        run: echo "format:check not yet configured — skipping"
+        run: npm run format:check
 
       - name: Type check
         run: npm run type-check
 
-      # Phase 2 TODO: replace echo with: npm run check:folders
       - name: Folder structure check
-        run: echo "check:folders not yet configured — skipping"
+        run: npm run check:folders
 
   # ─────────────────────────────────────────────────────────
   # Job 2: Unit / Integration / API / UI / Regression Tests
