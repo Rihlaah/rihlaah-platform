@@ -192,7 +192,7 @@ When in doubt, use `feature/*`.
 
 **Layer 2: GitHub Repository Rulesets (server-side)**
 
-Catches pushes that bypass Husky (e.g. `--no-verify`, CI runners, web UI). Available on the free plan.
+Catches pushes that bypass Husky (e.g. `--no-verify`, CI runners, web UI). **Requires GitHub Pro or Team plan.**
 
 _Branch naming ruleset_ — `GitHub → Settings → Rules → Rulesets → New ruleset`:
 

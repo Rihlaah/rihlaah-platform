@@ -72,7 +72,7 @@ git push -u origin develop
 
 > **Local enforcement** for both branches and tags is already implemented via `.husky/pre-push` — runs on every `git push` without any setup beyond `pnpm install`.
 
-The GitHub Rulesets below are the server-side backstop — they catch pushes that bypass Husky (e.g. `--no-verify`, web UI, CI runners). Available on the free plan.
+The GitHub Rulesets below are the server-side backstop — they catch pushes that bypass Husky (e.g. `--no-verify`, web UI, CI runners). **Requires GitHub Pro or Team plan.**
 
 #### Branch naming ruleset
 
@@ -283,8 +283,8 @@ Verify existing `rihlaah-prod` project is the production project. Copy its proje
 - [x] Branch protection on `develop` (PR required, squash merge, status checks)
 - [x] Branch naming enforced locally via `.husky/pre-push`
 - [x] Tag naming enforced locally via `.husky/pre-push`
-- [ ] Branch naming ruleset configured in GitHub _(Settings → Rules → Rulesets)_
-- [ ] Tag naming ruleset configured in GitHub _(Settings → Rules → Rulesets)_
+- [ ] Branch naming ruleset configured in GitHub _(Pro/Team only)_
+- [ ] Tag naming ruleset configured in GitHub _(Pro/Team only)_
 
 ### GitHub Actions
 
