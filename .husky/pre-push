@@ -1,5 +1,5 @@
 BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
-BRANCH_PATTERN="^(main|develop|feature|fix|hotfix|refactor|chore|docs|test|infra)/.+"
+BRANCH_PATTERN="^(main|develop|staging|feature|fix|hotfix|refactor|chore|docs|test|infra)/.+"
 TAG_PATTERN="^v[0-9]+\.[0-9]+\.[0-9]+$"
 
 # Validate tag names being pushed
