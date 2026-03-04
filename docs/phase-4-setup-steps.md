@@ -172,7 +172,7 @@ Get the exact Vercel CNAME target from: **Vercel Project → Settings → Domain
 
 ## Stripe
 
-### 1. Configure test mode webhook
+### 1. Configure test mode webhook ✅
 
 **Stripe Dashboard → Test mode → Developers → Webhooks → Add endpoint**
 
@@ -181,6 +181,8 @@ Get the exact Vercel CNAME target from: **Vercel Project → Settings → Domain
 - Copy the `whsec_` secret → add to Vercel as `STRIPE_WEBHOOK_SECRET` for test/preview scopes
 
 ### 2. Configure live mode webhook
+
+> **Blocked:** waiting for colleague to complete Stripe business verification before live mode is unlocked.
 
 **Stripe Dashboard → Live mode → Developers → Webhooks → Add endpoint**
 
@@ -247,22 +249,22 @@ Verify existing `rihlaah-prod` project is the production project. Copy its proje
 
 ### Branching
 
-- [ ] `develop` branch created from `main`
-- [ ] Branch protection on `main` (PR required, 1 approval, squash merge, status checks)
-- [ ] Branch protection on `develop` (PR required, squash merge, status checks)
+- [x] `develop` branch created from `main`
+- [x] Branch protection on `main` (PR required, 1 approval, squash merge, status checks)
+- [x] Branch protection on `develop` (PR required, squash merge, status checks)
 
 ### GitHub Actions
 
-- [ ] `ci-pr.yml` active — triggers on PR to `develop`/`main`
-- [ ] `ci-develop.yml` active — triggers on push to `develop`
-- [ ] `ci-main.yml` active — triggers on push to `main`
-- [ ] `deploy-production.yml` active — triggers on tag `v*`
-- [ ] `environment: production` created with required reviewer
-- [ ] All 12 GitHub Secrets configured
+- [x] `ci-pr.yml` active — triggers on PR to `develop`/`main`
+- [x] `ci-develop.yml` active — triggers on push to `develop`
+- [x] `ci-main.yml` active — triggers on push to `main`
+- [x] `deploy-production.yml` active — triggers on tag `v*`
+- [x] `environment: production` created with tag rule `v*`
+- [ ] All GitHub Secrets configured _(waiting for Vercel tokens from colleague)_
 
 ### Vercel
 
-- [ ] `rihlaah-platform` project created and connected to repo
+- [ ] `rihlaah-platform` project created and connected to repo _(waiting for colleague)_
 - [ ] `app.rihlaah.com` added as production domain and verified
 - [ ] `staging.app.rihlaah.com` → `main` branch alias
 - [ ] `test.app.rihlaah.com` → `develop` branch alias
@@ -270,18 +272,24 @@ Verify existing `rihlaah-prod` project is the production project. Copy its proje
 
 ### Cloud86
 
-- [ ] `app` CNAME → Vercel production
+- [ ] `app` CNAME → Vercel production _(after Vercel)_
 - [ ] `staging.app` CNAME → Vercel `main` alias
 - [ ] `test.app` CNAME → Vercel `develop` alias
 - [ ] `www` CNAME → Vercel `rihlaah-website`
 - [ ] Apex redirect → `www.rihlaah.com`
 
+### Stripe
+
+- [x] Test mode webhook configured
+- [ ] Live mode webhook configured _(blocked: colleague must complete Stripe business verification)_
+
 ### Supabase
 
-- [ ] `rihlaah-nonprod` project created
-- [ ] All migrations applied to nonprod
-- [ ] All edge functions deployed to nonprod
-- [ ] `rihlaah-prod` confirmed as production project
+- [x] `rihlaah-nonprod` project created
+- [x] All migrations applied to nonprod
+- [x] All edge functions deployed to nonprod
+- [x] `rihlaah-prod` confirmed as production project
+- [x] Migrations on prod — no new migrations applied (expected: prod was pre-existing, all schema already present)
 
 ### End-to-end validation
 
