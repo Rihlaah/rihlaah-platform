@@ -282,19 +282,19 @@ Verify existing `rihlaah-prod` project is the production project. Copy its proje
 - [x] `develop` branch created from `main`
 - [x] `staging` branch created from `main`
 - [x] Branch protection on `main` (PR required, 1 approval, squash merge, status checks)
-- [ ] Branch protection on `staging` (PR required, squash merge, status checks)
+- [x] Branch protection on `staging` (PR required, squash merge, status checks)
 - [x] Branch protection on `develop` (PR required, squash merge, status checks)
 - [x] Branch naming enforced locally via `.husky/pre-push`
-- [ ] Branch naming ruleset updated in GitHub to include `staging` _(Pro/Team only)_
+- [x] Branch naming ruleset updated in GitHub to include `staging` _(Pro/Team only)_
 
 ### GitHub Actions
 
 - [x] `ci-pr.yml` active — triggers on PR to `develop`/`staging`/`main`
 - [x] `ci-develop.yml` active — triggers on push to `develop`
-- [ ] `ci-staging.yml` created — triggers on push to `staging`
-- [ ] `ci-main.yml` updated — triggers on push to `main` (production deploy, gated)
+- [x] `ci-staging.yml` created — triggers on push to `staging`
+- [x] `ci-main.yml` updated — triggers on push to `main` (production deploy, gated)
 - [x] `environment: production` created with required reviewer
-- [ ] All GitHub Secrets configured
+- [x] All GitHub Secrets configured
 
 ### Vercel
 
