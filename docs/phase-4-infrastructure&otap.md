@@ -92,10 +92,9 @@ Update local remotes after rename: `git remote set-url origin <new-url>`
 | `NEXT_PUBLIC_SITE_URL`          | `http://localhost:3000`  | `https://test.app.rihlaah.com` | `https://staging.app.rihlaah.com` | `https://app.rihlaah.com` |
 | `ADMIN_SECRET`                  | dev value                | unique                         | unique                            | **unique**                |
 | `CRON_SECRET`                   | dev value                | unique                         | unique                            | **unique**                |
-| `NEXT_APP_CRON_SECRET`          | dev value                | unique                         | unique                            | **unique**                |
 
-**Critical rule:** `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET`, `CRON_SECRET`, and
-`NEXT_APP_CRON_SECRET` must never be shared between production and any other environment.
+**Critical rule:** `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET`, and `CRON_SECRET`
+must never be shared between production and any other environment.
 
 ### Vercel Variable Scoping
 

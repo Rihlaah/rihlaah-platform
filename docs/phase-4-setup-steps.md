@@ -35,10 +35,12 @@ git push -u origin develop
 
 **Settings → Branches → Add rule → `main`**
 
+> **Note:** Required approvals and required status checks are only available for private repos on **GitHub Pro, Team, or Enterprise**. On a free plan with a private repo, skip those two settings — the rest still applies.
+
 - Require a pull request before merging
-- Required approvals: **1**
-- Required status checks: `quality`, `unit-tests`, `security`
-- Require branches to be up to date before merging
+- Required approvals: **1** _(Pro/Team only)_
+- Required status checks: `quality`, `unit-tests`, `security` _(Pro/Team only)_
+- Require branches to be up to date before merging _(Pro/Team only)_
 - Do not allow force pushes
 - Do not allow deletion
 - Allow squash merging only (disable merge commits and rebase)
@@ -47,8 +49,10 @@ git push -u origin develop
 
 **Settings → Branches → Add rule → `develop`**
 
+> **Note:** Required status checks are only available on **GitHub Pro, Team, or Enterprise** for private repos.
+
 - Require a pull request before merging
-- Required status checks: `quality`, `unit-tests`
+- Required status checks: `quality`, `unit-tests` _(Pro/Team only)_
 - Do not allow force pushes
 - Allow squash merging only
 
@@ -143,9 +147,8 @@ Add each variable with the correct scope:
 | `NEXT_PUBLIC_SITE_URL`          | `https://app.rihlaah.com` | `https://staging.app.rihlaah.com` | `https://test.app.rihlaah.com` | (auto Vercel URL)   |
 | `ADMIN_SECRET`                  | unique prod value         | unique                            | unique                         | unique              |
 | `CRON_SECRET`                   | unique prod value         | unique                            | unique                         | unique              |
-| `NEXT_APP_CRON_SECRET`          | unique prod value         | unique                            | unique                         | unique              |
 
-**Critical:** `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET`, `CRON_SECRET`, and `NEXT_APP_CRON_SECRET` must never be shared between production and any other environment.
+**Critical:** `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET`, and `CRON_SECRET` must never be shared between production and any other environment.
 
 ---
 
@@ -189,6 +192,15 @@ Get the exact Vercel CNAME target from: **Vercel Project → Settings → Domain
 
 ## Supabase
 
+> **Why 2 projects instead of Supabase Branching?**
+>
+> Supabase Branching allows 1 project with persistent branches for staging — which sounds ideal.
+> But it is **not free**: a persistent branch on Micro Compute costs ~$10/month, is not covered
+> by the spend cap, and compute credits do not apply to branching. It also requires the Pro plan
+> ($25/month) to enable. Two separate free-tier projects (nonprod + prod) give the same isolation
+> at zero cost. Revisit branching only if you upgrade to Pro and want tighter git-to-environment
+> integration.
+
 ### 1. Create `rihlaah-nonprod` project
 
 **Supabase Dashboard → New Project**
@@ -200,16 +212,32 @@ Get the exact Vercel CNAME target from: **Vercel Project → Settings → Domain
 ### 2. Apply migrations to nonprod
 
 ```bash
-supabase db push --project-ref <nonprod-ref>
+supabase link --project-ref <nonprod-ref>
+supabase db push
 ```
 
 ### 3. Deploy all edge functions to nonprod
 
 ```bash
-supabase functions deploy --project-ref <nonprod-ref>
+supabase link --project-ref <nonprod-ref>
+supabase functions deploy
 ```
 
-### 4. Confirm `rihlaah-prod`
+### 4. Apply migrations to prod
+
+```bash
+supabase link --project-ref <prod-ref>
+supabase db push
+```
+
+### 5. Deploy all edge functions to prod
+
+```bash
+supabase link --project-ref <prod-ref>
+supabase functions deploy
+```
+
+### 6. Confirm `rihlaah-prod`
 
 Verify existing `rihlaah-prod` project is the production project. Copy its project ref, URL, anon key, and service role key → add to Vercel (production scope) and GitHub Secrets.
 
