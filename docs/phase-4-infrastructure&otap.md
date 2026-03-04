@@ -190,19 +190,21 @@ When in doubt, use `feature/*`.
 
 `.husky/pre-push` rejects pushes from branches that don't match the pattern. Runs automatically on every `git push`. No setup required — installed via `pnpm install`.
 
-**Layer 2: GitHub Repository Ruleset (server-side)**
+**Layer 2: GitHub Repository Rulesets (server-side)**
 
-Catches pushes that bypass Husky (e.g. `--no-verify`, CI runners, web UI). Configure in:
+Catches pushes that bypass Husky (e.g. `--no-verify`, CI runners, web UI). Available on the free plan.
 
-> GitHub → Settings → Rules → Rulesets → New ruleset
+_Branch naming ruleset_ — `GitHub → Settings → Rules → Rulesets → New ruleset`:
 
-- Name: `Branch naming`
-- Target: **All branches** — then add exclusions for `main` and `develop` (by name, not pattern)
-- Rule: **Branch name pattern must match a given regex**
-- Regex: `^(main|develop|(feature|fix|hotfix|refactor|chore|docs|test|infra)/.+)$`
-- Enforcement: **Active**
+- Name: `Branch naming` · Target: **All branches** · Exclude `main` and `develop` by name
+- Rule: Branch name must match `^(main|develop|(feature|fix|hotfix|refactor|chore|docs|test|infra)/.+)$`
 
-This is available on the free plan for both public and private repositories.
+_Tag naming ruleset_ — same path, second ruleset:
+
+- Name: `Tag naming` · Target: **All tags**
+- Rule: Tag name must match `^v[0-9]+\.[0-9]+\.[0-9]+$`
+
+The tag ruleset prevents typos from triggering the production deploy pipeline.
 
 ---
 

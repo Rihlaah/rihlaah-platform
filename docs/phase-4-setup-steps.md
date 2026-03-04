@@ -68,7 +68,13 @@ git push -u origin develop
 - Add yourself as required reviewer
 - Every production deploy will require explicit approval
 
-### 7. Add branch naming ruleset
+### 7. Add branch and tag naming rulesets
+
+> **Local enforcement** for both branches and tags is already implemented via `.husky/pre-push` — runs on every `git push` without any setup beyond `pnpm install`.
+
+The GitHub Rulesets below are the server-side backstop — they catch pushes that bypass Husky (e.g. `--no-verify`, web UI, CI runners). Available on the free plan.
+
+#### Branch naming ruleset
 
 **Settings → Rules → Rulesets → New ruleset**
 
@@ -76,16 +82,20 @@ git push -u origin develop
 - Enforcement: **Active**
 - Target: **All branches**
 - Add exclusions by name: `main`, `develop`
-- Add rule: **Branch name pattern must match a given regex**
-- Regex:
+- Rule: **Branch name pattern must match a given regex**
+- Regex: `^(main|develop|(feature|fix|hotfix|refactor|chore|docs|test|infra)/.+)$`
 
-```
-^(main|develop|(feature|fix|hotfix|refactor|chore|docs|test|infra)/.+)$
-```
+#### Tag naming ruleset
 
-This enforces the naming convention server-side and catches pushes that bypass the local Husky hook (e.g. `--no-verify`). Available on the free plan.
+**Settings → Rules → Rulesets → New ruleset**
 
-> **Local enforcement** is already implemented via `.husky/pre-push` — runs on every `git push` without any setup beyond `pnpm install`.
+- Name: `Tag naming`
+- Enforcement: **Active**
+- Target: **All tags**
+- Rule: **Tag name pattern must match a given regex**
+- Regex: `^v[0-9]+\.[0-9]+\.[0-9]+$`
+
+This ensures only valid semver tags (`v1.0.0`, `v1.2.3`) can be pushed — preventing accidental typos from triggering the production pipeline.
 
 ### 8. Add GitHub Secrets
 
@@ -272,7 +282,9 @@ Verify existing `rihlaah-prod` project is the production project. Copy its proje
 - [x] Branch protection on `main` (PR required, 1 approval, squash merge, status checks)
 - [x] Branch protection on `develop` (PR required, squash merge, status checks)
 - [x] Branch naming enforced locally via `.husky/pre-push`
+- [x] Tag naming enforced locally via `.husky/pre-push`
 - [ ] Branch naming ruleset configured in GitHub _(Settings → Rules → Rulesets)_
+- [ ] Tag naming ruleset configured in GitHub _(Settings → Rules → Rulesets)_
 
 ### GitHub Actions
 
