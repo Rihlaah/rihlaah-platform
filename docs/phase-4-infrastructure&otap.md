@@ -45,8 +45,8 @@ Update local remotes after rename: `git remote set-url origin <new-url>`
 | ----------- | ---- | ------------------------- | ----------------------------- | ---------------------- |
 | Local       | O    | `localhost:3000`          | `supabase start` + `pnpm dev` | Local instance         |
 | Test        | T    | `test.app.rihlaah.com`    | Push to `develop`             | `rihlaah-nonprod`      |
-| Acceptance  | A    | `staging.app.rihlaah.com` | Push to `main`                | `rihlaah-nonprod`      |
-| Production  | P    | `app.rihlaah.com`         | Tag `v*.*.*` on `main`        | `rihlaah-prod`         |
+| Acceptance  | A    | `staging.app.rihlaah.com` | Push to `staging`             | `rihlaah-nonprod`      |
+| Production  | P    | `app.rihlaah.com`         | Push to `main`                | `rihlaah-prod`         |
 | PR Preview  | —    | Auto Vercel URL           | PR open/update                | `rihlaah-nonprod` vars |
 
 **Why 2 Supabase cloud projects (not 3):**
@@ -72,8 +72,8 @@ Update local remotes after rename: `git remote set-url origin <new-url>`
 
 ### Vercel Dashboard Configuration
 
-1. Add `app.rihlaah.com` → Production domain (linked to production deployments only)
-2. Add `staging.app.rihlaah.com` → Preview domain, git branch filter: `main`
+1. Add `app.rihlaah.com` → Production domain (linked to `main` branch — production deployments only)
+2. Add `staging.app.rihlaah.com` → Preview domain, git branch filter: `staging`
 3. Add `test.app.rihlaah.com` → Preview domain, git branch filter: `develop`
 4. PR preview URLs → auto-generated `rihlaah-platform-git-{branch}-{org}.vercel.app`
 
@@ -81,7 +81,7 @@ Update local remotes after rename: `git remote set-url origin <new-url>`
 
 ## 6. Environment Variable Matrix
 
-| Variable                        | Local (`.env.local`)     | Test (`develop` branch)        | Acceptance (`main` branch)        | Production                |
+| Variable                        | Local (`.env.local`)     | Test (`develop` branch)        | Acceptance (`staging` branch)     | Production                |
 | ------------------------------- | ------------------------ | ------------------------------ | --------------------------------- | ------------------------- |
 | `NEXT_PUBLIC_SUPABASE_URL`      | `http://127.0.0.1:54321` | nonprod URL                    | nonprod URL                       | **prod URL**              |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | local key                | nonprod anon                   | nonprod anon                      | **prod anon**             |
@@ -98,8 +98,8 @@ must never be shared between production and any other environment.
 
 ### Vercel Variable Scoping
 
-- **Production vars:** Scope = "Production" only
-- **Acceptance vars:** Scope = "Preview", git branch filter = `main`
+- **Production vars:** Scope = "Production" only (auto-deploys from `main`)
+- **Acceptance vars:** Scope = "Preview", git branch filter = `staging`
 - **Test vars:** Scope = "Preview", git branch filter = `develop`
 - **PR preview vars:** Scope = "Preview" (no branch filter; use nonprod values)
 
@@ -110,34 +110,22 @@ must never be shared between production and any other environment.
 ```
 feature/* ──PR──→ develop ──push──→ test.app.rihlaah.com
                      │
-                     └──PR──→ main ──push──→ staging.app.rihlaah.com
+                     └──PR──→ staging ──push──→ staging.app.rihlaah.com
                                   │
-                                  └──tag v*.*.*──→ app.rihlaah.com
+                                  └──PR──→ main ──push──→ app.rihlaah.com
 
-hotfix/* ──PR──→ main ──push──→ staging ──tag──→ production
-                                      │
-                                      └──cherry-pick──→ develop
+hotfix/* ──PR──→ main ──push──→ production (app.rihlaah.com)
+                      │
+                      └──cherry-pick──→ staging ──→ develop
 ```
 
 | Branch      | Purpose                      | Auto-Deploys To           |
 | ----------- | ---------------------------- | ------------------------- |
-| `main`      | Production-ready code        | `staging.app.rihlaah.com` |
+| `main`      | Production-ready code        | `app.rihlaah.com`         |
+| `staging`   | Acceptance / pre-prod gate   | `staging.app.rihlaah.com` |
 | `develop`   | Integration branch           | `test.app.rihlaah.com`    |
 | `feature/*` | Feature work, short-lived    | PR preview URL            |
 | `hotfix/*`  | Emergency fixes, short-lived | PR preview URL            |
-
-### Tag Convention
-
-Semantic versioning `vMAJOR.MINOR.PATCH`:
-
-| Tag      | When                             |
-| -------- | -------------------------------- |
-| `v1.0.0` | Initial production launch        |
-| `v1.1.0` | New features shipped             |
-| `v1.1.1` | Patch or hotfix                  |
-| `v2.0.0` | Breaking changes / major release |
-
-Tags must be created on `main` only. The deploy-production workflow validates this.
 
 ---
 
@@ -152,6 +140,13 @@ Tags must be created on `main` only. The deploy-production workflow validates th
 - No force push
 - No deletion
 - Merge strategy: squash merge (enforces linear history)
+
+### `staging`
+
+- Require pull request before merging
+- Required status checks: `quality`, `unit-tests`
+- No force push
+- Merge strategy: squash merge
 
 ### `develop`
 
@@ -256,24 +251,24 @@ Required for all PRs targeting `develop` or `main`. Template at `.github/pull_re
 
 ### Trigger Matrix
 
-| Check                       | PR → develop/main | Merge → develop | Merge → main | Tag v*.*.\* |
-| --------------------------- | ----------------- | --------------- | ------------ | ----------- |
-| Lint + type-check + format  | ✅                | —               | —            | —           |
-| Folder structure            | ✅                | —               | —            | —           |
-| Unit tests (vitest)         | ✅                | —               | —            | —           |
-| Security (Gitleaks)         | ✅                | ✅              | ✅           | —           |
-| E2E (Playwright, Chromium)  | —                 | ✅              | ✅           | —           |
-| Deploy Supabase (nonprod)   | —                 | ✅              | ✅           | —           |
-| Deploy Supabase (prod)      | —                 | —               | —            | ✅ (gated)  |
-| Promote Vercel → production | —                 | —               | —            | ✅          |
-| Smoke test                  | —                 | ✅              | ✅           | ✅          |
-| GitHub Release              | —                 | —               | —            | ✅          |
+| Check                      | PR → any branch | Merge → develop | Merge → staging | Merge → main |
+| -------------------------- | --------------- | --------------- | --------------- | ------------ |
+| Lint + type-check + format | ✅              | —               | —               | —            |
+| Folder structure           | ✅              | —               | —               | —            |
+| Unit tests (vitest)        | ✅              | —               | —               | —            |
+| Security (Gitleaks)        | ✅              | ✅              | ✅              | ✅           |
+| E2E (Playwright, Chromium) | —               | ✅              | ✅              | —            |
+| Deploy Supabase (nonprod)  | —               | ✅              | ✅              | —            |
+| Deploy Supabase (prod)     | —               | —               | —               | ✅ (gated)   |
+| Smoke test                 | —               | ✅              | ✅              | ✅           |
+
+> Vercel handles all branch deployments automatically — no promotion step needed.
 
 ---
 
 ### `.github/workflows/ci-pr.yml` — PR Quality Gate
 
-**Trigger:** `pull_request` targeting `develop` or `main`
+**Trigger:** `pull_request` targeting `develop`, `staging`, or `main`
 
 **Replaces:** existing `ci-test.yml` + `gitleaks.yml`
 
@@ -282,7 +277,7 @@ name: CI — PR Checks
 
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main, staging, develop]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -361,7 +356,7 @@ jobs:
 
 ### `.github/workflows/ci-develop.yml` — Test Environment
 
-**Trigger:** `push` to `develop`
+**Trigger:** `push` to `develop` → deploys to `test.app.rihlaah.com` (Vercel auto-deploys the branch)
 
 ```yaml
 name: CI — Test Environment
@@ -439,57 +434,48 @@ jobs:
 
 ---
 
-### `.github/workflows/ci-main.yml` — Acceptance Environment
+### `.github/workflows/ci-staging.yml` — Acceptance Environment
 
-**Trigger:** `push` to `main`
+**Trigger:** `push` to `staging` → deploys to `staging.app.rihlaah.com` (Vercel auto-deploys the branch)
 
 Same structure as `ci-develop.yml` with:
 
 - `NEXT_PUBLIC_SITE_URL: https://staging.app.rihlaah.com`
-- Artifact name: `playwright-report-main`
+- Artifact name: `playwright-report-staging`
 - `SUPABASE_NONPROD_REF` (same nonprod project as test)
 
 ---
 
-### `.github/workflows/deploy-production.yml` — Production Release
+### `.github/workflows/ci-main.yml` — Production Deploy
 
-**Trigger:** `push` tags matching `v*`
+**Trigger:** `push` to `main` → Vercel auto-deploys to `app.rihlaah.com`
 
 ```yaml
-name: Deploy — Production
+name: CI — Production
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
 
 jobs:
-  validate:
-    name: Validate Tag
+  security:
+    name: Secret Scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Assert tag is on main
+      - name: Install gitleaks
         run: |
-          BRANCH=$(git branch -r --contains ${{ github.ref }} | grep 'origin/main' | head -1)
-          if [ -z "$BRANCH" ]; then
-            echo "Tag is not on main branch. Aborting."
-            exit 1
-          fi
-      - name: Assert valid semver
-        run: |
-          TAG=${{ github.ref_name }}
-          if ! echo "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "Tag '$TAG' is not valid semver (vMAJOR.MINOR.PATCH). Aborting."
-            exit 1
-          fi
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            | tar xz -C /usr/local/bin gitleaks
+      - name: Run gitleaks
+        run: gitleaks detect --source . -c .gitleaks.toml --verbose
 
   deploy-supabase:
     name: Deploy Supabase (production)
     runs-on: ubuntu-latest
-    needs: validate
+    needs: security
     environment: production
     steps:
       - uses: actions/checkout@v4
@@ -500,35 +486,10 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
-  promote-vercel:
-    name: Promote Vercel → Production
-    runs-on: ubuntu-latest
-    needs: deploy-supabase
-    steps:
-      - name: Promote deployment
-        run: |
-          npx vercel --token ${{ secrets.VERCEL_TOKEN }} \
-            --prod \
-            --scope ${{ secrets.VERCEL_ORG_ID }}
-
-  release:
-    name: GitHub Release
-    runs-on: ubuntu-latest
-    needs: promote-vercel
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Create release
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          make_latest: true
-
   smoke-test:
     name: Smoke Test — app.rihlaah.com
     runs-on: ubuntu-latest
-    needs: promote-vercel
+    needs: deploy-supabase
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -550,8 +511,9 @@ jobs:
 ```
 
 **`environment: production` gate:** Configure in GitHub Settings → Environments →
-production. Add yourself as required reviewer. Every production deployment requires
-explicit approval and is logged with timestamp and approver — the audit trail.
+production. Add yourself as required reviewer. The Supabase prod migration requires
+explicit approval before running — the PR approval on `main` is the first gate,
+this is the second gate scoped specifically to the database migration.
 
 ---
 
@@ -571,20 +533,19 @@ and `CRON_SECRET` from GitHub Secrets — all scoped to production values. Leave
 
 ## 11. Required GitHub Secrets
 
-| Secret                      | Used In              | Description                     |
-| --------------------------- | -------------------- | ------------------------------- |
-| `SUPABASE_ACCESS_TOKEN`     | All deploy workflows | Supabase CLI auth token         |
-| `SUPABASE_NONPROD_REF`      | ci-develop, ci-main  | Non-prod project reference      |
-| `SUPABASE_PROD_REF`         | deploy-production    | Production project reference    |
-| `NONPROD_SUPABASE_URL`      | ci-develop (E2E)     | Non-prod Supabase URL for tests |
-| `NONPROD_SUPABASE_ANON_KEY` | ci-develop (E2E)     | Non-prod anon key for tests     |
-| `VERCEL_TOKEN`              | deploy-production    | Vercel API token                |
-| `VERCEL_ORG_ID`             | deploy-production    | Vercel organization ID          |
-| `VERCEL_PROJECT_ID`         | deploy-production    | Vercel project ID               |
-| `SUPABASE_SERVICE_ROLE_KEY` | Cron workflows       | Production service role key     |
-| `SUPABASE_PROJECT_REF`      | Cron workflows       | Production project reference    |
-| `NEXT_PUBLIC_SITE_URL`      | Cron workflows       | `https://app.rihlaah.com`       |
-| `CRON_SECRET`               | Cron workflows       | Production cron secret          |
+| Secret                      | Used In                      | Description                     |
+| --------------------------- | ---------------------------- | ------------------------------- |
+| `SUPABASE_ACCESS_TOKEN`     | All deploy workflows         | Supabase CLI auth token         |
+| `SUPABASE_NONPROD_REF`      | ci-develop, ci-staging       | Non-prod project reference      |
+| `SUPABASE_PROD_REF`         | ci-main                      | Production project reference    |
+| `NONPROD_SUPABASE_URL`      | ci-develop, ci-staging (E2E) | Non-prod Supabase URL for tests |
+| `NONPROD_SUPABASE_ANON_KEY` | ci-develop, ci-staging (E2E) | Non-prod anon key for tests     |
+| `SUPABASE_SERVICE_ROLE_KEY` | Cron workflows               | Production service role key     |
+| `SUPABASE_PROJECT_REF`      | Cron workflows               | Production project reference    |
+| `NEXT_PUBLIC_SITE_URL`      | Cron workflows               | `https://app.rihlaah.com`       |
+| `CRON_SECRET`               | Cron workflows               | Production cron secret          |
+
+> Vercel deploys all branches automatically — no `VERCEL_TOKEN`, `VERCEL_ORG_ID`, or `VERCEL_PROJECT_ID` secrets needed in CI.
 
 ---
 
@@ -609,14 +570,16 @@ Configure two webhooks in Stripe Dashboard:
 **Branching**
 
 - [ ] `develop` branch created from `main`
+- [ ] `staging` branch created from `main`
 - [ ] Branch protection rules applied to `main` (PR required, 1 approval, squash merge)
+- [ ] Branch protection rules applied to `staging` (PR required, squash merge)
 - [ ] Branch protection rules applied to `develop` (PR required, squash merge)
 
 **Vercel**
 
 - [ ] Vercel project `rihlaah-platform` created and connected to repo
-- [ ] Production domain: `app.rihlaah.com` added and verified
-- [ ] Branch alias: `staging.app.rihlaah.com` → `main` branch
+- [ ] Production domain: `app.rihlaah.com` added and verified (linked to `main`)
+- [ ] Branch alias: `staging.app.rihlaah.com` → `staging` branch
 - [ ] Branch alias: `test.app.rihlaah.com` → `develop` branch
 - [ ] DNS records at Cloud86 pointing to Vercel for all 3 domains
 - [ ] Environment variables scoped correctly per environment in Vercel dashboard
@@ -630,10 +593,10 @@ Configure two webhooks in Stripe Dashboard:
 
 **GitHub Actions**
 
-- [ ] `ci-pr.yml` created (replaces `ci-test.yml` + `gitleaks.yml`)
-- [ ] `ci-develop.yml` created
-- [ ] `ci-main.yml` created
-- [ ] `deploy-production.yml` created
+- [ ] `ci-pr.yml` targets `develop`, `staging`, and `main`
+- [ ] `ci-develop.yml` created (push to `develop`)
+- [ ] `ci-staging.yml` created (push to `staging`)
+- [ ] `ci-main.yml` created (push to `main`, with `environment: production` gate)
 - [ ] `environment: production` created in GitHub Settings with required reviewer
 - [ ] All GitHub Secrets configured
 
@@ -641,8 +604,8 @@ Configure two webhooks in Stripe Dashboard:
 
 - [ ] PR to `develop` → quality + unit-tests + security pass
 - [ ] Merge to `develop` → `test.app.rihlaah.com` live, E2E + smoke pass
+- [ ] PR to `staging` → quality + unit-tests + security pass
+- [ ] Merge to `staging` → `staging.app.rihlaah.com` live, E2E + smoke pass
 - [ ] PR to `main` → quality + unit-tests + security pass
-- [ ] Merge to `main` → `staging.app.rihlaah.com` live, E2E + smoke pass
-- [ ] Tag `v1.0.0` on `main` → manual approval → `app.rihlaah.com` live, smoke passes
-- [ ] GitHub Release created automatically
+- [ ] Merge to `main` → manual approval → `app.rihlaah.com` live, smoke passes
 - [ ] All 4 cron workflows still function correctly against production
