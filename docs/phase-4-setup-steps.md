@@ -280,7 +280,7 @@ Verify existing `rihlaah-prod` project is the production project. Copy its proje
 ### Branching
 
 - [x] `develop` branch created from `main`
-- [ ] `staging` branch created from `main`
+- [x] `staging` branch created from `main`
 - [x] Branch protection on `main` (PR required, 1 approval, squash merge, status checks)
 - [ ] Branch protection on `staging` (PR required, squash merge, status checks)
 - [x] Branch protection on `develop` (PR required, squash merge, status checks)
@@ -299,10 +299,10 @@ Verify existing `rihlaah-prod` project is the production project. Copy its proje
 ### Vercel
 
 - [x] `rihlaah-platform` project created and connected to repo
-- [ ] `app.rihlaah.com` added as production domain and verified (linked to `main`)
-- [ ] `staging.app.rihlaah.com` → `staging` branch alias
-- [ ] `test.app.rihlaah.com` → `develop` branch alias
-- [ ] All environment variables scoped correctly
+- [x] `app.rihlaah.com` added as production domain and verified (linked to `main`)
+- [x] `staging.app.rihlaah.com` → `staging` branch alias
+- [x] `test.app.rihlaah.com` → `develop` branch alias
+- [x] All environment variables scoped correctly
 
 ### Cloud86
 
