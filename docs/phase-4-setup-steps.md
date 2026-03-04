@@ -68,7 +68,26 @@ git push -u origin develop
 - Add yourself as required reviewer
 - Every production deploy will require explicit approval
 
-### 7. Add GitHub Secrets
+### 7. Add branch naming ruleset
+
+**Settings → Rules → Rulesets → New ruleset**
+
+- Name: `Branch naming`
+- Enforcement: **Active**
+- Target: **All branches**
+- Add exclusions by name: `main`, `develop`
+- Add rule: **Branch name pattern must match a given regex**
+- Regex:
+
+```
+^(main|develop|(feature|fix|hotfix|refactor|chore|docs|test|infra)/.+)$
+```
+
+This enforces the naming convention server-side and catches pushes that bypass the local Husky hook (e.g. `--no-verify`). Available on the free plan.
+
+> **Local enforcement** is already implemented via `.husky/pre-push` — runs on every `git push` without any setup beyond `pnpm install`.
+
+### 8. Add GitHub Secrets
 
 **Settings → Secrets and variables → Actions → New repository secret**
 
@@ -87,7 +106,7 @@ git push -u origin develop
 | `NEXT_PUBLIC_SITE_URL`      | `https://app.rihlaah.com`                   |
 | `CRON_SECRET`               | Generate a unique secret for production     |
 
-### 8. Workflow files (already created in this repo)
+### 9. Workflow files (already created in this repo)
 
 Files committed:
 
@@ -252,6 +271,8 @@ Verify existing `rihlaah-prod` project is the production project. Copy its proje
 - [x] `develop` branch created from `main`
 - [x] Branch protection on `main` (PR required, 1 approval, squash merge, status checks)
 - [x] Branch protection on `develop` (PR required, squash merge, status checks)
+- [x] Branch naming enforced locally via `.husky/pre-push`
+- [ ] Branch naming ruleset configured in GitHub _(Settings → Rules → Rulesets)_
 
 ### GitHub Actions
 

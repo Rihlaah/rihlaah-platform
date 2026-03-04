@@ -160,10 +160,49 @@ Tags must be created on `main` only. The deploy-production workflow validates th
 - No force push
 - Merge strategy: squash merge
 
-### `feature/*`, `hotfix/*`
+### `feature/*`, `hotfix/*`, and all other short-lived branches
 
 - No restrictions
 - Auto-delete branch on PR merge
+
+---
+
+## Branch Naming Convention
+
+All branches must follow `<type>/<kebab-case-description>`. `main` and `develop` are exempt.
+
+| Prefix       | Purpose                                     | Example                            |
+| ------------ | ------------------------------------------- | ---------------------------------- |
+| `feature/*`  | New functionality or user-facing capability | `feature/add-booking-notes`        |
+| `fix/*`      | Bug fix via normal PR process               | `fix/booking-total-calculation`    |
+| `hotfix/*`   | Urgent production fix — branches off `main` | `hotfix/stripe-webhook-500`        |
+| `refactor/*` | Code restructuring, no behavior change      | `refactor/extract-payment-service` |
+| `chore/*`    | Tooling, dependencies, config               | `chore/update-supabase-client`     |
+| `docs/*`     | Documentation only                          | `docs/update-api-reference`        |
+| `test/*`     | Tests only                                  | `test/booking-flow-e2e`            |
+| `infra/*`    | CI/CD, OTAP, infrastructure                 | `infra/add-smoke-test`             |
+
+When in doubt, use `feature/*`.
+
+### Enforcement — Two Layers
+
+**Layer 1: Local (Husky `pre-push` hook)**
+
+`.husky/pre-push` rejects pushes from branches that don't match the pattern. Runs automatically on every `git push`. No setup required — installed via `pnpm install`.
+
+**Layer 2: GitHub Repository Ruleset (server-side)**
+
+Catches pushes that bypass Husky (e.g. `--no-verify`, CI runners, web UI). Configure in:
+
+> GitHub → Settings → Rules → Rulesets → New ruleset
+
+- Name: `Branch naming`
+- Target: **All branches** — then add exclusions for `main` and `develop` (by name, not pattern)
+- Rule: **Branch name pattern must match a given regex**
+- Regex: `^(main|develop|(feature|fix|hotfix|refactor|chore|docs|test|infra)/.+)$`
+- Enforcement: **Active**
+
+This is available on the free plan for both public and private repositories.
 
 ---
 
