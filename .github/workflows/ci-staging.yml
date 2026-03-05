@@ -39,8 +39,8 @@ jobs:
           version: 10
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'pnpm'
+          node-version: "20"
+          cache: "pnpm"
       - run: pnpm install --frozen-lockfile
       - uses: actions/cache@v4
         with:
@@ -70,8 +70,8 @@ jobs:
           version: 10
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'pnpm'
+          node-version: "20"
+          cache: "pnpm"
       - run: pnpm install --frozen-lockfile
       - uses: actions/cache@v4
         with:
@@ -81,6 +81,7 @@ jobs:
       - run: pnpm test:smoke
         env:
           NEXT_PUBLIC_SITE_URL: https://staging.app.rihlaah.com
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
 
   dast:
     name: DAST (OWASP ZAP)
@@ -91,6 +92,6 @@ jobs:
       - name: ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.14.0
         with:
-          target: 'https://staging.app.rihlaah.com'
+          target: "https://staging.app.rihlaah.com"
           fail_action: false
-          issue_title: 'ZAP Baseline Scan — Staging Environment'
+          issue_title: "ZAP Baseline Scan — Staging Environment"
