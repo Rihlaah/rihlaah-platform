@@ -54,6 +54,28 @@ Always assume the **next developer is a user of your code**:
 - Git history should read like a step-by-step guide
 - Each commit should be reviewable in under one minute
 
+## Branch Naming
+
+Always create branches with the correct prefix. Choose the type that best matches the work:
+
+| Prefix       | When to use                                                                    | Example                            |
+| ------------ | ------------------------------------------------------------------------------ | ---------------------------------- |
+| `feature/*`  | New functionality or user-facing capability                                    | `feature/add-booking-notes`        |
+| `fix/*`      | Bug fix that goes through normal PR process                                    | `fix/booking-total-calculation`    |
+| `hotfix/*`   | Urgent production fix — branches off `main`, merged back to `main` + `develop` | `hotfix/stripe-webhook-500`        |
+| `refactor/*` | Code restructuring with no behavior change                                     | `refactor/extract-payment-service` |
+| `chore/*`    | Tooling, dependencies, config, non-code maintenance                            | `chore/update-supabase-client`     |
+| `docs/*`     | Documentation only                                                             | `docs/update-api-reference`        |
+| `test/*`     | Adding or fixing tests only                                                    | `test/booking-flow-e2e`            |
+| `infra/*`    | CI/CD, OTAP, infrastructure, pipeline changes                                  | `infra/add-smoke-test`             |
+
+**Rules:**
+
+- Use `kebab-case` after the prefix
+- Keep the name short and descriptive (3–5 words max)
+- Never work directly on `main` or `develop`
+- `hotfix/*` is the only type that branches from `main`; all others branch from `develop`
+
 ## Default Behavior
 
 When unsure:
@@ -61,3 +83,4 @@ When unsure:
 - **Split the change**
 - **Commit earlier**
 - **Commit more often**
+- **Use `feature/*`** when unsure which prefix applies
