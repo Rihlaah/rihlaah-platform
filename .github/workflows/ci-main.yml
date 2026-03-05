@@ -21,26 +21,10 @@ jobs:
         env:
           LOG_OPTS: ${{ format('{0}^...{1}', github.event.before, github.sha) }}
 
-  deploy-supabase:
-    name: Deploy Supabase (production)
-    runs-on: ubuntu-latest
-    needs: security
-    environment: production
-    steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
-      - run: |
-          supabase link --project-ref ${{ secrets.SUPABASE_PROD_REF }}
-          supabase db push
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-
   smoke-test:
     name: Smoke Test — app.rihlaah.com
     runs-on: ubuntu-latest
-    needs: deploy-supabase
+    needs: security
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
