@@ -1,3 +1,0 @@
-[functions.webhook-stripe]
-verify_jwt = false
-
