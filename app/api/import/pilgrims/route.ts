@@ -28,12 +28,12 @@ function parseStringDate(dateString: string): string | null {
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
     return dateString;
   }
-  const ddmmMatch = dateString.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  const ddmmMatch = /^(\d{2})-(\d{2})-(\d{4})$/.exec(dateString);
   if (ddmmMatch) {
     const [, day, month, year] = ddmmMatch;
     return `${year}-${month}-${day}`;
   }
-  const ddmmSlashMatch = dateString.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const ddmmSlashMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dateString);
   if (ddmmSlashMatch) {
     const [, day, month, year] = ddmmSlashMatch;
     return `${year}-${month}-${day}`;
@@ -220,7 +220,9 @@ export async function GET() {
     const worksheet = workbook.addWorksheet('Pelgrims');
 
     // Set column widths
-    const columnWidths = [12, 15, 12, 12, 8, 15, 20, 12, 20, 10, 15, 15, 15, 15, 12, 15, 12, 15, 20, 8, 15, 18, 15];
+    const columnWidths = [
+      12, 15, 12, 12, 8, 15, 20, 12, 20, 10, 15, 15, 15, 15, 12, 15, 12, 15, 20, 8, 15, 18, 15,
+    ];
     const headers = Object.keys(templateData[0]);
     worksheet.columns = headers.map((key, index) => ({
       header: key,
@@ -333,7 +335,9 @@ export async function POST(request: NextRequest) {
     const headers = (worksheet.getRow(1).values as unknown[]).slice(1).map(String);
     const data: Record<string, unknown>[] = [];
     worksheet.eachRow((row, rowNumber) => {
-      if (rowNumber === 1) { return; }
+      if (rowNumber === 1) {
+        return;
+      }
       const values = row.values as unknown[];
       const rowData: Record<string, unknown> = {};
       headers.forEach((header, index) => {
