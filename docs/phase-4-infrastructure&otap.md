@@ -258,8 +258,6 @@ Required for all PRs targeting `develop` or `main`. Template at `.github/pull_re
 | Unit tests (vitest)        | ✅              | —               | —               | —            |
 | Security (Gitleaks)        | ✅              | ✅              | ✅              | ✅           |
 | E2E (Playwright, Chromium) | —               | ✅              | ✅              | —            |
-| Deploy Supabase (nonprod)  | —               | ✅              | ✅              | —            |
-| Deploy Supabase (prod)     | —               | —               | —               | ✅ (gated)   |
 | Smoke test                 | —               | ✅              | ✅              | ✅           |
 
 > Vercel handles all branch deployments automatically — no promotion step needed.
