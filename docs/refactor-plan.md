@@ -8,29 +8,32 @@
 
 **Phase ordering rationale:** The architecture refactor (old Phase 3) has been moved to Phase 5 because it carries the highest risk and impact. By establishing testing infrastructure (Phase 3) and a full OTAP deployment pipeline (Phase 4) first, the architecture refactor happens with safety nets in place: CI catches regressions, OTAP enables controlled rollout, and test scaffolding validates each sub-phase. A final hardening phase (Phase 6) provides full coverage after the dust settles.
 
-**Current status:** Phase 1 (Security) is in progress — PR #6 on `security/phase-1` branch.
+**Current status:** Phases 1, 1b, 2, 3, and 4 are complete. Next: Phase 5 (Architecture Refactor).
 
 ---
 
 ## Phase Overview
 
 ```
-Phase 1 (Security)           ← In progress (PR #6). Fix live vulnerabilities.
+Phase 1  (Security)          ✅ DONE — Hardcoded secrets, error leakage, headers, rate limiting, Gitleaks.
     │
     v
-Phase 2 (Tooling & DX)       ← ESLint, Prettier, Husky, scripts. Foundation for all work.
+Phase 1b (Security in CI)    ✅ DONE — TruffleHog, Semgrep, pnpm audit, SonarCloud, OWASP ZAP, Vercel bypass.
     │
     v
-Phase 3 (Test Infra Setup)   ← Scaffolding ONLY. CI readiness. No full coverage.
+Phase 2  (Tooling & DX)      ✅ DONE — ESLint, Prettier, Husky, commitlint, import sorting, scripts.
     │
     v
-Phase 4 (Infra & OTAP)       ← OTAP street, CI/CD pipeline, branch model, deployment strategy.
+Phase 3  (Test Infra Setup)  ✅ DONE — Vitest, Playwright, k6, LHCI, CI test pipeline. Scaffolding only.
     │
     v
-Phase 5 (Architecture)       ← Biggest phase. src/ migration, god file split, service layer.
-    │                           Now protected by CI, OTAP, and test scaffolding.
+Phase 4  (Infra & OTAP)      ✅ DONE — OTAP street, CI/CD workflows, branch model, Vercel + Supabase setup.
+    │
     v
-Phase 6 (Test & Hardening)   ← Full coverage. Regression. Performance. Security. Production sign-off.
+Phase 5  (Architecture)      ← NEXT. src/ migration, god file split, service layer, repository pattern.
+    │                           Protected by CI, OTAP, and test scaffolding from previous phases.
+    v
+Phase 6  (Test & Hardening)  ← Full coverage. Regression. Performance. Security. Production sign-off.
 ```
 
 ---
@@ -228,7 +231,7 @@ rihlaah-web/
 
 ## PHASE 1: SECURITY FIXES
 
-**Status: IN PROGRESS — PR #6 on `security/phase-1` branch**
+**Status: DONE**
 **Risk: HIGH | Dependencies: None | Must be done first**
 
 ### Problems
@@ -370,8 +373,18 @@ AMADEUS_API_SECRET=               # Amadeus flight API secret
 
 ---
 
+## PHASE 1b: SECURITY & CODE QUALITY IN CI/CD
+
+**Status: DONE**
+**Risk: LOW | Dependencies: Phase 1 + Phase 4 (CI workflows exist)**
+
+TruffleHog, Semgrep (OWASP Top 10), pnpm audit, SonarCloud, OWASP ZAP DAST, and Playwright Vercel bypass header. See [phase-1b-security-in-pipeline.md](./phase-1b-security-in-pipeline.md) for full detail.
+
+---
+
 ## PHASE 2: TOOLING & DEVELOPER EXPERIENCE
 
+**Status: DONE**
 **Risk: LOW | Dependencies: Phase 1 complete**
 
 ### Problems
@@ -504,6 +517,7 @@ Run `pnpm format` once to establish baseline. Commit as a standalone formatting 
 
 ## PHASE 3: TESTING INFRASTRUCTURE SETUP (Foundation Only)
 
+**Status: DONE**
 **Risk: LOW | Dependencies: Phase 2 complete (needs lint/format scripts)**
 
 **IMPORTANT: This phase sets up testing SCAFFOLDING and CI integration only. Do NOT write comprehensive test suites here. The goal is:**
@@ -756,6 +770,7 @@ The actual `.github/workflows/ci-pr-checks.yml` file is created in Phase 4.
 
 ## PHASE 4: INFRASTRUCTURE & OTAP
 
+**Status: DONE**
 **Risk: MEDIUM | Dependencies: Phase 2 (scripts) + Phase 3 (test commands)**
 
 This phase establishes the full deployment pipeline and OTAP (Ontwikkeling, Test, Acceptatie, Productie) street. After this phase, every code change flows through controlled environments before reaching production.
@@ -1223,10 +1238,22 @@ These reference GitHub Secrets that must contain production values. Do NOT param
 
 ## PHASE 5: ARCHITECTURE REFACTOR
 
+**Status: NEXT**
 **Risk: MEDIUM-HIGH | Dependencies: Phase 1 + 2 + 3 + 4 complete**
 **Safety nets in place:** CI catches regressions, OTAP enables controlled rollout, test scaffolding validates each sub-phase.
 
+> **Detailed execution plan:** See [phase-5-refactor.md](./phase-5-refactor.md) for file-by-file steps, per-function refactoring detail, new service structure, and commit sequences for every module.
+
 This is the largest phase. Broken into 6 sub-phases, each leaving the app in a working state. After each sub-phase: push to `develop`, verify on `test.rihlaah.nl`, then promote to `main` and verify on `staging.rihlaah.nl`.
+
+**Rule:** Every file that moves to `src/` must be **fully refactored and passing all checks** before the commit. No debt carried forward.
+
+**Additional enforcement in Phase 5F:**
+
+- `eslint-plugin-project-structure` rule promoted from `'warn'` → `'error'` in `eslint.config.mjs`
+- `folderStructure.mjs` updated for the new `src/` directory structure
+- `check-folder-limits.py` runs with `--strict` flag in CI
+- `continue-on-error: true` removed from lint, format:check, and check:folders CI steps
 
 ### Problems
 
