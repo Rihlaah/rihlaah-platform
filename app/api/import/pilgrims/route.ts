@@ -23,54 +23,45 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
   },
 });
 
+// Parses European and ISO date strings to YYYY-MM-DD
+function parseStringDate(dateString: string): string | null {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    return dateString;
+  }
+  const ddmmMatch = dateString.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (ddmmMatch) {
+    const [, day, month, year] = ddmmMatch;
+    return `${year}-${month}-${day}`;
+  }
+  const ddmmSlashMatch = dateString.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (ddmmSlashMatch) {
+    const [, day, month, year] = ddmmSlashMatch;
+    return `${year}-${month}-${day}`;
+  }
+  const parsed = new Date(dateString);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toISOString().split('T')[0];
+  }
+  return null;
+}
+
 // Helper function to convert Excel date to JS date
 function excelDateToJSDate(excelDate: number | string | Date): string | null {
   if (!excelDate) {
     return null;
   }
-
-  // ExcelJS returns native Date objects for date-formatted cells
   if (excelDate instanceof Date) {
-    return isNaN(excelDate.getTime()) ? null : excelDate.toISOString().split('T')[0];
+    return Number.isNaN(excelDate.getTime()) ? null : excelDate.toISOString().split('T')[0];
   }
-
   if (typeof excelDate === 'string') {
-    // Check for YYYY-MM-DD format
-    if (/^\d{4}-\d{2}-\d{2}$/.test(excelDate)) {
-      return excelDate;
-    }
-
-    // Check for DD-MM-YYYY format (common in European Excel)
-    const ddmmyyyyMatch = excelDate.match(/^(\d{2})-(\d{2})-(\d{4})$/);
-    if (ddmmyyyyMatch) {
-      const [, day, month, year] = ddmmyyyyMatch;
-      return `${year}-${month}-${day}`;
-    }
-
-    // Check for DD/MM/YYYY format
-    const ddmmyyyySlashMatch = excelDate.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    if (ddmmyyyySlashMatch) {
-      const [, day, month, year] = ddmmyyyySlashMatch;
-      return `${year}-${month}-${day}`;
-    }
-
-    // Try to parse as date string (for other formats)
-    const parsed = new Date(excelDate);
-    if (!isNaN(parsed.getTime())) {
-      return parsed.toISOString().split('T')[0];
-    }
-
-    return null;
+    return parseStringDate(excelDate);
   }
-
-  // Excel dates are number of days since 1900-01-01
   if (typeof excelDate === 'number' && excelDate > 0) {
     const date = new Date((excelDate - 25569) * 86400 * 1000);
-    if (!isNaN(date.getTime())) {
+    if (!Number.isNaN(date.getTime())) {
       return date.toISOString().split('T')[0];
     }
   }
-
   return null;
 }
 
