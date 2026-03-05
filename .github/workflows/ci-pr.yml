@@ -120,8 +120,6 @@ jobs:
   dependency-audit:
     name: Dependency Audit
     runs-on: ubuntu-latest
-    # xlsx has known CVEs with no npm patch (SheetJS business model).
-    # The job still runs and reports findings — it just doesn't block PRs.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -163,3 +161,4 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
