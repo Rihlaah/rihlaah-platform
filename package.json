@@ -24,7 +24,7 @@
     "test:lhci": "lhci autorun",
     "test:perf": "k6 run perf/scripts/load.js",
     "test:regression": "vitest run tests/regression",
-    "test:smoke": "playwright test e2e/smoke",
+    "test:smoke": "playwright test --config=playwright.smoke.config.ts",
     "test:ui": "vitest run tests/ui",
     "test:unit": "vitest run tests/unit",
     "test:watch": "vitest",
