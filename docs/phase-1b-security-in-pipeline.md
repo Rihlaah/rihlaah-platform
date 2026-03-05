@@ -23,8 +23,6 @@ This document extends the CI/CD pipeline defined in [phase-4-infrastructure&otap
 | SonarCloud analysis ★      | ✅       | —               | —               | ✅           |
 | DAST (OWASP ZAP) ★         | —        | ✅              | ✅              | —            |
 | E2E (Playwright, Chromium) | —        | ✅              | ✅              | —            |
-| Deploy Supabase (nonprod)  | —        | ✅              | ✅              | —            |
-| Deploy Supabase (prod)     | —        | —               | —               | ✅ (gated)   |
 | Smoke test                 | —        | ✅              | ✅              | ✅           |
 
 ★ New checks added in this phase
