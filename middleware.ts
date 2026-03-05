@@ -51,6 +51,7 @@ export async function middleware(request: NextRequest) {
     '/register',
     '/api/public',
     '/api/auth',
+    '/api/health',
     '/auth',
     '/booking',
     '/book',
