@@ -1,0 +1,43 @@
+BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
+BRANCH_PATTERN="^(main|develop|staging|feature|fix|hotfix|refactor|chore|docs|test|infra)/.+"
+TAG_PATTERN="^v[0-9]+\.[0-9]+\.[0-9]+$"
+
+# Validate tag names being pushed
+while read LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
+  case "$LOCAL_REF" in
+    refs/tags/*)
+      TAG="${LOCAL_REF#refs/tags/}"
+      if ! echo "$TAG" | grep -qE "$TAG_PATTERN"; then
+        echo ""
+        echo "Tag '$TAG' does not follow the naming convention."
+        echo ""
+        echo "Tags must use semantic versioning: vMAJOR.MINOR.PATCH"
+        echo "Examples: v1.0.0, v1.2.3, v2.0.0"
+        echo ""
+        exit 1
+      fi
+      ;;
+  esac
+done
+
+# Validate branch name
+if echo "$BRANCH" | grep -qE "$BRANCH_PATTERN" || [ "$BRANCH" = "main" ] || [ "$BRANCH" = "develop" ]; then
+  exit 0
+fi
+
+echo ""
+echo "Branch name '$BRANCH' does not follow the naming convention."
+echo ""
+echo "Allowed prefixes:"
+echo "  feature/*   — new functionality"
+echo "  fix/*       — bug fix (non-urgent)"
+echo "  hotfix/*    — urgent production fix"
+echo "  refactor/*  — code restructuring, no behavior change"
+echo "  chore/*     — tooling, deps, config"
+echo "  docs/*      — documentation only"
+echo "  test/*      — tests only"
+echo "  infra/*     — CI/CD, OTAP, infrastructure"
+echo ""
+echo "Examples: feature/add-booking-notes, fix/stripe-timeout, hotfix/webhook-500"
+echo ""
+exit 1

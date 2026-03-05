@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Call Daily Checks API
         env:
-          CRON_SECRET: ${{ secrets.NEXT_APP_CRON_SECRET }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
         run: |
           # Build API URL
