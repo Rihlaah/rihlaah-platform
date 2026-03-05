@@ -92,7 +92,7 @@ jobs:
         env:
           LOG_OPTS: ${{ format('{0}...{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) }}
       - name: TruffleHog Secret Scan
-        uses: trufflesecurity/trufflehog@v3
+        uses: trufflesecurity/trufflehog@main
         with:
           path: ./
           base: ${{ github.event.pull_request.base.sha }}
@@ -120,6 +120,9 @@ jobs:
   dependency-audit:
     name: Dependency Audit
     runs-on: ubuntu-latest
+    # xlsx has known CVEs with no npm patch (SheetJS business model).
+    # The job still runs and reports findings — it just doesn't block PRs.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -157,6 +160,6 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: placeholder
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
       - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

@@ -21,7 +21,7 @@ jobs:
         env:
           LOG_OPTS: ${{ format('{0}^...{1}', github.event.before, github.sha) }}
       - name: TruffleHog Secret Scan
-        uses: trufflesecurity/trufflehog@v3
+        uses: trufflesecurity/trufflehog@main
         with:
           path: ./
           base: ${{ github.event.before }}
@@ -70,7 +70,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: placeholder
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
       - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
