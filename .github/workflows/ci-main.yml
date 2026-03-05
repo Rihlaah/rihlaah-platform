@@ -43,3 +43,4 @@ jobs:
       - run: pnpm test:smoke
         env:
           NEXT_PUBLIC_SITE_URL: https://app.rihlaah.com
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
