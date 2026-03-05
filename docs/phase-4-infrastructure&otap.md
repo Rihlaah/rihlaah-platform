@@ -396,22 +396,10 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  deploy-supabase:
-    name: Deploy Supabase (nonprod)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
-      - run: supabase db push --project-ref ${{ secrets.SUPABASE_NONPROD_REF }}
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-
   smoke-test:
     name: Smoke Test — test.app.rihlaah.com
     runs-on: ubuntu-latest
-    needs: [e2e, deploy-supabase]
+    needs: [e2e]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -472,24 +460,10 @@ jobs:
       - name: Run gitleaks
         run: gitleaks detect --source . -c .gitleaks.toml --verbose
 
-  deploy-supabase:
-    name: Deploy Supabase (production)
-    runs-on: ubuntu-latest
-    needs: security
-    environment: production
-    steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
-      - run: supabase db push --project-ref ${{ secrets.SUPABASE_PROD_REF }}
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-
   smoke-test:
     name: Smoke Test — app.rihlaah.com
     runs-on: ubuntu-latest
-    needs: deploy-supabase
+    needs: security
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
