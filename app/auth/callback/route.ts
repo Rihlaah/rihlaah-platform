@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
           },
           setAll(cookiesToSet) {
             cookiesToSet.forEach(({ name, value, options }) => {
-              request.cookies.set(name, value); // Update request for immediate usage
+              request.cookies.set(name, value); // nosemgrep: cookies-default-koa — Supabase SSR pattern: sets request cookie for same-request reads, SameSite is applied on response.cookies below
               response.cookies.set(name, value, options); // Update response for browser
             });
           },

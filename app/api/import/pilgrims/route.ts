@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { createClient } from '@supabase/supabase-js';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 
 import { groupService, tripSettingsService, userService } from '@/lib/database';
 
@@ -23,49 +23,45 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
   },
 });
 
+// Parses European and ISO date strings to YYYY-MM-DD
+function parseStringDate(dateString: string): string | null {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    return dateString;
+  }
+  const ddmmMatch = /^(\d{2})-(\d{2})-(\d{4})$/.exec(dateString);
+  if (ddmmMatch) {
+    const [, day, month, year] = ddmmMatch;
+    return `${year}-${month}-${day}`;
+  }
+  const ddmmSlashMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dateString);
+  if (ddmmSlashMatch) {
+    const [, day, month, year] = ddmmSlashMatch;
+    return `${year}-${month}-${day}`;
+  }
+  const parsed = new Date(dateString);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toISOString().split('T')[0];
+  }
+  return null;
+}
+
 // Helper function to convert Excel date to JS date
-function excelDateToJSDate(excelDate: number | string): string | null {
+function excelDateToJSDate(excelDate: number | string | Date): string | null {
   if (!excelDate) {
     return null;
   }
-
-  if (typeof excelDate === 'string') {
-    // Check for YYYY-MM-DD format
-    if (/^\d{4}-\d{2}-\d{2}$/.test(excelDate)) {
-      return excelDate;
-    }
-
-    // Check for DD-MM-YYYY format (common in European Excel)
-    const ddmmyyyyMatch = excelDate.match(/^(\d{2})-(\d{2})-(\d{4})$/);
-    if (ddmmyyyyMatch) {
-      const [, day, month, year] = ddmmyyyyMatch;
-      return `${year}-${month}-${day}`;
-    }
-
-    // Check for DD/MM/YYYY format
-    const ddmmyyyySlashMatch = excelDate.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    if (ddmmyyyySlashMatch) {
-      const [, day, month, year] = ddmmyyyySlashMatch;
-      return `${year}-${month}-${day}`;
-    }
-
-    // Try to parse as date string (for other formats)
-    const parsed = new Date(excelDate);
-    if (!isNaN(parsed.getTime())) {
-      return parsed.toISOString().split('T')[0];
-    }
-
-    return null;
+  if (excelDate instanceof Date) {
+    return Number.isNaN(excelDate.getTime()) ? null : excelDate.toISOString().split('T')[0];
   }
-
-  // Excel dates are number of days since 1900-01-01
+  if (typeof excelDate === 'string') {
+    return parseStringDate(excelDate);
+  }
   if (typeof excelDate === 'number' && excelDate > 0) {
     const date = new Date((excelDate - 25569) * 86400 * 1000);
-    if (!isNaN(date.getTime())) {
+    if (!Number.isNaN(date.getTime())) {
       return date.toISOString().split('T')[0];
     }
   }
-
   return null;
 }
 
@@ -220,42 +216,25 @@ export async function GET() {
     ];
 
     // Create workbook
-    const workbook = XLSX.utils.book_new();
-    const worksheet = XLSX.utils.json_to_sheet(templateData);
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Pelgrims');
 
     // Set column widths
     const columnWidths = [
-      { wch: 12 }, // voornaam
-      { wch: 15 }, // achternaam
-      { wch: 12 }, // geboortedatum
-      { wch: 12 }, // nationaliteit
-      { wch: 8 }, // geslacht
-      { wch: 15 }, // voorkeurstaal
-      { wch: 20 }, // email
-      { wch: 12 }, // mobiel
-      { wch: 20 }, // adres
-      { wch: 10 }, // postcode
-      { wch: 15 }, // woonplaats
-      { wch: 15 }, // noodcontact_relatie
-      { wch: 15 }, // noodcontact_naam
-      { wch: 15 }, // noodcontact_mobiel
-      { wch: 12 }, // paspoortnummer
-      { wch: 15 }, // paspoort_vervaldatum
-      { wch: 12 }, // visum_status
-      { wch: 15 }, // visum_vervaldatum
-      { wch: 20 }, // medische_aandoeningen
-      { wch: 8 }, // rolstoel
-      { wch: 15 }, // booking_number
-      { wch: 18 }, // co_bookers_together
-      { wch: 15 }, // room_type_booked
+      12, 15, 12, 12, 8, 15, 20, 12, 20, 10, 15, 15, 15, 15, 12, 15, 12, 15, 20, 8, 15, 18, 15,
     ];
-    worksheet['!cols'] = columnWidths;
+    const headers = Object.keys(templateData[0]);
+    worksheet.columns = headers.map((key, index) => ({
+      header: key,
+      key,
+      width: columnWidths[index] ?? 15,
+    }));
 
-    // Add worksheet to workbook
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Pelgrims');
+    // Add all template rows
+    templateData.forEach((row) => worksheet.addRow(row));
 
     // Generate Excel file buffer
-    const excelBuffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+    const excelBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
 
     // Return file as response
     return new NextResponse(excelBuffer, {
@@ -346,14 +325,26 @@ export async function POST(request: NextRequest) {
 
     // Read file
     const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
 
     // Parse Excel
     console.log('📊 Parsing Excel file...');
-    const workbook = XLSX.read(buffer, { type: 'buffer' });
-    const sheetName = workbook.SheetNames[0];
-    const worksheet = workbook.Sheets[sheetName];
-    const data = XLSX.utils.sheet_to_json(worksheet);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(bytes);
+    const worksheet = workbook.worksheets[0];
+
+    const headers = (worksheet.getRow(1).values as unknown[]).slice(1).map(String);
+    const data: Record<string, unknown>[] = [];
+    worksheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) {
+        return;
+      }
+      const values = row.values as unknown[];
+      const rowData: Record<string, unknown> = {};
+      headers.forEach((header, index) => {
+        rowData[header] = values[index + 1] ?? null;
+      });
+      data.push(rowData);
+    });
 
     console.log(`📋 Found ${data.length} rows`);
 
