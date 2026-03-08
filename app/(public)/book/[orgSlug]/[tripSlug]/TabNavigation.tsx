@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
+import DOMPurify from 'dompurify';
+
+import { Loader2, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { COUNTRIES } from '@/lib/constants/countries';
@@ -1137,7 +1139,7 @@ export default function TabNavigation({
                                       ? 'Stad onbekend'
                                       : null;
 
-                                let routeLabel = '';
+                                let routeLabel: string;
 
                                 if (fromCity && toCity) {
                                   // Happy flow: We hebben beide accommodaties gevonden
@@ -2036,7 +2038,7 @@ export default function TabNavigation({
               {/* Render HTML content from longInfo if available */}
               {longInfo ? (
                 <div
-                  dangerouslySetInnerHTML={{ __html: longInfo }}
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(longInfo) }}
                   style={{ fontSize: '20px' }}
                   className="[&_*]:text-[20px]"
                 />
