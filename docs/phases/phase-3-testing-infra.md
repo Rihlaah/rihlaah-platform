@@ -41,6 +41,7 @@ in `jsdom@26`, still missing in `happy-dom`.
 ### E2E · Smoke · Browser API Testing → **Playwright**
 
 Single tool covering all three layers:
+
 - Full browser flows (Chromium Phase 3, + Firefox/WebKit in Phase 4)
 - API-level smoke via `APIRequestContext` (no browser, pure HTTP)
 - `webServer` integration starts Next.js before tests automatically
@@ -108,6 +109,7 @@ rihlaah-web/
 ```
 
 **Phase 5 note:** When `src/` migration happens, only two config lines change:
+
 - `vitest.config.ts` alias: `'@': '.'` → `'@': './src'`
 - `playwright.config.ts`: update helper import paths if any
 
@@ -177,16 +179,11 @@ export default defineConfig({
     exclude: ['node_modules', '.next', 'e2e', 'perf'],
     coverage: {
       provider: 'v8',
-      include: [
-        'lib/**/*.ts',
-        'components/**/*.{ts,tsx}',
-        'utils/**/*.ts',
-        'app/api/**/*.ts',
-      ],
+      include: ['lib/**/*.ts', 'components/**/*.{ts,tsx}', 'utils/**/*.ts', 'app/api/**/*.ts'],
       exclude: [
         'lib/types.ts',
-        'lib/database.ts',    // God file — Phase 6 concern
-        'lib/email.ts',       // Requires live Resend client
+        'lib/database.ts', // God file — Phase 6 concern
+        'lib/email.ts', // Requires live Resend client
         '**/*.d.ts',
         '**/node_modules/**',
       ],
@@ -258,10 +255,7 @@ export default defineConfig({
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: [
-    ['list'],
-    ['html', { outputFolder: 'playwright-report', open: 'never' }],
-  ],
+  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
@@ -300,15 +294,15 @@ export default defineConfig({
     "assert": {
       "preset": "lighthouse:no-pwa",
       "assertions": {
-        "categories:performance":    ["warn", { "minScore": 0.8 }],
-        "categories:accessibility":  ["warn", { "minScore": 0.8 }],
+        "categories:performance": ["warn", { "minScore": 0.8 }],
+        "categories:accessibility": ["warn", { "minScore": 0.8 }],
         "categories:best-practices": ["warn", { "minScore": 0.8 }],
-        "categories:seo":            ["warn", { "minScore": 0.8 }],
-        "first-contentful-paint":    ["warn", { "maxNumericValue": 3000 }],
-        "largest-contentful-paint":  ["warn", { "maxNumericValue": 4000 }],
-        "total-blocking-time":       ["warn", { "maxNumericValue": 600 }],
-        "cumulative-layout-shift":   ["warn", { "maxNumericValue": 0.15 }],
-        "interactive":               ["warn", { "maxNumericValue": 5000 }]
+        "categories:seo": ["warn", { "minScore": 0.8 }],
+        "first-contentful-paint": ["warn", { "maxNumericValue": 3000 }],
+        "largest-contentful-paint": ["warn", { "maxNumericValue": 4000 }],
+        "total-blocking-time": ["warn", { "maxNumericValue": 600 }],
+        "cumulative-layout-shift": ["warn", { "maxNumericValue": 0.15 }],
+        "interactive": ["warn", { "maxNumericValue": 5000 }]
       }
     },
     "upload": { "target": "temporary-public-storage" }
@@ -593,7 +587,10 @@ const dir = dirname(fileURLToPath(import.meta.url));
 const summaryPath = resolve(dir, '../coverage/coverage-summary.json');
 
 const TARGETS = { functions: 89, branches: 75, lines: 80, statements: 80 };
-const RESET = '\x1b[0m', GREEN = '\x1b[32m', YELLOW = '\x1b[33m', BOLD = '\x1b[1m';
+const RESET = '\x1b[0m',
+  GREEN = '\x1b[32m',
+  YELLOW = '\x1b[33m',
+  BOLD = '\x1b[1m';
 
 function run() {
   console.log(`\n${BOLD}Coverage Thresholds (Phase 3 — warn only)${RESET}`);
@@ -603,7 +600,9 @@ function run() {
   try {
     summary = JSON.parse(readFileSync(summaryPath, 'utf-8')).total;
   } catch {
-    console.log(`${YELLOW}⚠  No coverage-summary.json found. Run pnpm test:coverage first.${RESET}`);
+    console.log(
+      `${YELLOW}⚠  No coverage-summary.json found. Run pnpm test:coverage first.${RESET}`,
+    );
     process.exit(0); // Phase 4 TODO: Remove this line
     return;
   }
@@ -777,17 +776,17 @@ jobs:
 
 ## Coverage & Quality Thresholds
 
-| Metric             | Phase 3 Target | Enforcement    | Phase 4 Enforcement |
-|--------------------|---------------|----------------|---------------------|
-| Functions          | 89%           | Warn only      | CI fails            |
-| Branches           | 75%           | Warn only      | CI fails            |
-| Lines              | 80%           | Warn only      | CI fails            |
-| Statements         | 80%           | Warn only      | CI fails            |
-| Performance score  | ≥ 0.80        | LHCI warn      | LHCI error          |
-| Accessibility      | ≥ 0.80        | LHCI warn      | LHCI error          |
-| LCP                | < 4000ms      | LHCI warn      | LHCI error          |
-| TBT                | < 600ms       | LHCI warn      | LHCI error          |
-| k6 p(95)           | < 2000ms      | `\|\| true`    | Hard threshold      |
+| Metric            | Phase 3 Target | Enforcement | Phase 4 Enforcement |
+| ----------------- | -------------- | ----------- | ------------------- |
+| Functions         | 89%            | Warn only   | CI fails            |
+| Branches          | 75%            | Warn only   | CI fails            |
+| Lines             | 80%            | Warn only   | CI fails            |
+| Statements        | 80%            | Warn only   | CI fails            |
+| Performance score | ≥ 0.80         | LHCI warn   | LHCI error          |
+| Accessibility     | ≥ 0.80         | LHCI warn   | LHCI error          |
+| LCP               | < 4000ms       | LHCI warn   | LHCI error          |
+| TBT               | < 600ms        | LHCI warn   | LHCI error          |
+| k6 p(95)          | < 2000ms       | `\|\| true` | Hard threshold      |
 
 All Phase 3 thresholds are warn-only. The mechanism is `continue-on-error: true`
 in CI jobs and `process.exit(0)` in `scripts/check-coverage.mjs`.
@@ -833,6 +832,7 @@ pnpm test
 ```
 
 **What to check:**
+
 - All tests in `tests/` are discovered and run (currently 12 tests across 5 files)
 - No import errors — confirms `@/` alias resolves correctly from `vitest.config.ts`
 - No `vi.mock` errors — confirms `tests/setup.ts` is loaded
@@ -849,6 +849,7 @@ pnpm test:coverage
 ```
 
 **What to check:**
+
 - `coverage/` directory is created
 - `coverage/coverage-summary.json` exists (required by `check-coverage.mjs`)
 - `coverage/index.html` opens in a browser and shows source file breakdown
@@ -865,6 +866,7 @@ pnpm type-check
 ```
 
 **What to check:**
+
 - Zero type errors
 - Pay attention to any errors from the new test files (`tests/`, `e2e/`)
 - If `vitest` types are missing, confirm `vitest.config.ts` has `globals: true`
@@ -894,6 +896,7 @@ pnpm test:smoke
 ```
 
 **What to check:**
+
 - `GET /login` returns 200
 - `GET /api/health` returns `{ status: "ok" }`
 - If the dev server fails to start, check for missing env vars in `.env.local`
@@ -908,6 +911,7 @@ pnpm test:e2e
 ```
 
 **What to check:**
+
 - Homepage redirects to `/login` for unauthenticated users
 - Login page loads without console errors
 - Playwright HTML report is generated in `playwright-report/`
@@ -922,6 +926,7 @@ git log --oneline main..HEAD
 ```
 
 **What to check:**
+
 - Each commit does exactly one thing (no "and" in commit messages)
 - No debug files, `.env` files, or secrets accidentally staged
 - The 13-commit sequence matches the plan in `docs/phase-3-testing-infra.md`
@@ -935,6 +940,7 @@ git status
 ```
 
 Confirm these are absent from the staging area:
+
 - `.env` / `.env.local` — environment variables with real secrets
 - `coverage/` — generated artifact, excluded by `.gitignore`
 - `playwright-report/` — generated artifact
@@ -947,16 +953,16 @@ If any of these appear, add them to `.gitignore` before committing.
 
 ### Summary table
 
-| Step | Command | Pass condition |
-|------|---------|----------------|
-| Install | `pnpm install` | No errors |
-| Unit tests | `pnpm test` | All tests pass |
-| Coverage | `pnpm test:coverage` | Report generated |
-| Type check | `pnpm type-check` | Zero errors |
-| PW install | `pnpm exec playwright install chromium` | No errors |
-| Smoke | `pnpm test:smoke` | /login 200, /api/health 200 |
-| E2E | `pnpm test:e2e` | Tests pass or fail gracefully |
-| Git log | `git log --oneline main..HEAD` | 13 focused commits |
+| Step       | Command                                 | Pass condition                |
+| ---------- | --------------------------------------- | ----------------------------- |
+| Install    | `pnpm install`                          | No errors                     |
+| Unit tests | `pnpm test`                             | All tests pass                |
+| Coverage   | `pnpm test:coverage`                    | Report generated              |
+| Type check | `pnpm type-check`                       | Zero errors                   |
+| PW install | `pnpm exec playwright install chromium` | No errors                     |
+| Smoke      | `pnpm test:smoke`                       | /login 200, /api/health 200   |
+| E2E        | `pnpm test:e2e`                         | Tests pass or fail gracefully |
+| Git log    | `git log --oneline main..HEAD`          | 13 focused commits            |
 
 ---
 

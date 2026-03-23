@@ -20,53 +20,56 @@
 
 **Files (Next.js — `process.env`):**
 
-| File | Line | Role |
-|------|------|------|
-| `app/api/internal/send-booking-confirmation/route.ts` | 214 | receiver (checks header) |
-| `app/api/internal/send-payment-receipt/route.ts` | 22 | receiver |
-| `app/api/internal/send-payment-reminder/route.ts` | 22 | receiver |
-| `app/api/internal/send-profile-reminder/route.ts` | 22 | receiver |
-| `lib/actions/booking.ts` | 123 | caller (sends header) |
-| `app/(public)/booking/success/page.tsx` | 318 | caller |
+| File                                                  | Line | Role                     |
+| ----------------------------------------------------- | ---- | ------------------------ |
+| `app/api/internal/send-booking-confirmation/route.ts` | 214  | receiver (checks header) |
+| `app/api/internal/send-payment-receipt/route.ts`      | 22   | receiver                 |
+| `app/api/internal/send-payment-reminder/route.ts`     | 22   | receiver                 |
+| `app/api/internal/send-profile-reminder/route.ts`     | 22   | receiver                 |
+| `lib/actions/booking.ts`                              | 123  | caller (sends header)    |
+| `app/(public)/booking/success/page.tsx`               | 318  | caller                   |
 
 **Pattern for receivers** (4 internal routes):
+
 ```typescript
 // BEFORE:
-const expectedSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production'
+const expectedSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
 // AFTER:
-const expectedSecret = process.env.ADMIN_SECRET
+const expectedSecret = process.env.ADMIN_SECRET;
 if (!expectedSecret) {
-  console.error('[Internal API] ADMIN_SECRET not configured')
-  return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+  console.error('[Internal API] ADMIN_SECRET not configured');
+  return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
 }
 ```
 
 **Pattern for callers** (booking.ts, success page):
+
 ```typescript
 // BEFORE:
-const adminSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production'
+const adminSecret = process.env.ADMIN_SECRET || 'internal-secret-key-change-in-production';
 // AFTER:
-const adminSecret = process.env.ADMIN_SECRET
-if (!adminSecret) throw new Error('ADMIN_SECRET environment variable is not configured')
+const adminSecret = process.env.ADMIN_SECRET;
+if (!adminSecret) throw new Error('ADMIN_SECRET environment variable is not configured');
 ```
 
 **Files (Supabase Edge Functions — `Deno.env.get`):**
 
-| File | Line |
-|------|------|
-| `supabase/functions/webhook-stripe/index.ts` | 498 |
-| `supabase/functions/organizer-payment-create/index.ts` | 408 |
-| `supabase/functions/cron-payment-reminders/index.ts` | 83 |
-| `supabase/functions/cron-reminders/index.ts` | 83 |
+| File                                                   | Line |
+| ------------------------------------------------------ | ---- |
+| `supabase/functions/webhook-stripe/index.ts`           | 498  |
+| `supabase/functions/organizer-payment-create/index.ts` | 408  |
+| `supabase/functions/cron-payment-reminders/index.ts`   | 83   |
+| `supabase/functions/cron-reminders/index.ts`           | 83   |
 
 **Pattern for Deno:**
+
 ```typescript
 // BEFORE:
-const adminSecret = Deno.env.get("ADMIN_SECRET") || "internal-secret-key-change-in-production"
+const adminSecret = Deno.env.get('ADMIN_SECRET') || 'internal-secret-key-change-in-production';
 // AFTER:
-const adminSecret = Deno.env.get("ADMIN_SECRET")
+const adminSecret = Deno.env.get('ADMIN_SECRET');
 if (!adminSecret) {
-  console.error("[function-name] ADMIN_SECRET not configured — skipping internal API call")
+  console.error('[function-name] ADMIN_SECRET not configured — skipping internal API call');
   // Skip the email/API call rather than sending unauthenticated request
 }
 ```
@@ -76,6 +79,7 @@ if (!adminSecret) {
 **Validation:** `grep -r "internal-secret-key-change-in-production" .` returns zero results. `pnpm build` succeeds.
 
 **Commits:**
+
 1. `security: remove hardcoded ADMIN_SECRET fallbacks in Next.js` (6 files)
 2. `security: remove hardcoded ADMIN_SECRET fallbacks in edge functions` (4 files)
 
@@ -86,18 +90,18 @@ if (!adminSecret) {
 **New file:** `lib/api-error.ts`
 
 ```typescript
-import { NextResponse } from 'next/server'
+import { NextResponse } from 'next/server';
 
 export function apiError(
   userMessage: string,
   status: number,
   error?: unknown,
-  context?: string
+  context?: string,
 ): NextResponse {
   if (error) {
-    console.error(`[API Error]${context ? ` [${context}]` : ''}`, error)
+    console.error(`[API Error]${context ? ` [${context}]` : ''}`, error);
   }
-  return NextResponse.json({ error: userMessage }, { status })
+  return NextResponse.json({ error: userMessage }, { status });
 }
 
 export const API_ERRORS = {
@@ -107,12 +111,13 @@ export const API_ERRORS = {
   INTERNAL: 'Internal server error',
   RATE_LIMITED: 'Too many requests, please try again later',
   CONFIG: 'Server configuration error',
-} as const
+} as const;
 ```
 
 **Files to fix (35+ routes) — in priority order:**
 
 **Priority 1 — Public routes (no auth, attacker-accessible):**
+
 - `app/api/booking/create/route.ts` — leaks `rpcError.details || rpcError.hint || rpcError.code`
 - `app/api/booking/save-draft/route.ts` — leaks `error.message`
 - `app/api/booking/process-completion/route.ts` — leaks `error.message`
@@ -120,12 +125,14 @@ export const API_ERRORS = {
 - `app/api/weather/route.ts` — leaks `error.message` (2 places)
 
 **Priority 2 — Internal routes (behind ADMIN_SECRET):**
+
 - `app/api/internal/send-booking-confirmation/route.ts` — leaks `error.stack`
 - `app/api/internal/send-payment-receipt/route.ts` — leaks `bookingError?.message`, `error.message`
 - `app/api/internal/send-payment-reminder/route.ts`
 - `app/api/internal/send-profile-reminder/route.ts`
 
 **Priority 3 — Authenticated routes (behind middleware, 25+ files):**
+
 - `app/api/admin/finance/route.ts`, `admin/users/route.ts`, `admin/metrics/route.ts`, `admin/statistieken/route.ts`
 - `app/api/users/[id]/route.ts` (3 places)
 - `app/api/trips/route.ts`, `trips/[tripId]/refresh-groups/route.ts`, `trips/[tripId]/room-occupancy/route.ts`, `trips/[tripId]/medical-needs/route.ts`
@@ -142,16 +149,21 @@ export const API_ERRORS = {
 **Also: Remove middleware debug logging** — `middleware.ts` lines 56-65 and 83-89 log `user.email` and `user.id` on every request. Remove these debug blocks.
 
 **Replacement pattern:**
+
 ```typescript
 // BEFORE:
-return NextResponse.json({ error: 'Internal server error', details: error.message }, { status: 500 })
+return NextResponse.json(
+  { error: 'Internal server error', details: error.message },
+  { status: 500 },
+);
 // AFTER:
-return apiError(API_ERRORS.INTERNAL, 500, error, 'route-name')
+return apiError(API_ERRORS.INTERNAL, 500, error, 'route-name');
 ```
 
 **Risk:** Frontend code might parse `details` field. **Mitigation:** Search for `details` parsing in frontend before removing. Verified: no frontend code parses `details` from error responses — they check `error` field only.
 
 **Commits:**
+
 1. `security: add centralized API error helper` (1 new file)
 2. `security: fix error leakage in public API routes` (~6 files)
 3. `security: fix error leakage in internal API routes` (~4 files)
@@ -167,6 +179,7 @@ return apiError(API_ERRORS.INTERNAL, 500, error, 'route-name')
 **File:** `next.config.ts`
 
 **Headers to add** (verified against actual external dependencies):
+
 - Stripe is server-side only (no `@stripe/stripe-js` or `loadStripe` found) — no CSP needed for `js.stripe.com`
 - Fonts use `next/font/google` (inlined at build time) — no CSP needed for Google Fonts
 - Supabase needs `connect-src` for API + `img-src` for storage + `wss:` for realtime
@@ -208,6 +221,7 @@ async headers() {
 **Validation:** Run dev server. Test: login, dashboard, booking page, image loading from Supabase storage. Check browser console for CSP violations. `curl -I` response headers.
 
 **Commits:**
+
 1. `security: add security headers in report-only mode`
 2. `security: switch CSP to enforcing mode` (after validation)
 
@@ -216,6 +230,7 @@ async headers() {
 ### Step 1.4 — Remove test endpoints
 
 **Verified current state:**
+
 - `app/debug-user/` — already deleted
 - `app/test-amadeus-schedule/` — already deleted
 - `app/api/test-documents/` — already deleted
@@ -243,43 +258,50 @@ Server actions only send JSON (bookings, discount codes). File uploads go throug
 **New file:** `lib/rate-limit.ts`
 
 **Architecture constraint:** Vercel serverless has no shared memory across invocations. Options:
+
 1. ~~Redis/KV~~ — adds infrastructure cost
 2. ~~Supabase~~ — adds latency per request
 3. **`globalThis` Map** — works because Vercel keeps functions warm during attack traffic. Not perfect (resets on cold start) but provides 80% protection at 0% cost.
 
 ```typescript
-const rateLimitMap = new Map<string, { count: number; resetTime: number }>()
+const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
-export function rateLimit(key: string, limit: number, windowMs: number): { success: boolean; remaining: number } {
-  const now = Date.now()
-  const entry = rateLimitMap.get(key)
+export function rateLimit(
+  key: string,
+  limit: number,
+  windowMs: number,
+): { success: boolean; remaining: number } {
+  const now = Date.now();
+  const entry = rateLimitMap.get(key);
   if (!entry || now > entry.resetTime) {
-    rateLimitMap.set(key, { count: 1, resetTime: now + windowMs })
-    return { success: true, remaining: limit - 1 }
+    rateLimitMap.set(key, { count: 1, resetTime: now + windowMs });
+    return { success: true, remaining: limit - 1 };
   }
-  if (entry.count >= limit) return { success: false, remaining: 0 }
-  entry.count++
-  return { success: true, remaining: limit - entry.count }
+  if (entry.count >= limit) return { success: false, remaining: 0 };
+  entry.count++;
+  return { success: true, remaining: limit - entry.count };
 }
 ```
 
 **Rate limits:**
 
-| Endpoint | Limit | Window | Key |
-|----------|-------|--------|-----|
-| `api/auth/forgot-password` | 5 | 15 min | `forgot-password:{ip}` |
-| `api/auth/create-user` | 10 | 15 min | `create-user:{ip}` |
-| `api/booking/create` | 20 | 15 min | `booking-create:{ip}` |
-| `api/booking/[id]/checkout` | 10 | 15 min | `checkout:{ip}` |
+| Endpoint                    | Limit | Window | Key                    |
+| --------------------------- | ----- | ------ | ---------------------- |
+| `api/auth/forgot-password`  | 5     | 15 min | `forgot-password:{ip}` |
+| `api/auth/create-user`      | 10    | 15 min | `create-user:{ip}`     |
+| `api/booking/create`        | 20    | 15 min | `booking-create:{ip}`  |
+| `api/booking/[id]/checkout` | 10    | 15 min | `checkout:{ip}`        |
 
 **Usage in route:**
+
 ```typescript
-const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown'
-const { success } = rateLimit(`forgot-password:${ip}`, 5, 15 * 60 * 1000)
-if (!success) return apiError(API_ERRORS.RATE_LIMITED, 429)
+const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+const { success } = rateLimit(`forgot-password:${ip}`, 5, 15 * 60 * 1000);
+if (!success) return apiError(API_ERRORS.RATE_LIMITED, 429);
 ```
 
 **Commits:**
+
 1. `security: add rate limiting utility`
 2. `security: apply rate limiting to auth and booking endpoints` (4 files)
 
@@ -335,6 +357,7 @@ Workflow triggers on push/PR to `main`. Uses `gitleaks/gitleaks-action@v2`.
 ### Console.log cleanup (S8) — DEFERRED
 
 1,888 statements across 152 files. Deferred to Phase 3 for these reasons:
+
 - Phase 2 adds ESLint with `no-console: warn` — flags them automatically
 - Phase 3 rewrites most affected files anyway
 - Not a client-facing vulnerability (server logs only)
@@ -371,6 +394,7 @@ Workflow triggers on push/PR to `main`. Uses `gitleaks/gitleaks-action@v2`.
 ### Phase 1 Verification Checklist
 
 After all steps:
+
 1. `pnpm build` succeeds
 2. `grep -r "internal-secret-key-change-in-production" .` — zero results
 3. `grep -rn "details.*error\.\(message\|stack\)" app/api/` — zero results in response bodies
@@ -390,18 +414,19 @@ After Phase 1 fixes the application-level vulnerabilities, this strategy adds co
 
 ### Tooling Table
 
-| Tool | Purpose | Free Tier Fit | Integration | Gaps |
-|------|---------|---------------|-------------|------|
-| **Dependabot** | Dependency CVE scanning + auto-update PRs | GitHub-native, free for all repos | `.github/dependabot.yml` config file | No malicious package detection, no code analysis |
-| **Gitleaks** | Secret scanning in code + git history | Open source, free | GitHub Action (already set up in 1.8) | Only scans for secrets, no code vulnerabilities |
-| **Trivy** | Dependency + filesystem vulnerability scanning | Open source, free | GitHub Action with SARIF upload | Less deep than CodeQL for code patterns |
-| **CodeQL** | Deep SAST — XSS, injection, path traversal | Free for public+private repos (500 queries/mo) | GitHub Action, results in Security tab | Slow (5-15 min), weak on Deno edge functions |
-| **pnpm audit** | npm advisory database check | Built into pnpm, free | CI pipeline step | Slower DB updates than Trivy/Dependabot |
-| **lockfile-lint** | Lockfile registry integrity check | Open source, free | CI pipeline step | Only validates lockfile, no vuln scanning |
-| **eslint-plugin-security** | Detect `eval()`, hardcoded creds, injection patterns | Open source, free | ESLint config (Phase 2) | Pattern-based only, no semantic analysis |
-| **eslint-plugin-no-unsanitized** | Detect `innerHTML`, `document.write()` | Open source, free | ESLint config (Phase 2) | React-specific `dangerouslySetInnerHTML` needs manual review |
+| Tool                             | Purpose                                              | Free Tier Fit                                  | Integration                            | Gaps                                                         |
+| -------------------------------- | ---------------------------------------------------- | ---------------------------------------------- | -------------------------------------- | ------------------------------------------------------------ |
+| **Dependabot**                   | Dependency CVE scanning + auto-update PRs            | GitHub-native, free for all repos              | `.github/dependabot.yml` config file   | No malicious package detection, no code analysis             |
+| **Gitleaks**                     | Secret scanning in code + git history                | Open source, free                              | GitHub Action (already set up in 1.8)  | Only scans for secrets, no code vulnerabilities              |
+| **Trivy**                        | Dependency + filesystem vulnerability scanning       | Open source, free                              | GitHub Action with SARIF upload        | Less deep than CodeQL for code patterns                      |
+| **CodeQL**                       | Deep SAST — XSS, injection, path traversal           | Free for public+private repos (500 queries/mo) | GitHub Action, results in Security tab | Slow (5-15 min), weak on Deno edge functions                 |
+| **pnpm audit**                   | npm advisory database check                          | Built into pnpm, free                          | CI pipeline step                       | Slower DB updates than Trivy/Dependabot                      |
+| **lockfile-lint**                | Lockfile registry integrity check                    | Open source, free                              | CI pipeline step                       | Only validates lockfile, no vuln scanning                    |
+| **eslint-plugin-security**       | Detect `eval()`, hardcoded creds, injection patterns | Open source, free                              | ESLint config (Phase 2)                | Pattern-based only, no semantic analysis                     |
+| **eslint-plugin-no-unsanitized** | Detect `innerHTML`, `document.write()`               | Open source, free                              | ESLint config (Phase 2)                | React-specific `dangerouslySetInnerHTML` needs manual review |
 
 **Tools evaluated and rejected:**
+
 - **Snyk** — per user constraint
 - **Socket.dev** — free tier is public repos only
 - **OWASP Dependency-Check** — slower than Trivy, requires NVD API key, Java-based
@@ -449,6 +474,7 @@ Jobs (parallel):
 ### Branch Protection Rules
 
 Configure on `main` in GitHub Settings:
+
 1. Require status checks: `quick-checks`, `gitleaks`, `trivy`
 2. Require branches up to date before merge
 3. Do not allow bypassing (disable for solo dev escape hatch if needed)
@@ -456,6 +482,7 @@ Configure on `main` in GitHub Settings:
 ### ESLint Security Integration (added during Phase 2)
 
 When Phase 2 sets up ESLint, include:
+
 - `eslint-plugin-security` — recommended config
 - `eslint-plugin-no-unsanitized` — `method` and `property` rules as `error`
 
@@ -463,14 +490,14 @@ This gives real-time IDE feedback on security antipatterns + CI enforcement.
 
 ### Security Coverage Matrix
 
-| Attack Vector | Tools | Gate? |
-|--------------|-------|-------|
-| Secrets in code | Gitleaks | YES (PR) |
-| Known CVEs in deps | Dependabot + Trivy + pnpm audit | YES (PR) |
-| Supply chain (registry) | lockfile-lint | YES (PR) |
-| XSS / injection in code | CodeQL + ESLint security | YES (ESLint in PR) |
-| `eval()` / unsafe DOM | ESLint no-unsanitized | YES (PR) |
-| Error detail leakage | Phase 1 manual fix + CodeQL | NO (one-time) |
+| Attack Vector           | Tools                           | Gate?              |
+| ----------------------- | ------------------------------- | ------------------ |
+| Secrets in code         | Gitleaks                        | YES (PR)           |
+| Known CVEs in deps      | Dependabot + Trivy + pnpm audit | YES (PR)           |
+| Supply chain (registry) | lockfile-lint                   | YES (PR)           |
+| XSS / injection in code | CodeQL + ESLint security        | YES (ESLint in PR) |
+| `eval()` / unsafe DOM   | ESLint no-unsanitized           | YES (PR)           |
+| Error detail leakage    | Phase 1 manual fix + CodeQL     | NO (one-time)      |
 
 ### Gaps No Tool Covers
 
@@ -481,13 +508,13 @@ This gives real-time IDE feedback on security antipatterns + CI enforcement.
 
 ### Maintenance Cadence
 
-| Frequency | Action |
-|-----------|--------|
-| Per PR | CI runs automatically |
-| Weekly | Review + merge Dependabot PRs |
-| Weekly | Check CodeQL alerts in Security tab |
-| Quarterly | Review Gitleaks allowlist, ESLint security rules |
-| Per schema change | Audit Supabase RLS policies |
+| Frequency         | Action                                           |
+| ----------------- | ------------------------------------------------ |
+| Per PR            | CI runs automatically                            |
+| Weekly            | Review + merge Dependabot PRs                    |
+| Weekly            | Check CodeQL alerts in Security tab              |
+| Quarterly         | Review Gitleaks allowlist, ESLint security rules |
+| Per schema change | Audit Supabase RLS policies                      |
 
 ---
 
@@ -505,6 +532,7 @@ These files are touched by multiple steps and need extra care:
 ## Verification
 
 After full Phase 1 + security hardening:
+
 1. `pnpm build` succeeds
 2. All security headers present in response
 3. Zero hardcoded secret fallbacks
@@ -523,16 +551,16 @@ After full Phase 1 + security hardening:
 
 ### Completed Steps
 
-| Step | Description | Status | Commits |
-|------|-------------|--------|---------|
-| 1.1 | Remove hardcoded ADMIN_SECRET fallbacks | Done | 2 (Next.js + edge functions) |
-| 1.2 | Centralized API error helper + fix error leakage | Done | 7 (helper + 3 public + 3 internal/auth batches + middleware) |
-| 1.3 | Add security headers | Done | 1 (CSP in report-only mode) |
-| 1.4 | Remove test endpoints | Done | 1 (test-email, test-documents, test-cronjob-manual.sh) |
-| 1.5 | Reduce body size limit (25mb -> 4mb) | Done | Combined with 1.3 |
-| 1.6 | Add rate limiting | Done | 2 (utility + 4 endpoint applications) |
-| 1.7 | Create .env.example | Done | 1 |
-| 1.8 | Set up Gitleaks | Done | 1 |
+| Step | Description                                      | Status | Commits                                                      |
+| ---- | ------------------------------------------------ | ------ | ------------------------------------------------------------ |
+| 1.1  | Remove hardcoded ADMIN_SECRET fallbacks          | Done   | 2 (Next.js + edge functions)                                 |
+| 1.2  | Centralized API error helper + fix error leakage | Done   | 7 (helper + 3 public + 3 internal/auth batches + middleware) |
+| 1.3  | Add security headers                             | Done   | 1 (CSP in report-only mode)                                  |
+| 1.4  | Remove test endpoints                            | Done   | 1 (test-email, test-documents, test-cronjob-manual.sh)       |
+| 1.5  | Reduce body size limit (25mb -> 4mb)             | Done   | Combined with 1.3                                            |
+| 1.6  | Add rate limiting                                | Done   | 2 (utility + 4 endpoint applications)                        |
+| 1.7  | Create .env.example                              | Done   | 1                                                            |
+| 1.8  | Set up Gitleaks                                  | Done   | 1                                                            |
 
 ### Automated Verification Results
 
@@ -553,6 +581,7 @@ Complete each step in order before merging `security/phase-1` into `main`.
 ADMIN_SECRET must be set in **both** Vercel and Supabase before deploying. Without it, internal API routes return 500 and all emails stop sending.
 
 **Vercel:**
+
 ```bash
 # Open Vercel dashboard -> project -> Settings -> Environment Variables
 # Confirm ADMIN_SECRET exists for: Production, Preview, Development
@@ -561,6 +590,7 @@ openssl rand -hex 32
 ```
 
 **Supabase edge functions:**
+
 ```bash
 # List current secrets
 supabase secrets list
@@ -610,6 +640,7 @@ grep -rn "details.*error\.\(message\|stack\)" app/api/ --include="*.ts" | grep -
 **Expected:** Zero results (any remaining matches should be `console.error` lines only, which are server-side).
 
 **Manual test:** Call any API route with invalid data and inspect the JSON response:
+
 ```bash
 # Should return generic message, NOT internal error details:
 curl -s -X POST http://localhost:3000/api/booking/save-draft \
@@ -636,6 +667,7 @@ curl -sI http://localhost:3000 | grep -iE "x-frame|x-content|referrer|strict-tra
 ```
 
 **Expected output (all 6 headers present):**
+
 ```
 X-Frame-Options: DENY
 X-Content-Type-Options: nosniff
@@ -663,11 +695,13 @@ CSP is deployed as `Content-Security-Policy-Report-Only` to avoid breaking the U
    - [x] Profile page with uploaded documents/images
 
 **If CSP violations appear:** Note the blocked resource and add it to the CSP in `next.config.ts`. Common additions:
+
 - Third-party scripts: add domain to `script-src`
 - External images: add domain to `img-src`
 - External API calls: add domain to `connect-src`
 
 **Once all flows pass without violations:** Change the header key in `next.config.ts`:
+
 ```typescript
 // FROM:
 key: 'Content-Security-Policy-Report-Only',
@@ -753,6 +787,7 @@ supabase functions deploy webhook-stripe
 ```
 
 **Verify deployment:**
+
 ```bash
 supabase functions list
 ```
@@ -777,19 +812,19 @@ After deploying, verify core flows still work:
 
 #### Summary
 
-| Check | Command / Action | Pass Criteria |
-|-------|-----------------|---------------|
-| Env vars | Vercel dashboard + `supabase secrets list` | ADMIN_SECRET present in both |
-| Build | `pnpm build` | No new errors |
-| Secrets removed | `grep -r "internal-secret-key..."` | 0 matches |
-| Error leakage | `grep -rn "details.*error"` + manual curl | 0 response leaks |
-| Security headers | `curl -sI localhost:3000` | 6 headers present |
-| CSP | Browser DevTools console | 0 violations |
-| Test endpoints | `curl` to /api/test-* | 404 responses |
-| Rate limiting | 6 rapid requests | 6th returns 429 |
-| Gitleaks | `gitleaks detect` | No leaks found |
-| Edge functions | `supabase functions deploy` | All Active |
-| Smoke test | Manual walkthrough | All flows work |
+| Check            | Command / Action                           | Pass Criteria                |
+| ---------------- | ------------------------------------------ | ---------------------------- |
+| Env vars         | Vercel dashboard + `supabase secrets list` | ADMIN_SECRET present in both |
+| Build            | `pnpm build`                               | No new errors                |
+| Secrets removed  | `grep -r "internal-secret-key..."`         | 0 matches                    |
+| Error leakage    | `grep -rn "details.*error"` + manual curl  | 0 response leaks             |
+| Security headers | `curl -sI localhost:3000`                  | 6 headers present            |
+| CSP              | Browser DevTools console                   | 0 violations                 |
+| Test endpoints   | `curl` to /api/test-\*                     | 404 responses                |
+| Rate limiting    | 6 rapid requests                           | 6th returns 429              |
+| Gitleaks         | `gitleaks detect`                          | No leaks found               |
+| Edge functions   | `supabase functions deploy`                | All Active                   |
+| Smoke test       | Manual walkthrough                         | All flows work               |
 
 ### Known Limitations
 
@@ -800,19 +835,19 @@ After deploying, verify core flows still work:
 
 ### New Files Created
 
-| File | Purpose |
-|------|---------|
-| `lib/api-error.ts` | Centralized error helper — logs server-side, returns generic message to client |
-| `lib/rate-limit.ts` | In-memory rate limiter using Map with auto-reset windows |
-| `.env.example` | Documents all required/optional environment variables |
-| `.gitleaks.toml` | Gitleaks configuration with allowlisted placeholders |
-| `.github/workflows/gitleaks.yml` | CI workflow for secret scanning on push/PR |
-| `docs/phase-1-security-plan.md` | This document |
+| File                             | Purpose                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| `lib/api-error.ts`               | Centralized error helper — logs server-side, returns generic message to client |
+| `lib/rate-limit.ts`              | In-memory rate limiter using Map with auto-reset windows                       |
+| `.env.example`                   | Documents all required/optional environment variables                          |
+| `.gitleaks.toml`                 | Gitleaks configuration with allowlisted placeholders                           |
+| `.github/workflows/gitleaks.yml` | CI workflow for secret scanning on push/PR                                     |
+| `docs/phase-1-security-plan.md`  | This document                                                                  |
 
 ### Files Deleted
 
-| File | Reason |
-|------|--------|
-| `app/api/test-email/route.ts` | Unauthenticated test endpoint that sends real emails |
-| `app/api/test-documents/route.ts` | Unauthenticated test endpoint |
-| `test-cronjob-manual.sh` | Shell script with hardcoded CRON_SECRET default |
+| File                              | Reason                                               |
+| --------------------------------- | ---------------------------------------------------- |
+| `app/api/test-email/route.ts`     | Unauthenticated test endpoint that sends real emails |
+| `app/api/test-documents/route.ts` | Unauthenticated test endpoint                        |
+| `test-cronjob-manual.sh`          | Shell script with hardcoded CRON_SECRET default      |
