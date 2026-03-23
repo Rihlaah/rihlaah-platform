@@ -49,20 +49,20 @@ Branch: `refactor/phase-5-structure-analysis` (platform) + `refactor/phase-5-bac
 
 ### 0.3 Environment Variable Audit (Analysis Only — No Changes Yet)
 
-| Variable                            | Current Scope | Status    | Notes                                   |
-| ----------------------------------- | ------------- | --------- | --------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`          | Public        | Correct   | Required by Supabase SSR                |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | Public        | Correct   | Required for browser client             |
-| `SUPABASE_SERVICE_ROLE_KEY`         | Private       | Correct   | Server-side only                        |
-| `NEXT_PUBLIC_AMADEUS_CLIENT_ID`     | Public        | **WRONG** | API key — must NOT be `NEXT_PUBLIC_`    |
-| `NEXT_PUBLIC_AMADEUS_CLIENT_SECRET` | Public        | **WRONG** | API secret — must NOT be `NEXT_PUBLIC_` |
-| `NEXT_PUBLIC_SITE_URL`              | Public        | Correct   | Used in OG tags / canonical links       |
-| `ADMIN_SECRET`                      | Private       | Correct   | Internal API auth header                |
-| `CRON_SECRET`                       | Private       | Correct   | Cron job auth header                    |
-| `NEXT_APP_CRON_SECRET`              | Private       | Verify    | Possibly redundant with `CRON_SECRET`   |
-| `STRIPE_SECRET_KEY`                 | Private       | Correct   | Never expose to client                  |
-| `STRIPE_WEBHOOK_SECRET`             | Private       | Correct   | Webhook signature verification          |
-| `RESEND_API_KEY`                    | Private       | Correct   | Email service                           |
+| Variable                            | Current Scope | Status     | Notes                                                          |
+| ----------------------------------- | ------------- | ---------- | -------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`          | Public        | Correct    | Required by Supabase SSR                                       |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | Public        | Correct    | Required for browser client                                    |
+| `SUPABASE_SERVICE_ROLE_KEY`         | Private       | Correct    | Server-side only                                               |
+| `NEXT_PUBLIC_AMADEUS_CLIENT_ID`     | Public        | **WRONG**  | API key — must NOT be `NEXT_PUBLIC_`                           |
+| `NEXT_PUBLIC_AMADEUS_CLIENT_SECRET` | Public        | **WRONG**  | API secret — must NOT be `NEXT_PUBLIC_`                        |
+| `NEXT_PUBLIC_SITE_URL`              | Public        | Correct    | Used in OG tags / canonical links                              |
+| `ADMIN_SECRET`                      | Private       | Correct    | Internal API auth header                                       |
+| `CRON_SECRET`                       | Private       | Correct    | Cron job auth header                                           |
+| `NEXT_APP_CRON_SECRET`              | Private       | **Verify** | Possibly redundant with `CRON_SECRET` — remove in 5E if unused |
+| `STRIPE_SECRET_KEY`                 | Private       | Correct    | Never expose to client                                         |
+| `STRIPE_WEBHOOK_SECRET`             | Private       | Correct    | Webhook signature verification                                 |
+| `RESEND_API_KEY`                    | Private       | Correct    | Email service                                                  |
 
 **Action in Phase 5E:** Rename `NEXT_PUBLIC_AMADEUS_*` → `AMADEUS_*` and update all usages in `lib/flight-api.ts`.
 
@@ -597,6 +597,27 @@ refactor: delete email.ts god file
 ## Sub-phase 5E — Service Layer + Per-File Refactoring
 
 > **Rule:** Functions must be ≤15 lines. No `console.log` (only `console.error` in catch). No `any` types. No inline Supabase admin client creation. Max 3 function parameters (use object if more needed).
+
+### 5E Prerequisites (before starting file migrations)
+
+**Environment variable renames:**
+
+| Old name                            | New name                | File to update      |
+| ----------------------------------- | ----------------------- | ------------------- |
+| `NEXT_PUBLIC_AMADEUS_CLIENT_ID`     | `AMADEUS_CLIENT_ID`     | `lib/flight-api.ts` |
+| `NEXT_PUBLIC_AMADEUS_CLIENT_SECRET` | `AMADEUS_CLIENT_SECRET` | `lib/flight-api.ts` |
+
+Also verify: `NEXT_APP_CRON_SECRET` — possibly redundant with `CRON_SECRET`. Check all cron route handlers and remove if unused.
+
+> **Backend note:** Any edge functions in `rihlaah-backend` referencing `NEXT_PUBLIC_AMADEUS_*` must also be updated to `AMADEUS_*` at the same time.
+
+**public/ asset moves** (subfolders were scaffolded in Step 0):
+
+Move all flat `public/*.png` and `public/*.xlsx` files into their target subfolders (`icons/`, `illustrations/`, `logos/`, `travel/`, `templates/`) and update all `next/image` `src` paths accordingly.
+
+**Root folder final cleanup:**
+
+Move any remaining flat files from root that still belong in `src/` after 5A–5D are complete.
 
 ---
 
