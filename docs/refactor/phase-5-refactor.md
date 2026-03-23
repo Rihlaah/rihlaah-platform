@@ -1,6 +1,6 @@
 # Phase 5 — Detailed Refactor Execution Plan
 
-> **Status:** NEXT
+> **Status:** IN PROGRESS — Step 0 complete, 5A next
 > **Risk:** MEDIUM-HIGH
 > **Safety nets:** CI pipeline, OTAP deployment street, test scaffolding from Phases 1–4
 > **Rule:** Every file that moves to `src/` must be **fully refactored and passing all checks** before the commit. No debt carried forward.
@@ -27,27 +27,25 @@ After Phase 5:
 
 ---
 
-## Step 0 — Repository Cleanup (Pre-5A)
+## Step 0 — Repository Cleanup (Pre-5A) ✅ DONE
 
-### 0.1 Files to Delete
+See `docs/refactor/phase-5-step-0-repo-cleanup.md` for the full execution log.
 
-| File                   | Reason                                       |
-| ---------------------- | -------------------------------------------- |
-| `tsconfig.tsbuildinfo` | Build artifact — add to `.gitignore` instead |
+### Summary of what was done
 
-Add to `.gitignore`:
+| Area                     | Result                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `tsconfig.tsbuildinfo`   | Deleted                                                                                                 |
+| `sql/` (201 files)       | Moved to `rihlaah-backend/src/database/` (migrations/, fixes/, debug/)                                  |
+| `migrations/` (66 files) | Moved to `rihlaah-backend/src/database/migrations/`                                                     |
+| Backend scripts (16)     | Moved to `rihlaah-backend/scripts/`                                                                     |
+| Backend docs (31)        | Moved to `rihlaah-backend/docs/backend/`                                                                |
+| Markdown docs            | Organized into `docs/analysis/`, `phases/`, `refactor/`, `testing/`, `features/`, `debug/`              |
+| `public/`                | Subfolders scaffolded: `icons/`, `illustrations/`, `logos/`, `travel/`, `templates/` — files move in 5E |
+| `src/` skeleton          | All target directories created with `.keep` files                                                       |
+| Build artifacts          | Deleted (`build-output.log`, `.textClipping`, `.cache.json`)                                            |
 
-```
-tsconfig.tsbuildinfo
-```
-
-### 0.2 Files to Move
-
-| From (root)                                | To                                                                 |
-| ------------------------------------------ | ------------------------------------------------------------------ |
-| All `*.sql` files at root                  | `sql/migrations/`, `sql/debug/`, or `sql/fixes/` based on filename |
-| `ANALYSE-*.md`, analysis docs at root      | `docs/analysis/`                                                   |
-| Any implementation guide markdowns at root | `docs/`                                                            |
+Branch: `refactor/phase-5-structure-analysis` (platform) + `refactor/phase-5-backend-structure` (backend)
 
 ### 0.3 Environment Variable Audit (Analysis Only — No Changes Yet)
 
@@ -68,7 +66,7 @@ tsconfig.tsbuildinfo
 
 **Action in Phase 5E:** Rename `NEXT_PUBLIC_AMADEUS_*` → `AMADEUS_*` and update all usages in `lib/flight-api.ts`.
 
-### 0.4 Public Folder Target Structure (Plan Only — Move Gradually During 5E)
+### 0.4 Public Folder Target Structure (Scaffolded ✅ — Files Move During 5E)
 
 ```
 public/
@@ -81,33 +79,33 @@ public/
 └── templates/      # pelgrims-import-template.xlsx
 ```
 
-### 0.5 Root Folder Target Structure (Plan Only)
+### 0.5 Root Folder Structure (Current — Step 0 Complete ✅)
 
 ```
 rihlaah-platform/
-├── src/                    # All source code (post-migration)
-├── public/                 # Static assets (reorganized per 0.4)
-├── sql/
-│   ├── migrations/
-│   ├── debug/
-│   └── fixes/
+├── src/                    # Target for source migration (skeleton in place, 5A next)
+├── public/                 # Static assets (subfolders scaffolded, files flat until 5E)
+│   ├── icons/
+│   ├── illustrations/
+│   ├── logos/
+│   ├── travel/
+│   └── templates/
 ├── docs/
-│   └── analysis/
+│   ├── analysis/           # Architecture audits and deep-dives
+│   ├── phases/             # Fase-* implementation summaries
+│   ├── refactor/           # Phase roadmap plans (this file lives here)
+│   ├── testing/            # Test plans and regression docs
+│   ├── features/           # Feature specs and flow docs
+│   └── debug/              # Debugging guides
 ├── e2e/                    # Playwright E2E tests
 ├── perf/                   # k6 performance tests
-├── scripts/                # Utility scripts
+├── scripts/                # Platform tooling only (check-folder-limits.py, folderStructure.mjs)
 ├── supabase/               # Supabase config + edge functions
 ├── .github/workflows/
 ├── package.json, tsconfig.json, next.config.ts, etc.
 ```
 
-**Commits for Step 0:**
-
-```
-chore: add tsconfig.tsbuildinfo to .gitignore
-chore: move sql files to sql/ directory
-chore: move analysis docs to docs/analysis/
-```
+> `sql/`, `migrations/` — removed from platform, now live in `rihlaah-backend/src/database/`
 
 ---
 
