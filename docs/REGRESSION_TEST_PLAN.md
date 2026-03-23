@@ -1091,8 +1091,8 @@ _Voeg hier bekende issues toe die tijdens testen worden gevonden._
 
 ## 18. Test Sign-Off
 
-**Tester:** ********\_********  
-**Datum:** ********\_********  
+**Tester:** **\*\*\*\***\_**\*\*\*\***  
+**Datum:** **\*\*\*\***\_**\*\*\*\***  
 **Status:** [ ] Passed [ ] Failed [ ] Partial  
 **Opmerkingen:**
 

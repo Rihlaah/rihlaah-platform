@@ -109,6 +109,7 @@ brew install supabase/tap/supabase
    - Volg de instructies in de browser
 
 2. **Link je project**:
+
    ```bash
    supabase link --project-ref your-project-ref
    ```
