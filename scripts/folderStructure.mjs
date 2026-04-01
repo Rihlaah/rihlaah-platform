@@ -4,20 +4,21 @@
  * Phase 2: warn mode — reports violations but does not block.
  * Phase 5: promote to error after file renames and restructuring.
  *
- * Rules:
- *   - components/**\/*.tsx  → PascalCase
- *   - lib/**\/*.ts          → kebab-case
- *   - utils/**\/*.ts        → kebab-case
- *   - hooks/**\/*.ts        → use{PascalCase}
- *   - emails/**\/*.tsx      → PascalCase
- *   - app/ is fully ignored (Next.js dictates file names)
+ * Rules (all paths are relative to src/):
+ *   - src/components/**\/*.tsx  → PascalCase
+ *   - src/lib/**\/*.ts          → kebab-case
+ *   - src/hooks/**\/*.ts        → use{PascalCase}
+ *   - src/emails/**\/*.tsx      → PascalCase
+ *   - src/app/ is fully ignored (Next.js dictates file names)
+ *   - app/ (root) is also ignored until migrated in 5E
  */
 import { createFolderStructure } from 'eslint-plugin-project-structure';
 
 export const folderStructureConfig = createFolderStructure({
   ignorePatterns: [
-    // Next.js app router — naming dictated by framework
+    // Next.js app router — naming dictated by framework (both locations during migration)
     'app/**',
+    'src/app/**',
     // Build artifacts & dependencies
     '.next/**',
     'node_modules/**',
@@ -51,14 +52,74 @@ export const folderStructureConfig = createFolderStructure({
     // Root-level files (middleware.ts, next.config.ts, etc.)
     { name: '*' },
 
-    // ── components/ ──
-    // .tsx component files must be PascalCase
+    // ── src/ ──
+    {
+      name: 'src',
+      children: [
+        // ── src/components/ ──
+        // .tsx component files must be PascalCase
+        {
+          name: 'components',
+          children: [
+            { name: '{PascalCase}.tsx' },
+            {
+              name: '{camelCase}',
+              children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
+            },
+            {
+              name: '{kebab-case}',
+              children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
+            },
+          ],
+        },
+
+        // ── src/lib/ ──
+        // .ts utility files must be kebab-case
+        {
+          name: 'lib',
+          children: [
+            { name: '{kebab-case}.ts' },
+            {
+              name: '{kebab-case}',
+              children: [
+                { name: '{kebab-case}.ts' },
+                {
+                  name: '{kebab-case}',
+                  children: [
+                    { name: '{kebab-case}.ts' },
+                    // Nested subdirectories (e.g. services/discount/discount-validators/)
+                    {
+                      name: '{kebab-case}',
+                      children: [{ name: '{kebab-case}.ts' }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+
+        // ── src/hooks/ ──
+        // Hook files must follow use{PascalCase} pattern
+        {
+          name: 'hooks',
+          children: [{ name: 'use{PascalCase}.ts' }],
+        },
+
+        // ── src/emails/ ──
+        // Email templates are React components — PascalCase
+        {
+          name: 'emails',
+          children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
+        },
+      ],
+    },
+
+    // ── Legacy root paths (shims only — remove in 5E when alias is flipped) ──
     {
       name: 'components',
       children: [
-        // Direct .tsx files: PascalCase
         { name: '{PascalCase}.tsx' },
-        // Subfolders (ui/, booking/, pilgrim/, public/, etc.)
         {
           name: '{camelCase}',
           children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
@@ -69,19 +130,14 @@ export const folderStructureConfig = createFolderStructure({
         },
       ],
     },
-
-    // ── lib/ ──
-    // .ts utility files must be kebab-case
     {
       name: 'lib',
       children: [
         { name: '{kebab-case}.ts' },
-        // Subfolders (actions/, constants/)
         {
           name: '{kebab-case}',
           children: [
             { name: '{kebab-case}.ts' },
-            // Nested subfolders (actions/organizer/)
             {
               name: '{kebab-case}',
               children: [{ name: '{kebab-case}.ts' }],
@@ -90,9 +146,6 @@ export const folderStructureConfig = createFolderStructure({
         },
       ],
     },
-
-    // ── utils/ ──
-    // .ts utility files must be kebab-case
     {
       name: 'utils',
       children: [
@@ -103,16 +156,10 @@ export const folderStructureConfig = createFolderStructure({
         },
       ],
     },
-
-    // ── hooks/ ──
-    // Hook files must follow use{PascalCase} pattern
     {
       name: 'hooks',
       children: [{ name: 'use{PascalCase}.ts' }],
     },
-
-    // ── emails/ ──
-    // Email templates are React components — PascalCase
     {
       name: 'emails',
       children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
