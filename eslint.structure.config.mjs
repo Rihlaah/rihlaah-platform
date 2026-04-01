@@ -1,6 +1,6 @@
 import { projectStructureParser, projectStructurePlugin } from 'eslint-plugin-project-structure';
 
-import { folderStructureConfig } from './scripts/folderStructure.mjs';
+import { folderStructureConfig } from './folder-structure.mjs';
 
 export default [
   {
