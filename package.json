@@ -23,7 +23,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:integration": "vitest run tests/integration",
     "test:lhci": "lhci autorun",
-    "test:perf": "k6 run perf/scripts/load.js",
+    "test:perf": "k6 run tests/perf/scripts/load.js",
     "test:regression": "vitest run tests/regression",
     "test:smoke": "playwright test --config=playwright.smoke.config.ts",
     "test:ui": "vitest run tests/ui",

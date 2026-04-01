@@ -17,7 +17,9 @@ test.describe('Homepage flow', () => {
   test('login page loads without console errors', async ({ page }) => {
     const consoleErrors: string[] = [];
     page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
     });
 
     await page.goto('/login');

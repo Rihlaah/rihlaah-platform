@@ -6,8 +6,8 @@
 //   Add thresholds: { http_req_duration: ['p(95)<500'] }
 //   Test authenticated endpoints using k6 session tokens.
 //
-// Run locally: k6 run perf/scripts/load.js
-// Run in CI:   K6_BASE_URL=https://staging.rihlaah.com k6 run perf/scripts/load.js
+// Run locally: k6 run tests/perf/scripts/load.js
+// Run in CI:   K6_BASE_URL=https://staging.rihlaah.com k6 run tests/perf/scripts/load.js
 
 import http from 'k6/http';
 import { check } from 'k6';
