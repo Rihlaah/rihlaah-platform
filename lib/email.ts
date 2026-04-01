@@ -3,17 +3,17 @@
 import { createClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
 
-import { AccountActivationEmail } from '../emails/AccountActivationEmail';
-import { BookingCancellationEmail, type RefundDetails } from '../emails/BookingCancellationEmail';
-import { BookingConfirmationEmail, type BookingLine } from '../emails/BookingConfirmationEmail';
-import { GuideAddedEmail } from '../emails/GuideAddedEmail';
-import { InvoiceEmail, type InvoiceLine } from '../emails/InvoiceEmail';
-import { PasswordResetEmail } from '../emails/PasswordResetEmail';
-import { PaymentReceiptEmail } from '../emails/PaymentReceiptEmail';
-import { PaymentReminderEmail } from '../emails/PaymentReminderEmail';
-import { ProfileCompletionReminderEmail } from '../emails/ProfileCompletionReminderEmail';
+import { AccountActivationEmail } from '@/emails/AccountActivationEmail';
+import { BookingCancellationEmail, type RefundDetails } from '@/emails/BookingCancellationEmail';
+import { BookingConfirmationEmail, type BookingLine } from '@/emails/BookingConfirmationEmail';
+import { GuideAddedEmail } from '@/emails/GuideAddedEmail';
+import { InvoiceEmail, type InvoiceLine } from '@/emails/InvoiceEmail';
+import { PasswordResetEmail } from '@/emails/PasswordResetEmail';
+import { PaymentReceiptEmail } from '@/emails/PaymentReceiptEmail';
+import { PaymentReminderEmail } from '@/emails/PaymentReminderEmail';
+import { ProfileCompletionReminderEmail } from '@/emails/ProfileCompletionReminderEmail';
 
-import type { EmailBranding } from '../emails/EmailLayout';
+import type { EmailBranding } from '@/emails/EmailLayout';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -294,7 +294,7 @@ export const sendBrandedActivationEmail = async ({
   tripName,
   activationLink,
   branding,
-  ccOrganisation = true, // Parameter kept for backwards compatibility, but not used
+  ccOrganisation: _ccOrganisation = true, // Parameter kept for backwards compatibility, but not used
   organisationId,
 }: SendBrandedActivationEmailParams) => {
   try {
