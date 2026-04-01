@@ -4,7 +4,7 @@ import nextConfig from 'eslint-config-next';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import importX from 'eslint-plugin-import-x';
 import { projectStructureParser, projectStructurePlugin } from 'eslint-plugin-project-structure';
-import { folderStructureConfig } from './folderStructure.mjs';
+import { folderStructureConfig } from './scripts/folderStructure.mjs';
 
 export default tseslint.config(
   // Folder structure & naming conventions (uses its own parser)
