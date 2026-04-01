@@ -1,13 +1,5 @@
-import { createBrowserClient } from '@supabase/ssr';
+// shim — remove when @/ alias is flipped to src/ in Step 5
+// callers should migrate to: import { createSupabaseBrowserClient } from '@/lib/supabase'
+import { createSupabaseBrowserClient } from '../src/lib/supabase/browser';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables');
-}
-
-// createBrowserClient zorgt ervoor dat de sessie automatisch
-// in cookies wordt opgeslagen in plaats van localStorage.
-// Hierdoor kan de Middleware (en de server) de sessie ook zien.
-export const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createSupabaseBrowserClient();
