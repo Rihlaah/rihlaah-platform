@@ -3,9 +3,9 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
-import { API_ERRORS, apiError } from '@/lib/api-error';
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendBrandedPasswordResetEmail } from '@/lib/email';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit } from '@/lib/helpers/rate-limit';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,

@@ -4,8 +4,8 @@ import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { subscriptionPlanService,tripService, userService } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
-import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils';
+import { supabase } from '@/lib/supabase/client';
+import { getTripStatusColor, getTripStatusText } from '@/lib/helpers/trip-utils';
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageTitle from '@/components/ui/PageTitle';

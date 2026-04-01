@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Only organisators and admins can create trips
-    const { hasAnyRole } = await import('@/lib/roleUtils');
+    const { hasAnyRole } = await import('@/lib/helpers/role-utils');
     if (!hasAnyRole(dbUser.role, ['organisator', 'admin'])) {
       return NextResponse.json(
         { error: 'Unauthorized - Organisator or admin access required' },
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
     console.log('[api/trips] Creating trip:', { organisatieId, formData });
 
     // Verify organisatie_id matches user's organisation (unless admin)
-    const { hasRole } = await import('@/lib/roleUtils');
+    const { hasRole } = await import('@/lib/helpers/role-utils');
     if (hasRole(dbUser.role, 'organisator') && dbUser.organisatie_id !== organisatieId) {
       return NextResponse.json(
         { error: 'Forbidden - Cannot create trips for other organisations' },

@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { updateInvoiceStatus } from '@/lib/actions/finance';
 import { checkUserRole } from '@/lib/authUtils';
 import { userService } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/ui/AdminHeader';
 import DashboardTable from '@/components/ui/DashboardTable';
 import PageContainer from '@/components/ui/PageContainer';
@@ -78,7 +78,7 @@ function FinanceContent() {
         if (!adminUser) {
           const dbUser = await userService.getById(authUser.id);
           if (dbUser) {
-            const { getPrimaryRole } = await import('@/lib/roleUtils');
+            const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
             const primaryRole = getPrimaryRole(dbUser.role);
 
             switch (primaryRole) {

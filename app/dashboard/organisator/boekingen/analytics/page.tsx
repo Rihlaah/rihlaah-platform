@@ -37,7 +37,7 @@ import {
   YAxis,
 } from 'recharts';
 
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import MultiSelect from '@/components/ui/MultiSelect';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';

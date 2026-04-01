@@ -4,7 +4,7 @@ import { useEffect,useState } from 'react';
 import { useParams,useRouter } from 'next/navigation';
 
 import { organisatorService,userService } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';

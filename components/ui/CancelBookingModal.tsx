@@ -3,7 +3,7 @@
 import { useEffect,useState } from 'react';
 
 import { sendBookingCancellationEmail } from '@/lib/actions/booking';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 
 import StandardModal from './StandardModal';
 

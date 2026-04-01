@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { createClient } from '@supabase/supabase-js';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 
 import type { NextRequest } from 'next/server';
 
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ trips: [] }, { status: 200 });
     }
 
-    const { hasRole } = await import('@/lib/roleUtils');
+    const { hasRole } = await import('@/lib/helpers/role-utils');
     if (!hasRole(user.role, 'guide')) {
       console.log(`[API] User is not a guide: ${user.role}`);
       return NextResponse.json({ trips: [] }, { status: 200 });

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { createClient } from '@supabase/supabase-js';
 
-import { API_ERRORS, apiError } from '@/lib/api-error';
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 
 import type { NextRequest } from 'next/server';
 
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
 
     console.log('[admin/metrics] DB user check:', { dbUser, dbError });
 
-    const { hasRole } = await import('@/lib/roleUtils');
+    const { hasRole } = await import('@/lib/helpers/role-utils');
     if (dbError || !dbUser || !hasRole(dbUser.role, 'admin')) {
       return NextResponse.json({ error: 'Unauthorized - Admin access required' }, { status: 403 });
     }

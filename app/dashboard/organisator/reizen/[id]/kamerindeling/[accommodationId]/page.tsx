@@ -12,7 +12,7 @@ import {
   unassignedPilgrimReasonsService,
   userService,
 } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import DataField from '@/components/ui/DataField';
 import EditButton from '@/components/ui/EditButton';
