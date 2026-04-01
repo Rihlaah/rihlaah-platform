@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:all": "pnpm test:coverage && pnpm test:e2e",
     "test:api": "vitest run tests/api",
-    "test:ci": "vitest run --reporter=verbose --coverage && node scripts/check-coverage.mjs",
+    "test:ci": "vitest run --reporter=verbose --coverage && python3 scripts/check-coverage.py",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ci": "playwright test --project=chromium",

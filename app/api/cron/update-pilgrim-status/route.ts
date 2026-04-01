@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { sendBrandedActivationEmail } from '@/lib/email';
 import { getOrganizationBranding } from '@/lib/actions/branding';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 
 // Beveiliging: check API key
 const CRON_SECRET = process.env.CRON_SECRET;
