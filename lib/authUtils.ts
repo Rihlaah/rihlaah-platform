@@ -1,6 +1,6 @@
+import { getPrimaryRole, hasRole } from '../src/lib/helpers/role-utils';
 import { getCurrentOrganisatieId } from '../src/lib/storage/organisation-storage';
 import { getCurrentRole } from '../src/lib/storage/role-storage';
-import { getPrimaryRole, hasRole } from '../src/lib/helpers/role-utils';
 import { supabase } from '../src/lib/supabase/client';
 
 import type { UserWithOrganisatie } from './types';
@@ -13,7 +13,7 @@ import type { UserWithOrganisatie } from './types';
 export async function getUserData(authUserId: string): Promise<UserWithOrganisatie | null> {
   try {
     // Dynamic import to avoid circular dependencies
-    const { userService } = await import('./database');
+    const { userService } = await import('@/lib/database');
 
     // First check if user has multiple organisations
     const organisations = await userService.getUserOrganisations(authUserId);

@@ -224,21 +224,21 @@ export const someService = {
 
 ## Files Created/Modified
 
-| File                                               | Action                                     |
-| -------------------------------------------------- | ------------------------------------------ |
-| `src/lib/repositories/trip-settings-repository.ts` | Create                                     |
-| `src/lib/repositories/room-repository.ts`          | Create                                     |
-| `src/lib/repositories/user-repository.ts`          | Create                                     |
-| `src/lib/repositories/guide-repository.ts`         | Create                                     |
-| `src/lib/repositories/pilgrim-repository.ts`       | Create                                     |
-| `src/lib/repositories/group-repository.ts`         | Create                                     |
-| `src/lib/repositories/subscription-repository.ts`  | Create                                     |
-| `src/lib/repositories/organizer-repository.ts`     | Create                                     |
-| `src/lib/repositories/trip-repository.ts`          | Create                                     |
-| `src/lib/repositories/organization-repository.ts`  | Create                                     |
-| `src/lib/repositories/index.ts`                    | Create                                     |
-| `lib/database.ts`                                  | Progressively gutted → thin re-export shim |
-| `src/lib/repositories/.keep`                       | Delete                                     |
+| File                                               | Action                                |
+| -------------------------------------------------- | ------------------------------------- |
+| `src/lib/repositories/trip-settings-repository.ts` | Create                                |
+| `src/lib/repositories/room-repository.ts`          | Create                                |
+| `src/lib/repositories/user-repository.ts`          | Create                                |
+| `src/lib/repositories/guide-repository.ts`         | Create                                |
+| `src/lib/repositories/pilgrim-repository.ts`       | Create                                |
+| `src/lib/repositories/group-repository.ts`         | Create                                |
+| `src/lib/repositories/subscription-repository.ts`  | Create                                |
+| `src/lib/repositories/organizer-repository.ts`     | Create                                |
+| `src/lib/repositories/trip-repository.ts`          | Create                                |
+| `src/lib/repositories/organization-repository.ts`  | Create                                |
+| `src/lib/repositories/index.ts`                    | Create                                |
+| `src/lib/database.ts`                              | Thin re-export shim (moved from lib/) |
+| `src/lib/repositories/.keep`                       | Delete                                |
 
 ---
 

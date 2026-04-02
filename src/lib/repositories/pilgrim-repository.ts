@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase/client';
 
-import { roomAssignmentService } from '../../../lib/database';
+import { roomAssignmentService } from './room-repository';
 
 import type { Pilgrim } from '@/lib/types';
 

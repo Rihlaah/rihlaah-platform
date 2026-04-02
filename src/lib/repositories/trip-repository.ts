@@ -126,7 +126,7 @@ async function insertTripWithRetry(tripData: Record<string, unknown>): Promise<T
 
 async function removePilgrimFromRooms(pilgrimId: string): Promise<void> {
   try {
-    const { groupService: _gs, roomAssignmentService } = await import('../../../lib/database');
+    const { roomAssignmentService } = await import('./room-repository');
     const removedAssignments = await roomAssignmentService.removePilgrimFromAllRooms(pilgrimId);
     if (removedAssignments.length > 0) {
       console.warn(`Removed pilgrim from ${removedAssignments.length} room assignment(s)`);
@@ -497,7 +497,7 @@ export const tripService = {
     const trip = await fetchTripDetails(tripId);
     const { flights, accommodations, transport, tripPilgrims } = await fetchTripRelatedData(tripId);
 
-    const { groupService } = await import('../../../lib/database');
+    const { groupService } = await import('./group-repository');
     const groups = await groupService.getByTripId(tripId);
 
     const pilgrimsWithGroups = await buildPilgrimsWithGroups(tripId, tripPilgrims);
