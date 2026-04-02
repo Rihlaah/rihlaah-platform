@@ -598,6 +598,75 @@ refactor: delete email.ts god file
 
 > **Rule:** Functions must be ≤15 lines. No `console.log` (only `console.error` in catch). No `any` types. No inline Supabase admin client creation. Max 3 function parameters (use object if more needed).
 
+### 5E Objectives
+
+#### 1. Full Codebase Sweep
+
+Iterate over **every file** inside the `src/` directory. Refactor each file to ensure it complies with:
+
+- ESLint rules
+- Prettier formatting
+- Project coding standards (see `.claude/rules/clean-code.md`)
+- Naming conventions (kebab-case files, meaningful names)
+- Folder structure rules (enforced by `eslint-plugin-project-structure` and `check-folder-limits.py`)
+
+#### 2. Enforce Project Checks
+
+Ensure the entire codebase (especially modified files) passes all project checks. Reference rules from `package.json` and related configs.
+
+| Command                | What it runs                | Expectation                 |
+| ---------------------- | --------------------------- | --------------------------- |
+| `pnpm lint`            | `eslint . --max-warnings 0` | Zero warnings, zero errors  |
+| `pnpm build`           | `next build --turbopack`    | Clean build, no type errors |
+| `pnpm check:folders`   | Folder limit enforcement    | All limits respected        |
+| `pnpm check:structure` | Structure validation        | All rules pass              |
+
+#### 3. Duplicate Code Detection & Refactoring
+
+While iterating through files, detect and consolidate duplicate logic:
+
+**What to look for:**
+
+- Repeated constants (e.g., `const hour = 3600`, magic numbers)
+- Common utility functions (e.g., `toUpperCase`, `formatDate`, `createRandomColor`)
+- Duplicated fetch/query patterns
+- Repeated validation logic
+
+**How to handle duplicates:**
+
+- Consolidate into shared modules
+- Move reusable logic into appropriate locations:
+  - `utils/` — pure utility functions
+  - `lib/` — shared business logic
+  - Other appropriate shared folders based on project conventions
+- Replace **all** duplicate usages with imports from the shared implementation
+
+#### 4. Refactoring Standards
+
+- Do **not** break existing functionality
+- Avoid unnecessary abstractions
+- Keep functions small and focused (≤15 lines)
+- Maintain consistency with existing architecture
+- Respect folder limits and structure rules enforced by scripts
+
+#### 5. Important Constraint
+
+- Errors from files **outside** the modified scope may be ignored
+- All newly created or modified code **must** pass all checks cleanly
+
+#### 6. Tracking & Reporting
+
+During the process, keep track of:
+
+- [ ] Files modified
+- [ ] Duplicates found
+- [ ] Utilities extracted
+- [ ] Refactoring patterns applied
+
+Report findings at the end of 5E execution.
+
+---
+
 ### 5E Prerequisites (before starting file migrations)
 
 **Environment variable renames:**
