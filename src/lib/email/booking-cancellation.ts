@@ -39,8 +39,6 @@ export const sendBrandedBookingCancellationEmail = async ({
       }),
     });
 
-    console.log('Branded booking cancellation email sent successfully:', data);
-
     if (data && !data.error) {
       await logEmailToDB({
         bookingNumber,

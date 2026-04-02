@@ -34,8 +34,6 @@ export const sendBrandedPasswordResetEmail = async ({
       }),
     });
 
-    console.log('Branded password reset email sent successfully:', data);
-
     if (data && !data.error) {
       await logEmailToDB({
         email: to,
@@ -91,7 +89,6 @@ export const sendPasswordResetEmail = async ({
       }),
     });
 
-    console.log('Password reset email sent successfully:', data);
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send password reset email:', error);

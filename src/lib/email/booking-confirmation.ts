@@ -73,7 +73,6 @@ export const sendBookingConfirmation = async ({
       }),
     });
 
-    console.log('Email sent successfully:', data);
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send email:', error);
@@ -101,57 +100,31 @@ interface SendBrandedBookingConfirmationParams {
   organisationId?: string | null;
 }
 
-export const sendBrandedBookingConfirmation = async ({
-  to,
-  customerName,
-  bookingNumber,
-  tripName,
-  startDate,
-  endDate,
-  lines,
-  totalAmount,
-  totalPaid,
-  outstandingBalance,
-  depositAmount,
-  outstandingAmount,
-  isCashPayment = false,
-  portalLink,
-  branding,
-  ccOrganisation = true,
-  organisationId,
-}: SendBrandedBookingConfirmationParams) => {
+export const sendBrandedBookingConfirmation = async (
+  params: SendBrandedBookingConfirmationParams,
+) => {
+  const { to, bookingNumber, tripName, branding, organisationId } = params;
+  const ccOrganisation = params.ccOrganisation ?? true;
+  const subject = `Boeking Bevestigd: ${tripName} (${bookingNumber})`;
+
   try {
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
       cc: ccOrganisation ? [branding.companyEmail] : undefined,
       replyTo: branding.companyEmail,
-      subject: `Boeking Bevestigd: ${tripName} (${bookingNumber})`,
+      subject,
       react: BookingConfirmationEmail({
-        customerName,
-        bookingNumber,
-        tripName,
-        startDate,
-        endDate,
-        lines,
-        totalAmount,
-        totalPaid,
-        outstandingBalance,
-        depositAmount,
-        outstandingAmount,
-        isCashPayment,
-        portalLink,
-        branding,
+        ...params,
+        isCashPayment: params.isCashPayment ?? false,
       }),
     });
-
-    console.log('Branded booking confirmation sent successfully:', data);
 
     if (data && !data.error) {
       await logEmailToDB({
         bookingNumber,
         email: to,
-        subject: `Boeking Bevestigd: ${tripName} (${bookingNumber})`,
+        subject,
         category: 'booking_confirmation',
         organisationId: organisationId || null,
       });

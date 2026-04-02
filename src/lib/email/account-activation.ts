@@ -43,8 +43,6 @@ export const sendBrandedActivationEmail = async ({
       }),
     });
 
-    console.log('Branded activation email sent successfully:', data);
-
     if (data && !data.error) {
       await logEmailToDB({
         email: to,
@@ -104,7 +102,6 @@ export const sendActivationEmail = async ({
       }),
     });
 
-    console.log('Activation email sent successfully:', data);
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send activation email:', error);

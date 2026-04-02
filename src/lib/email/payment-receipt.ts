@@ -53,7 +53,6 @@ export const sendBrandedPaymentReceipt = async ({
       }),
     });
 
-    console.log('Branded payment receipt email sent successfully:', data);
     return { success: true, data };
   } catch (error) {
     console.error('Failed to send branded payment receipt email:', error);

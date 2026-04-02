@@ -6,33 +6,36 @@ import { logEmailToDB, resend } from './client';
 
 import type { EmailBranding } from '@/emails/EmailLayout';
 
+const MILLISECONDS_PER_DAY = 86_400_000;
+const TWO_WEEKS_IN_DAYS = 14;
+const DAYS_PER_WEEK = 7;
+
+function calculateDaysDifference(startDateString: string): number {
+  const tripDate = new Date(startDateString);
+  const today = new Date();
+
+  today.setHours(0, 0, 0, 0);
+  tripDate.setHours(0, 0, 0, 0);
+
+  const diffTime = tripDate.getTime() - today.getTime();
+  return Math.ceil(diffTime / MILLISECONDS_PER_DAY);
+}
+
+function formatDaysAsHumanReadable(diffDays: number): string {
+  if (diffDays < 0) {
+    return 'binnenkort';
+  }
+  if (diffDays < TWO_WEEKS_IN_DAYS) {
+    return diffDays === 1 ? '1 dag' : `${diffDays} dagen`;
+  }
+  const weeks = Math.round(diffDays / DAYS_PER_WEEK);
+  return weeks === 1 ? '1 week' : `${weeks} weken`;
+}
+
 function calculateTimeUntilTrip(startDateString: string): string {
   try {
-    const tripDate = new Date(startDateString);
-    const today = new Date();
-
-    today.setHours(0, 0, 0, 0);
-    tripDate.setHours(0, 0, 0, 0);
-
-    const diffTime = tripDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    if (diffDays < 0) {
-      return 'binnenkort';
-    }
-
-    if (diffDays < 14) {
-      if (diffDays === 1) {
-        return '1 dag';
-      }
-      return `${diffDays} dagen`;
-    }
-
-    const weeks = Math.round(diffDays / 7);
-    if (weeks === 1) {
-      return '1 week';
-    }
-    return `${weeks} weken`;
+    const diffDays = calculateDaysDifference(startDateString);
+    return formatDaysAsHumanReadable(diffDays);
   } catch (error) {
     console.error('Error calculating time until trip:', error);
     return 'binnenkort';
@@ -84,8 +87,6 @@ export const sendBrandedPaymentReminder = async ({
         branding,
       }),
     });
-
-    console.log('Branded payment reminder email sent successfully:', data);
 
     if (data && !data.error) {
       await logEmailToDB({
