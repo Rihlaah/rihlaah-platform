@@ -3,9 +3,11 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { sendBrandedPasswordResetEmail } from '@/lib/email';
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
+import { forgotPasswordSchema } from '@/lib/validations';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -20,17 +22,19 @@ const supabaseAdmin = createClient(
 
 export async function POST(request: Request) {
   try {
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown'
-    const { success } = rateLimit(`forgot-password:${ip}`, 5, 15 * 60 * 1000)
-    if (!success) return apiError(API_ERRORS.RATE_LIMITED, 429)
-
-    const { email } = await request.json()
-
-    if (!email) {
-      return NextResponse.json({ error: 'E-mailadres is verplicht' }, { status: 400 });
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+    const { success } = rateLimit(`forgot-password:${ip}`, 5, 15 * 60 * 1000);
+    if (!success) {
+      return apiError(API_ERRORS.RATE_LIMITED, 429);
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const body = await request.json();
+    const validation = validateBody(forgotPasswordSchema, body);
+    if (!validation.success) {
+      return validation.response;
+    }
+
+    const normalizedEmail = validation.data.email;
     console.log(`[forgot-password] Processing request for: ${normalizedEmail}`);
 
     // === DEBUG LOGGING ===

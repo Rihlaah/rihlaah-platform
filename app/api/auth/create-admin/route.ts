@@ -2,13 +2,16 @@ import { NextResponse } from 'next/server';
 
 import { createClient } from '@supabase/supabase-js';
 
-export async function POST(request: Request) {
-  const { email, password, voornaam, achternaam } = await request.json();
+import { validateBody } from '@/lib/helpers/api-validation';
+import { createAdminSchema } from '@/lib/validations';
 
-  // Validate required fields
-  if (!email || !password) {
-    return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
+export async function POST(request: Request) {
+  const body = await request.json();
+  const validation = validateBody(createAdminSchema, body);
+  if (!validation.success) {
+    return validation.response;
   }
+  const { email, password, voornaam, achternaam } = validation.data;
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     console.error('SUPABASE_SERVICE_ROLE_KEY is not set. Cannot create admin user.');
