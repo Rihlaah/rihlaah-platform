@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { validateBody } from '@/lib/helpers/api-validation';
+import { saveDraftSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
@@ -25,16 +27,11 @@ const supabaseAdmin = createClient(
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { token, pilgrims } = body;
-
-    // Validate input
-    if (!token || typeof token !== 'string') {
-      return NextResponse.json({ error: 'Token is required' }, { status: 400 });
+    const validation = validateBody(saveDraftSchema, body);
+    if (!validation.success) {
+      return validation.response;
     }
-
-    if (!pilgrims || !Array.isArray(pilgrims) || pilgrims.length === 0) {
-      return NextResponse.json({ error: 'Pilgrims data is required' }, { status: 400 });
-    }
+    const { token, pilgrims } = validation.data;
 
     // Call RPC function to save draft
     const { data, error } = await supabaseAdmin.rpc('rpc_save_booking_draft', {
@@ -50,7 +47,12 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Ongeldige of verlopen link' }, { status: 400 });
       }
 
-      return apiError('Er is een fout opgetreden bij het opslaan van de gegevens', 500, error, 'save-draft')
+      return apiError(
+        'Er is een fout opgetreden bij het opslaan van de gegevens',
+        500,
+        error,
+        'save-draft',
+      );
     }
 
     if (!data || data.length === 0) {
@@ -66,6 +68,6 @@ export async function POST(req: NextRequest) {
       message: 'Gegevens tijdelijk opgeslagen',
     });
   } catch (error: any) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'save-draft')
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'save-draft');
   }
 }
