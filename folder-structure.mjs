@@ -83,14 +83,16 @@ export const folderStructureConfig = createFolderStructure({
               name: '{kebab-case}',
               children: [
                 { name: '{kebab-case}.ts' },
+                { name: '{kebab-case}.schema.ts' },
                 {
                   name: '{kebab-case}',
                   children: [
                     { name: '{kebab-case}.ts' },
+                    { name: '{kebab-case}.schema.ts' },
                     // Nested subdirectories (e.g. services/discount/discount-validators/)
                     {
                       name: '{kebab-case}',
-                      children: [{ name: '{kebab-case}.ts' }],
+                      children: [{ name: '{kebab-case}.ts' }, { name: '{kebab-case}.schema.ts' }],
                     },
                   ],
                 },
