@@ -1,7 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { pilgrimService } from '@/lib/database';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
-import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
+
+import { pilgrimService } from '@/lib/database';
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { validateBody } from '@/lib/helpers/api-validation';
+import { updatePilgrimSchema } from '@/lib/validations';
+
+import type { NextRequest } from 'next/server';
 
 // Create admin client for server-side operations
 const supabaseAdmin = createClient(
@@ -19,9 +25,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   try {
     const { id } = await params;
     const body = await req.json();
+    const validation = validateBody(updatePilgrimSchema, body);
+    if (!validation.success) {
+      return validation.response;
+    }
 
-    // Remove email from body if present - email cannot be changed for pilgrims
-    const { email, ...updateData } = body;
+    // Remove email from validated data - email cannot be changed for pilgrims
+    const { email, ...updateData } = validation.data;
 
     if (email !== undefined) {
       console.warn('Email update attempted for pilgrim - ignoring email field');

@@ -1,6 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
-import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
+
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { validateBody } from '@/lib/helpers/api-validation';
+import { updateUserSchema } from '@/lib/validations';
+
+import type { NextRequest } from 'next/server';
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -18,9 +24,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   try {
     const { id } = await params;
     const body = await req.json();
+    const validation = validateBody(updateUserSchema, body);
+    if (!validation.success) {
+      return validation.response;
+    }
 
     console.log('[api/users] Updating user with ID:', id);
-    console.log('[api/users] Update data:', body);
+    console.log('[api/users] Update data:', validation.data);
 
     // Get the current user to determine role and get related IDs
     const { data: currentUser, error: fetchError } = await supabaseAdmin
@@ -44,19 +54,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       updated_at: new Date().toISOString(),
     };
 
-    if (body.voornaam !== undefined) {
-      usersUpdateData.voornaam = body.voornaam;
+    if (validation.data.voornaam !== undefined) {
+      usersUpdateData.voornaam = validation.data.voornaam;
     }
-    if (body.achternaam !== undefined) {
-      usersUpdateData.achternaam = body.achternaam;
+    if (validation.data.achternaam !== undefined) {
+      usersUpdateData.achternaam = validation.data.achternaam;
     }
-    if (body.status !== undefined) {
-      usersUpdateData.status = body.status;
+    if (validation.data.status !== undefined) {
+      usersUpdateData.status = validation.data.status;
     }
 
     // Email can be updated for all roles via admin route
-    if (body.email !== undefined) {
-      usersUpdateData.email = body.email;
+    if (validation.data.email !== undefined) {
+      usersUpdateData.email = validation.data.email;
     }
 
     const { data: updatedUser, error: usersUpdateError } = await supabaseAdmin
@@ -89,21 +99,21 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         });
       }
 
-      const emailChanged = body.email && pilgrim.email !== body.email;
+      const emailChanged = validation.data.email && pilgrim.email !== validation.data.email;
 
       // Update pilgrims table (including email when provided by admin)
       const pilgrimUpdateData: any = {
         updated_at: new Date().toISOString(),
       };
 
-      if (body.voornaam !== undefined) {
-        pilgrimUpdateData.voornaam = body.voornaam;
+      if (validation.data.voornaam !== undefined) {
+        pilgrimUpdateData.voornaam = validation.data.voornaam;
       }
-      if (body.achternaam !== undefined) {
-        pilgrimUpdateData.achternaam = body.achternaam;
+      if (validation.data.achternaam !== undefined) {
+        pilgrimUpdateData.achternaam = validation.data.achternaam;
       }
-      if (body.email !== undefined) {
-        pilgrimUpdateData.email = body.email;
+      if (validation.data.email !== undefined) {
+        pilgrimUpdateData.email = validation.data.email;
       }
 
       const { error: pilgrimUpdateError } = await supabaseAdmin
@@ -120,11 +130,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       }
 
       // If email changed, update auth.users
-      if (emailChanged && body.email && auth_user_id) {
+      if (emailChanged && validation.data.email && auth_user_id) {
         try {
           const { error: authUpdateError } = await supabaseAdmin.auth.admin.updateUserById(
             auth_user_id,
-            { email: body.email },
+            { email: validation.data.email },
           );
 
           if (authUpdateError) {
@@ -164,21 +174,21 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         });
       }
 
-      const emailChanged = body.email && guide.email !== body.email;
+      const emailChanged = validation.data.email && guide.email !== validation.data.email;
 
       // Update guides table
       const guideUpdateData: any = {
         updated_at: new Date().toISOString(),
       };
 
-      if (body.voornaam !== undefined) {
-        guideUpdateData.voornaam = body.voornaam;
+      if (validation.data.voornaam !== undefined) {
+        guideUpdateData.voornaam = validation.data.voornaam;
       }
-      if (body.achternaam !== undefined) {
-        guideUpdateData.achternaam = body.achternaam;
+      if (validation.data.achternaam !== undefined) {
+        guideUpdateData.achternaam = validation.data.achternaam;
       }
-      if (body.email !== undefined) {
-        guideUpdateData.email = body.email;
+      if (validation.data.email !== undefined) {
+        guideUpdateData.email = validation.data.email;
       }
 
       const { error: guideUpdateError } = await supabaseAdmin
@@ -195,11 +205,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       }
 
       // If email changed, update auth.users
-      if (emailChanged && body.email && auth_user_id) {
+      if (emailChanged && validation.data.email && auth_user_id) {
         try {
           const { error: authUpdateError } = await supabaseAdmin.auth.admin.updateUserById(
             auth_user_id,
-            { email: body.email },
+            { email: validation.data.email },
           );
 
           if (authUpdateError) {
