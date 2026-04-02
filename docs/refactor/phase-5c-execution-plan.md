@@ -143,6 +143,80 @@ pnpm check:folders
 pnpm check:structure
 ```
 
+### CLI verification tests
+
+Run these one-liners from the project root to verify exports, imports, and structure are correct:
+
+```bash
+# 1. Verify all 17 services are exported from the barrel index
+node -e "
+  const idx = require('fs').readFileSync('src/lib/repositories/index.ts','utf8');
+  const expected = [
+    'groupService','guideService','organisatieService','organisatieWithOrganisatorsService',
+    'organisatorService','pilgrimService','roomAssignmentService','roomAvailabilityService',
+    'roomCopyService','roomTypeCountsService','unassignedPilgrimReasonsService',
+    'organizationSubscriptionService','subscriptionPlanService','tripService',
+    'tripSettingsService','userService'
+  ];
+  const missing = expected.filter(s => !idx.includes(s));
+  if (missing.length) { console.error('FAIL — missing exports:', missing); process.exit(1); }
+  console.log('PASS — all 16 services exported from index.ts');
+"
+
+# 2. Verify database.ts shim re-exports repositories + getSupabaseAdmin
+node -e "
+  const shim = require('fs').readFileSync('src/lib/database.ts','utf8');
+  const checks = [\"from '@/lib/repositories'\", \"getSupabaseAdmin\", \"from '@/lib/supabase/admin'\"];
+  const missing = checks.filter(c => !shim.includes(c));
+  if (missing.length) { console.error('FAIL — shim missing:', missing); process.exit(1); }
+  console.log('PASS — database.ts shim has all re-exports');
+"
+
+# 3. Verify no repository file still imports from the old lib/database path
+! grep -r "from ['\"]../../../lib/database['\"]" src/lib/repositories/ && \
+  echo "PASS — no stale relative imports to lib/database" || \
+  echo "FAIL — found stale imports to old lib/database"
+
+# 4. Verify old lib/database.ts is deleted
+[ ! -f lib/database.ts ] && \
+  echo "PASS — lib/database.ts deleted" || \
+  echo "FAIL — lib/database.ts still exists"
+
+# 5. Verify all repository files use kebab-case naming
+node -e "
+  const fs = require('fs');
+  const files = fs.readdirSync('src/lib/repositories');
+  const bad = files.filter(f => f !== 'index.ts' && !/^[a-z]+-[a-z]+\.ts$/.test(f));
+  if (bad.length) { console.error('FAIL — non-kebab-case files:', bad); process.exit(1); }
+  console.log('PASS — all repository files are kebab-case');
+"
+
+# 6. Verify no console.log in repository files (only console.error/warn allowed)
+! grep -n "console\.log" src/lib/repositories/*.ts && \
+  echo "PASS — no console.log in repositories" || \
+  echo "FAIL — found console.log (only console.error/warn allowed)"
+
+# 7. Verify each repository file imports from canonical supabase singletons
+node -e "
+  const fs = require('fs');
+  const files = fs.readdirSync('src/lib/repositories').filter(f => f.endsWith('.ts') && f !== 'index.ts');
+  const violations = [];
+  for (const f of files) {
+    const content = fs.readFileSync('src/lib/repositories/' + f, 'utf8');
+    if (content.includes('createClient') && content.includes('@supabase/supabase-js')) {
+      violations.push(f);
+    }
+  }
+  if (violations.length) { console.error('FAIL — direct createClient usage:', violations); process.exit(1); }
+  console.log('PASS — no direct @supabase/supabase-js createClient imports');
+"
+
+# 8. Verify .keep file is removed
+[ ! -f src/lib/repositories/.keep ] && \
+  echo "PASS — .keep file removed" || \
+  echo "FAIL — .keep file still exists"
+```
+
 ### Manual smoke tests
 
 All tests exercise the **same service methods** as before, just imported from new file locations.
