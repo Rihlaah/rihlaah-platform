@@ -240,7 +240,9 @@ async function buildPilgrimsWithGroups(
   }
 
   const pilgrimGroupMap = new Map<string, string | null>();
-  groupPilgrims?.forEach((gp: { pilgrim_id: string; group: { group_name: string } | null }) => {
+  (
+    groupPilgrims as unknown as { pilgrim_id: string; group: { group_name: string } | null }[]
+  )?.forEach((gp) => {
     pilgrimGroupMap.set(gp.pilgrim_id, gp.group?.group_name ?? null);
   });
 
