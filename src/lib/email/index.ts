@@ -1,7 +1,6 @@
 export { sendActivationEmail, sendBrandedActivationEmail } from './account-activation';
 export { sendBrandedBookingCancellationEmail } from './booking-cancellation';
 export { sendBookingConfirmation, sendBrandedBookingConfirmation } from './booking-confirmation';
-export { logEmailToDB } from './client';
 export { sendBrandedGuideActivationEmail } from './guide-activation';
 export { sendBrandedGuideAddedEmail } from './guide-added';
 export { sendBrandedInvoiceEmail, sendInvoiceEmail } from './invoice';
