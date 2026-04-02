@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { updateLastLogin } from '@/lib/authUtils';
 import { userService } from '@/lib/database';
-import { getCurrentOrganisatieId,setCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
+import { setCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/ui/Logo';
@@ -45,7 +45,7 @@ export default function LoginPage() {
 
       if (error) {
         console.error('Login error:', error);
-        setError(error.message);
+        setError('Ongeldig e-mailadres of wachtwoord. Probeer het opnieuw.');
       } else if (data.user) {
         console.log('Login successful, user:', data.user);
 
@@ -284,7 +284,9 @@ export default function LoginPage() {
         isOpen={showOrganisationModal}
         organisations={userOrganisations}
         onSelect={async (organisatieId) => {
-          if (!authUserId) {return;}
+          if (!authUserId) {
+            return;
+          }
 
           setShowOrganisationModal(false);
           setLoading(true);
@@ -361,7 +363,9 @@ export default function LoginPage() {
         isOpen={showRoleModal}
         roles={userRoles}
         onSelect={async (role) => {
-          if (!authUserId || !selectedOrganisatieId) {return;}
+          if (!authUserId || !selectedOrganisatieId) {
+            return;
+          }
 
           setShowRoleModal(false);
           setLoading(true);
