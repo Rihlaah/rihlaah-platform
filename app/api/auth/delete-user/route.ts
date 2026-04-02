@@ -86,6 +86,10 @@ export async function POST(request: NextRequest) {
       userIdToDelete = user.id;
     }
 
+    if (!userIdToDelete) {
+      return NextResponse.json({ error: 'Could not determine user ID' }, { status: 400 });
+    }
+
     // Delete the auth user
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userIdToDelete);
 
