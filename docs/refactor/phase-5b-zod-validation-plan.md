@@ -272,6 +272,157 @@ Following feature-development rules (small, single-responsibility commits):
 
 ---
 
+## How to Test
+
+### Expected Error Response Format
+
+All validation errors return HTTP 400 with this shape:
+
+```json
+{
+  "error": "Invalid request data",
+  "details": {
+    "email": ["Ongeldig e-mailadres"],
+    "password": ["String must contain at least 8 character(s)"]
+  }
+}
+```
+
+### 1. Auth Routes
+
+**Create user** — POST `/api/auth/create-user`
+
+```bash
+# Valid request
+curl -X POST http://localhost:3000/api/auth/create-user \
+  -H "Content-Type: application/json" \
+  -d '{"email": "test@example.com", "password": "securepass123"}'
+
+# Invalid — missing email (expect 400 with details)
+curl -X POST http://localhost:3000/api/auth/create-user \
+  -H "Content-Type: application/json" \
+  -d '{"password": "securepass123"}'
+
+# Invalid — bad email format
+curl -X POST http://localhost:3000/api/auth/create-user \
+  -H "Content-Type: application/json" \
+  -d '{"email": "not-an-email"}'
+```
+
+**Create admin** — POST `/api/auth/create-admin`
+
+```bash
+# Invalid — password too short (expect 400)
+curl -X POST http://localhost:3000/api/auth/create-admin \
+  -H "Content-Type: application/json" \
+  -d '{"email": "admin@example.com", "password": "short"}'
+```
+
+**Delete user** — POST `/api/auth/delete-user`
+
+```bash
+# Invalid — neither userId nor email (expect 400)
+curl -X POST http://localhost:3000/api/auth/delete-user \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+**Forgot password** — POST `/api/auth/forgot-password`
+
+```bash
+# Invalid — empty body (expect 400)
+curl -X POST http://localhost:3000/api/auth/forgot-password \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### 2. Booking Routes
+
+**Create booking** — POST `/api/booking/create`
+
+```bash
+# Invalid — missing required fields (expect 400 with field-level details)
+curl -X POST http://localhost:3000/api/booking/create \
+  -H "Content-Type: application/json" \
+  -d '{"trip_id": "not-a-uuid"}'
+
+# Invalid — bad room_selection type (expect 400)
+curl -X POST http://localhost:3000/api/booking/create \
+  -H "Content-Type: application/json" \
+  -d '{"trip_id": "550e8400-e29b-41d4-a716-446655440000", "organisation_id": "550e8400-e29b-41d4-a716-446655440000", "main_booker": {}, "room_selection": "not-an-array", "calculated_amounts": {}, "payment_method": "ideal"}'
+```
+
+**Save draft** — POST `/api/booking/save-draft`
+
+```bash
+# Invalid — missing token (expect 400)
+curl -X POST http://localhost:3000/api/booking/save-draft \
+  -H "Content-Type: application/json" \
+  -d '{"pilgrims": []}'
+```
+
+**Checkout** — POST `/api/booking/{id}/checkout`
+
+```bash
+# Invalid — bad payment_method enum value (expect 400)
+curl -X POST http://localhost:3000/api/booking/test-id/checkout \
+  -H "Content-Type: application/json" \
+  -d '{"payment_method": "bitcoin"}'
+```
+
+### 3. Trip Routes
+
+**Create trip** — POST `/api/trips` (requires Bearer token)
+
+```bash
+# Invalid — missing formData (expect 400)
+curl -X POST http://localhost:3000/api/trips \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"organisatieId": "550e8400-e29b-41d4-a716-446655440000"}'
+```
+
+### 4. Pilgrim & User Routes
+
+**Update pilgrim** — PATCH `/api/pilgrims/{id}`
+
+```bash
+# Valid — partial update (all fields optional)
+curl -X PATCH http://localhost:3000/api/pilgrims/test-id \
+  -H "Content-Type: application/json" \
+  -d '{"voornaam": "Jan"}'
+```
+
+**Update user** — PATCH `/api/users/{id}`
+
+```bash
+# Invalid — status not in allowed enum (expect 400)
+curl -X PATCH http://localhost:3000/api/users/test-id \
+  -H "Content-Type: application/json" \
+  -d '{"status": "deleted"}'
+```
+
+### 5. Booking Notes
+
+**Create note** — POST `/api/organizer/bookings/{id}/notes`
+
+```bash
+# Invalid — missing note_text (expect 400)
+curl -X POST http://localhost:3000/api/organizer/bookings/test-id/notes \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### End-to-End Smoke Tests (via browser)
+
+1. **Booking flow** — go to a public trip page, complete the booking wizard, submit. Verify booking is created.
+2. **Admin create user** — log in as admin, create a new user via user management. Verify success.
+3. **Create trip** — log in as organizer, create a new trip via the dashboard. Verify it appears.
+4. **Update pilgrim** — edit a pilgrim's profile from the dashboard. Verify changes persist.
+5. **Booking notes** — open a booking detail, add a note. Verify it appears.
+
+---
+
 ## Verification
 
 The following checks must pass for all new/modified files:
@@ -282,9 +433,3 @@ pnpm build             # next build --turbopack (new code must compile)
 pnpm check:folders     # Folder size limits (new files respect limits)
 pnpm check:structure   # Project structure rules (new files in correct locations)
 ```
-
-Additionally:
-
-1. Manual test: submit booking flow on dev — verify no regressions
-2. Manual test: create user, create trip, update pilgrim — verify validation errors return properly
-3. Test with intentionally invalid data — verify Zod error messages are returned in `{ error, details }` format
