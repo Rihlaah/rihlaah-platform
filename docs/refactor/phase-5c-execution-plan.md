@@ -173,9 +173,9 @@ node -e "
 "
 
 # 3. Verify no repository file still imports from the old lib/database path
-! grep -r "from ['\"]../../../lib/database['\"]" src/lib/repositories/ && \
-  echo "PASS — no stale relative imports to lib/database" || \
-  echo "FAIL — found stale imports to old lib/database"
+grep -r "from ['\"]../../../lib/database['\"]" src/lib/repositories/ && \
+  echo "FAIL — found stale imports to old lib/database" || \
+  echo "PASS — no stale relative imports to lib/database"
 
 # 4. Verify old lib/database.ts is deleted
 [ ! -f lib/database.ts ] && \
@@ -186,15 +186,15 @@ node -e "
 node -e "
   const fs = require('fs');
   const files = fs.readdirSync('src/lib/repositories');
-  const bad = files.filter(f => f !== 'index.ts' && !/^[a-z]+-[a-z]+\.ts$/.test(f));
+  const bad = files.filter(f => f !== 'index.ts' && !/^[a-z]+(-[a-z]+)+\.ts$/.test(f));
   if (bad.length) { console.error('FAIL — non-kebab-case files:', bad); process.exit(1); }
   console.log('PASS — all repository files are kebab-case');
 "
 
 # 6. Verify no console.log in repository files (only console.error/warn allowed)
-! grep -n "console\.log" src/lib/repositories/*.ts && \
-  echo "PASS — no console.log in repositories" || \
-  echo "FAIL — found console.log (only console.error/warn allowed)"
+grep -n "console\.log" src/lib/repositories/*.ts && \
+  echo "FAIL — found console.log (only console.error/warn allowed)" || \
+  echo "PASS — no console.log in repositories"
 
 # 7. Verify each repository file imports from canonical supabase singletons
 node -e "
