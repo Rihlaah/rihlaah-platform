@@ -281,6 +281,23 @@ These test the server actions that use email functions via user interactions:
 3. **Invoice sending** — Log in as organizer → open a booking → generate invoice → verify invoice email is sent
 4. **Pilgrim password reset** — Log in as organizer → pilgrims list → reset password for a pilgrim → verify email sent
 
+### Mailbox Verification
+
+After triggering any email via the CLI or frontend tests, verify the actual email was delivered:
+
+1. Check the **recipient's real mailbox** (inbox or spam) — confirm the email arrived with correct subject, branding, and content
+2. Check the **organizer's mailbox** for CC'd copies (booking confirmation, cancellation emails include the organizer as CC)
+3. Verify the **Resend dashboard** ([resend.com/emails](https://resend.com/emails)) — shows delivery status, bounces, and rendered previews for all sent emails
+
+**What to look for:**
+
+- Correct sender name (organization name, not "Rihlaah")
+- Correct subject line (Dutch, matches the email type)
+- Organization branding (logo, colors) renders properly
+- All dynamic data (booking number, amounts, dates, names) is populated
+- Reply-to address points to the organization's email
+- Links (portal link, password reset link) work and point to the correct URLs
+
 ### Database Verification
 
 After running any of the above tests, verify email logging works:
