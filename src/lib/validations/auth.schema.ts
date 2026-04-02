@@ -2,16 +2,18 @@ import { z } from 'zod';
 
 import { emailSchema } from './common.schema';
 
+const MIN_PASSWORD_LENGTH = 8;
+
 export const createUserSchema = z.object({
   email: emailSchema,
-  password: z.string().min(8).optional(),
+  password: z.string().min(MIN_PASSWORD_LENGTH).optional(),
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
 export const createAdminSchema = z.object({
   email: emailSchema,
-  password: z.string().min(8, 'Wachtwoord moet minimaal 8 tekens zijn'),
+  password: z.string().min(MIN_PASSWORD_LENGTH, 'Wachtwoord moet minimaal 8 tekens zijn'),
   voornaam: z.string().optional(),
   achternaam: z.string().optional(),
 });
