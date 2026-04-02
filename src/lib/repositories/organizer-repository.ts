@@ -324,15 +324,26 @@ export const organisatorService = {
     return data as Organisator;
   },
 
-  async createWithUser(params: CreateWithUserParams): Promise<CreateWithUserResult> {
-    const { organisatieId, formData, authUserId, createdBy } = params;
-    try {
-      const limitCheck = await this.canAddOrganisator(organisatieId);
-      if (!limitCheck.canAdd) {
-        throw new Error(limitCheck.reason || 'Organisator limiet bereikt');
+  // eslint-disable-next-line max-params -- backward-compatible public API
+  async createWithUser(
+    organisatieId: string,
+    formData: OrganisatorFormData,
+    authUserId: string,
+    createdBy?: string | null,
+    skipLimitCheck?: boolean,
+  ): Promise<CreateWithUserResult> {
+    if (!skipLimitCheck) {
+      try {
+        const limitCheck = await this.canAddOrganisator(organisatieId);
+        if (!limitCheck.canAdd) {
+          throw new Error(limitCheck.reason || 'Organisator limiet bereikt');
+        }
+      } catch (error) {
+        console.warn(
+          'Limit check failed in createWithUser, assuming already checked in UI:',
+          error,
+        );
       }
-    } catch (error) {
-      console.warn('Limit check failed in createWithUser, assuming already checked in UI:', error);
     }
 
     const { data: existingUser } = await supabase
@@ -344,7 +355,12 @@ export const organisatorService = {
 
     const user = existingUser
       ? await updateExistingUserWithOrganisatorRole(existingUser, formData)
-      : await createNewUserWithOrganisatorRole({ organisatieId, formData, authUserId, createdBy });
+      : await createNewUserWithOrganisatorRole({
+          organisatieId,
+          formData,
+          authUserId,
+          createdBy: createdBy ?? undefined,
+        });
 
     return { organisator: user, user };
   },
@@ -387,11 +403,7 @@ export const organisatorService = {
       const authUserId = authUserIds[i];
 
       try {
-        const result = await this.createWithUser({
-          organisatieId,
-          formData: organisator,
-          authUserId,
-        });
+        const result = await this.createWithUser(organisatieId, organisator, authUserId);
         results.push(result);
       } catch (error) {
         console.error(`Error creating organisator ${i + 1}:`, error);
