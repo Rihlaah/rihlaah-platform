@@ -1,0 +1,758 @@
+import { supabase } from '@/lib/supabase/client';
+
+import { subscriptionPlanService } from './subscription-repository';
+import { tripSettingsService } from './trip-settings-repository';
+
+import type {
+  Trip,
+  TripAccommodation,
+  TripFlight,
+  TripFormData,
+  TripTransport,
+  TripWithDetails,
+} from '@/lib/types';
+
+// ============================================================
+// Trip Repository
+// Extracted from lib/database.ts — tripService
+// ============================================================
+
+const TRIP_ACTIVE_STATUSES = ['op_reis', 'gepland'] as const;
+const TRIP_ARCHIVED_STATUS = 'gearchiveerd';
+const REISCODE_PREFIX = 'UMR';
+const MAX_REISCODE_ATTEMPTS = 3;
+const REISCODE_RANDOM_BASE = 36;
+const REISCODE_RANDOM_END = 8;
+
+async function fetchTripStatus(tripId: string): Promise<string | null> {
+  const { data, error } = await supabase.from('trips').select('status').eq('id', tripId).single();
+
+  if (error || !data) {
+    console.error('Error checking trip status:', error);
+    return null;
+  }
+
+  return data.status;
+}
+
+function generateUniqueReiscode(): string {
+  const now = new Date();
+  const randomSuffix = Math.random()
+    .toString(REISCODE_RANDOM_BASE)
+    .substring(2, REISCODE_RANDOM_END)
+    .toUpperCase();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${REISCODE_PREFIX}${now.getFullYear()}${month}${day}${randomSuffix}`;
+}
+
+async function fetchTripDefaultSettings(organisatieId: string): Promise<{
+  max_groepsgrootte: number;
+  reis_publiceren_op_site: boolean;
+  pushbericht_reisschema_wijziging: boolean;
+  toon_reisschema_dagen_voor_vertrek: number;
+  stuur_survey_dagen_na_reis: number;
+  auto_deactiveer_pelgrims_dagen_na_reis: number;
+}> {
+  const fallback = {
+    max_groepsgrootte: 15,
+    reis_publiceren_op_site: true,
+    pushbericht_reisschema_wijziging: true,
+    toon_reisschema_dagen_voor_vertrek: 7,
+    stuur_survey_dagen_na_reis: 1,
+    auto_deactiveer_pelgrims_dagen_na_reis: 14,
+  };
+
+  try {
+    const settings = await tripSettingsService.getOrCreate(organisatieId);
+    return {
+      max_groepsgrootte: settings.max_groepsgrootte,
+      reis_publiceren_op_site: true,
+      pushbericht_reisschema_wijziging: settings.pushbericht_reisschema_wijziging,
+      toon_reisschema_dagen_voor_vertrek: settings.toon_reisschema_dagen_voor_vertrek,
+      stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis,
+      auto_deactiveer_pelgrims_dagen_na_reis:
+        settings.auto_deactiveer_pelgrims_dagen_na_reis ??
+        fallback.auto_deactiveer_pelgrims_dagen_na_reis,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+async function checkTripLimit(organisatieId: string, activeCount: number): Promise<void> {
+  const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId);
+
+  if (!limits) {
+    throw new Error('TRIP_LIMIT_REACHED:0');
+  }
+
+  if (limits.maxActieveReizen !== -1 && activeCount >= limits.maxActieveReizen) {
+    throw new Error(`TRIP_LIMIT_REACHED:${limits.maxActieveReizen}`);
+  }
+}
+
+async function insertTripWithRetry(tripData: Record<string, unknown>): Promise<Trip> {
+  let reiscode = tripData.reiscode as string;
+  let attempts = 0;
+
+  while (attempts < MAX_REISCODE_ATTEMPTS) {
+    const { data, error } = await supabase
+      .from('trips')
+      .insert({ ...tripData, reiscode })
+      .select()
+      .single();
+
+    if (!error) {
+      return data as Trip;
+    }
+
+    const isDuplicateReiscode = error.message?.includes(
+      'duplicate key value violates unique constraint "trips_reiscode_key"',
+    );
+
+    if (isDuplicateReiscode && attempts + 1 < MAX_REISCODE_ATTEMPTS) {
+      attempts++;
+      reiscode = generateUniqueReiscode();
+      continue;
+    }
+
+    console.error('Error creating trip:', error);
+    throw new Error(`Database error: ${error.message}`);
+  }
+
+  throw new Error('Failed to create trip after multiple attempts');
+}
+
+async function removePilgrimFromRooms(pilgrimId: string): Promise<void> {
+  try {
+    const { groupService: _gs, roomAssignmentService } = await import('../../../lib/database');
+    const removedAssignments = await roomAssignmentService.removePilgrimFromAllRooms(pilgrimId);
+    if (removedAssignments.length > 0) {
+      console.warn(`Removed pilgrim from ${removedAssignments.length} room assignment(s)`);
+    }
+  } catch (error) {
+    console.error('Error removing pilgrim from room assignments:', error);
+  }
+}
+
+async function removePilgrimFromGroups(tripId: string, pilgrimId: string): Promise<void> {
+  try {
+    const groupIds = await supabase
+      .from('groups')
+      .select('id')
+      .eq('trip_id', tripId)
+      .then(({ data }) => data?.map((grp) => grp.id) || []);
+
+    const { error: groupError } = await supabase
+      .from('group_pilgrims')
+      .delete()
+      .eq('pilgrim_id', pilgrimId)
+      .in('group_id', groupIds);
+
+    if (groupError) {
+      console.error('Error removing pilgrim from groups:', groupError);
+    }
+  } catch (error) {
+    console.error('Error removing pilgrim from groups:', error);
+  }
+}
+
+async function fetchTripDetails(tripId: string) {
+  const { data: trip, error: tripError } = await supabase
+    .from('trips')
+    .select('*, begeleider:guides(id, voornaam, achternaam)')
+    .eq('id', tripId)
+    .single();
+
+  if (tripError) {
+    console.error('Error fetching trip:', tripError);
+    throw new Error(`Database error: ${tripError.message}`);
+  }
+
+  return trip;
+}
+
+async function fetchTripRelatedData(tripId: string) {
+  const [flights, accommodations, transport, tripPilgrims] = await Promise.all([
+    supabase
+      .from('trip_flights')
+      .select('*')
+      .eq('trip_id', tripId)
+      .order('flight_type', { ascending: true })
+      .then(({ data, error }) => {
+        if (error) {
+          throw new Error(`Database error: ${error.message}`);
+        }
+        return data || [];
+      }),
+    supabase
+      .from('trip_accommodations')
+      .select('*')
+      .eq('trip_id', tripId)
+      .order('check_in_date', { ascending: true })
+      .then(({ data, error }) => {
+        if (error) {
+          throw new Error(`Database error: ${error.message}`);
+        }
+        return data || [];
+      }),
+    supabase
+      .from('trip_transport')
+      .select('*')
+      .eq('trip_id', tripId)
+      .order('transport_date', { ascending: true })
+      .then(({ data, error }) => {
+        if (error) {
+          throw new Error(`Database error: ${error.message}`);
+        }
+        return data || [];
+      }),
+    supabase
+      .from('trip_pilgrims')
+      .select('*, pilgrim:pilgrims(*)')
+      .eq('trip_id', tripId)
+      .then(({ data, error }) => {
+        if (error) {
+          throw new Error(`Database error: ${error.message}`);
+        }
+        return data || [];
+      }),
+  ]);
+
+  return { flights, accommodations, transport, tripPilgrims };
+}
+
+async function buildPilgrimsWithGroups(
+  tripId: string,
+  tripPilgrims: Array<{ pilgrim: { id: string }; room_type_booked?: string | null }>,
+) {
+  const pilgrimIds = tripPilgrims.map((tp) => tp.pilgrim.id);
+
+  const { data: groupPilgrims, error: groupPilgrimsError } = await supabase
+    .from('group_pilgrims')
+    .select('pilgrim_id, group:groups(id, group_name)')
+    .in('pilgrim_id', pilgrimIds);
+
+  if (groupPilgrimsError) {
+    console.error('Error fetching group pilgrims:', groupPilgrimsError);
+    throw new Error(`Database error: ${groupPilgrimsError.message}`);
+  }
+
+  const pilgrimGroupMap = new Map<string, string | null>();
+  groupPilgrims?.forEach((gp: { pilgrim_id: string; group: { group_name: string } | null }) => {
+    pilgrimGroupMap.set(gp.pilgrim_id, gp.group?.group_name ?? null);
+  });
+
+  return tripPilgrims.map((tp) => ({
+    ...tp.pilgrim,
+    group_name: pilgrimGroupMap.get(tp.pilgrim.id) ?? null,
+    room_type_booked: tp.room_type_booked ?? null,
+  }));
+}
+
+async function updatePilgrimStatusAfterTripAdd(
+  pilgrimId: string,
+  organisatieId: string,
+): Promise<void> {
+  try {
+    const { data: pilgrimData } = await supabase
+      .from('pilgrims')
+      .select('auth_user_id')
+      .eq('id', pilgrimId)
+      .single();
+
+    if (!pilgrimData?.auth_user_id) {
+      return;
+    }
+
+    const { data: userRecord } = await supabase
+      .from('users')
+      .select('id')
+      .eq('auth_user_id', pilgrimData.auth_user_id)
+      .eq('organisatie_id', organisatieId)
+      .single();
+
+    if (!userRecord?.id) {
+      return;
+    }
+
+    const { error: statusError } = await supabase.rpc('update_pilgrim_status_for_user', {
+      p_user_id: userRecord.id,
+      p_organisatie_id: organisatieId,
+    });
+
+    if (statusError) {
+      console.warn(`Could not update status for pilgrim ${pilgrimId}:`, statusError);
+    }
+  } catch (error) {
+    console.warn(`Error updating status for pilgrim ${pilgrimId}:`, error);
+  }
+}
+
+type TripSettingsData = {
+  max_groepsgrootte?: number;
+  reis_publiceren_op_site?: boolean;
+  pushbericht_reisschema_wijziging?: boolean;
+  toon_reisschema_dagen_voor_vertrek?: number;
+  stuur_survey_dagen_na_reis?: number;
+  auto_deactiveer_pelgrims_dagen_na_reis?: number;
+};
+
+export const tripService = {
+  async isArchived(tripId: string): Promise<boolean> {
+    const status = await fetchTripStatus(tripId);
+    return status === TRIP_ARCHIVED_STATUS;
+  },
+
+  async getActiveTripsCount(organisatieId: string): Promise<number> {
+    const { count, error } = await supabase
+      .from('trips')
+      .select('id', { count: 'exact', head: true })
+      .eq('organisatie_id', organisatieId)
+      .in('status', TRIP_ACTIVE_STATUSES);
+
+    if (error) {
+      console.error('Error counting active trips:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return count || 0;
+  },
+
+  async getByOrganisatieId(organisatieId: string): Promise<Trip[]> {
+    const { data, error } = await supabase
+      .from('trips')
+      .select(
+        `
+        *,
+        begeleider:guides!trips_begeleider_id_fkey(id, voornaam, achternaam),
+        trip_pilgrims(id),
+        groups(id),
+        trip_accommodations(id, city, check_in_date, check_out_date)
+      `,
+      )
+      .eq('organisatie_id', organisatieId)
+      .order('startdatum', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching trips:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return (data || []).map((trip) => ({
+      ...trip,
+      begeleiders_info: trip.begeleider
+        ? `${trip.begeleider.voornaam} ${trip.begeleider.achternaam}`
+        : null,
+      pelgrims_count: trip.trip_pilgrims ? trip.trip_pilgrims.length : 0,
+      groups_count: trip.groups ? trip.groups.length : 0,
+    })) as Trip[];
+  },
+
+  async getById(tripId: string): Promise<Trip> {
+    const { data, error } = await supabase.from('trips').select('*').eq('id', tripId).single();
+
+    if (error) {
+      console.error('Error fetching trip:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return data as Trip;
+  },
+
+  async create(organisatieId: string, formData: TripFormData): Promise<Trip> {
+    try {
+      const activeTripsCount = await this.getActiveTripsCount(organisatieId);
+      await checkTripLimit(organisatieId, activeTripsCount);
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith('TRIP_LIMIT_REACHED')) {
+        throw error;
+      }
+      console.error('Error checking trip limit:', error);
+    }
+
+    const defaultSettings = await fetchTripDefaultSettings(organisatieId);
+
+    const tripData = {
+      organisatie_id: organisatieId,
+      reisnaam: formData.reisnaam,
+      reiscode: formData.reiscode,
+      aantal_dagen: formData.aantal_dagen,
+      status: formData.status,
+      startdatum: formData.startdatum,
+      einddatum: formData.einddatum,
+      beschrijving: formData.beschrijving || null,
+      begeleider_id: formData.begeleider_id || null,
+      ...defaultSettings,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    return insertTripWithRetry(tripData);
+  },
+
+  async update(tripId: string, formData: Partial<TripFormData>): Promise<Trip> {
+    const isArchived = await this.isArchived(tripId);
+
+    if (isArchived) {
+      const allowedFields = ['startdatum', 'einddatum'];
+      const formDataKeys = Object.keys(formData);
+      const hasOnlyAllowedFields = formDataKeys.every((key) => allowedFields.includes(key));
+
+      if (!hasOnlyAllowedFields) {
+        throw new Error(
+          'Cannot update trip: trip is archived. Only startdatum and einddatum can be updated.',
+        );
+      }
+    }
+
+    const { data, error } = await supabase
+      .from('trips')
+      .update({ ...formData, updated_at: new Date().toISOString() })
+      .eq('id', tripId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error updating trip:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return data as Trip;
+  },
+
+  async delete(tripId: string): Promise<boolean> {
+    const { error } = await supabase.from('trips').delete().eq('id', tripId);
+
+    if (error) {
+      console.error('Error deleting trip:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return true;
+  },
+
+  async removePilgrimFromTrip(tripId: string, pilgrimId: string): Promise<boolean> {
+    const isArchived = await this.isArchived(tripId);
+    if (isArchived) {
+      throw new Error('Cannot remove pilgrim from trip: trip is archived');
+    }
+
+    await removePilgrimFromRooms(pilgrimId);
+    await removePilgrimFromGroups(tripId, pilgrimId);
+
+    const { error } = await supabase
+      .from('trip_pilgrims')
+      .delete()
+      .eq('trip_id', tripId)
+      .eq('pilgrim_id', pilgrimId);
+
+    if (error) {
+      console.error('Error removing pilgrim from trip:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return true;
+  },
+
+  async getStats(
+    organisatieId: string,
+  ): Promise<{ total: number; gepland: number; op_reis: number; gearchiveerd: number }> {
+    const { data, error } = await supabase
+      .from('trips')
+      .select('status')
+      .eq('organisatie_id', organisatieId);
+
+    if (error) {
+      console.error('Error fetching trip stats:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return {
+      total: data.length,
+      gepland: data.filter((trip) => trip.status === 'gepland').length,
+      op_reis: data.filter((trip) => trip.status === 'op_reis').length,
+      gearchiveerd: data.filter((trip) => trip.status === TRIP_ARCHIVED_STATUS).length,
+    };
+  },
+
+  async getActiveCount(): Promise<number> {
+    const { count, error } = await supabase
+      .from('trips')
+      .select('*', { count: 'exact', head: true })
+      .in('status', ['gepland', 'op_reis']);
+
+    if (error) {
+      console.error('Supabase error:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return count || 0;
+  },
+
+  async getWithDetails(tripId: string): Promise<TripWithDetails> {
+    const trip = await fetchTripDetails(tripId);
+    const { flights, accommodations, transport, tripPilgrims } = await fetchTripRelatedData(tripId);
+
+    const { groupService } = await import('../../../lib/database');
+    const groups = await groupService.getByTripId(tripId);
+
+    const pilgrimsWithGroups = await buildPilgrimsWithGroups(tripId, tripPilgrims);
+
+    return {
+      ...trip,
+      flights,
+      accommodations,
+      transport,
+      pilgrims: pilgrimsWithGroups,
+      groups: groups || [],
+    } as TripWithDetails;
+  },
+
+  async createFlight(
+    tripId: string,
+    flightData: Omit<TripFlight, 'id' | 'trip_id' | 'created_at' | 'updated_at'>,
+  ): Promise<TripFlight> {
+    const { data, error } = await supabase
+      .from('trip_flights')
+      .insert({
+        trip_id: tripId,
+        ...flightData,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating flight:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return data as TripFlight;
+  },
+
+  async createAccommodation(
+    tripId: string,
+    accommodationData: Omit<TripAccommodation, 'id' | 'trip_id' | 'created_at' | 'updated_at'>,
+  ): Promise<TripAccommodation> {
+    const { data, error } = await supabase
+      .from('trip_accommodations')
+      .insert({
+        trip_id: tripId,
+        ...accommodationData,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating accommodation:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return data as TripAccommodation;
+  },
+
+  async createTransport(
+    tripId: string,
+    transportData: Omit<TripTransport, 'id' | 'trip_id' | 'created_at' | 'updated_at'>,
+  ): Promise<TripTransport> {
+    const { data, error } = await supabase
+      .from('trip_transport')
+      .insert({
+        trip_id: tripId,
+        ...transportData,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating transport:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return data as TripTransport;
+  },
+
+  async updateFlight(
+    flightId: string,
+    flightData: Partial<Omit<TripFlight, 'id' | 'trip_id' | 'created_at' | 'updated_at'>>,
+  ): Promise<TripFlight> {
+    const { data: flight, error: fetchError } = await supabase
+      .from('trip_flights')
+      .select('trip_id')
+      .eq('id', flightId)
+      .single();
+
+    if (fetchError || !flight) {
+      throw new Error(`Flight not found: ${fetchError?.message}`);
+    }
+
+    const isArchived = await this.isArchived(flight.trip_id);
+    if (isArchived) {
+      throw new Error('Cannot update flight: trip is archived');
+    }
+
+    const { data, error } = await supabase
+      .from('trip_flights')
+      .update({ ...flightData, updated_at: new Date().toISOString() })
+      .eq('id', flightId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error updating flight:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return data as TripFlight;
+  },
+
+  async updateAccommodation(
+    accommodationId: string,
+    accommodationData: Partial<
+      Omit<TripAccommodation, 'id' | 'trip_id' | 'created_at' | 'updated_at'>
+    >,
+  ): Promise<TripAccommodation> {
+    const { data: accommodation, error: fetchError } = await supabase
+      .from('trip_accommodations')
+      .select('trip_id')
+      .eq('id', accommodationId)
+      .single();
+
+    if (fetchError || !accommodation) {
+      throw new Error(`Accommodation not found: ${fetchError?.message}`);
+    }
+
+    const isArchived = await this.isArchived(accommodation.trip_id);
+    if (isArchived) {
+      throw new Error('Cannot update accommodation: trip is archived');
+    }
+
+    const { data, error } = await supabase
+      .from('trip_accommodations')
+      .update({ ...accommodationData, updated_at: new Date().toISOString() })
+      .eq('id', accommodationId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error updating accommodation:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return data as TripAccommodation;
+  },
+
+  async deleteAccommodation(accommodationId: string): Promise<void> {
+    const { data: accommodation, error: fetchError } = await supabase
+      .from('trip_accommodations')
+      .select('trip_id')
+      .eq('id', accommodationId)
+      .single();
+
+    if (fetchError || !accommodation) {
+      throw new Error(`Accommodation not found: ${fetchError?.message}`);
+    }
+
+    const isArchived = await this.isArchived(accommodation.trip_id);
+    if (isArchived) {
+      throw new Error('Cannot delete accommodation: trip is archived');
+    }
+
+    const { error } = await supabase.from('trip_accommodations').delete().eq('id', accommodationId);
+
+    if (error) {
+      console.error('Error deleting accommodation:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+  },
+
+  async updateTransport(
+    transportId: string,
+    transportData: Partial<Omit<TripTransport, 'id' | 'trip_id' | 'created_at' | 'updated_at'>>,
+  ): Promise<TripTransport> {
+    const { data: transport, error: fetchError } = await supabase
+      .from('trip_transport')
+      .select('trip_id')
+      .eq('id', transportId)
+      .single();
+
+    if (fetchError || !transport) {
+      throw new Error(`Transport not found: ${fetchError?.message}`);
+    }
+
+    const isArchived = await this.isArchived(transport.trip_id);
+    if (isArchived) {
+      throw new Error('Cannot update transport: trip is archived');
+    }
+
+    const { data, error } = await supabase
+      .from('trip_transport')
+      .update({ ...transportData, updated_at: new Date().toISOString() })
+      .eq('id', transportId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error updating transport:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return data as TripTransport;
+  },
+
+  async updateSettings(tripId: string, settingsData: TripSettingsData): Promise<Trip> {
+    const isArchived = await this.isArchived(tripId);
+    if (isArchived) {
+      throw new Error('Cannot update trip settings: trip is archived');
+    }
+
+    const { data, error } = await supabase
+      .from('trips')
+      .update({ ...settingsData, updated_at: new Date().toISOString() })
+      .eq('id', tripId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error updating trip settings:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return data as Trip;
+  },
+
+  async addPilgrimToTrip(tripId: string, pilgrimId: string) {
+    const { data: tripData, error: tripError } = await supabase
+      .from('trips')
+      .select('organisatie_id')
+      .eq('id', tripId)
+      .single();
+
+    if (tripError || !tripData) {
+      console.error('Error fetching trip:', tripError);
+      throw new Error('Database error: Could not find trip');
+    }
+
+    const { data, error } = await supabase
+      .from('trip_pilgrims')
+      .insert({ trip_id: tripId, pilgrim_id: pilgrimId })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error adding pilgrim to trip:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    await updatePilgrimStatusAfterTripAdd(pilgrimId, tripData.organisatie_id);
+
+    return data;
+  },
+};
