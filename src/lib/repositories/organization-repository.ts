@@ -222,12 +222,12 @@ async function createOrganisatorWithAuthUser(
     throw new Error('No user ID returned from auth user creation');
   }
 
-  return organisatorService.createWithUser({
+  return organisatorService.createWithUser(
     organisatieId,
-    formData: organisatorData,
-    authUserId: result.userId,
+    organisatorData,
+    result.userId,
     createdBy,
-  });
+  );
 }
 
 export const organisatieService = {
