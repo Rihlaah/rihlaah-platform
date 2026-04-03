@@ -163,7 +163,12 @@ export default function TestAmadeusSchedulePage() {
 
     try {
       const token = await fetchAmadeusToken(clientId, clientSecret);
-      const flight = await fetchFlightSchedule(token, parsed.carrierCode, parsed.flightNum, date);
+      const flight = await fetchFlightSchedule({
+        token,
+        carrierCode: parsed.carrierCode,
+        flightNum: parsed.flightNum,
+        date,
+      });
       setFlightData(mapFlightToDisplayData(flight, parsed.carrierCode, parsed.flightNum));
     } catch (err) {
       console.error('[test-amadeus] Error fetching flight data:', err);
