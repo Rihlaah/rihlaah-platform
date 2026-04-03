@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { API_ERRORS, apiError } from '@/lib/api-error';
+import { API_ERRORS, apiError } from '@/src/lib/helpers/api-error';
 
 // Phase 4 TODO: Add auth middleware integration tests after
 // auth helpers are extracted into pure functions (Phase 5).

@@ -8,7 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedBookingCancellationEmail, sendBrandedPaymentReminder } from '@/lib/email';
-import { hasRole } from '@/lib/roleUtils';
+import { hasRole } from '@/lib/helpers/role-utils';
 
 import type { RefundDetails } from '@/emails/BookingCancellationEmail';
 

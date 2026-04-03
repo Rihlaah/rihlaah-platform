@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 
 // Create admin client
 const supabaseAdmin = createClient(

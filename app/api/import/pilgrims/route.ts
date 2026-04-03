@@ -6,7 +6,7 @@ import ExcelJS from 'exceljs';
 import { groupService, tripSettingsService, userService } from '@/lib/database';
 
 import type { NextRequest } from 'next/server';
-import { API_ERRORS, apiError } from '@/lib/api-error';
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string;

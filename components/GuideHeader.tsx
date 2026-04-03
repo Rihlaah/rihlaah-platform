@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 
 import { getUserData } from '@/lib/authUtils';
 import { userService } from '@/lib/database';
-import { getCurrentOrganisatieId,setCurrentOrganisatieId } from '@/lib/organisationStorage';
-import { setCurrentRole } from '@/lib/roleStorage';
-import { supabase } from '@/lib/supabaseClient';
+import { getCurrentOrganisatieId,setCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
+import { setCurrentRole } from '@/lib/storage/role-storage';
+import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/ui/Logo';
 import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal';
 import RoleSelectModal from '@/components/ui/RoleSelectModal';

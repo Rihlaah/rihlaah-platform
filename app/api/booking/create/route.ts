@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 
 import { createClient } from '@supabase/supabase-js';
 
-import { API_ERRORS, apiError } from '@/lib/api-error';
-import { rateLimit } from '@/lib/rate-limit';
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { rateLimit } from '@/lib/helpers/rate-limit';
 
 import type { NextRequest } from 'next/server';
 

@@ -8,7 +8,7 @@ import {
   subscriptionPlanService,
   userService,
 } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/ui/AdminHeader';
 import Logo from '@/components/ui/Logo';
 import PageContainer from '@/components/ui/PageContainer';

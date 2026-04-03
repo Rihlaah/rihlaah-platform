@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { DEFAULT_BRANDING, normalizeColor } from '@/lib/constants/branding';
 import { sendBrandedBookingConfirmation } from '@/lib/email';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 import type { BookingLine } from '@/emails/BookingConfirmationEmail';
 import type { EmailBranding } from '@/emails/EmailLayout';
 import type { NextRequest } from 'next/server';

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Check if user is organisator or admin
-    const { hasAnyRole } = await import('@/lib/roleUtils');
+    const { hasAnyRole } = await import('@/lib/helpers/role-utils');
     if (!hasAnyRole(dbUser.role, ['organisator', 'admin'])) {
       return NextResponse.json(
         { error: 'Unauthorized - Organisator or admin access required' },
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Verify organisatie_id matches (unless admin)
-    const { hasRole } = await import('@/lib/roleUtils');
+    const { hasRole } = await import('@/lib/helpers/role-utils');
     if (hasRole(dbUser.role, 'organisator') && dbUser.organisatie_id !== organisatieId) {
       return NextResponse.json(
         { error: 'Forbidden - Cannot access limits for other organisations' },

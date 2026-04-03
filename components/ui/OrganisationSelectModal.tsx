@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { hasRole } from '@/lib/roleUtils';
+import { hasRole } from '@/lib/helpers/role-utils';
 
 import StandardModal from './StandardModal';
 

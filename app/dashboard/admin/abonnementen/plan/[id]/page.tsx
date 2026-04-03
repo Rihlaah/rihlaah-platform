@@ -79,7 +79,7 @@ export default function PlanProfielPage() {
       console.log('Saving plan:', formData);
 
       // Get access token from Supabase session
-      const { supabase } = await import('@/lib/supabaseClient');
+      const { supabase } = await import('@/lib/supabase/client');
       const {
         data: { session },
       } = await supabase.auth.getSession();

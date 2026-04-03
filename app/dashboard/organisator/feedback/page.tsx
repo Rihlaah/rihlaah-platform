@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Star, StarHalf } from 'lucide-react';
 
 import { userService } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import DashboardTable from '@/components/ui/DashboardTable';
 import MultiSelect from '@/components/ui/MultiSelect';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';

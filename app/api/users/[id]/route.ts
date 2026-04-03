@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -71,7 +71,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     // Handle role-specific updates
-    const { hasRole } = await import('@/lib/roleUtils');
+    const { hasRole } = await import('@/lib/helpers/role-utils');
     if (hasRole(role, 'pilgrim')) {
       // Find the pilgrim by auth_user_id
       const { data: pilgrim, error: pilgrimFetchError } = await supabaseAdmin
@@ -260,7 +260,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     console.log('[api/users] Found user to delete:', user.email, 'role:', user.role);
 
     // Check if user is admin and if there are other admins
-    const { hasRole } = await import('@/lib/roleUtils');
+    const { hasRole } = await import('@/lib/helpers/role-utils');
     if (hasRole(user.role, 'admin')) {
       const { count, error: countError } = await supabaseAdmin
         .from('users')
