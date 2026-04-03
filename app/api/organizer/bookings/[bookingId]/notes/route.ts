@@ -1,6 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
-import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
+
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { validateBody } from '@/lib/helpers/api-validation';
+import { bookingNoteSchema } from '@/lib/validations';
+
+import type { NextRequest } from 'next/server';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
@@ -21,6 +27,10 @@ export async function POST(
   try {
     const { bookingId } = await params;
     const body = await req.json();
+    const validation = validateBody(bookingNoteSchema, body);
+    if (!validation.success) {
+      return validation.response;
+    }
 
     if (!bookingId) {
       return NextResponse.json({ error: 'Booking ID is required' }, { status: 400 });
@@ -71,8 +81,8 @@ export async function POST(
       .insert({
         booking_id: bookingId,
         user_id: dbUser.id,
-        note_text: body.note_text,
-        attachments: Array.isArray(body.attachments) ? body.attachments : [],
+        note_text: validation.data.note_text,
+        attachments: validation.data.attachments ?? [],
       })
       .select(
         `

@@ -1,6 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { createClient } from '@supabase/supabase-js';
-import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
+
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { validateBody } from '@/lib/helpers/api-validation';
+import { createTripSchema } from '@/lib/validations';
+
+import type { NextRequest } from 'next/server';
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -75,9 +81,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Parse request body
+    // Parse and validate request body
     const body = await req.json();
-    const { organisatieId, formData } = body;
+    const validation = validateBody(createTripSchema, body);
+    if (!validation.success) {
+      return validation.response;
+    }
+    const { organisatieId, formData } = validation.data;
 
     console.log('[api/trips] Creating trip:', { organisatieId, formData });
 
@@ -87,13 +97,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: 'Forbidden - Cannot create trips for other organisations' },
         { status: 403 },
-      );
-    }
-
-    if (!organisatieId || !formData) {
-      return NextResponse.json(
-        { error: 'Bad Request - organisatieId and formData are required' },
-        { status: 400 },
       );
     }
 

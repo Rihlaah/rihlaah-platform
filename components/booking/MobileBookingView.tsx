@@ -4,6 +4,7 @@ import { useEffect, useRef,useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
+import DOMPurify from 'dompurify';
 import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -2283,7 +2284,7 @@ export default function MobileBookingView({
           {longInfo ? (
             <div
               className="prose prose-sm max-w-none"
-              dangerouslySetInnerHTML={{ __html: longInfo }}
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(longInfo) }}
             />
           ) : (
             <p className="text-gray-500">Geen reisinformatie beschikbaar.</p>
@@ -2305,7 +2306,7 @@ export default function MobileBookingView({
                   <div
                     className="prose prose-sm max-w-none text-sm text-gray-600"
                     dangerouslySetInnerHTML={{
-                      __html: item.answer || item.antwoord || 'Geen antwoord beschikbaar.',
+                      __html: DOMPurify.sanitize(item.answer || item.antwoord || 'Geen antwoord beschikbaar.'),
                     }}
                   />
                 </div>

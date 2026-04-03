@@ -3,21 +3,26 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
+import { createUserSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown'
-    const { success } = rateLimit(`create-user:${ip}`, 10, 15 * 60 * 1000)
-    if (!success) return apiError(API_ERRORS.RATE_LIMITED, 429)
-
-    const { email, password = 'TempPassword123!' } = await request.json()
-
-    if (!email) {
-      return NextResponse.json({ error: 'Email is required' }, { status: 400 });
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+    const { success } = rateLimit(`create-user:${ip}`, 10, 15 * 60 * 1000);
+    if (!success) {
+      return apiError(API_ERRORS.RATE_LIMITED, 429);
     }
+
+    const body = await request.json();
+    const validation = validateBody(createUserSchema, body);
+    if (!validation.success) {
+      return validation.response;
+    }
+    const { email, password = 'TempPassword123!' } = validation.data;
 
     // Create admin client with service role key (server-side only)
     const supabaseAdmin = createClient(
@@ -122,7 +127,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      return apiError('Failed to create auth user', 400, error, 'create-user')
+      return apiError('Failed to create auth user', 400, error, 'create-user');
     }
 
     if (!data.user?.id) {

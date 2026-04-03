@@ -2,7 +2,10 @@ import { NextResponse } from 'next/server';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { NextRequest} from 'next/server';
+import { validateBody } from '@/lib/helpers/api-validation';
+import { deleteUserByEmailSchema, deleteUserByIdOrEmailSchema } from '@/lib/validations';
+
+import type { NextRequest } from 'next/server';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -11,11 +14,12 @@ const supabaseAdmin = createClient(
 
 export async function DELETE(request: NextRequest) {
   try {
-    const { email } = await request.json();
-
-    if (!email) {
-      return NextResponse.json({ error: 'Email is required' }, { status: 400 });
+    const body = await request.json();
+    const validation = validateBody(deleteUserByEmailSchema, body);
+    if (!validation.success) {
+      return validation.response;
     }
+    const { email } = validation.data;
 
     console.log('Deleting auth user for:', email);
 
@@ -52,11 +56,12 @@ export async function DELETE(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId, email } = await request.json();
-
-    if (!userId && !email) {
-      return NextResponse.json({ error: 'Either userId or email is required' }, { status: 400 });
+    const body = await request.json();
+    const validation = validateBody(deleteUserByIdOrEmailSchema, body);
+    if (!validation.success) {
+      return validation.response;
     }
+    const { userId, email } = validation.data;
 
     console.log('Deleting auth user:', userId || email);
 
@@ -79,6 +84,10 @@ export async function POST(request: NextRequest) {
       }
 
       userIdToDelete = user.id;
+    }
+
+    if (!userIdToDelete) {
+      return NextResponse.json({ error: 'Could not determine user ID' }, { status: 400 });
     }
 
     // Delete the auth user

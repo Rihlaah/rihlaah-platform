@@ -4,7 +4,9 @@ import { createClient } from '@supabase/supabase-js';
 import Stripe from 'stripe';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
+import { checkoutSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
@@ -25,7 +27,7 @@ let stripe: Stripe | null = null;
 if (process.env.STRIPE_SECRET_KEY) {
   stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
     apiVersion: '2025-11-17.clover',
-  })
+  });
 }
 
 export async function POST(
@@ -33,16 +35,22 @@ export async function POST(
   { params }: { params: Promise<{ bookingId: string }> },
 ) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown'
-    const { success } = rateLimit(`checkout:${ip}`, 10, 15 * 60 * 1000)
-    if (!success) return apiError(API_ERRORS.RATE_LIMITED, 429)
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+    const { success } = rateLimit(`checkout:${ip}`, 10, 15 * 60 * 1000);
+    if (!success) {
+      return apiError(API_ERRORS.RATE_LIMITED, 429);
+    }
     if (!stripe) {
       return NextResponse.json({ error: 'Stripe is not configured' }, { status: 500 });
     }
 
     const { bookingId } = await params;
     const body = await req.json();
-    const { payment_method } = body;
+    const validation = validateBody(checkoutSchema, body);
+    if (!validation.success) {
+      return validation.response;
+    }
+    const { payment_method } = validation.data;
 
     if (!bookingId) {
       return NextResponse.json({ error: 'Booking ID is required' }, { status: 400 });
@@ -223,6 +231,6 @@ export async function POST(
       session_id: session.id,
     });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking/checkout')
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking/checkout');
   }
 }

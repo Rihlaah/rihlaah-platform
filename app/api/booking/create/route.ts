@@ -3,7 +3,9 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
+import { createBookingSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
@@ -21,13 +23,18 @@ const supabaseAdmin = createClient(
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown'
-    const { success } = rateLimit(`booking-create:${ip}`, 20, 15 * 60 * 1000)
-    if (!success) return apiError(API_ERRORS.RATE_LIMITED, 429)
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+    const { success } = rateLimit(`booking-create:${ip}`, 20, 15 * 60 * 1000);
+    if (!success) {
+      return apiError(API_ERRORS.RATE_LIMITED, 429);
+    }
 
-    const body = await req.json()
+    const body = await req.json();
+    const validation = validateBody(createBookingSchema, body);
+    if (!validation.success) {
+      return validation.response;
+    }
 
-    // Extract and validate required fields
     const {
       trip_id,
       organisation_id,
@@ -37,15 +44,11 @@ export async function POST(req: NextRequest) {
       extras_selection,
       calculated_amounts,
       payment_method,
-      payment_provider, // NIEUW: Payment provider (ideal, bancontact, creditcard, cash, etc.)
+      payment_provider,
       pilgrims_count,
-      discount_code_id, // Discount code ID (nullable)
-      discount_amount, // Discount amount (nullable, defaults to 0)
-    } = body;
-
-    if (!trip_id || !organisation_id || !main_booker || !room_selection || !calculated_amounts) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
-    }
+      discount_code_id,
+      discount_amount,
+    } = validation.data;
 
     // Get trip to retrieve reiscode
     const { data: trip, error: tripError } = await supabaseAdmin
@@ -131,14 +134,6 @@ export async function POST(req: NextRequest) {
     // Validate pilgrims_count
     if (!calculatedPilgrimsCount || calculatedPilgrimsCount <= 0) {
       return NextResponse.json({ error: 'Pilgrims count must be greater than 0' }, { status: 400 });
-    }
-
-    // Validate room_selection
-    if (!Array.isArray(room_selection) || room_selection.length === 0) {
-      return NextResponse.json(
-        { error: 'Room selection is required and must be an array' },
-        { status: 400 },
-      );
     }
 
     // =====================================================
@@ -365,7 +360,7 @@ export async function POST(req: NextRequest) {
     // Verify that enriched data contains price information
     if (
       roomSelectionWithPrice.length > 0 &&
-      !roomSelectionWithPrice[0].hasOwnProperty('unit_price_per_person')
+      !Object.hasOwn(roomSelectionWithPrice[0], 'unit_price_per_person')
     ) {
       console.error('[booking/create] ERROR: Room selection missing unit_price_per_person!');
       throw new Error('Room selection enrichment failed: missing unit_price_per_person');
@@ -374,9 +369,9 @@ export async function POST(req: NextRequest) {
     if (extrasSelectionWithPrice && extrasSelectionWithPrice.length > 0) {
       const firstExtra = extrasSelectionWithPrice[0];
       if (
-        !firstExtra.hasOwnProperty('unit_price') ||
-        !firstExtra.hasOwnProperty('price_type') ||
-        !firstExtra.hasOwnProperty('total_price')
+        !Object.hasOwn(firstExtra, 'unit_price') ||
+        !Object.hasOwn(firstExtra, 'price_type') ||
+        !Object.hasOwn(firstExtra, 'total_price')
       ) {
         console.error(
           '[booking/create] ERROR: Extras selection missing price information!',
@@ -423,11 +418,12 @@ export async function POST(req: NextRequest) {
         errorMessage = 'Het limiet voor deze kortingscode is bereikt.';
       }
 
-      console.error('[booking/create] RPC error details:', { details: rpcError.details, hint: rpcError.hint, code: rpcError.code })
-      return NextResponse.json(
-        { error: errorMessage },
-        { status: 500 }
-      )
+      console.error('[booking/create] RPC error details:', {
+        details: rpcError.details,
+        hint: rpcError.hint,
+        code: rpcError.code,
+      });
+      return NextResponse.json({ error: errorMessage }, { status: 500 });
     }
 
     if (!bookingResult || bookingResult.length === 0) {
@@ -472,10 +468,10 @@ export async function POST(req: NextRequest) {
         created_at: booking.created_at,
         payment_status: booking.payment_status,
         booking_status: booking.booking_status,
-        version: booking.version
-      }
-    })
+        version: booking.version,
+      },
+    });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking/create')
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking/create');
   }
 }
