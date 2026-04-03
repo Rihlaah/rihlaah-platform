@@ -39,9 +39,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      // Points to root during 5A-5E — shims at lib/, utils/, hooks/ forward to src/
-      // Flip to path.resolve(__dirname, 'src') when all files are migrated (post-5E)
-      '@': path.resolve(__dirname, '.'),
+      // Aligned with tsconfig: @/* resolves to ./src/* only (post-5E restriction)
+      '@': path.resolve(__dirname, 'src'),
     },
   },
 });
