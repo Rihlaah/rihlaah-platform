@@ -1,6 +1,7 @@
 'use server';
 
-export {
-  getOrganizationBranding,
-  type GetOrganizationBrandingResult,
-} from '@/lib/services/branding/branding-service';
+import { getOrganizationBranding as getOrganizationBrandingFromService } from '@/lib/services/branding/branding-service';
+
+export async function getOrganizationBranding(organizationId: string) {
+  return getOrganizationBrandingFromService(organizationId);
+}
