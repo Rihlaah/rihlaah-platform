@@ -762,7 +762,7 @@ export default function EditRoomAssignmentPage() {
                             })()}
                           </td>
                           <td className="w-16 px-4 py-3 text-center">
-                            <img src="/Arrow_icon.png" alt="Select" className="mx-auto h-7 w-7" />
+                            <img src="/icons/Arrow_icon.png" alt="Select" className="mx-auto h-7 w-7" />
                           </td>
                         </tr>
                       ))
@@ -845,7 +845,7 @@ export default function EditRoomAssignmentPage() {
                           className="text-gray-500 transition-colors hover:text-gray-700 disabled:opacity-50"
                           title="Kamernaam bewerken"
                         >
-                          <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                          <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                         </button>
                       )}
                     </div>
@@ -899,7 +899,7 @@ export default function EditRoomAssignmentPage() {
                             className="rounded p-1 text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
                             title="Pelgrim uit kamer verwijderen"
                           >
-                            <img src="/Trash_icon.png" alt="Verwijderen" className="h-5 w-5" />
+                            <img src="/icons/Trash_icon.png" alt="Verwijderen" className="h-5 w-5" />
                           </button>
                         </div>
                       ))}
@@ -979,7 +979,7 @@ export default function EditRoomAssignmentPage() {
                                 })()
                           }
                         >
-                          <img src="/Plus_icon.png" alt="Toevoegen" className="h-5 w-5" />
+                          <img src="/icons/Plus_icon.png" alt="Toevoegen" className="h-5 w-5" />
                         </button>
                       </div>
                     ))}

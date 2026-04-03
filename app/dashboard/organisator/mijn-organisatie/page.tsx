@@ -730,7 +730,7 @@ function MijnOrganisatiePageContent() {
                       onClick={() => handleEditSection('organisatiegegevens')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>
@@ -877,7 +877,7 @@ function MijnOrganisatiePageContent() {
                       onClick={() => handleEditSection('contactpersoon')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>
@@ -979,7 +979,7 @@ function MijnOrganisatiePageContent() {
                       onClick={() => handleEditSection('facturatiegegevens')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>

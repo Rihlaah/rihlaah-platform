@@ -31,7 +31,7 @@ export const GuideAddedEmail = ({
     ...initialBranding,
     companyName: 'Rihlaah',
     // Forceer het Rihlaah Logo (moet absolute URL zijn voor e-mail clients)
-    logoUrl: `${siteUrl}/r-logo.png`,
+    logoUrl: `${siteUrl}/logos/r-logo.png`,
     // Forceer Rihlaah Oranje
     buttonColor: '#F4B201',
     headerBackgroundColor: '#F4B201',

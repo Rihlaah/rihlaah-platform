@@ -1158,14 +1158,14 @@ export default function BookingAnalyticsPage() {
         // Gekleurd voor lichte achtergrond
         icon: (
           <img
-            src="/ideal_coloricon_analytics.png"
+            src="/logos/ideal_coloricon_analytics.png"
             alt="iDEAL"
             className="h-5 w-5 object-contain"
           />
         ),
         // Wit voor donkere achtergrond
         activeIcon: (
-          <img src="/ideal_icon_analytics.png" alt="iDEAL" className="h-5 w-5 object-contain" />
+          <img src="/logos/ideal_icon_analytics.png" alt="iDEAL" className="h-5 w-5 object-contain" />
         ),
         matchKeys: ['ideal'],
       },
@@ -1179,13 +1179,13 @@ export default function BookingAnalyticsPage() {
         label: 'Creditcard',
         icon: (
           <img
-            src="/cc_coloricon_analytics.png"
+            src="/logos/cc_coloricon_analytics.png"
             alt="Creditcard"
             className="h-5 w-5 object-contain"
           />
         ),
         activeIcon: (
-          <img src="/cc_icon_analytics.png" alt="Creditcard" className="h-5 w-5 object-contain" />
+          <img src="/logos/cc_icon_analytics.png" alt="Creditcard" className="h-5 w-5 object-contain" />
         ),
         matchKeys: ['creditcard', 'credit', 'visa', 'mastercard'],
       },
@@ -1193,13 +1193,13 @@ export default function BookingAnalyticsPage() {
         label: 'Contant',
         icon: (
           <img
-            src="/cash_coloricon_analytics.png"
+            src="/logos/cash_coloricon_analytics.png"
             alt="Contant"
             className="h-5 w-5 object-contain"
           />
         ),
         activeIcon: (
-          <img src="/cash_icon_analytics.png" alt="Contant" className="h-5 w-5 object-contain" />
+          <img src="/logos/cash_icon_analytics.png" alt="Contant" className="h-5 w-5 object-contain" />
         ),
         matchKeys: ['cash', 'contant', 'deposit'],
       },

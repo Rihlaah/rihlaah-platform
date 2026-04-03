@@ -2524,7 +2524,7 @@ export default function TripDetailPage() {
                                     className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
                                     title="Vlucht wijzigen"
                                   >
-                                    <img src="/Edit_icon.png" alt="Bewerken" className="h-5 w-5" />
+                                    <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-5 w-5" />
                                   </button>
                                 </div>
                               </div>
@@ -2608,7 +2608,7 @@ export default function TripDetailPage() {
                                     className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
                                     title="Vlucht wijzigen"
                                   >
-                                    <img src="/Edit_icon.png" alt="Bewerken" className="h-5 w-5" />
+                                    <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-5 w-5" />
                                   </button>
                                 </div>
                               </div>
@@ -5727,7 +5727,7 @@ export default function TripDetailPage() {
                           }}
                           className="transition-opacity hover:opacity-80"
                         >
-                          <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                          <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                         </button>
                       )}
                     </div>

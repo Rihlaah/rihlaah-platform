@@ -707,13 +707,13 @@ export default function BookingDetailPage() {
               </div>
               <div className="flex items-center gap-24 text-gray-900">
                 <div className="flex items-center gap-2">
-                  <img src="/Calendar_icon.png" alt="Calendar" className="h-10 w-10" />
+                  <img src="/icons/Calendar_icon.png" alt="Calendar" className="h-10 w-10" />
                   <span>
                     {formatDate(trip.startdatum)} t/m {formatDate(trip.einddatum)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <img src="/Guide_icon.png" alt="Guide" className="h-10 w-10" />
+                  <img src="/icons/Guide_icon.png" alt="Guide" className="h-10 w-10" />
                   <span>{trip.guide_name || 'Geen begeleider'}</span>
                 </div>
               </div>
@@ -1028,7 +1028,7 @@ export default function BookingDetailPage() {
                           title="Kopieer betaallink"
                         >
                           <Image
-                            src="/Copy_icon.png"
+                            src="/icons/Copy_icon.png"
                             alt="Kopieer"
                             width={20}
                             height={20}

@@ -63,7 +63,7 @@ export default function BookingNotFound({ organisation, branding }: BookingNotFo
         {/* Afbeelding */}
         <div className="relative w-full max-w-md h-64 md:h-80">
           <Image 
-            src="/404-PageNotFound.png"
+            src="/illustrations/404-PageNotFound.png"
             alt="Pagina niet gevonden"
             fill
             className="object-contain"

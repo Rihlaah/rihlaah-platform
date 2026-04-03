@@ -757,7 +757,7 @@ export default function BoekingenInstellingenPage() {
                       onClick={() => handleEditSection('welcome')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>
@@ -804,7 +804,7 @@ export default function BoekingenInstellingenPage() {
                       onClick={() => handleEditSection('branding')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>
@@ -1023,7 +1023,7 @@ export default function BoekingenInstellingenPage() {
                       onClick={() => handleEditSection('modal')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>
@@ -1212,7 +1212,7 @@ export default function BoekingenInstellingenPage() {
                       onClick={() => handleEditSection('personen')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>
@@ -1465,7 +1465,7 @@ export default function BoekingenInstellingenPage() {
                       onClick={() => handleEditSection('standaard-kamerteksten')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>
@@ -1757,7 +1757,7 @@ export default function BoekingenInstellingenPage() {
                       onClick={() => handleEditSection('extras')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>
@@ -2085,7 +2085,7 @@ export default function BoekingenInstellingenPage() {
                       onClick={() => handleEditSection('aanbetaling')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>
@@ -2170,7 +2170,7 @@ export default function BoekingenInstellingenPage() {
                       onClick={() => handleEditSection('betaalmethoden')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>
@@ -2245,7 +2245,7 @@ export default function BoekingenInstellingenPage() {
                       onClick={() => handleEditSection('reisinformatie')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>
@@ -2303,7 +2303,7 @@ export default function BoekingenInstellingenPage() {
                       onClick={() => handleEditSection('faq')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
                     </button>
                   )}
                 </div>

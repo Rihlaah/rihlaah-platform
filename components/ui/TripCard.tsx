@@ -97,7 +97,7 @@ export default function TripCard({ trip, showLocation = true, locationText }: Tr
           {/* Guide */}
           <div className="flex min-w-[150px] flex-col items-center justify-center">
             <div className="mb-2 flex h-[63px] items-center justify-center">
-              <img src="/Guide_icon.png" alt="Guide" className="h-[56px] w-[66px]" />
+              <img src="/icons/Guide_icon.png" alt="Guide" className="h-[56px] w-[66px]" />
             </div>
             <p className="text-center text-base leading-tight font-medium text-gray-600">
               {trip.begeleider
@@ -109,7 +109,7 @@ export default function TripCard({ trip, showLocation = true, locationText }: Tr
           {/* Pilgrim Count */}
           <div className="flex min-w-[150px] flex-col items-center justify-center">
             <div className="mb-2 flex h-[63px] items-center justify-center">
-              <img src="/Pilgrims_icon.png" alt="Pilgrims" className="h-[63px] w-[67px]" />
+              <img src="/icons/Pilgrims_icon.png" alt="Pilgrims" className="h-[63px] w-[67px]" />
             </div>
             <p className="text-center text-base font-medium text-gray-600">
               {trip.trip_pilgrims ? trip.trip_pilgrims.length : 0}
@@ -119,7 +119,7 @@ export default function TripCard({ trip, showLocation = true, locationText }: Tr
           {/* Location/Status */}
           <div className="flex min-w-[150px] flex-col items-center justify-center">
             <div className="mb-2 flex h-[63px] items-center justify-center">
-              <img src="/Location_icon.png" alt="Location" className="h-[50px] w-[50px]" />
+              <img src="/icons/Location_icon.png" alt="Location" className="h-[50px] w-[50px]" />
             </div>
             <p className="text-center text-base leading-tight font-medium text-gray-600">
               {locationText || getCurrentLocation()}
@@ -128,7 +128,7 @@ export default function TripCard({ trip, showLocation = true, locationText }: Tr
         </div>
 
         {/* Navigation Arrow */}
-        <img src="/Arrow_icon.png" alt="Navigate" className="h-[40px] w-[40px]" />
+        <img src="/icons/Arrow_icon.png" alt="Navigate" className="h-[40px] w-[40px]" />
       </div>
     </div>
   );

@@ -21,7 +21,7 @@ export default function EditButton({ onClick, className, size = 'md' }: EditButt
       className={cn('transition-opacity hover:opacity-80', className)}
       aria-label="Bewerken"
     >
-      <img src="/Edit_icon.png" alt="Bewerken" className={sizeClasses[size]} />
+      <img src="/icons/Edit_icon.png" alt="Bewerken" className={sizeClasses[size]} />
     </button>
   );
 }
