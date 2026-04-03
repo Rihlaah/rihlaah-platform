@@ -1,7 +1,7 @@
-import { getCurrentOrganisatieId } from './organisationStorage';
-import { getCurrentRole } from './roleStorage';
-import { getPrimaryRole, hasRole } from './roleUtils';
-import { supabase } from './supabaseClient';
+import { getCurrentOrganisatieId } from '../src/lib/storage/organisation-storage';
+import { getCurrentRole } from '../src/lib/storage/role-storage';
+import { getPrimaryRole, hasRole } from '../src/lib/helpers/role-utils';
+import { supabase } from '../src/lib/supabase/client';
 
 import type { UserWithOrganisatie } from './types';
 

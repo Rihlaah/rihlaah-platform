@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 
 // Create admin client
 const supabaseAdmin = createClient(
@@ -59,7 +59,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     console.log('[subscription-plans] DB user check:', { userData, userError });
 
-    const { hasRole } = await import('@/lib/roleUtils');
+    const { hasRole } = await import('@/lib/helpers/role-utils');
     if (userError || !userData || !hasRole(userData.role, 'admin')) {
       console.log('[subscription-plans] User is not admin:', userData?.role);
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });

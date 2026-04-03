@@ -6,7 +6,7 @@ import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 
-import { hasRole } from '@/lib/roleUtils';
+import { hasRole } from '@/lib/helpers/role-utils';
 
 // Admin client for database operations
 const supabaseAdmin = createClient(

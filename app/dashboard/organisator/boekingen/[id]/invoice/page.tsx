@@ -9,7 +9,7 @@ import { jsPDF } from 'jspdf';
 import { ArrowLeft, Download, Loader2,Mail, Printer } from 'lucide-react';
 
 import { emailInvoiceToCustomer } from '@/lib/actions/invoice';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';

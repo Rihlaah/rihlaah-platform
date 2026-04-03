@@ -3,7 +3,7 @@
 import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { hasRole } from '@/lib/roleUtils';
+import { hasRole } from '@/lib/helpers/role-utils';
 import AdminHeader from '@/components/ui/AdminHeader';
 import DashboardTable from '@/components/ui/DashboardTable';
 import Logo from '@/components/ui/Logo';
@@ -32,7 +32,7 @@ export default function GebruikersPage() {
         console.log('=== STARTING USER LOAD ===');
 
         // Get Supabase client to get access token
-        const { supabase } = await import('@/lib/supabaseClient');
+        const { supabase } = await import('@/lib/supabase/client');
         const {
           data: { user },
         } = await supabase.auth.getUser();

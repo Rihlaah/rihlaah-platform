@@ -11,7 +11,7 @@ import {
   upsertDiscountCode,
 } from '@/lib/actions/organizer/discount-codes';
 import { tripService,userService  } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import DiscountCodeModal from '@/components/DiscountCodeModal';
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cn, formatDate, formatTime, generateId } from '@/lib/utils';
+import { cn, formatDate, formatTime, generateId } from '@/src/lib/helpers/utils';
 
 // Phase 4 TODO: Add tests for all exported functions as utils grow.
 

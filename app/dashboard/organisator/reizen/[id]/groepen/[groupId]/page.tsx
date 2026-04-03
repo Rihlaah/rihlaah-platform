@@ -4,7 +4,7 @@ import { useEffect,useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import { groupService, guideService,tripService, userService } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
 import DataField from '@/components/ui/DataField';
@@ -67,7 +67,7 @@ export default function GroupDetailPage() {
         }
 
         const userData = await userService.getById(authUser.id);
-        const { hasRole } = await import('@/lib/roleUtils');
+        const { hasRole } = await import('@/lib/helpers/role-utils');
         if (!userData || !hasRole(userData.role, 'organisator')) {
           router.push('/login');
           return;

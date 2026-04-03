@@ -7,7 +7,7 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-import { hasRole } from '@/lib/roleUtils';
+import { hasRole } from '@/lib/helpers/role-utils';
 
 import type {
   DiscountCode,

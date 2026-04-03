@@ -4,8 +4,8 @@ import { useEffect,useState } from 'react';
 import { useParams,useRouter } from 'next/navigation';
 
 import { userService } from '@/lib/database';
-import { hasRole } from '@/lib/roleUtils';
-import { supabase } from '@/lib/supabaseClient';
+import { hasRole } from '@/lib/helpers/role-utils';
+import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/ui/AdminHeader';
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import DataField from '@/components/ui/DataField';

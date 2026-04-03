@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 
 import { tripService } from '@/lib/database';
-import { supabaseAdmin } from '@/lib/supabaseAdminClient';
+import { getSupabaseAdmin } from '@/lib/supabase';
+const supabaseAdmin = getSupabaseAdmin();
 
 import type { NextRequest} from 'next/server';
 

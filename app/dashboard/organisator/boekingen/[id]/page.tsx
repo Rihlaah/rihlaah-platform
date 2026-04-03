@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 
 import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
 import CancelBookingModal from '@/components/ui/CancelBookingModal';
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable';

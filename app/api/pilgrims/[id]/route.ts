@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { pilgrimService } from '@/lib/database';
 import { createClient } from '@supabase/supabase-js';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 
 // Create admin client for server-side operations
 const supabaseAdmin = createClient(

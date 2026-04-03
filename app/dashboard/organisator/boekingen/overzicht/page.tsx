@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import { userService, tripService } from '@/lib/database';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import SelectField from '@/components/ui/SelectField';

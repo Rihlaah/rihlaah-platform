@@ -14,9 +14,9 @@ import {
   tripService,
   userService,
 } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
-import { airlines, airports, cities, getHotelsForCity } from '@/lib/travel-data';
-import { getTripStatusColor, getTripStatusText } from '@/lib/trip-utils';
+import { supabase } from '@/lib/supabase/client';
+import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
+import { getTripStatusColor, getTripStatusText } from '@/lib/helpers/trip-utils';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';

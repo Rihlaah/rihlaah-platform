@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 import PublicPageLayout from '@/components/public/PublicPageLayout';
-import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/utils/public-page-defaults';
+import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
 
 import CompleteProfileForm from './CompleteProfileForm';
 

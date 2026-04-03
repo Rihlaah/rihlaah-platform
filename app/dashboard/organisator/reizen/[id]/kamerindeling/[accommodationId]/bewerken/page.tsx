@@ -10,7 +10,7 @@ import {
   tripService,
   userService,
 } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
