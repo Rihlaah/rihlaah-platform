@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/database';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

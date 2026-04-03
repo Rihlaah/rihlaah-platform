@@ -18,7 +18,7 @@ import {
 
 import { checkUserRole } from '@/lib/authUtils';
 import { userService } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/ui/AdminHeader';
 import DashboardRow from '@/components/ui/DashboardRow';
 import PageContainer from '@/components/ui/PageContainer';
@@ -98,7 +98,7 @@ export default function AdminDashboardPage() {
           // Redirect to appropriate dashboard based on role
           const dbUser = await userService.getById(authUser.id);
           if (dbUser) {
-            const { getPrimaryRole } = await import('@/lib/roleUtils');
+            const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
             const primaryRole = getPrimaryRole(dbUser.role);
 
             switch (primaryRole) {

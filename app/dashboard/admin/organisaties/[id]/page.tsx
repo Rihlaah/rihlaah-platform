@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams,useRouter } from 'next/navigation';
 
-import { createAuthUser } from '@/lib/authAdmin';
+import { createAuthUser } from '@/lib/auth/auth-admin';
 import {
   organisatieService,
   organisatorService,
@@ -11,7 +11,7 @@ import {
   subscriptionPlanService,
   userService,
 } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/ui/AdminHeader';
 import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
 import DataField from '@/components/ui/DataField';

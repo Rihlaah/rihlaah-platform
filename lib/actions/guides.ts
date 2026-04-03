@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { getOrganizationBranding } from '@/lib/actions/branding';
 import { sendBrandedGuideActivationEmail, sendBrandedGuideAddedEmail } from '@/lib/email';
-import { hasRole } from '@/lib/roleUtils';
+import { hasRole } from '@/lib/helpers/role-utils';
 
 // Admin client voor het aanmaken van users (Service Role)
 const supabaseAdmin = createClient(

@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { Bus, Clock, Edit2,Hotel, MapPin, Plane, Train } from 'lucide-react';
 
 import { guideService,tripService, userService } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
-import { airlines, airports, cities, getHotelsForCity } from '@/lib/travel-data';
+import { supabase } from '@/lib/supabase/client';
+import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';

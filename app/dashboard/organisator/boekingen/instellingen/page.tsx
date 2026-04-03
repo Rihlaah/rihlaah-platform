@@ -4,7 +4,7 @@ import { useEffect, useRef,useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { userService } from '@/lib/database';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import InputField from '@/components/ui/InputField';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';

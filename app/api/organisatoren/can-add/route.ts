@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getSupabaseAdmin } from '@/lib/database';
-import { hasAnyRole, hasRole } from '@/lib/roleUtils';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { hasAnyRole, hasRole } from '@/lib/helpers/role-utils';
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;

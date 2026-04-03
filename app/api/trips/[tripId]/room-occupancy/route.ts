@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabaseClient';
-import { supabaseAdmin } from '@/lib/supabaseAdminClient';
-import { apiError, API_ERRORS } from '@/lib/api-error';
+import { supabase } from '@/lib/supabase/client';
+import { getSupabaseAdmin } from '@/lib/supabase';
+const supabaseAdmin = getSupabaseAdmin();
+import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
 
 export async function GET(
   request: NextRequest,

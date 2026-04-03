@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { MoreHorizontal, Paperclip } from 'lucide-react';
 
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase/client';
 
 import BookingNoteCreateModal from './BookingNoteCreateModal';
 import BookingNoteEditModal from './BookingNoteEditModal';

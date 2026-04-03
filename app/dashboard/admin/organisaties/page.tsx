@@ -5,8 +5,8 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { organisatieService } from '@/lib/database';
-import { hasRole } from '@/lib/roleUtils';
-import { supabase } from '@/lib/supabaseClient';
+import { hasRole } from '@/lib/helpers/role-utils';
+import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/ui/AdminHeader';
 import DashboardTable from '@/components/ui/DashboardTable';
 import Logo from '@/components/ui/Logo';

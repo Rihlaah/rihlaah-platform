@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "build": "next build --turbopack",
-    "check:folders": "python3 scripts/check-folder-limits.py",
+    "check:folders": "python3 scripts/check-folder-limits.py && pnpm check:structure",
+    "check:structure": "eslint --config eslint.structure.config.mjs .",
     "dev": "next dev --turbopack",
     "format": "prettier --write \"**/*.{ts,tsx,json,md,css,mjs}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,json,md,css,mjs}\"",
@@ -15,14 +16,14 @@
     "test": "vitest run",
     "test:all": "pnpm test:coverage && pnpm test:e2e",
     "test:api": "vitest run tests/api",
-    "test:ci": "vitest run --reporter=verbose --coverage && node scripts/check-coverage.mjs",
+    "test:ci": "vitest run --reporter=verbose --coverage && python3 scripts/check-coverage.py",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ci": "playwright test --project=chromium",
     "test:e2e:ui": "playwright test --ui",
     "test:integration": "vitest run tests/integration",
     "test:lhci": "lhci autorun",
-    "test:perf": "k6 run perf/scripts/load.js",
+    "test:perf": "k6 run tests/perf/scripts/load.js",
     "test:regression": "vitest run tests/regression",
     "test:smoke": "playwright test --config=playwright.smoke.config.ts",
     "test:ui": "vitest run tests/ui",
@@ -100,7 +101,11 @@
   },
   "pnpm": {
     "overrides": {
-      "flatted": ">=3.4.2"
+      "flatted": ">=3.4.2",
+      "lodash": ">=4.18.0",
+      "path-to-regexp": ">=0.1.13",
+      "picomatch@<3": "^2.3.2",
+      "picomatch@>=4": "^4.0.4"
     }
   },
   "lint-staged": {

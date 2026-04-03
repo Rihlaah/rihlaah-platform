@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import Stripe from 'stripe'
 
-import { API_ERRORS, apiError } from '@/lib/api-error'
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error'
 
 import type { NextRequest } from 'next/server'
 
@@ -83,7 +83,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Check if user is organisator or admin
-    const { hasAnyRole } = await import('@/lib/roleUtils');
+    const { hasAnyRole } = await import('@/lib/helpers/role-utils');
     if (!hasAnyRole(dbUser.role, ['organisator', 'admin'])) {
       return NextResponse.json(
         { error: 'Unauthorized - Organisator or admin access required' },

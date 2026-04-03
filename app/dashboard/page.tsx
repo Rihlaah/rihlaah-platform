@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 
 import { updateLastLogin } from '@/lib/authUtils';
 import { userService } from '@/lib/database';
-import { getCurrentOrganisatieId, setCurrentOrganisatieId } from '@/lib/organisationStorage';
-import { getCurrentRole } from '@/lib/roleStorage';
-import { supabase } from '@/lib/supabaseClient';
+import { getCurrentOrganisatieId, setCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
+import { getCurrentRole } from '@/lib/storage/role-storage';
+import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/ui/Logo';
 import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal';
 
@@ -93,7 +93,7 @@ export default function DashboardPage() {
           await updateLastLogin();
 
           // Route based on selected role (from sessionStorage) or primary role (fallback)
-          const { getPrimaryRole } = await import('@/lib/roleUtils');
+          const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
           const selectedRole = getCurrentRole();
           const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
 
@@ -155,7 +155,7 @@ export default function DashboardPage() {
           // Route based on selected role (from sessionStorage) or primary role (fallback)
           console.log('Dashboard: Routing user with role:', dbUser.role);
 
-          const { getPrimaryRole } = await import('@/lib/roleUtils');
+          const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
           const selectedRole = getCurrentRole();
           const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
 
@@ -272,7 +272,7 @@ export default function DashboardPage() {
       await updateLastLogin();
 
       // Route based on role
-      const { getPrimaryRole } = await import('@/lib/roleUtils');
+      const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
       const primaryRole = getPrimaryRole(dbUser.role);
 
       if (primaryRole === 'admin') {

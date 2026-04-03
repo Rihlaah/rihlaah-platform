@@ -69,7 +69,7 @@ export async function POST(
     }
 
     // Check if user is organisator or admin
-    const { hasAnyRole } = await import('@/lib/roleUtils');
+    const { hasAnyRole } = await import('@/lib/helpers/role-utils');
     if (!hasAnyRole(dbUser.role, ['organisator', 'admin'])) {
       return NextResponse.json(
         { error: 'Unauthorized - Organisator or admin access required' },
@@ -89,7 +89,7 @@ export async function POST(
     }
 
     // Verify organisatie_id matches (unless admin)
-    const { hasRole } = await import('@/lib/roleUtils');
+    const { hasRole } = await import('@/lib/helpers/role-utils');
     if (hasRole(dbUser.role, 'organisator') && dbUser.organisatie_id !== tripData.organisatie_id) {
       return NextResponse.json(
         { error: 'Forbidden - Cannot add pilgrims to trips from other organisations' },
