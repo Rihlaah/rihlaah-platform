@@ -96,7 +96,6 @@ function MeldingenContent() {
       try {
         const {
           data: { user },
-          _error,
         } = await supabase.auth.getUser();
 
         setUser(user);
