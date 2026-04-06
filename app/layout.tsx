@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   title: 'Rihlaah',
   description: 'Your Rihlah, Guided with Sakinah',
   icons: {
-    icon: '/r-logo.png?v=2',
+    icon: '/logos/r-logo.png?v=2',
   },
 };
 

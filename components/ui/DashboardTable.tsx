@@ -195,7 +195,7 @@ export default function DashboardTable<T extends Record<string, any>>({
                       <div className="flex justify-end">
                         <button className="text-yellow-400 hover:text-yellow-500">
                           <img
-                            src="/Arrow_icon.png"
+                            src="/icons/Arrow_icon.png"
                             alt="Navigate"
                             className="h-[40px] w-[40px] min-w-[40px] shrink-0 object-contain"
                           />

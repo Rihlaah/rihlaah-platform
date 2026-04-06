@@ -983,7 +983,7 @@ export default function TabNavigation({
                                 >
                                   {/* Plane Icon */}
                                   <Image
-                                    src="/heenvlucht.png"
+                                    src="/travel/heenvlucht.png"
                                     alt="Vlucht"
                                     width={16}
                                     height={16}
@@ -1004,7 +1004,7 @@ export default function TabNavigation({
                                 >
                                   {/* Plane Icon */}
                                   <Image
-                                    src="/terugvlucht.png"
+                                    src="/travel/terugvlucht.png"
                                     alt="Vlucht"
                                     width={16}
                                     height={16}
@@ -1051,7 +1051,7 @@ export default function TabNavigation({
                             {/* Icoon iets omlaag voor alignment met multiline text */}
                             <div className="mt-0.5 shrink-0">
                               <Image
-                                src="/verblijf.png"
+                                src="/travel/verblijf.png"
                                 alt="Verblijf"
                                 width={16}
                                 height={16}
@@ -1168,8 +1168,8 @@ export default function TabNavigation({
                                       src={
                                         trans.transport_type &&
                                         trans.transport_type.toLowerCase() === 'trein'
-                                          ? '/trein.png'
-                                          : '/bus.png'
+                                          ? '/travel/trein.png'
+                                          : '/travel/bus.png'
                                       }
                                       alt="Transport"
                                       width={16}
@@ -1209,7 +1209,7 @@ export default function TabNavigation({
                             >
                               {/* Umrah Icon */}
                               <Image
-                                src="/umrah.png"
+                                src="/travel/umrah.png"
                                 alt="Umrah"
                                 width={16}
                                 height={16}
@@ -1774,7 +1774,7 @@ export default function TabNavigation({
                           >
                             iDEAL
                           </span>
-                          <img src="/ideal_icon.png" alt="iDEAL" className="ml-3 h-6" />
+                          <img src="/logos/ideal_icon.png" alt="iDEAL" className="ml-3 h-6" />
                         </label>
                       )}
 
@@ -1823,7 +1823,7 @@ export default function TabNavigation({
                           >
                             Bancontact
                           </span>
-                          <img src="/bancontact_logo.png" alt="Bancontact" className="ml-3 h-6" />
+                          <img src="/logos/bancontact_logo.png" alt="Bancontact" className="ml-3 h-6" />
                         </label>
                       )}
 
@@ -1876,12 +1876,12 @@ export default function TabNavigation({
                           </span>
                           <div className="ml-3 flex items-center gap-2">
                             <img
-                              src="/mastercard_icon.png"
+                              src="/logos/mastercard_icon.png"
                               alt="Mastercard"
                               className="h-6 w-auto object-contain"
                             />
                             <img
-                              src="/visa_icon.png"
+                              src="/logos/visa_icon.png"
                               alt="Visa"
                               className="h-[14px] w-auto object-contain"
                             />
@@ -1935,7 +1935,7 @@ export default function TabNavigation({
                           >
                             Contant betalen op kantoor
                           </span>
-                          <img src="/contant_icon.png" alt="Contant betalen" className="ml-3 h-6" />
+                          <img src="/logos/contant_icon.png" alt="Contant betalen" className="ml-3 h-6" />
                         </label>
                       )}
                     </div>

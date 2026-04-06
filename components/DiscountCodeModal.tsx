@@ -581,7 +581,7 @@ export default function DiscountCodeModal({
                         </td>
                         <td className="py-4 pr-6 pl-2 text-center text-base whitespace-nowrap text-gray-900">
                           <img
-                            src="/Arrow_icon.png"
+                            src="/icons/Arrow_icon.png"
                             alt="Navigeer"
                             className="ml-auto h-[40px] w-[40px]"
                           />

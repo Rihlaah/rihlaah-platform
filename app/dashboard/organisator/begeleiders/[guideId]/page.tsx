@@ -1346,7 +1346,7 @@ export default function GuideProfilePage() {
                             className="text-yellow-400 hover:text-yellow-600"
                           >
                             <img
-                              src="/Arrow_icon.png"
+                              src="/icons/Arrow_icon.png"
                               alt="Navigate"
                               className="h-[40px] w-[40px]"
                             />

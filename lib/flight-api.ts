@@ -1,6 +1,5 @@
 // Flight API integration using AviationStack (free tier: 1000 requests/month)
-const AVIATION_STACK_API_KEY =
-  process.env.NEXT_PUBLIC_AVIATION_STACK_API_KEY || 'your_api_key_here';
+const AVIATION_STACK_API_KEY = process.env.AVIATION_STACK_API_KEY || 'your_api_key_here';
 const AVIATION_STACK_BASE_URL = 'http://api.aviationstack.com/v1';
 
 // Flight data interface
@@ -198,8 +197,9 @@ const formatTime = (timeString: string): string => {
       minute: '2-digit',
       hour12: false,
     });
-  } catch (error) {
-    return timeString.substring(0, 5); // Fallback to first 5 characters
+  } catch (_error) {
+    const FALLBACK_TIME_LENGTH = 5;
+    return timeString.substring(0, FALLBACK_TIME_LENGTH);
   }
 };
 

@@ -1635,7 +1635,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                         <td className="px-6 py-4 text-right font-medium whitespace-nowrap">
                           <button className="text-yellow-400 hover:text-yellow-600">
                             <img
-                              src="/Arrow_icon.png"
+                              src="/icons/Arrow_icon.png"
                               alt="Navigate"
                               className="h-[40px] w-[40px]"
                             />
@@ -1725,7 +1725,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                         <td className="px-6 py-4 text-right font-medium whitespace-nowrap">
                           <button className="text-yellow-400 hover:text-yellow-600">
                             <img
-                              src="/Arrow_icon.png"
+                              src="/icons/Arrow_icon.png"
                               alt="Navigate"
                               className="h-[40px] w-[40px]"
                             />
@@ -1830,7 +1830,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                                 onClick={() => handleEditRelationship(relatedPilgrim)}
                                 className="text-yellow-400 hover:text-yellow-600"
                               >
-                                <img src="/Edit_icon.png" alt="Bewerken" className="h-4 w-4" />
+                                <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-4 w-4" />
                               </button>
                             </div>
                           )}
@@ -1846,7 +1846,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                             className="text-yellow-400 hover:text-yellow-600"
                           >
                             <img
-                              src="/Arrow_icon.png"
+                              src="/icons/Arrow_icon.png"
                               alt="Bekijk profiel"
                               className="h-[40px] w-[40px]"
                             />

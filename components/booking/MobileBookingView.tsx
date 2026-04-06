@@ -949,7 +949,7 @@ export default function MobileBookingView({
                                     >
                                       <div className="relative mb-1 h-4 w-4 shrink-0">
                                         <Image
-                                          src="/heenvlucht.png"
+                                          src="/travel/heenvlucht.png"
                                           alt="vlucht"
                                           fill
                                           className="object-contain brightness-0 invert"
@@ -980,7 +980,7 @@ export default function MobileBookingView({
                                     >
                                       <div className="relative mb-1 h-4 w-4 shrink-0">
                                         <Image
-                                          src="/terugvlucht.png"
+                                          src="/travel/terugvlucht.png"
                                           alt="vlucht"
                                           fill
                                           className="object-contain brightness-0 invert"
@@ -1023,7 +1023,7 @@ export default function MobileBookingView({
                                 <div className="mb-0.5 flex w-full flex-col items-center">
                                   <div className="relative mb-1 h-4 w-4 shrink-0">
                                     <Image
-                                      src="/verblijf.png"
+                                      src="/travel/verblijf.png"
                                       alt="verblijf"
                                       fill
                                       className="object-contain brightness-0 invert"
@@ -1112,7 +1112,7 @@ export default function MobileBookingView({
                                       <div className="relative mb-1 h-5 w-5 shrink-0">
                                         <Image
                                           src={
-                                            t.transport_type === 'trein' ? '/trein.png' : '/bus.png'
+                                            t.transport_type === 'trein' ? '/travel/trein.png' : '/travel/bus.png'
                                           }
                                           alt="transport"
                                           fill
@@ -1149,7 +1149,7 @@ export default function MobileBookingView({
                                 >
                                   <div className="relative mb-1 h-5 w-5 shrink-0">
                                     <Image
-                                      src="/umrah.png"
+                                      src="/travel/umrah.png"
                                       alt="umrah"
                                       fill
                                       className="object-contain brightness-0 invert"
@@ -2024,7 +2024,7 @@ export default function MobileBookingView({
                         iDEAL
                       </span>
                       <img
-                        src="/ideal_icon.png"
+                        src="/logos/ideal_icon.png"
                         alt="iDEAL"
                         className="h-6 w-auto object-contain"
                       />
@@ -2075,7 +2075,7 @@ export default function MobileBookingView({
                         Bancontact
                       </span>
                       <img
-                        src="/bancontact_logo.png"
+                        src="/logos/bancontact_logo.png"
                         alt="Bancontact"
                         className="h-6 w-auto object-contain"
                       />
@@ -2129,12 +2129,12 @@ export default function MobileBookingView({
                       </span>
                       <div className="flex items-center gap-2">
                         <img
-                          src="/mastercard_icon.png"
+                          src="/logos/mastercard_icon.png"
                           alt="Mastercard"
                           className="h-6 w-auto object-contain"
                         />
                         <img
-                          src="/visa_icon.png"
+                          src="/logos/visa_icon.png"
                           alt="Visa"
                           className="h-[14px] w-auto object-contain"
                         />
