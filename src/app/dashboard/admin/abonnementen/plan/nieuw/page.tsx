@@ -9,6 +9,22 @@ import PageContainer from '@/components/ui/PageContainer';
 
 import type { SubscriptionPlanFormData } from '@/lib/types';
 
+function buildSubmitData(params: {
+  formData: SubscriptionPlanFormData;
+  prijsInput: string;
+  pricePerPaxInput: string;
+  organisatorenInput: string;
+  actieveReizenInput: string;
+}): SubscriptionPlanFormData {
+  return {
+    ...params.formData,
+    prijs: params.prijsInput === '' ? 0 : parseFloat(params.prijsInput) || 0,
+    price_per_pax: params.pricePerPaxInput === '' ? 0 : parseFloat(params.pricePerPaxInput) || 0,
+    organisatoren: params.organisatorenInput === '' ? 1 : parseInt(params.organisatorenInput) || 1,
+    actieve_reizen: params.actieveReizenInput === '' ? 1 : parseInt(params.actieveReizenInput) || 1,
+  };
+}
+
 export default function NieuwPlanPage() {
   const router = useRouter();
   const [formData, setFormData] = useState<SubscriptionPlanFormData>({
@@ -33,27 +49,22 @@ export default function NieuwPlanPage() {
     setSaving(true);
     setError('');
 
+    const pricePerPax = pricePerPaxInput === '' ? 0 : parseFloat(pricePerPaxInput) || 0;
+    if (pricePerPax < 0) {
+      setError('Prijs per pelgrim moet een positief getal zijn.');
+      setSaving(false);
+      return;
+    }
+
     try {
-      // Convert string inputs to numbers for submission
-      const pricePerPax = pricePerPaxInput === '' ? 0 : parseFloat(pricePerPaxInput) || 0;
-      if (pricePerPax < 0) {
-        setError('Prijs per pelgrim moet een positief getal zijn.');
-        setSaving(false);
-        return;
-      }
-
-      const submitData: SubscriptionPlanFormData = {
-        ...formData,
-        prijs: prijsInput === '' ? 0 : parseFloat(prijsInput) || 0,
-        price_per_pax: pricePerPax,
-        organisatoren: organisatorenInput === '' ? 1 : parseInt(organisatorenInput) || 1,
-        actieve_reizen: actieveReizenInput === '' ? 1 : parseInt(actieveReizenInput) || 1,
-      };
-
-      console.log('Creating new plan:', submitData);
+      const submitData = buildSubmitData({
+        formData,
+        prijsInput,
+        pricePerPaxInput,
+        organisatorenInput,
+        actieveReizenInput,
+      });
       await subscriptionPlanService.create(submitData);
-
-      // Redirect to plans list
       router.push('/dashboard/admin/abonnementen');
     } catch (err) {
       console.error('Error creating plan:', err);

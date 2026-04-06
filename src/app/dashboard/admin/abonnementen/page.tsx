@@ -1,0 +1,672 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { organizationSubscriptionService, subscriptionPlanService } from '@/lib/database';
+import AdminHeader from '@/components/ui/AdminHeader';
+import DashboardTable from '@/components/ui/DashboardTable';
+import PageContainer from '@/components/ui/PageContainer';
+import SectionTitle from '@/components/ui/SectionTitle';
+import StandardModal from '@/components/ui/StandardModal';
+
+import type {
+  OrganizationSubscriptionFormData,
+  OrganizationWithSubscription,
+  SubscriptionPlan,
+} from '@/lib/types';
+
+type SubscriptionStatus = 'actief' | 'inactief' | 'verlopen' | 'geannuleerd';
+
+interface SubscriptionUpdateResult {
+  enforcementResult?: {
+    deactivated: number;
+    message: string;
+  };
+}
+
+function getStatusBadgeClass(status: string): string {
+  const statusClasses: Record<string, string> = {
+    actief: 'bg-green-100 text-green-800',
+    verlopen: 'bg-red-100 text-red-800',
+    geannuleerd: 'bg-gray-100 text-gray-800',
+  };
+  return statusClasses[status] || 'bg-yellow-100 text-yellow-800';
+}
+
+function formatPrice(price: number) {
+  return `€${price.toFixed(0)}`;
+}
+
+function formatDate(dateString: string) {
+  return new Date(dateString).toLocaleDateString('nl-NL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+function formatUnlimitedCount(count: number) {
+  return count === -1 ? 'Onbeperkt' : count.toString();
+}
+
+function formatDateForInput(dateString: string) {
+  return new Date(dateString).toISOString().split('T')[0];
+}
+
+const planColumns = [
+  {
+    header: 'Naam',
+    render: (item: SubscriptionPlan) => (
+      <span className="font-medium text-gray-900">{item.naam}</span>
+    ),
+  },
+  {
+    header: 'Prijs',
+    render: (item: SubscriptionPlan) => (
+      <span className="text-gray-900">{formatPrice(item.prijs)}</span>
+    ),
+  },
+  {
+    header: 'Prijs per pelgrim',
+    render: (item: SubscriptionPlan) => (
+      <span className="text-gray-900">€{item.price_per_pax?.toFixed(2) || '0.00'}</span>
+    ),
+  },
+  {
+    header: 'Organisatoren',
+    render: (item: SubscriptionPlan) => (
+      <span className="text-gray-900">{formatUnlimitedCount(item.organisatoren)}</span>
+    ),
+  },
+  {
+    header: 'Actieve reizen',
+    render: (item: SubscriptionPlan) => (
+      <span className="text-gray-900">{formatUnlimitedCount(item.actieve_reizen)}</span>
+    ),
+  },
+  {
+    header: 'E-mail support',
+    render: (item: SubscriptionPlan) => <span className="text-gray-900">{item.email_support}</span>,
+  },
+  {
+    header: '24/7 support',
+    render: (item: SubscriptionPlan) => (
+      <span className="text-gray-900">{item.support_24_7 ? 'Ja' : 'Nee'}</span>
+    ),
+  },
+];
+
+function renderSubscriptionStatus(item: OrganizationWithSubscription) {
+  if (!item.subscription) {
+    return (
+      <span className="inline-flex rounded-full bg-gray-100 px-3 py-1 text-base font-medium text-gray-800">
+        Geen abonnement
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`inline-flex rounded-full px-3 py-1 text-base font-medium ${getStatusBadgeClass(item.subscription.status)}`}
+    >
+      {item.subscription.status.charAt(0).toUpperCase() + item.subscription.status.slice(1)}
+    </span>
+  );
+}
+
+function renderSubscriptionPrice(item: OrganizationWithSubscription) {
+  if (!item.subscription?.plan) {
+    return <span className="text-gray-400">-</span>;
+  }
+  if (item.subscription.custom_price_per_pax !== null) {
+    return (
+      <>
+        €{item.subscription.custom_price_per_pax.toFixed(2)}
+        <span className="ml-1 text-xs text-gray-500">(Override)</span>
+      </>
+    );
+  }
+  return <>€{item.subscription.plan.price_per_pax.toFixed(2)}</>;
+}
+
+const orgColumns = [
+  {
+    header: 'Organisatie',
+    render: (item: OrganizationWithSubscription) => (
+      <span className="font-medium text-gray-900">{item.organisatie.bedrijfsnaam}</span>
+    ),
+    className: 'text-left',
+  },
+  {
+    header: 'Plan',
+    render: (item: OrganizationWithSubscription) => (
+      <span className="text-gray-900">{item.subscription?.plan?.naam || 'Geen abonnement'}</span>
+    ),
+    className: 'text-left',
+  },
+  {
+    header: 'Status',
+    render: renderSubscriptionStatus,
+    className: 'text-left',
+  },
+  {
+    header: 'Looptijd',
+    render: (item: OrganizationWithSubscription) =>
+      item.subscription ? (
+        <span className="text-gray-900">
+          {formatDate(item.subscription.start_datum)} - {formatDate(item.subscription.eind_datum)}
+        </span>
+      ) : (
+        <span className="text-gray-400">-</span>
+      ),
+    className: 'text-left',
+  },
+  {
+    header: 'Prijs',
+    render: renderSubscriptionPrice,
+    className: 'text-left',
+  },
+];
+
+function buildModalFormData(
+  organization: OrganizationWithSubscription,
+): OrganizationSubscriptionFormData {
+  if (!organization.subscription) {
+    return {
+      plan_id: '',
+      start_datum: '',
+      eind_datum: '',
+      status: 'actief',
+      custom_price_per_pax: null,
+    };
+  }
+  const sub = organization.subscription;
+  return {
+    plan_id: sub.plan_id,
+    start_datum: sub.start_datum,
+    eind_datum: sub.eind_datum,
+    status: sub.status,
+    custom_price_per_pax: sub.custom_price_per_pax,
+  };
+}
+
+function getCustomPriceInput(organization: OrganizationWithSubscription): string {
+  return organization.subscription?.custom_price_per_pax?.toString() || '';
+}
+
+function isInvalidCustomPrice(price: number | null): boolean {
+  return price !== null && price < 0;
+}
+
+function parseCustomPriceInput(input: string): number | null {
+  const trimmed = input.trim();
+  if (trimmed === '') {
+    return null;
+  }
+  return parseFloat(trimmed) || null;
+}
+
+async function updateExistingSubscription(
+  subscriptionId: string,
+  data: OrganizationSubscriptionFormData,
+) {
+  const result = (await organizationSubscriptionService.update(
+    subscriptionId,
+    data,
+  )) as SubscriptionUpdateResult;
+  return result.enforcementResult ?? null;
+}
+
+async function createOrUpdateSubscription(
+  org: OrganizationWithSubscription,
+  data: OrganizationSubscriptionFormData,
+) {
+  if (org.subscription) {
+    return updateExistingSubscription(org.subscription.id, data);
+  }
+
+  const existing = await organizationSubscriptionService.getByOrganisatieId(org.organisatie.id);
+
+  const isDuplicate =
+    existing && existing.plan_id === data.plan_id && existing.start_datum === data.start_datum;
+
+  if (isDuplicate) {
+    return updateExistingSubscription(existing.id, data);
+  }
+
+  await organizationSubscriptionService.create(data, org.organisatie.id);
+  return null;
+}
+
+function buildSuccessMessage(enforcementResult: SubscriptionUpdateResult['enforcementResult']) {
+  let message = 'Abonnement succesvol bijgewerkt.';
+  if (enforcementResult && enforcementResult.deactivated > 0) {
+    message += ` ${enforcementResult.message}`;
+  }
+  return message;
+}
+
+function EmptyState({ icon, title, subtitle }: { icon: string; title: string; subtitle: string }) {
+  const iconPaths: Record<string, string> = {
+    document:
+      'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+    building:
+      'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+  };
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-12 text-center text-gray-500 shadow-sm">
+      <div className="flex flex-col items-center">
+        <svg
+          className="mb-4 h-12 w-12 text-gray-300"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={iconPaths[icon]} />
+        </svg>
+        <p className="mb-2 text-lg font-medium">{title}</p>
+        <p className="text-sm">{subtitle}</p>
+      </div>
+    </div>
+  );
+}
+
+function PlansSection({
+  plans,
+  loading,
+  onRowClick,
+  onNewPlan,
+}: {
+  plans: SubscriptionPlan[];
+  loading: boolean;
+  onRowClick: (item: SubscriptionPlan) => void;
+  onNewPlan: () => void;
+}) {
+  return (
+    <div className="mb-12">
+      <div className="mb-8 flex items-center justify-between">
+        <SectionTitle title="Plannen" className="mb-0" />
+        <button
+          onClick={onNewPlan}
+          className="rounded-lg bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500"
+        >
+          Nieuw plan
+        </button>
+      </div>
+      {plans.length === 0 ? (
+        <EmptyState
+          icon="document"
+          title="Geen plannen gevonden"
+          subtitle="Er zijn nog geen abonnementsplannen aangemaakt."
+        />
+      ) : (
+        <DashboardTable
+          data={plans}
+          columns={planColumns}
+          loading={loading}
+          onRowClick={onRowClick}
+          getRowId={(item) => item.id}
+        />
+      )}
+    </div>
+  );
+}
+
+function OrganizationsSection({
+  organizations,
+  loading,
+  onRowClick,
+}: {
+  organizations: OrganizationWithSubscription[];
+  loading: boolean;
+  onRowClick: (item: OrganizationWithSubscription) => void;
+}) {
+  return (
+    <div>
+      <SectionTitle title="Lopende abonnementen" className="mb-8" />
+      {organizations.length === 0 ? (
+        <EmptyState
+          icon="building"
+          title="Geen organisaties gevonden"
+          subtitle="Er zijn nog geen organisaties aangemaakt."
+        />
+      ) : (
+        <DashboardTable
+          data={organizations}
+          columns={orgColumns}
+          onRowClick={onRowClick}
+          loading={loading}
+          getRowId={(item) => item.organisatie.id}
+        />
+      )}
+    </div>
+  );
+}
+
+function SubscriptionModalContent({
+  plans,
+  modalFormData,
+  setModalFormData,
+  customPricePerPaxInput,
+  setCustomPricePerPaxInput,
+  modalError,
+  modalSuccess,
+  saving,
+  onSave,
+  onClose,
+}: {
+  plans: SubscriptionPlan[];
+  modalFormData: OrganizationSubscriptionFormData;
+  setModalFormData: (data: OrganizationSubscriptionFormData) => void;
+  customPricePerPaxInput: string;
+  setCustomPricePerPaxInput: (value: string) => void;
+  modalError: string;
+  modalSuccess: string;
+  saving: boolean;
+  onSave: () => void;
+  onClose: () => void;
+}) {
+  const handleStartDateChange = (startDate: string) => {
+    if (!startDate) {
+      setModalFormData({ ...modalFormData, start_datum: startDate });
+      return;
+    }
+    const start = new Date(startDate);
+    const end = new Date(start);
+    end.setFullYear(end.getFullYear() + 1);
+    setModalFormData({
+      ...modalFormData,
+      start_datum: startDate,
+      eind_datum: end.toISOString().split('T')[0],
+    });
+  };
+
+  return (
+    <>
+      {modalError && (
+        <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+          {modalError}
+        </div>
+      )}
+
+      {modalSuccess && (
+        <div className="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-600">
+          {modalSuccess}
+        </div>
+      )}
+
+      <div className="space-y-4">
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">Plan</label>
+          <div className="space-y-2">
+            {plans.map((plan) => (
+              <label key={plan.id} className="flex items-center">
+                <input
+                  type="radio"
+                  name="plan"
+                  value={plan.id}
+                  checked={modalFormData.plan_id === plan.id}
+                  onChange={(e) => setModalFormData({ ...modalFormData, plan_id: e.target.value })}
+                  className="mr-2"
+                />
+                <span className="text-sm">{plan.naam}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">Startdatum</label>
+          <input
+            type="date"
+            value={modalFormData.start_datum ? formatDateForInput(modalFormData.start_datum) : ''}
+            onChange={(e) => handleStartDateChange(e.target.value)}
+            className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">Einddatum</label>
+          <input
+            type="date"
+            value={modalFormData.eind_datum ? formatDateForInput(modalFormData.eind_datum) : ''}
+            onChange={(e) => setModalFormData({ ...modalFormData, eind_datum: e.target.value })}
+            className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">Status</label>
+          <select
+            value={modalFormData.status}
+            onChange={(e) =>
+              setModalFormData({
+                ...modalFormData,
+                status: e.target.value as SubscriptionStatus,
+              })
+            }
+            className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+          >
+            <option value="actief">Actief</option>
+            <option value="inactief">Inactief</option>
+            <option value="verlopen">Verlopen</option>
+            <option value="geannuleerd">Geannuleerd</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            Prijs per pelgrim (Override) (€)
+          </label>
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            value={customPricePerPaxInput}
+            onChange={(e) => setCustomPricePerPaxInput(e.target.value)}
+            className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+            placeholder="Laat leeg om de standaard plan-prijs te gebruiken"
+          />
+          <p className="mt-1 text-xs text-gray-500">
+            Laat leeg om de standaard plan-prijs te gebruiken
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-6 flex justify-end space-x-3">
+        <button
+          onClick={onClose}
+          className="rounded-md bg-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-400"
+        >
+          Annuleren
+        </button>
+        <button
+          onClick={onSave}
+          disabled={saving}
+          className="rounded-md bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500 disabled:opacity-50"
+        >
+          {saving ? 'Opslaan...' : 'Opslaan'}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function AbonnementenLoadingSkeleton() {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <AdminHeader currentPage="abonnementen" />
+      <PageContainer>
+        <div className="animate-pulse">
+          <div className="mb-8 h-8 w-48 rounded bg-gray-200"></div>
+          <div className="mb-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <div className="mb-4 h-6 w-32 rounded bg-gray-200"></div>
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-4 rounded bg-gray-200"></div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </PageContainer>
+    </div>
+  );
+}
+
+export default function AbonnementenPage() {
+  const router = useRouter();
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const [organizations, setOrganizations] = useState<OrganizationWithSubscription[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Modal state
+  const [showModal, setShowModal] = useState(false);
+  const [selectedOrganization, setSelectedOrganization] =
+    useState<OrganizationWithSubscription | null>(null);
+  const [modalFormData, setModalFormData] = useState<OrganizationSubscriptionFormData>({
+    plan_id: '',
+    start_datum: '',
+    eind_datum: '',
+    status: 'actief',
+    custom_price_per_pax: null,
+  });
+  // Use string value for custom_price_per_pax input to allow clearing
+  const [customPricePerPaxInput, setCustomPricePerPaxInput] = useState<string>('');
+  const [saving, setSaving] = useState(false);
+  const [modalError, setModalError] = useState('');
+  const [modalSuccess, setModalSuccess] = useState('');
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        setError('');
+
+        const plansData = await subscriptionPlanService.getAll();
+        setPlans(plansData);
+
+        const organizationsData =
+          await organizationSubscriptionService.getAllOrganizationsWithSubscriptions();
+        setOrganizations(organizationsData);
+      } catch (err) {
+        console.error('Error loading subscription data:', err);
+        setError('Er is een fout opgetreden bij het laden van de abonnementsgegevens.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, []);
+
+  const handlePlanRowClick = (item: SubscriptionPlan) => {
+    router.push(`/dashboard/admin/abonnementen/plan/${item.id}`);
+  };
+
+  const openModal = (organization: OrganizationWithSubscription) => {
+    setSelectedOrganization(organization);
+    setModalFormData(buildModalFormData(organization));
+    setCustomPricePerPaxInput(getCustomPriceInput(organization));
+    setModalError('');
+    setModalSuccess('');
+    setShowModal(true);
+  };
+
+  const closeModal = () => {
+    setShowModal(false);
+    setSelectedOrganization(null);
+    setCustomPricePerPaxInput('');
+    setModalError('');
+    setModalSuccess('');
+  };
+
+  const handleModalSave = async () => {
+    if (!selectedOrganization) {
+      return;
+    }
+
+    const customPricePerPax = parseCustomPriceInput(customPricePerPaxInput);
+    if (isInvalidCustomPrice(customPricePerPax)) {
+      setModalError('Prijs per pelgrim (Override) moet een positief getal zijn of leeg blijven.');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setModalError('');
+      setModalSuccess('');
+
+      const submitData: OrganizationSubscriptionFormData = {
+        ...modalFormData,
+        custom_price_per_pax: customPricePerPax,
+      };
+
+      const enforcementResult = await createOrUpdateSubscription(selectedOrganization, submitData);
+
+      const organizationsData =
+        await organizationSubscriptionService.getAllOrganizationsWithSubscriptions();
+      setOrganizations(organizationsData);
+
+      setModalSuccess(buildSuccessMessage(enforcementResult));
+      setTimeout(() => closeModal(), 3000);
+    } catch (err) {
+      console.error('Error saving subscription:', err);
+      setModalError('Er is een fout opgetreden bij het opslaan van het abonnement.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <AbonnementenLoadingSkeleton />;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <AdminHeader currentPage="abonnementen" />
+
+      <PageContainer>
+        {error && (
+          <div className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-600">
+            {error}
+          </div>
+        )}
+
+        <PlansSection
+          plans={plans}
+          loading={loading}
+          onRowClick={handlePlanRowClick}
+          onNewPlan={() => router.push('/dashboard/admin/abonnementen/plan/nieuw')}
+        />
+
+        <OrganizationsSection
+          organizations={organizations}
+          loading={loading}
+          onRowClick={openModal}
+        />
+      </PageContainer>
+
+      <StandardModal
+        isOpen={showModal && selectedOrganization !== null}
+        title={selectedOrganization?.organisatie.bedrijfsnaam || ''}
+        onClose={closeModal}
+        showCloseButton={false}
+        maxWidth="md"
+      >
+        <SubscriptionModalContent
+          plans={plans}
+          modalFormData={modalFormData}
+          setModalFormData={setModalFormData}
+          customPricePerPaxInput={customPricePerPaxInput}
+          setCustomPricePerPaxInput={setCustomPricePerPaxInput}
+          modalError={modalError}
+          modalSuccess={modalSuccess}
+          saving={saving}
+          onSave={handleModalSave}
+          onClose={closeModal}
+        />
+      </StandardModal>
+    </div>
+  );
+}
