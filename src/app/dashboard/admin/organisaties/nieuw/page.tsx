@@ -13,20 +13,32 @@ import AdminHeader from '@/components/ui/AdminHeader';
 import Logo from '@/components/ui/Logo';
 import PageContainer from '@/components/ui/PageContainer';
 
-import type { OrganisatieFormData, OrganisatorFormData, SubscriptionPlan } from '@/lib/types';
+import type { OrganisatorFormData, SubscriptionPlan } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
-// Remove the local interface since we're importing from types
+interface DatabaseUser {
+  id: string;
+}
+
+function validateRequiredFields(formData: {
+  bedrijfsnaam: string;
+  email: string;
+  plaats: string;
+}): boolean {
+  return Boolean(formData.bedrijfsnaam && formData.email && formData.plaats);
+}
+
+function validateOrganisators(organisators: OrganisatorFormData[]): boolean {
+  return organisators.every((org) => org.voornaam && org.achternaam && org.email);
+}
 
 export default function NewOrganisatiePage() {
   const [user, setUser] = useState<User | null>(null);
-  const [dbUser, setDbUser] = useState<any>(null); // Database user for created_by
+  const [dbUser, setDbUser] = useState<DatabaseUser | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  // Form data
   const [formData, setFormData] = useState({
-    // Organisatiegegevens
     bedrijfsnaam: '',
     adres: '',
     email: '',
@@ -35,20 +47,14 @@ export default function NewOrganisatiePage() {
     plaats: '',
     mobiel: '',
     status: '',
-
-    // Contactpersoon
     contactVoornaam: '',
     contactAchternaam: '',
     contactMobiel: '',
     contactEmail: '',
-
-    // Facturatiegegevens
     iban: '',
     btwNummer: '',
     facturatieEmail: '',
     kvkNummer: '',
-
-    // Abonnementsplan
     abonnementsplan: '',
   });
 
@@ -60,31 +66,28 @@ export default function NewOrganisatiePage() {
   useEffect(() => {
     const getUser = async () => {
       const {
-        data: { user },
+        data: { user: authUser },
       } = await supabase.auth.getUser();
-      setUser(user);
+      setUser(authUser);
 
-      if (!user) {
+      if (!authUser) {
         router.push('/login');
         setLoading(false);
         return;
       }
 
-      // Get database user for created_by tracking
       try {
-        const dbUserData = await userService.getById(user.id);
+        const dbUserData = await userService.getById(authUser.id);
         setDbUser(dbUserData);
-      } catch (error) {
-        console.error('Error fetching database user:', error);
+      } catch (err: unknown) {
+        console.error('Error fetching database user:', err);
       }
 
       setLoading(false);
-      // TODO: Add role check - redirect if not admin
     };
 
     getUser();
 
-    // Listen for auth changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
@@ -98,14 +101,13 @@ export default function NewOrganisatiePage() {
     return () => subscription.unsubscribe();
   }, [router]);
 
-  // Load subscription plans
   useEffect(() => {
     const loadSubscriptionPlans = async () => {
       try {
         const plans = await subscriptionPlanService.getAll();
         setSubscriptionPlans(plans);
-      } catch (error) {
-        console.error('Error loading subscription plans:', error);
+      } catch (err: unknown) {
+        console.error('Error loading subscription plans:', err);
       }
     };
 
@@ -113,11 +115,6 @@ export default function NewOrganisatiePage() {
       loadSubscriptionPlans();
     }
   }, [user]);
-
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    router.push('/login');
-  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -139,12 +136,12 @@ export default function NewOrganisatiePage() {
   };
 
   const removeOrganisator = (index: number) => {
-    setOrganisators((prev) => prev.filter((_, i) => i !== index));
+    setOrganisators((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const updateOrganisator = (index: number, field: keyof OrganisatorFormData, value: string) => {
     setOrganisators((prev) =>
-      prev.map((org, i) => (i === index ? { ...org, [field]: value } : org)),
+      prev.map((org, idx) => (idx === index ? { ...org, [field]: value } : org)),
     );
   };
 
@@ -153,61 +150,33 @@ export default function NewOrganisatiePage() {
       setSaving(true);
       setError('');
 
-      console.log('Starting save process...');
-      console.log('Form data:', formData);
-      console.log('Organisators:', organisators);
-
-      // Validate required fields
-      if (!formData.bedrijfsnaam || !formData.email || !formData.plaats) {
+      if (!validateRequiredFields(formData)) {
         setError('Vul alle verplichte velden in');
         return;
       }
 
-      // Validate organisators
-      for (const org of organisators) {
-        if (!org.voornaam || !org.achternaam || !org.email) {
-          setError('Vul alle verplichte velden in voor de organisators');
-          return;
-        }
+      if (!validateOrganisators(organisators)) {
+        setError('Vul alle verplichte velden in voor de organisators');
+        return;
       }
 
-      console.log('Validation passed, saving to database...');
+      await organisatieWithOrganisatorsService.createOrganisatieWithOrganisatorsAndUsers(
+        formData,
+        organisators,
+        dbUser?.id || null,
+      );
 
-      // Save organisatie with organisators and create user accounts
-      // Pass dbUser.id as createdBy if admin is creating these organisators
-      const result =
-        await organisatieWithOrganisatorsService.createOrganisatieWithOrganisatorsAndUsers(
-          formData,
-          organisators,
-          dbUser?.id || null,
-        );
-
-      console.log('Save successful:', result);
-
-      // Redirect to organisaties list
       router.push('/dashboard/admin/organisaties');
-    } catch (error) {
-      console.error('Error saving organisatie:', error);
-
-      // More detailed error logging
-      if (error instanceof Error) {
-        console.error('Error message:', error.message);
-        console.error('Error stack:', error.stack);
-        setError(`Er is een fout opgetreden bij het opslaan: ${error.message}`);
-      } else if (typeof error === 'string') {
-        console.error('String error:', error);
-        setError(`Er is een fout opgetreden bij het opslaan: ${error}`);
-      } else {
-        console.error('Unknown error type:', typeof error, error);
-        setError('Er is een onbekende fout opgetreden bij het opslaan van de organisatie.');
-      }
+    } catch (err: unknown) {
+      console.error('Error saving organisatie:', err);
+      setError(
+        err instanceof Error
+          ? `Er is een fout opgetreden bij het opslaan: ${err.message}`
+          : 'Er is een onbekende fout opgetreden bij het opslaan van de organisatie.',
+      );
     } finally {
       setSaving(false);
     }
-  };
-
-  const handleCancel = () => {
-    router.push('/dashboard/admin/organisaties');
   };
 
   if (loading) {
@@ -225,14 +194,11 @@ export default function NewOrganisatiePage() {
     <div className="min-h-screen bg-gray-50">
       <AdminHeader currentPage="nieuwe-organisatie" />
 
-      {/* Main Content */}
       <PageContainer>
-        {/* Page Title */}
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold text-yellow-400">Organisatie toevoegen</h1>
         </div>
 
-        {/* Form Card */}
         <div className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
           {/* Organisatiegegevens Section */}
           <div className="mb-8">
@@ -450,7 +416,7 @@ export default function NewOrganisatiePage() {
                 <option value="">Selecteer abonnementsplan</option>
                 {subscriptionPlans.map((plan) => (
                   <option key={plan.id} value={plan.id}>
-                    {plan.naam} - €{plan.prijs.toFixed(2)}
+                    {plan.naam} - &euro;{plan.prijs.toFixed(2)}
                   </option>
                 ))}
               </select>
@@ -563,24 +529,23 @@ export default function NewOrganisatiePage() {
             ) : (
               <div className="py-8 text-center text-gray-500">
                 <p>
-                  Nog geen administrators toegevoegd. Klik op "Toevoegen" om er een toe te voegen.
+                  Nog geen administrators toegevoegd. Klik op &quot;Toevoegen&quot; om er een toe te
+                  voegen.
                 </p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Error Message */}
         {error && (
           <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
             {error}
           </div>
         )}
 
-        {/* Action Buttons */}
         <div className="mt-8 flex justify-end space-x-4">
           <button
-            onClick={handleCancel}
+            onClick={() => router.push('/dashboard/admin/organisaties')}
             className="rounded-md border border-yellow-400 px-6 py-2 text-yellow-400 transition-colors hover:bg-yellow-50"
           >
             Annuleer

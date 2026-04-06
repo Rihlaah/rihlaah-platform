@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams,useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 
 import { organisatorService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
@@ -33,7 +33,6 @@ export default function EditOrganisatorPage() {
   const [organisatieId, setOrganisatieId] = useState<string>('');
   const [organisatorId, setOrganisatorId] = useState<string>('');
 
-  // Load params
   useEffect(() => {
     const loadParams = async () => {
       const resolvedParams = await params;
@@ -46,19 +45,18 @@ export default function EditOrganisatorPage() {
   useEffect(() => {
     const getUser = async () => {
       const {
-        data: { user },
+        data: { user: authUser },
       } = await supabase.auth.getUser();
-      setUser(user);
+      setUser(authUser);
       setLoading(false);
 
-      if (!user) {
+      if (!authUser) {
         router.push('/login');
       }
     };
 
     getUser();
 
-    // Listen for auth changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
@@ -72,19 +70,16 @@ export default function EditOrganisatorPage() {
     return () => subscription.unsubscribe();
   }, [router]);
 
-  // Load organisator data
   useEffect(() => {
     const loadOrganisator = async () => {
-      if (!organisatorId) {return;}
+      if (!organisatorId) {
+        return;
+      }
 
       try {
         setLoading(true);
-        console.log('Loading organisator with ID:', organisatorId);
 
-        // Get organisator by ID using the service
         const organisatorData = await organisatorService.getById(organisatorId);
-
-        console.log('Organisator data:', organisatorData);
 
         if (organisatorData) {
           setOrganisator(organisatorData);
@@ -98,11 +93,11 @@ export default function EditOrganisatorPage() {
         } else {
           setError('Organisator niet gevonden');
         }
-      } catch (error) {
-        console.error('Error loading organisator:', error);
+      } catch (err: unknown) {
+        console.error('Error loading organisator:', err);
         setError(
-          error instanceof Error
-            ? error.message
+          err instanceof Error
+            ? err.message
             : 'Er is een fout opgetreden bij het laden van de gegevens.',
         );
       } finally {
@@ -124,36 +119,25 @@ export default function EditOrganisatorPage() {
   };
 
   const handleSave = async () => {
-    if (!organisator) {return;}
+    if (!organisator) {
+      return;
+    }
 
     try {
       setSaving(true);
       setError('');
 
-      console.log('Starting save process...');
-      console.log('Form data:', formData);
+      await organisatorService.update(organisator.id, formData);
 
-      // Update organisator
-      const result = await organisatorService.update(organisator.id, formData);
-
-      console.log('Save successful:', result);
-
-      // Redirect back to organisatie profile
       router.push(`/dashboard/admin/organisaties/${organisatieId}`);
-    } catch (error) {
-      console.error('Error saving organisator:', error);
-      console.error('Error details:', {
-        message: error instanceof Error ? error.message : 'Unknown error',
-        stack: error instanceof Error ? error.stack : undefined,
-        error: error,
-      });
+    } catch (err: unknown) {
+      console.error('Error saving organisator:', err);
 
-      // Check if it's a limit error
-      if (error instanceof Error && error.message.includes('abonnementsplan')) {
-        setError(error.message);
+      if (err instanceof Error && err.message.includes('abonnementsplan')) {
+        setError(err.message);
       } else {
         setError(
-          `Er is een fout opgetreden bij het opslaan: ${error instanceof Error ? error.message : 'Onbekende fout'}`,
+          `Er is een fout opgetreden bij het opslaan: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
         );
       }
     } finally {
@@ -162,15 +146,18 @@ export default function EditOrganisatorPage() {
   };
 
   const handleDelete = async () => {
-    if (!organisator) {return;}
+    if (!organisator) {
+      return;
+    }
 
-    if (!confirm('Weet je zeker dat je deze organisator wilt verwijderen?')) {return;}
+    if (!confirm('Weet je zeker dat je deze organisator wilt verwijderen?')) {
+      return;
+    }
 
     try {
       setSaving(true);
       setError('');
 
-      // Call API route to delete organisator (uses Supabase admin client)
       const response = await fetch(`/api/organisatoren/${organisator.id}`, {
         method: 'DELETE',
       });
@@ -180,23 +167,17 @@ export default function EditOrganisatorPage() {
         throw new Error(errorData.error || 'Failed to delete organisator');
       }
 
-      const result = await response.json();
-      console.log('Organisator deleted successfully:', result);
+      await response.json();
 
-      // Redirect back to organisatie profile
       router.push(`/dashboard/admin/organisaties/${organisatieId}`);
-    } catch (error) {
-      console.error('Error deleting organisator:', error);
+    } catch (err: unknown) {
+      console.error('Error deleting organisator:', err);
       setError(
-        `Er is een fout opgetreden bij het verwijderen: ${error instanceof Error ? error.message : 'Onbekende fout'}`,
+        `Er is een fout opgetreden bij het verwijderen: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
       );
     } finally {
       setSaving(false);
     }
-  };
-
-  const handleCancel = () => {
-    router.push(`/dashboard/admin/organisaties/${organisatieId}`);
   };
 
   if (loading) {
@@ -231,23 +212,19 @@ export default function EditOrganisatorPage() {
       <AdminHeader currentPage="organisator-profiel" />
 
       <PageContainer className="max-w-2xl">
-        {/* Page Header */}
         <div className="mb-8 text-center">
           <PageTitle title="Organisator bewerken" className="mb-0" />
         </div>
 
-        {/* Form Card */}
         <div className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
           <SectionTitle title="Gegevens" className="mb-6" />
 
-          {/* Error Message */}
           {error && (
             <div className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
               {error}
             </div>
           )}
 
-          {/* Form Fields */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam</label>
@@ -309,7 +286,6 @@ export default function EditOrganisatorPage() {
             </div>
           </div>
 
-          {/* Action Buttons */}
           <div className="mt-8 flex justify-between">
             <button
               onClick={handleDelete}
@@ -320,7 +296,7 @@ export default function EditOrganisatorPage() {
             </button>
             <div className="flex space-x-4">
               <button
-                onClick={handleCancel}
+                onClick={() => router.push(`/dashboard/admin/organisaties/${organisatieId}`)}
                 className="rounded-md border border-yellow-400 px-6 py-2 text-yellow-400 transition-colors hover:bg-yellow-50"
               >
                 Annuleer
