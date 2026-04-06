@@ -102,7 +102,7 @@ export default function CancelBookingModal({
       const paid = payments
         .filter(
           (payment: PaymentRecord) =>
-            payment.stripe_status === 'paid' && p.payment_type !== 'refund',
+            payment.stripe_status === 'paid' && payment.payment_type !== 'refund',
         )
         .reduce((sum: number, payment: PaymentRecord) => sum + Number(payment.amount || 0), 0);
 
