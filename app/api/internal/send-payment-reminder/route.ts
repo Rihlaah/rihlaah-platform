@@ -1,121 +1,62 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import { createClient } from '@supabase/supabase-js';
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
+import { validateAdminSecret } from '@/lib/services/internal/admin-secret-validator';
+import { sendPaymentReminderEmail } from '@/lib/services/internal/payment-reminder-sender';
 
-import { getOrganizationBranding } from '@/lib/actions/branding';
-import { apiError, API_ERRORS } from '@/lib/helpers/api-error';
-import { sendBrandedPaymentReminder } from '@/lib/email';
+import type { NextRequest } from 'next/server';
 
-// Initialize Supabase admin client (service role for internal API)
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  },
-);
+const REQUIRED_FIELDS = [
+  'customerEmail',
+  'customerName',
+  'bookingNumber',
+  'tripName',
+  'startDate',
+  'organisationId',
+] as const;
+
+function validateRequiredFields(body: Record<string, unknown>): string | null {
+  const missing = REQUIRED_FIELDS.filter((field) => !body[field]);
+
+  if (missing.length > 0 || typeof body.outstandingBalance !== 'number') {
+    return 'Missing required fields: customerEmail, customerName, bookingNumber, tripName, startDate, outstandingBalance, organisationId are required';
+  }
+  return null;
+}
 
 export async function POST(request: NextRequest) {
   try {
-    // Security check: Verify admin secret
-    const adminSecret = request.headers.get('x-admin-secret');
-    const expectedSecret = process.env.ADMIN_SECRET;
-    if (!expectedSecret) {
-      console.error('[Internal API] ADMIN_SECRET not configured');
-      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+    const auth = validateAdminSecret(request.headers.get('x-admin-secret'));
+    if (!auth.authorized) {
+      return auth.errorResponse;
     }
 
-    if (!adminSecret || adminSecret !== expectedSecret) {
-      return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
-    }
-
-    // Parse request body
     const body = await request.json();
-    const {
-      bookingId,
-      customerEmail,
-      customerName,
-      bookingNumber,
-      tripName,
-      startDate,
-      outstandingBalance,
-      organisationId,
-    } = body;
-
-    if (
-      !customerEmail ||
-      !customerName ||
-      !bookingNumber ||
-      !tripName ||
-      !startDate ||
-      typeof outstandingBalance !== 'number' ||
-      !organisationId
-    ) {
-      return NextResponse.json(
-        {
-          error:
-            'Missing required fields: customerEmail, customerName, bookingNumber, tripName, startDate, outstandingBalance, organisationId are required',
-        },
-        { status: 400 },
-      );
+    const validationError = validateRequiredFields(body);
+    if (validationError) {
+      return NextResponse.json({ error: validationError }, { status: 400 });
     }
 
-    console.log(
-      `[Internal API] Sending payment reminder to ${customerEmail} for booking ${bookingNumber} (outstanding: €${outstandingBalance.toFixed(2)})`,
-    );
-
-    // Get organization branding
-    const { branding, error: brandingError } = await getOrganizationBranding(organisationId);
-
-    if (brandingError) {
-      console.warn(
-        `[Internal API] Could not load branding for org ${organisationId}: ${brandingError}`,
-      );
-      // Continue with default branding
-    }
-
-    // Format outstanding balance as currency
-    const outstandingBalanceFormatted = new Intl.NumberFormat('nl-NL', {
-      style: 'currency',
-      currency: 'EUR',
-    }).format(outstandingBalance);
-
-    // Generate payment link (dashboard link - can be customized)
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://app.rihlaah.com';
-    const paymentLink = `${siteUrl}/dashboard/reiziger`; // Default dashboard link
-
-    // Send branded payment reminder email
-    const emailResult = await sendBrandedPaymentReminder({
-      to: customerEmail,
-      customerName,
-      bookingNumber,
-      tripName,
-      startDate,
-      outstandingBalance: outstandingBalanceFormatted,
-      paymentLink,
-      branding,
-      organisationId: organisationId, // From request body
+    const result = await sendPaymentReminderEmail({
+      customerEmail: body.customerEmail,
+      customerName: body.customerName,
+      bookingNumber: body.bookingNumber,
+      tripName: body.tripName,
+      startDate: body.startDate,
+      outstandingBalance: body.outstandingBalance,
+      organisationId: body.organisationId,
     });
 
-    if (!emailResult.success) {
-      console.error('[Internal API] Failed to send email:', emailResult.error);
-      return apiError('Failed to send email', 500, emailResult.error, 'send-payment-reminder');
+    if (!result.success) {
+      return NextResponse.json({ error: result.error }, { status: 500 });
     }
 
-    console.log(`[Internal API] Payment reminder email sent successfully to ${customerEmail}`);
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: 'Payment reminder email sent successfully',
-        email: customerEmail,
-      },
-      { status: 200 },
-    );
-  } catch (error: any) {
+    return NextResponse.json({
+      success: true,
+      message: 'Payment reminder email sent successfully',
+      email: result.email,
+    });
+  } catch (error) {
     return apiError(API_ERRORS.INTERNAL, 500, error, 'send-payment-reminder');
   }
 }
