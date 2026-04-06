@@ -35,7 +35,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [activeTrips, setActiveTrips] = useState<Trip[]>([]);
   const [upcomingTrips, setUpcomingTrips] = useState<Trip[]>([]);
-  const [organisatorUser, setOrganisatorUser] = useState<any>(null);
+  const [_organisatorUser, setOrganisatorUser] = useState<any>(null);
   const [weatherData, setWeatherData] = useState<{
     mekka: { temperature: number | null; time: string | null };
     medina: { temperature: number | null; time: string | null };
@@ -169,13 +169,17 @@ export default function DashboardPage() {
         setOrganisatorUser(organisatorUser);
 
         // Load trips for this organisator
-        await loadTrips(organisatorUser.organisatie_id);
+        if (organisatorUser.organisatie_id) {
+          await loadTrips(organisatorUser.organisatie_id);
+        }
 
         // Load weather data
         await fetchWeatherData();
 
         // Load alerts
-        await loadAlerts(organisatorUser.organisatie_id);
+        if (organisatorUser.organisatie_id) {
+          await loadAlerts(organisatorUser.organisatie_id);
+        }
       } catch (err) {
         console.error('Organisator Dashboard: Error getting user:', err);
         setLoading(false);
@@ -325,7 +329,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleResolveAlert = async (alertId: string, e: React.MouseEvent) => {
+  const _handleResolveAlert = async (alertId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!user) {
       return;
@@ -353,7 +357,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleSignOut = async () => {
+  const _handleSignOut = async () => {
     await supabase.auth.signOut();
     router.push('/login');
   };

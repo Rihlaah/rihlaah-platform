@@ -96,7 +96,7 @@ function MeldingenContent() {
       try {
         const {
           data: { user },
-          error,
+          _error,
         } = await supabase.auth.getUser();
 
         setUser(user);
@@ -116,7 +116,9 @@ function MeldingenContent() {
         }
 
         setOrganisatorUser(organisatorUser);
-        await loadAlerts(organisatorUser.organisatie_id);
+        if (organisatorUser.organisatie_id) {
+          await loadAlerts(organisatorUser.organisatie_id);
+        }
       } catch (err) {
         console.error('Error getting user:', err);
         setLoading(false);
@@ -297,7 +299,9 @@ function MeldingenContent() {
 
       // Reload alerts
       if (organisatorUser) {
-        await loadAlerts(organisatorUser.organisatie_id);
+        if (organisatorUser.organisatie_id) {
+          await loadAlerts(organisatorUser.organisatie_id);
+        }
       }
     } catch (error) {
       console.error('Error toggling alert status:', error);
