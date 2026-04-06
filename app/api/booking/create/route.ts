@@ -5,18 +5,48 @@ import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
 import {
   BookingNotFoundError,
-  BookingRpcError,
   BookingValidationError,
   createBooking,
-} from '@/lib/services/booking/booking-creation-service';
+} from '@/lib/services/booking/creation/booking-creation-orchestrator';
 import { createBookingSchema } from '@/lib/validations';
 
+import type { CreateBookingInput } from '@/lib/validations';
 import type { NextRequest } from 'next/server';
 
-export async function POST(req: NextRequest): Promise<NextResponse> {
+function extractClientIp(req: NextRequest): string {
+  return req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+}
+
+function mapValidationToInput(data: CreateBookingInput) {
+  return {
+    tripId: data.trip_id,
+    organisationId: data.organisation_id,
+    mainBooker: data.main_booker,
+    travelers: data.travelers || null,
+    roomSelection: data.room_selection,
+    extrasSelection: data.extras_selection || null,
+    calculatedAmounts: data.calculated_amounts,
+    paymentMethod: data.payment_method,
+    paymentProvider: data.payment_provider || null,
+    pilgrimsCount: data.pilgrims_count,
+    discountCodeId: data.discount_code_id || null,
+    discountAmount: data.discount_amount || 0,
+  };
+}
+
+function handleBookingError(error: unknown) {
+  if (error instanceof BookingValidationError) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  if (error instanceof BookingNotFoundError) {
+    return NextResponse.json({ error: error.message }, { status: 404 });
+  }
+  return apiError(API_ERRORS.INTERNAL, 500, error, 'booking/create');
+}
+
+export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
-    const { success } = rateLimit(`booking-create:${ip}`, 20, 15 * 60 * 1000);
+    const { success } = rateLimit(`booking-create:${extractClientIp(req)}`, 20, 15 * 60 * 1000);
     if (!success) {
       return apiError(API_ERRORS.RATE_LIMITED, 429);
     }
@@ -27,37 +57,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return validation.response;
     }
 
-    const booking = await createBooking({ input: validation.data });
-
-    return NextResponse.json({
-      success: true,
-      booking: {
-        id: booking.booking_id,
-        booking_number: booking.booking_number,
-        created_at: booking.created_at,
-        payment_status: booking.payment_status,
-        booking_status: booking.booking_status,
-        version: booking.version,
-      },
-    });
+    const result = await createBooking(mapValidationToInput(validation.data));
+    return NextResponse.json({ success: true, booking: result });
   } catch (error) {
-    if (error instanceof BookingValidationError) {
-      return apiError(error.message, 400);
-    }
-    if (error instanceof BookingNotFoundError) {
-      return apiError(error.message, 404);
-    }
-    if (error instanceof BookingRpcError) {
-      const message = translateRpcError(error.message);
-      return apiError(message, 500, error, 'booking/create');
-    }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking/create');
+    return handleBookingError(error);
   }
-}
-
-function translateRpcError(message: string): string {
-  if (message.includes('DISCOUNT_LIMIT_REACHED')) {
-    return 'Het limiet voor deze kortingscode is bereikt.';
-  }
-  return message || 'Failed to create booking';
 }
