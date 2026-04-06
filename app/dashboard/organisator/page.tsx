@@ -475,7 +475,7 @@ export default function DashboardPage() {
                   className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-gray-100 p-4 transition-colors hover:bg-gray-50"
                 >
                   <img
-                    src="/finance_icon.png"
+                    src="/icons/finance_icon.png"
                     alt="Financieel"
                     className="mb-2 h-10 w-10 object-contain"
                   />
@@ -495,7 +495,7 @@ export default function DashboardPage() {
                   className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-gray-100 p-4 transition-colors hover:bg-gray-50"
                 >
                   <img
-                    src="/operations_icon.png"
+                    src="/icons/operations_icon.png"
                     alt="Operationeel"
                     className="mb-2 h-10 w-10 object-contain"
                   />
@@ -515,7 +515,7 @@ export default function DashboardPage() {
                   className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-gray-100 p-4 transition-colors hover:bg-gray-50"
                 >
                   <img
-                    src="/documentation_icon.png"
+                    src="/icons/documentation_icon.png"
                     alt="Documentatie"
                     className="mb-2 h-10 w-10 object-contain"
                   />
@@ -535,7 +535,7 @@ export default function DashboardPage() {
                   className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-gray-100 p-4 transition-colors hover:bg-gray-50"
                 >
                   <img
-                    src="/payment_failed_icon.png"
+                    src="/icons/payment_failed_icon.png"
                     alt="Mislukte betaling"
                     className="mb-2 h-10 w-10 object-contain"
                     onError={(e) => {
