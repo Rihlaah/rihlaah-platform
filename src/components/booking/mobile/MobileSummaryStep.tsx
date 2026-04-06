@@ -8,6 +8,7 @@ import { COUNTRIES } from '@/lib/constants/countries';
 import SearchableSelect from '@/components/ui/SearchableSelect';
 
 import type { PaymentProviders } from '@/components/booking/DesktopBookingView';
+import type { EventType } from '@/hooks/useBookingAnalytics';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -15,7 +16,10 @@ import type { PaymentProviders } from '@/components/booking/DesktopBookingView';
 
 type AanhefValue = 'heer' | 'mevrouw' | '';
 
-interface MobileSummaryStepProps {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type TrackEventFn = (eventType: EventType, metadata?: Record<string, any>) => Promise<void>;
+
+export interface MobileSummaryStepProps {
   aanhef: AanhefValue;
   setAanhef: (value: AanhefValue) => void;
   voornaam: string;
@@ -49,7 +53,7 @@ interface MobileSummaryStepProps {
   paymentProviders: PaymentProviders;
   buttonColor: string | null;
   headerBackgroundColor: string;
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>;
+  trackEvent: TrackEventFn;
   hasTrackedFormInteraction: React.MutableRefObject<boolean>;
 }
 
@@ -573,8 +577,8 @@ function CountryField({
   validationErrors: Record<string, string>;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
 }) {
-  const handleChange = (val: string | number) => {
-    setLand(typeof val === 'string' ? val : '');
+  const handleChange = (val: string | string[]) => {
+    setLand(typeof val === 'string' ? val : val[0] || '');
     if (validationErrors.land) {
       setValidationErrors((prev) => ({ ...prev, land: '' }));
     }

@@ -4,12 +4,16 @@ import React from 'react';
 import Image from 'next/image';
 
 import type { BookingRoomType } from '@/components/booking/DesktopBookingView';
+import type { EventType } from '@/hooks/useBookingAnalytics';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type TrackEventFn = (eventType: EventType, metadata?: Record<string, any>) => Promise<void>;
 
 interface MobileRoomsStepProps {
   roomtypes: BookingRoomType[];
   selectedRooms: Record<string, number>;
   updateRoom: (roomTypeId: string, delta: number) => void;
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>;
+  trackEvent: TrackEventFn;
   isSoldOut: boolean;
   backgroundColor: string;
   buttonColor: string | null;
