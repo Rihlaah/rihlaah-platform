@@ -8,6 +8,7 @@ import {
 import {
   type EnrichedPilgrim,
   enrichPilgrims,
+  type RawPilgrim,
 } from '@/lib/services/booking/completion-enrichment-service';
 import { markDocumentsComplete } from '@/lib/services/document/document-status-service';
 import { migrateDraftDocuments } from '@/lib/services/storage/document-migration-service';
@@ -72,7 +73,7 @@ export interface CompletionResult {
 
 interface CompletionParams {
   token: string;
-  pilgrims: Record<string, unknown>[];
+  pilgrims: RawPilgrim[];
 }
 
 interface BookingPilgrimForActivation {
@@ -126,7 +127,7 @@ async function validateToken(supabase: SupabaseClient, token: string): Promise<T
     throw new CompletionTokenError('Token has expired', HTTP_BAD_REQUEST);
   }
 
-  const bookings = data.bookings as Record<string, unknown>;
+  const bookings = data.bookings as unknown as Record<string, unknown>;
 
   return {
     bookingId: data.booking_id,
@@ -445,7 +446,7 @@ export async function processCompletion(params: CompletionParams): Promise<Compl
   const context = await validateToken(supabase, params.token);
 
   const enrichedPilgrims = await enrichPilgrims({
-    pilgrims: params.pilgrims as Record<string, unknown>[],
+    pilgrims: params.pilgrims,
     organisationId: context.organisationId,
   });
 

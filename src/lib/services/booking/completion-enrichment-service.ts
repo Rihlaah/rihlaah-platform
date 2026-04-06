@@ -8,7 +8,7 @@ import {
 // Types
 // ---------------------------------------------------------------------------
 
-interface RawPilgrim {
+export interface RawPilgrim {
   booking_pilgrim_id: string;
   email?: string | null;
   first_name?: string | null;
