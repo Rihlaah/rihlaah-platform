@@ -12,8 +12,11 @@ function extractAuthError(searchParams: URLSearchParams, origin: string): NextRe
     return null;
   }
 
+  const encodedError = encodeURIComponent(error);
+  const encodedDescription = encodeURIComponent(errorDescription || '');
+
   return NextResponse.redirect(
-    `${origin}/login?error=${error}&error_description=${errorDescription || ''}`,
+    `${origin}/login?error=${encodedError}&error_description=${encodedDescription}`,
   );
 }
 
@@ -55,7 +58,8 @@ async function exchangeAuthCode(request: NextRequest, code: string, redirectUrl:
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') ?? '/dashboard';
+  const rawNext = searchParams.get('next') ?? '/dashboard';
+  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard';
 
   const errorRedirect = extractAuthError(searchParams, origin);
   if (errorRedirect) {
