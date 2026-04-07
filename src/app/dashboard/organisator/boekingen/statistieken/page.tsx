@@ -21,7 +21,7 @@ import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
 
-import type { User } from '@/lib/types';
+import type { User as SupabaseUser } from '@supabase/supabase-js';
 
 interface StatsData {
   kpis: {
@@ -314,7 +314,7 @@ function TopTripsList({ topTrips }: TopTripsListProps) {
 
 export default function StatistiekenPage() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SupabaseUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
   const [statsData, setStatsData] = useState<StatsData | null>(null);

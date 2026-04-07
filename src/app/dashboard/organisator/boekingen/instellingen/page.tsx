@@ -1630,7 +1630,7 @@ function AanbetalingSection({
   onCancel,
   onSave,
   onInputChange,
-}: AanbetalingSectionProps) {
+}: SectionProps) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow">
       <SectionHeader
@@ -1879,7 +1879,7 @@ export default function BoekingenInstellingenPage() {
           router.push('/login');
           return;
         }
-        setUser(userData as AuthenticatedUser);
+        setUser(userData as unknown as AuthenticatedUser);
         if (userData?.organisatie_id) {
           await loadSettings(userData.organisatie_id as string);
         }
