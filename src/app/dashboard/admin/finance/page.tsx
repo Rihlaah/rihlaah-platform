@@ -113,20 +113,6 @@ function FinanceContent() {
     getUser();
   }, [router]);
 
-  useEffect(() => {
-    if (user) {
-      loadFinanceData();
-    }
-  }, [user, loadFinanceData]);
-
-  // Update URL when month/year changes
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('month', String(selectedMonth));
-    params.set('year', String(selectedYear));
-    router.replace(`/dashboard/admin/finance?${params.toString()}`, { scroll: false });
-  }, [selectedMonth, selectedYear, router, searchParams]);
-
   const loadFinanceData = useCallback(async () => {
     try {
       setDataLoading(true);
@@ -167,6 +153,20 @@ function FinanceContent() {
       setDataLoading(false);
     }
   }, [selectedMonth, selectedYear]);
+
+  useEffect(() => {
+    if (user) {
+      loadFinanceData();
+    }
+  }, [user, loadFinanceData]);
+
+  // Update URL when month/year changes
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('month', String(selectedMonth));
+    params.set('year', String(selectedYear));
+    router.replace(`/dashboard/admin/finance?${params.toString()}`, { scroll: false });
+  }, [selectedMonth, selectedYear, router, searchParams]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('nl-NL', {
