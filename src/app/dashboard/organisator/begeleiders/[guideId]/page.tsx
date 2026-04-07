@@ -371,6 +371,7 @@ function PersoonsgegevensFields({
       </div>
       <div>
         <GeslachtField
+          label="Geslacht"
           isEditing={isEditing}
           value={formData.geslacht ?? ''}
           displayValue={guide.geslacht ? capitalizeFirst(guide.geslacht) : '-'}
@@ -398,6 +399,7 @@ function PersoonsgegevensFields({
       </div>
       <div>
         <VoorkeurstaalField
+          label="Voorkeurstaal"
           isEditing={isEditing}
           value={formData.voorkeurstaal ?? ''}
           displayValue={guide.voorkeurstaal || 'Nederlands'}
