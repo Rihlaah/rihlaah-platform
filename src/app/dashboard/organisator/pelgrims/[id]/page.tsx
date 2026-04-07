@@ -2064,7 +2064,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
     try {
       const tripsData = await pilgrimService.getTripsByPilgrimId(resolvedPilgrimId);
-      setTravels(tripsData as TravelRecord[]);
+      setTravels(tripsData as unknown as TravelRecord[]);
     } catch (err: unknown) {
       console.error('Error loading trips:', err);
     }

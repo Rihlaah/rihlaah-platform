@@ -247,7 +247,7 @@ export default function PelgrimsPage() {
 
       const organisatieId = user!.organisatie_id;
       const isFirstPageOrEmpty = page === 0 || totalCountRef.current === 0;
-      if (isFirstPageOrEmpty) {
+      if (isFirstPageOrEmpty && organisatieId) {
         runBackgroundCount(organisatieId, term, signal);
       }
     } catch (err: unknown) {
