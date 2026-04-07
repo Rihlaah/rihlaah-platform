@@ -163,7 +163,7 @@ export default function NewOrganisatiePage() {
       await organisatieWithOrganisatorsService.createOrganisatieWithOrganisatorsAndUsers(
         formData,
         organisators,
-        dbUser?.id || null,
+        dbUser?.id ?? undefined,
       );
 
       router.push('/dashboard/admin/organisaties');
