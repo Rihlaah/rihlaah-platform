@@ -5,7 +5,7 @@ interface BookingData {
     id: string;
     name: string;
     slug: string;
-    branding?: any;
+    branding?: Record<string, unknown>;
   };
   trip: {
     id: string;
@@ -17,9 +17,9 @@ interface BookingData {
     enableBookingUrl: boolean;
     isSoldOut: boolean;
   };
-  roomtypes: any[];
-  extras: any[];
-  settings: any;
+  roomtypes: Record<string, unknown>[];
+  extras: Record<string, unknown>[];
+  settings: Record<string, unknown>;
 }
 
 type Tab = 'prijzen' | 'reisinformatie' | 'faq';
@@ -29,7 +29,10 @@ interface BookingContentProps {
   activeTab: Tab;
 }
 
-export default function BookingContent({ bookingData, activeTab }: BookingContentProps) {
+export default function BookingContent({
+  bookingData: _bookingData,
+  activeTab,
+}: BookingContentProps) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {activeTab === 'prijzen' && (

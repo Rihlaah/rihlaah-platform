@@ -1,60 +1,51 @@
 'use client';
 
-import { Check, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
-import { EventType } from '@/hooks/useBookingAnalytics';
+import { Check, ChevronDown, ChevronUp, ImageIcon } from 'lucide-react';
 
-interface Extra {
-  code?: string;
-  id?: string;
-  name: string;
-  text_field_1?: string | null;
-  text_field_2?: string | null;
-  text_field_3?: string | null;
-  image_url?: string | null;
+import type { EventType } from '@/hooks/useBookingAnalytics';
+
+interface RoomType {
+  id: string;
+  room_type?: string;
   price_per_person?: number;
-  unit_price?: number;
-  price_type?: 'per_person' | 'per_booking';
-  is_active?: boolean;
+  is_bookable?: boolean;
+  description_1?: string | null;
+  description_2?: string | null;
+  description_3?: string | null;
+  image_url?: string | null;
 }
 
-interface ExtrasSectionProps {
-  extras: Extra[];
+interface RoomSelectionSectionProps {
+  roomtypes: RoomType[];
   textColor?: string | null;
   secondaryColor?: string | null;
   backgroundColor?: string | null;
   buttonColor?: string | null;
-  selectedExtras: Record<string, number>;
-  updateExtra: (code: string, delta: number) => void;
+  selectedRooms: Record<string, number>;
+  updateRoom: (roomTypeCountId: string, delta: number) => void;
   isVolgeboekt?: boolean;
-  trackEvent?: (eventType: EventType, metadata?: Record<string, any>) => Promise<void>;
+  trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
 
-export default function ExtrasSection({
-  extras,
+export default function RoomSelectionSection({
+  roomtypes,
   textColor,
   secondaryColor,
   backgroundColor,
   buttonColor,
-  selectedExtras,
-  updateExtra,
+  selectedRooms,
+  updateRoom,
   isVolgeboekt = false,
   trackEvent,
-}: ExtrasSectionProps) {
-  // Filter alleen actieve extra's en verwijder duplicaten
-  const activeExtras = extras.filter((extra) => extra.is_active !== false);
-
-  // Remove duplicates based on code/id/name
-  const seen = new Map<string, { extra: any; originalIndex: number }>();
-  activeExtras.forEach((extra, index) => {
-    const identifier = extra.code || extra.id || extra.name || `unnamed-${index}`;
-    if (!seen.has(identifier)) {
-      seen.set(identifier, { extra, originalIndex: index });
-    }
+}: RoomSelectionSectionProps) {
+  // Filter alleen boekbare kamers (is_bookable kan null zijn, behandel null als true)
+  const bookableRooms = roomtypes.filter((room) => {
+    // If is_bookable is explicitly false, exclude it
+    // If is_bookable is null/undefined, include it (default behavior)
+    return room.is_bookable !== false;
   });
 
-  const uniqueExtras = Array.from(seen.values());
-
-  if (uniqueExtras.length === 0) {
+  if (bookableRooms.length === 0) {
     return null;
   }
 
@@ -62,35 +53,33 @@ export default function ExtrasSection({
     <div>
       {/* Header */}
       <h2 className="mb-6 text-2xl font-bold" style={{ color: textColor || '#000' }}>
-        3. Extra's
+        2. Kamerkeuze
       </h2>
 
-      {/* Extra Cards */}
+      {/* Room Cards */}
       <div className="flex flex-col gap-6">
-        {uniqueExtras.map(({ extra, originalIndex }) => {
-          // Always use index-based key to ensure uniqueness, even if code/id is duplicated
-          // This prevents all extras from sharing the same state
-          const extraKey = `extra-${originalIndex}-${extra.code || extra.id || extra.name || 'unnamed'}`;
-          const currentCount = selectedExtras[extraKey] || 0;
-          const price = extra.price_per_person || extra.unit_price || 0;
+        {bookableRooms.map((room) => {
+          // Use room.id as the key (this is the room_type_count_id)
+          const roomTypeCountId = room.id;
+          const currentCount = selectedRooms[roomTypeCountId] || 0;
 
           return (
             <div
-              key={extraKey}
+              key={roomTypeCountId}
               className="mb-6 flex flex-col gap-6 rounded-[32px] border border-gray-100/50 p-6 shadow-sm md:flex-row"
               style={{ backgroundColor: secondaryColor || '#fff' }}
             >
               {/* A. IMAGE */}
               <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-2xl bg-gray-100 md:w-48">
-                {extra.image_url ? (
+                {room.image_url ? (
                   <img
-                    src={extra.image_url}
-                    alt={extra.name || 'Extra foto'}
+                    src={room.image_url}
+                    alt={room.room_type || 'Kamerfoto'}
                     className="h-full w-full object-cover"
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-gray-300">
-                    <Sparkles className="h-10 w-10" />
+                    <ImageIcon className="h-12 w-12" />
                   </div>
                 )}
               </div>
@@ -98,23 +87,20 @@ export default function ExtrasSection({
               {/* B. INFO */}
               <div className="flex-grow pt-2">
                 <h3 className="mb-4 text-2xl font-bold" style={{ color: textColor || '#000' }}>
-                  {extra.name}
+                  {room.room_type}
                 </h3>
 
-                <div className="flex flex-col gap-3">
-                  {[extra.text_field_1, extra.text_field_2, extra.text_field_3].map(
-                    (text, i) =>
-                      text && (
-                        <div key={i} className="flex items-start gap-3">
+                <div className="flex flex-col gap-2">
+                  {[room.description_1, room.description_2, room.description_3].map(
+                    (desc, i) =>
+                      desc && (
+                        <div key={i} className="flex items-center gap-3">
                           <Check
-                            className="mt-0.5 h-5 w-5 shrink-0"
+                            className="h-5 w-5 shrink-0"
                             style={{ color: buttonColor || textColor || '#000' }}
                           />
-                          <span
-                            className="text-lg leading-tight"
-                            style={{ color: textColor || '#000' }}
-                          >
-                            {text}
+                          <span className="text-lg" style={{ color: textColor || '#000' }}>
+                            {desc}
                           </span>
                         </div>
                       ),
@@ -123,13 +109,14 @@ export default function ExtrasSection({
               </div>
 
               {/* C. PRICE & ACTION */}
-              <div className="flex w-full flex-row items-end justify-between pl-4 md:w-auto md:flex-col">
-                <div className="mb-0 text-right md:mb-4">
+              <div className="flex flex-row items-end justify-between pl-4 md:flex-col">
+                {/* Prijs */}
+                <div className="mb-4 text-right">
                   <div className="text-2xl font-bold" style={{ color: textColor || '#000' }}>
-                    € {Math.round(price)}
+                    € {Math.round(room.price_per_person || 0)}
                   </div>
                   <div className="text-sm opacity-60" style={{ color: textColor || '#000' }}>
-                    {extra.price_type === 'per_booking' ? 'Per boeking' : 'Per persoon'}
+                    Per persoon
                   </div>
                 </div>
 
@@ -147,12 +134,14 @@ export default function ExtrasSection({
                   <div className="flex flex-col gap-1">
                     <button
                       onClick={() => {
-                        updateExtra(extraKey, 1);
-                        // Track interaction_extras when delta > 0
+                        updateRoom(roomTypeCountId, 1);
+                        // Track interaction_rooms when delta > 0
                         if (trackEvent) {
-                          trackEvent('interaction_extras', { extraKey, delta: 1 }).catch(
-                            console.error,
-                          );
+                          trackEvent('interaction_rooms', {
+                            roomTypeCountId,
+                            roomType: room.room_type,
+                            delta: 1,
+                          }).catch(() => {});
                         }
                       }}
                       className={`transition-opacity hover:opacity-60 ${isVolgeboekt ? 'cursor-not-allowed opacity-50' : ''}`}
@@ -162,7 +151,7 @@ export default function ExtrasSection({
                       <ChevronUp className="h-5 w-5" style={{ color: textColor || '#000' }} />
                     </button>
                     <button
-                      onClick={() => updateExtra(extraKey, -1)}
+                      onClick={() => updateRoom(roomTypeCountId, -1)}
                       className="transition-opacity hover:opacity-60"
                       disabled={isVolgeboekt || currentCount === 0}
                       type="button"
