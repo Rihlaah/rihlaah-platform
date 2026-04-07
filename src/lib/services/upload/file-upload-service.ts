@@ -23,9 +23,12 @@ export const NOTE_ATTACHMENT_TYPES = [
   'image/png',
   'image/gif',
 ] as const;
-const ONE_MB = 1024 * 1024;
-export const FIVE_MB = 5 * ONE_MB;
-export const TEN_MB = 10 * ONE_MB;
+// eslint-disable-next-line no-magic-numbers -- byte-size constant definition
+const BYTES_PER_MB = 1024 * 1024;
+// eslint-disable-next-line no-magic-numbers -- readable size threshold
+export const FIVE_MB = 5 * BYTES_PER_MB;
+// eslint-disable-next-line no-magic-numbers -- readable size threshold
+export const TEN_MB = 10 * BYTES_PER_MB;
 
 export interface FileValidationConfig {
   allowedTypes: readonly string[];
