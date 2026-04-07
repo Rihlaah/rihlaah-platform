@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { createGuide } from '@/lib/actions/guides';
@@ -11,79 +11,138 @@ import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
 
+import type { User } from '@/lib/types/user';
+
+interface GuideFormData {
+  voornaam: string;
+  achternaam: string;
+  geboortedatum: string;
+  nationaliteit: string;
+  geslacht: string;
+  voorkeurstaal: string;
+  profielfoto_url: string;
+  email: string;
+  mobiel: string;
+  adres: string;
+  postcode: string;
+  woonplaats: string;
+  noodcontact_relatie: string;
+  noodcontact_naam: string;
+  noodcontact_mobiel: string;
+  paspoortnummer: string;
+  paspoort_vervaldatum: string;
+  visum_status: string;
+  visum_vervaldatum: string;
+  medische_aandoeningen: string;
+  rolstoel: boolean;
+  status: string;
+}
+
+const initialFormData: GuideFormData = {
+  voornaam: '',
+  achternaam: '',
+  geboortedatum: '',
+  nationaliteit: '',
+  geslacht: '',
+  voorkeurstaal: '',
+  profielfoto_url: '',
+  email: '',
+  mobiel: '',
+  adres: '',
+  postcode: '',
+  woonplaats: '',
+  noodcontact_relatie: '',
+  noodcontact_naam: '',
+  noodcontact_mobiel: '',
+  paspoortnummer: '',
+  paspoort_vervaldatum: '',
+  visum_status: '',
+  visum_vervaldatum: '',
+  medische_aandoeningen: '',
+  rolstoel: false,
+  status: 'actief',
+};
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024;
+
+function validateProfilePhoto(file: File): string | null {
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    return 'Alleen JPEG, PNG en WebP bestanden zijn toegestaan';
+  }
+  if (file.size > MAX_PHOTO_SIZE_BYTES) {
+    return 'Bestand is te groot. Maximum grootte is 5MB';
+  }
+  return null;
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (readerEvent) => {
+      resolve(readerEvent.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadProfilePhoto(guideId: string, photo: File): Promise<void> {
+  const photoFormData = new FormData();
+  photoFormData.append('file', photo);
+  photoFormData.append('guideId', guideId);
+
+  const uploadResponse = await fetch('/api/upload/profile-photo', {
+    method: 'POST',
+    body: photoFormData,
+  });
+
+  if (!uploadResponse.ok) {
+    const errorData = (await uploadResponse.json()) as { error?: string };
+    console.error('Guide created but profile photo upload failed:', errorData.error);
+  }
+}
+
 export default function NieuweBegeleiderPage() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
 
-  const [formData, setFormData] = useState({
-    // Personal information
-    voornaam: '',
-    achternaam: '',
-    geboortedatum: '',
-    nationaliteit: '',
-    geslacht: '',
-    voorkeurstaal: '',
-    profielfoto_url: '',
+  const [formData, setFormData] = useState<GuideFormData>(initialFormData);
 
-    // Contact information
-    email: '',
-    mobiel: '',
-    adres: '',
-    postcode: '',
-    woonplaats: '',
-
-    // Emergency contact
-    noodcontact_relatie: '',
-    noodcontact_naam: '',
-    noodcontact_mobiel: '',
-
-    // Travel documents
-    paspoortnummer: '',
-    paspoort_vervaldatum: '',
-    visum_status: '',
-    visum_vervaldatum: '',
-
-    // Medical and special needs
-    medische_aandoeningen: '',
-    rolstoel: false,
-
-    // Status
-    status: 'actief',
-  });
+  const redirectToLogin = useCallback(() => router.push('/login'), [router]);
 
   useEffect(() => {
-    const getUser = async () => {
+    const fetchAuthenticatedUser = async () => {
       try {
         const {
           data: { user: authUser },
         } = await supabase.auth.getUser();
         if (!authUser) {
-          router.push('/login');
+          redirectToLogin();
           return;
         }
 
         const userData = await userService.getById(authUser.id);
         if (!userData) {
-          router.push('/login');
+          redirectToLogin();
           return;
         }
 
-        setUser(userData);
-      } catch (error) {
-        console.error('Error getting user:', error);
-        router.push('/login');
+        setUser(userData as User);
+      } catch (err: unknown) {
+        console.error('Error getting user:', err);
+        redirectToLogin();
       } finally {
         setLoading(false);
       }
     };
 
-    getUser();
-  }, [router]);
+    fetchAuthenticatedUser();
+  }, [redirectToLogin]);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({
@@ -92,88 +151,69 @@ export default function NieuweBegeleiderPage() {
     }));
   };
 
-  const handleProfilePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleProfilePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      // Validate file type
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-      if (!allowedTypes.includes(file.type)) {
-        setError('Alleen JPEG, PNG en WebP bestanden zijn toegestaan');
-        return;
-      }
-
-      // Validate file size (max 5MB)
-      const maxSize = 5 * 1024 * 1024; // 5MB
-      if (file.size > maxSize) {
-        setError('Bestand is te groot. Maximum grootte is 5MB');
-        return;
-      }
-
-      setProfilePhoto(file);
-
-      // Create preview
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setProfilePhotoPreview(e.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-      setError(null);
+    if (!file) {
+      return;
     }
+
+    const validationMessage = validateProfilePhoto(file);
+    if (validationMessage) {
+      setFormError(validationMessage);
+      return;
+    }
+
+    setProfilePhoto(file);
+    const previewUrl = await readFileAsDataUrl(file);
+    setProfilePhotoPreview(previewUrl);
+    setFormError(null);
+  };
+
+  const handleSubmitValidation = (): boolean => {
+    if (!user?.organisatie_id) {
+      setFormError('Geen organisatie gevonden');
+      return false;
+    }
+    if (!profilePhoto) {
+      setFormError('Profielfoto is verplicht.');
+      return false;
+    }
+    return true;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setFormError(null);
 
-    if (!user?.organisatie_id) {
-      setError('Geen organisatie gevonden');
-      return;
-    }
-
-    if (!profilePhoto) {
-      setError('Profielfoto is verplicht.');
+    if (!handleSubmitValidation()) {
       return;
     }
 
     setSaving(true);
-
     try {
-      // Create guide using server action (handles auth user creation and email sending)
-      const result = await createGuide(user.organisatie_id, formData);
-
-      if (!result.success) {
-        throw new Error(result.message);
-      }
-
-      // Upload profile photo after guide is created
-      if (profilePhoto && result.guideId) {
-        const photoFormData = new FormData();
-        photoFormData.append('file', profilePhoto);
-        photoFormData.append('guideId', result.guideId);
-
-        const uploadResponse = await fetch('/api/upload/profile-photo', {
-          method: 'POST',
-          body: photoFormData,
-        });
-
-        if (!uploadResponse.ok) {
-          const errorData = await uploadResponse.json();
-          console.error('Upload failed:', errorData);
-          // Don't throw error - guide is already created, just log the upload failure
-          console.warn('Guide created but profile photo upload failed:', errorData.error);
-        } else {
-          const uploadData = await uploadResponse.json();
-          console.log('Photo uploaded successfully:', uploadData.url);
-        }
-      }
-
-      // Show success message and redirect
+      await submitGuideForm();
       router.push('/dashboard/organisator/begeleiders');
-    } catch (error: any) {
-      console.error('Error creating guide:', error);
-      setError(error.message || 'Er is een fout opgetreden bij het aanmaken van de begeleider');
+    } catch (err: unknown) {
+      console.error('Error creating guide:', err);
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Er is een fout opgetreden bij het aanmaken van de begeleider';
+      setFormError(message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const submitGuideForm = async () => {
+    const result = await createGuide(user!.organisatie_id!, formData);
+
+    if (!result.success) {
+      throw new Error(result.message);
+    }
+
+    if (profilePhoto && result.guideId) {
+      await uploadProfilePhoto(result.guideId, profilePhoto);
     }
   };
 
@@ -205,9 +245,9 @@ export default function NieuweBegeleiderPage() {
 
         {/* Form Card */}
         <div className="rounded-lg bg-white p-8 shadow">
-          {error && (
+          {formError && (
             <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
-              <p className="text-red-800">{error}</p>
+              <p className="text-red-800">{formError}</p>
             </div>
           )}
 
