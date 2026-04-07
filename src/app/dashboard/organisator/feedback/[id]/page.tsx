@@ -1,14 +1,15 @@
 'use client';
 
-import { useState, useEffect, useMemo, Suspense } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase/client';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+
+import { ChevronLeft, ChevronRight, Star, StarHalf } from 'lucide-react';
+
 import { userService } from '@/lib/database';
+import { supabase } from '@/lib/supabase/client';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Star, StarHalf } from 'lucide-react';
 
 interface AnswerRow {
   rating_value: number | null;
@@ -25,22 +26,120 @@ interface AnswerRow {
   } | null;
 }
 
+interface AnswerCardProps {
+  row: AnswerRow;
+  index: number;
+  currentId: string;
+}
+
 function renderStars(avg: number, maxStars = 5, sizeClass = 'w-8 h-8') {
   const roundedAvg = Math.round(avg * 2) / 2;
   const full = Math.floor(roundedAvg);
   const hasHalf = roundedAvg % 1 !== 0;
 
   const stars = [];
-  for (let i = 0; i < maxStars; i++) {
-    if (i < full) {
-      stars.push(<Star key={i} className={`${sizeClass} fill-amber-400 text-amber-400`} />);
-    } else if (i === full && hasHalf) {
-      stars.push(<StarHalf key={i} className={`${sizeClass} fill-amber-400 text-amber-400`} />);
+  for (let starIndex = 0; starIndex < maxStars; starIndex++) {
+    if (starIndex < full) {
+      stars.push(<Star key={starIndex} className={`${sizeClass} fill-amber-400 text-amber-400`} />);
+    } else if (starIndex === full && hasHalf) {
+      stars.push(
+        <StarHalf key={starIndex} className={`${sizeClass} fill-amber-400 text-amber-400`} />,
+      );
     } else {
-      stars.push(<Star key={i} className={`${sizeClass} text-gray-300`} />);
+      stars.push(<Star key={starIndex} className={`${sizeClass} text-gray-300`} />);
     }
   }
   return stars;
+}
+
+function renderAnswerValue(
+  ratingVal: number | null,
+  textVal: string | null,
+  isNps: boolean,
+): React.ReactNode {
+  if (textVal) {
+    return <div className="rounded-lg bg-[#FCEBAE] px-4 py-3 text-gray-800">{textVal}</div>;
+  }
+  if (ratingVal != null) {
+    return (
+      <div className="flex items-center gap-0.5">
+        {isNps ? renderStars(ratingVal / 2, 5, 'w-8 h-8') : renderStars(ratingVal, 5, 'w-8 h-8')}
+      </div>
+    );
+  }
+  return <span className="text-gray-500">—</span>;
+}
+
+function AnswerCard({ row, index, currentId }: AnswerCardProps) {
+  const question = row.question;
+  const questionText = question?.question_text ?? 'Vraag';
+  const questionType = (question?.question_type ?? '').toLowerCase();
+  const isNps = questionType === 'nps' || questionType === 'aanbeveling';
+  const ratingVal = row.rating_value != null ? Number(row.rating_value) : null;
+  const textVal = row.text_value?.trim() ?? null;
+
+  return (
+    <div
+      key={`${currentId}-${index}-${question?.sort_order ?? index}`}
+      className="border-b border-gray-100 pb-6 last:border-0 last:pb-0"
+    >
+      <p className="mb-3 font-medium text-gray-800">
+        {index + 1}. {questionText}
+      </p>
+      {renderAnswerValue(ratingVal, textVal, isNps)}
+    </div>
+  );
+}
+
+interface PilgrimRecord {
+  id: string;
+  voornaam: string | null;
+  achternaam: string | null;
+}
+
+async function fetchPilgrimByUserId(userId: string): Promise<{ name: string; id: string } | null> {
+  const { data: pilgrim } = await supabase
+    .from('pilgrims')
+    .select('id, voornaam, achternaam')
+    .eq('auth_user_id', userId)
+    .single();
+  if (!pilgrim) {
+    return null;
+  }
+  const record = pilgrim as PilgrimRecord;
+  const name = [record.voornaam, record.achternaam].filter(Boolean).join(' ').trim();
+  return { name: name || 'Onbekend', id: record.id };
+}
+
+async function fetchAnswersBySubmission(submissionId: string): Promise<{
+  answers: AnswerRow[];
+  tripName: string;
+  tripId: string | null;
+  userId: string | null;
+}> {
+  const { data: rawAnswers, error: supabaseError } = await supabase
+    .from('survey_answers')
+    .select(
+      `
+      rating_value, text_value,
+      question:survey_questions!inner(question_text, question_type, sort_order),
+      submission:survey_submissions!inner(user_id, trip_id, trip:trips(reisnaam))
+    `,
+    )
+    .eq('submission_id', submissionId);
+
+  if (supabaseError) {
+    console.error('Feedback detail fetch error:', supabaseError.message);
+    return { answers: [], tripName: 'Onbekende reis', tripId: null, userId: null };
+  }
+
+  const typed = (rawAnswers ?? []) as unknown as AnswerRow[];
+  const first = typed[0];
+  const tripName = first?.submission?.trip?.reisnaam ?? 'Onbekende reis';
+  const tripId = first?.submission?.trip_id ?? null;
+  const userId = first?.submission?.user_id ?? null;
+
+  return { answers: typed, tripName, tripId, userId };
 }
 
 function FeedbackDetailContent() {
@@ -48,13 +147,12 @@ function FeedbackDetailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const currentId = params.id as string;
-  const listParam = searchParams.get('list') || '';
+  const listParam = searchParams.get('list') ?? '';
   const listIds = useMemo(
     () => (listParam ? listParam.split(',').filter(Boolean) : []),
     [listParam],
   );
 
-  const [user, setUser] = useState<any>(null);
   const [answers, setAnswers] = useState<AnswerRow[]>([]);
   const [pilgrimName, setPilgrimName] = useState<string>('Onbekend');
   const [tripName, setTripName] = useState<string>('Onbekende reis');
@@ -83,9 +181,8 @@ function FeedbackDetailContent() {
           router.push('/login');
           return;
         }
-        setUser(userData);
-      } catch (e) {
-        console.error(e);
+      } catch (err: unknown) {
+        console.error(err);
         router.push('/login');
       }
     };
@@ -101,50 +198,28 @@ function FeedbackDetailContent() {
       setPilgrimId(null);
       setTripId(null);
       try {
-        const { data: rawAnswers, error } = await supabase
-          .from('survey_answers')
-          .select(
-            `
-            rating_value, text_value,
-            question:survey_questions!inner(question_text, question_type, sort_order),
-            submission:survey_submissions!inner(user_id, trip_id, trip:trips(reisnaam))
-          `,
-          )
-          .eq('submission_id', currentId);
+        const {
+          answers: fetchedAnswers,
+          tripName: fetchedTripName,
+          tripId: fetchedTripId,
+          userId,
+        } = await fetchAnswersBySubmission(currentId);
 
-        if (error) {
-          console.warn('Feedback detail fetch error:', error.message);
-          setAnswers([]);
-          setLoading(false);
-          return;
-        }
-
-        const typed = (rawAnswers || []) as unknown as AnswerRow[];
-        setAnswers(typed);
-
-        const first = typed[0];
-        const trip = first?.submission?.trip;
-        setTripName(trip?.reisnaam ?? 'Onbekende reis');
-        const fetchedTripId = first?.submission?.trip_id ?? null;
+        setAnswers(fetchedAnswers);
+        setTripName(fetchedTripName);
         if (fetchedTripId) {
           setTripId(fetchedTripId);
         }
 
-        const userId = first?.submission?.user_id;
         if (userId) {
-          const { data: pilgrim } = await supabase
-            .from('pilgrims')
-            .select('id, voornaam, achternaam')
-            .eq('auth_user_id', userId)
-            .single();
+          const pilgrim = await fetchPilgrimByUserId(userId);
           if (pilgrim) {
-            const name = [pilgrim.voornaam, pilgrim.achternaam].filter(Boolean).join(' ').trim();
-            setPilgrimName(name || 'Onbekend');
+            setPilgrimName(pilgrim.name);
             setPilgrimId(pilgrim.id);
           }
         }
-      } catch (e) {
-        console.error(e);
+      } catch (err: unknown) {
+        console.error(err);
         setAnswers([]);
       } finally {
         setLoading(false);
@@ -154,9 +229,9 @@ function FeedbackDetailContent() {
   }, [currentId]);
 
   const sortedAnswers = useMemo(() => {
-    return [...answers].sort((a, b) => {
-      const orderA = a.question?.sort_order ?? 999;
-      const orderB = b.question?.sort_order ?? 999;
+    return [...answers].sort((answerA, answerB) => {
+      const orderA = answerA.question?.sort_order ?? 999;
+      const orderB = answerB.question?.sort_order ?? 999;
       return orderA - orderB;
     });
   }, [answers]);
@@ -243,38 +318,14 @@ function FeedbackDetailContent() {
                 Geen antwoorden beschikbaar voor deze inzending.
               </p>
             ) : (
-              sortedAnswers.map((row, index) => {
-                const q = row.question;
-                const questionText = q?.question_text ?? 'Vraag';
-                const questionType = (q?.question_type ?? '').toLowerCase();
-                const isNps = questionType === 'nps' || questionType === 'aanbeveling';
-                const ratingVal = row.rating_value != null ? Number(row.rating_value) : null;
-                const textVal = row.text_value?.trim() ?? null;
-
-                return (
-                  <div
-                    key={`${currentId}-${index}-${q?.sort_order ?? index}`}
-                    className="border-b border-gray-100 pb-6 last:border-0 last:pb-0"
-                  >
-                    <p className="mb-3 font-medium text-gray-800">
-                      {index + 1}. {questionText}
-                    </p>
-                    {textVal ? (
-                      <div className="rounded-lg bg-[#FCEBAE] px-4 py-3 text-gray-800">
-                        {textVal}
-                      </div>
-                    ) : ratingVal != null ? (
-                      <div className="flex items-center gap-0.5">
-                        {isNps
-                          ? renderStars(ratingVal / 2, 5, 'w-8 h-8')
-                          : renderStars(ratingVal, 5, 'w-8 h-8')}
-                      </div>
-                    ) : (
-                      <span className="text-gray-500">—</span>
-                    )}
-                  </div>
-                );
-              })
+              sortedAnswers.map((row, index) => (
+                <AnswerCard
+                  key={`${currentId}-${index}`}
+                  row={row}
+                  index={index}
+                  currentId={currentId}
+                />
+              ))
             )}
           </div>
         </div>

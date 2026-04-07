@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { Star, StarHalf } from 'lucide-react';
@@ -71,61 +71,116 @@ export interface FeedbackRow {
   aanbeveling: number; // NPS 0-10, display with 2 decimals
 }
 
-/** Group flat answer rows by submission_id and compute per-category averages (Communicatie = avg of its 2 questions). */
+interface PilgrimRecord {
+  auth_user_id: string | null;
+  voornaam: string | null;
+  achternaam: string | null;
+}
+
+function buildCategoryAverages(answers: SurveyAnswerRow[]): Map<string, number[]> {
+  const byCategory = new Map<string, number[]>();
+  for (const answer of answers) {
+    const category = (answer.question?.category ?? '').toLowerCase().replace(/\s+/g, '_');
+    if (!category) {
+      continue;
+    }
+    const existing = byCategory.get(category) ?? [];
+    existing.push(Number(answer.rating_value));
+    byCategory.set(category, existing);
+  }
+  return byCategory;
+}
+
+function computeCategoryAverage(categoryMap: Map<string, number[]>, key: string): number {
+  const values = categoryMap.get(key) ?? [];
+  if (values.length === 0) {
+    return 0;
+  }
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function buildCategoryScores(categoryMap: Map<string, number[]>): Record<string, number> {
+  const avg = (key: string) => computeCategoryAverage(categoryMap, key);
+  return {
+    organisatie: avg('organisatie'),
+    communicatie: avg('communicatie'),
+    begeleiding: avg('begeleiding'),
+    reisschema: avg('reisschema'),
+    accommodatie: avg('accommodatie'),
+    transport: avg('transport'),
+    religieuze_begeleiding: avg('religieuze_begeleiding'),
+    aanbeveling: avg('aanbeveling'),
+  };
+}
+
+function buildFeedbackRowFromAnswers(
+  submissionId: string,
+  answers: SurveyAnswerRow[],
+  pilgrimsMap: Record<string, string>,
+): FeedbackRow {
+  const submission = answers[0]?.submission;
+  const pilgrimName = pilgrimsMap[submission?.user_id ?? ''] ?? 'Onbekend';
+  const tripName = submission?.trip?.reisnaam ?? 'Onbekende reis';
+  const categoryMap = buildCategoryAverages(answers);
+  const scores = buildCategoryScores(categoryMap);
+
+  return {
+    submission_id: submissionId,
+    pilgrim_name: pilgrimName,
+    trip_name: tripName,
+    trip_id: submission?.trip_id ?? '',
+    submitted_at: submission?.submitted_at ?? new Date().toISOString(),
+    ...(scores as Pick<
+      FeedbackRow,
+      | 'organisatie'
+      | 'communicatie'
+      | 'begeleiding'
+      | 'reisschema'
+      | 'accommodatie'
+      | 'transport'
+      | 'religieuze_begeleiding'
+      | 'aanbeveling'
+    >),
+  };
+}
+
+/** Group flat answer rows by submission_id and compute per-category averages. */
 function groupAnswersBySubmission(
   rows: SurveyAnswerRow[],
   pilgrimsMap: Record<string, string>,
 ): FeedbackRow[] {
   const bySubmission = new Map<string, SurveyAnswerRow[]>();
   for (const row of rows) {
-    if (!row.submission_id) {continue;}
-    const list = bySubmission.get(row.submission_id) || [];
-    list.push(row);
-    bySubmission.set(row.submission_id, list);
+    if (!row.submission_id) {
+      continue;
+    }
+    const existing = bySubmission.get(row.submission_id) ?? [];
+    existing.push(row);
+    bySubmission.set(row.submission_id, existing);
   }
 
   const result: FeedbackRow[] = [];
   for (const [submissionId, answers] of bySubmission) {
-    const submission = answers[0]?.submission;
-    const trip = submission?.trip;
-    const pilgrim_name = pilgrimsMap[submission?.user_id || ''] || 'Onbekend';
-    const trip_name = trip?.reisnaam ?? 'Onbekende reis';
-
-    const byCategory = new Map<string, number[]>();
-    for (const a of answers) {
-      const cat = (a.question?.category ?? '').toLowerCase().replace(/\s+/g, '_');
-      if (!cat) {continue;}
-      const list = byCategory.get(cat) || [];
-      list.push(Number(a.rating_value));
-      byCategory.set(cat, list);
-    }
-
-    const avg = (key: string): number => {
-      const list = byCategory.get(key) || [];
-      if (list.length === 0) {return 0;}
-      return list.reduce((s, n) => s + n, 0) / list.length;
-    };
-
-    result.push({
-      submission_id: submissionId,
-      pilgrim_name,
-      trip_name,
-      trip_id: submission?.trip_id || '',
-      submitted_at: submission?.submitted_at || new Date().toISOString(),
-      organisatie: avg('organisatie'),
-      communicatie: avg('communicatie'),
-      begeleiding: avg('begeleiding'),
-      reisschema: avg('reisschema'),
-      accommodatie: avg('accommodatie'),
-      transport: avg('transport'),
-      religieuze_begeleiding: avg('religieuze_begeleiding'),
-      aanbeveling: avg('aanbeveling'),
-    });
+    result.push(buildFeedbackRowFromAnswers(submissionId, answers, pilgrimsMap));
   }
   return result;
 }
 
-/** Compute overall category averages (1-5 stars) across all rows. Big star = organisatie only. */
+function accumulateCategorySums(
+  row: FeedbackRow,
+  sums: Record<string, number>,
+  counts: Record<string, number>,
+): void {
+  for (const key of CATEGORY_KEYS) {
+    const value = row[key as keyof FeedbackRow];
+    if (typeof value === 'number' && !Number.isNaN(value)) {
+      sums[key] += value;
+      counts[key] += 1;
+    }
+  }
+}
+
+/** Compute overall category averages (1-5 stars) across all rows. */
 function summaryAverages(rows: FeedbackRow[]): {
   categoryAverages: Record<string, number>;
   organisatieAverage: number;
@@ -136,55 +191,149 @@ function summaryAverages(rows: FeedbackRow[]): {
     sums[key] = 0;
     counts[key] = 0;
   }
-  let organisatieSum = 0;
-  let organisatieCount = 0;
 
   for (const row of rows) {
-    for (const key of CATEGORY_KEYS) {
-      const v = row[key as keyof FeedbackRow];
-      if (typeof v === 'number' && !Number.isNaN(v)) {
-        sums[key] += v;
-        counts[key] += 1;
-      }
-    }
-    if (typeof row.organisatie === 'number' && !Number.isNaN(row.organisatie)) {
-      organisatieSum += row.organisatie;
-      organisatieCount += 1;
-    }
+    accumulateCategorySums(row, sums, counts);
   }
 
   const categoryAverages: Record<string, number> = {};
   for (const key of CATEGORY_KEYS) {
     categoryAverages[key] = counts[key] ? sums[key] / counts[key] : 0;
   }
-  const organisatieAverage = organisatieCount ? organisatieSum / organisatieCount : 0;
+  const organisatieAverage = counts['organisatie']
+    ? sums['organisatie'] / counts['organisatie']
+    : 0;
   return { categoryAverages, organisatieAverage };
 }
 
 function renderStars(avg: number, maxStars = 5) {
-  // Rond af op de dichtstbijzijnde halve ster (bijv. 4.2 -> 4.0, 4.4 -> 4.5, 4.8 -> 5.0)
   const roundedAvg = Math.round(avg * 2) / 2;
   const full = Math.floor(roundedAvg);
   const hasHalf = roundedAvg % 1 !== 0;
 
   const stars = [];
-  for (let i = 0; i < maxStars; i++) {
-    if (i < full) {
-      stars.push(<Star key={i} className="h-5 w-5 fill-amber-400 text-amber-400" />);
-    } else if (i === full && hasHalf) {
-      // Echte halve ster
-      stars.push(<StarHalf key={i} className="h-5 w-5 fill-amber-400 text-amber-400" />);
+  for (let index = 0; index < maxStars; index++) {
+    if (index < full) {
+      stars.push(<Star key={index} className="h-5 w-5 fill-amber-400 text-amber-400" />);
+    } else if (index === full && hasHalf) {
+      stars.push(<StarHalf key={index} className="h-5 w-5 fill-amber-400 text-amber-400" />);
     } else {
-      // Lege ster (lichter grijs gemaakt voor beter contrast)
-      stars.push(<Star key={i} className="h-5 w-5 text-gray-300" />);
+      stars.push(<Star key={index} className="h-5 w-5 text-gray-300" />);
     }
   }
   return stars;
 }
 
+function buildTodayRange(now: Date): { start: string; end: string } {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function buildWeekRange(now: Date): { start: string; end: string } {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+  const start = new Date(now);
+  start.setDate(start.getDate() - 7);
+  start.setHours(0, 0, 0, 0);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function buildMonthRange(now: Date): { start: string; end: string } {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+  const start = new Date(now);
+  start.setDate(start.getDate() - 30);
+  start.setHours(0, 0, 0, 0);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function buildYearRange(now: Date): { start: string; end: string } {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+  const start = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function buildCustomRange(
+  customStartDate: string,
+  customEndDate: string,
+  now: Date,
+): { start: string; end: string } {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+  if (!customStartDate || !customEndDate) {
+    const fallbackStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
+    return { start: fallbackStart.toISOString(), end: end.toISOString() };
+  }
+  const customStart = new Date(customStartDate);
+  customStart.setHours(0, 0, 0, 0);
+  const customEnd = new Date(customEndDate);
+  customEnd.setHours(23, 59, 59, 999);
+  return { start: customStart.toISOString(), end: customEnd.toISOString() };
+}
+
+function resolveDateRange(
+  range: DateRange,
+  customStartDate: string,
+  customEndDate: string,
+): { start: string; end: string } {
+  const now = new Date();
+  switch (range) {
+    case 'today':
+      return buildTodayRange(now);
+    case '7days':
+      return buildWeekRange(now);
+    case '30days':
+      return buildMonthRange(now);
+    case 'year':
+      return buildYearRange(now);
+    case 'custom':
+      return buildCustomRange(customStartDate, customEndDate, now);
+    default:
+      return buildYearRange(now);
+  }
+}
+
+function renderCategoryValue(value: number) {
+  if (typeof value !== 'number' || Number.isNaN(value)) {
+    return <span className="text-gray-700">-</span>;
+  }
+  if (value < 4) {
+    return (
+      <span className="rounded-sm bg-red-400 px-3 py-1 font-medium text-white">
+        {value.toFixed(1).replace('.', ',')}
+      </span>
+    );
+  }
+  return <span className="text-gray-700">{value.toFixed(1).replace('.', ',')}</span>;
+}
+
+async function fetchPilgrimsMap(userIds: string[]): Promise<Record<string, string>> {
+  const map: Record<string, string> = {};
+  if (userIds.length === 0) {
+    return map;
+  }
+  const { data } = await supabase
+    .from('pilgrims')
+    .select('auth_user_id, voornaam, achternaam')
+    .in('auth_user_id', userIds);
+
+  if (data) {
+    (data as PilgrimRecord[]).forEach((pilgrim) => {
+      const fullName = [pilgrim.voornaam, pilgrim.achternaam].filter(Boolean).join(' ');
+      if (pilgrim.auth_user_id) {
+        map[pilgrim.auth_user_id] = fullName;
+      }
+    });
+  }
+  return map;
+}
+
+interface AuthUser {
+  id: string;
+  organisatie_id?: string;
+}
+
 export default function FeedbackPage() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<FeedbackRow[]>([]);
   const [trips, setTrips] = useState<
@@ -210,22 +359,19 @@ export default function FeedbackPage() {
           router.push('/login');
           return;
         }
-        setUser(userData);
-      } catch (e) {
-        console.error(e);
+        setUser(userData as AuthUser);
+      } catch (err: unknown) {
+        console.error(err);
         router.push('/login');
       }
     };
     init();
   }, [router]);
 
-  useEffect(() => {
-    if (!user?.organisatie_id) {return;}
-    const fetchFeedback = async () => {
-      setLoading(true);
-      try {
-        // 1. Fetch survey data (without profile join)
-        const { data: rawData, error } = await supabase.from('survey_answers').select(`
+  const fetchFeedback = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data: rawData, error: supabaseError } = await supabase.from('survey_answers').select(`
             submission_id,
             rating_value,
             question:survey_questions!inner(category),
@@ -238,131 +384,62 @@ export default function FeedbackPage() {
             )
           `);
 
-        if (error) {
-          console.warn('Feedback fetch error:', error.message);
-          setRows([]);
-          return;
-        }
-
-        const typed = (rawData || []) as unknown as SurveyAnswerRow[];
-
-        // 2. Extract unique user_ids from submissions
-        const userIds = [
-          ...new Set(typed.map((r) => r.submission?.user_id).filter(Boolean)),
-        ] as string[];
-
-        // 3. Fetch pilgrim names
-        const pilgrimsMap: Record<string, string> = {};
-        if (userIds.length > 0) {
-          const { data: pilgrimsData } = await supabase
-            .from('pilgrims')
-            .select('auth_user_id, voornaam, achternaam')
-            .in('auth_user_id', userIds);
-
-          if (pilgrimsData) {
-            pilgrimsData.forEach((p) => {
-              const fullName = [p.voornaam, p.achternaam].filter(Boolean).join(' ');
-              if (p.auth_user_id) {
-                pilgrimsMap[p.auth_user_id] = fullName;
-              }
-            });
-          }
-        }
-
-        // 4. Group data and pass the map
-        const grouped = groupAnswersBySubmission(typed, pilgrimsMap);
-        setRows(grouped);
-      } catch (e) {
-        console.error(e);
+      if (supabaseError) {
+        console.error('Feedback fetch error:', supabaseError.message);
         setRows([]);
-      } finally {
-        setLoading(false);
+        return;
       }
-    };
+
+      const typed = (rawData ?? []) as unknown as SurveyAnswerRow[];
+
+      const userIds = [
+        ...new Set(typed.map((row) => row.submission?.user_id).filter(Boolean)),
+      ] as string[];
+
+      const pilgrimsMap = await fetchPilgrimsMap(userIds);
+      const grouped = groupAnswersBySubmission(typed, pilgrimsMap);
+      setRows(grouped);
+    } catch (err: unknown) {
+      console.error(err);
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user?.organisatie_id) {
+      return;
+    }
     fetchFeedback();
+  }, [user?.organisatie_id, fetchFeedback]);
+
+  const loadTrips = useCallback(async () => {
+    if (!user?.organisatie_id) {
+      return;
+    }
+    const { data } = await supabase
+      .from('trips')
+      .select('id, reisnaam, startdatum')
+      .eq('organisatie_id', user.organisatie_id)
+      .order('startdatum', { ascending: false });
+
+    if (data) {
+      const sortedTrips = [...data].sort((tripA, tripB) => {
+        const dateA = tripA.startdatum ? new Date(tripA.startdatum).getTime() : 0;
+        const dateB = tripB.startdatum ? new Date(tripB.startdatum).getTime() : 0;
+        return dateB - dateA;
+      });
+      setTrips(sortedTrips);
+    }
   }, [user?.organisatie_id]);
 
   useEffect(() => {
-    if (!user?.organisatie_id) {return;}
-    const loadTrips = async () => {
-      const { data } = await supabase
-        .from('trips')
-        .select('id, reisnaam, startdatum')
-        .eq('organisatie_id', user.organisatie_id)
-        .order('startdatum', { ascending: false });
-
-      if (data) {
-        const sortedTrips = [...data].sort((a, b) => {
-          const dateA = a.startdatum ? new Date(a.startdatum).getTime() : 0;
-          const dateB = b.startdatum ? new Date(b.startdatum).getTime() : 0;
-          return dateB - dateA;
-        });
-        setTrips(sortedTrips);
-      }
-    };
     loadTrips();
-  }, [user?.organisatie_id]);
-
-  const getDateRange = (): { start: string; end: string } => {
-    const now = new Date();
-    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
-
-    switch (dateRange) {
-      case 'today':
-        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-        return {
-          start: todayStart.toISOString(),
-          end: end.toISOString(),
-        };
-      case '7days':
-        const weekStart = new Date(now);
-        weekStart.setDate(weekStart.getDate() - 7);
-        weekStart.setHours(0, 0, 0, 0);
-        return {
-          start: weekStart.toISOString(),
-          end: end.toISOString(),
-        };
-      case '30days':
-        const monthStart = new Date(now);
-        monthStart.setDate(monthStart.getDate() - 30);
-        monthStart.setHours(0, 0, 0, 0);
-        return {
-          start: monthStart.toISOString(),
-          end: end.toISOString(),
-        };
-      case 'year':
-        const yearStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
-        return {
-          start: yearStart.toISOString(),
-          end: end.toISOString(),
-        };
-      case 'custom':
-        if (!customStartDate || !customEndDate) {
-          const fallbackStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
-          return {
-            start: fallbackStart.toISOString(),
-            end: end.toISOString(),
-          };
-        }
-        const customStart = new Date(customStartDate);
-        customStart.setHours(0, 0, 0, 0);
-        const customEnd = new Date(customEndDate);
-        customEnd.setHours(23, 59, 59, 999);
-        return {
-          start: customStart.toISOString(),
-          end: customEnd.toISOString(),
-        };
-      default:
-        const defaultStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
-        return {
-          start: defaultStart.toISOString(),
-          end: end.toISOString(),
-        };
-    }
-  };
+  }, [loadTrips]);
 
   const visibleRows = rows.filter((row) => {
-    const { start, end } = getDateRange();
+    const { start, end } = resolveDateRange(dateRange, customStartDate, customEndDate);
     const submitDate = new Date(row.submitted_at);
     const isWithinDateRange = submitDate >= new Date(start) && submitDate <= new Date(end);
     const matchesTrip = selectedTripIds.length === 0 || selectedTripIds.includes(row.trip_id);
@@ -393,23 +470,9 @@ export default function FeedbackPage() {
         'religieuze_begeleiding',
       ] as const
     ).map((key) => ({
-      header: CATEGORY_LABELS[key] || key,
+      header: CATEGORY_LABELS[key] ?? key,
       className: '!px-2 !text-sm',
-      render: (item: FeedbackRow) => {
-        const v = item[key];
-        const isLow = typeof v === 'number' && v < 4;
-        return typeof v === 'number' && !Number.isNaN(v) ? (
-          isLow ? (
-            <span className="rounded-sm bg-red-400 px-3 py-1 font-medium text-white">
-              {v.toFixed(1).replace('.', ',')}
-            </span>
-          ) : (
-            <span className="text-gray-700">{v.toFixed(1).replace('.', ',')}</span>
-          )
-        ) : (
-          <span className="text-gray-700">-</span>
-        );
-      },
+      render: (item: FeedbackRow) => renderCategoryValue(item[key]),
     })),
     {
       header: 'Aanbeveling',
@@ -464,6 +527,7 @@ export default function FeedbackPage() {
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value as DateRange)}
+              aria-label="Periode selecteren"
               className="rounded-lg border border-gray-300 bg-white px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             >
               <option value="today">Vandaag</option>
@@ -479,6 +543,7 @@ export default function FeedbackPage() {
                   type="date"
                   value={customStartDate}
                   onChange={(e) => setCustomStartDate(e.target.value)}
+                  aria-label="Startdatum"
                   className="rounded-lg border border-gray-300 bg-white px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
                 <span className="text-gray-600">t/m</span>
@@ -486,6 +551,7 @@ export default function FeedbackPage() {
                   type="date"
                   value={customEndDate}
                   onChange={(e) => setCustomEndDate(e.target.value)}
+                  aria-label="Einddatum"
                   className="rounded-lg border border-gray-300 bg-white px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
               </div>
@@ -500,7 +566,7 @@ export default function FeedbackPage() {
             <div className="flex flex-wrap gap-8">
               {CATEGORY_KEYS.map((key) => (
                 <div key={key} className="flex flex-col items-center gap-1">
-                  <span className="text-sm text-gray-600">{CATEGORY_LABELS[key] || key}</span>
+                  <span className="text-sm text-gray-600">{CATEGORY_LABELS[key] ?? key}</span>
                   <div className="flex gap-0.5">
                     {key === 'aanbeveling' ? (
                       <span className="font-medium text-amber-600">
@@ -539,7 +605,7 @@ export default function FeedbackPage() {
               getRowId={(row) => row.submission_id}
               showActionColumn={true}
               onRowClick={(item) => {
-                const allIds = visibleRows.map((r) => r.submission_id).join(',');
+                const allIds = visibleRows.map((row) => row.submission_id).join(',');
                 router.push(`/dashboard/organisator/feedback/${item.submission_id}?list=${allIds}`);
               }}
             />

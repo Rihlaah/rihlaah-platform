@@ -1,6 +1,7 @@
 'use client';
 
-import { Suspense,useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { createAuthUser } from '@/lib/auth/auth-admin';
@@ -26,6 +27,114 @@ import type {
   UserWithOrganisatie,
 } from '@/lib/types';
 
+interface EditFormData {
+  bedrijfsnaam?: string;
+  adres?: string;
+  email?: string;
+  postcode?: string;
+  telefoon?: string;
+  plaats?: string;
+  mobiel?: string;
+  status?: string;
+  contact_voornaam?: string;
+  contact_achternaam?: string;
+  contact_mobiel?: string;
+  contact_email?: string;
+  iban?: string;
+  btw_nummer?: string;
+  facturatie_email?: string;
+  kvk_nummer?: string;
+  abonnementsplan?: string;
+}
+
+interface NewOrganisatorFormData {
+  voornaam: string;
+  achternaam: string;
+  email: string;
+  mobiel: string;
+  status: string;
+}
+
+interface OrganisatorLimit {
+  current: number;
+  max: number | null;
+}
+
+interface SubscriptionLimits {
+  maxOrganisatoren?: number;
+}
+
+interface LimitsApiResponse {
+  limits: SubscriptionLimits;
+}
+
+interface CanAddApiResponse {
+  canAdd: boolean;
+  reason?: string;
+}
+
+function buildMappedFormData(editFormData: EditFormData) {
+  return {
+    bedrijfsnaam: editFormData.bedrijfsnaam,
+    adres: editFormData.adres,
+    email: editFormData.email,
+    postcode: editFormData.postcode,
+    telefoon: editFormData.telefoon,
+    plaats: editFormData.plaats,
+    mobiel: editFormData.mobiel,
+    status: editFormData.status,
+    contactVoornaam: editFormData.contact_voornaam,
+    contactAchternaam: editFormData.contact_achternaam,
+    contactMobiel: editFormData.contact_mobiel,
+    contactEmail: editFormData.contact_email,
+    iban: editFormData.iban,
+    btwNummer: editFormData.btw_nummer,
+    facturatieEmail: editFormData.facturatie_email,
+    kvkNummer: editFormData.kvk_nummer,
+    abonnementsplan: editFormData.abonnementsplan,
+  };
+}
+
+function resolveSubscriptionPlanName(
+  subscriptionPlan: SubscriptionPlan | null,
+  organisatie: Organisatie | null,
+): string {
+  if (subscriptionPlan) {
+    return subscriptionPlan.naam;
+  }
+  if (organisatie?.abonnementsplan) {
+    return 'Plan wordt geladen...';
+  }
+  return 'Geen plan gevonden';
+}
+
+function resolveSubscriptionDate(
+  dateValue: string | null | undefined,
+  subscriptionPlan: SubscriptionPlan | null,
+): string {
+  if (dateValue) {
+    return new Date(dateValue).toLocaleDateString('nl-NL', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  }
+  if (subscriptionPlan) {
+    return 'Niet beschikbaar';
+  }
+  return '-';
+}
+
+function resolveOrganisatorStatusClass(status: string): string {
+  if (status === 'actief') {
+    return 'bg-green-100 text-green-800';
+  }
+  if (status === 'inactief') {
+    return 'bg-red-100 text-red-800';
+  }
+  return 'bg-yellow-100 text-yellow-800';
+}
+
 function MijnOrganisatiePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -35,25 +144,19 @@ function MijnOrganisatiePageContent() {
   const [organizationSubscription, setOrganizationSubscription] =
     useState<OrganizationSubscriptionWithDetails | null>(null);
   const [organisatoren, setOrganisatoren] = useState<Organisator[]>([]);
-  const [organisatorLimit, setOrganisatorLimit] = useState<{
-    current: number;
-    max: number | null;
-  } | null>(null);
+  const [organisatorLimit, setOrganisatorLimit] = useState<OrganisatorLimit | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [pageError, setPageError] = useState<string | null>(null);
 
-  // Stripe Connect states
   const [stripeConnecting, setStripeConnecting] = useState(false);
   const [stripeAuthorizing, setStripeAuthorizing] = useState(false);
 
-  // Edit states
   const [editingSection, setEditingSection] = useState<string | null>(null);
-  const [editFormData, setEditFormData] = useState<any>({});
+  const [editFormData, setEditFormData] = useState<EditFormData>({});
   const [saving, setSaving] = useState(false);
 
-  // Simple organisator management states
   const [showAddOrganisator, setShowAddOrganisator] = useState(false);
-  const [newOrganisatorData, setNewOrganisatorData] = useState({
+  const [newOrganisatorData, setNewOrganisatorData] = useState<NewOrganisatorFormData>({
     voornaam: '',
     achternaam: '',
     email: '',
@@ -62,163 +165,8 @@ function MijnOrganisatiePageContent() {
   });
   const [addingOrganisator, setAddingOrganisator] = useState(false);
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        console.log('MijnOrganisatiePage: Starting to load data...');
-
-        // Get current user
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        console.log('MijnOrganisatiePage: Auth user:', authUser?.id);
-
-        if (!authUser) {
-          console.log('MijnOrganisatiePage: No auth user, redirecting to login');
-          router.push('/login');
-          return;
-        }
-
-        // Get user data with organisation info
-        console.log('MijnOrganisatiePage: Getting user data for auth user:', authUser.id);
-
-        // Try to get user data with a simpler query first
-        let userData;
-        try {
-          userData = await userService.getById(authUser.id);
-          console.log('MijnOrganisatiePage: User data with joins:', userData);
-        } catch (joinError) {
-          console.warn('MijnOrganisatiePage: Join query failed, trying simple query:', joinError);
-          // Fallback to simple query without joins
-          const { data: simpleUserData, error: simpleError } = await supabase
-            .from('users')
-            .select('*')
-            .eq('auth_user_id', authUser.id)
-            .single();
-
-          if (simpleError) {
-            console.error('MijnOrganisatiePage: Simple query also failed:', simpleError);
-            throw simpleError;
-          }
-
-          userData = simpleUserData;
-          console.log('MijnOrganisatiePage: User data simple query:', userData);
-        }
-
-        if (!userData) {
-          console.log('MijnOrganisatiePage: No user data found');
-          setError('Gebruiker niet gevonden');
-          return;
-        }
-
-        setUser(userData);
-
-        // Get organisation data if user has an organisation
-        if (userData.organisatie_id) {
-          console.log(
-            'MijnOrganisatiePage: Getting organisation data for:',
-            userData.organisatie_id,
-          );
-          try {
-            const organisatieData = await organisatieService.getById(userData.organisatie_id);
-            console.log('MijnOrganisatiePage: Organisation data:', organisatieData);
-            setOrganisatie(organisatieData);
-
-            // Load organization subscription data (includes start/end dates)
-            console.log(
-              'MijnOrganisatiePage: Loading organization subscription for:',
-              userData.organisatie_id,
-            );
-            let subscriptionData = null;
-            try {
-              subscriptionData = await organizationSubscriptionService.getByOrganisatieId(
-                userData.organisatie_id,
-              );
-
-              // Handle array response - take first element if it's an array
-              const actualSubscriptionData = Array.isArray(subscriptionData)
-                ? subscriptionData[0]
-                : subscriptionData;
-
-              setOrganizationSubscription(actualSubscriptionData);
-
-              // If we have subscription data, also load the plan details
-              if (actualSubscriptionData && actualSubscriptionData.plan_id) {
-                try {
-                  const planData = await subscriptionPlanService.getById(
-                    actualSubscriptionData.plan_id,
-                  );
-                  setSubscriptionPlan(planData);
-                } catch (planError) {
-                  console.error('MijnOrganisatiePage: Error loading subscription plan:', planError);
-                }
-              }
-            } catch (subscriptionError) {
-              console.error(
-                'MijnOrganisatiePage: Error loading organization subscription:',
-                subscriptionError,
-              );
-            }
-
-            // Fallback to legacy abonnementsplan if no subscription found
-            const actualSubscriptionData = Array.isArray(subscriptionData)
-              ? subscriptionData[0]
-              : subscriptionData;
-
-            if (!actualSubscriptionData && organisatieData.abonnementsplan) {
-              try {
-                const planData = await subscriptionPlanService.getById(
-                  organisatieData.abonnementsplan,
-                );
-                setSubscriptionPlan(planData);
-              } catch (planError) {
-                console.error(
-                  'MijnOrganisatiePage: Error loading legacy subscription plan:',
-                  planError,
-                );
-              }
-            }
-
-            // Load organisatoren for this organisation
-            // Load organisatoren using the simple reload function
-            await reloadOrganisatoren();
-          } catch (orgError) {
-            console.error('MijnOrganisatiePage: Error getting organisation data:', orgError);
-            // Don't throw here, just log the error and continue without organisation data
-            console.warn('MijnOrganisatiePage: Continuing without organisation data');
-          }
-        } else {
-          console.log('MijnOrganisatiePage: User has no organisation_id');
-        }
-      } catch (error) {
-        console.error('Error loading data:', error);
-        console.error('Error details:', {
-          message: error instanceof Error ? error.message : 'Unknown error',
-          stack: error instanceof Error ? error.stack : undefined,
-          error: error,
-        });
-        setError(
-          `Er is een fout opgetreden bij het laden van de gegevens: ${error instanceof Error ? error.message : 'Onbekende fout'}`,
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadData();
-  }, [router]);
-
-  // Simple function to reload organisatoren data
-  const reloadOrganisatoren = async () => {
-    if (!user?.organisatie_id) {return;}
-
+  const reloadOrganisatoren = useCallback(async (organisatieId: string) => {
     try {
-      console.log('Reloading organisatoren for organisatie:', user.organisatie_id);
-
-      // Get access token for API call
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -227,18 +175,16 @@ function MijnOrganisatiePageContent() {
       }
 
       const [organisatorenData, currentCount, limitsResponse] = await Promise.all([
-        organisatorService.getByOrganisatieId(user.organisatie_id),
-        organisatorService.getActiveCountByOrganisatieId(user.organisatie_id),
-        fetch(`/api/subscription-plans/limits?organisatie_id=${user.organisatie_id}`, {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
+        organisatorService.getByOrganisatieId(organisatieId),
+        organisatorService.getActiveCountByOrganisatieId(organisatieId),
+        fetch(`/api/subscription-plans/limits?organisatie_id=${organisatieId}`, {
+          headers: { Authorization: `Bearer ${session.access_token}` },
         }),
       ]);
 
-      let limits = null;
+      let limits: SubscriptionLimits | null = null;
       if (limitsResponse.ok) {
-        const data = await limitsResponse.json();
+        const data = (await limitsResponse.json()) as LimitsApiResponse;
         limits = data.limits;
       }
 
@@ -247,134 +193,216 @@ function MijnOrganisatiePageContent() {
         current: currentCount,
         max: limits?.maxOrganisatoren ?? -1,
       });
-
-      console.log('Organisatoren reloaded:', organisatorenData.length, 'items');
-    } catch (error) {
-      console.error('Error reloading organisatoren:', error);
+    } catch (err: unknown) {
+      console.error('Error reloading organisatoren:', err);
     }
-  };
+  }, []);
 
-  // Reload organisatoren when user data is available
+  const loadSubscriptionPlan = useCallback(async (planId: string) => {
+    try {
+      const planData = await subscriptionPlanService.getById(planId);
+      setSubscriptionPlan(planData);
+    } catch (err: unknown) {
+      console.error('Error loading subscription plan:', err);
+    }
+  }, []);
+
+  const loadOrganisatieData = useCallback(
+    async (organisatieId: string) => {
+      try {
+        const organisatieData = await organisatieService.getById(organisatieId);
+        setOrganisatie(organisatieData);
+
+        let subscriptionData = null;
+        try {
+          subscriptionData =
+            await organizationSubscriptionService.getByOrganisatieId(organisatieId);
+        } catch (err: unknown) {
+          console.error('Error loading organization subscription:', err);
+        }
+
+        const actualSubscriptionData = Array.isArray(subscriptionData)
+          ? subscriptionData[0]
+          : subscriptionData;
+
+        setOrganizationSubscription(actualSubscriptionData ?? null);
+
+        if (actualSubscriptionData?.plan_id) {
+          await loadSubscriptionPlan(actualSubscriptionData.plan_id);
+        } else if (organisatieData?.abonnementsplan) {
+          await loadSubscriptionPlan(organisatieData.abonnementsplan);
+        }
+
+        await reloadOrganisatoren(organisatieId);
+      } catch (err: unknown) {
+        console.error('Error getting organisation data:', err);
+      }
+    },
+    [loadSubscriptionPlan, reloadOrganisatoren],
+  );
+
+  const loadUserData = useCallback(async () => {
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
+
+    if (!authUser) {
+      router.push('/login');
+      return;
+    }
+
+    let userData;
+    try {
+      userData = await userService.getById(authUser.id);
+    } catch (err: unknown) {
+      console.warn('Join query failed, trying simple query:', err);
+      const { data: simpleUserData, error: supabaseError } = await supabase
+        .from('users')
+        .select('*')
+        .eq('auth_user_id', authUser.id)
+        .single();
+
+      if (supabaseError) {
+        console.error('Simple query also failed:', supabaseError);
+        throw supabaseError;
+      }
+      userData = simpleUserData;
+    }
+
+    if (!userData) {
+      setPageError('Gebruiker niet gevonden');
+      return;
+    }
+
+    setUser(userData as UserWithOrganisatie);
+
+    if (userData.organisatie_id) {
+      await loadOrganisatieData(userData.organisatie_id as string);
+    }
+  }, [router, loadOrganisatieData]);
+
+  useEffect(() => {
+    const init = async () => {
+      try {
+        setLoading(true);
+        setPageError(null);
+        await loadUserData();
+      } catch (err: unknown) {
+        console.error('Error loading data:', err);
+        setPageError(
+          `Er is een fout opgetreden bij het laden van de gegevens: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+    init();
+  }, [loadUserData]);
+
   useEffect(() => {
     if (user?.organisatie_id) {
-      reloadOrganisatoren();
+      reloadOrganisatoren(user.organisatie_id);
     }
-  }, [user?.organisatie_id]);
+  }, [user?.organisatie_id, reloadOrganisatoren]);
 
-  // Reload organisatoren when reload parameter is present
   useEffect(() => {
     const reloadParam = searchParams.get('reload');
     if (reloadParam && user?.organisatie_id) {
-      console.log('Reload parameter detected, refreshing organisatoren...');
-      reloadOrganisatoren();
+      reloadOrganisatoren(user.organisatie_id);
     }
-  }, [searchParams, user?.organisatie_id]);
+  }, [searchParams, user?.organisatie_id, reloadOrganisatoren]);
 
-  // Handle Stripe Connect callback
+  const handleStripeOAuthCode = useCallback(
+    async (code: string) => {
+      setStripeAuthorizing(true);
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+          setPageError('Niet ingelogd');
+          setStripeAuthorizing(false);
+          return;
+        }
+
+        const state = searchParams.get('state');
+        const response = await fetch('/api/organizer/stripe-connect/authorize', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ code, state: state ?? organisatie?.id }),
+        });
+
+        if (!response.ok) {
+          const errorData = (await response.json()) as { error?: string };
+          setPageError(errorData.error ?? 'Fout bij koppelen van Stripe account');
+          setStripeAuthorizing(false);
+          return;
+        }
+
+        if (organisatie?.id) {
+          const updatedOrganisatie = await organisatieService.getById(organisatie.id);
+          setOrganisatie(updatedOrganisatie);
+        }
+        router.replace('/dashboard/organisator/mijn-organisatie');
+      } catch (err: unknown) {
+        console.error('Error authorizing Stripe:', err);
+        setPageError('Er is een fout opgetreden bij het koppelen van Stripe');
+      } finally {
+        setStripeAuthorizing(false);
+      }
+    },
+    [searchParams, organisatie?.id, router],
+  );
+
   useEffect(() => {
     const handleStripeCallback = async () => {
-      // Check for Stripe callback parameters
-      // Note: Account Links don't return a code, but we check for stripe_connect=success
-      // If we need to verify the account, we can check the account status via API
       const stripeConnect = searchParams.get('stripe_connect');
-      const code = searchParams.get('code'); // Some flows might use this
+      const code = searchParams.get('code');
 
-      // If we have stripe_connect=success, reload the organisation data to check if stripe_account_id is now set
       if (stripeConnect === 'success') {
         setStripeAuthorizing(true);
         try {
-          // Reload organisatie data to get updated stripe_account_id
           if (organisatie?.id) {
             const updatedOrganisatie = await organisatieService.getById(organisatie.id);
             setOrganisatie(updatedOrganisatie);
           }
-
-          // Remove query parameters from URL
           router.replace('/dashboard/organisator/mijn-organisatie');
-        } catch (error) {
-          console.error('Error reloading organisation after Stripe callback:', error);
-          setError('Er is een fout opgetreden bij het ophalen van de Stripe status');
+        } catch (err: unknown) {
+          console.error('Error reloading organisation after Stripe callback:', err);
+          setPageError('Er is een fout opgetreden bij het ophalen van de Stripe status');
         } finally {
           setStripeAuthorizing(false);
         }
       }
 
-      // If we have a code parameter (OAuth flow), call the authorize API
       if (code) {
-        setStripeAuthorizing(true);
-        try {
-          // Get access token for API call
-          const {
-            data: { session },
-          } = await supabase.auth.getSession();
-          if (!session?.access_token) {
-            setError('Niet ingelogd');
-            setStripeAuthorizing(false);
-            return;
-          }
-
-          const state = searchParams.get('state');
-
-          // Call authorize API
-          const response = await fetch('/api/organizer/stripe-connect/authorize', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${session.access_token}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              code,
-              state: state || organisatie?.id,
-            }),
-          });
-
-          if (!response.ok) {
-            const errorData = await response.json();
-            setError(errorData.error || 'Fout bij koppelen van Stripe account');
-            setStripeAuthorizing(false);
-            return;
-          }
-
-          // Success - reload organisatie data to get updated stripe_account_id
-          if (organisatie?.id) {
-            const updatedOrganisatie = await organisatieService.getById(organisatie.id);
-            setOrganisatie(updatedOrganisatie);
-          }
-
-          // Remove query parameters from URL
-          router.replace('/dashboard/organisator/mijn-organisatie');
-        } catch (error) {
-          console.error('Error authorizing Stripe:', error);
-          setError('Er is een fout opgetreden bij het koppelen van Stripe');
-        } finally {
-          setStripeAuthorizing(false);
-        }
+        await handleStripeOAuthCode(code);
       }
     };
 
     handleStripeCallback();
-  }, [searchParams, organisatie?.id, router]);
+  }, [searchParams, organisatie?.id, router, handleStripeOAuthCode]);
 
-  // Handle Stripe Connect button click
   const handleConnectStripe = async () => {
     if (!user?.organisatie_id) {
-      setError('Geen organisatie gevonden');
+      setPageError('Geen organisatie gevonden');
       return;
     }
 
     setStripeConnecting(true);
     try {
-      // Get access token for API call
       const {
         data: { session },
       } = await supabase.auth.getSession();
       if (!session?.access_token) {
-        setError('Niet ingelogd');
+        setPageError('Niet ingelogd');
         setStripeConnecting(false);
         return;
       }
 
-      // Call onboard-url API
       const response = await fetch('/api/organizer/stripe-connect/onboard-url', {
         method: 'GET',
         headers: {
@@ -383,65 +411,42 @@ function MijnOrganisatiePageContent() {
         },
       });
 
-      // Check if response is JSON
       const contentType = response.headers.get('content-type');
-      if (!contentType || !contentType.includes('application/json')) {
+      if (!contentType?.includes('application/json')) {
         const text = await response.text();
         console.error('[Stripe Connect] Non-JSON response:', text.substring(0, 200));
-        setError(
-          `Server error (${response.status}): ${response.statusText}. Check console for details.`,
-        );
+        setPageError(`Server error (${response.status}): ${response.statusText}.`);
         setStripeConnecting(false);
         return;
       }
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        setError(errorData.error || 'Fout bij ophalen van Stripe onboarding URL');
+        const errorData = (await response.json().catch(() => ({ error: 'Unknown error' }))) as {
+          error?: string;
+        };
+        setPageError(errorData.error ?? 'Fout bij ophalen van Stripe onboarding URL');
         setStripeConnecting(false);
         return;
       }
 
-      const data = await response.json();
-
-      // Redirect to Stripe onboarding URL
+      const data = (await response.json()) as { url?: string };
       if (data.url) {
         window.location.href = data.url;
       } else {
-        setError('Geen Stripe URL ontvangen');
+        setPageError('Geen Stripe URL ontvangen');
         setStripeConnecting(false);
       }
-    } catch (error) {
-      console.error('Error connecting to Stripe:', error);
-      setError('Er is een fout opgetreden bij het verbinden met Stripe');
+    } catch (err: unknown) {
+      console.error('Error connecting to Stripe:', err);
+      setPageError('Er is een fout opgetreden bij het verbinden met Stripe');
       setStripeConnecting(false);
     }
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const formatDateOnly = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  };
-
-  // Edit functions
   const handleEditSection = (section: string) => {
     setEditingSection(section);
-    // Initialize form data with current values
     if (organisatie) {
-      setEditFormData({ ...organisatie });
+      setEditFormData({ ...organisatie } as EditFormData);
     }
   };
 
@@ -451,108 +456,89 @@ function MijnOrganisatiePageContent() {
   };
 
   const handleInputChange = (field: string, value: string) => {
-    setEditFormData((prev: any) => ({
-      ...prev,
-      [field]: value,
-    }));
+    setEditFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSaveSection = async () => {
-    if (!organisatie) {return;}
-
+    if (!organisatie) {
+      return;
+    }
     setSaving(true);
     try {
-      // Map database field names to form field names expected by organisatieService.update
-      const mappedFormData = {
-        bedrijfsnaam: editFormData.bedrijfsnaam,
-        adres: editFormData.adres,
-        email: editFormData.email,
-        postcode: editFormData.postcode,
-        telefoon: editFormData.telefoon,
-        plaats: editFormData.plaats,
-        mobiel: editFormData.mobiel,
-        status: editFormData.status,
-        contactVoornaam: editFormData.contact_voornaam,
-        contactAchternaam: editFormData.contact_achternaam,
-        contactMobiel: editFormData.contact_mobiel,
-        contactEmail: editFormData.contact_email,
-        iban: editFormData.iban,
-        btwNummer: editFormData.btw_nummer,
-        facturatieEmail: editFormData.facturatie_email,
-        kvkNummer: editFormData.kvk_nummer,
-        abonnementsplan: editFormData.abonnementsplan,
-      };
-
-      console.log('Sending mapped form data:', mappedFormData);
-
-      // Update the organisation data
+      const mappedFormData = buildMappedFormData(editFormData);
       const updatedOrganisatie = await organisatieService.update(organisatie.id, mappedFormData);
-
-      // Update the local state with the returned data
       setOrganisatie(updatedOrganisatie);
-
-      // Exit edit mode
       setEditingSection(null);
       setEditFormData({});
-
-      console.log('Organisatie updated successfully:', updatedOrganisatie);
-    } catch (error) {
-      console.error('Error updating organisatie:', error);
-      setError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
+    } catch (err: unknown) {
+      console.error('Error updating organisatie:', err);
+      setPageError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
     } finally {
       setSaving(false);
     }
   };
 
-  // Organisator management functions
+  const checkCanAddOrganisator = async (organisatieId: string, accessToken: string) => {
+    const response = await fetch(`/api/organisatoren/can-add?organisatie_id=${organisatieId}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = (await response.json()) as { error?: string };
+      throw new Error(errorData.error ?? 'Fout bij controleren van limiet');
+    }
+
+    return (await response.json()) as CanAddApiResponse;
+  };
+
+  const sendActivationEmail = async (email: string, voornaam: string) => {
+    try {
+      const emailResponse = await fetch('/api/auth/send-organizer-activation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, firstName: voornaam || 'Beste gebruiker' }),
+      });
+
+      if (!emailResponse.ok) {
+        const errorData = (await emailResponse.json()) as { error?: string };
+        console.error('[sendActivationEmail] Failed:', errorData.error);
+      }
+    } catch (err: unknown) {
+      console.error('[sendActivationEmail] Error:', err);
+    }
+  };
+
   const handleAddOrganisator = async () => {
-    if (!organisatie || !user?.organisatie_id) {return;}
+    if (!organisatie || !user?.organisatie_id) {
+      return;
+    }
 
     setAddingOrganisator(true);
     try {
-      // Check if we can add more organisatoren via API
       const {
         data: { session },
       } = await supabase.auth.getSession();
       if (!session) {
-        setError('Niet ingelogd');
+        setPageError('Niet ingelogd');
         return;
       }
 
-      const response = await fetch(
-        `/api/organisatoren/can-add?organisatie_id=${user.organisatie_id}`,
-        {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        setError(errorData.error || 'Fout bij controleren van limiet');
-        return;
-      }
-
-      const canAdd = await response.json();
+      const canAdd = await checkCanAddOrganisator(user.organisatie_id, session.access_token);
       if (!canAdd.canAdd) {
-        setError(
-          canAdd.reason || 'Het maximum aantal organisatoren voor dit abonnement is bereikt.',
+        setPageError(
+          canAdd.reason ?? 'Het maximum aantal organisatoren voor dit abonnement is bereikt.',
         );
         return;
       }
 
-      // Generate a random secure password for the auth user
-      // This password will be replaced when the user activates their account
       const randomPassword = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '');
-
-      // Create auth user first with random password
       const authUserId = await createAuthUser(newOrganisatorData.email, randomPassword);
 
-      // Create the new organisator (skip limit check since we already checked via API)
-      const newOrganisator = await organisatorService.createWithUser(
+      await organisatorService.createWithUser(
         user.organisatie_id,
         {
           voornaam: newOrganisatorData.voornaam,
@@ -563,38 +549,12 @@ function MijnOrganisatiePageContent() {
         },
         authUserId,
         user.id,
-        true, // true = skipLimitCheck
+        true,
       );
 
-      // Send activation email with Rihlaah branding
-      try {
-        const emailResponse = await fetch('/api/auth/send-organizer-activation', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: newOrganisatorData.email,
-            firstName: newOrganisatorData.voornaam || 'Beste gebruiker',
-          }),
-        });
+      await sendActivationEmail(newOrganisatorData.email, newOrganisatorData.voornaam);
+      await reloadOrganisatoren(user.organisatie_id);
 
-        if (!emailResponse.ok) {
-          const errorData = await emailResponse.json();
-          console.error('[handleAddOrganisator] Failed to send activation email:', errorData.error);
-          // Don't fail the whole operation if email fails, but log it
-        } else {
-          console.log('[handleAddOrganisator] Activation email sent successfully');
-        }
-      } catch (emailError) {
-        console.error('[handleAddOrganisator] Error sending activation email:', emailError);
-        // Don't fail the whole operation if email fails
-      }
-
-      // Reload organisatoren data using simple function
-      await reloadOrganisatoren();
-
-      // Reset form and close modal
       setNewOrganisatorData({
         voornaam: '',
         achternaam: '',
@@ -603,35 +563,15 @@ function MijnOrganisatiePageContent() {
         status: 'actief',
       });
       setShowAddOrganisator(false);
-    } catch (error) {
-      console.error('Error adding organisator:', error);
-      console.error('Error type:', typeof error);
-      console.error('Error message:', error instanceof Error ? error.message : 'No message');
-      console.error('Error stack:', error instanceof Error ? error.stack : 'No stack');
-
-      // Handle different types of errors
+    } catch (err: unknown) {
+      console.error('Error adding organisator:', err);
       let errorMessage = 'Er is een onbekende fout opgetreden bij het toevoegen van de organisator';
-
-      if (error instanceof Error) {
-        errorMessage = error.message;
-      } else if (error && typeof error === 'object') {
-        // Handle Supabase errors or other object errors
-        if ('message' in error) {
-          errorMessage = String(error.message);
-        } else if ('error' in error) {
-          errorMessage = String(error.error);
-        } else {
-          // Try to stringify the error object for debugging
-          errorMessage = `Database error: ${JSON.stringify(error)}`;
-        }
+      if (err instanceof Error) {
+        errorMessage = err.message;
+      } else if (err && typeof err === 'object' && 'message' in err) {
+        errorMessage = String((err as Record<string, unknown>).message);
       }
-
-      // Check if it's a limit error
-      if (errorMessage.includes('abonnementsplan') || errorMessage.includes('limiet')) {
-        setError(errorMessage);
-      } else {
-        setError(errorMessage);
-      }
+      setPageError(errorMessage);
     } finally {
       setAddingOrganisator(false);
     }
@@ -642,11 +582,15 @@ function MijnOrganisatiePageContent() {
   };
 
   const handleNewOrganisatorInputChange = (field: string, value: string) => {
-    setNewOrganisatorData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
+    setNewOrganisatorData((prev) => ({ ...prev, [field]: value }));
   };
+
+  const isAtOrganisatorLimit = !!(
+    organisatorLimit &&
+    organisatorLimit.max !== null &&
+    organisatorLimit.max !== -1 &&
+    organisatorLimit.current >= organisatorLimit.max
+  );
 
   if (loading) {
     return (
@@ -657,8 +601,8 @@ function MijnOrganisatiePageContent() {
             <div className="animate-pulse">
               <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
               <div className="space-y-6">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="rounded-lg bg-white p-6 shadow">
+                {[1, 2, 3, 4, 5].map((index) => (
+                  <div key={index} className="rounded-lg bg-white p-6 shadow">
                     <div className="mb-4 h-6 w-1/3 rounded bg-gray-200"></div>
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div className="space-y-2">
@@ -680,14 +624,14 @@ function MijnOrganisatiePageContent() {
     );
   }
 
-  if (error) {
+  if (pageError) {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="mijn-organisatie" />
         <PageContainer className="py-6">
           <div className="px-4 py-6 sm:px-0">
             <div className="rounded-md border border-red-200 bg-red-50 p-4">
-              <div className="text-red-700">{error}</div>
+              <div className="text-red-700">{pageError}</div>
             </div>
           </div>
         </PageContainer>
@@ -710,13 +654,32 @@ function MijnOrganisatiePageContent() {
     );
   }
 
+  const organisatoren_columns: Column<Organisator>[] = [
+    { header: 'Voornaam', accessor: 'voornaam' },
+    { header: 'Achternaam', accessor: 'achternaam' },
+    { header: 'E-mail adres', accessor: 'email' },
+    {
+      header: 'Mobiel',
+      render: (organisator) => organisator.mobiel || '-',
+    },
+    {
+      header: 'Status',
+      render: (organisator) => (
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-base font-medium ${resolveOrganisatorStatusClass(organisator.status)}`}
+        >
+          {organisator.status}
+        </span>
+      ),
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="mijn-organisatie" />
 
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
-          {/* Page Title */}
           <PageTitle title={organisatie.bedrijfsnaam} />
 
           <div className="space-y-8">
@@ -727,22 +690,25 @@ function MijnOrganisatiePageContent() {
                   <SectionTitle title="Organisatiegegevens" />
                   {editingSection !== 'organisatiegegevens' && (
                     <button
+                      type="button"
                       onClick={() => handleEditSection('organisatiegegevens')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <Image src="/icons/Edit_icon.png" alt="Bewerken" width={25} height={30} />
                     </button>
                   )}
                 </div>
                 {editingSection === 'organisatiegegevens' && (
                   <div className="flex space-x-2">
                     <button
+                      type="button"
                       onClick={handleCancelEdit}
                       className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
                     >
                       Annuleer
                     </button>
                     <button
+                      type="button"
                       onClick={handleSaveSection}
                       disabled={saving}
                       className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
@@ -760,6 +726,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'organisatiegegevens' ? (
                       <input
                         type="text"
+                        aria-label="Bedrijfsnaam"
                         value={editFormData.bedrijfsnaam || ''}
                         onChange={(e) => handleInputChange('bedrijfsnaam', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -775,6 +742,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'organisatiegegevens' ? (
                       <input
                         type="email"
+                        aria-label="E-mail adres organisatie"
                         value={editFormData.email || ''}
                         onChange={(e) => handleInputChange('email', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -790,6 +758,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'organisatiegegevens' ? (
                       <input
                         type="tel"
+                        aria-label="Telefoon"
                         value={editFormData.telefoon || ''}
                         onChange={(e) => handleInputChange('telefoon', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -805,6 +774,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'organisatiegegevens' ? (
                       <input
                         type="tel"
+                        aria-label="Mobiel organisatie"
                         value={editFormData.mobiel || ''}
                         onChange={(e) => handleInputChange('mobiel', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -823,6 +793,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'organisatiegegevens' ? (
                       <input
                         type="text"
+                        aria-label="Adres"
                         value={editFormData.adres || ''}
                         onChange={(e) => handleInputChange('adres', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -838,6 +809,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'organisatiegegevens' ? (
                       <input
                         type="text"
+                        aria-label="Postcode"
                         value={editFormData.postcode || ''}
                         onChange={(e) => handleInputChange('postcode', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -853,6 +825,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'organisatiegegevens' ? (
                       <input
                         type="text"
+                        aria-label="Plaats"
                         value={editFormData.plaats || ''}
                         onChange={(e) => handleInputChange('plaats', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -874,22 +847,25 @@ function MijnOrganisatiePageContent() {
                   <SectionTitle title="Contactpersoon" />
                   {editingSection !== 'contactpersoon' && (
                     <button
+                      type="button"
                       onClick={() => handleEditSection('contactpersoon')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <Image src="/icons/Edit_icon.png" alt="Bewerken" width={25} height={30} />
                     </button>
                   )}
                 </div>
                 {editingSection === 'contactpersoon' && (
                   <div className="flex space-x-2">
                     <button
+                      type="button"
                       onClick={handleCancelEdit}
                       className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
                     >
                       Annuleer
                     </button>
                     <button
+                      type="button"
                       onClick={handleSaveSection}
                       disabled={saving}
                       className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
@@ -907,6 +883,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'contactpersoon' ? (
                       <input
                         type="text"
+                        aria-label="Voornaam contactpersoon"
                         value={editFormData.contact_voornaam || ''}
                         onChange={(e) => handleInputChange('contact_voornaam', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -922,6 +899,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'contactpersoon' ? (
                       <input
                         type="text"
+                        aria-label="Achternaam contactpersoon"
                         value={editFormData.contact_achternaam || ''}
                         onChange={(e) => handleInputChange('contact_achternaam', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -937,6 +915,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'contactpersoon' ? (
                       <input
                         type="tel"
+                        aria-label="Mobiel contactpersoon"
                         value={editFormData.contact_mobiel || ''}
                         onChange={(e) => handleInputChange('contact_mobiel', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -955,6 +934,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'contactpersoon' ? (
                       <input
                         type="email"
+                        aria-label="E-mailadres contactpersoon"
                         value={editFormData.contact_email || ''}
                         onChange={(e) => handleInputChange('contact_email', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -976,22 +956,25 @@ function MijnOrganisatiePageContent() {
                   <SectionTitle title="Facturatiegegevens" />
                   {editingSection !== 'facturatiegegevens' && (
                     <button
+                      type="button"
                       onClick={() => handleEditSection('facturatiegegevens')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <Image src="/icons/Edit_icon.png" alt="Bewerken" width={25} height={30} />
                     </button>
                   )}
                 </div>
                 {editingSection === 'facturatiegegevens' && (
                   <div className="flex space-x-2">
                     <button
+                      type="button"
                       onClick={handleCancelEdit}
                       className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
                     >
                       Annuleer
                     </button>
                     <button
+                      type="button"
                       onClick={handleSaveSection}
                       disabled={saving}
                       className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
@@ -1009,6 +992,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'facturatiegegevens' ? (
                       <input
                         type="text"
+                        aria-label="IBAN"
                         value={editFormData.iban || ''}
                         onChange={(e) => handleInputChange('iban', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -1024,6 +1008,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'facturatiegegevens' ? (
                       <input
                         type="email"
+                        aria-label="Facturatie e-mail adres"
                         value={editFormData.facturatie_email || ''}
                         onChange={(e) => handleInputChange('facturatie_email', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -1042,6 +1027,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'facturatiegegevens' ? (
                       <input
                         type="text"
+                        aria-label="BTW-nummer"
                         value={editFormData.btw_nummer || ''}
                         onChange={(e) => handleInputChange('btw_nummer', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -1057,6 +1043,7 @@ function MijnOrganisatiePageContent() {
                     {editingSection === 'facturatiegegevens' ? (
                       <input
                         type="text"
+                        aria-label="KVK-nummer"
                         value={editFormData.kvk_nummer || ''}
                         onChange={(e) => handleInputChange('kvk_nummer', e.target.value)}
                         className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
@@ -1079,36 +1066,29 @@ function MijnOrganisatiePageContent() {
                 <div>
                   <p className="mb-1 font-bold text-gray-800">Huidig plan</p>
                   <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                    {subscriptionPlan
-                      ? subscriptionPlan.naam
-                      : organisatie?.abonnementsplan
-                        ? 'Plan wordt geladen...'
-                        : 'Geen plan gevonden'}
+                    {resolveSubscriptionPlanName(subscriptionPlan, organisatie)}
                   </p>
                 </div>
                 <div>
                   <p className="mb-1 font-bold text-gray-800">Startdatum</p>
                   <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                    {organizationSubscription?.start_datum
-                      ? formatDateOnly(organizationSubscription.start_datum)
-                      : subscriptionPlan
-                        ? 'Niet beschikbaar'
-                        : '-'}
+                    {resolveSubscriptionDate(
+                      organizationSubscription?.start_datum,
+                      subscriptionPlan,
+                    )}
                   </p>
                 </div>
                 <div>
                   <p className="mb-1 font-bold text-gray-800">Einddatum</p>
                   <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                    {organizationSubscription?.eind_datum
-                      ? formatDateOnly(organizationSubscription.eind_datum)
-                      : subscriptionPlan
-                        ? 'Niet beschikbaar'
-                        : '-'}
+                    {resolveSubscriptionDate(
+                      organizationSubscription?.eind_datum,
+                      subscriptionPlan,
+                    )}
                   </p>
                 </div>
               </div>
 
-              {/* Plan Details */}
               {subscriptionPlan && (
                 <div className="mt-8">
                   <SectionTitle title="Plan details" />
@@ -1149,12 +1129,13 @@ function MijnOrganisatiePageContent() {
               <div className="mt-8 border-t border-gray-200 pt-8">
                 <SectionTitle title="Stripe Connect" />
 
-                {stripeAuthorizing ? (
+                {stripeAuthorizing && (
                   <div className="flex items-center gap-3 rounded-lg bg-blue-50 p-4">
                     <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-600"></div>
                     <p className="text-blue-700">Stripe account wordt gekoppeld...</p>
                   </div>
-                ) : organisatie?.stripe_account_id ? (
+                )}
+                {!stripeAuthorizing && organisatie?.stripe_account_id && (
                   <div className="flex items-center gap-3 rounded-lg bg-green-50 p-4">
                     <svg
                       className="h-6 w-6 text-green-600"
@@ -1170,15 +1151,17 @@ function MijnOrganisatiePageContent() {
                       />
                     </svg>
                     <p className="font-medium text-green-700">
-                      ✅ Stripe Gekoppeld (Klaar voor boeking)
+                      Stripe Gekoppeld (Klaar voor boeking)
                     </p>
                   </div>
-                ) : (
+                )}
+                {!stripeAuthorizing && !organisatie?.stripe_account_id && (
                   <div className="flex items-center gap-4">
                     <p className="text-gray-600">
                       Koppel uw Stripe account om betalingen te kunnen ontvangen.
                     </p>
                     <button
+                      type="button"
                       onClick={handleConnectStripe}
                       disabled={stripeConnecting}
                       className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1196,7 +1179,7 @@ function MijnOrganisatiePageContent() {
               </div>
             </div>
 
-            {/* Organisatoren - Simple Implementation */}
+            {/* Organisatoren */}
             <div className="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
               <div className="mb-4 flex items-center justify-between">
                 <div>
@@ -1210,22 +1193,15 @@ function MijnOrganisatiePageContent() {
                   )}
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowAddOrganisator(!showAddOrganisator)}
-                  disabled={
-                    !!(
-                      organisatorLimit &&
-                      organisatorLimit.max !== null &&
-                      organisatorLimit.max !== -1 &&
-                      organisatorLimit.current >= organisatorLimit.max
-                    )
-                  }
+                  disabled={isAtOrganisatorLimit}
                   className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Toevoegen
                 </button>
               </div>
 
-              {/* Add Organisator Form */}
               {showAddOrganisator && (
                 <div className="mb-6 rounded-lg bg-gray-50 p-4">
                   <h3 className="text-md mb-4 font-medium text-gray-800">
@@ -1265,6 +1241,7 @@ function MijnOrganisatiePageContent() {
                     <select
                       value={newOrganisatorData.status}
                       onChange={(e) => handleNewOrganisatorInputChange('status', e.target.value)}
+                      aria-label="Status organisator"
                       className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
                     >
                       <option value="actief">Actief</option>
@@ -1274,12 +1251,14 @@ function MijnOrganisatiePageContent() {
                   </div>
                   <div className="mt-4 flex justify-end space-x-2">
                     <button
+                      type="button"
                       onClick={() => setShowAddOrganisator(false)}
                       className="rounded-md border border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50"
                     >
                       Annuleren
                     </button>
                     <button
+                      type="button"
                       onClick={handleAddOrganisator}
                       disabled={
                         addingOrganisator ||
@@ -1295,59 +1274,18 @@ function MijnOrganisatiePageContent() {
                 </div>
               )}
 
-              {/* Error Message */}
-              {error && (
+              {pageError && (
                 <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-4">
-                  <div className="text-red-700">{error}</div>
+                  <div className="text-red-700">{pageError}</div>
                 </div>
               )}
 
-              {/* Organisatoren Table */}
               {organisatoren.length > 0 ? (
-                (() => {
-                  const columns: Column<Organisator>[] = [
-                    {
-                      header: 'Voornaam',
-                      accessor: 'voornaam',
-                    },
-                    {
-                      header: 'Achternaam',
-                      accessor: 'achternaam',
-                    },
-                    {
-                      header: 'E-mail adres',
-                      accessor: 'email',
-                    },
-                    {
-                      header: 'Mobiel',
-                      render: (organisator) => organisator.mobiel || '-',
-                    },
-                    {
-                      header: 'Status',
-                      render: (organisator) => (
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-base font-medium ${
-                            organisator.status === 'actief'
-                              ? 'bg-green-100 text-green-800'
-                              : organisator.status === 'inactief'
-                                ? 'bg-red-100 text-red-800'
-                                : 'bg-yellow-100 text-yellow-800'
-                          }`}
-                        >
-                          {organisator.status}
-                        </span>
-                      ),
-                    },
-                  ];
-
-                  return (
-                    <DashboardTable
-                      columns={columns}
-                      data={organisatoren}
-                      onRowClick={(organisator) => handleEditOrganisator(organisator.id)}
-                    />
-                  );
-                })()
+                <DashboardTable
+                  columns={organisatoren_columns}
+                  data={organisatoren}
+                  onRowClick={(organisator) => handleEditOrganisator(organisator.id)}
+                />
               ) : (
                 <div className="py-8 text-center text-gray-500">Geen organisatoren gevonden</div>
               )}
