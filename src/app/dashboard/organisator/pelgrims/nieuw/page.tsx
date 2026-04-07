@@ -1,66 +1,168 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { pilgrimService,userService } from '@/lib/database';
+import { pilgrimService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
 
-import type { Pilgrim } from '@/lib/types';
+import type { Pilgrim, User } from '@/lib/types';
+
+interface PilgrimFormData {
+  voornaam: string;
+  achternaam: string;
+  geboortedatum: string;
+  nationaliteit: string;
+  geslacht: string;
+  voorkeurstaal: string;
+  profielfoto_url: string;
+  email: string;
+  mobiel: string;
+  adres: string;
+  postcode: string;
+  woonplaats: string;
+  noodcontact_relatie: string;
+  noodcontact_naam: string;
+  noodcontact_mobiel: string;
+  paspoortnummer: string;
+  paspoort_vervaldatum: string;
+  visum_status: string;
+  visum_vervaldatum: string;
+  medische_aandoeningen: string;
+  rolstoel: boolean;
+  voorkeursmethode_contact: string;
+  status: 'actief' | 'inactief';
+  verificatiestatus_documenten: 'Compleet' | 'Incompleet';
+  appversie: string;
+}
+
+const TEMPORARY_PASSWORD = 'TempPassword123!';
+
+const INITIAL_FORM_DATA: PilgrimFormData = {
+  voornaam: '',
+  achternaam: '',
+  geboortedatum: '',
+  nationaliteit: '',
+  geslacht: '',
+  voorkeurstaal: '',
+  profielfoto_url: '',
+  email: '',
+  mobiel: '',
+  adres: '',
+  postcode: '',
+  woonplaats: '',
+  noodcontact_relatie: '',
+  noodcontact_naam: '',
+  noodcontact_mobiel: '',
+  paspoortnummer: '',
+  paspoort_vervaldatum: '',
+  visum_status: '',
+  visum_vervaldatum: '',
+  medische_aandoeningen: '',
+  rolstoel: false,
+  voorkeursmethode_contact: '',
+  status: 'actief',
+  verificatiestatus_documenten: 'Incompleet',
+  appversie: '1.0.1',
+};
+
+async function createAuthUser(
+  email: string,
+): Promise<{ userId: string; wasAlreadyCreated: boolean }> {
+  const response = await fetch('/api/auth/create-user', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: TEMPORARY_PASSWORD }),
+  });
+
+  if (!response.ok) {
+    const errorData = (await response.json()) as { error?: string };
+    throw new Error(errorData.error || 'Failed to create auth user');
+  }
+
+  return response.json() as Promise<{ userId: string; wasAlreadyCreated: boolean }>;
+}
+
+async function uploadProfilePhoto(pilgrimId: string, photo: File): Promise<void> {
+  const photoFormData = new FormData();
+  photoFormData.append('file', photo);
+  photoFormData.append('pilgrimId', pilgrimId);
+
+  const uploadResponse = await fetch('/api/upload/pilgrim-photo', {
+    method: 'POST',
+    body: photoFormData,
+  });
+
+  if (!uploadResponse.ok) {
+    const errorData = (await uploadResponse.json()) as { error?: string };
+    throw new Error(errorData.error || 'Fout bij het uploaden van de profielfoto');
+  }
+}
+
+async function rollbackAuthUser(userId: string): Promise<void> {
+  try {
+    const deleteResponse = await fetch('/api/auth/delete-user', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId }),
+    });
+
+    if (!deleteResponse.ok) {
+      console.error('Failed to delete auth user during rollback');
+    }
+  } catch (rollbackErr: unknown) {
+    console.error('Error during auth user rollback cleanup:', rollbackErr);
+  }
+}
+
+function buildPilgrimData(
+  formData: PilgrimFormData,
+  organisatieId: string,
+): Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'> {
+  return {
+    organisatie_id: organisatieId,
+    voornaam: formData.voornaam,
+    achternaam: formData.achternaam,
+    geboortedatum: formData.geboortedatum,
+    nationaliteit: formData.nationaliteit,
+    geslacht: formData.geslacht as 'man' | 'vrouw',
+    voorkeurstaal: formData.voorkeurstaal,
+    profielfoto_url: formData.profielfoto_url || undefined,
+    email: formData.email,
+    mobiel: formData.mobiel,
+    adres: formData.adres,
+    postcode: formData.postcode,
+    woonplaats: formData.woonplaats,
+    noodcontact_relatie: formData.noodcontact_relatie,
+    noodcontact_naam: formData.noodcontact_naam,
+    noodcontact_mobiel: formData.noodcontact_mobiel,
+    paspoortnummer: formData.paspoortnummer,
+    paspoort_vervaldatum: formData.paspoort_vervaldatum,
+    visum_status: formData.visum_status as 'Geldig' | 'Verlopen' | 'Aangevraagd' | 'Nog aanvragen',
+    visum_vervaldatum: formData.visum_vervaldatum || undefined,
+    medische_aandoeningen: formData.medische_aandoeningen || undefined,
+    rolstoel: formData.rolstoel,
+    registratiedatum: new Date().toISOString().split('T')[0],
+    voorkeursmethode_contact: formData.voorkeursmethode_contact || undefined,
+    verificatiestatus_documenten: formData.verificatiestatus_documenten,
+    appversie: formData.appversie,
+  };
+}
 
 export default function NieuwePelgrimPage() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
 
-  const [formData, setFormData] = useState({
-    // Personal information
-    voornaam: '',
-    achternaam: '',
-    geboortedatum: '',
-    nationaliteit: '',
-    geslacht: '',
-    voorkeurstaal: '',
-    profielfoto_url: '',
-
-    // Contact information
-    email: '',
-    mobiel: '',
-    adres: '',
-    postcode: '',
-    woonplaats: '',
-
-    // Emergency contact
-    noodcontact_relatie: '',
-    noodcontact_naam: '',
-    noodcontact_mobiel: '',
-
-    // Travel documents
-    paspoortnummer: '',
-    paspoort_vervaldatum: '',
-    visum_status: '',
-    visum_vervaldatum: '',
-
-    // Medical and special needs
-    medische_aandoeningen: '',
-    rolstoel: false,
-
-    // Customer interaction
-    voorkeursmethode_contact: '',
-
-    // Account and app usage
-    status: 'actief' as 'actief' | 'inactief',
-    verificatiestatus_documenten: 'Incompleet' as 'Compleet' | 'Incompleet',
-    appversie: '1.0.1',
-  });
+  const [formData, setFormData] = useState<PilgrimFormData>(INITIAL_FORM_DATA);
 
   useEffect(() => {
     const getUser = async () => {
@@ -79,9 +181,9 @@ export default function NieuwePelgrimPage() {
           return;
         }
 
-        setUser(userData);
-      } catch (error) {
-        console.error('Error getting user:', error);
+        setUser(userData as User);
+      } catch (err: unknown) {
+        console.error('Error getting user:', err);
         router.push('/login');
       } finally {
         setLoading(false);
@@ -100,31 +202,30 @@ export default function NieuwePelgrimPage() {
 
   const handleProfilePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      // Validate file type
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-      if (!allowedTypes.includes(file.type)) {
-        setError('Alleen JPEG, PNG en WebP bestanden zijn toegestaan');
-        return;
-      }
-
-      // Validate file size (max 5MB)
-      const maxSize = 5 * 1024 * 1024; // 5MB
-      if (file.size > maxSize) {
-        setError('Bestand is te groot. Maximum grootte is 5MB');
-        return;
-      }
-
-      setProfilePhoto(file);
-
-      // Create preview
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setProfilePhotoPreview(e.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-      setError(null);
+    if (!file) {
+      return;
     }
+
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      setError('Alleen JPEG, PNG en WebP bestanden zijn toegestaan');
+      return;
+    }
+
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) {
+      setError('Bestand is te groot. Maximum grootte is 5MB');
+      return;
+    }
+
+    setProfilePhoto(file);
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setProfilePhotoPreview(event.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+    setError(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -147,128 +248,39 @@ export default function NieuwePelgrimPage() {
     let authUserWasNewlyCreated = false;
 
     try {
-      // Use standard temporary password (same as guides and organisators)
-      const temporaryPassword = 'TempPassword123!';
-
-      // First, create auth user via API
-      const response = await fetch('/api/auth/create-user', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: formData.email,
-          password: temporaryPassword,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to create auth user');
-      }
-
-      const { userId: responseUserId, wasAlreadyCreated } = await response.json();
+      const { userId: responseUserId, wasAlreadyCreated } = await createAuthUser(formData.email);
       userId = responseUserId;
-      authUserWasNewlyCreated = !wasAlreadyCreated; // Track if auth user was newly created
+      authUserWasNewlyCreated = !wasAlreadyCreated;
 
-      const pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'> = {
-        organisatie_id: user.organisatie_id,
-        voornaam: formData.voornaam,
-        achternaam: formData.achternaam,
-        geboortedatum: formData.geboortedatum,
-        nationaliteit: formData.nationaliteit,
-        geslacht: formData.geslacht as 'man' | 'vrouw',
-        voorkeurstaal: formData.voorkeurstaal,
-        profielfoto_url: formData.profielfoto_url || undefined,
-        email: formData.email,
-        mobiel: formData.mobiel,
-        adres: formData.adres,
-        postcode: formData.postcode,
-        woonplaats: formData.woonplaats,
-        noodcontact_relatie: formData.noodcontact_relatie,
-        noodcontact_naam: formData.noodcontact_naam,
-        noodcontact_mobiel: formData.noodcontact_mobiel,
-        paspoortnummer: formData.paspoortnummer,
-        paspoort_vervaldatum: formData.paspoort_vervaldatum,
-        visum_status: formData.visum_status as
-          | 'Geldig'
-          | 'Verlopen'
-          | 'Aangevraagd'
-          | 'Nog aanvragen',
-        visum_vervaldatum: formData.visum_vervaldatum || undefined,
-        medische_aandoeningen: formData.medische_aandoeningen || undefined,
-        rolstoel: formData.rolstoel,
-        registratiedatum: new Date().toISOString().split('T')[0],
-        voorkeursmethode_contact: formData.voorkeursmethode_contact || undefined,
-        verificatiestatus_documenten: formData.verificatiestatus_documenten,
-        appversie: formData.appversie,
-      };
+      const pilgrimData = buildPilgrimData(formData, user.organisatie_id);
 
       if (!userId) {
         throw new Error('Failed to get user ID from auth creation');
       }
+
       const pilgrimResult = await pilgrimService.createWithUser(
         pilgrimData,
-        temporaryPassword,
+        TEMPORARY_PASSWORD,
         userId,
         user.id,
         formData.status,
       );
-      const newPilgrim = pilgrimResult.pilgrim;
 
-      // Upload profile photo
-      if (profilePhoto) {
-        const photoFormData = new FormData();
-        photoFormData.append('file', profilePhoto);
-        photoFormData.append('pilgrimId', newPilgrim.id);
-
-        const uploadResponse = await fetch('/api/upload/pilgrim-photo', {
-          method: 'POST',
-          body: photoFormData,
-        });
-
-        if (!uploadResponse.ok) {
-          const errorData = await uploadResponse.json();
-          console.error('Upload failed:', errorData);
-          throw new Error(errorData.error || 'Fout bij het uploaden van de profielfoto');
-        }
-
-        const uploadData = await uploadResponse.json();
-        console.log('Photo uploaded successfully:', uploadData.url);
-      }
+      await uploadProfilePhoto(pilgrimResult.pilgrim.id, profilePhoto);
 
       router.push('/dashboard/organisator/pelgrims');
-    } catch (error: any) {
-      console.error('Error creating pilgrim:', error);
+    } catch (err: unknown) {
+      console.error('Error creating pilgrim:', err);
 
-      // Rollback: If auth user was newly created and pilgrim creation failed, delete the auth user
-      // Note: createWithUser already handles rollback of public.users, but the auth user
-      // is created before createWithUser is called, so we need to handle it here
       if (authUserWasNewlyCreated && userId) {
-        console.log(
-          'Rolling back: Deleting newly created auth user due to pilgrim creation failure',
-        );
-        try {
-          const deleteResponse = await fetch('/api/auth/delete-user', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ userId }),
-          });
-
-          if (!deleteResponse.ok) {
-            console.error('Failed to delete auth user during rollback');
-          } else {
-            console.log('Successfully deleted auth user during rollback');
-          }
-        } catch (rollbackError) {
-          console.error('Error during auth user rollback cleanup:', rollbackError);
-          // Log but don't throw - we want the original error to be shown to the user
-        }
+        await rollbackAuthUser(userId);
       }
 
-      setError(error.message || 'Er is een fout opgetreden bij het aanmaken van de pelgrim');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Er is een fout opgetreden bij het aanmaken van de pelgrim',
+      );
     } finally {
       setSaving(false);
     }

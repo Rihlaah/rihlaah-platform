@@ -9,12 +9,97 @@ import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageTitle from '@/components/ui/PageTitle';
 
-import type { Pilgrim } from '@/lib/types';
+import type { Pilgrim, User } from '@/lib/types';
 
 const PAGE_SIZE = 50;
 
+interface TripInfo {
+  reisnaam: string;
+  status: string;
+}
+
+interface TripPilgrimEntry {
+  pilgrim_id: string;
+  trips: TripInfo | null;
+}
+
+interface PilgrimWithTrips extends Pilgrim {
+  trip_pilgrims?: TripPilgrimEntry[];
+}
+
+async function enrichPilgrimsWithTrips(
+  basicPilgrims: PilgrimWithTrips[],
+): Promise<PilgrimWithTrips[]> {
+  if (basicPilgrims.length === 0) {
+    return basicPilgrims;
+  }
+
+  const pilgrimIds = basicPilgrims.map((pilgrim) => pilgrim.id);
+
+  const { data: tripData } = await supabase
+    .from('trip_pilgrims')
+    .select('pilgrim_id, trips ( reisnaam, status )')
+    .in('pilgrim_id', pilgrimIds);
+
+  const tripsMap: Record<string, TripPilgrimEntry[]> = {};
+  (tripData as TripPilgrimEntry[] | null)?.forEach((item) => {
+    if (!tripsMap[item.pilgrim_id]) {
+      tripsMap[item.pilgrim_id] = [];
+    }
+    tripsMap[item.pilgrim_id].push(item);
+  });
+
+  return basicPilgrims.map((pilgrim) => ({
+    ...pilgrim,
+    trip_pilgrims: tripsMap[pilgrim.id] || [],
+  }));
+}
+
+function renderAvatarCell(pilgrim: Pilgrim) {
+  return (
+    <div className="mx-auto flex h-8 w-8 items-center justify-center overflow-hidden rounded-full">
+      {pilgrim.profielfoto_url ? (
+        <img
+          src={pilgrim.profielfoto_url}
+          alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
+          className="h-full w-full object-cover"
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+            const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+            if (fallback) {
+              fallback.style.display = 'flex';
+            }
+          }}
+        />
+      ) : null}
+      <div
+        className={`flex h-full w-full items-center justify-center bg-gray-300 ${pilgrim.profielfoto_url ? 'hidden' : ''}`}
+        style={{ display: pilgrim.profielfoto_url ? 'none' : 'flex' }}
+      >
+        <span className="text-xs font-medium text-gray-600">
+          {pilgrim.voornaam.charAt(0).toUpperCase()}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function renderTripPilgrimCell(pilgrim: PilgrimWithTrips) {
+  const tripPilgrims = pilgrim.trip_pilgrims || [];
+  const activeTrips = tripPilgrims.filter(
+    (tripEntry) => tripEntry.trips && tripEntry.trips.status !== 'gearchiveerd',
+  );
+
+  if (activeTrips.length > 0) {
+    return activeTrips.map((tripEntry, idx) => (
+      <div key={idx}>{tripEntry.trips?.reisnaam || '-'}</div>
+    ));
+  }
+  return '-';
+}
+
 export default function PelgrimsPage() {
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [pilgrims, setPilgrims] = useState<Pilgrim[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,9 +130,9 @@ export default function PelgrimsPage() {
           return;
         }
 
-        setUser(userData);
-      } catch (error) {
-        console.error('Error getting user:', error);
+        setUser(userData as User);
+      } catch (err: unknown) {
+        console.error('Error getting user:', err);
         router.push('/login');
       }
     };
@@ -55,158 +140,134 @@ export default function PelgrimsPage() {
     getUser();
   }, [router]);
 
-  // Synchroniseer totalCountRef met totalCount
   useEffect(() => {
     totalCountRef.current = totalCount;
   }, [totalCount]);
 
-  // Debounce searchTerm naar debouncedSearchTerm
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
-    }, 300); // Wacht 300ms na de laatste toetsaanslag
+      setPage(0);
+    }, 300);
 
     return () => {
       clearTimeout(handler);
     };
   }, [searchTerm]);
 
-  // Reset pagina wanneer debouncedSearchTerm verandert
-  useEffect(() => {
-    setPage(0);
-  }, [debouncedSearchTerm]);
-
-  const fetchPilgrims = useCallback(async () => {
-    // 1. Annuleer vorig lopend request (belangrijk voor snel typen)
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    // Maak nieuwe controller
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-    const signal = controller.signal;
-
-    try {
-      setLoading(true);
-
-      const term = debouncedSearchTerm ? `%${debouncedSearchTerm}%` : null;
-
-      // --- FASE 1: DATA OPHALEN (Snel) ---
-      // We wachten hierop, want dit moet de gebruiker direct zien
+  const buildDataQuery = useCallback(
+    (term: string | null) => {
       let dataQuery = supabase
         .from('pilgrims')
         .select('id, voornaam, achternaam, email, mobiel, profielfoto_url, created_at')
-        .eq('organisatie_id', user.organisatie_id)
+        .eq('organisatie_id', user!.organisatie_id)
         .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
 
-      // Gebruik de snelle search_text kolom
       if (term) {
         dataQuery = dataQuery.ilike('search_text', term);
       }
 
-      // Sortering
       if (sortField && ['voornaam', 'achternaam', 'email'].includes(sortField)) {
         dataQuery = dataQuery.order(sortField, { ascending: sortDirection === 'asc' });
       } else {
         dataQuery = dataQuery.order('created_at', { ascending: false });
       }
 
-      // Execute Data Query
-      const { data: basicPilgrims, error: dataError } = await dataQuery;
+      return dataQuery;
+    },
+    [user, page, sortField, sortDirection],
+  );
 
-      // Check abort voordat we verder gaan
-      if (signal.aborted) {
-        return;
+  const runBackgroundCount = useCallback(
+    (organisatieId: string, term: string | null, signal: AbortSignal) => {
+      let countQuery = supabase
+        .from('pilgrims')
+        .select('id', { count: 'exact', head: true })
+        .eq('organisatie_id', organisatieId);
+
+      if (term) {
+        countQuery = countQuery.ilike('search_text', term);
       }
 
-      if (dataError) {
-        throw dataError;
-      }
-
-      // --- FASE 1.5: HYDRATION (Reizen ophalen) ---
-      let enrichedPilgrims = (basicPilgrims || []) as any[];
-
-      if (enrichedPilgrims.length > 0) {
-        const pilgrimIds = enrichedPilgrims.map((p) => p.id);
-
-        const { data: tripData } = await supabase
-          .from('trip_pilgrims')
-          .select('pilgrim_id, trips ( reisnaam, status )')
-          .in('pilgrim_id', pilgrimIds);
-
-        const tripsMap: Record<string, any[]> = {};
-        tripData?.forEach((item: any) => {
-          if (!tripsMap[item.pilgrim_id]) {
-            tripsMap[item.pilgrim_id] = [];
+      countQuery.then(
+        ({ count, error: supabaseError }) => {
+          if (signal.aborted || supabaseError || count === null) {
+            return;
           }
-          tripsMap[item.pilgrim_id].push(item);
-        });
+          setTotalCount(count);
+          totalCountRef.current = count;
+        },
+        (err: unknown) => {
+          if (err instanceof Error && err.name !== 'AbortError') {
+            console.error('Count error:', err);
+          }
+        },
+      );
+    },
+    [],
+  );
 
-        enrichedPilgrims = enrichedPilgrims.map((p) => ({
-          ...p,
-          trip_pilgrims: tripsMap[p.id] || [],
-        }));
-      }
-
-      // Check abort voordat we UI updaten
+  const loadAndEnrichPilgrims = useCallback(
+    async (term: string | null, signal: AbortSignal): Promise<PilgrimWithTrips[] | null> => {
+      const { data: basicPilgrims, error: supabaseError } = await buildDataQuery(term);
       if (signal.aborted) {
+        return null;
+      }
+      if (supabaseError) {
+        throw supabaseError;
+      }
+      const enriched = await enrichPilgrimsWithTrips((basicPilgrims || []) as PilgrimWithTrips[]);
+      if (signal.aborted) {
+        return null;
+      }
+      return enriched;
+    },
+    [buildDataQuery],
+  );
+
+  const fetchPilgrims = useCallback(async () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const signal = controller.signal;
+
+    try {
+      setLoading(true);
+      const term = debouncedSearchTerm ? `%${debouncedSearchTerm}%` : null;
+      const enrichedPilgrims = await loadAndEnrichPilgrims(term, signal);
+
+      if (enrichedPilgrims === null) {
         return;
       }
 
-      // *** CRUCIAAL: Update UI direct! ***
-      // We wachten NIET op de count query. De gebruiker ziet nu resultaat.
       setPilgrims(enrichedPilgrims as Pilgrim[]);
       setLoading(false);
 
-      // --- FASE 2: ACHTERGROND TELLING (Langzamer) ---
-      // Alleen nodig als we nog geen totaal hebben of op pagina 0 zitten (nieuwe zoekopdracht)
-      const shouldCount = page === 0 || totalCountRef.current === 0;
-
-      if (shouldCount) {
-        let countQuery = supabase
-          .from('pilgrims')
-          .select('id', { count: 'exact', head: true })
-          .eq('organisatie_id', user.organisatie_id);
-
-        if (term) {
-          countQuery = countQuery.ilike('search_text', term);
-        }
-
-        // Fire-and-forget promise (blokkeert de UI niet)
-        countQuery
-          .then(({ count, error }) => {
-            // Check abort voordat we state updaten
-            if (signal.aborted) {
-              return;
-            }
-            if (!error && count !== null) {
-              setTotalCount(count);
-              // Update ref voor consistentie
-              totalCountRef.current = count;
-            }
-          }, (err: Error) => {
-            // Negeer abort errors in de count, log echte errors
-            if (err.name !== 'AbortError') {
-              console.error('Count error:', err);
-            }
-          });
+      const organisatieId = user!.organisatie_id;
+      const isFirstPageOrEmpty = page === 0 || totalCountRef.current === 0;
+      if (isFirstPageOrEmpty) {
+        runBackgroundCount(organisatieId, term, signal);
       }
-    } catch (error: any) {
-      // Negeer foutmeldingen die komen door onze eigen abort actie
-      if (error.name === 'AbortError') {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
         return;
       }
-      console.error('Error fetching pilgrims:', error);
+      console.error('Error fetching pilgrims:', err);
       setError('Er is een fout opgetreden bij het ophalen van de pelgrims.');
       setLoading(false);
     }
-  }, [user, page, debouncedSearchTerm, sortField, sortDirection]);
+  }, [user, page, debouncedSearchTerm, loadAndEnrichPilgrims, runBackgroundCount]);
 
-  // Fetch pilgrims wanneer dependencies veranderen
   useEffect(() => {
-    if (user) {
-      fetchPilgrims();
+    if (!user) {
+      return;
     }
+    const timeoutId = setTimeout(() => {
+      void fetchPilgrims();
+    }, 0);
+    return () => clearTimeout(timeoutId);
   }, [user, fetchPilgrims]);
 
   const handleSort = (field: string) => {
@@ -218,37 +279,10 @@ export default function PelgrimsPage() {
     }
   };
 
-  // Define columns for DashboardTable
-  const columns: Column<Pilgrim & { trip_pilgrims?: any[] }>[] = [
+  const columns: Column<PilgrimWithTrips>[] = [
     {
       header: '',
-      render: (pilgrim) => (
-        <div className="mx-auto flex h-8 w-8 items-center justify-center overflow-hidden rounded-full">
-          {pilgrim.profielfoto_url ? (
-            <img
-              src={pilgrim.profielfoto_url}
-              alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
-              className="h-full w-full object-cover"
-              onError={(e) => {
-                // Hide the image and show fallback
-                e.currentTarget.style.display = 'none';
-                const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                if (fallback) {
-                  fallback.style.display = 'flex';
-                }
-              }}
-            />
-          ) : null}
-          <div
-            className={`flex h-full w-full items-center justify-center bg-gray-300 ${pilgrim.profielfoto_url ? 'hidden' : ''}`}
-            style={{ display: pilgrim.profielfoto_url ? 'none' : 'flex' }}
-          >
-            <span className="text-xs font-medium text-gray-600">
-              {pilgrim.voornaam.charAt(0).toUpperCase()}
-            </span>
-          </div>
-        </div>
-      ),
+      render: renderAvatarCell,
     },
     {
       header: 'Voornaam',
@@ -274,27 +308,13 @@ export default function PelgrimsPage() {
     },
     {
       header: 'Reizen',
-      render: (pilgrim) => {
-        const tripPilgrims = (pilgrim as any).trip_pilgrims || [];
-        // Filter out archived trips
-        const activeTrips = tripPilgrims.filter(
-          (tp: any) => tp.trips && tp.trips.status !== 'gearchiveerd',
-        );
-
-        if (activeTrips.length > 0) {
-          return activeTrips.map((tp: any, idx: number) => (
-            <div key={idx}>{tp.trips?.reisnaam || '-'}</div>
-          ));
-        } else {
-          return '-';
-        }
-      },
+      render: renderTripPilgrimCell,
       sortable: true,
       field: 'reizen',
     },
   ];
 
-  const handlePilgrimClick = (pilgrim: Pilgrim & { trip_pilgrims?: any[] }) => {
+  const handlePilgrimClick = (pilgrim: PilgrimWithTrips) => {
     router.push(`/dashboard/organisator/pelgrims/${pilgrim.id}`);
   };
 
@@ -336,14 +356,12 @@ export default function PelgrimsPage() {
       <OrganisatorHeader currentPage="pelgrims" />
 
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Page Header */}
         <div className="mb-8 flex items-center justify-between">
           <div>
             <PageTitle title="Pelgrims" subtitle={`${totalCount} pelgrims`} />
           </div>
 
           <div className="flex items-center space-x-4">
-            {/* Search */}
             <div className="relative">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                 <svg
@@ -369,8 +387,8 @@ export default function PelgrimsPage() {
               />
             </div>
 
-            {/* New Pilgrim Button */}
             <button
+              type="button"
               onClick={() => router.push('/dashboard/organisator/pelgrims/nieuw')}
               className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
             >
@@ -379,7 +397,6 @@ export default function PelgrimsPage() {
           </div>
         </div>
 
-        {/* Pilgrims Table */}
         <DashboardTable
           data={pilgrims}
           columns={columns}
@@ -393,17 +410,19 @@ export default function PelgrimsPage() {
         {pilgrims.length === 0 && !loading && (
           <div className="py-12 text-center">
             {searchTerm.trim() ? (
-              <p className="text-base text-gray-500">Geen pelgrims gevonden voor "{searchTerm}"</p>
+              <p className="text-base text-gray-500">
+                Geen pelgrims gevonden voor &quot;{searchTerm}&quot;
+              </p>
             ) : (
               <p className="text-base text-gray-500">Geen pelgrims gevonden</p>
             )}
           </div>
         )}
 
-        {/* Paginatie Controls */}
         {totalCount > PAGE_SIZE && (
           <div className="mt-6 flex items-center justify-center gap-4">
             <button
+              type="button"
               onClick={() => setPage(page - 1)}
               disabled={page === 0}
               className={`rounded-lg px-4 py-2 font-medium transition-colors ${
@@ -418,6 +437,7 @@ export default function PelgrimsPage() {
               Pagina {page + 1} van {Math.ceil(totalCount / PAGE_SIZE)}
             </span>
             <button
+              type="button"
               onClick={() => setPage(page + 1)}
               disabled={(page + 1) * PAGE_SIZE >= totalCount}
               className={`rounded-lg px-4 py-2 font-medium transition-colors ${
