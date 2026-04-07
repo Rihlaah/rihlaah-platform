@@ -1208,6 +1208,50 @@ export default function TripDetailPage() {
     }
   };
 
+  const ALLOWED_IMAGE_TYPES = [
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+    'image/svg+xml',
+  ];
+  const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+
+  const validateImageFile = (file: File): string | null => {
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      return 'Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan';
+    }
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      return 'Bestand is te groot. Maximum 5MB toegestaan';
+    }
+    return null;
+  };
+
+  const validateUploadPrerequisites = (): string | null => {
+    if (!tripId) {
+      return 'Reis ID ontbreekt';
+    }
+    if (!user?.organisatie_id) {
+      return 'Organisatie ID ontbreekt';
+    }
+    return null;
+  };
+
+  const uploadImageToApi = async (endpoint: string, formData: FormData): Promise<string> => {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+      throw new Error(errorData.error || 'Upload mislukt');
+    }
+
+    const data = await response.json();
+    return data.url;
+  };
+
   // Handle trip room type image upload
   const handleTripRoomTypeImageUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -1217,12 +1261,10 @@ export default function TripDetailPage() {
     if (!file) {
       return;
     }
-    if (!tripId) {
-      setBookingSettingsError('Reis ID ontbreekt');
-      return;
-    }
-    if (!user?.organisatie_id) {
-      setBookingSettingsError('Organisatie ID ontbreekt');
+
+    const prerequisiteError = validateUploadPrerequisites();
+    if (prerequisiteError) {
+      setBookingSettingsError(prerequisiteError);
       return;
     }
 
@@ -1231,51 +1273,27 @@ export default function TripDetailPage() {
       setBookingSettingsError('Kamertype niet gevonden');
       return;
     }
-    // Room type name should always be available from the database, but if not, use a fallback
-    const roomTypeName =
-      roomType.room_type && roomType.room_type.trim() !== ''
-        ? roomType.room_type.trim()
-        : `kamertype_${index}_${Date.now()}`;
 
-    // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'];
-    if (!allowedTypes.includes(file.type)) {
-      setBookingSettingsError('Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan');
+    const fileError = validateImageFile(file);
+    if (fileError) {
+      setBookingSettingsError(fileError);
       return;
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      setBookingSettingsError('Bestand is te groot. Maximum 5MB toegestaan');
-      return;
-    }
+    const roomTypeName = roomType.room_type?.trim() || `kamertype_${index}_${Date.now()}`;
 
     try {
       setUploadingRoomTypeImages((prev) => ({ ...prev, [roomType.room_type || index]: true }));
       setBookingSettingsError(null);
 
-      // Create form data
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('organisationId', user.organisatie_id);
+      formData.append('organisationId', user!.organisatie_id);
       formData.append('roomTypeName', roomTypeName);
-      formData.append('tripId', tripId);
+      formData.append('tripId', tripId!);
 
-      // Upload to API
-      const response = await fetch('/api/upload/room-type-image', {
-        method: 'POST',
-        body: formData,
-      });
+      const imageUrl = await uploadImageToApi('/api/upload/room-type-image', formData);
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || 'Upload mislukt');
-      }
-
-      const data = await response.json();
-      const { url: imageUrl } = data;
-
-      // Update bookingEditData with new image URL
       const updated = [...(bookingEditData.room_types || [])];
       updated[index] = { ...updated[index], image_url: imageUrl };
       setBookingEditData({ ...bookingEditData, room_types: updated });
@@ -1300,12 +1318,10 @@ export default function TripDetailPage() {
     if (!file) {
       return;
     }
-    if (!tripId) {
-      setBookingSettingsError('Reis ID ontbreekt');
-      return;
-    }
-    if (!user?.organisatie_id) {
-      setBookingSettingsError('Organisatie ID ontbreekt');
+
+    const prerequisiteError = validateUploadPrerequisites();
+    if (prerequisiteError) {
+      setBookingSettingsError(prerequisiteError);
       return;
     }
 
@@ -1314,66 +1330,40 @@ export default function TripDetailPage() {
       setBookingSettingsError('Extra niet gevonden');
       return;
     }
-    // Use extra name if available, otherwise use a temporary name based on index
-    const extraName =
-      extra.name && extra.name.trim() !== '' ? extra.name.trim() : `extra_${index}_${Date.now()}`;
 
-    if (!extra.name || extra.name.trim() === '') {
-      // Update the extra with the temporary name so it can be used for the upload
+    const fileError = validateImageFile(file);
+    if (fileError) {
+      setBookingSettingsError(fileError);
+      return;
+    }
+
+    const extraName = extra.name?.trim() || `extra_${index}_${Date.now()}`;
+
+    if (!extra.name?.trim()) {
       const updated = [...(bookingEditData.extras_config_override || [])];
       updated[index] = { ...updated[index], name: extraName };
       setBookingEditData({ ...bookingEditData, extras_config_override: updated });
-    }
-
-    // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'];
-    if (!allowedTypes.includes(file.type)) {
-      setBookingSettingsError('Alleen JPEG, PNG, WebP en SVG bestanden zijn toegestaan');
-      return;
-    }
-
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      setBookingSettingsError('Bestand is te groot. Maximum 5MB toegestaan');
-      return;
     }
 
     try {
       setUploadingExtraImages((prev) => ({ ...prev, [extra.id || index]: true }));
       setBookingSettingsError(null);
 
-      // Create form data
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('organisationId', user.organisatie_id);
+      formData.append('organisationId', user!.organisatie_id);
       const currentExtra = bookingEditData.extras_config_override?.[index];
       const finalExtraName = currentExtra?.name || extra.name || `extra_${index}_${Date.now()}`;
       formData.append('extraName', finalExtraName);
-      formData.append('tripId', tripId);
+      formData.append('tripId', tripId!);
 
-      // Upload to API
-      const response = await fetch('/api/upload/extra-image', {
-        method: 'POST',
-        body: formData,
-      });
+      const imageUrl = await uploadImageToApi('/api/upload/extra-image', formData);
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || 'Upload mislukt');
-      }
-
-      const data = await response.json();
-      const { url: imageUrl } = data;
-
-      // Update bookingEditData with new image URL
       const updated = [...(bookingEditData.extras_config_override || [])];
       updated[index] = { ...updated[index], image_url: imageUrl };
       setBookingEditData({ ...bookingEditData, extras_config_override: updated });
 
-      // Small delay to ensure database transaction is committed
       await new Promise((resolve) => setTimeout(resolve, 300));
-
-      // Reload settings to get fresh data from database (including the uploaded image)
       await loadBookingSettings();
     } catch (error) {
       console.error('Error uploading extra image:', error);
@@ -1385,6 +1375,90 @@ export default function TripDetailPage() {
     } finally {
       setUploadingExtraImages((prev) => ({ ...prev, [extra.id || index]: false }));
     }
+  };
+
+  const parseRoomTypePrice = (priceValue: unknown): number | undefined => {
+    if (priceValue === undefined || priceValue === null || priceValue === '') {
+      return undefined;
+    }
+    const parsed = parseFloat(String(priceValue));
+    return isNaN(parsed) ? undefined : parsed;
+  };
+
+  const parseDescriptionField = (value: unknown): string | null => {
+    if (value === undefined || value === null) {
+      return null;
+    }
+    return String(value).trim() || null;
+  };
+
+  const expandRoomTypesForSave = (roomTypes: RoomConfigTemplate[]): RoomConfigTemplate[] => {
+    const expanded: RoomConfigTemplate[] = [];
+
+    roomTypes.forEach((rt: RoomConfigTemplate) => {
+      const allIds = rt.all_ids || [rt.id];
+
+      allIds.forEach((id: string) => {
+        expanded.push({
+          id: id,
+          price_per_person: parseRoomTypePrice(rt.price_per_person),
+          is_bookable: rt.is_bookable !== undefined ? rt.is_bookable : true,
+          description_1: parseDescriptionField(rt.description_1),
+          description_2: parseDescriptionField(rt.description_2),
+          description_3: parseDescriptionField(rt.description_3),
+          image_url: rt.image_url || null,
+        });
+      });
+    });
+
+    return expanded;
+  };
+
+  const stripTemporaryIds = <T extends { id?: string }>(items: T[]): Omit<T, 'id'>[] => {
+    return items.map((item) => {
+      const { id: _id, ...rest } = item;
+      return rest;
+    });
+  };
+
+  const _prepareBookingSettingsPayload = (): SavePayload => {
+    const payload: SavePayload = { ...bookingEditData };
+
+    if (payload.room_types && Array.isArray(payload.room_types)) {
+      payload.room_types = expandRoomTypesForSave(payload.room_types);
+
+      if (!payload.roomtypes_config_override) {
+        payload.roomtypes_config_override = (
+          bookingEditData.room_types as RoomConfigTemplate[]
+        ).map((rt: RoomConfigTemplate) => ({
+          order: rt.order || 1,
+          name: rt.name || rt.room_type,
+          text_field_1: rt.text_field_1 || '',
+          text_field_2: rt.text_field_2 || '',
+          text_field_3: rt.text_field_3 || '',
+          price_per_person: rt.price_per_person || 0,
+          image_url: rt.image_url || null,
+        }));
+      }
+    }
+
+    if (payload.persons_config_override && Array.isArray(payload.persons_config_override)) {
+      payload.persons_config_override = stripTemporaryIds(
+        payload.persons_config_override,
+      ) as PersonConfigItem[];
+    }
+
+    if (payload.extras_config_override && Array.isArray(payload.extras_config_override)) {
+      payload.extras_config_override = stripTemporaryIds(
+        payload.extras_config_override,
+      ) as ExtraConfigItem[];
+    }
+
+    if (payload.faq && Array.isArray(payload.faq)) {
+      payload.faq = stripTemporaryIds(payload.faq) as FaqItem[];
+    }
+
+    return payload;
   };
 
   // Save booking settings
@@ -1414,111 +1488,7 @@ export default function TripDetailPage() {
       }
       const cleanUrl = supabaseUrl.replace(/\/$/, '');
 
-      // Prepare payload
-      const payload: SavePayload = {
-        ...bookingEditData,
-      };
-
-      // If room_types are being edited, split into room_types (for price updates) and roomtypes_config_override (for display config)
-      if (payload.room_types && Array.isArray(payload.room_types)) {
-        // CRUCIAL: Expand each grouped room type to include ALL IDs with the same room_type name
-        // This ensures that when a user sets a price for "2-persoonskamer", ALL room_type_counts
-        // with that name (across all accommodations) get updated
-        const expandedRoomTypes: RoomConfigTemplate[] = [];
-
-        payload.room_types.forEach((rt: RoomConfigTemplate) => {
-          // Get all IDs that share this room_type name
-          const allIds = rt.all_ids || [rt.id];
-
-          // Create an entry for EACH ID with the same price/description fields
-          allIds.forEach((id: string) => {
-            // Parse price_per_person - handle empty strings and null values
-            let priceValue: number | undefined = undefined;
-            if (
-              rt.price_per_person !== undefined &&
-              rt.price_per_person !== null &&
-              rt.price_per_person !== ''
-            ) {
-              const parsed = parseFloat(String(rt.price_per_person));
-              if (!isNaN(parsed)) {
-                priceValue = parsed;
-              }
-            }
-
-            // Always include description fields - even if empty, we want to save them
-            // This ensures pre-filled values are saved even if user didn't explicitly edit them
-            const description1 =
-              rt.description_1 !== undefined && rt.description_1 !== null
-                ? String(rt.description_1).trim() || null
-                : null;
-            const description2 =
-              rt.description_2 !== undefined && rt.description_2 !== null
-                ? String(rt.description_2).trim() || null
-                : null;
-            const description3 =
-              rt.description_3 !== undefined && rt.description_3 !== null
-                ? String(rt.description_3).trim() || null
-                : null;
-
-            expandedRoomTypes.push({
-              id: id,
-              price_per_person: priceValue,
-              is_bookable: rt.is_bookable !== undefined ? rt.is_bookable : true,
-              // Always include description fields - they will be updated in the database
-              description_1: description1,
-              description_2: description2,
-              description_3: description3,
-              image_url: rt.image_url || null, // Preserve image_url
-            });
-          });
-        });
-
-        // Set the expanded list for price updates (room_type_counts)
-        payload.room_types = expandedRoomTypes;
-
-        // Extract roomtypes_config_override for display config
-        if (!payload.roomtypes_config_override) {
-          payload.roomtypes_config_override = (
-            bookingEditData.room_types as RoomConfigTemplate[]
-          ).map((rt: RoomConfigTemplate) => ({
-            order: rt.order || 1,
-            name: rt.name || rt.room_type,
-            text_field_1: rt.text_field_1 || '',
-            text_field_2: rt.text_field_2 || '',
-            text_field_3: rt.text_field_3 || '',
-            price_per_person: rt.price_per_person || 0,
-            image_url: rt.image_url || null, // Include image_url
-          }));
-        }
-      }
-
-      // Filter out temporary 'id' fields from persons_config_override before sending to API
-      if (payload.persons_config_override && Array.isArray(payload.persons_config_override)) {
-        payload.persons_config_override = payload.persons_config_override.map(
-          (person: PersonConfigItem) => {
-            const { id: _id, ...rest } = person;
-            return rest;
-          },
-        );
-      }
-
-      // Filter out temporary 'id' fields from extras_config_override before sending to API
-      if (payload.extras_config_override && Array.isArray(payload.extras_config_override)) {
-        payload.extras_config_override = payload.extras_config_override.map(
-          (extra: ExtraConfigItem) => {
-            const { id: _id, ...rest } = extra;
-            return rest;
-          },
-        );
-      }
-
-      // Filter out temporary 'id' fields from faq before sending to API
-      if (payload.faq && Array.isArray(payload.faq)) {
-        payload.faq = payload.faq.map((faqItem: FaqItem) => {
-          const { id: _id, ...rest } = faqItem;
-          return rest;
-        });
-      }
+      const payload = prepareBookingSettingsPayload();
 
       // Call Edge Function
       // Note: The Edge Function name must match the folder name exactly
