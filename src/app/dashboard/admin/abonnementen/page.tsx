@@ -214,7 +214,7 @@ async function updateExistingSubscription(
     subscriptionId,
     data,
   )) as SubscriptionUpdateResult;
-  return result.enforcementResult ?? null;
+  return result.enforcementResult;
 }
 
 async function createOrUpdateSubscription(
@@ -235,7 +235,7 @@ async function createOrUpdateSubscription(
   }
 
   await organizationSubscriptionService.create(data, org.organisatie.id);
-  return null;
+  return undefined;
 }
 
 function buildSuccessMessage(enforcementResult: SubscriptionUpdateResult['enforcementResult']) {
