@@ -89,12 +89,14 @@ export interface DesktopBookingViewProps {
 
   // TabNavigation props
   longInfo: string | null;
-  faq: FaqItem[] | unknown;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  faq: any;
   flights: Record<string, unknown>[];
   accommodations: BookingAccommodation[];
   transport: Record<string, unknown>[];
   activities: Record<string, unknown>[];
-  personsConfig: Record<string, unknown>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  personsConfig: any;
   depositEnabled: boolean;
   depositPercentage: number | null;
   paymentProviders: PaymentProviders;
