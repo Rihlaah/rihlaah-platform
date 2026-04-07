@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -9,7 +9,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -21,6 +20,8 @@ import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
 import PageTitle from '@/components/ui/PageTitle';
 import SectionTitle from '@/components/ui/SectionTitle';
+
+import type { User } from '@/lib/types';
 
 interface StatsData {
   kpis: {
@@ -66,106 +67,266 @@ interface StatsData {
 }
 
 type DateRange = 'today' | '7days' | '30days' | 'year' | 'custom';
+type ChartView = 'revenue' | 'bookings' | 'pilgrims';
+
+interface DateRangeResult {
+  start: string;
+  end: string;
+}
+
+function buildEndOfDay(now: Date): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+}
+
+function buildTodayRange(now: Date): DateRangeResult {
+  const end = buildEndOfDay(now);
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function buildWeekRange(now: Date): DateRangeResult {
+  const end = buildEndOfDay(now);
+  const start = new Date(now);
+  start.setDate(start.getDate() - 7);
+  start.setHours(0, 0, 0, 0);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function buildMonthRange(now: Date): DateRangeResult {
+  const end = buildEndOfDay(now);
+  const start = new Date(now);
+  start.setDate(start.getDate() - 30);
+  start.setHours(0, 0, 0, 0);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function buildYearRange(now: Date): DateRangeResult {
+  const end = buildEndOfDay(now);
+  const start = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function buildCustomRange(now: Date, startDate: string, endDate: string): DateRangeResult {
+  if (!startDate || !endDate) {
+    return buildYearRange(now);
+  }
+  const start = new Date(startDate);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(endDate);
+  end.setHours(23, 59, 59, 999);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function resolveDateRange(
+  range: DateRange,
+  customStartDate: string,
+  customEndDate: string,
+): DateRangeResult {
+  const now = new Date();
+  switch (range) {
+    case 'today':
+      return buildTodayRange(now);
+    case '7days':
+      return buildWeekRange(now);
+    case '30days':
+      return buildMonthRange(now);
+    case 'year':
+      return buildYearRange(now);
+    case 'custom':
+      return buildCustomRange(now, customStartDate, customEndDate);
+    default:
+      return buildYearRange(now);
+  }
+}
+
+function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat('nl-NL', {
+    style: 'currency',
+    currency: 'EUR',
+  }).format(amount);
+}
+
+function formatChartDate(dateString: string): string {
+  return new Date(dateString).toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit' });
+}
+
+interface ChartButtonProps {
+  view: ChartView;
+  current: ChartView;
+  label: string;
+  onClick: (view: ChartView) => void;
+}
+
+function ChartButton({ view, current, label, onClick }: ChartButtonProps) {
+  const isActive = view === current;
+  const activeClass = 'bg-yellow-400 text-black hover:bg-yellow-500';
+  const inactiveClass = 'bg-gray-100 text-gray-700 hover:bg-gray-200';
+  return (
+    <button
+      type="button"
+      onClick={() => onClick(view)}
+      className={`rounded-lg px-4 py-2 font-medium transition-colors ${isActive ? activeClass : inactiveClass}`}
+    >
+      {label}
+    </button>
+  );
+}
+
+interface RevenueChartProps {
+  data: ReturnType<typeof buildChartData>;
+}
+
+function RevenueChart({ data }: RevenueChartProps) {
+  return (
+    <AreaChart data={data}>
+      <CartesianGrid strokeDasharray="3 3" />
+      <XAxis dataKey="date" />
+      <YAxis />
+      <Tooltip formatter={(value: number) => formatCurrency(value)} />
+      <Area type="monotone" dataKey="revenue" stroke="#eab308" fill="#eab308" fillOpacity={0.6} />
+    </AreaChart>
+  );
+}
+
+interface CountChartProps {
+  data: ReturnType<typeof buildChartData>;
+  dataKey: 'bookings' | 'pilgrims';
+}
+
+function CountChart({ data, dataKey }: CountChartProps) {
+  return (
+    <BarChart data={data}>
+      <CartesianGrid strokeDasharray="3 3" />
+      <XAxis dataKey="date" />
+      <YAxis />
+      <Tooltip />
+      <Bar dataKey={dataKey} fill="#eab308" />
+    </BarChart>
+  );
+}
+
+interface PilgrimPercentageProps {
+  count: number;
+  total: number;
+}
+
+function PilgrimPercentage({ count, total }: PilgrimPercentageProps) {
+  if (total <= 0) {
+    return null;
+  }
+  return <span className="ml-1 text-gray-500">({((count / total) * 100).toFixed(0)}%)</span>;
+}
+
+function buildChartData(statsData: StatsData) {
+  return statsData.timeline.map((item) => ({
+    date: formatChartDate(item.date),
+    revenue: item.revenue,
+    bookings: item.bookings,
+    pilgrims: item.pilgrims,
+    cancellations: item.cancellations,
+  }));
+}
+
+interface ChartSectionProps {
+  statsData: StatsData;
+  chartView: ChartView;
+  onChartViewChange: (view: ChartView) => void;
+}
+
+function ChartSection({ statsData, chartView, onChartViewChange }: ChartSectionProps) {
+  const chartData = buildChartData(statsData);
+  const countDataKey: 'bookings' | 'pilgrims' = chartView === 'bookings' ? 'bookings' : 'pilgrims';
+
+  return (
+    <div className="mb-8 rounded-xl bg-white p-6 shadow-sm">
+      <div className="mb-6 flex items-center justify-between">
+        <SectionTitle title="Overzicht" />
+        <div className="flex gap-2">
+          <ChartButton
+            view="revenue"
+            current={chartView}
+            label="Omzet"
+            onClick={onChartViewChange}
+          />
+          <ChartButton
+            view="bookings"
+            current={chartView}
+            label="Boekingen"
+            onClick={onChartViewChange}
+          />
+          <ChartButton
+            view="pilgrims"
+            current={chartView}
+            label="Pelgrims"
+            onClick={onChartViewChange}
+          />
+        </div>
+      </div>
+      <ResponsiveContainer width="100%" height={400}>
+        {chartView === 'revenue' ? (
+          <RevenueChart data={chartData} />
+        ) : (
+          <CountChart data={chartData} dataKey={countDataKey} />
+        )}
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+interface TopTripEntry {
+  name: string;
+  booking_count: number;
+  revenue: number;
+}
+
+interface TopTripsListProps {
+  topTrips: TopTripEntry[];
+}
+
+function TopTripsList({ topTrips }: TopTripsListProps) {
+  if (topTrips.length === 0) {
+    return null;
+  }
+  return (
+    <div>
+      <div className="mb-2 text-base text-gray-600">Top 3 reizen</div>
+      <div className="space-y-2">
+        {topTrips.map((trip, index) => (
+          <div
+            key={index}
+            className="flex items-center justify-between border-b border-gray-100 py-2 last:border-0"
+          >
+            <div>
+              <div className="font-medium text-gray-900">
+                {index + 1}. {trip.name}
+              </div>
+              <div className="text-base text-gray-600">{trip.booking_count} boekingen</div>
+            </div>
+            <div className="text-right">
+              <div className="font-semibold text-gray-900">{formatCurrency(trip.revenue)}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function StatistiekenPage() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [pageError, setPageError] = useState<string | null>(null);
   const [statsData, setStatsData] = useState<StatsData | null>(null);
   const [dateRange, setDateRange] = useState<DateRange>('year');
   const [customStartDate, setCustomStartDate] = useState<string>('');
   const [customEndDate, setCustomEndDate] = useState<string>('');
-  const [chartView, setChartView] = useState<'revenue' | 'bookings' | 'pilgrims'>('revenue');
+  const [chartView, setChartView] = useState<ChartView>('revenue');
 
-  useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-        setUser(authUser);
-      } catch (error) {
-        console.error('Error getting user:', error);
-        router.push('/login');
-      }
-    };
-    getUser();
-  }, [router]);
-
-  useEffect(() => {
-    if (user) {
-      loadStats();
-    }
-  }, [user, dateRange, customStartDate, customEndDate]);
-
-  const getDateRange = (): { start: string; end: string } => {
-    const now = new Date();
-    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
-
-    switch (dateRange) {
-      case 'today':
-        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-        return {
-          start: todayStart.toISOString(),
-          end: end.toISOString(),
-        };
-      case '7days':
-        const weekStart = new Date(now);
-        weekStart.setDate(weekStart.getDate() - 7);
-        weekStart.setHours(0, 0, 0, 0);
-        return {
-          start: weekStart.toISOString(),
-          end: end.toISOString(),
-        };
-      case '30days':
-        const monthStart = new Date(now);
-        monthStart.setDate(monthStart.getDate() - 30);
-        monthStart.setHours(0, 0, 0, 0);
-        return {
-          start: monthStart.toISOString(),
-          end: end.toISOString(),
-        };
-      case 'year':
-        const yearStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
-        return {
-          start: yearStart.toISOString(),
-          end: end.toISOString(),
-        };
-      case 'custom':
-        if (!customStartDate || !customEndDate) {
-          // Fallback to year if custom dates not set
-          const fallbackStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
-          return {
-            start: fallbackStart.toISOString(),
-            end: end.toISOString(),
-          };
-        }
-        const customStart = new Date(customStartDate);
-        customStart.setHours(0, 0, 0, 0);
-        const customEnd = new Date(customEndDate);
-        customEnd.setHours(23, 59, 59, 999);
-        return {
-          start: customStart.toISOString(),
-          end: customEnd.toISOString(),
-        };
-      default:
-        const defaultStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
-        return {
-          start: defaultStart.toISOString(),
-          end: end.toISOString(),
-        };
-    }
-  };
-
-  const loadStats = async () => {
+  const loadStats = useCallback(async () => {
     try {
       setLoading(true);
-      setError(null);
+      setPageError(null);
 
       const {
         data: { session },
@@ -174,7 +335,7 @@ export default function StatistiekenPage() {
         throw new Error('No session found');
       }
 
-      const { start, end } = getDateRange();
+      const { start, end } = resolveDateRange(dateRange, customStartDate, customEndDate);
 
       const response = await fetch(
         `/api/organizer/statistieken?start_date=${encodeURIComponent(start)}&end_date=${encodeURIComponent(end)}`,
@@ -191,38 +352,44 @@ export default function StatistiekenPage() {
         throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
       }
 
-      const data = await response.json();
+      const data: StatsData = await response.json();
       setStatsData(data);
-    } catch (error: any) {
-      console.error('Error loading stats:', error);
-      setError(error.message || 'Er is een fout opgetreden bij het laden van de statistieken');
+    } catch (err: unknown) {
+      console.error('Error loading stats:', err);
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Er is een fout opgetreden bij het laden van de statistieken';
+      setPageError(message);
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange, customStartDate, customEndDate]);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('nl-NL', {
-      style: 'currency',
-      currency: 'EUR',
-    }).format(amount);
-  };
+  useEffect(() => {
+    const getUser = async () => {
+      try {
+        const {
+          data: { user: authUser },
+        } = await supabase.auth.getUser();
+        if (!authUser) {
+          router.push('/login');
+          return;
+        }
+        setUser(authUser);
+      } catch (err: unknown) {
+        console.error('Error getting user:', err);
+        router.push('/login');
+      }
+    };
+    getUser();
+  }, [router]);
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit' });
-  };
-
-  const getChartData = () => {
-    if (!statsData?.timeline) {return [];}
-    return statsData.timeline.map((item) => ({
-      date: formatDate(item.date),
-      revenue: item.revenue,
-      bookings: item.bookings,
-      pilgrims: item.pilgrims,
-      cancellations: item.cancellations,
-    }));
-  };
+  useEffect(() => {
+    if (user) {
+      loadStats();
+    }
+  }, [user, loadStats]);
 
   if (loading && !statsData) {
     return (
@@ -235,12 +402,12 @@ export default function StatistiekenPage() {
     );
   }
 
-  if (error && !statsData) {
+  if (pageError && !statsData) {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader currentPage="boekingen-statistieken" />
         <PageContainer>
-          <div className="text-center text-red-600">{error}</div>
+          <div className="text-center text-red-600">{pageError}</div>
         </PageContainer>
       </div>
     );
@@ -258,6 +425,7 @@ export default function StatistiekenPage() {
           {/* Date Range Selector */}
           <div className="flex items-center gap-4">
             <select
+              aria-label="Periode selecteren"
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value as DateRange)}
               className="rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
@@ -273,6 +441,7 @@ export default function StatistiekenPage() {
               <div className="flex items-center gap-2">
                 <input
                   type="date"
+                  aria-label="Startdatum"
                   value={customStartDate}
                   onChange={(e) => setCustomStartDate(e.target.value)}
                   className="rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
@@ -280,6 +449,7 @@ export default function StatistiekenPage() {
                 <span className="text-gray-600">t/m</span>
                 <input
                   type="date"
+                  aria-label="Einddatum"
                   value={customEndDate}
                   onChange={(e) => setCustomEndDate(e.target.value)}
                   className="rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
@@ -289,9 +459,9 @@ export default function StatistiekenPage() {
           </div>
         </div>
 
-        {error && (
+        {pageError && (
           <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
-            <p className="text-red-800">{error}</p>
+            <p className="text-red-800">{pageError}</p>
           </div>
         )}
 
@@ -393,77 +563,11 @@ export default function StatistiekenPage() {
             </div>
 
             {/* Chart Section */}
-            <div className="mb-8 rounded-xl bg-white p-6 shadow-sm">
-              <div className="mb-6 flex items-center justify-between">
-                <SectionTitle title="Overzicht" />
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setChartView('revenue')}
-                    className={`rounded-lg px-4 py-2 font-medium transition-colors ${
-                      chartView === 'revenue'
-                        ? 'bg-yellow-400 text-black hover:bg-yellow-500'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                  >
-                    Omzet
-                  </button>
-                  <button
-                    onClick={() => setChartView('bookings')}
-                    className={`rounded-lg px-4 py-2 font-medium transition-colors ${
-                      chartView === 'bookings'
-                        ? 'bg-yellow-400 text-black hover:bg-yellow-500'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                  >
-                    Boekingen
-                  </button>
-                  <button
-                    onClick={() => setChartView('pilgrims')}
-                    className={`rounded-lg px-4 py-2 font-medium transition-colors ${
-                      chartView === 'pilgrims'
-                        ? 'bg-yellow-400 text-black hover:bg-yellow-500'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                  >
-                    Pelgrims
-                  </button>
-                </div>
-              </div>
-
-              <ResponsiveContainer width="100%" height={400}>
-                {chartView === 'revenue' ? (
-                  <AreaChart data={getChartData()}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" />
-                    <YAxis />
-                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                    <Area
-                      type="monotone"
-                      dataKey="revenue"
-                      stroke="#eab308"
-                      fill="#eab308"
-                      fillOpacity={0.6}
-                    />
-                  </AreaChart>
-                ) : chartView === 'bookings' ? (
-                  <BarChart data={getChartData()}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="bookings" fill="#eab308" />
-                  </BarChart>
-                ) : (
-                  <BarChart data={getChartData()}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="pilgrims" fill="#eab308" />
-                  </BarChart>
-                )}
-              </ResponsiveContainer>
-            </div>
+            <ChartSection
+              statsData={statsData}
+              chartView={chartView}
+              onChartViewChange={setChartView}
+            />
 
             {/* Detail Blocks Grid */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -476,33 +580,7 @@ export default function StatistiekenPage() {
                     {statsData.trips.total_active_trips}
                   </div>
                 </div>
-                {statsData.trips.top_trips && statsData.trips.top_trips.length > 0 && (
-                  <div>
-                    <div className="mb-2 text-base text-gray-600">Top 3 reizen</div>
-                    <div className="space-y-2">
-                      {statsData.trips.top_trips.map((trip, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between border-b border-gray-100 py-2 last:border-0"
-                        >
-                          <div>
-                            <div className="font-medium text-gray-900">
-                              {index + 1}. {trip.name}
-                            </div>
-                            <div className="text-base text-gray-600">
-                              {trip.booking_count} boekingen
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <div className="font-semibold text-gray-900">
-                              {formatCurrency(trip.revenue)}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <TopTripsList topTrips={statsData.trips.top_trips ?? []} />
               </div>
 
               {/* Pelgrims in boekingen Block */}
@@ -548,33 +626,20 @@ export default function StatistiekenPage() {
                     <span className="text-base text-gray-700">Medisch</span>
                     <span className="text-base font-semibold text-gray-900">
                       {statsData.pilgrims.medical_count}
-                      {statsData.pilgrims.total_for_demo > 0 && (
-                        <span className="ml-1 text-gray-500">
-                          (
-                          {(
-                            (statsData.pilgrims.medical_count / statsData.pilgrims.total_for_demo) *
-                            100
-                          ).toFixed(0)}
-                          %)
-                        </span>
-                      )}
+                      <PilgrimPercentage
+                        count={statsData.pilgrims.medical_count}
+                        total={statsData.pilgrims.total_for_demo}
+                      />
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-base text-gray-700">Mobiliteit</span>
                     <span className="text-base font-semibold text-gray-900">
                       {statsData.pilgrims.mobility_count}
-                      {statsData.pilgrims.total_for_demo > 0 && (
-                        <span className="ml-1 text-gray-500">
-                          (
-                          {(
-                            (statsData.pilgrims.mobility_count /
-                              statsData.pilgrims.total_for_demo) *
-                            100
-                          ).toFixed(0)}
-                          %)
-                        </span>
-                      )}
+                      <PilgrimPercentage
+                        count={statsData.pilgrims.mobility_count}
+                        total={statsData.pilgrims.total_for_demo}
+                      />
                     </span>
                   </div>
                 </div>
