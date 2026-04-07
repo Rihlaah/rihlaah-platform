@@ -50,7 +50,12 @@ function getCreatedByDisplayName(user: UserWithOrganisatie): string {
   }
 
   const createdBy = user.created_by_user as CreatedByUserWithRole;
-  if (createdBy.role && hasRole(createdBy.role, 'admin')) {
+  const roles = Array.isArray(createdBy.role)
+    ? createdBy.role
+    : createdBy.role
+      ? [createdBy.role]
+      : undefined;
+  if (roles && hasRole(roles, 'admin')) {
     return 'Systeem admin';
   }
 
