@@ -33,20 +33,31 @@
 | #64  | E1-5 | Extract internal route services              | 3      |
 | #67  | E2-1 | Extract auth API routes into services        | 3      |
 | #68  | E2-2 | Extract admin API routes into services       | 3      |
+| #71  | F1-1 | Move admin abonnementen pages to src         | 4      |
+| #72  | F1-2 | Move admin finance page to src               | 4      |
+| #73  | F1-3 | Move admin gebruikers pages to src           | 4      |
+| #74  | F1-4 | Move admin organisaties pages to src         | 4      |
+| #75  | F1-5 | Move admin statistieken page to src          | 4      |
+| #76  | F2-1 | Move organisator root page to src            | 4      |
+| #77  | F2-2 | Move organisator begeleiders pages to src    | 4      |
+| #78  | F2-6 | Move organisator remaining pages to src      | 4      |
+| #79  | F2-3 | Move organisator boekingen pages to src      | 4      |
+| #80  | F2-4 | Move organisator pelgrims pages to src       | 4      |
+| #81  | F2-5 | Move organisator reizen pages to src         | 4      |
 
 ### Stream completion status
 
-| Stream               | PRs | Done                           | Remaining                                   | Owner          |
-| -------------------- | --- | ------------------------------ | ------------------------------------------- | -------------- |
-| Phase 0: Setup       | 4   | 0A, 0B, 0C, 0D                 | —                                           | 1              |
-| Stream A: lib/utils  | 4   | A1, A2, A3, A4 (all open)      | —                                           | 1              |
-| Stream B: Components | 3   | B1 (#51), B2 (#60), B3 (#63)   | —                                           | 2              |
-| Stream C: Pages      | 7   | C1 (#65, open)                 | C2-C7                                       | 2              |
-| Stream D: Actions    | 8   | D1-D8 (all open)               | —                                           | 3              |
-| Stream E1: Booking   | 5   | E1-1, E1-2, E1-5 (open)        | E1-3, E1-4                                  | 1 (3 overflow) |
-| Stream E2: Other API | 7   | E2-1 (#67), E2-2 (#68)         | E2-3 to E2-7                                | 3              |
-| Stream F: Dashboard  | 12  | F1-1 to F1-6, F2-1 (committed) | F2-2 to F2-6 (on branch, not yet committed) | 4              |
-| Phase 2: Finalize    | 3   | —                              | Z1, Z2, Z3                                  | 1              |
+| Stream               | PRs | Done                                               | Remaining    | Owner          |
+| -------------------- | --- | -------------------------------------------------- | ------------ | -------------- |
+| Phase 0: Setup       | 4   | 0A, 0B, 0C, 0D                                     | —            | 1              |
+| Stream A: lib/utils  | 4   | A1, A2, A3, A4 (all open)                          | —            | 1              |
+| Stream B: Components | 3   | B1 (#51), B2 (#60), B3 (#63)                       | —            | 2              |
+| Stream C: Pages      | 7   | C1 (#65, open)                                     | C2-C7        | 2              |
+| Stream D: Actions    | 8   | D1-D8 (all open)                                   | —            | 3              |
+| Stream E1: Booking   | 5   | E1-1, E1-2, E1-5 (open)                            | E1-3, E1-4   | 1 (3 overflow) |
+| Stream E2: Other API | 7   | E2-1 (#67), E2-2 (#68)                             | E2-3 to E2-7 | 3              |
+| Stream F: Dashboard  | 11  | F1-1 to F1-5, F2-1 to F2-6 (all PRs open, #71-#81) | —            | 4              |
+| Phase 2: Finalize    | 3   | —                                                  | Z1, Z2, Z3   | 1              |
 
 ### Person 3 — completed work (13 PRs)
 
