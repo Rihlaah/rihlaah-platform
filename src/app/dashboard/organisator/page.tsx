@@ -175,7 +175,7 @@ async function redirectByRole(userId: string, router: ReturnType<typeof useRoute
     guide: '/dashboard/guide',
     pilgrim: '/dashboard/pilgrim',
   };
-  router.push(roleRoutes[primaryRole] ?? '/login');
+  router.push((primaryRole && roleRoutes[primaryRole]) ?? '/login');
 }
 
 function LoadingScreen() {
