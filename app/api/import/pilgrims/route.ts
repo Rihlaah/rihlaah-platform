@@ -20,7 +20,7 @@ export async function GET() {
   try {
     const excelBuffer = await generateImportTemplate();
 
-    return new NextResponse(excelBuffer, {
+    return new NextResponse(new Uint8Array(excelBuffer), {
       status: 200,
       headers: {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
