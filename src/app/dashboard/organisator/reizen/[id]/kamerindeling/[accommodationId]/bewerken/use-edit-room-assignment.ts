@@ -36,7 +36,7 @@ function buildBookingMap(bookings: TripBookingRow[] | null): Map<string, string 
 }
 
 function enrichAssignment(
-  assignment: RoomAvailability['assignments'][0],
+  assignment: NonNullable<RoomAvailability['assignments']>[0],
   bookingMap: Map<string, string | null>,
 ) {
   const roomTypeBooked = bookingMap.get(assignment.pilgrim?.id ?? '') ?? null;
@@ -55,7 +55,7 @@ function enrichRoomsWithBookingData(
   return rooms.map((room) => ({
     ...room,
     assignments: room.assignments?.map((assignment) => enrichAssignment(assignment, bookingMap)),
-  }));
+  })) as RoomAvailability[];
 }
 
 function collectAssignedPilgrimIds(rooms: RoomAvailability[]): Set<string> {

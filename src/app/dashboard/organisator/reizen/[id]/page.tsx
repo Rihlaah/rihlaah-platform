@@ -101,13 +101,14 @@ interface ScheduleData {
 
 interface RoomTypeEntry extends RoomTypeCount {
   city?: string;
-  accommodation_id?: string;
   all_ids?: string[];
   price_per_person?: number;
   image_url?: string | null;
   description_1?: string;
   description_2?: string;
   description_3?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  is_bookable?: any;
 }
 
 interface BookingSettingsData {
@@ -199,8 +200,27 @@ interface ApiErrorResponse {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-interface BookingEditRecord extends Record<string, unknown> {}
+interface BookingEditRecord extends Record<string, unknown> {
+  room_types?: RoomTypeEntry[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  extras_config_override?: any[];
+  longinfo_override?: string;
+  faq_override?: FaqItem[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  persons_config_override?: any[];
+  deposit_enabled?: boolean;
+  deposit_percentage?: number | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  payment_providers?: Record<string, any>;
+  faq?: FaqItem[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  modal_config_override?: Record<string, any>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  roomtypes_config_override?: any;
+  trip_is_bookable?: boolean;
+  enable_booking_url?: boolean;
+  is_sold_out?: boolean;
+}
 
 interface BookingWithPilgrims extends Booking {
   booking_pilgrims?: { id: string }[];
@@ -221,7 +241,8 @@ export default function TripDetailPage() {
     Record<string, { roomTypeCounts: RoomTypeCount[]; roomAssignments: RoomAssignment[] }>
   >({});
   const [editingSection, setEditingSection] = useState<string | null>(null);
-  const [editData, setEditData] = useState<Record<string, unknown>>({});
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [editData, setEditData] = useState<Record<string, any>>({});
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showAddPilgrimChoiceModal, setShowAddPilgrimChoiceModal] = useState(false);
@@ -342,7 +363,7 @@ export default function TripDetailPage() {
       const fieldMap: Record<string, string> = {
         voornaam: pilgrim.voornaam || '',
         achternaam: pilgrim.achternaam || '',
-        group_name: pilgrim.group_name || '',
+        group_name: (pilgrim as Pilgrim & { group_name?: string }).group_name || '',
       };
       return fieldMap[sortField] ?? (pilgrim.achternaam || '');
     };
@@ -428,42 +449,6 @@ export default function TripDetailPage() {
 
     getUser();
   }, [router]);
-
-  useEffect(() => {
-    if (user && tripId) {
-      loadTrip();
-      fetchRoomOccupancyData();
-      fetchMedicalNeedsData();
-      fetchScheduleData();
-    }
-  }, [user, tripId, loadTrip, fetchRoomOccupancyData, fetchMedicalNeedsData, fetchScheduleData]);
-
-  // Load booking settings when booking tab is active
-  useEffect(() => {
-    if (activeTab === 'boekingen' && tripId && user) {
-      loadBookingSettings();
-    }
-  }, [activeTab, tripId, user, loadBookingSettings]);
-
-  // Load bookings data when statistics tab is active
-  useEffect(() => {
-    if (activeTab === 'statistieken' && tripId && user) {
-      loadBookingStats();
-    }
-  }, [activeTab, tripId, user, loadBookingStats]);
-
-  // Smart prefill reisinformatie when booking settings are loaded
-  useEffect(() => {
-    if (
-      bookingSettings &&
-      trip &&
-      !bookingSettingsLoading &&
-      editingBookingSection !== 'reisinformatie'
-    ) {
-      // Only prefill if not in edit mode (to avoid overwriting user input)
-      performSmartPrefill(false);
-    }
-  }, [bookingSettings, trip, bookingSettingsLoading, editingBookingSection, performSmartPrefill]);
 
   // Reset to first page when trip data changes
   useEffect(() => {
@@ -666,7 +651,8 @@ export default function TripDetailPage() {
       // Filter out cancelled bookings for counting
       const nonCancelledBookings = allBookings.filter(
         (booking) =>
-          booking.booking_status !== 'cancelled' && booking.booking_status !== 'geannuleerd',
+          (booking.booking_status as string) !== 'cancelled' &&
+          (booking.booking_status as string) !== 'geannuleerd',
       );
 
       // Calculate statistics
@@ -695,7 +681,8 @@ export default function TripDetailPage() {
       const cancelledBookingIds = allBookings
         .filter(
           (booking) =>
-            booking.booking_status === 'cancelled' || booking.booking_status === 'geannuleerd',
+            (booking.booking_status as string) === 'cancelled' ||
+            (booking.booking_status as string) === 'geannuleerd',
         )
         .map((booking) => booking.id);
 
@@ -914,8 +901,12 @@ export default function TripDetailPage() {
         fieldName: string,
         fallback: string | null,
       ): string | null => {
-        const found = roomTypes.find((rt) => rt[fieldName] != null && rt[fieldName] !== '');
-        return (found?.[fieldName] as string) || (fallback as string) || null;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const found = roomTypes.find(
+          (rt) => (rt as any)[fieldName] != null && (rt as any)[fieldName] !== '',
+        );
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        return ((found as any)?.[fieldName] as string) || (fallback as string) || null;
       };
 
       const isNonEmpty = (value: string | null | undefined): boolean => Boolean(value?.trim());
@@ -1041,9 +1032,33 @@ export default function TripDetailPage() {
     }
   }, [tripId, user, trip]);
 
+  useEffect(() => {
+    if (user && tripId) {
+      loadTrip();
+      fetchRoomOccupancyData();
+      fetchMedicalNeedsData();
+      fetchScheduleData();
+    }
+  }, [user, tripId, loadTrip, fetchRoomOccupancyData, fetchMedicalNeedsData, fetchScheduleData]);
+
+  // Load booking settings when booking tab is active
+  useEffect(() => {
+    if (activeTab === 'boekingen' && tripId && user) {
+      loadBookingSettings();
+    }
+  }, [activeTab, tripId, user, loadBookingSettings]);
+
+  // Load bookings data when statistics tab is active
+  useEffect(() => {
+    if (activeTab === 'statistieken' && tripId && user) {
+      loadBookingStats();
+    }
+  }, [activeTab, tripId, user, loadBookingStats]);
+
   // Helper function to get merged settings (trip override or org default)
+
   const getMergedSetting = useCallback(
-    (tripKey: string, orgKey: string, defaultValue: unknown = null) => {
+    (tripKey: string, orgKey: string, defaultValue: any = null): any => {
       const tripSettings = bookingSettings?.trip_settings || {};
       const orgSettings = bookingSettings?.org_settings || {};
       const hasTripValue = tripSettings[tripKey] !== undefined && tripSettings[tripKey] !== null;
@@ -1066,7 +1081,7 @@ export default function TripDetailPage() {
 
       const tripSettings = bookingSettings.trip_settings || {};
       const orgSettings = bookingSettings.org_settings || {};
-      const currentLonginfo = tripSettings.longinfo_override;
+      const currentLonginfo = tripSettings.longinfo_override as string | undefined;
 
       // Only prefill if current value is empty/null, or if forced
       if (!force && currentLonginfo && currentLonginfo.trim() !== '') {
@@ -1074,7 +1089,7 @@ export default function TripDetailPage() {
       }
 
       // Get template from organization settings
-      const template = orgSettings.longinfo_default || '';
+      const template = (orgSettings.longinfo_default || '') as string;
 
       if (!template || template.trim() === '') {
         return;
@@ -1089,7 +1104,7 @@ export default function TripDetailPage() {
       const extrasArray = Array.isArray(extras) ? extras : [];
 
       const resolvedText = resolveTripTemplate(
-        template,
+        template as string,
         trip,
         accommodations,
         flights,
@@ -1104,6 +1119,19 @@ export default function TripDetailPage() {
     },
     [trip, bookingSettings, getMergedSetting],
   );
+
+  // Smart prefill reisinformatie when booking settings are loaded
+  useEffect(() => {
+    if (
+      bookingSettings &&
+      trip &&
+      !bookingSettingsLoading &&
+      editingBookingSection !== 'reisinformatie'
+    ) {
+      // Only prefill if not in edit mode (to avoid overwriting user input)
+      performSmartPrefill(false);
+    }
+  }, [bookingSettings, trip, bookingSettingsLoading, editingBookingSection, performSmartPrefill]);
 
   // Reset to template function
   const handleResetToTemplate = () => {
@@ -1304,7 +1332,7 @@ export default function TripDetailPage() {
 
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('organisationId', user!.organisatie_id);
+      formData.append('organisationId', user!.organisatie_id!);
       formData.append('roomTypeName', roomTypeName);
       formData.append('tripId', tripId!);
 
@@ -1368,7 +1396,7 @@ export default function TripDetailPage() {
 
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('organisationId', user!.organisatie_id);
+      formData.append('organisationId', user!.organisatie_id!);
       const currentExtra = bookingEditData.extras_config_override?.[index];
       const finalExtraName = currentExtra?.name || extra.name || `extra_${index}_${Date.now()}`;
       formData.append('extraName', finalExtraName);
@@ -1402,20 +1430,20 @@ export default function TripDetailPage() {
     return isNaN(parsed) ? undefined : parsed;
   };
 
-  const parseDescriptionField = (value: unknown): string | null => {
+  const parseDescriptionField = (value: unknown): string | undefined => {
     if (value === undefined || value === null) {
-      return null;
+      return undefined;
     }
-    return String(value).trim() || null;
+    return String(value).trim() || undefined;
   };
 
   const expandRoomTypesForSave = (roomTypes: RoomConfigTemplate[]): RoomConfigTemplate[] => {
     const expanded: RoomConfigTemplate[] = [];
 
     roomTypes.forEach((rt: RoomConfigTemplate) => {
-      const allIds = rt.all_ids || [rt.id];
+      const allIds = rt.all_ids || (rt.id ? [rt.id] : []);
 
-      allIds.forEach((id: string) => {
+      allIds.forEach((id) => {
         expanded.push({
           id: id,
           price_per_person: parseRoomTypePrice(rt.price_per_person),
@@ -1506,7 +1534,7 @@ export default function TripDetailPage() {
       }
       const cleanUrl = supabaseUrl.replace(/\/$/, '');
 
-      const payload = prepareBookingSettingsPayload();
+      const payload = _prepareBookingSettingsPayload();
 
       // Call Edge Function
       // Note: The Edge Function name must match the folder name exactly
@@ -1579,13 +1607,7 @@ export default function TripDetailPage() {
     const roomTypes = bookingEditData.room_types || [];
     const hasZeroPrice = roomTypes.some((rt: RoomConfigTemplate) => {
       const price = rt.price_per_person;
-      return (
-        price === 0 ||
-        price === null ||
-        price === undefined ||
-        price === '' ||
-        (typeof price === 'string' && price.trim() === '')
-      );
+      return !price && price !== undefined;
     });
 
     if (hasZeroPrice) {
@@ -1636,7 +1658,10 @@ export default function TripDetailPage() {
     }
   };
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string | undefined) => {
+    if (!dateString) {
+      return '-';
+    }
     return new Date(dateString).toLocaleDateString('nl-NL', {
       day: '2-digit',
       month: '2-digit',
@@ -1798,7 +1823,8 @@ export default function TripDetailPage() {
           options.startDate,
           options.endDate,
         );
-        await tripService.createAccommodation(options.tripId, newPayload);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await tripService.createAccommodation(options.tripId, newPayload as any);
       } else if (accommodation.id) {
         const updatePayload = buildAccommodationUpdatePayload(accommodation);
         await tripService.updateAccommodation(accommodation.id, updatePayload);
@@ -3299,7 +3325,9 @@ export default function TripDetailPage() {
                           {
                             header: 'Groep',
                             render: (pilgrim) => (
-                              <span className="text-gray-800">{pilgrim.group_name || '-'}</span>
+                              <span className="text-gray-800">
+                                {(pilgrim as Pilgrim & { group_name?: string }).group_name || '-'}
+                              </span>
                             ),
                             sortable: true,
                             field: 'group_name',
@@ -3552,33 +3580,35 @@ export default function TripDetailPage() {
                   <SectionTitle title="Reisschema" className="mb-0" />
                 </div>
                 <div className="flex items-center space-x-3">
-                  {scheduleData && scheduleData.length > 0 && trip?.status !== 'gearchiveerd' && (
-                    <button
-                      onClick={handleRefreshSchedule}
-                      disabled={loadingSchedule}
-                      className="p-2 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
-                      title="Reisschema bijwerken met laatste trip gegevens"
-                    >
-                      {loadingSchedule ? (
-                        <div className="h-[25px] w-[25px] animate-spin rounded-full border-b-2 border-gray-400"></div>
-                      ) : (
-                        <svg
-                          className="h-[25px] w-[25px]"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                          />
-                        </svg>
-                      )}
-                    </button>
-                  )}
-                  {(!scheduleData || scheduleData.length === 0) &&
+                  {scheduleData &&
+                    scheduleData.entries?.length > 0 &&
+                    trip?.status !== 'gearchiveerd' && (
+                      <button
+                        onClick={handleRefreshSchedule}
+                        disabled={loadingSchedule}
+                        className="p-2 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        title="Reisschema bijwerken met laatste trip gegevens"
+                      >
+                        {loadingSchedule ? (
+                          <div className="h-[25px] w-[25px] animate-spin rounded-full border-b-2 border-gray-400"></div>
+                        ) : (
+                          <svg
+                            className="h-[25px] w-[25px]"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                            />
+                          </svg>
+                        )}
+                      </button>
+                    )}
+                  {(!scheduleData || scheduleData.entries?.length === 0) &&
                     trip?.status !== 'gearchiveerd' && (
                       <button
                         onClick={handleCreateSchedule}
@@ -3597,7 +3627,7 @@ export default function TripDetailPage() {
                     )}
                 </div>
               </div>
-              {scheduleData && scheduleData.length > 0 ? (
+              {scheduleData && scheduleData.entries?.length > 0 ? (
                 <TripSchedule
                   key={scheduleRefreshKey}
                   tripId={tripId}
@@ -3683,7 +3713,7 @@ export default function TripDetailPage() {
                             {
                               header: 'Status',
                               render: (booking) => {
-                                const status = booking.booking_status;
+                                const status = booking.booking_status as string;
                                 if (status === 'confirmed') {
                                   return <span className="text-base text-gray-900">Bevestigd</span>;
                                 } else if (status === 'cancelled' || status === 'geannuleerd') {
@@ -4321,10 +4351,13 @@ export default function TripDetailPage() {
                             setEditingBookingSection('bookable');
                             setBookingEditData({
                               enable_booking_url:
-                                bookingSettings?.trip_settings?.enable_booking_url || false,
+                                (bookingSettings?.trip_settings?.enable_booking_url as boolean) ||
+                                false,
                               trip_is_bookable:
-                                bookingSettings?.trip_settings?.trip_is_bookable || false,
-                              is_sold_out: bookingSettings?.trip_settings?.is_sold_out || false,
+                                (bookingSettings?.trip_settings?.trip_is_bookable as boolean) ||
+                                false,
+                              is_sold_out:
+                                (bookingSettings?.trip_settings?.is_sold_out as boolean) || false,
                             });
                           }}
                         />
@@ -5073,9 +5106,9 @@ export default function TripDetailPage() {
                                   description_2: description_2,
                                   description_3: description_3,
                                 };
-                              }) || [];
+                              }) || ([] as RoomTypeEntry[]);
                             setBookingEditData({
-                              room_types: merged,
+                              room_types: merged as RoomTypeEntry[],
                               roomtypes_config_override: roomtypesConfig,
                             });
                           }}
@@ -5225,7 +5258,7 @@ export default function TripDetailPage() {
                                       type="text"
                                       value={roomType.description_1 || ''}
                                       onChange={(value) => {
-                                        const updated = [...bookingEditData.room_types];
+                                        const updated = [...(bookingEditData.room_types || [])];
                                         updated[index] = {
                                           ...updated[index],
                                           description_1: value,
@@ -5242,7 +5275,7 @@ export default function TripDetailPage() {
                                       type="text"
                                       value={roomType.description_2 || ''}
                                       onChange={(value) => {
-                                        const updated = [...bookingEditData.room_types];
+                                        const updated = [...(bookingEditData.room_types || [])];
                                         updated[index] = {
                                           ...updated[index],
                                           description_2: value,
@@ -5259,7 +5292,7 @@ export default function TripDetailPage() {
                                       type="text"
                                       value={roomType.description_3 || ''}
                                       onChange={(value) => {
-                                        const updated = [...bookingEditData.room_types];
+                                        const updated = [...(bookingEditData.room_types || [])];
                                         updated[index] = {
                                           ...updated[index],
                                           description_3: value,
@@ -5276,7 +5309,7 @@ export default function TripDetailPage() {
                                       type="number"
                                       value={roomType.price_per_person || ''}
                                       onChange={(value) => {
-                                        const updated = [...bookingEditData.room_types];
+                                        const updated = [...(bookingEditData.room_types || [])];
                                         updated[index] = {
                                           ...updated[index],
                                           price_per_person: parseFloat(value) || 0,
@@ -5301,7 +5334,7 @@ export default function TripDetailPage() {
                                             : true
                                         }
                                         onChange={(e) => {
-                                          const updated = [...bookingEditData.room_types];
+                                          const updated = [...(bookingEditData.room_types || [])];
                                           updated[index] = {
                                             ...updated[index],
                                             is_bookable: e.target.checked,
@@ -5421,7 +5454,7 @@ export default function TripDetailPage() {
                                   <td className="px-4 py-2 text-gray-600">
                                     €
                                     {rt.price_per_person
-                                      ? parseFloat(rt.price_per_person).toFixed(2)
+                                      ? Number(rt.price_per_person).toFixed(2)
                                       : '0.00'}
                                   </td>
                                   <td className="px-4 py-2 text-gray-600">
@@ -6132,7 +6165,9 @@ export default function TripDetailPage() {
                             setEditingBookingSection('reisinformatie');
                             // Always check if we need to resolve the template
                             const tripSettings = bookingSettings?.trip_settings || {};
-                            const currentOverride = tripSettings.longinfo_override;
+                            const currentOverride = tripSettings.longinfo_override as
+                              | string
+                              | undefined;
 
                             // If no override exists, resolve template from organization settings
                             if (!currentOverride || currentOverride.trim() === '') {
@@ -6249,8 +6284,9 @@ export default function TripDetailPage() {
                           // Get the value to display
                           const tripSettings = bookingSettings?.trip_settings || {};
                           const orgSettings = bookingSettings?.org_settings || {};
-                          const displayValue =
-                            tripSettings.longinfo_override || orgSettings.longinfo_default || '';
+                          const displayValue = (tripSettings.longinfo_override ||
+                            orgSettings.longinfo_default ||
+                            '') as string;
 
                           // If it contains template variables and we have trip data, resolve it
                           if (displayValue && displayValue.includes('{{') && trip) {
@@ -6582,7 +6618,7 @@ export default function TripDetailPage() {
           isOpen={showImportModal}
           onClose={() => setShowImportModal(false)}
           tripId={trip.id}
-          organisatieId={user.organisatie_id}
+          organisatieId={user.organisatie_id!}
           onImportComplete={loadTrip}
         />
       )}

@@ -186,45 +186,6 @@ export default function NieuweReisPage() {
     getUser();
   }, [router]);
 
-  // Auto-calculate logistics when relevant data changes (only in Step 5)
-  const lastHeenvluchtSegment = formData.heenvlucht[formData.heenvlucht.length - 1];
-  const firstTerugvluchtSegment = formData.terugvlucht[0];
-  const heenvluchtLength = formData.heenvlucht.length;
-  const terugvluchtLength = formData.terugvlucht.length;
-  const cityNightsKey = formData.cities.map((city) => city.nights).join(',');
-
-  useEffect(() => {
-    const hasValidFlightData =
-      currentStep === 5 &&
-      heenvluchtLength > 0 &&
-      lastHeenvluchtSegment?.arrival_time &&
-      terugvluchtLength > 0 &&
-      firstTerugvluchtSegment?.departure_time &&
-      formData.startdatum;
-
-    if (hasValidFlightData) {
-      calculateLogistics();
-    }
-  }, [
-    lastHeenvluchtSegment?.arrival_time,
-    lastHeenvluchtSegment?.arrival_airport,
-    heenvluchtLength,
-    firstTerugvluchtSegment?.departure_time,
-    firstTerugvluchtSegment?.departure_airport,
-    terugvluchtLength,
-    formData.startdatum,
-    formData.einddatum,
-    formData.aantal_steden,
-    formData.transportModes,
-    cityNightsKey,
-    formData.arrivalTransferTime,
-    formData.arrivalTransferOverride,
-    formData.departureTransferTime,
-    formData.departureTransferOverride,
-    currentStep,
-    calculateLogistics,
-  ]);
-
   const handleInputChange = (field: string, value: unknown) => {
     setFormData((prev) => {
       const newData = {
@@ -234,7 +195,7 @@ export default function NieuweReisPage() {
 
       // If aantal_steden changes, adjust the cities array
       if (field === 'aantal_steden') {
-        const newAantalSteden = value;
+        const newAantalSteden = value as number;
         const currentCities = prev.cities;
 
         if (newAantalSteden > currentCities.length) {
@@ -870,6 +831,45 @@ export default function NieuweReisPage() {
       return newData;
     });
   }, [formData]);
+
+  // Auto-calculate logistics when relevant data changes (only in Step 5)
+  const lastHeenvluchtSegment = formData.heenvlucht[formData.heenvlucht.length - 1];
+  const firstTerugvluchtSegment = formData.terugvlucht[0];
+  const heenvluchtLength = formData.heenvlucht.length;
+  const terugvluchtLength = formData.terugvlucht.length;
+  const cityNightsKey = formData.cities.map((city) => city.nights).join(',');
+
+  useEffect(() => {
+    const hasValidFlightData =
+      currentStep === 5 &&
+      heenvluchtLength > 0 &&
+      lastHeenvluchtSegment?.arrival_time &&
+      terugvluchtLength > 0 &&
+      firstTerugvluchtSegment?.departure_time &&
+      formData.startdatum;
+
+    if (hasValidFlightData) {
+      calculateLogistics();
+    }
+  }, [
+    lastHeenvluchtSegment?.arrival_time,
+    lastHeenvluchtSegment?.arrival_airport,
+    heenvluchtLength,
+    firstTerugvluchtSegment?.departure_time,
+    firstTerugvluchtSegment?.departure_airport,
+    terugvluchtLength,
+    formData.startdatum,
+    formData.einddatum,
+    formData.aantal_steden,
+    formData.transportModes,
+    cityNightsKey,
+    formData.arrivalTransferTime,
+    formData.arrivalTransferOverride,
+    formData.departureTransferTime,
+    formData.departureTransferOverride,
+    currentStep,
+    calculateLogistics,
+  ]);
 
   const nextStep = () => {
     if (currentStep < 5) {

@@ -75,7 +75,7 @@ function applyRemoveFromRooms(
 function applyAddToRooms(
   rooms: RoomAvailability[],
   targetRoomId: string,
-  tempAssignment: RoomAvailability['assignments'][0],
+  tempAssignment: NonNullable<RoomAvailability['assignments']>[0],
 ): RoomAvailability[] {
   return rooms.map((room) =>
     room.id === targetRoomId
@@ -88,7 +88,7 @@ interface ReplaceTempParams {
   rooms: RoomAvailability[];
   targetRoomId: string;
   tempId: string;
-  realAssignment: RoomAvailability['assignments'][0];
+  realAssignment: NonNullable<RoomAvailability['assignments']>[0];
 }
 
 function applyReplaceTemp({
@@ -103,7 +103,7 @@ function applyReplaceTemp({
     room.id === targetRoomId
       ? { ...room, assignments: room.assignments?.map(replaceTemp) ?? [] }
       : room,
-  );
+  ) as RoomAvailability[];
 }
 
 export interface PilgrimAssignmentHandlers {
@@ -115,7 +115,7 @@ function makeTempAssignment(
   selectedRoomId: string,
   pilgrimId: string,
   foundPilgrim: Pilgrim,
-): RoomAvailability['assignments'][0] {
+): NonNullable<RoomAvailability['assignments']>[0] {
   return {
     id: `temp-${Date.now()}-${pilgrimId}`,
     room_availability_id: selectedRoomId,
@@ -130,7 +130,7 @@ interface OptimisticAddParams {
   actions: AssignmentStateActions;
   pilgrimId: string;
   selectedRoomId: string;
-  tempAssignment: RoomAvailability['assignments'][0];
+  tempAssignment: NonNullable<RoomAvailability['assignments']>[0];
 }
 
 function applyOptimisticAdd({
@@ -150,7 +150,7 @@ interface RealAssignmentParams {
   actions: AssignmentStateActions;
   selectedRoomId: string;
   tempId: string;
-  result: RoomAvailability['assignments'][0];
+  result: NonNullable<RoomAvailability['assignments']>[0];
 }
 
 function applyRealAssignment({
@@ -265,7 +265,7 @@ export function usePilgrimAssignment(
       const snapshot = takeSnapshot(read);
       try {
         actions.setSaving(true);
-        await executePilgrimRemoval(assignmentId, pilgrimId, read, actions);
+        await executePilgrimRemoval({ assignmentId, pilgrimId, read, actions });
       } catch (err: unknown) {
         console.error('Error removing pilgrim:', err);
         restoreSnapshot(snapshot, actions);
@@ -296,7 +296,12 @@ export function usePilgrimAssignment(
       const snapshot = takeSnapshot(read);
       try {
         actions.setSaving(true);
-        await executePilgrimAddition(pilgrimId, read.selectedRoom.id, read, actions);
+        await executePilgrimAddition({
+          pilgrimId,
+          selectedRoomId: read.selectedRoom.id,
+          read,
+          actions,
+        });
       } catch (err: unknown) {
         console.error('Error adding pilgrim:', err);
         restoreSnapshot(snapshot, actions);

@@ -135,7 +135,7 @@ function enrichRoomWithBookings(
     ...room,
     assignments: room.assignments?.map((assignment) => {
       const pilgrimId = assignment.pilgrim?.id;
-      const roomTypeBooked = bookingMap.get(pilgrimId) ?? null;
+      const roomTypeBooked = pilgrimId ? (bookingMap.get(pilgrimId) ?? null) : null;
       if (pilgrimId && !bookingMap.has(pilgrimId)) {
         console.warn(`Pilgrim ${pilgrimId} not found in booking map`);
       }
@@ -146,7 +146,7 @@ function enrichRoomWithBookings(
           : assignment.pilgrim,
       };
     }),
-  };
+  } as RoomAvailability;
 }
 
 async function fetchEnrichedRoomData(
@@ -554,7 +554,8 @@ export function useRoomManagement(): {
   const handleConfirmRoomRemoval = async () => {
     setIsConfirmingRemoval(true);
     try {
-      await roomTypeCountsService.confirmRoomChanges(accommodationId, pendingRoomChanges);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await roomTypeCountsService.confirmRoomChanges(accommodationId, pendingRoomChanges as any);
       setEditingAvailability(false);
       await loadRoomTypeCounts();
       await loadRoomAvailability();
