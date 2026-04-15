@@ -12,7 +12,7 @@ interface UpdateInvoiceStatusResult {
   error?: string;
 }
 
-interface UpdateInvoiceInput {
+export interface UpdateInvoiceInput {
   organizationId: string;
   month: number;
   year: number;
@@ -102,14 +102,9 @@ async function executeInvoiceUpdate(input: UpdateInvoiceInput): Promise<UpdateIn
 }
 
 export async function updateInvoiceStatus(
-  organizationId: string,
-  month: number,
-  year: number,
-  newStatus: 'open' | 'paid',
+  input: UpdateInvoiceInput,
 ): Promise<UpdateInvoiceStatusResult> {
   try {
-    const input: UpdateInvoiceInput = { organizationId, month, year, newStatus };
-
     const authError = await verifyAdminAuthorization();
     if (authError) {
       return authError;
