@@ -32,6 +32,14 @@ interface CheckoutResult {
   sessionId: string;
 }
 
+// ── Constants ────────────────────────────────────────────────────────────
+
+const HTTP_BAD_REQUEST = 400;
+const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
+
+const PLATFORM_FEE_RATE = 0.03;
+
 // ── Error Classes ───────────────────────────────────────────────────────
 
 export class CheckoutValidationError extends Error {
@@ -50,7 +58,7 @@ async function fetchBooking(bookingId: string): Promise<BookingForCheckout> {
   const { data, error } = await supabase.from('bookings').select('*').eq('id', bookingId).single();
 
   if (error || !data) {
-    throw new CheckoutValidationError('Booking not found', 404);
+    throw new CheckoutValidationError('Booking not found', HTTP_NOT_FOUND);
   }
   return data as BookingForCheckout;
 }
@@ -59,13 +67,13 @@ function validateBookingStatus(booking: BookingForCheckout): void {
   if (booking.booking_status !== 'pending') {
     throw new CheckoutValidationError(
       `Booking is not in pending status (current: ${booking.booking_status})`,
-      409,
+      HTTP_CONFLICT,
     );
   }
   if (booking.payment_status !== 'unpaid') {
     throw new CheckoutValidationError(
       `Payment already initiated or completed (current: ${booking.payment_status})`,
-      409,
+      HTTP_CONFLICT,
     );
   }
 }
@@ -79,12 +87,12 @@ async function fetchOrganisation(organisationId: string): Promise<OrganisationFo
     .single();
 
   if (error || !data) {
-    throw new CheckoutValidationError('Organisation not found', 404);
+    throw new CheckoutValidationError('Organisation not found', HTTP_NOT_FOUND);
   }
   if (!data.stripe_account_id) {
     throw new CheckoutValidationError(
       'Organisation does not have a Stripe account configured',
-      400,
+      HTTP_BAD_REQUEST,
     );
   }
   return data as OrganisationForCheckout;
@@ -98,7 +106,10 @@ function resolvePaymentAmount(
     return booking.deposit_amount;
   }
   if (paymentMethod === 'deposit' && !booking.deposit_amount) {
-    throw new CheckoutValidationError('Deposit payment is not available for this booking', 400);
+    throw new CheckoutValidationError(
+      'Deposit payment is not available for this booking',
+      HTTP_BAD_REQUEST,
+    );
   }
   return booking.total_amount;
 }
@@ -161,7 +172,7 @@ interface CreateSessionParams {
 
 async function createStripeSession(params: CreateSessionParams): Promise<CheckoutResult> {
   const { stripe, booking, organisation, paymentAmount } = params;
-  const applicationFeeAmount = Math.round(paymentAmount * 0.03);
+  const applicationFeeAmount = Math.round(paymentAmount * PLATFORM_FEE_RATE);
 
   const session = await stripe.checkout.sessions.create(
     {
