@@ -1,11 +1,11 @@
-import { NextResponse } from 'next/server'
+import { NextResponse } from 'next/server';
 
-import { createClient } from '@supabase/supabase-js'
-import Stripe from 'stripe'
+import { createClient } from '@supabase/supabase-js';
+import Stripe from 'stripe';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error'
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 
-import type { NextRequest } from 'next/server'
+import type { NextRequest } from 'next/server';
 
 export async function GET(req: NextRequest) {
   try {
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
     // Initialize Stripe client
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
       apiVersion: '2025-11-17.clover',
-    })
+    });
 
     // Get access token from Authorization header
     const authHeader = req.headers.get('authorization');
@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
     } = await supabase.auth.getUser(accessToken);
 
     if (authError || !user) {
-      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'stripe-connect-onboard-url')
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'stripe-connect-onboard-url');
     }
 
     // Get user from database to find organisation_id
@@ -103,7 +103,7 @@ export async function GET(req: NextRequest) {
       .single();
 
     if (orgError) {
-      return apiError(API_ERRORS.INTERNAL, 500, orgError, 'stripe-connect-onboard-url')
+      return apiError(API_ERRORS.INTERNAL, 500, orgError, 'stripe-connect-onboard-url');
     }
 
     let connectedAccountId = organisation?.stripe_account_id;
@@ -129,7 +129,7 @@ export async function GET(req: NextRequest) {
         .eq('id', dbUser.organisatie_id);
 
       if (updateError) {
-        return apiError(API_ERRORS.INTERNAL, 500, updateError, 'stripe-connect-onboard-url')
+        return apiError(API_ERRORS.INTERNAL, 500, updateError, 'stripe-connect-onboard-url');
       }
     }
 
@@ -153,6 +153,6 @@ export async function GET(req: NextRequest) {
       expires_at: accountLink.expires_at,
     });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'stripe-connect-onboard-url')
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'stripe-connect-onboard-url');
   }
 }
