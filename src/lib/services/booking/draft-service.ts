@@ -19,6 +19,11 @@ interface UploadDraftResult {
   filePath: string;
 }
 
+// ── Constants ────────────────────────────────────────────────────────────
+
+const HTTP_BAD_REQUEST = 400;
+const HTTP_NOT_FOUND = 404;
+
 // ── Error Classes ───────────────────────────────────────────────────────
 
 export class DraftValidationError extends Error {
@@ -50,7 +55,7 @@ export async function saveDraft(token: string, pilgrims: unknown[]): Promise<Sav
 
 function handleSaveDraftError(error: { message?: string }): never {
   if (error.message?.includes('TOKEN_NOT_FOUND') || error.message?.includes('TOKEN_EXPIRED')) {
-    throw new DraftValidationError('Ongeldige of verlopen link', 400);
+    throw new DraftValidationError('Ongeldige of verlopen link', HTTP_BAD_REQUEST);
   }
   throw new Error('Er is een fout opgetreden bij het opslaan van de gegevens');
 }
@@ -64,7 +69,7 @@ const ALLOWED_FILE_TYPES = [
   'image/png',
   'image/webp',
 ];
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_SIZE_BYTES = 10_485_760;
 
 export async function uploadDraftDocument(params: UploadDraftParams): Promise<UploadDraftResult> {
   const { token, bookingPilgrimId, file } = params;
@@ -84,10 +89,13 @@ export async function uploadDraftDocument(params: UploadDraftParams): Promise<Up
 
 function validateFileInput(file: File): void {
   if (!ALLOWED_FILE_TYPES.includes(file.type)) {
-    throw new DraftValidationError('Alleen PDF en afbeeldingen zijn toegestaan', 400);
+    throw new DraftValidationError('Alleen PDF en afbeeldingen zijn toegestaan', HTTP_BAD_REQUEST);
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    throw new DraftValidationError('Bestand is te groot. Maximum grootte is 10MB', 400);
+    throw new DraftValidationError(
+      'Bestand is te groot. Maximum grootte is 10MB',
+      HTTP_BAD_REQUEST,
+    );
   }
 }
 
@@ -100,10 +108,10 @@ async function validateTokenAndGetBookingId(token: string): Promise<string> {
     .single();
 
   if (error || !data) {
-    throw new DraftValidationError('Ongeldige of verlopen link', 400);
+    throw new DraftValidationError('Ongeldige of verlopen link', HTTP_BAD_REQUEST);
   }
   if (data.expires_at && new Date(data.expires_at) < new Date()) {
-    throw new DraftValidationError('Link is verlopen', 400);
+    throw new DraftValidationError('Link is verlopen', HTTP_BAD_REQUEST);
   }
   return data.booking_id;
 }
@@ -121,7 +129,7 @@ async function verifyPilgrimBelongsToBooking(
     .single();
 
   if (error || !data) {
-    throw new DraftValidationError('Booking pilgrim niet gevonden', 404);
+    throw new DraftValidationError('Booking pilgrim niet gevonden', HTTP_NOT_FOUND);
   }
 }
 
