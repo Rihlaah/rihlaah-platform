@@ -683,6 +683,63 @@ interface UseDiscountCodeModalParams {
   onDelete?: (codeId: string) => Promise<void>;
 }
 
+async function submitDiscountCodeForm(params: {
+  ev: React.FormEvent;
+  formData: DiscountCodeFormData;
+  setErrors: (errors: Record<string, string>) => void;
+  onSave: (data: DiscountCodeFormData) => Promise<void>;
+}) {
+  params.ev.preventDefault();
+  const newErrors = validateFormData(params.formData);
+  if (Object.keys(newErrors).length > 0) {
+    params.setErrors(newErrors);
+    return;
+  }
+  params.setErrors({});
+  await params.onSave(params.formData);
+}
+
+async function executeDiscountCodeDeletion(params: {
+  editingCode: DiscountCodeWithTrips | null;
+  onDelete: ((codeId: string) => Promise<void>) | undefined;
+  setDeleting: (d: boolean) => void;
+  setShowDeleteConfirmation: (s: boolean) => void;
+}) {
+  if (!params.editingCode?.id || !params.onDelete) {
+    return;
+  }
+  try {
+    params.setDeleting(true);
+    await params.onDelete(params.editingCode.id);
+    params.setShowDeleteConfirmation(false);
+  } catch {
+    /* Error handled in parent */
+  } finally {
+    params.setDeleting(false);
+  }
+}
+
+function useDiscountCodeFormReset(
+  editingCode: DiscountCodeWithTrips | null,
+  isOpen: boolean,
+  resetBookings: () => void,
+) {
+  const [formData, setFormData] = useState<DiscountCodeFormData>(EMPTY_FORM_DATA);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [activeTab, setActiveTab] = useState<'instellingen' | 'boekingen'>('instellingen');
+  const [prevKey, setPrevKey] = useState({ id: editingCode?.id, isOpen });
+
+  if (editingCode?.id !== prevKey.id || isOpen !== prevKey.isOpen) {
+    setPrevKey({ id: editingCode?.id, isOpen });
+    setFormData(editingCode ? buildFormDataFromCode(editingCode) : EMPTY_FORM_DATA);
+    setErrors({});
+    setActiveTab('instellingen');
+    resetBookings();
+  }
+
+  return { formData, setFormData, errors, setErrors, activeTab, setActiveTab };
+}
+
 function useDiscountCodeModal({
   editingCode,
   isOpen,
@@ -691,11 +748,8 @@ function useDiscountCodeModal({
   onSave,
   onDelete,
 }: UseDiscountCodeModalParams) {
-  const [formData, setFormData] = useState<DiscountCodeFormData>(EMPTY_FORM_DATA);
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [activeTab, setActiveTab] = useState<'instellingen' | 'boekingen'>('instellingen');
   const router = useRouter();
   const {
     bookings,
@@ -704,50 +758,14 @@ function useDiscountCodeModal({
     loadBookingsData,
     reset: resetBookings,
   } = useBookingsTab(editingCode, organisatieId);
-
-  useEffect(() => {
-    setFormData(editingCode ? buildFormDataFromCode(editingCode) : EMPTY_FORM_DATA);
-    setErrors({});
-    setActiveTab('instellingen');
-    resetBookings();
-  }, [editingCode, isOpen, resetBookings]);
+  const { formData, setFormData, errors, setErrors, activeTab, setActiveTab } =
+    useDiscountCodeFormReset(editingCode, isOpen, resetBookings);
 
   useEffect(() => {
     if (activeTab === 'boekingen' && editingCode?.id && organisatieId) {
       loadBookingsData();
     }
   }, [activeTab, editingCode?.id, organisatieId, loadBookingsData]);
-
-  const handleBookingClick = (bookingId: string) => {
-    onClose();
-    router.push(`/dashboard/organisator/boekingen/${bookingId}`);
-  };
-
-  const handleSubmit = async (ev: React.FormEvent) => {
-    ev.preventDefault();
-    const newErrors = validateFormData(formData);
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-    setErrors({});
-    await onSave(formData);
-  };
-
-  const handleDelete = async () => {
-    if (!editingCode?.id || !onDelete) {
-      return;
-    }
-    try {
-      setDeleting(true);
-      await onDelete(editingCode.id);
-      setShowDeleteConfirmation(false);
-    } catch {
-      /* Error handled in parent */
-    } finally {
-      setDeleting(false);
-    }
-  };
 
   return {
     formData,
@@ -761,9 +779,19 @@ function useDiscountCodeModal({
     showDeleteConfirmation,
     setShowDeleteConfirmation,
     deleting,
-    handleBookingClick,
-    handleSubmit,
-    handleDelete,
+    handleBookingClick: (bookingId: string) => {
+      onClose();
+      router.push(`/dashboard/organisator/boekingen/${bookingId}`);
+    },
+    handleSubmit: (ev: React.FormEvent) =>
+      submitDiscountCodeForm({ ev, formData, setErrors, onSave }),
+    handleDelete: () =>
+      executeDiscountCodeDeletion({
+        editingCode,
+        onDelete,
+        setDeleting,
+        setShowDeleteConfirmation,
+      }),
   };
 }
 
@@ -793,6 +821,36 @@ function DeleteConfirmation({
   );
 }
 
+function DiscountCodeModalTabContent({
+  modal,
+  trips,
+}: {
+  modal: ReturnType<typeof useDiscountCodeModal>;
+  trips: Trip[];
+}) {
+  if (modal.activeTab === 'instellingen') {
+    return (
+      <SettingsForm
+        formData={modal.formData}
+        errors={modal.errors}
+        trips={trips}
+        onFormDataChange={modal.setFormData}
+        onSubmit={modal.handleSubmit}
+      />
+    );
+  }
+  return (
+    <div className="flex flex-1 flex-col space-y-4">
+      <BookingsTabContent
+        loadingBookings={modal.loadingBookings}
+        bookingsError={modal.bookingsError}
+        bookings={modal.bookings}
+        onBookingClick={modal.handleBookingClick}
+      />
+    </div>
+  );
+}
+
 export default function DiscountCodeModal({
   isOpen,
   onClose,
@@ -803,22 +861,14 @@ export default function DiscountCodeModal({
   saving,
   organisatieId,
 }: DiscountCodeModalProps) {
-  const {
-    formData,
-    setFormData,
-    errors,
-    activeTab,
-    setActiveTab,
-    bookings,
-    loadingBookings,
-    bookingsError,
-    showDeleteConfirmation,
-    setShowDeleteConfirmation,
-    deleting,
-    handleBookingClick,
-    handleSubmit,
-    handleDelete,
-  } = useDiscountCodeModal({ editingCode, isOpen, organisatieId, onClose, onSave, onDelete });
+  const modal = useDiscountCodeModal({
+    editingCode,
+    isOpen,
+    organisatieId,
+    onClose,
+    onSave,
+    onDelete,
+  });
 
   return (
     <StandardModal
@@ -831,47 +881,30 @@ export default function DiscountCodeModal({
     >
       {editingCode && (
         <ModalTabBar
-          activeTab={activeTab}
+          activeTab={modal.activeTab}
           usedCount={editingCode.used_count}
-          onTabChange={setActiveTab}
+          onTabChange={modal.setActiveTab}
         />
       )}
       <div className="flex min-h-[600px] flex-col">
-        {activeTab === 'instellingen' ? (
-          <SettingsForm
-            formData={formData}
-            errors={errors}
-            trips={trips}
-            onFormDataChange={setFormData}
-            onSubmit={handleSubmit}
-          />
-        ) : (
-          <div className="flex flex-1 flex-col space-y-4">
-            <BookingsTabContent
-              loadingBookings={loadingBookings}
-              bookingsError={bookingsError}
-              bookings={bookings}
-              onBookingClick={handleBookingClick}
-            />
-          </div>
-        )}
+        <DiscountCodeModalTabContent modal={modal} trips={trips} />
       </div>
-      {activeTab === 'instellingen' && (
+      {modal.activeTab === 'instellingen' && (
         <ModalActionButtons
           editingCode={editingCode}
           onDelete={onDelete}
           onClose={onClose}
           saving={saving}
-          deleting={deleting}
-          onShowDeleteConfirmation={() => setShowDeleteConfirmation(true)}
+          deleting={modal.deleting}
+          onShowDeleteConfirmation={() => modal.setShowDeleteConfirmation(true)}
         />
       )}
       {editingCode && onDelete && (
         <DeleteConfirmation
-          isOpen={showDeleteConfirmation}
-          onConfirm={handleDelete}
-          onCancel={() => setShowDeleteConfirmation(false)}
-          isLoading={deleting}
+          isOpen={modal.showDeleteConfirmation}
+          onConfirm={modal.handleDelete}
+          onCancel={() => modal.setShowDeleteConfirmation(false)}
+          isLoading={modal.deleting}
         />
       )}
     </StandardModal>

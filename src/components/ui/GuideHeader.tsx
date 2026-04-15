@@ -243,6 +243,49 @@ async function switchOrganisation({
   window.location.reload();
 }
 
+async function selectOrganisation(params: {
+  user: User | null;
+  organisatieId: string;
+  setShowOrganisationModal: (show: boolean) => void;
+  setUserRoles: (roles: string[]) => void;
+  setShowRoleModal: (show: boolean) => void;
+}) {
+  params.setShowOrganisationModal(false);
+  try {
+    await switchOrganisation({
+      user: params.user,
+      organisatieId: params.organisatieId,
+      setUserRoles: params.setUserRoles,
+      setShowRoleModal: params.setShowRoleModal,
+    });
+  } catch (err: unknown) {
+    console.error('Error switching organisation:', err);
+  }
+}
+
+async function selectRole(params: {
+  user: User | null;
+  selectedRole: string;
+  setShowRoleModal: (show: boolean) => void;
+  router: ReturnType<typeof useRouter>;
+}) {
+  if (!params.user) {
+    return;
+  }
+  params.setShowRoleModal(false);
+  try {
+    setCurrentRole(params.selectedRole);
+    const dashboardPath = ROLE_DASHBOARD_MAP[params.selectedRole];
+    if (dashboardPath) {
+      params.router.push(dashboardPath);
+    } else {
+      window.location.reload();
+    }
+  } catch (err: unknown) {
+    console.error('Error switching role:', err);
+  }
+}
+
 function useGuideHeaderActions() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [showOrganisationModal, setShowOrganisationModal] = useState(false);
@@ -257,38 +300,6 @@ function useGuideHeaderActions() {
     hasMultipleRoles,
   } = useUserOrganisationsAndRoles();
 
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    router.push('/login');
-  };
-
-  const handleOrganisationSelect = async (organisatieId: string) => {
-    setShowOrganisationModal(false);
-    try {
-      await switchOrganisation({ user, organisatieId, setUserRoles, setShowRoleModal });
-    } catch (err: unknown) {
-      console.error('Error switching organisation:', err);
-    }
-  };
-
-  const handleRoleSelect = async (selectedRole: string) => {
-    if (!user) {
-      return;
-    }
-    setShowRoleModal(false);
-    try {
-      setCurrentRole(selectedRole);
-      const dashboardPath = ROLE_DASHBOARD_MAP[selectedRole];
-      if (dashboardPath) {
-        router.push(dashboardPath);
-      } else {
-        window.location.reload();
-      }
-    } catch (err: unknown) {
-      console.error('Error switching role:', err);
-    }
-  };
-
   return {
     router,
     isDropdownOpen,
@@ -301,9 +312,20 @@ function useGuideHeaderActions() {
     userRoles,
     hasMultipleOrganisations,
     hasMultipleRoles,
-    handleSignOut,
-    handleOrganisationSelect,
-    handleRoleSelect,
+    handleSignOut: async () => {
+      await supabase.auth.signOut();
+      router.push('/login');
+    },
+    handleOrganisationSelect: (id: string) =>
+      selectOrganisation({
+        user,
+        organisatieId: id,
+        setShowOrganisationModal,
+        setUserRoles,
+        setShowRoleModal,
+      }),
+    handleRoleSelect: (role: string) =>
+      selectRole({ user, selectedRole: role, setShowRoleModal, router }),
   };
 }
 
@@ -345,22 +367,7 @@ function HeaderModals({
 }
 
 export default function GuideHeader() {
-  const {
-    router,
-    isDropdownOpen,
-    setIsDropdownOpen,
-    showOrganisationModal,
-    setShowOrganisationModal,
-    showRoleModal,
-    setShowRoleModal,
-    userOrganisations,
-    userRoles,
-    hasMultipleOrganisations,
-    hasMultipleRoles,
-    handleSignOut,
-    handleOrganisationSelect,
-    handleRoleSelect,
-  } = useGuideHeaderActions();
+  const actions = useGuideHeaderActions();
 
   return (
     <header className="sticky top-0 z-50 border-b border-gray-200 bg-white shadow-sm">
@@ -369,40 +376,40 @@ export default function GuideHeader() {
           <div className="flex items-center">
             <button
               type="button"
-              onClick={() => router.push('/dashboard/guide')}
+              onClick={() => actions.router.push('/dashboard/guide')}
               className="flex items-center"
             >
               <Logo size="md" />
             </button>
           </div>
-          <NavigationBar router={router} />
+          <NavigationBar router={actions.router} />
           <UserDropdown
-            isOpen={isDropdownOpen}
-            onToggle={() => setIsDropdownOpen(!isDropdownOpen)}
-            onSignOut={handleSignOut}
+            isOpen={actions.isDropdownOpen}
+            onToggle={() => actions.setIsDropdownOpen(!actions.isDropdownOpen)}
+            onSignOut={actions.handleSignOut}
             onSwitchOrganisation={() => {
-              setIsDropdownOpen(false);
-              setShowOrganisationModal(true);
+              actions.setIsDropdownOpen(false);
+              actions.setShowOrganisationModal(true);
             }}
             onSwitchRole={() => {
-              setIsDropdownOpen(false);
-              setShowRoleModal(true);
+              actions.setIsDropdownOpen(false);
+              actions.setShowRoleModal(true);
             }}
-            hasMultipleOrganisations={hasMultipleOrganisations}
-            hasMultipleRoles={hasMultipleRoles}
-            router={router}
+            hasMultipleOrganisations={actions.hasMultipleOrganisations}
+            hasMultipleRoles={actions.hasMultipleRoles}
+            router={actions.router}
           />
         </div>
       </div>
       <HeaderModals
-        showOrganisationModal={showOrganisationModal}
-        setShowOrganisationModal={setShowOrganisationModal}
-        showRoleModal={showRoleModal}
-        setShowRoleModal={setShowRoleModal}
-        userOrganisations={userOrganisations}
-        userRoles={userRoles}
-        handleOrganisationSelect={handleOrganisationSelect}
-        handleRoleSelect={handleRoleSelect}
+        showOrganisationModal={actions.showOrganisationModal}
+        setShowOrganisationModal={actions.setShowOrganisationModal}
+        showRoleModal={actions.showRoleModal}
+        setShowRoleModal={actions.setShowRoleModal}
+        userOrganisations={actions.userOrganisations}
+        userRoles={actions.userRoles}
+        handleOrganisationSelect={actions.handleOrganisationSelect}
+        handleRoleSelect={actions.handleRoleSelect}
       />
     </header>
   );

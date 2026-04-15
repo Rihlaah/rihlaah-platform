@@ -341,6 +341,20 @@ function useScheduleActivities(tripId: string) {
   };
 }
 
+interface ScheduleModalsProps {
+  showEditModal: boolean;
+  setShowEditModal: (show: boolean) => void;
+  selectedActivity: Activity | null;
+  setSelectedActivity: (activity: Activity | null) => void;
+  showCreateModal: boolean;
+  setShowCreateModal: (show: boolean) => void;
+  selectedDate: string;
+  setSelectedDate: (date: string) => void;
+  onSave: (activity: Activity) => Promise<void>;
+  onDelete: (activityId: string) => Promise<void>;
+  onCreate: (activity: Omit<Activity, 'id'>) => Promise<void>;
+}
+
 function ScheduleModals({
   showEditModal,
   setShowEditModal,
@@ -353,19 +367,7 @@ function ScheduleModals({
   onSave,
   onDelete,
   onCreate,
-}: {
-  showEditModal: boolean;
-  setShowEditModal: (show: boolean) => void;
-  selectedActivity: Activity | null;
-  setSelectedActivity: (activity: Activity | null) => void;
-  showCreateModal: boolean;
-  setShowCreateModal: (show: boolean) => void;
-  selectedDate: string;
-  setSelectedDate: (date: string) => void;
-  onSave: (activity: Activity) => Promise<void>;
-  onDelete: (activityId: string) => Promise<void>;
-  onCreate: (activity: Omit<Activity, 'id'>) => Promise<void>;
-}) {
+}: ScheduleModalsProps) {
   return (
     <>
       <ActivityEditModal
@@ -395,22 +397,7 @@ function ScheduleModals({
   );
 }
 
-export default function TripSchedule({
-  tripId,
-  startDate,
-  endDate,
-  tripStatus,
-}: TripScheduleProps) {
-  const {
-    activities,
-    loading,
-    error,
-    loadActivities,
-    handleSaveNewActivity,
-    handleSaveActivity,
-    handleDeleteActivity,
-  } = useScheduleActivities(tripId);
-
+function useTripScheduleUI() {
   const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
@@ -427,57 +414,96 @@ export default function TripSchedule({
     setExpandedDays(next);
   };
 
-  if (loading) {
-    return <ScheduleLoading />;
-  }
-  if (error) {
-    return <ScheduleError error={error} onRetry={loadActivities} />;
-  }
+  return {
+    expandedDays,
+    toggleDay,
+    showEditModal,
+    setShowEditModal,
+    selectedActivity,
+    setSelectedActivity,
+    showCreateModal,
+    setShowCreateModal,
+    selectedDate,
+    setSelectedDate,
+  };
+}
 
-  const days = generateDays(startDate, endDate, activities);
-  if (days.length === 0) {
-    return <ScheduleEmpty />;
-  }
+function DayList({
+  days,
+  ui,
+  tripStatus,
+}: {
+  days: DayActivities[];
+  ui: ReturnType<typeof useTripScheduleUI>;
+  tripStatus?: string;
+}) {
   return (
-    <div className="space-y-20">
+    <>
       {days.map((day) => (
         <div key={day.date} className="rounded-lg bg-white shadow">
           <DayHeader
             day={day}
-            isExpanded={expandedDays.has(day.date)}
+            isExpanded={ui.expandedDays.has(day.date)}
             tripStatus={tripStatus}
-            onToggle={() => toggleDay(day.date)}
+            onToggle={() => ui.toggleDay(day.date)}
             onCreateActivity={() => {
-              setSelectedDate(day.date);
-              setShowCreateModal(true);
+              ui.setSelectedDate(day.date);
+              ui.setShowCreateModal(true);
             }}
           />
-          {expandedDays.has(day.date) && (
+          {ui.expandedDays.has(day.date) && (
             <div className="border-t border-gray-200">
               <DayContent
                 day={day}
                 onEditActivity={(activity) => {
-                  setSelectedActivity(activity);
-                  setShowEditModal(true);
+                  ui.setSelectedActivity(activity);
+                  ui.setShowEditModal(true);
                 }}
               />
             </div>
           )}
         </div>
       ))}
+    </>
+  );
+}
 
+export default function TripSchedule({
+  tripId,
+  startDate,
+  endDate,
+  tripStatus,
+}: TripScheduleProps) {
+  const schedule = useScheduleActivities(tripId);
+  const ui = useTripScheduleUI();
+
+  if (schedule.loading) {
+    return <ScheduleLoading />;
+  }
+  if (schedule.error) {
+    return <ScheduleError error={schedule.error} onRetry={schedule.loadActivities} />;
+  }
+
+  const days = generateDays(startDate, endDate, schedule.activities);
+  if (days.length === 0) {
+    return <ScheduleEmpty />;
+  }
+
+  return (
+    <div className="space-y-20">
+      <DayList days={days} ui={ui} tripStatus={tripStatus} />
       <ScheduleModals
-        showEditModal={showEditModal}
-        setShowEditModal={setShowEditModal}
-        selectedActivity={selectedActivity}
-        setSelectedActivity={setSelectedActivity}
-        showCreateModal={showCreateModal}
-        setShowCreateModal={setShowCreateModal}
-        selectedDate={selectedDate}
-        setSelectedDate={setSelectedDate}
-        onSave={handleSaveActivity}
-        onDelete={handleDeleteActivity}
-        onCreate={handleSaveNewActivity}
+        showEditModal={ui.showEditModal}
+        setShowEditModal={ui.setShowEditModal}
+        selectedActivity={ui.selectedActivity}
+        setSelectedActivity={ui.setSelectedActivity}
+        showCreateModal={ui.showCreateModal}
+        setShowCreateModal={ui.setShowCreateModal}
+        selectedDate={ui.selectedDate}
+        setSelectedDate={ui.setSelectedDate}
+        onSave={schedule.handleSaveActivity}
+        onDelete={schedule.handleDeleteActivity}
+        onCreate={schedule.handleSaveNewActivity}
       />
     </div>
   );
