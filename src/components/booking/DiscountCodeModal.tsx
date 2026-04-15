@@ -8,7 +8,7 @@ import { getBookingsByDiscountCode } from '@/lib/actions/organizer/discount-code
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import StandardModal from '@/components/ui/StandardModal';
 
-import type { BookingWithMainBooker } from '@/lib/actions/organizer/discount-codes';
+import type { BookingWithMainBooker } from '@/lib/actions/organizer/discount-code-types';
 import type { DiscountCodeFormData, DiscountCodeWithTrips, Trip } from '@/lib/types';
 
 interface DiscountCodeModalProps {
