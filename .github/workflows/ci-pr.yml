@@ -137,7 +137,7 @@ jobs:
             https://github.com/google/osv-scanner/releases/download/v2.3.5/osv-scanner_linux_amd64
           chmod +x /usr/local/bin/osv-scanner
       - name: Audit dependencies
-        run: osv-scanner --fail-on-severity=HIGH --lockfile=pnpm-lock.yaml
+        run: osv-scanner scan --lockfile=pnpm-lock.yaml
 
   # Disabled: SonarCloud free tier causes pipeline cancellations
   # code-quality:
