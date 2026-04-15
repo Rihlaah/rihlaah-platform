@@ -133,8 +133,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install osv-scanner
         run: |
-          curl -sSfL https://github.com/google/osv-scanner/releases/download/v2.0.2/osv-scanner_2.0.2_linux_amd64.tar.gz \
-            | tar xz -C /usr/local/bin osv-scanner
+          curl -sSfL -o /usr/local/bin/osv-scanner \
+            https://github.com/google/osv-scanner/releases/download/v2.3.5/osv-scanner_linux_amd64
+          chmod +x /usr/local/bin/osv-scanner
       - name: Audit dependencies
         run: osv-scanner --lockfile=pnpm-lock.yaml
 
