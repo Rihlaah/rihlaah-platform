@@ -9,10 +9,13 @@ import { createBookingSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
+function extractClientIp(req: NextRequest): string {
+  return req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+}
+
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
-    const { success } = rateLimit(`booking-create:${ip}`, 20, 15 * 60 * 1000);
+    const { success } = rateLimit(`booking-create:${extractClientIp(req)}`, 20, 15 * 60 * 1000);
     if (!success) {
       return apiError(API_ERRORS.RATE_LIMITED, 429);
     }

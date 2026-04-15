@@ -12,7 +12,7 @@ import type { NextRequest } from 'next/server';
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
-) {
+): Promise<NextResponse> {
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
     const { success } = rateLimit(`checkout:${ip}`, 10, 15 * 60 * 1000);
@@ -28,7 +28,7 @@ export async function POST(
     }
 
     if (!bookingId) {
-      return NextResponse.json({ error: 'Booking ID is required' }, { status: 400 });
+      return apiError(API_ERRORS.VALIDATION, 400);
     }
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
