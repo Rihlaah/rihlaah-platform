@@ -174,12 +174,12 @@ function FinanceContent() {
     setUpdatingStatus(updateKey);
 
     try {
-      const result = await updateInvoiceStatus(
+      const result = await updateInvoiceStatus({
         organizationId,
-        selectedMonth,
-        selectedYear,
+        month: selectedMonth,
+        year: selectedYear,
         newStatus,
-      );
+      });
 
       if (result.success) {
         // Update local state
