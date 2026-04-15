@@ -1,6 +1,12 @@
 import { hasAnyRole, hasRole } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+const HTTP_BAD_REQUEST = 400;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
 export class SubscriptionPlanError extends Error {
   constructor(
     message: string,
@@ -32,7 +38,7 @@ async function verifyAdminAccess(authUserId: string): Promise<void> {
     .single();
 
   if (error || !data || !hasRole(data.role, 'admin')) {
-    throw new SubscriptionPlanError('Forbidden', 403);
+    throw new SubscriptionPlanError('Forbidden', HTTP_FORBIDDEN);
   }
 }
 
@@ -45,7 +51,7 @@ async function fetchCurrentPlanLimit(planId: string): Promise<number> {
     .single();
 
   if (error || !data) {
-    throw new SubscriptionPlanError('Plan not found', 404);
+    throw new SubscriptionPlanError('Plan not found', HTTP_NOT_FOUND);
   }
 
   return Number(data.actieve_reizen);
@@ -65,7 +71,7 @@ async function fetchActiveSubscriptions(planId: string): Promise<ActiveSubscript
     .eq('status', 'actief');
 
   if (error) {
-    throw new SubscriptionPlanError('Internal server error', 500);
+    throw new SubscriptionPlanError('Internal server error', HTTP_INTERNAL_SERVER_ERROR);
   }
 
   return (data ?? []) as unknown as ActiveSubscription[];
@@ -134,7 +140,7 @@ async function validateTripLimitReduction(params: {
   });
 
   if (conflicts.length > 0) {
-    throw new SubscriptionPlanError('TRIP_LIMIT_REDUCTION_BLOCKED', 403, {
+    throw new SubscriptionPlanError('TRIP_LIMIT_REDUCTION_BLOCKED', HTTP_FORBIDDEN, {
       conflictingOrganisations: conflicts,
     });
   }
@@ -169,7 +175,7 @@ export async function updateSubscriptionPlan(params: {
     .single();
 
   if (error) {
-    throw new SubscriptionPlanError('Internal server error', 500);
+    throw new SubscriptionPlanError('Internal server error', HTTP_INTERNAL_SERVER_ERROR);
   }
 
   return data as Record<string, unknown>;
@@ -189,17 +195,20 @@ async function resolveOrganisatieForLimits(context: UserOrgContext): Promise<str
     .single();
 
   if (error || !data) {
-    throw new SubscriptionPlanError('Unauthorized - User not found in database', 401);
+    throw new SubscriptionPlanError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
   }
 
   if (!hasAnyRole(data.role, ['organisator', 'admin'])) {
-    throw new SubscriptionPlanError('Unauthorized - Organisator or admin access required', 403);
+    throw new SubscriptionPlanError(
+      'Unauthorized - Organisator or admin access required',
+      HTTP_FORBIDDEN,
+    );
   }
 
   const organisatieId = context.requestedOrganisatieId ?? data.organisatie_id;
 
   if (!organisatieId) {
-    throw new SubscriptionPlanError('organisatie_id is required', 400);
+    throw new SubscriptionPlanError('organisatie_id is required', HTTP_BAD_REQUEST);
   }
 
   const isOrganisatorAccessingOtherOrg =
@@ -208,7 +217,7 @@ async function resolveOrganisatieForLimits(context: UserOrgContext): Promise<str
   if (isOrganisatorAccessingOtherOrg) {
     throw new SubscriptionPlanError(
       'Forbidden - Cannot access limits for other organisations',
-      403,
+      HTTP_FORBIDDEN,
     );
   }
 
@@ -250,7 +259,7 @@ export async function getSubscriptionLimits(
     .limit(1);
 
   if (error) {
-    throw new SubscriptionPlanError('Internal server error', 500);
+    throw new SubscriptionPlanError('Internal server error', HTTP_INTERNAL_SERVER_ERROR);
   }
 
   if (!data || data.length === 0) {

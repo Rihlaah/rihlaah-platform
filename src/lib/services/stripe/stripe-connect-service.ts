@@ -3,6 +3,12 @@ import Stripe from 'stripe';
 import { hasAnyRole } from '@/lib/helpers/role-utils';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+const HTTP_BAD_REQUEST = 400;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
 export class StripeConnectError extends Error {
   constructor(
     message: string,
@@ -15,7 +21,10 @@ export class StripeConnectError extends Error {
 
 function createStripeClient(): Stripe {
   if (!process.env.STRIPE_SECRET_KEY) {
-    throw new StripeConnectError('Stripe configuration error - STRIPE_SECRET_KEY missing', 500);
+    throw new StripeConnectError(
+      'Stripe configuration error - STRIPE_SECRET_KEY missing',
+      HTTP_INTERNAL_SERVER_ERROR,
+    );
   }
   return new Stripe(process.env.STRIPE_SECRET_KEY, {
     apiVersion: '2025-11-17.clover',
@@ -46,7 +55,7 @@ async function resolveOrganisationId(params: {
   if (!organisationId) {
     throw new StripeConnectError(
       'Could not determine organisation_id. Please provide state parameter.',
-      400,
+      HTTP_BAD_REQUEST,
     );
   }
 
@@ -62,7 +71,7 @@ async function verifyOrganisationExists(organisationId: string): Promise<void> {
     .single();
 
   if (error) {
-    throw new StripeConnectError('Organisation not found', 404);
+    throw new StripeConnectError('Organisation not found', HTTP_NOT_FOUND);
   }
 }
 
@@ -77,13 +86,13 @@ async function saveStripeAccountId(params: {
     .eq('id', params.organisationId);
 
   if (error) {
-    throw new StripeConnectError('Failed to save Stripe account ID', 500);
+    throw new StripeConnectError('Failed to save Stripe account ID', HTTP_INTERNAL_SERVER_ERROR);
   }
 }
 
 export async function authorizeStripeConnect(params: AuthorizeParams): Promise<AuthorizeResult> {
   if (!params.code) {
-    throw new StripeConnectError('Missing required parameter: code', 400);
+    throw new StripeConnectError('Missing required parameter: code', HTTP_BAD_REQUEST);
   }
 
   const stripe = createStripeClient();
@@ -94,7 +103,10 @@ export async function authorizeStripeConnect(params: AuthorizeParams): Promise<A
   });
 
   if (!tokenResponse.stripe_user_id) {
-    throw new StripeConnectError('Failed to retrieve Stripe account ID from OAuth response', 500);
+    throw new StripeConnectError(
+      'Failed to retrieve Stripe account ID from OAuth response',
+      HTTP_INTERNAL_SERVER_ERROR,
+    );
   }
 
   const connectedAccountId = tokenResponse.stripe_user_id;
@@ -135,15 +147,18 @@ async function fetchUserOrganisation(authUserId: string): Promise<{
     .single();
 
   if (error || !data) {
-    throw new StripeConnectError('Unauthorized - User not found in database', 401);
+    throw new StripeConnectError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
   }
 
   if (!hasAnyRole(data.role, ['organisator', 'admin'])) {
-    throw new StripeConnectError('Unauthorized - Organisator or admin access required', 403);
+    throw new StripeConnectError(
+      'Unauthorized - Organisator or admin access required',
+      HTTP_FORBIDDEN,
+    );
   }
 
   if (!data.organisatie_id) {
-    throw new StripeConnectError('No organisation found for this user', 400);
+    throw new StripeConnectError('No organisation found for this user', HTTP_BAD_REQUEST);
   }
 
   return { organisatieId: data.organisatie_id };
@@ -162,7 +177,7 @@ async function getOrCreateStripeAccount(params: {
     .single();
 
   if (error) {
-    throw new StripeConnectError('Failed to fetch organisation', 500);
+    throw new StripeConnectError('Failed to fetch organisation', HTTP_INTERNAL_SERVER_ERROR);
   }
 
   if (organisation?.stripe_account_id) {

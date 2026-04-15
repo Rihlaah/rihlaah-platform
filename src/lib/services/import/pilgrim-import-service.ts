@@ -69,33 +69,37 @@ interface ImportContext {
   emailToPilgrimId: Map<string, string>;
 }
 
+const DEFAULT_MAX_GROUP_SIZE = 15;
+
 // --- Template Generation ---
 
-const TEMPLATE_HEADERS = {
-  voornaam: 'Voornaam',
-  achternaam: 'Achternaam',
-  geboortedatum: 'Geboortedatum',
-  nationaliteit: 'Nationaliteit',
-  geslacht: 'Geslacht',
-  voorkeurstaal: 'Voorkeurstaal',
-  email: 'Email',
-  mobiel: 'Mobiel',
-  adres: 'Adres',
-  postcode: 'Postcode',
-  woonplaats: 'Woonplaats',
-  noodcontact_relatie: 'Noodcontact Relatie',
-  noodcontact_naam: 'Noodcontact Naam',
-  noodcontact_mobiel: 'Noodcontact Mobiel',
-  paspoortnummer: 'Paspoortnummer',
-  paspoort_vervaldatum: 'Paspoort Vervaldatum',
-  visum_status: 'Visum Status',
-  visum_vervaldatum: 'Visum Vervaldatum',
-  medische_aandoeningen: 'Medische Aandoeningen',
-  rolstoel: 'Rolstoel',
-  booking_number: 'Booking Number',
-  co_bookers_together: 'Co-bookers Together',
-  room_type_booked: 'Room Type Booked',
-};
+const TEMPLATE_COLUMNS: Array<{ key: string; header: string; width: number }> = [
+  { key: 'voornaam', header: 'Voornaam', width: 12 },
+  { key: 'achternaam', header: 'Achternaam', width: 15 },
+  { key: 'geboortedatum', header: 'Geboortedatum', width: 12 },
+  { key: 'nationaliteit', header: 'Nationaliteit', width: 12 },
+  { key: 'geslacht', header: 'Geslacht', width: 8 },
+  { key: 'voorkeurstaal', header: 'Voorkeurstaal', width: 15 },
+  { key: 'email', header: 'Email', width: 20 },
+  { key: 'mobiel', header: 'Mobiel', width: 12 },
+  { key: 'adres', header: 'Adres', width: 20 },
+  { key: 'postcode', header: 'Postcode', width: 10 },
+  { key: 'woonplaats', header: 'Woonplaats', width: 15 },
+  { key: 'noodcontact_relatie', header: 'Noodcontact Relatie', width: 15 },
+  { key: 'noodcontact_naam', header: 'Noodcontact Naam', width: 15 },
+  { key: 'noodcontact_mobiel', header: 'Noodcontact Mobiel', width: 15 },
+  { key: 'paspoortnummer', header: 'Paspoortnummer', width: 12 },
+  { key: 'paspoort_vervaldatum', header: 'Paspoort Vervaldatum', width: 15 },
+  { key: 'visum_status', header: 'Visum Status', width: 12 },
+  { key: 'visum_vervaldatum', header: 'Visum Vervaldatum', width: 15 },
+  { key: 'medische_aandoeningen', header: 'Medische Aandoeningen', width: 20 },
+  { key: 'rolstoel', header: 'Rolstoel', width: 8 },
+  { key: 'booking_number', header: 'Booking Number', width: 15 },
+  { key: 'co_bookers_together', header: 'Co-bookers Together', width: 18 },
+  { key: 'room_type_booked', header: 'Room Type Booked', width: 15 },
+];
+
+const TEMPLATE_HEADERS = Object.fromEntries(TEMPLATE_COLUMNS.map((col) => [col.key, col.header]));
 
 const TEMPLATE_EXAMPLE_ROWS = [
   {
@@ -200,16 +204,11 @@ const TEMPLATE_EXAMPLE_ROWS = [
   },
 ];
 
-const COLUMN_WIDTHS = [
-  12, 15, 12, 12, 8, 15, 20, 12, 20, 10, 15, 15, 15, 15, 12, 15, 12, 15, 20, 8, 15, 18, 15,
-];
-
 function addColumnsToWorksheet(worksheet: ExcelJS.Worksheet): void {
-  const headers = Object.keys(TEMPLATE_HEADERS);
-  worksheet.columns = headers.map((key, index) => ({
-    header: key,
-    key,
-    width: COLUMN_WIDTHS[index] ?? 15,
+  worksheet.columns = TEMPLATE_COLUMNS.map((col) => ({
+    header: col.key,
+    key: col.key,
+    width: col.width,
   }));
 }
 
@@ -506,6 +505,29 @@ async function batchCreateUserRecords(
 
 // --- Pilgrim Record Creation ---
 
+function buildPilgrimContactFields(row: PilgrimRowData): Record<string, unknown> {
+  return {
+    mobiel: row.mobiel ?? null,
+    adres: row.adres ?? null,
+    postcode: row.postcode ?? null,
+    woonplaats: row.woonplaats ?? null,
+    noodcontact_relatie: row.noodcontact_relatie ?? null,
+    noodcontact_naam: row.noodcontact_naam ?? null,
+    noodcontact_mobiel: row.noodcontact_mobiel ?? null,
+  };
+}
+
+function buildPilgrimDocumentFields(row: PilgrimRowData): Record<string, unknown> {
+  return {
+    paspoortnummer: row.paspoortnummer ?? null,
+    paspoort_vervaldatum: excelDateToJSDate(row.paspoort_vervaldatum),
+    visum_status: row.visum_status ?? null,
+    visum_vervaldatum: excelDateToJSDate(row.visum_vervaldatum),
+    medische_aandoeningen: row.medische_aandoeningen ?? null,
+    rolstoel: normalizeBoolean(row.rolstoel),
+  };
+}
+
 function buildPilgrimRecord(params: {
   authUserId: string;
   row: PilgrimRowData;
@@ -520,19 +542,8 @@ function buildPilgrimRecord(params: {
     geslacht: params.row.geslacht?.toLowerCase() ?? null,
     voorkeurstaal: params.row.voorkeurstaal ?? null,
     email: params.row.email,
-    mobiel: params.row.mobiel ?? null,
-    adres: params.row.adres ?? null,
-    postcode: params.row.postcode ?? null,
-    woonplaats: params.row.woonplaats ?? null,
-    noodcontact_relatie: params.row.noodcontact_relatie ?? null,
-    noodcontact_naam: params.row.noodcontact_naam ?? null,
-    noodcontact_mobiel: params.row.noodcontact_mobiel ?? null,
-    paspoortnummer: params.row.paspoortnummer ?? null,
-    paspoort_vervaldatum: excelDateToJSDate(params.row.paspoort_vervaldatum),
-    visum_status: params.row.visum_status ?? null,
-    visum_vervaldatum: excelDateToJSDate(params.row.visum_vervaldatum),
-    medische_aandoeningen: params.row.medische_aandoeningen ?? null,
-    rolstoel: normalizeBoolean(params.row.rolstoel),
+    ...buildPilgrimContactFields(params.row),
+    ...buildPilgrimDocumentFields(params.row),
     organisatie_id: params.organisatieId,
   };
 }
@@ -964,7 +975,7 @@ async function fetchMaxGroupSize(params: {
     }
   }
 
-  return 15;
+  return DEFAULT_MAX_GROUP_SIZE;
 }
 
 async function autoAssignPilgrimsToGroups(params: {

@@ -24,6 +24,15 @@ export class FlightLookupError extends Error {
   }
 }
 
+const HTTP_BAD_REQUEST = 400;
+const HTTP_NOT_FOUND = 404;
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+const TIME_START_INDEX = 11;
+const TIME_END_INDEX = 16;
+const REGEX_CARRIER_GROUP = 1;
+const REGEX_FLIGHT_GROUP = 2;
+const DATE_PARTS_COUNT = 3;
+
 const AIRLINES: Record<string, string> = {
   KL: 'KLM Royal Dutch Airlines',
   SV: 'Saudia',
@@ -96,7 +105,7 @@ function convertDateToYYYYMMDD(dateString: string | null): string | null {
     return dateString;
   }
   const parts = dateString.split('-');
-  if (parts.length === 3) {
+  if (parts.length === DATE_PARTS_COUNT) {
     return `${parts[2]}-${parts[1]}-${parts[0]}`;
   }
   return dateString;
@@ -111,11 +120,11 @@ function parseFlightNumber(raw: string): ParsedFlightNumber {
   if (!match) {
     throw new FlightLookupError(
       'Ongeldig vluchtnummer formaat. Gebruik formaat zoals SV216 of KL601',
-      400,
+      HTTP_BAD_REQUEST,
     );
   }
 
-  return { carrierCode: match[1], flightNum: match[2] };
+  return { carrierCode: match[REGEX_CARRIER_GROUP], flightNum: match[REGEX_FLIGHT_GROUP] };
 }
 
 async function fetchAmadeusToken(): Promise<string> {
@@ -123,7 +132,7 @@ async function fetchAmadeusToken(): Promise<string> {
   const clientSecret = process.env.AMADEUS_API_SECRET;
 
   if (!clientId || !clientSecret) {
-    throw new FlightLookupError('Amadeus credentials not configured', 500);
+    throw new FlightLookupError('Amadeus credentials not configured', HTTP_INTERNAL_SERVER_ERROR);
   }
 
   const response = await fetch('https://test.api.amadeus.com/v1/security/oauth2/token', {
@@ -139,7 +148,7 @@ async function fetchAmadeusToken(): Promise<string> {
   if (!response.ok) {
     throw new FlightLookupError(
       `Failed to get Amadeus token: ${response.status} ${response.statusText}`,
-      500,
+      HTTP_INTERNAL_SERVER_ERROR,
     );
   }
 
@@ -152,7 +161,7 @@ function extractTimeFromIsoString(timeString: string): string {
     return 'Onbekend';
   }
   const timeMatch = timeString.match(/T(\d{2}:\d{2})/);
-  return timeMatch ? timeMatch[1] : timeString.substring(11, 16);
+  return timeMatch ? timeMatch[1] : timeString.substring(TIME_START_INDEX, TIME_END_INDEX);
 }
 
 function resolveAirportName(iataCode: string | undefined): string {
@@ -200,6 +209,14 @@ interface FlightPoint {
   arrival?: { timings?: Array<{ value: string }> };
 }
 
+function extractFlightPointTiming(
+  point: FlightPoint | undefined,
+  type: 'departure' | 'arrival',
+): string {
+  const timings = type === 'departure' ? point?.departure?.timings : point?.arrival?.timings;
+  return timings?.[0]?.value ?? '';
+}
+
 function buildFlightData(params: {
   carrierCode: string;
   flightNum: string;
@@ -211,16 +228,13 @@ function buildFlightData(params: {
   const departurePoint = flightPoints.find((point) => point.departure?.timings);
   const arrivalPoint = flightPoints.find((point) => point.arrival?.timings);
 
-  const departureTime = departurePoint?.departure?.timings?.[0]?.value ?? '';
-  const arrivalTime = arrivalPoint?.arrival?.timings?.[0]?.value ?? '';
-
   return {
     flight_number: `${carrierCode}${flightNum}`,
     airline: AIRLINES[carrierCode] ?? carrierCode,
     departure_airport: resolveAirportName(departurePoint?.iataCode),
-    departure_time: extractTimeFromIsoString(departureTime),
+    departure_time: extractTimeFromIsoString(extractFlightPointTiming(departurePoint, 'departure')),
     arrival_airport: resolveAirportName(arrivalPoint?.iataCode),
-    arrival_time: extractTimeFromIsoString(arrivalTime),
+    arrival_time: extractTimeFromIsoString(extractFlightPointTiming(arrivalPoint, 'arrival')),
     flight_type: 'direct',
     direction,
   };
@@ -230,7 +244,7 @@ export async function lookupFlight(params: FlightLookupParams): Promise<FlightDa
   const date = convertDateToYYYYMMDD(params.rawDate);
 
   if (!params.rawFlightNumber || !date) {
-    throw new FlightLookupError('Vul zowel vluchtnummer als datum in', 400);
+    throw new FlightLookupError('Vul zowel vluchtnummer als datum in', HTTP_BAD_REQUEST);
   }
 
   const { carrierCode, flightNum } = parseFlightNumber(params.rawFlightNumber);
@@ -247,7 +261,7 @@ export async function lookupFlight(params: FlightLookupParams): Promise<FlightDa
   const flight = dataArray?.[0];
 
   if (!flight) {
-    throw new FlightLookupError('Geen vlucht gevonden voor de opgegeven gegevens', 404);
+    throw new FlightLookupError('Geen vlucht gevonden voor de opgegeven gegevens', HTTP_NOT_FOUND);
   }
 
   const flightPoints = (flight.flightPoints ?? []) as FlightPoint[];
