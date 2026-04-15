@@ -1,60 +1,85 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-interface DeleteResult {
-  bucket: string;
-  deleted: number;
-  failed: boolean;
+/**
+ * Extracts a storage file path from a Supabase storage URL.
+ * Handles multiple URL formats: /public/{bucket}/, /sign/{bucket}/, {bucket}/ direct.
+ */
+export function extractStoragePath(url: string, bucketName: string): string | null {
+  if (!url) {
+    return null;
+  }
+
+  const fromPublicFormat = extractFromPublicFormat(url, bucketName);
+  if (fromPublicFormat) {
+    return fromPublicFormat;
+  }
+
+  const fromSignFormat = extractFromSignFormat(url, bucketName);
+  if (fromSignFormat) {
+    return fromSignFormat;
+  }
+
+  const fromBucketFormat = extractFromBucketFormat(url, bucketName);
+  if (fromBucketFormat) {
+    return fromBucketFormat;
+  }
+
+  return stripQueryString(url);
 }
 
-function extractPathByPublicSegment(url: string, bucketName: string): string | null {
+function extractFromPublicFormat(url: string, bucketName: string): string | null {
   const publicPath = `/public/${bucketName}/`;
   const publicIndex = url.indexOf(publicPath);
-  if (publicIndex !== -1) {
-    return url.substring(publicIndex + publicPath.length);
+  if (publicIndex === -1) {
+    return null;
   }
-  return null;
+  return stripQueryString(url.substring(publicIndex + publicPath.length));
 }
 
-function extractPathByBucketSegment(url: string, bucketName: string): string | null {
+function extractFromSignFormat(url: string, bucketName: string): string | null {
+  const signPath = `/sign/${bucketName}/`;
+  const signIndex = url.indexOf(signPath);
+  if (signIndex === -1) {
+    return null;
+  }
+  return stripQueryString(url.substring(signIndex + signPath.length));
+}
+
+function extractFromBucketFormat(url: string, bucketName: string): string | null {
   const bucketPath = `${bucketName}/`;
   const bucketIndex = url.indexOf(bucketPath);
   if (bucketIndex === -1) {
     return null;
   }
   const pathAfterBucket = url.substring(bucketIndex + bucketPath.length);
-  const queryIndex = pathAfterBucket.indexOf('?');
-  return queryIndex !== -1 ? pathAfterBucket.substring(0, queryIndex) : pathAfterBucket;
+  const cleaned = stripQueryString(pathAfterBucket);
+  if (cleaned.startsWith(bucketPath)) {
+    return cleaned.substring(bucketPath.length);
+  }
+  return cleaned;
 }
 
-function stripQueryString(url: string): string {
-  const queryIndex = url.indexOf('?');
-  return queryIndex !== -1 ? url.substring(0, queryIndex) : url;
+function stripQueryString(value: string): string {
+  const queryIndex = value.indexOf('?');
+  return queryIndex !== -1 ? value.substring(0, queryIndex) : value;
 }
 
-export function extractStoragePath(url: string, bucketName: string): string | null {
-  if (!url) {
-    return null;
-  }
-
-  const byPublic = extractPathByPublicSegment(url, bucketName);
-  if (byPublic) {
-    return byPublic;
-  }
-
-  const byBucket = extractPathByBucketSegment(url, bucketName);
-  if (byBucket) {
-    return byBucket;
-  }
-
-  return stripQueryString(url);
+interface BucketDeleteResult {
+  bucket: string;
+  deleted: number;
+  failed: boolean;
 }
 
 export async function deleteStorageFiles(
   bucketName: string,
   filePaths: string[],
-): Promise<DeleteResult> {
-  const supabaseAdmin = getSupabaseAdmin();
-  const { error } = await supabaseAdmin.storage.from(bucketName).remove(filePaths);
+): Promise<BucketDeleteResult> {
+  if (filePaths.length === 0) {
+    return { bucket: bucketName, deleted: 0, failed: false };
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase.storage.from(bucketName).remove(filePaths);
 
   return {
     bucket: bucketName,

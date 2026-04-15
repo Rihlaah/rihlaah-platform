@@ -1,73 +1,33 @@
 import { NextResponse } from 'next/server';
 
-import { createClient } from '@supabase/supabase-js';
-
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
+import { DraftValidationError, saveDraft } from '@/lib/services/booking/draft-service';
 import { saveDraftSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
-// Initialize Supabase admin client (service role for admin operations)
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  },
-);
-
-/**
- * API Route: Save booking draft
- * Allows users to save their progress without completing the booking
- */
-export async function POST(req: NextRequest) {
+export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
     const body = await req.json();
     const validation = validateBody(saveDraftSchema, body);
     if (!validation.success) {
       return validation.response;
     }
+
     const { token, pilgrims } = validation.data;
-
-    // Call RPC function to save draft
-    const { data, error } = await supabaseAdmin.rpc('rpc_save_booking_draft', {
-      p_token: token,
-      p_pilgrims_data: pilgrims,
-    });
-
-    if (error) {
-      console.error('[save-draft] RPC error:', error);
-
-      // Handle specific error messages
-      if (error.message?.includes('TOKEN_NOT_FOUND') || error.message?.includes('TOKEN_EXPIRED')) {
-        return NextResponse.json({ error: 'Ongeldige of verlopen link' }, { status: 400 });
-      }
-
-      return apiError(
-        'Er is een fout opgetreden bij het opslaan van de gegevens',
-        500,
-        error,
-        'save-draft',
-      );
-    }
-
-    if (!data || data.length === 0) {
-      return NextResponse.json({ error: 'Geen data teruggekregen van de server' }, { status: 500 });
-    }
-
-    const result = data[0];
+    const result = await saveDraft(token, pilgrims);
 
     return NextResponse.json({
       ok: true,
-      booking_id: result.booking_id,
-      pilgrims_updated: result.pilgrims_updated,
+      booking_id: result.bookingId,
+      pilgrims_updated: result.pilgrimsUpdated,
       message: 'Gegevens tijdelijk opgeslagen',
     });
-  } catch (error: any) {
+  } catch (error) {
+    if (error instanceof DraftValidationError) {
+      return apiError(error.message, error.statusCode);
+    }
     return apiError(API_ERRORS.INTERNAL, 500, error, 'save-draft');
   }
 }
