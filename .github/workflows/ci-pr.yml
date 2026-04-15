@@ -131,8 +131,12 @@ jobs:
           node-version: '22'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
+      - name: Install osv-scanner
+        run: |
+          curl -sSfL https://github.com/google/osv-scanner/releases/download/v2.0.2/osv-scanner_2.0.2_linux_amd64.tar.gz \
+            | tar xz -C /usr/local/bin osv-scanner
       - name: Audit dependencies
-        run: pnpm audit --audit-level=high
+        run: osv-scanner --lockfile=pnpm-lock.yaml
 
   # Disabled: SonarCloud free tier causes pipeline cancellations
   # code-quality:
