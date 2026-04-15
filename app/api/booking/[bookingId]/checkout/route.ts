@@ -1,21 +1,13 @@
 import { NextResponse } from 'next/server';
 
-import Stripe from 'stripe';
-
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
 import { rateLimit } from '@/lib/helpers/rate-limit';
-import { CheckoutValidationError, processCheckout } from '@/lib/services/payment/checkout-service';
+import { processCheckout } from '@/lib/services/booking/booking-checkout-service';
+import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
 import { checkoutSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
-
-let stripe: Stripe | null = null;
-if (process.env.STRIPE_SECRET_KEY) {
-  stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-    apiVersion: '2025-11-17.clover',
-  });
-}
 
 export async function POST(
   req: NextRequest,
@@ -26,9 +18,6 @@ export async function POST(
     const { success } = rateLimit(`checkout:${ip}`, 10, 15 * 60 * 1000);
     if (!success) {
       return apiError(API_ERRORS.RATE_LIMITED, 429);
-    }
-    if (!stripe) {
-      return apiError(API_ERRORS.CONFIG, 500);
     }
 
     const { bookingId } = await params;
@@ -47,14 +36,10 @@ export async function POST(
       bookingId,
       paymentMethod: validation.data.payment_method,
       baseUrl,
-      stripe,
     });
 
-    return NextResponse.json({ url: result.url, session_id: result.sessionId });
+    return NextResponse.json(result);
   } catch (error) {
-    if (error instanceof CheckoutValidationError) {
-      return apiError(error.message, error.statusCode);
-    }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking/checkout');
+    return mapBookingErrorToResponse(error, 'booking/checkout');
   }
 }

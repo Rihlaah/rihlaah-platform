@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 
-import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
-import { DraftValidationError, saveDraft } from '@/lib/services/booking/draft-service';
+import { saveDraft } from '@/lib/services/booking/booking-draft-service';
+import { mapBookingErrorToResponse } from '@/lib/services/booking/booking-error-mapper';
 import { saveDraftSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
 
-export async function POST(req: NextRequest): Promise<NextResponse> {
+export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const validation = validateBody(saveDraftSchema, body);
@@ -15,19 +15,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return validation.response;
     }
 
-    const { token, pilgrims } = validation.data;
-    const result = await saveDraft(token, pilgrims);
-
-    return NextResponse.json({
-      ok: true,
-      booking_id: result.bookingId,
-      pilgrims_updated: result.pilgrimsUpdated,
-      message: 'Gegevens tijdelijk opgeslagen',
-    });
+    const result = await saveDraft(validation.data);
+    return NextResponse.json(result);
   } catch (error) {
-    if (error instanceof DraftValidationError) {
-      return apiError(error.message, error.statusCode);
-    }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'save-draft');
+    return mapBookingErrorToResponse(error, 'save-draft');
   }
 }
