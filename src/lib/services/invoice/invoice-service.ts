@@ -107,6 +107,30 @@ interface BuildInvoiceLinesInput {
   tripName: string;
 }
 
+function buildCreditNoteLine(bookingNumber: string, amount: number): InvoiceLine[] {
+  const absoluteAmount = Math.abs(amount);
+  return [
+    {
+      description: `Creditering factuur ${bookingNumber}`,
+      quantity: 1,
+      unitPrice: absoluteAmount,
+      total: absoluteAmount,
+    },
+  ];
+}
+
+function buildFallbackInvoiceLine(tripName: string, amount: number): InvoiceLine[] {
+  const absoluteAmount = Math.abs(amount);
+  return [
+    {
+      description: tripName || 'Reis',
+      quantity: 1,
+      unitPrice: absoluteAmount,
+      total: absoluteAmount,
+    },
+  ];
+}
+
 function buildInvoiceLines({
   invoice,
   booking,
@@ -114,14 +138,7 @@ function buildInvoiceLines({
   tripName,
 }: BuildInvoiceLinesInput): InvoiceLine[] {
   if (invoice.type === 'credit_note') {
-    return [
-      {
-        description: `Creditering factuur ${booking.booking_number}`,
-        quantity: 1,
-        unitPrice: Math.abs(invoice.total_amount || 0),
-        total: Math.abs(invoice.total_amount || 0),
-      },
-    ];
+    return buildCreditNoteLine(booking.booking_number, invoice.total_amount || 0);
   }
 
   const lines = generateInvoiceLines({
@@ -135,14 +152,7 @@ function buildInvoiceLines({
   });
 
   if (lines.length === 0) {
-    return [
-      {
-        description: tripName || 'Reis',
-        quantity: 1,
-        unitPrice: Math.abs(invoice.total_amount || booking.total_amount || 0),
-        total: Math.abs(invoice.total_amount || booking.total_amount || 0),
-      },
-    ];
+    return buildFallbackInvoiceLine(tripName, invoice.total_amount || booking.total_amount || 0);
   }
 
   return lines;
@@ -163,29 +173,58 @@ interface EmailInvoiceInput {
   pdfBase64: string;
 }
 
+interface ValidatedInvoiceData {
+  invoice: InvoiceData;
+  booking: BookingData;
+  mainPilgrim: MainPilgrim;
+}
+
+async function fetchValidatedInvoiceData(
+  bookingId: string,
+  invoiceId: string,
+): Promise<ValidatedInvoiceData | EmailInvoiceResult> {
+  const invoice = await fetchInvoiceData(bookingId, invoiceId);
+  if (!invoice) {
+    return { success: false, message: 'Factuur niet gevonden.' };
+  }
+
+  const booking = await fetchBookingData(bookingId);
+  if (!booking) {
+    return { success: false, message: 'Boeking niet gevonden.' };
+  }
+
+  const mainPilgrim = await fetchMainPilgrim(bookingId);
+  if (!mainPilgrim?.email) {
+    return { success: false, message: 'Hoofdboeker heeft geen e-mailadres.' };
+  }
+
+  return { invoice, booking, mainPilgrim };
+}
+
+function isValidationError(
+  result: ValidatedInvoiceData | EmailInvoiceResult,
+): result is EmailInvoiceResult {
+  return 'success' in result;
+}
+
+function formatEmailError(error: unknown): EmailInvoiceResult {
+  console.error('[invoice-service] Unexpected error:', error);
+  const message = error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
+  return { success: false, message };
+}
+
 export async function emailInvoiceToCustomer({
   bookingId,
   invoiceId,
   pdfBase64,
 }: EmailInvoiceInput): Promise<EmailInvoiceResult> {
   try {
-    const invoice = await fetchInvoiceData(bookingId, invoiceId);
-    if (!invoice) {
-      return { success: false, message: 'Factuur niet gevonden.' };
+    const result = await fetchValidatedInvoiceData(bookingId, invoiceId);
+    if (isValidationError(result)) {
+      return result;
     }
 
-    const booking = await fetchBookingData(bookingId);
-    if (!booking) {
-      return { success: false, message: 'Boeking niet gevonden.' };
-    }
-
-    const mainPilgrim = await fetchMainPilgrim(bookingId);
-    if (!mainPilgrim) {
-      return { success: false, message: 'Hoofdboeker niet gevonden.' };
-    }
-    if (!mainPilgrim.email) {
-      return { success: false, message: 'Hoofdboeker heeft geen e-mailadres.' };
-    }
+    const { invoice, booking, mainPilgrim } = result;
 
     const [pilgrims, tripName, { branding }] = await Promise.all([
       fetchAllPilgrims(bookingId),
@@ -194,7 +233,6 @@ export async function emailInvoiceToCustomer({
     ]);
 
     const invoiceLines = buildInvoiceLines({ invoice, booking, pilgrims, tripName });
-    const isCreditNote = invoice.type === 'credit_note';
 
     const emailResult = await sendBrandedInvoiceEmail({
       to: mainPilgrim.email,
@@ -204,7 +242,7 @@ export async function emailInvoiceToCustomer({
       bookingNumber: booking.booking_number,
       lines: invoiceLines,
       totalAmount: Math.abs(invoice.total_amount || booking.total_amount || 0),
-      isCreditNote,
+      isCreditNote: invoice.type === 'credit_note',
       pdfBuffer: Buffer.from(pdfBase64, 'base64'),
       branding,
       organisationId: booking.organisation_id,
@@ -215,18 +253,32 @@ export async function emailInvoiceToCustomer({
       return { success: false, message: 'Fout bij het versturen van de e-mail.' };
     }
 
-    const docType = isCreditNote ? 'Creditnota' : 'Factuur';
+    const docType = invoice.type === 'credit_note' ? 'Creditnota' : 'Factuur';
     return {
       success: true,
       message: `${docType} verstuurd naar ${mainPilgrim.email}`,
       email: mainPilgrim.email,
     };
   } catch (error: unknown) {
-    console.error('[invoice-service] Unexpected error:', error);
-    const message =
-      error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
-    return { success: false, message };
+    return formatEmailError(error);
   }
+}
+
+async function fetchLegacyOrganisation(organisationId: string) {
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from('organisaties')
+    .select('id, bedrijfsnaam, email, telefoon')
+    .eq('id', organisationId)
+    .single();
+  return data;
+}
+
+function formatCurrencyEur(amount: number): string {
+  return new Intl.NumberFormat('nl-NL', {
+    style: 'currency',
+    currency: 'EUR',
+  }).format(amount);
 }
 
 export async function emailInvoiceToCustomerLegacy({
@@ -235,50 +287,24 @@ export async function emailInvoiceToCustomerLegacy({
   pdfBase64,
 }: EmailInvoiceInput): Promise<EmailInvoiceResult> {
   try {
-    const supabase = getSupabaseAdmin();
-
-    const { data: invoice } = await supabase
-      .from('invoices')
-      .select('id, invoice_number, total_amount, type')
-      .eq('id', invoiceId)
-      .eq('booking_id', bookingId)
-      .single();
-
-    if (!invoice) {
-      return { success: false, message: 'Factuur niet gevonden.' };
+    const result = await fetchValidatedInvoiceData(bookingId, invoiceId);
+    if (isValidationError(result)) {
+      return result;
     }
 
-    const booking = await fetchBookingData(bookingId);
-    if (!booking) {
-      return { success: false, message: 'Boeking niet gevonden.' };
-    }
+    const { invoice, booking, mainPilgrim } = result;
 
-    const mainPilgrim = await fetchMainPilgrim(bookingId);
-    if (!mainPilgrim?.email) {
-      return { success: false, message: 'Hoofdboeker heeft geen e-mailadres.' };
-    }
-
-    const { data: organisation } = await supabase
-      .from('organisaties')
-      .select('id, bedrijfsnaam, email, telefoon')
-      .eq('id', booking.organisation_id)
-      .single();
-
+    const organisation = await fetchLegacyOrganisation(booking.organisation_id);
     if (!organisation) {
       return { success: false, message: 'Organisatie niet gevonden.' };
     }
-
-    const totalAmount = new Intl.NumberFormat('nl-NL', {
-      style: 'currency',
-      currency: 'EUR',
-    }).format(Math.abs(invoice.total_amount || 0));
 
     const emailResult = await sendInvoiceEmail({
       to: mainPilgrim.email,
       customerName: formatCustomerName(mainPilgrim),
       invoiceNumber: invoice.invoice_number,
       bookingNumber: booking.booking_number,
-      totalAmount,
+      totalAmount: formatCurrencyEur(Math.abs(invoice.total_amount || 0)),
       pdfBuffer: Buffer.from(pdfBase64, 'base64'),
       organisation: {
         name: organisation.bedrijfsnaam,
@@ -297,8 +323,6 @@ export async function emailInvoiceToCustomerLegacy({
       email: mainPilgrim.email,
     };
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden.';
-    return { success: false, message };
+    return formatEmailError(error);
   }
 }
