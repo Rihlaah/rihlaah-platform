@@ -115,6 +115,43 @@ function InvalidLinkView({ error }: { error: string }) {
   );
 }
 
+interface PasswordFieldsProps {
+  password: string;
+  confirmPassword: string;
+  onPasswordChange: (value: string) => void;
+  onConfirmPasswordChange: (value: string) => void;
+}
+
+function PasswordFields({
+  password,
+  confirmPassword,
+  onPasswordChange,
+  onConfirmPasswordChange,
+}: PasswordFieldsProps) {
+  const inputClass =
+    'w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none';
+  return (
+    <>
+      <input
+        type="password"
+        value={password}
+        onChange={(event) => onPasswordChange(event.target.value)}
+        placeholder="Nieuw wachtwoord (minimaal 6 karakters)"
+        required
+        className={inputClass}
+      />
+      <input
+        type="password"
+        value={confirmPassword}
+        onChange={(event) => onConfirmPasswordChange(event.target.value)}
+        placeholder="Wachtwoord bevestigen"
+        required
+        className={inputClass}
+      />
+    </>
+  );
+}
+
 interface ResetFormViewProps {
   error: string;
   loading: boolean;
@@ -122,7 +159,23 @@ interface ResetFormViewProps {
   confirmPassword: string;
   onPasswordChange: (value: string) => void;
   onConfirmPasswordChange: (value: string) => void;
-  onSubmit: (event: React.FormEvent) => Promise<void>;
+  onSubmit: (event: React.FormEvent) => void;
+}
+
+function FormPageHeader() {
+  return (
+    <>
+      <div className="mb-12 text-center">
+        <Logo size="2xl" showTagline={true} />
+      </div>
+      <div className="mb-8">
+        <h2 className="mb-2 text-2xl font-bold text-gray-800">Nieuw wachtwoord instellen</h2>
+        <p className="text-sm text-gray-600">
+          Voer je nieuwe wachtwoord in om je account te beveiligen.
+        </p>
+      </div>
+    </>
+  );
 }
 
 function ResetFormView({
@@ -137,36 +190,18 @@ function ResetFormView({
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4">
       <div className="w-full max-w-md">
-        <div className="mb-12 text-center">
-          <Logo size="2xl" showTagline={true} />
-        </div>
-        <div className="mb-8">
-          <h2 className="mb-2 text-2xl font-bold text-gray-800">Nieuw wachtwoord instellen</h2>
-          <p className="text-sm text-gray-600">
-            Voer je nieuwe wachtwoord in om je account te beveiligen.
-          </p>
-        </div>
+        <FormPageHeader />
         <form onSubmit={onSubmit} className="space-y-6">
           {error && (
             <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
               {error}
             </div>
           )}
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => onPasswordChange(event.target.value)}
-            placeholder="Nieuw wachtwoord (minimaal 6 karakters)"
-            required
-            className="w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-          />
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(event) => onConfirmPasswordChange(event.target.value)}
-            placeholder="Wachtwoord bevestigen"
-            required
-            className="w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+          <PasswordFields
+            password={password}
+            confirmPassword={confirmPassword}
+            onPasswordChange={onPasswordChange}
+            onConfirmPasswordChange={onConfirmPasswordChange}
           />
           <button
             type="submit"
@@ -190,13 +225,64 @@ function ResetFormView({
 }
 
 async function fetchUserRoleAfterReset(userId: string): Promise<string[] | null> {
-  const { data: userRows } = await supabase
-    .from('users')
-    .select('role')
-    .eq('auth_user_id', userId);
+  const { data: userRows } = await supabase.from('users').select('role').eq('auth_user_id', userId);
 
   const roles = extractRolesFromRows(userRows);
   return roles.length > 0 ? roles : null;
+}
+
+interface SubmitPasswordOptions {
+  password: string;
+  confirmPassword: string;
+  setError: (msg: string) => void;
+  setLoading: (value: boolean) => void;
+  setSuccess: (value: boolean) => void;
+  setUserRole: (roles: string[] | null) => void;
+  onDashboardRedirect: () => void;
+}
+
+async function submitPasswordChange(options: SubmitPasswordOptions) {
+  const {
+    password,
+    confirmPassword,
+    setError,
+    setLoading,
+    setSuccess,
+    setUserRole,
+    onDashboardRedirect,
+  } = options;
+  setLoading(true);
+  setError('');
+  if (password !== confirmPassword) {
+    setError('Wachtwoorden komen niet overeen');
+    setLoading(false);
+    return;
+  }
+  if (password.length < 6) {
+    setError('Wachtwoord moet minimaal 6 karakters bevatten');
+    setLoading(false);
+    return;
+  }
+  try {
+    const { data: authData, error: updateError } = await supabase.auth.updateUser({ password });
+    if (updateError) {
+      setError(updateError.message);
+      setLoading(false);
+      return;
+    }
+    if (authData?.user?.id) {
+      const roleArray = await fetchUserRoleAfterReset(authData.user.id);
+      setUserRole(roleArray);
+      if (isDashboardUser(roleArray)) {
+        setTimeout(onDashboardRedirect, 2000);
+      }
+    }
+    setSuccess(true);
+  } catch (_err) {
+    setError('Er is een fout opgetreden. Probeer het opnieuw.');
+  } finally {
+    setLoading(false);
+  }
 }
 
 function useSessionInit(setIsValidSession: (value: boolean) => void) {
@@ -241,40 +327,17 @@ function ResetPasswordForm() {
 
   useSessionInit(setIsValidSession);
 
-  const handleResetPassword = async (event: React.FormEvent) => {
+  const handleResetPassword = (event: React.FormEvent) => {
     event.preventDefault();
-    setLoading(true);
-    setError('');
-    if (password !== confirmPassword) {
-      setError('Wachtwoorden komen niet overeen');
-      setLoading(false);
-      return;
-    }
-    if (password.length < 6) {
-      setError('Wachtwoord moet minimaal 6 karakters bevatten');
-      setLoading(false);
-      return;
-    }
-    try {
-      const { data: authData, error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) {
-        setError(updateError.message);
-        setLoading(false);
-        return;
-      }
-      if (authData?.user?.id) {
-        const roleArray = await fetchUserRoleAfterReset(authData.user.id);
-        setUserRole(roleArray);
-        if (isDashboardUser(roleArray)) {
-          setTimeout(() => router.push('/dashboard'), 2000);
-        }
-      }
-      setSuccess(true);
-    } catch (_err) {
-      setError('Er is een fout opgetreden. Probeer het opnieuw.');
-    } finally {
-      setLoading(false);
-    }
+    submitPasswordChange({
+      password,
+      confirmPassword,
+      setError,
+      setLoading,
+      setSuccess,
+      setUserRole,
+      onDashboardRedirect: () => router.push('/dashboard'),
+    });
   };
 
   if (!isValidSession && !error) {
