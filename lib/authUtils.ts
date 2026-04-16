@@ -51,8 +51,6 @@ export async function updateLastLogin(): Promise<void> {
       return;
     }
 
-    console.log('Updating last_login for user:', user.id);
-
     // Call the database function to update last_login
     const { error } = await supabase.rpc('update_user_last_login', {
       user_id: user.id,
@@ -60,8 +58,6 @@ export async function updateLastLogin(): Promise<void> {
 
     if (error) {
       console.error('Error updating last_login:', error);
-    } else {
-      console.log('Successfully updated last_login');
     }
   } catch (error) {
     console.error('Exception updating last_login:', error);
