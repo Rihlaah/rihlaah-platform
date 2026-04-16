@@ -115,16 +115,91 @@ function InvalidLinkView({ error }: { error: string }) {
   );
 }
 
-function ResetPasswordForm() {
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
-  const [userRole, setUserRole] = useState<string[] | null>(null);
-  const [isValidSession, setIsValidSession] = useState(false);
-  const router = useRouter();
+interface ResetFormViewProps {
+  error: string;
+  loading: boolean;
+  password: string;
+  confirmPassword: string;
+  onPasswordChange: (value: string) => void;
+  onConfirmPasswordChange: (value: string) => void;
+  onSubmit: (event: React.FormEvent) => Promise<void>;
+}
 
+function ResetFormView({
+  error,
+  loading,
+  password,
+  confirmPassword,
+  onPasswordChange,
+  onConfirmPasswordChange,
+  onSubmit,
+}: ResetFormViewProps) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-white px-4">
+      <div className="w-full max-w-md">
+        <div className="mb-12 text-center">
+          <Logo size="2xl" showTagline={true} />
+        </div>
+        <div className="mb-8">
+          <h2 className="mb-2 text-2xl font-bold text-gray-800">Nieuw wachtwoord instellen</h2>
+          <p className="text-sm text-gray-600">
+            Voer je nieuwe wachtwoord in om je account te beveiligen.
+          </p>
+        </div>
+        <form onSubmit={onSubmit} className="space-y-6">
+          {error && (
+            <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+              {error}
+            </div>
+          )}
+          <input
+            type="password"
+            value={password}
+            onChange={(event) => onPasswordChange(event.target.value)}
+            placeholder="Nieuw wachtwoord (minimaal 6 karakters)"
+            required
+            className="w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+          />
+          <input
+            type="password"
+            value={confirmPassword}
+            onChange={(event) => onConfirmPasswordChange(event.target.value)}
+            placeholder="Wachtwoord bevestigen"
+            required
+            className="w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-md bg-yellow-400 px-4 py-3 font-bold text-gray-800 transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? 'Wachtwoord wijzigen...' : 'Wachtwoord wijzigen'}
+          </button>
+        </form>
+        <div className="mt-8 text-center">
+          <Link
+            href="/login"
+            className="font-medium text-yellow-600 transition-colors hover:text-yellow-700"
+          >
+            Terug naar inloggen
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function fetchUserRoleAfterReset(userId: string): Promise<string[] | null> {
+  const { data: userRows } = await supabase
+    .from('users')
+    .select('role')
+    .eq('auth_user_id', userId);
+
+  const roles = extractRolesFromRows(userRows);
+  return roles.length > 0 ? roles : null;
+}
+
+function useSessionInit(setIsValidSession: (value: boolean) => void) {
   useEffect(() => {
     const initSession = async () => {
       const {
@@ -134,7 +209,6 @@ function ResetPasswordForm() {
         setIsValidSession(true);
         return;
       }
-
       const hashResult = await tryHashSessionFallback();
       if (hashResult) {
         setIsValidSession(true);
@@ -152,37 +226,49 @@ function ResetPasswordForm() {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [setIsValidSession]);
+}
+
+function ResetPasswordForm() {
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+  const [userRole, setUserRole] = useState<string[] | null>(null);
+  const [isValidSession, setIsValidSession] = useState(false);
+  const router = useRouter();
+
+  useSessionInit(setIsValidSession);
 
   const handleResetPassword = async (event: React.FormEvent) => {
     event.preventDefault();
     setLoading(true);
     setError('');
-
     if (password !== confirmPassword) {
       setError('Wachtwoorden komen niet overeen');
       setLoading(false);
       return;
     }
-
     if (password.length < 6) {
       setError('Wachtwoord moet minimaal 6 karakters bevatten');
       setLoading(false);
       return;
     }
-
     try {
-      const { data: authData, error: updateError } = await supabase.auth.updateUser({
-        password,
-      });
-
+      const { data: authData, error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) {
         setError(updateError.message);
         setLoading(false);
         return;
       }
-
-      await handlePostPasswordReset(authData?.user?.id);
+      if (authData?.user?.id) {
+        const roleArray = await fetchUserRoleAfterReset(authData.user.id);
+        setUserRole(roleArray);
+        if (isDashboardUser(roleArray)) {
+          setTimeout(() => router.push('/dashboard'), 2000);
+        }
+      }
       setSuccess(true);
     } catch (_err) {
       setError('Er is een fout opgetreden. Probeer het opnieuw.');
@@ -191,99 +277,26 @@ function ResetPasswordForm() {
     }
   };
 
-  const handlePostPasswordReset = async (userId?: string) => {
-    if (!userId) {
-      return;
-    }
-
-    const { data: userRows } = await supabase
-      .from('users')
-      .select('role')
-      .eq('auth_user_id', userId);
-
-    const roles = extractRolesFromRows(userRows);
-    const roleArray = roles.length > 0 ? roles : null;
-    setUserRole(roleArray);
-
-    if (isDashboardUser(roleArray)) {
-      setTimeout(() => router.push('/dashboard'), 2000);
-    }
-  };
-
   if (!isValidSession && !error) {
     return <LoadingView />;
   }
-
   if (success) {
     return <SuccessView userRole={userRole} />;
   }
-
   if (error && !isValidSession) {
     return <InvalidLinkView error={error} />;
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white px-4">
-      <div className="w-full max-w-md">
-        <div className="mb-12 text-center">
-          <Logo size="2xl" showTagline={true} />
-        </div>
-
-        <div className="mb-8">
-          <h2 className="mb-2 text-2xl font-bold text-gray-800">Nieuw wachtwoord instellen</h2>
-          <p className="text-sm text-gray-600">
-            Voer je nieuwe wachtwoord in om je account te beveiligen.
-          </p>
-        </div>
-
-        <form onSubmit={handleResetPassword} className="space-y-6">
-          {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-              {error}
-            </div>
-          )}
-
-          <div>
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Nieuw wachtwoord (minimaal 6 karakters)"
-              required
-              className="w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              placeholder="Wachtwoord bevestigen"
-              required
-              className="w-full rounded-md border border-yellow-300 px-4 py-3 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-md bg-yellow-400 px-4 py-3 font-bold text-gray-800 transition-colors hover:bg-yellow-500 focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {loading ? 'Wachtwoord wijzigen...' : 'Wachtwoord wijzigen'}
-          </button>
-        </form>
-
-        <div className="mt-8 text-center">
-          <Link
-            href="/login"
-            className="font-medium text-yellow-600 transition-colors hover:text-yellow-700"
-          >
-            Terug naar inloggen
-          </Link>
-        </div>
-      </div>
-    </div>
+    <ResetFormView
+      error={error}
+      loading={loading}
+      password={password}
+      confirmPassword={confirmPassword}
+      onPasswordChange={setPassword}
+      onConfirmPasswordChange={setConfirmPassword}
+      onSubmit={handleResetPassword}
+    />
   );
 }
 
