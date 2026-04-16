@@ -5,13 +5,16 @@ import { useRouter } from 'next/navigation';
 
 import { updateLastLogin } from '@/lib/authUtils';
 import { userService } from '@/lib/database';
-import { getCurrentOrganisatieId, setCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
+import {
+  getCurrentOrganisatieId,
+  setCurrentOrganisatieId,
+} from '@/lib/storage/organisation-storage';
 import { getCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/ui/Logo';
 import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal';
 
-import type { UserOrganisation, UserWithOrganisatie } from '@/lib/types';
+import type { UserOrganisation } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 export default function DashboardPage() {
@@ -23,29 +26,22 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const getUser = async () => {
-      console.log('Dashboard: Getting user...');
-
       try {
         const {
           data: { user },
-          error,
+          error: _error,
         } = await supabase.auth.getUser();
-        console.log('Dashboard: User data:', { user, error });
 
         setUser(user);
         setLoading(false);
 
         if (!user) {
-          console.log('Dashboard: No user found, redirecting to login');
           router.push('/login');
           return;
         }
 
-        console.log('Dashboard: User found, getting user role from database...');
-
         // Check if user has multiple organisations
         const organisations = await userService.getUserOrganisations(user.id);
-        console.log('Dashboard: User organisations:', organisations);
 
         // If user has multiple organisations, check if one is selected
         if (organisations.length > 1) {
@@ -53,7 +49,6 @@ export default function DashboardPage() {
 
           if (!currentOrganisatieId) {
             // No organisation selected - show modal
-            console.log('Dashboard: No organisation selected, showing selection modal');
             setUserOrganisations(organisations);
             setShowOrganisationModal(true);
             setLoading(false);
@@ -65,10 +60,6 @@ export default function DashboardPage() {
             (org) => org.organisatie_id === currentOrganisatieId,
           );
           if (!selectedOrg) {
-            // Selected organisation no longer available - show modal
-            console.log(
-              'Dashboard: Selected organisation no longer available, showing selection modal',
-            );
             setUserOrganisations(organisations);
             setShowOrganisationModal(true);
             setLoading(false);
@@ -103,16 +94,6 @@ export default function DashboardPage() {
               ? selectedRole
               : getPrimaryRole(dbUser.role);
 
-          console.log(
-            'Dashboard: Routing with role:',
-            roleToUse,
-            '(selected:',
-            selectedRole,
-            ', available:',
-            roles,
-            ')',
-          );
-
           if (roleToUse === 'admin') {
             router.push('/dashboard/admin');
           } else if (roleToUse === 'organisator') {
@@ -135,7 +116,6 @@ export default function DashboardPage() {
         // Get user role from database
         try {
           const dbUser = await userService.getById(user.id);
-          console.log('Dashboard: Database user data:', dbUser);
 
           if (!dbUser) {
             console.error('Dashboard: User not found in database, redirecting to login');
@@ -153,7 +133,6 @@ export default function DashboardPage() {
           }
 
           // Route based on selected role (from sessionStorage) or primary role (fallback)
-          console.log('Dashboard: Routing user with role:', dbUser.role);
 
           const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
           const selectedRole = getCurrentRole();
@@ -165,31 +144,17 @@ export default function DashboardPage() {
               ? selectedRole
               : getPrimaryRole(dbUser.role);
 
-          console.log(
-            'Dashboard: Routing with role:',
-            roleToUse,
-            '(selected:',
-            selectedRole,
-            ', available:',
-            roles,
-            ')',
-          );
-
           switch (roleToUse) {
             case 'admin':
-              console.log('Dashboard: Redirecting admin to admin dashboard');
               router.push('/dashboard/admin');
               break;
             case 'organisator':
-              console.log('Dashboard: Redirecting organisator to organisator dashboard');
               router.push('/dashboard/organisator');
               break;
             case 'guide':
-              console.log('Dashboard: Redirecting guide to guide dashboard');
               router.push('/dashboard/guide');
               break;
             case 'pilgrim':
-              console.log('Dashboard: Redirecting pilgrim to pilgrim dashboard');
               router.push('/dashboard/pilgrim');
               break;
             default:
@@ -213,13 +178,9 @@ export default function DashboardPage() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('Dashboard: Auth state change:', { event, session });
-
       if (event === 'SIGNED_OUT' || !session) {
-        console.log('Dashboard: User signed out, redirecting to login');
         router.push('/login');
       } else {
-        console.log('Dashboard: User session updated:', session.user);
         setUser(session.user);
       }
     });
