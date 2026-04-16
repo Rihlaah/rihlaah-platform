@@ -35,7 +35,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [activeTrips, setActiveTrips] = useState<Trip[]>([]);
   const [upcomingTrips, setUpcomingTrips] = useState<Trip[]>([]);
-  const [organisatorUser, setOrganisatorUser] = useState<any>(null);
+  const [_organisatorUser, setOrganisatorUser] = useState<any>(null);
   const [weatherData, setWeatherData] = useState<{
     mekka: { temperature: number | null; time: string | null };
     medina: { temperature: number | null; time: string | null };
@@ -114,32 +114,24 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const getUser = async () => {
-      console.log('Organisator Dashboard: Getting user...');
-
       try {
         const {
           data: { user },
-          error,
+          error: _error,
         } = await supabase.auth.getUser();
-        console.log('Organisator Dashboard: User data:', { user, error });
 
         setUser(user);
         setLoading(false);
 
         if (!user) {
-          console.log('Organisator Dashboard: No user found, redirecting to login');
           router.push('/login');
           return;
         }
 
         // Check if user has organisator role
-        console.log('Organisator Dashboard: Checking if user is organisator...');
         const organisatorUser = await checkUserRole('organisator');
 
         if (!organisatorUser) {
-          console.log(
-            'Organisator Dashboard: User is not organisator, redirecting to appropriate dashboard',
-          );
           // Redirect to appropriate dashboard based on role
           const dbUser = await userService.getById(user.id);
           if (dbUser) {
@@ -165,7 +157,6 @@ export default function DashboardPage() {
           return;
         }
 
-        console.log('Organisator Dashboard: User is organisator, access granted');
         setOrganisatorUser(organisatorUser);
 
         // Load trips for this organisator
@@ -189,13 +180,9 @@ export default function DashboardPage() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('Organisator Dashboard: Auth state change:', { event, session });
-
       if (event === 'SIGNED_OUT' || !session) {
-        console.log('Organisator Dashboard: User signed out, redirecting to login');
         router.push('/login');
       } else {
-        console.log('Organisator Dashboard: User session updated:', session.user);
         setUser(session.user);
       }
     });
@@ -205,8 +192,6 @@ export default function DashboardPage() {
 
   const loadTrips = async (organisatieId: string) => {
     try {
-      console.log('Loading trips for organisation:', organisatieId);
-
       // Get all trips for this organisation
       const allTrips = await tripService.getByOrganisatieId(organisatieId);
 
@@ -245,8 +230,6 @@ export default function DashboardPage() {
         .sort((a, b) => new Date(a.startdatum).getTime() - new Date(b.startdatum).getTime())
         .slice(0, 2); // Take only the 2 closest upcoming trips
       setUpcomingTrips(upcoming);
-
-      console.log('Loaded trips:', { active: active.length, upcoming: upcoming.length });
     } catch (error) {
       console.error('Error loading trips:', error);
     }
@@ -325,7 +308,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleResolveAlert = async (alertId: string, e: React.MouseEvent) => {
+  const _handleResolveAlert = async (alertId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!user) {
       return;
@@ -353,7 +336,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleSignOut = async () => {
+  const _handleSignOut = async () => {
     await supabase.auth.signOut();
     router.push('/login');
   };
