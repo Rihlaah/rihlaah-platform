@@ -1,1 +1,1 @@
-export * from "../../lib/authUtils";
+export * from '../../lib/authUtils';
