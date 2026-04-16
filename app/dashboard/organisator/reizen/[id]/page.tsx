@@ -617,7 +617,6 @@ export default function TripDetailPage() {
 
       if (data.success) {
         setScheduleData(data.activities);
-        console.log('Reisschema succesvol aangemaakt!');
       } else {
         console.error('Failed to create schedule:', data.error);
       }
@@ -653,7 +652,6 @@ export default function TripDetailPage() {
 
       if (data.success) {
         setScheduleData(data.activities);
-        console.log('Reisschema succesvol overschreven!');
       } else {
         console.error('Failed to overwrite schedule:', data.error);
       }
@@ -870,10 +868,6 @@ export default function TripDetailPage() {
   // Smart prefill function for reisinformatie
   const performSmartPrefill = (force: boolean = false) => {
     if (!trip || !bookingSettings) {
-      console.log('Smart Prefill: Missing trip or bookingSettings', {
-        trip: !!trip,
-        bookingSettings: !!bookingSettings,
-      });
       return;
     }
 
@@ -883,16 +877,13 @@ export default function TripDetailPage() {
 
     // Only prefill if current value is empty/null, or if forced
     if (!force && currentLonginfo && currentLonginfo.trim() !== '') {
-      console.log('Smart Prefill: Skipping - override already exists', { currentLonginfo });
       return;
     }
 
     // Get template from organization settings
     const template = orgSettings.longinfo_default || '';
-    console.log('Template Raw:', template);
 
     if (!template || template.trim() === '') {
-      console.log('Smart Prefill: No template found in organization settings');
       return;
     }
 
@@ -904,25 +895,6 @@ export default function TripDetailPage() {
     const extras = getMergedSetting('extras_config_override', 'extras_config', []);
     const extrasArray = Array.isArray(extras) ? extras : [];
 
-    console.log('Trip Data:', {
-      reisnaam: trip.reisnaam,
-      startdatum: trip.startdatum,
-      einddatum: trip.einddatum,
-      aantal_dagen: trip.aantal_dagen,
-    });
-    console.log('Flights:', flights);
-    console.log('Accommodations:', accommodations);
-    console.log('Extras (raw):', extras);
-    console.log('Extras (array):', extrasArray);
-    console.log(
-      'Extras details:',
-      extrasArray.map((e: any) => ({
-        name: e?.name,
-        unit_price: e?.unit_price,
-        code: e?.code,
-        keys: e ? Object.keys(e) : [],
-      })),
-    );
 
     const resolvedText = resolveTripTemplate(
       template,
@@ -932,7 +904,6 @@ export default function TripDetailPage() {
       extrasArray, // Extras array (fourth parameter)
     );
 
-    console.log('Resolved Result:', resolvedText);
 
     // Always update bookingEditData with resolved text
     setBookingEditData((prev: any) => ({
@@ -1060,45 +1031,24 @@ export default function TripDetailPage() {
     event: React.ChangeEvent<HTMLInputElement>,
     index: number,
   ) => {
-    console.log('handleTripRoomTypeImageUpload called', {
-      index,
-      hasFile: !!event.target.files?.[0],
-    });
     const file = event.target.files?.[0];
     if (!file) {
-      console.log('No file selected');
       return;
     }
     if (!tripId) {
-      console.log('No trip ID');
       setBookingSettingsError('Reis ID ontbreekt');
       return;
     }
     if (!user?.organisatie_id) {
-      console.log('No organisation ID');
       setBookingSettingsError('Organisatie ID ontbreekt');
       return;
     }
 
     const roomType = bookingEditData.room_types?.[index];
-    console.log('Room type data:', roomType);
     if (!roomType) {
-      console.log('No room type found at index', index);
       setBookingSettingsError('Kamertype niet gevonden');
       return;
     }
-    // Room type name should always be available from the database, but if not, use a fallback
-    const roomTypeName =
-      roomType.room_type && roomType.room_type.trim() !== ''
-        ? roomType.room_type.trim()
-        : `kamertype_${index}_${Date.now()}`;
-
-    if (!roomType.room_type || roomType.room_type.trim() === '') {
-      console.log('Room type name is empty, using fallback:', roomTypeName);
-      // This shouldn't happen for trip booking settings as room types come from the database
-      // But we'll handle it gracefully
-    }
-
     // Validate file type
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'];
     if (!allowedTypes.includes(file.type)) {
@@ -1113,7 +1063,6 @@ export default function TripDetailPage() {
     }
 
     try {
-      console.log('Starting upload for room type:', roomType.room_type);
       setUploadingRoomTypeImages((prev) => ({ ...prev, [roomType.room_type || index]: true }));
       setBookingSettingsError(null);
 
@@ -1128,20 +1077,11 @@ export default function TripDetailPage() {
       formData.append('roomTypeName', roomTypeName);
       formData.append('tripId', tripId);
 
-      console.log('Uploading to API:', {
-        fileName: file.name,
-        fileSize: file.size,
-        roomTypeName: roomType.room_type,
-        tripId,
-      });
-
       // Upload to API
       const response = await fetch('/api/upload/room-type-image', {
         method: 'POST',
         body: formData,
       });
-
-      console.log('API response status:', response.status, response.ok);
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
@@ -1150,7 +1090,6 @@ export default function TripDetailPage() {
       }
 
       const data = await response.json();
-      console.log('Upload successful, received URL:', data.url);
 
       const { url: imageUrl } = data;
 
@@ -1159,7 +1098,6 @@ export default function TripDetailPage() {
       updated[index] = { ...updated[index], image_url: imageUrl };
       setBookingEditData({ ...bookingEditData, room_types: updated });
 
-      console.log('Image URL updated in state');
     } catch (error) {
       console.error('Error uploading trip room type image:', error);
       setBookingSettingsError(
@@ -1177,27 +1115,21 @@ export default function TripDetailPage() {
     event: React.ChangeEvent<HTMLInputElement>,
     index: number,
   ) => {
-    console.log('handleTripExtraImageUpload called', { index, hasFile: !!event.target.files?.[0] });
     const file = event.target.files?.[0];
     if (!file) {
-      console.log('No file selected');
       return;
     }
     if (!tripId) {
-      console.log('No trip ID');
       setBookingSettingsError('Reis ID ontbreekt');
       return;
     }
     if (!user?.organisatie_id) {
-      console.log('No organisation ID');
       setBookingSettingsError('Organisatie ID ontbreekt');
       return;
     }
 
     const extra = bookingEditData.extras_config_override?.[index];
-    console.log('Extra data:', extra);
     if (!extra) {
-      console.log('No extra found at index', index);
       setBookingSettingsError('Extra niet gevonden');
       return;
     }
@@ -1206,7 +1138,6 @@ export default function TripDetailPage() {
       extra.name && extra.name.trim() !== '' ? extra.name.trim() : `extra_${index}_${Date.now()}`;
 
     if (!extra.name || extra.name.trim() === '') {
-      console.log('Extra name is empty, using temporary name:', extraName);
       // Update the extra with the temporary name so it can be used for the upload
       const updated = [...(bookingEditData.extras_config_override || [])];
       updated[index] = { ...updated[index], name: extraName };
@@ -1227,7 +1158,6 @@ export default function TripDetailPage() {
     }
 
     try {
-      console.log('Starting upload for extra:', extraName);
       setUploadingExtraImages((prev) => ({ ...prev, [extra.id || index]: true }));
       setBookingSettingsError(null);
 
@@ -1241,20 +1171,11 @@ export default function TripDetailPage() {
       formData.append('extraName', finalExtraName);
       formData.append('tripId', tripId);
 
-      console.log('Uploading to API:', {
-        fileName: file.name,
-        fileSize: file.size,
-        extraName: finalExtraName,
-        tripId,
-      });
-
       // Upload to API
       const response = await fetch('/api/upload/extra-image', {
         method: 'POST',
         body: formData,
       });
-
-      console.log('API response status:', response.status, response.ok);
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
@@ -1263,7 +1184,6 @@ export default function TripDetailPage() {
       }
 
       const data = await response.json();
-      console.log('Upload successful, received URL:', data.url);
 
       const { url: imageUrl } = data;
 
@@ -1271,8 +1191,6 @@ export default function TripDetailPage() {
       const updated = [...(bookingEditData.extras_config_override || [])];
       updated[index] = { ...updated[index], image_url: imageUrl };
       setBookingEditData({ ...bookingEditData, extras_config_override: updated });
-
-      console.log('Image URL updated in state');
 
       // Small delay to ensure database transaction is committed
       await new Promise((resolve) => setTimeout(resolve, 300));
@@ -1417,23 +1335,10 @@ export default function TripDetailPage() {
       }
 
       // Debug: Log payload before sending
-      console.log('Saving booking settings - payload:', JSON.stringify(payload, null, 2));
-      console.log('Room types in payload:', payload.room_types);
-      console.log(
-        'Room types with descriptions:',
-        payload.room_types?.map((rt: any) => ({
-          id: rt.id,
-          description_1: rt.description_1,
-          description_2: rt.description_2,
-          description_3: rt.description_3,
-        })),
-      );
 
       // Call Edge Function
       // Note: The Edge Function name must match the folder name exactly
       const edgeFunctionUrl = `${cleanUrl}/functions/v1/organizer-trip-booking-settings?trip_id=${tripId}`;
-      console.log('Calling Edge Function:', edgeFunctionUrl);
-      console.log('Payload being sent:', JSON.stringify(payload, null, 2));
 
       const response = await fetch(edgeFunctionUrl, {
         method: 'POST',
@@ -1446,9 +1351,6 @@ export default function TripDetailPage() {
 
       // Parse response once
       const responseText = await response.text();
-      console.log('Raw response text:', responseText);
-      console.log('Response status:', response.status);
-      console.log('Response ok:', response.ok);
 
       let data: any;
       try {
@@ -1467,10 +1369,6 @@ export default function TripDetailPage() {
         throw new Error(errorMessage + (errorDetails?.details ? `: ${errorDetails.details}` : ''));
       }
 
-      console.log('Success response from API (full):', JSON.stringify(data, null, 2));
-      console.log('Response data:', data.data);
-      console.log('Response data.room_types:', data.data?.room_types);
-      console.log('Response ok:', data.ok);
 
       // Update is_sold_out in trip_booking_settings if it was changed
       // This will be handled by the Edge Function, but we include it in the payload
@@ -1547,7 +1445,6 @@ export default function TripDetailPage() {
 
       if (data.success) {
         setScheduleData(data.activities);
-        console.log('Reisschema succesvol bijgewerkt!');
 
         // Force refresh of the TripSchedule component by updating the key
         // This will cause the component to re-mount and fetch fresh data
@@ -2061,8 +1958,7 @@ export default function TripDetailPage() {
         throw new Error(errorData.error || 'Failed to refresh groups');
       }
 
-      const result = await response.json();
-      console.log('Groups refreshed:', result);
+      await response.json();
 
       // Reload trip data to show updated groups
       await loadTrip();
@@ -5931,7 +5827,6 @@ export default function TripDetailPage() {
                                 );
                                 const extrasArray = Array.isArray(extras) ? extras : [];
 
-                                console.log('Resolving existing override with template variables');
                                 const resolvedText = resolveTripTemplate(
                                   template,
                                   trip,
