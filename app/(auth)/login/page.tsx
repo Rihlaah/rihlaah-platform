@@ -54,7 +54,7 @@ export default function LoginPage() {
             const role = row?.role;
             if (role != null) {
               if (Array.isArray(role)) {
-                role.forEach((r) => rolesSet.add(r));
+                role.forEach((roleItem) => rolesSet.add(roleItem));
               } else {
                 rolesSet.add(role);
               }
@@ -115,11 +115,12 @@ export default function LoginPage() {
 
               router.push('/dashboard');
               return;
-            } catch (getByIdError: any) {
+            } catch (getByIdError: unknown) {
               // If getById fails with "multiple rows" error, user has multiple orgs
+              const errorMessage = getByIdError instanceof Error ? getByIdError.message : '';
               if (
-                getByIdError.message?.includes('multiple') ||
-                getByIdError.message?.includes('JSON object requested')
+                errorMessage.includes('multiple') ||
+                errorMessage.includes('JSON object requested')
               ) {
                 // This will be handled below
               } else {
@@ -166,7 +167,7 @@ export default function LoginPage() {
 
             // Check if user has multiple roles (exclude admin)
             const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
-            const nonAdminRoles = roles.filter((r) => r !== 'admin');
+            const nonAdminRoles = roles.filter((role) => role !== 'admin');
 
             if (nonAdminRoles.length > 1) {
               // User has multiple roles, show role selection modal
@@ -308,7 +309,7 @@ export default function LoginPage() {
 
             // Check if user has multiple roles (exclude admin)
             const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
-            const nonAdminRoles = roles.filter((r) => r !== 'admin');
+            const nonAdminRoles = roles.filter((role) => role !== 'admin');
 
             if (nonAdminRoles.length > 1) {
               // User has multiple roles, show role selection modal
