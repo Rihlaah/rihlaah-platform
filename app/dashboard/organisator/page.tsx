@@ -83,7 +83,10 @@ export default function DashboardPage() {
 
       if (result.success) {
         // Update weather data
-        const weather = {
+        const weather: {
+          mekka: { temperature: number | null; time: string | null };
+          medina: { temperature: number | null; time: string | null };
+        } = {
           mekka: { temperature: null, time: null },
           medina: { temperature: null, time: null },
         };
