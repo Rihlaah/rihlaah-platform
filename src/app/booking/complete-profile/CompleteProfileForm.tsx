@@ -130,7 +130,7 @@ export default function CompleteProfileForm({
   const [showTooltip, setShowTooltip] = useState<string | null>(null);
 
   // Get main booker
-  const mainBooker = booking.booking_pilgrims?.find((p) => p.type === 'main');
+  const mainBooker = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main');
   const customerName = mainBooker
     ? `${mainBooker.first_name || ''} ${mainBooker.last_name || ''}`.trim() || 'Geachte klant'
     : 'Geachte klant';
@@ -140,7 +140,7 @@ export default function CompleteProfileForm({
   // Initialize form data for each pilgrim
   useEffect(() => {
     const initialData: Record<string, PilgrimFormData> = {};
-    const _mainBooker = booking.booking_pilgrims?.find((p) => p.type === 'main');
+    const _mainBooker = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main');
 
     // Helper function to filter placeholder names
     const filterPlaceholderName = (name: string | null | undefined): string => {
@@ -243,17 +243,17 @@ export default function CompleteProfileForm({
         "Baby's": 3,
       };
 
-      const sortedForExpansion = [...booking.booking_pilgrims].sort((a, b) => {
+      const sortedForExpansion = [...booking.booking_pilgrims].sort((pilgrimA, pilgrimB) => {
         // Main booker always first
-        if (a.type === 'main') {
+        if (pilgrimA.type === 'main') {
           return -1;
         }
-        if (b.type === 'main') {
+        if (pilgrimB.type === 'main') {
           return 1;
         }
 
-        const labelA = a.person_type_label || 'Volwassene';
-        const labelB = b.person_type_label || 'Volwassene';
+        const labelA = pilgrimA.person_type_label || 'Volwassene';
+        const labelB = pilgrimB.person_type_label || 'Volwassene';
         const orderA = typeOrder[labelA] || 1;
         const orderB = typeOrder[labelB] || 1;
         return orderA - orderB;
@@ -288,35 +288,37 @@ export default function CompleteProfileForm({
   };
 
   // Globale gesorteerde lijst van pelgrims (voor weergave volgorde)
-  const sortedPilgrims: BookingPilgrim[] = [...(booking.booking_pilgrims || [])].sort((a, b) => {
-    // 1. Hoofdboeker altijd eerst
-    if (a.type === 'main') {
-      return -1;
-    }
-    if (b.type === 'main') {
-      return 1;
-    }
+  const sortedPilgrims: BookingPilgrim[] = [...(booking.booking_pilgrims || [])].sort(
+    (pilgrimA, pilgrimB) => {
+      // 1. Hoofdboeker altijd eerst
+      if (pilgrimA.type === 'main') {
+        return -1;
+      }
+      if (pilgrimB.type === 'main') {
+        return 1;
+      }
 
-    // 2. Sorteer op person_type_label (Volwassene > Kind > Baby)
-    const typeOrder: Record<string, number> = {
-      Volwassene: 1,
-      Volwassenen: 1,
-      Kind: 2,
-      Kinderen: 2,
-      Baby: 3,
-      "Baby's": 3,
-    };
+      // 2. Sorteer op person_type_label (Volwassene > Kind > Baby)
+      const typeOrder: Record<string, number> = {
+        Volwassene: 1,
+        Volwassenen: 1,
+        Kind: 2,
+        Kinderen: 2,
+        Baby: 3,
+        "Baby's": 3,
+      };
 
-    const labelA = a.person_type_label || 'Volwassene';
-    const labelB = b.person_type_label || 'Volwassene';
-    const orderA = typeOrder[labelA] || 1;
-    const orderB = typeOrder[labelB] || 1;
+      const labelA = pilgrimA.person_type_label || 'Volwassene';
+      const labelB = pilgrimB.person_type_label || 'Volwassene';
+      const orderA = typeOrder[labelA] || 1;
+      const orderB = typeOrder[labelB] || 1;
 
-    return orderA - orderB;
-  });
+      return orderA - orderB;
+    },
+  );
 
   // Get main booker ID for stable dependency
-  const mainBookerId = sortedPilgrims.find((p) => p.type === 'main')?.id;
+  const mainBookerId = sortedPilgrims.find((pilgrim) => pilgrim.type === 'main')?.id;
 
   // Real-time synchronization: Copy emergency contact data from main booker when checkbox is checked
   useEffect(() => {
@@ -383,7 +385,9 @@ export default function CompleteProfileForm({
     formData[mainBookerId || '']?.emergencyContactPhone,
     formData[mainBookerId || '']?.emergencyContactRelation,
     // Checkbox states for all pilgrims (using JSON.stringify to create stable dependency)
-    JSON.stringify(sortedPilgrims.map((p) => formData[p.id]?.useMainBookerEmergencyContact)),
+    JSON.stringify(
+      sortedPilgrims.map((pilgrim) => formData[pilgrim.id]?.useMainBookerEmergencyContact),
+    ),
     // Also include sortedPilgrims length to detect when pilgrims are added/removed
     sortedPilgrims.length,
   ]);
@@ -413,7 +417,7 @@ export default function CompleteProfileForm({
       const submissionData = { ...formData };
 
       // Get main booker data
-      const mainBookerId = booking.booking_pilgrims?.find((p) => p.type === 'main')?.id;
+      const mainBookerId = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main')?.id;
       const mainBookerData = mainBookerId ? submissionData[mainBookerId] : null;
 
       // Copy address data from main booker to pilgrims with useMainBookerAddress === true
@@ -583,7 +587,7 @@ export default function CompleteProfileForm({
       });
 
       // Get main booker data
-      const mainBookerId = booking.booking_pilgrims?.find((p) => p.type === 'main')?.id;
+      const mainBookerId = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main')?.id;
       const mainBookerData = mainBookerId ? submissionData[mainBookerId] : null;
 
       // Copy address data from main booker to pilgrims with useMainBookerAddress === true
@@ -733,8 +737,8 @@ export default function CompleteProfileForm({
     // Get list of baby pilgrim IDs (they don't count as room selections)
     const babyPilgrimIds = new Set(
       (booking.booking_pilgrims || [])
-        .filter((p) => (p.person_type_label || '').toLowerCase().includes('baby'))
-        .map((p) => p.id),
+        .filter((pilgrim) => (pilgrim.person_type_label || '').toLowerCase().includes('baby'))
+        .map((pilgrim) => pilgrim.id),
     );
 
     Object.entries(formData).forEach(([pilgrimId, data]) => {
@@ -991,8 +995,8 @@ export default function CompleteProfileForm({
                                   const val = pilgrimData.birthdate || '';
                                   // Als waarde YYYY-MM-DD is (vanuit DB of desktop), toon als DD-MM-YYYY
                                   if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
-                                    const [y, m, d] = val.split('-');
-                                    return `${d}-${m}-${y}`;
+                                    const [year, month, day] = val.split('-');
+                                    return `${day}-${month}-${year}`;
                                   }
                                   // Anders toon de ruwe tekst (tijdens typen op mobiel)
                                   return val;
@@ -1001,8 +1005,12 @@ export default function CompleteProfileForm({
                                   const val = e.target.value;
                                   // Als gebruiker geldig DD-MM-YYYY typt, sla op als ISO YYYY-MM-DD
                                   if (/^\d{2}-\d{2}-\d{4}$/.test(val)) {
-                                    const [d, m, y] = val.split('-');
-                                    updatePilgrimData(pilgrim.id, 'birthdate', `${y}-${m}-${d}`);
+                                    const [day, month, year] = val.split('-');
+                                    updatePilgrimData(
+                                      pilgrim.id,
+                                      'birthdate',
+                                      `${year}-${month}-${day}`,
+                                    );
                                   } else {
                                     // Anders sla ruwe input op zodat typen niet blokkeert
                                     updatePilgrimData(pilgrim.id, 'birthdate', val);
@@ -1385,8 +1393,8 @@ export default function CompleteProfileForm({
                                   const val = pilgrimData.passportExpiry || '';
                                   // Als waarde YYYY-MM-DD is (vanuit DB of desktop), toon als DD-MM-YYYY
                                   if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
-                                    const [y, m, d] = val.split('-');
-                                    return `${d}-${m}-${y}`;
+                                    const [year, month, day] = val.split('-');
+                                    return `${day}-${month}-${year}`;
                                   }
                                   return val;
                                 })()}
@@ -1394,11 +1402,11 @@ export default function CompleteProfileForm({
                                   const val = e.target.value;
                                   // Als gebruiker geldig DD-MM-YYYY typt, sla op als ISO YYYY-MM-DD
                                   if (/^\d{2}-\d{2}-\d{4}$/.test(val)) {
-                                    const [d, m, y] = val.split('-');
+                                    const [day, month, year] = val.split('-');
                                     updatePilgrimData(
                                       pilgrim.id,
                                       'passportExpiry',
-                                      `${y}-${m}-${d}`,
+                                      `${year}-${month}-${day}`,
                                     );
                                   } else {
                                     // Anders sla ruwe input op zodat typen niet blokkeert
@@ -1553,27 +1561,29 @@ export default function CompleteProfileForm({
                   "Baby's": 3,
                 };
 
-                const sortedPilgrims = [...(booking.booking_pilgrims || [])].sort((a, b) => {
-                  // 1. Main booker always first
-                  if (a.type === 'main') {
-                    return -1;
-                  }
-                  if (b.type === 'main') {
-                    return 1;
-                  }
+                const sortedPilgrims = [...(booking.booking_pilgrims || [])].sort(
+                  (pilgrimA, pilgrimB) => {
+                    // 1. Main booker always first
+                    if (pilgrimA.type === 'main') {
+                      return -1;
+                    }
+                    if (pilgrimB.type === 'main') {
+                      return 1;
+                    }
 
-                  // 2. Sort by person_type_label (Volwassene > Kind > Baby)
-                  const labelA = a.person_type_label || 'Volwassene';
-                  const labelB = b.person_type_label || 'Volwassene';
-                  const orderA = typeOrder[labelA] || 1;
-                  const orderB = typeOrder[labelB] || 1;
+                    // 2. Sort by person_type_label (Volwassene > Kind > Baby)
+                    const labelA = pilgrimA.person_type_label || 'Volwassene';
+                    const labelB = pilgrimB.person_type_label || 'Volwassene';
+                    const orderA = typeOrder[labelA] || 1;
+                    const orderB = typeOrder[labelB] || 1;
 
-                  return orderA - orderB;
-                });
+                    return orderA - orderB;
+                  },
+                );
 
                 // Get main booker name (for baby room assignment text)
                 const mainBookerPilgrim =
-                  sortedPilgrims.find((p) => p.type === 'main') || sortedPilgrims[0];
+                  sortedPilgrims.find((pilgrim) => pilgrim.type === 'main') || sortedPilgrims[0];
                 const mainBookerData = mainBookerPilgrim
                   ? formData[mainBookerPilgrim.id] || ({} as PilgrimFormData)
                   : ({} as PilgrimFormData);
