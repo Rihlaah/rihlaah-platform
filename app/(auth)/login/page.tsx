@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { updateLastLogin } from '@/lib/authUtils';
+import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { setCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';

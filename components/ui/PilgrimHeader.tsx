@@ -3,7 +3,7 @@
 import { useEffect,useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { getUserData } from '@/lib/authUtils';
+import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { getCurrentOrganisatieId,setCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
