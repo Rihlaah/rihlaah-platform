@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { CheckCircle, ChevronDown, ChevronUp, Info } from 'lucide-react';
 import { toast } from 'sonner';
@@ -47,7 +47,7 @@ interface RoomSelection {
   room_type?: string;
   room_type_label?: string;
   quantity?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 interface Booking {
@@ -120,7 +120,7 @@ export default function CompleteProfileForm({
   booking,
   token,
   settings,
-  organisation,
+  organisation: _organisation,
 }: CompleteProfileFormProps) {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -140,11 +140,13 @@ export default function CompleteProfileForm({
   // Initialize form data for each pilgrim
   useEffect(() => {
     const initialData: Record<string, PilgrimFormData> = {};
-    const mainBooker = booking.booking_pilgrims?.find((p) => p.type === 'main');
+    const _mainBooker = booking.booking_pilgrims?.find((p) => p.type === 'main');
 
     // Helper function to filter placeholder names
     const filterPlaceholderName = (name: string | null | undefined): string => {
-      if (!name) {return '';}
+      if (!name) {
+        return '';
+      }
       const trimmedName = name.trim();
       // Filter out placeholder values
       if (
@@ -159,7 +161,9 @@ export default function CompleteProfileForm({
 
     // Helper function to parse medical conditions from JSON string
     const parseMedicalConditions = (medisch: string | null): string[] => {
-      if (!medisch) {return [];}
+      if (!medisch) {
+        return [];
+      }
       try {
         // Try to parse as JSON array string (e.g., '["ADHD", "Diabetes"]')
         const parsed = JSON.parse(medisch);
@@ -175,18 +179,22 @@ export default function CompleteProfileForm({
 
     // Format date for date input (YYYY-MM-DD)
     const formatDateForInput = (dateString: string | null): string => {
-      if (!dateString) {return '';}
+      if (!dateString) {
+        return '';
+      }
       try {
         const date = new Date(dateString);
-        if (isNaN(date.getTime())) {return '';}
+        if (isNaN(date.getTime())) {
+          return '';
+        }
         return date.toISOString().split('T')[0]; // Returns YYYY-MM-DD
       } catch {
         return '';
       }
     };
 
-    booking.booking_pilgrims?.forEach((pilgrim, index) => {
-      const isMainBooker = pilgrim.type === 'main';
+    booking.booking_pilgrims?.forEach((pilgrim, _index) => {
+      const _isMainBooker = pilgrim.type === 'main';
 
       // For all pilgrims: use database values from booking_pilgrims, but filter placeholders
       initialData[pilgrim.id] = {
@@ -237,8 +245,12 @@ export default function CompleteProfileForm({
 
       const sortedForExpansion = [...booking.booking_pilgrims].sort((a, b) => {
         // Main booker always first
-        if (a.type === 'main') {return -1;}
-        if (b.type === 'main') {return 1;}
+        if (a.type === 'main') {
+          return -1;
+        }
+        if (b.type === 'main') {
+          return 1;
+        }
 
         const labelA = a.person_type_label || 'Volwassene';
         const labelB = b.person_type_label || 'Volwassene';
@@ -261,7 +273,11 @@ export default function CompleteProfileForm({
     setExpandedPilgrims(newExpanded);
   };
 
-  const updatePilgrimData = (pilgrimId: string, field: keyof PilgrimFormData, value: any) => {
+  const updatePilgrimData = (
+    pilgrimId: string,
+    field: keyof PilgrimFormData,
+    value: PilgrimFormData[keyof PilgrimFormData],
+  ) => {
     setFormData((prev) => ({
       ...prev,
       [pilgrimId]: {
@@ -274,8 +290,12 @@ export default function CompleteProfileForm({
   // Globale gesorteerde lijst van pelgrims (voor weergave volgorde)
   const sortedPilgrims: BookingPilgrim[] = [...(booking.booking_pilgrims || [])].sort((a, b) => {
     // 1. Hoofdboeker altijd eerst
-    if (a.type === 'main') {return -1;}
-    if (b.type === 'main') {return 1;}
+    if (a.type === 'main') {
+      return -1;
+    }
+    if (b.type === 'main') {
+      return 1;
+    }
 
     // 2. Sorteer op person_type_label (Volwassene > Kind > Baby)
     const typeOrder: Record<string, number> = {
@@ -301,10 +321,14 @@ export default function CompleteProfileForm({
   // Real-time synchronization: Copy emergency contact data from main booker when checkbox is checked
   useEffect(() => {
     // 1. Haal de 'source' data op (Hoofdboeker)
-    if (!mainBookerId) {return;}
+    if (!mainBookerId) {
+      return;
+    }
 
     const mainBookerData = formData[mainBookerId];
-    if (!mainBookerData) {return;}
+    if (!mainBookerData) {
+      return;
+    }
 
     const sourceNaam = mainBookerData.emergencyContactName || '';
     const sourceMobiel = mainBookerData.emergencyContactPhone || '';
@@ -321,7 +345,9 @@ export default function CompleteProfileForm({
         }
 
         const pilgrimData = prev[pilgrim.id];
-        if (!pilgrimData) {return;}
+        if (!pilgrimData) {
+          return;
+        }
 
         // 2. CHECK: Is de data al exact hetzelfde?
         if (
@@ -365,7 +391,9 @@ export default function CompleteProfileForm({
   /**
    * Helper function to clean data: convert empty strings to null
    */
-  const cleanValue = (value: any): any => {
+  const cleanValue = (
+    value: string | string[] | boolean | File | null,
+  ): string | string[] | boolean | File | null => {
     if (typeof value === 'string' && value.trim() === '') {
       return null;
     }
@@ -466,7 +494,6 @@ export default function CompleteProfileForm({
           responseData.error ||
           responseData.message ||
           'Er is een fout opgetreden bij het opslaan van de gegevens';
-        console.error('[CompleteProfileForm] API error:', responseData);
         toast.error(errorMessage, {
           duration: 5000,
         });
@@ -476,16 +503,16 @@ export default function CompleteProfileForm({
 
       // Step 4: Success handling
       if (responseData.ok) {
-        console.log('[CompleteProfileForm] Success:', responseData);
         setIsSubmitted(true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         throw new Error(responseData.error || 'Unknown error');
       }
-    } catch (error: any) {
-      console.error('[CompleteProfileForm] Error submitting form:', error);
+    } catch (error: unknown) {
       const errorMessage =
-        error?.message || 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
+        error instanceof Error
+          ? error.message
+          : 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
       toast.error(errorMessage, {
         duration: 5000,
       });
@@ -643,7 +670,6 @@ export default function CompleteProfileForm({
           responseData.error ||
           responseData.message ||
           'Er is een fout opgetreden bij het opslaan van de gegevens';
-        console.error('[CompleteProfileForm] Draft save API error:', responseData);
         toast.error(errorMessage, {
           duration: 5000,
         });
@@ -653,7 +679,6 @@ export default function CompleteProfileForm({
 
       // Step 5: Success handling
       if (responseData.ok) {
-        console.log('[CompleteProfileForm] Draft saved successfully:', responseData);
         toast.success(
           'Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail.',
           {
@@ -663,10 +688,11 @@ export default function CompleteProfileForm({
       } else {
         throw new Error(responseData.error || 'Unknown error');
       }
-    } catch (error: any) {
-      console.error('[CompleteProfileForm] Error saving draft:', error);
+    } catch (error: unknown) {
       const errorMessage =
-        error?.message || 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
+        error instanceof Error
+          ? error.message
+          : 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
       toast.error(errorMessage, {
         duration: 5000,
       });
@@ -677,7 +703,9 @@ export default function CompleteProfileForm({
 
   // Calculate total inventory per room type from booking
   const getRoomInventory = (): Record<string, number> => {
-    if (!booking.room_selection || !Array.isArray(booking.room_selection)) {return {};}
+    if (!booking.room_selection || !Array.isArray(booking.room_selection)) {
+      return {};
+    }
 
     const inventory: Record<string, number> = {};
     booking.room_selection.forEach((room) => {
@@ -695,7 +723,9 @@ export default function CompleteProfileForm({
     // Step 1: Get total inventory per room type
     const totalInventory = { ...roomInventory };
 
-    if (Object.keys(totalInventory).length === 0) {return [];}
+    if (Object.keys(totalInventory).length === 0) {
+      return [];
+    }
 
     // Step 2: Count how many of each type are selected by OTHER pilgrims (excluding babies)
     const selectedByOthers: Record<string, number> = {};
@@ -709,7 +739,9 @@ export default function CompleteProfileForm({
 
     Object.entries(formData).forEach(([pilgrimId, data]) => {
       // Skip current pilgrim and babies
-      if (pilgrimId === currentPilgrimId || babyPilgrimIds.has(pilgrimId)) {return;}
+      if (pilgrimId === currentPilgrimId || babyPilgrimIds.has(pilgrimId)) {
+        return;
+      }
 
       if (data.assignedRoom && data.assignedRoom !== '') {
         selectedByOthers[data.assignedRoom] = (selectedByOthers[data.assignedRoom] || 0) + 1;
@@ -1523,8 +1555,12 @@ export default function CompleteProfileForm({
 
                 const sortedPilgrims = [...(booking.booking_pilgrims || [])].sort((a, b) => {
                   // 1. Main booker always first
-                  if (a.type === 'main') {return -1;}
-                  if (b.type === 'main') {return 1;}
+                  if (a.type === 'main') {
+                    return -1;
+                  }
+                  if (b.type === 'main') {
+                    return 1;
+                  }
 
                   // 2. Sort by person_type_label (Volwassene > Kind > Baby)
                   const labelA = a.person_type_label || 'Volwassene';
@@ -1544,7 +1580,9 @@ export default function CompleteProfileForm({
 
                 // Helper function to filter placeholder names
                 const filterPlaceholderName = (name: string | null | undefined): string => {
-                  if (!name) {return '';}
+                  if (!name) {
+                    return '';
+                  }
                   const trimmedName = name.trim();
                   if (
                     trimmedName === 'Mede-reiziger' ||

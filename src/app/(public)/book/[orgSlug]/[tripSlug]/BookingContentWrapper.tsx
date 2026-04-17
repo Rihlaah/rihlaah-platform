@@ -10,7 +10,7 @@ interface BookingData {
     id: string;
     name: string;
     slug: string;
-    branding?: any;
+    branding?: Record<string, unknown>;
   };
   trip: {
     id: string;
@@ -22,9 +22,9 @@ interface BookingData {
     enableBookingUrl: boolean;
     isSoldOut: boolean;
   };
-  roomtypes: any[];
-  extras: any[];
-  settings: any;
+  roomtypes: Record<string, unknown>[];
+  extras: Record<string, unknown>[];
+  settings: Record<string, unknown>;
 }
 
 interface BookingContentWrapperProps {
@@ -34,7 +34,7 @@ interface BookingContentWrapperProps {
 type Tab = 'prijzen' | 'reisinformatie' | 'faq';
 
 export default function BookingContentWrapper({ bookingData }: BookingContentWrapperProps) {
-  const [activeTab, setActiveTab] = useState<Tab>('prijzen');
+  const [activeTab, _setActiveTab] = useState<Tab>('prijzen');
 
   return (
     <>

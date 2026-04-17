@@ -1,17 +1,67 @@
 'use client';
 
-import { EventType } from '@/hooks/useBookingAnalytics';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
+import type { EventType } from '@/hooks/useBookingAnalytics';
+
+interface PersonConfig {
+  name: string;
+  description?: string;
+  active?: boolean;
+  sortOrder?: number;
+  order?: number;
+}
+
 interface PersonsSectionProps {
-  personsConfig: any;
+  personsConfig: PersonConfig[] | string | null | undefined;
   textColor?: string | null;
   secondaryColor?: string | null;
   backgroundColor?: string | null;
   travelers: Record<string, number>;
   updateTraveler: (name: string, delta: number) => void;
   isVolgeboekt?: boolean;
-  trackEvent?: (eventType: EventType, metadata?: Record<string, any>) => Promise<void>;
+  trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
+}
+
+const DEFAULT_PERSONS: PersonConfig[] = [
+  { name: 'Volwassenen', description: 'Vanaf 12 jaar', active: true, sortOrder: 1 },
+  { name: 'Kinderen', description: '2 t/m 11 jaar', active: true, sortOrder: 2 },
+  { name: "Baby's", description: '0 t/m 1 jaar', active: true, sortOrder: 3 },
+];
+
+function parsePersonsConfig(
+  personsConfig: PersonConfig[] | string | null | undefined,
+): PersonConfig[] {
+  if (!personsConfig) {
+    return DEFAULT_PERSONS;
+  }
+
+  if (typeof personsConfig === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(personsConfig);
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+      return parsed as PersonConfig[];
+    } catch {
+      return [];
+    }
+  }
+
+  return Array.isArray(personsConfig) ? personsConfig : [];
+}
+
+function sortByOrder(personA: PersonConfig, personB: PersonConfig): number {
+  const orderA = personA.sortOrder ?? personA.order ?? 999;
+  const orderB = personB.sortOrder ?? personB.order ?? 999;
+  return orderA - orderB;
+}
+
+function getActivePersonsList(
+  personsConfig: PersonConfig[] | string | null | undefined,
+): PersonConfig[] {
+  const parsed = parsePersonsConfig(personsConfig);
+  return parsed.filter((person) => person.active !== false).sort(sortByOrder);
 }
 
 export default function PersonsSection({
@@ -24,43 +74,7 @@ export default function PersonsSection({
   isVolgeboekt = false,
   trackEvent,
 }: PersonsSectionProps) {
-  // Parse personsConfig and create default list if needed
-  const getPersonsList = () => {
-    if (!personsConfig) {
-      // Fallback: Standaard Volwassenen, Kinderen, Baby's
-      return [
-        { name: 'Volwassenen', description: 'Vanaf 12 jaar', active: true, sortOrder: 1 },
-        { name: 'Kinderen', description: '2 t/m 11 jaar', active: true, sortOrder: 2 },
-        { name: "Baby's", description: '0 t/m 1 jaar', active: true, sortOrder: 3 },
-      ];
-    }
-
-    // Parse if string, otherwise use as-is
-    let parsed: any = personsConfig;
-    if (typeof personsConfig === 'string') {
-      try {
-        parsed = JSON.parse(personsConfig);
-      } catch (e) {
-        console.error('Error parsing personsConfig:', e);
-        return [];
-      }
-    }
-
-    // Filter op active: true en sorteer op sortOrder
-    if (Array.isArray(parsed)) {
-      return parsed
-        .filter((person: any) => person.active !== false)
-        .sort((a: any, b: any) => {
-          const orderA = a.sortOrder ?? a.order ?? 999;
-          const orderB = b.sortOrder ?? b.order ?? 999;
-          return orderA - orderB;
-        });
-    }
-
-    return [];
-  };
-
-  const personsList = getPersonsList();
+  const personsList = getActivePersonsList(personsConfig);
 
   return (
     <div>
@@ -71,8 +85,7 @@ export default function PersonsSection({
 
       {/* Lijst */}
       <div className="flex flex-col gap-4">
-        {personsList.map((person: any, index: number) => {
-          // Zoek huidige waarde in state (match op naam)
+        {personsList.map((person, index) => {
           const currentValue = travelers[person.name] || 0;
 
           return (
@@ -98,7 +111,6 @@ export default function PersonsSection({
                 className={`flex items-center gap-4 rounded-2xl px-5 py-3 select-none ${isVolgeboekt ? 'opacity-50' : ''}`}
                 style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
               >
-                {/* Het Getal */}
                 <span
                   className="min-w-[20px] text-center text-2xl font-bold"
                   style={{ color: textColor || '#000' }}
@@ -106,18 +118,15 @@ export default function PersonsSection({
                   {currentValue}
                 </span>
 
-                {/* De Pijltjes (Stacked) */}
                 <div className="flex flex-col gap-1">
-                  {/* Omhoog */}
                   <button
                     onClick={() => {
                       updateTraveler(person.name, 1);
-                      // Track interaction_persons when delta > 0
                       if (trackEvent) {
                         trackEvent('interaction_persons', {
                           personType: person.name,
                           delta: 1,
-                        }).catch(console.error);
+                        }).catch(() => {});
                       }
                     }}
                     className={`transition-opacity hover:opacity-60 ${isVolgeboekt ? 'cursor-not-allowed opacity-50' : ''}`}
@@ -127,7 +136,6 @@ export default function PersonsSection({
                     <ChevronUp className="h-5 w-5" style={{ color: textColor || '#000' }} />
                   </button>
 
-                  {/* Omlaag */}
                   <button
                     onClick={() => updateTraveler(person.name, -1)}
                     className="transition-opacity hover:opacity-60"
