@@ -774,15 +774,10 @@ function BookingStepTwo(props: any) {
 // Main component
 // ---------------------------------------------------------------------------
 
-function useMobileBookingState(props: DesktopBookingViewProps) {
-  const { trip, personsConfig, roomtypes, tripId } = props;
-  const router = useRouter();
-  const [activeTab, setActiveTab] = useState<Tab>('booking');
-  const [bookingStep, setBookingStep] = useState<1 | 2>(1);
+function useBookingInitialization(personsConfig: unknown, bookingStep: 1 | 2) {
   const form = useFormFields();
   const selection = useSelectionState();
-  const { trackEvent } = useBookingAnalytics(tripId || '');
-  const hasTrackedFormInteraction = useRef(false);
+  const hasTrackedFormInteractionRef = useRef(false);
 
   const { setTravelers } = selection;
   useEffect(() => {
@@ -790,9 +785,24 @@ function useMobileBookingState(props: DesktopBookingViewProps) {
   }, [personsConfig, setTravelers]);
   useEffect(() => {
     if (bookingStep === 2) {
-      hasTrackedFormInteraction.current = false;
+      hasTrackedFormInteractionRef.current = false;
     }
   }, [bookingStep]);
+
+  return { form, selection, hasTrackedFormInteractionRef };
+}
+
+function useMobileBookingState(props: DesktopBookingViewProps) {
+  const { trip, personsConfig, roomtypes, extras, tripId, organisationId } = props;
+  const { depositEnabled, depositPercentage } = props;
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<Tab>('booking');
+  const [bookingStep, setBookingStep] = useState<1 | 2>(1);
+  const { trackEvent } = useBookingAnalytics(tripId || '');
+  const { form, selection, hasTrackedFormInteractionRef } = useBookingInitialization(
+    personsConfig,
+    bookingStep,
+  );
 
   const handlers = useMobileBookingHandlers({ form, selection, roomtypes, trackEvent, tripId });
   const computed = useMobileBookingComputed({ form, selection, trip, personsConfig });
@@ -801,7 +811,12 @@ function useMobileBookingState(props: DesktopBookingViewProps) {
     selection,
     computed,
     handlers: { trackEvent, router },
-    ...props,
+    tripId,
+    organisationId,
+    roomtypes,
+    extras,
+    depositEnabled,
+    depositPercentage: depositPercentage ?? 0,
   });
   const bookingSummaryProps = buildSummaryProps({
     props,
@@ -823,7 +838,7 @@ function useMobileBookingState(props: DesktopBookingViewProps) {
     handleSubmit,
     bookingSummaryProps,
     trackEvent,
-    hasTrackedFormInteraction,
+    hasTrackedFormInteractionRef,
   };
 }
 
@@ -842,7 +857,7 @@ export default function MobileBookingView(props: DesktopBookingViewProps) {
       handleSubmit={state.handleSubmit}
       bookingSummaryProps={state.bookingSummaryProps}
       trackEvent={state.trackEvent}
-      hasTrackedFormInteraction={state.hasTrackedFormInteraction}
+      hasTrackedFormInteraction={state.hasTrackedFormInteractionRef}
     />
   );
 }
