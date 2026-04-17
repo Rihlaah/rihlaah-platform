@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { Check, ChevronDown, ChevronUp, ImageIcon } from 'lucide-react';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
@@ -72,10 +74,11 @@ export default function RoomSelectionSection({
               {/* A. IMAGE */}
               <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-2xl bg-gray-100 md:w-48">
                 {room.image_url ? (
-                  <img
+                  <Image
                     src={room.image_url}
                     alt={room.room_type || 'Kamerfoto'}
-                    className="h-full w-full object-cover"
+                    fill
+                    className="object-cover"
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-gray-300">

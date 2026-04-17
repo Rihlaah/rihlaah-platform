@@ -202,12 +202,13 @@ function buildGroupedRoomType(
   };
 }
 
-function groupRoomTypes(
-  roomTypesData: RoomTypeRecord[] | null,
-  tripRoomtypesConfig: RoomTypeConfig[] | null,
-  orgRoomtypesConfig: RoomTypeConfig[] | null,
-  defaultRoomConfig: RoomTypeConfig[] | null,
-): GroupedRoomType[] {
+function groupRoomTypes(params: {
+  roomTypesData: RoomTypeRecord[] | null;
+  tripRoomtypesConfig: RoomTypeConfig[] | null;
+  orgRoomtypesConfig: RoomTypeConfig[] | null;
+  defaultRoomConfig: RoomTypeConfig[] | null;
+}): GroupedRoomType[] {
+  const { roomTypesData, tripRoomtypesConfig, orgRoomtypesConfig, defaultRoomConfig } = params;
   if (!roomTypesData) {
     return [];
   }
@@ -358,12 +359,12 @@ export default async function PublicBookingPage({ params }: PageProps) {
       .gt('price_per_person', 0)
       .eq('is_bookable', true);
 
-    roomtypes = groupRoomTypes(
-      roomTypesData as RoomTypeRecord[] | null,
-      tripSettings?.roomtypes_config_override || null,
-      orgSettings?.roomtypes_config || null,
-      orgSettings?.default_room_config || null,
-    );
+    roomtypes = groupRoomTypes({
+      roomTypesData: roomTypesData as RoomTypeRecord[] | null,
+      tripRoomtypesConfig: tripSettings?.roomtypes_config_override || null,
+      orgRoomtypesConfig: orgSettings?.roomtypes_config || null,
+      defaultRoomConfig: orgSettings?.default_room_config || null,
+    });
   }
 
   let extrasConfig = tripSettings?.extras_config_override || orgSettings?.extras_config || [];

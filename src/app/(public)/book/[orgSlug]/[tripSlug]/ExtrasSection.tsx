@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { Check, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 
 import type { EventType } from '@/hooks/useBookingAnalytics';
@@ -85,10 +87,11 @@ export default function ExtrasSection({
               {/* A. IMAGE */}
               <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-2xl bg-gray-100 md:w-48">
                 {extra.image_url ? (
-                  <img
+                  <Image
                     src={extra.image_url}
                     alt={extra.name || 'Extra foto'}
-                    className="h-full w-full object-cover"
+                    fill
+                    className="object-cover"
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-gray-300">

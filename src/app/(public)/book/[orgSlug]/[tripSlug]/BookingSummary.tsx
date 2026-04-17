@@ -131,9 +131,9 @@ export default function BookingSummary({
     if (Array.isArray(parsed)) {
       return parsed
         .filter((person: PersonConfig) => person.active !== false)
-        .sort((a: PersonConfig, b: PersonConfig) => {
-          const orderA = a.sortOrder ?? a.order ?? 999;
-          const orderB = b.sortOrder ?? b.order ?? 999;
+        .sort((personA: PersonConfig, personB: PersonConfig) => {
+          const orderA = personA.sortOrder ?? personA.order ?? 999;
+          const orderB = personB.sortOrder ?? personB.order ?? 999;
           return orderA - orderB;
         });
     }
@@ -172,7 +172,7 @@ export default function BookingSummary({
   const subTotal =
     // Kamers (Aantal kamers * Prijs p.p.)
     Object.entries(selectedRooms).reduce((acc, [id, count]) => {
-      const room = roomtypes.find((r) => r.id === id);
+      const room = roomtypes.find((rt) => rt.id === id);
       return acc + count * (room?.price_per_person || 0);
     }, 0) +
     // Extra's
@@ -279,6 +279,8 @@ export default function BookingSummary({
     lastValidatedCode,
     organisationId,
     tripId,
+    setDiscountAmount,
+    setDiscountCodeId,
   ]);
 
   // Handle discount code application
@@ -701,10 +703,10 @@ export default function BookingSummary({
                         totalTravelers,
                         totalSelectedSpots,
                         selectedRooms: Object.keys(selectedRooms).filter(
-                          (k) => selectedRooms[k] > 0,
+                          (key) => selectedRooms[key] > 0,
                         ).length,
                         selectedExtras: Object.keys(selectedExtras).filter(
-                          (k) => selectedExtras[k] > 0,
+                          (key) => selectedExtras[key] > 0,
                         ).length,
                       }).catch(() => {});
                     }

@@ -185,6 +185,26 @@ function getGridPosition(
   return { colStart: Math.max(1, startDay), colSpan: span };
 }
 
+function resolveGender(aanhef: string): string | null {
+  if (aanhef === 'heer') {
+    return 'man';
+  }
+  if (aanhef === 'mevrouw') {
+    return 'vrouw';
+  }
+  return null;
+}
+
+function resolveAccCity(acc: { city?: string; hotel_name?: string } | undefined): string | null {
+  if (acc?.city && acc.city.trim() !== '') {
+    return acc.city;
+  }
+  if (acc?.hotel_name) {
+    return 'Stad onbekend';
+  }
+  return null;
+}
+
 export default function TabNavigation({
   buttonColor,
   longInfo,
@@ -364,9 +384,9 @@ export default function TabNavigation({
     if (Array.isArray(parsed)) {
       const filtered = (parsed as PersonConfig[])
         .filter((person) => person.active !== false)
-        .sort((a, b) => {
-          const orderA = a.sortOrder ?? a.order ?? 999;
-          const orderB = b.sortOrder ?? b.order ?? 999;
+        .sort((personA, personB) => {
+          const orderA = personA.sortOrder ?? personA.order ?? 999;
+          const orderB = personB.sortOrder ?? personB.order ?? 999;
           return orderA - orderB;
         });
 
@@ -451,7 +471,7 @@ export default function TabNavigation({
 
   // Bereken totaal aantal geselecteerde plekken (gewoon de som van alle values)
   const getTotalSelectedSpots = () => {
-    return Object.values(selectedRooms).reduce((a, b) => a + b, 0);
+    return Object.values(selectedRooms).reduce((sum, count) => sum + count, 0);
   };
 
   // Validatie functie voor room changes
@@ -463,7 +483,10 @@ export default function TabNavigation({
     }
 
     // Bereken hoeveel plekken er NU al verdeeld zijn (gewoon de som van de values)
-    const currentAssignedSpots = Object.values(selectedRooms).reduce((a, b) => a + b, 0);
+    const currentAssignedSpots = Object.values(selectedRooms).reduce(
+      (sum, count) => sum + count,
+      0,
+    );
 
     // Bereken totaal aantal reizigers (excl baby) - gebruik helper functie
     const totalTravelers = getTotalTravelers();
@@ -516,7 +539,7 @@ export default function TabNavigation({
     const subTotal =
       // Kamers (Aantal kamers * Prijs p.p.)
       Object.entries(selectedRooms).reduce((acc, [id, count]) => {
-        const room = roomtypes.find((r) => r.id === id);
+        const room = roomtypes.find((rt) => rt.id === id);
         return acc + count * (room?.price_per_person || 0);
       }, 0) +
       // Extra's
@@ -594,7 +617,7 @@ export default function TabNavigation({
       const roomSelection = Object.entries(selectedRooms)
         .filter(([_, count]) => count > 0)
         .map(([id, count]) => {
-          const room = roomtypes.find((r) => r.id === id);
+          const room = roomtypes.find((rt) => rt.id === id);
           return {
             room_type_count_id: id,
             room_type: room?.room_type || '',
@@ -649,7 +672,7 @@ export default function TabNavigation({
         geboortedatum,
         telefoon,
         emailadres,
-        gender: aanhef === 'heer' ? 'man' : aanhef === 'mevrouw' ? 'vrouw' : null,
+        gender: resolveGender(aanhef),
       };
 
       // Prepare booking data
@@ -663,7 +686,7 @@ export default function TabNavigation({
         calculated_amounts: {
           total_amount: total,
           rooms_amount: Object.entries(selectedRooms).reduce((acc, [id, count]) => {
-            const room = roomtypes.find((r) => r.id === id);
+            const room = roomtypes.find((rt) => rt.id === id);
             return acc + count * (room?.price_per_person || 0);
           }, 0),
           extras_amount: Object.entries(selectedExtras).reduce((acc, [key, count]) => {
@@ -783,14 +806,14 @@ export default function TabNavigation({
 
   // Helper om datum naar YYYY-MM-DD string te zetten (voor vergelijking)
   // Zorg dat we altijd de lokale datum string terugkrijgen (niet UTC)
-  const toYMD = (d: string | Date): string => {
+  const toYMD = (dateInput: string | Date): string => {
     let date: Date;
-    if (typeof d === 'string') {
+    if (typeof dateInput === 'string') {
       // Als het een string is, parse het handmatig om tijdzone issues te voorkomen
-      const [y, m, dayNum] = d.split('T')[0].split('-').map(Number);
-      date = new Date(y, m - 1, dayNum, 12, 0, 0);
+      const [parsedYear, parsedMonth, parsedDay] = dateInput.split('T')[0].split('-').map(Number);
+      date = new Date(parsedYear, parsedMonth - 1, parsedDay, 12, 0, 0);
     } else {
-      date = d;
+      date = dateInput;
     }
     // Gebruik lokale datum componenten in plaats van UTC
     const year = date.getFullYear();
@@ -800,12 +823,12 @@ export default function TabNavigation({
   };
 
   // Helper om te bepalen of transport intercity is (grote verplaatsing tussen steden)
-  const isIntercityTransport = (t: TransportItem) => {
-    if (!t.route_name) {
+  const isIntercityTransport = (transportItem: TransportItem) => {
+    if (!transportItem.route_name) {
       return false;
     }
-    const lowerName = t.route_name.toLowerCase();
-    const type = (t.transport_type || '').toLowerCase();
+    const lowerName = transportItem.route_name.toLowerCase();
+    const type = (transportItem.transport_type || '').toLowerCase();
 
     // 1. Filter Airport transfers eruit
     if (lowerName.includes('airport') || lowerName.includes('luchthaven')) {
@@ -857,10 +880,10 @@ export default function TabNavigation({
 
   // REGEL 5: Transport (ALLEEN intercity transport: grote verplaatsing tussen steden)
   transport
-    ?.filter((t: TransportItem) => isIntercityTransport(t))
-    .forEach((t: TransportItem) => {
-      if (t.transport_date) {
-        importantDates.add(toYMD(t.transport_date));
+    ?.filter((transportItem: TransportItem) => isIntercityTransport(transportItem))
+    .forEach((transportItem: TransportItem) => {
+      if (transportItem.transport_date) {
+        importantDates.add(toYMD(transportItem.transport_date));
       }
     });
 
@@ -1019,23 +1042,29 @@ export default function TabNavigation({
 
                         // Filter alle heenvluchten op deze dag (gebruik departure_time datum)
                         const dailyHeenFlights =
-                          flights?.filter((f: FlightItem) => {
-                            if (f.flight_type !== 'heen' && f.flight_type !== 'heenreis') {
+                          flights?.filter((flight: FlightItem) => {
+                            if (
+                              flight.flight_type !== 'heen' &&
+                              flight.flight_type !== 'heenreis'
+                            ) {
                               return false;
                             }
                             // Gebruik flight_date als die bestaat, anders startdatum
-                            const flightDate = f.flight_date || startDate;
+                            const flightDate = flight.flight_date || startDate;
                             return flightDate ? toYMD(flightDate) === dayStr : false;
                           }) || [];
 
                         // Filter alle terugvluchten op deze dag (gebruik departure_time datum)
                         const dailyTerugFlights =
-                          flights?.filter((f: FlightItem) => {
-                            if (f.flight_type !== 'terug' && f.flight_type !== 'terugreis') {
+                          flights?.filter((flight: FlightItem) => {
+                            if (
+                              flight.flight_type !== 'terug' &&
+                              flight.flight_type !== 'terugreis'
+                            ) {
                               return false;
                             }
                             // Gebruik flight_date als die bestaat, anders einddatum
-                            const flightDate = f.flight_date || endDate;
+                            const flightDate = flight.flight_date || endDate;
                             return flightDate ? toYMD(flightDate) === dayStr : false;
                           }) || [];
 
@@ -1151,14 +1180,14 @@ export default function TabNavigation({
 
                         // Filter alle intercity transport items op deze dag
                         const dailyTransports =
-                          transport?.filter((t: TransportItem) => {
-                            if (!t.transport_date) {
+                          transport?.filter((item: TransportItem) => {
+                            if (!item.transport_date) {
                               return false;
                             }
-                            if (!isIntercityTransport(t)) {
+                            if (!isIntercityTransport(item)) {
                               return false;
                             }
-                            return toYMD(t.transport_date) === dayStr;
+                            return toYMD(item.transport_date) === dayStr;
                           }) || [];
 
                         if (dailyTransports.length === 0) {
@@ -1202,18 +1231,8 @@ export default function TabNavigation({
 
                                 // 4. Bepaal namen (Prioriteit: City uit DB -> "Stad onbekend" (debug) -> Hotelnaam -> Fallback parsing)
                                 // We gebruiken 'trim()' om zeker te zijn dat leestekens geen issues geven
-                                const fromCity =
-                                  originAcc?.city && originAcc.city.trim() !== ''
-                                    ? originAcc.city
-                                    : originAcc?.hotel_name
-                                      ? 'Stad onbekend'
-                                      : null;
-                                const toCity =
-                                  destAcc?.city && destAcc.city.trim() !== ''
-                                    ? destAcc.city
-                                    : destAcc?.hotel_name
-                                      ? 'Stad onbekend'
-                                      : null;
+                                const fromCity = resolveAccCity(originAcc);
+                                const toCity = resolveAccCity(destAcc);
 
                                 let routeLabel: string;
 
@@ -1266,7 +1285,8 @@ export default function TabNavigation({
                       {/* ------------------------------------------------------------------ */}
                       {activities
                         ?.filter(
-                          (a: ActivityItem) => a.naam && a.naam.toLowerCase().includes('umrah'),
+                          (activity: ActivityItem) =>
+                            activity.naam && activity.naam.toLowerCase().includes('umrah'),
                         )
                         .map((act: ActivityItem, i: number) => {
                           if (!act.datum) {
@@ -1852,7 +1872,13 @@ export default function TabNavigation({
                           >
                             iDEAL
                           </span>
-                          <img src="/logos/ideal_icon.png" alt="iDEAL" className="ml-3 h-6" />
+                          <Image
+                            src="/logos/ideal_icon.png"
+                            alt="iDEAL"
+                            width={24}
+                            height={24}
+                            className="ml-3"
+                          />
                         </label>
                       )}
 
@@ -1901,10 +1927,12 @@ export default function TabNavigation({
                           >
                             Bancontact
                           </span>
-                          <img
+                          <Image
                             src="/logos/bancontact_logo.png"
                             alt="Bancontact"
-                            className="ml-3 h-6"
+                            width={24}
+                            height={24}
+                            className="ml-3"
                           />
                         </label>
                       )}
@@ -1957,15 +1985,19 @@ export default function TabNavigation({
                             Credit-/Debetkaarten
                           </span>
                           <div className="ml-3 flex items-center gap-2">
-                            <img
+                            <Image
                               src="/logos/mastercard_icon.png"
                               alt="Mastercard"
-                              className="h-6 w-auto object-contain"
+                              width={24}
+                              height={24}
+                              className="object-contain"
                             />
-                            <img
+                            <Image
                               src="/logos/visa_icon.png"
                               alt="Visa"
-                              className="h-[14px] w-auto object-contain"
+                              width={24}
+                              height={14}
+                              className="object-contain"
                             />
                           </div>
                         </label>
@@ -2017,10 +2049,12 @@ export default function TabNavigation({
                           >
                             Contant betalen op kantoor
                           </span>
-                          <img
+                          <Image
                             src="/logos/contant_icon.png"
                             alt="Contant betalen"
-                            className="ml-3 h-6"
+                            width={24}
+                            height={24}
+                            className="ml-3"
                           />
                         </label>
                       )}
