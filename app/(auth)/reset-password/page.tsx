@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense,useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -39,7 +39,6 @@ function ResetPasswordForm() {
           const refreshToken = params.get('refresh_token');
 
           if (accessToken && refreshToken) {
-            console.log('Hash tokens found, forcing session...');
             const { data, error } = await supabase.auth.setSession({
               access_token: accessToken,
               refresh_token: refreshToken,
@@ -62,7 +61,6 @@ function ResetPasswordForm() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('Auth Event:', event);
       if (event === 'PASSWORD_RECOVERY' || session) {
         setIsValidSession(true);
       }
@@ -133,7 +131,7 @@ function ResetPasswordForm() {
       }
 
       setSuccess(true);
-    } catch (err) {
+    } catch (_err) {
       setError('Er is een fout opgetreden. Probeer het opnieuw.');
     } finally {
       setLoading(false);
