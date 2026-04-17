@@ -32,7 +32,7 @@ import PilgrimImportModal from '@/components/ui/PilgrimImportModal';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import SectionTitle from '@/components/ui/SectionTitle';
 import StandardModal from '@/components/ui/StandardModal';
-import { resolveTripTemplate } from '@/utils/template.utils';
+import { resolveTripTemplate } from '@/lib/utils/template-utils';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 import type { TripWithDetails } from '@/lib/types';
@@ -896,13 +896,13 @@ export default function TripDetailPage() {
     const extrasArray = Array.isArray(extras) ? extras : [];
 
 
-    const resolvedText = resolveTripTemplate(
+    const resolvedText = resolveTripTemplate({
       template,
-      trip, // Pass full trip object
-      accommodations, // Accommodations array (second parameter)
-      flights, // Flights array (third parameter)
-      extrasArray, // Extras array (fourth parameter)
-    );
+      trip,
+      accommodations,
+      flights,
+      extras: extrasArray,
+    });
 
 
     // Always update bookingEditData with resolved text
@@ -5827,13 +5827,13 @@ export default function TripDetailPage() {
                                 );
                                 const extrasArray = Array.isArray(extras) ? extras : [];
 
-                                const resolvedText = resolveTripTemplate(
+                                const resolvedText = resolveTripTemplate({
                                   template,
                                   trip,
                                   accommodations,
                                   flights,
-                                  extrasArray,
-                                );
+                                  extras: extrasArray,
+                                });
                                 setBookingEditData({
                                   longinfo_override: resolvedText,
                                 });
@@ -5938,13 +5938,13 @@ export default function TripDetailPage() {
                             );
                             const extrasArray = Array.isArray(extras) ? extras : [];
                             return (
-                              resolveTripTemplate(
-                                displayValue,
+                              resolveTripTemplate({
+                                template: displayValue,
                                 trip,
                                 accommodations,
                                 flights,
-                                extrasArray,
-                              ) || '-'
+                                extras: extrasArray,
+                              }) || '-'
                             );
                           }
 

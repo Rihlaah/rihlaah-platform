@@ -7,7 +7,7 @@ import MobileBookingView from '@/components/booking/MobileBookingView';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
-import { resolveTripTemplate } from '@/utils/template.utils';
+import { resolveTripTemplate } from '@/lib/utils/template-utils';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -357,7 +357,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
 
   // Resolve template placeholders in longInfo
   const resolvedLongInfo = longInfo
-    ? resolveTripTemplate(longInfo, trip, accommodations || [], flights, [])
+    ? resolveTripTemplate({ template: longInfo, trip, accommodations: accommodations || [], flights })
     : null;
 
   // Zoek de goedkoopste kamer

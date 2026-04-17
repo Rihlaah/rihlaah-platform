@@ -69,7 +69,8 @@ function extractAirportCode(airportName: string): string {
   if (match) {
     return match[1];
   }
-  return airportName.split(' ')[0].substring(0, 3).toUpperCase();
+  const IATA_CODE_LENGTH = 3;
+  return airportName.split(' ')[0].substring(0, IATA_CODE_LENGTH).toUpperCase();
 }
 
 function generateRouteString(segments: FlightSegment[]): string {
@@ -86,17 +87,25 @@ function generateRouteString(segments: FlightSegment[]): string {
   return airports.join(' → ');
 }
 
-function formatSegmentDetails(segment: FlightSegment): string {
+function formatSegmentRoute(segment: FlightSegment): string {
   const depCode = extractAirportCode(segment.departure_airport || '');
   const arrCode = extractAirportCode(segment.arrival_airport || '');
-  const route =
-    depCode && arrCode
-      ? `${depCode}-${arrCode}`
-      : `${segment.departure_airport || ''} → ${segment.arrival_airport || ''}`;
-  const times =
-    segment.departure_time && segment.arrival_time
-      ? `${segment.departure_time}-${segment.arrival_time}`
-      : segment.departure_time || '';
+  if (depCode && arrCode) {
+    return `${depCode}-${arrCode}`;
+  }
+  return `${segment.departure_airport || ''} → ${segment.arrival_airport || ''}`;
+}
+
+function formatSegmentTimes(segment: FlightSegment): string {
+  if (segment.departure_time && segment.arrival_time) {
+    return `${segment.departure_time}-${segment.arrival_time}`;
+  }
+  return segment.departure_time || '';
+}
+
+function formatSegmentDetails(segment: FlightSegment): string {
+  const route = formatSegmentRoute(segment);
+  const times = formatSegmentTimes(segment);
   return `${segment.flight_number || 'N/A'} (${route}) ${times}`;
 }
 
@@ -180,53 +189,63 @@ function getUniqueAirlines(segments: FlightSegment[]): string {
   return airlines.join(' & ');
 }
 
+const TIME_DISPLAY_LENGTH = 5;
+
+function formatTimeValue(timeString: string | undefined): string {
+  const raw = getValue(timeString);
+  return raw ? raw.slice(0, TIME_DISPLAY_LENGTH) : '';
+}
+
+function buildFlightReplacements(
+  segments: FlightSegment[],
+  prefix: string,
+): Record<string, string> {
+  const first = segments[0] || null;
+  const last = segments[segments.length - 1] || null;
+  const airlines = getUniqueAirlines(segments);
+
+  return {
+    [`vlucht_${prefix}`]: airlines,
+    [`vlucht_${prefix}_vertrek_luchthaven`]: getValue(first?.departure_airport),
+    [`vlucht_${prefix}_aankomst_luchthaven`]: getValue(last?.arrival_airport),
+    [`vlucht_${prefix}_vertrektijd`]: formatTimeValue(first?.departure_time),
+    [`vlucht_${prefix}_aankomsttijd`]: formatTimeValue(last?.arrival_time),
+    [`vlucht_${prefix}_airline`]: airlines,
+    [`vlucht_${prefix}_route`]: generateRouteString(segments),
+    [`vlucht_${prefix}_volledig`]: generateFullFlightDetails(segments),
+  };
+}
+
 function resolveFlightPlaceholders(
   resolved: string,
   segments: FlightSegment[],
   prefix: string,
 ): string {
+  const replacements = buildFlightReplacements(segments, prefix);
   let result = resolved;
-  const first = segments[0] || null;
-  const last = segments[segments.length - 1] || null;
-  const airlines = getUniqueAirlines(segments);
-
-  result = result.replace(new RegExp(`\\{\\{vlucht_${prefix}\\}\\}`, 'g'), airlines);
-  result = result.replace(
-    new RegExp(`\\{\\{vlucht_${prefix}_vertrek_luchthaven\\}\\}`, 'g'),
-    getValue(first?.departure_airport),
-  );
-  result = result.replace(
-    new RegExp(`\\{\\{vlucht_${prefix}_aankomst_luchthaven\\}\\}`, 'g'),
-    getValue(last?.arrival_airport),
-  );
-  result = result.replace(
-    new RegExp(`\\{\\{vlucht_${prefix}_vertrektijd\\}\\}`, 'g'),
-    getValue(first?.departure_time)?.slice(0, 5) || '',
-  );
-  result = result.replace(
-    new RegExp(`\\{\\{vlucht_${prefix}_aankomsttijd\\}\\}`, 'g'),
-    getValue(last?.arrival_time)?.slice(0, 5) || '',
-  );
-  result = result.replace(new RegExp(`\\{\\{vlucht_${prefix}_airline\\}\\}`, 'g'), airlines);
-  result = result.replace(
-    new RegExp(`\\{\\{vlucht_${prefix}_route\\}\\}`, 'g'),
-    generateRouteString(segments),
-  );
-  result = result.replace(
-    new RegExp(`\\{\\{vlucht_${prefix}_volledig\\}\\}`, 'g'),
-    generateFullFlightDetails(segments),
-  );
-
+  for (const [key, value] of Object.entries(replacements)) {
+    result = result.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), value);
+  }
   return result;
 }
 
-export function resolveTripTemplate(
-  template: string,
-  trip: object,
-  accommodations: Accommodation[] = [],
-  flights: FlightSegment[] = [],
-  extras: ExtraItem[] = [],
-): string {
+interface ResolveTripTemplateParams {
+  template: string;
+  trip: object;
+  accommodations?: Accommodation[];
+  flights?: FlightSegment[];
+  extras?: ExtraItem[];
+}
+
+export function resolveTripTemplate(params: ResolveTripTemplateParams): string {
+  const {
+    template,
+    trip,
+    accommodations = [],
+    flights = [],
+    extras = [],
+  } = params;
+
   if (!template || typeof template !== 'string') {
     return '';
   }
