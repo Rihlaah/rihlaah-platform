@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { updateInvoiceStatus } from '@/lib/actions/finance';
-import { checkUserRole } from '@/lib/authUtils';
+import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/ui/AdminHeader';
