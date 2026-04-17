@@ -211,6 +211,9 @@ async function getRedirectPathForNonAdmin(userId: string): Promise<string> {
 
   const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
   const primaryRole = getPrimaryRole(dbUser.role);
+  if (!primaryRole) {
+    return '/login';
+  }
   return ROLE_DASHBOARD_ROUTES[primaryRole] || '/login';
 }
 

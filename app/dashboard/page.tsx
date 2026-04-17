@@ -46,7 +46,7 @@ async function resolveRoleToUse(dbUserRole: string | string[]): Promise<string> 
     return selectedRole;
   }
 
-  return getPrimaryRole(dbUserRole);
+  return getPrimaryRole(roles) || 'pilgrim';
 }
 
 export default function DashboardPage() {
@@ -207,7 +207,8 @@ export default function DashboardPage() {
       await updateLastLogin();
 
       const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
-      const primaryRole = getPrimaryRole(dbUser.role);
+      const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
+      const primaryRole = getPrimaryRole(roles) || 'pilgrim';
       redirectByRole(primaryRole, router);
     } catch (error) {
       console.error('Dashboard: Error after organisation selection:', error);
