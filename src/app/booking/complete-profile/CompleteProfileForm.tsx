@@ -392,6 +392,23 @@ export default function CompleteProfileForm({
   ]);
 
   /**
+   * Returns the label content for the passport upload button.
+   */
+  const renderPassportUploadLabel = (pilgrimFormData: PilgrimFormData) => {
+    if (pilgrimFormData.passportFile) {
+      return (
+        <span className="block max-w-[180px] truncate" title={pilgrimFormData.passportFile.name}>
+          ✓ {pilgrimFormData.passportFile.name}
+        </span>
+      );
+    }
+    if (pilgrimFormData.passportDocumentUrl) {
+      return '✓ Document geüpload';
+    }
+    return 'Bestand kiezen';
+  };
+
+  /**
    * Helper function to clean data: convert empty strings to null
    */
   const cleanValue = (
@@ -1454,18 +1471,7 @@ export default function CompleteProfileForm({
                                   e.currentTarget.style.backgroundColor = 'transparent';
                                 }}
                               >
-                                {pilgrimData.passportFile ? (
-                                  <span
-                                    className="block max-w-[180px] truncate"
-                                    title={pilgrimData.passportFile.name}
-                                  >
-                                    ✓ {pilgrimData.passportFile.name}
-                                  </span>
-                                ) : pilgrimData.passportDocumentUrl ? (
-                                  '✓ Document geüpload'
-                                ) : (
-                                  'Bestand kiezen'
-                                )}
+                                {renderPassportUploadLabel(pilgrimData)}
                               </label>
                             </div>
                           </div>
