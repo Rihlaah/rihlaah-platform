@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 
 import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 
@@ -218,26 +219,70 @@ function PaymentRadioOption({
 }
 
 function IdealIcon() {
-  return <img src="/logos/ideal_icon.png" alt="iDEAL" className="h-6 w-auto object-contain" />;
+  return (
+    <Image
+      src="/logos/ideal_icon.png"
+      alt="iDEAL"
+      width={24}
+      height={24}
+      className="h-6 w-auto object-contain"
+    />
+  );
 }
 
 function BancontactIcon() {
   return (
-    <img src="/logos/bancontact_logo.png" alt="Bancontact" className="h-6 w-auto object-contain" />
+    <Image
+      src="/logos/bancontact_logo.png"
+      alt="Bancontact"
+      width={24}
+      height={24}
+      className="h-6 w-auto object-contain"
+    />
   );
 }
 
 function CreditCardIcons() {
   return (
     <div className="flex items-center gap-2">
-      <img
+      <Image
         src="/logos/mastercard_icon.png"
         alt="Mastercard"
+        width={24}
+        height={24}
         className="h-6 w-auto object-contain"
       />
-      <img src="/logos/visa_icon.png" alt="Visa" className="h-[14px] w-auto object-contain" />
+      <Image
+        src="/logos/visa_icon.png"
+        alt="Visa"
+        width={14}
+        height={14}
+        className="h-3.5 w-auto object-contain"
+      />
     </div>
   );
+}
+
+function isIdealAvailable(providers: PaymentProviders): boolean {
+  return !!(providers.ideal || providers.IDEAL || providers.ideal_payment);
+}
+
+function isBancontactAvailable(providers: PaymentProviders): boolean {
+  return !!(providers.bancontact || providers.Bancontact || providers.bancontact_payment);
+}
+
+function isCreditCardAvailable(providers: PaymentProviders): boolean {
+  return !!(
+    providers.credit_card ||
+    providers.credit_debit ||
+    providers['credit-/debetkaarten_(eer)'] ||
+    providers.creditcard ||
+    providers.credit__debetkaarten__eer_
+  );
+}
+
+function isCashAvailable(providers: PaymentProviders): boolean {
+  return !!(providers.cash || providers.contant_betaling || providers.contante_betaling);
 }
 
 function buildPaymentMethods(providers: PaymentProviders): PaymentMethodConfig[] {
@@ -245,31 +290,25 @@ function buildPaymentMethods(providers: PaymentProviders): PaymentMethodConfig[]
     {
       value: 'ideal',
       label: 'iDEAL',
-      isAvailable: !!(providers.ideal || providers.IDEAL || providers.ideal_payment),
+      isAvailable: isIdealAvailable(providers),
       icon: <IdealIcon />,
     },
     {
       value: 'bancontact',
       label: 'Bancontact',
-      isAvailable: !!(providers.bancontact || providers.Bancontact || providers.bancontact_payment),
+      isAvailable: isBancontactAvailable(providers),
       icon: <BancontactIcon />,
     },
     {
       value: 'creditcard',
       label: 'Credit-/Debetkaarten',
-      isAvailable: !!(
-        providers.credit_card ||
-        providers.credit_debit ||
-        providers['credit-/debetkaarten_(eer)'] ||
-        providers.creditcard ||
-        providers.credit__debetkaarten__eer_
-      ),
+      isAvailable: isCreditCardAvailable(providers),
       icon: <CreditCardIcons />,
     },
     {
       value: 'cash',
       label: 'Contant betalen',
-      isAvailable: !!(providers.cash || providers.contant_betaling || providers.contante_betaling),
+      isAvailable: isCashAvailable(providers),
       icon: <></>,
     },
   ];
@@ -295,7 +334,7 @@ function PaymentMethodSection({
       <h3 className="mb-6 text-xl font-bold text-gray-900">Betaalmethode</h3>
       <div className="space-y-4">
         {methods
-          .filter((m) => m.isAvailable)
+          .filter((method) => method.isAvailable)
           .map((method) => (
             <PaymentRadioOption
               key={method.value}
@@ -677,13 +716,6 @@ function FormCard(props: MobileSummaryStepProps) {
           hasTrackedFormInteraction={props.hasTrackedFormInteraction}
         />
         <TextInputFields fieldProps={props} />
-        <CountryField
-          land={props.land}
-          setLand={props.setLand}
-          headerBackgroundColor={props.headerBackgroundColor}
-          validationErrors={props.validationErrors}
-          setValidationErrors={props.setValidationErrors}
-        />
       </form>
     </div>
   );
@@ -724,6 +756,13 @@ function TextInputFields({ fieldProps }: { fieldProps: MobileSummaryStepProps })
     <>
       <PersonalInfoFields fieldProps={fieldProps} tracked={tracked} />
       <AddressFields fieldProps={fieldProps} tracked={tracked} simple={simple} />
+      <CountryField
+        land={fieldProps.land}
+        setLand={fieldProps.setLand}
+        headerBackgroundColor={fieldProps.headerBackgroundColor}
+        validationErrors={validationErrors}
+        setValidationErrors={setValidationErrors}
+      />
       <ContactFields fieldProps={fieldProps} tracked={tracked} simple={simple} />
     </>
   );
@@ -784,16 +823,8 @@ function AddressFields({
   tracked: HandlerFactory;
   simple: HandlerFactory;
 }) {
-  const {
-    adres,
-    setAdres,
-    postcode,
-    handlePostcodeChange,
-    plaats,
-    setPlaats,
-    validationErrors,
-    headerBackgroundColor,
-  } = fieldProps;
+  const { adres, setAdres, postcode, handlePostcodeChange, plaats, setPlaats } = fieldProps;
+  const { validationErrors, headerBackgroundColor } = fieldProps;
   return (
     <>
       <TrackedTextField
@@ -827,6 +858,27 @@ function AddressFields({
   );
 }
 
+function BirthdateField({
+  fieldProps,
+  headerBg,
+}: {
+  fieldProps: MobileSummaryStepProps;
+  headerBg: string;
+}) {
+  return (
+    <TrackedTextField
+      label="Geboortedatum"
+      type="text"
+      placeholder="dd-mm-jjjj"
+      value={fieldProps.geboortedatum}
+      onChange={fieldProps.handleBirthdateChange}
+      maxLength={10}
+      error={fieldProps.validationErrors.geboortedatum}
+      headerBackgroundColor={headerBg}
+    />
+  );
+}
+
 function ContactFields({
   fieldProps,
   tracked,
@@ -836,28 +888,11 @@ function ContactFields({
   tracked: HandlerFactory;
   simple: HandlerFactory;
 }) {
-  const {
-    geboortedatum,
-    handleBirthdateChange,
-    telefoon,
-    setTelefoon,
-    emailadres,
-    setEmailadres,
-    validationErrors,
-    headerBackgroundColor,
-  } = fieldProps;
+  const { telefoon, setTelefoon, emailadres, setEmailadres } = fieldProps;
+  const { validationErrors, headerBackgroundColor } = fieldProps;
   return (
     <>
-      <TrackedTextField
-        label="Geboortedatum"
-        type="text"
-        placeholder="dd-mm-jjjj"
-        value={geboortedatum}
-        onChange={handleBirthdateChange}
-        maxLength={10}
-        error={validationErrors.geboortedatum}
-        headerBackgroundColor={headerBackgroundColor}
-      />
+      <BirthdateField fieldProps={fieldProps} headerBg={headerBackgroundColor} />
       <TrackedTextField
         label="Telefoon"
         type="tel"

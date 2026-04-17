@@ -64,11 +64,25 @@ export const folderStructureConfig = createFolderStructure({
             { name: '{PascalCase}.tsx' },
             {
               name: '{camelCase}',
-              children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
+              children: [
+                { name: '{PascalCase}.tsx' },
+                { name: '*.md' },
+                {
+                  name: '{kebab-case}',
+                  children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
+                },
+              ],
             },
             {
               name: '{kebab-case}',
-              children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
+              children: [
+                { name: '{PascalCase}.tsx' },
+                { name: '*.md' },
+                {
+                  name: '{kebab-case}',
+                  children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
+                },
+              ],
             },
           ],
         },
