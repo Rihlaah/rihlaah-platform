@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 
 export interface Column<T> {
   header: string;
@@ -195,10 +196,12 @@ export default function DashboardTable<T extends Record<string, any>>({
                     <td className="sticky right-0 z-10 bg-white py-4 pr-6 text-right align-middle text-base font-medium whitespace-nowrap shadow-[-4px_0px_6px_-2px_rgba(0,0,0,0.05)] group-hover:bg-gray-50">
                       <div className="flex justify-end">
                         <button className="text-yellow-400 hover:text-yellow-500">
-                          <img
+                          <Image
                             src="/icons/Arrow_icon.png"
                             alt="Navigate"
-                            className="h-[40px] w-[40px] min-w-[40px] shrink-0 object-contain"
+                            width={40}
+                            height={40}
+                            className="h-10 w-10 min-w-10 shrink-0 object-contain"
                           />
                         </button>
                       </div>

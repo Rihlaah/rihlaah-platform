@@ -15,6 +15,22 @@ interface StandardModalProps {
   titleAlign?: 'left' | 'center';
 }
 
+const MAX_WIDTH_CLASSES: Record<string, string> = {
+  sm: 'max-w-sm',
+  md: 'max-w-md',
+  lg: 'max-w-lg',
+  xl: 'max-w-xl',
+  '2xl': 'max-w-2xl',
+  custom: 'max-w-[800px]',
+};
+
+function resolveWidthClass(maxWidth: string, customWidth?: string) {
+  if (maxWidth === 'custom' && customWidth) {
+    return customWidth;
+  }
+  return MAX_WIDTH_CLASSES[maxWidth] ?? MAX_WIDTH_CLASSES['2xl'];
+}
+
 export default function StandardModal({
   isOpen,
   title,
@@ -31,14 +47,8 @@ export default function StandardModal({
     return null;
   }
 
-  const maxWidthClasses = {
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-lg',
-    xl: 'max-w-xl',
-    '2xl': 'max-w-2xl',
-    custom: 'max-w-[800px]', // Fixed width for note modal
-  };
+  const widthClass = resolveWidthClass(maxWidth, customWidth);
+  const titleAlignClass = titleAlign === 'left' ? 'text-left' : 'text-center';
 
   return (
     <div
@@ -47,12 +57,12 @@ export default function StandardModal({
       onClick={onClose}
     >
       <div
-        className={`rounded-2xl bg-white shadow-xl ${maxWidth === 'custom' && customWidth ? customWidth : maxWidthClasses[maxWidth]} relative mx-4 w-full p-12`}
+        className={`rounded-2xl bg-white shadow-xl ${widthClass} relative mx-4 w-full p-12`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Close Button (X) */}
         {showCloseX && (
           <button
+            type="button"
             onClick={onClose}
             className="absolute top-4 right-4 text-gray-400 transition-colors hover:text-gray-600"
           >
@@ -67,20 +77,16 @@ export default function StandardModal({
           </button>
         )}
 
-        {/* Title */}
-        <h3
-          className={`mb-8 text-2xl font-semibold text-yellow-500 ${titleAlign === 'left' ? 'text-left' : 'text-center'}`}
-        >
+        <h3 className={`mb-8 text-2xl font-semibold text-yellow-500 ${titleAlignClass}`}>
           {title}
         </h3>
 
-        {/* Content */}
         <div className="mb-12">{children}</div>
 
-        {/* Close Button (Bottom) - Only show if showCloseButton is true */}
         {showCloseButton && (
           <div className="flex justify-center space-x-4">
             <button
+              type="button"
               onClick={onClose}
               className="min-w-[140px] rounded-lg border-2 border-yellow-500 bg-white px-8 py-3 font-medium text-yellow-500 transition-colors hover:bg-yellow-50"
             >

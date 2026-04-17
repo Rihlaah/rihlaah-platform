@@ -17,6 +17,12 @@ import OrganisationSelectModal from './OrganisationSelectModal';
 import RoleSelectModal from './RoleSelectModal';
 
 import type { UserOrganisation } from '@/lib/types';
+import type { User } from '@supabase/supabase-js';
+
+function extractNonAdminRoles(userData: { role: string | string[] }): string[] {
+  const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
+  return roles.filter((role) => role !== 'admin');
+}
 
 interface PilgrimHeaderProps {
   currentPage?: string;
@@ -24,7 +30,7 @@ interface PilgrimHeaderProps {
 
 export default function PilgrimHeader({ currentPage = 'dashboard' }: PilgrimHeaderProps) {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showOrganisationModal, setShowOrganisationModal] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
@@ -40,42 +46,36 @@ export default function PilgrimHeader({ currentPage = 'dashboard' }: PilgrimHead
       } = await supabase.auth.getUser();
       setUser(user);
 
-      // Check if user has multiple organisations and roles
-      if (user) {
-        try {
-          const organisations = await userService.getUserOrganisations(user.id);
-          setHasMultipleOrganisations(organisations.length > 1);
-          if (organisations.length > 1) {
-            setUserOrganisations(organisations);
-          }
+      if (!user) {
+        return;
+      }
 
-          // Check if user has multiple roles within current organisation
-          const currentOrganisatieId = getCurrentOrganisatieId();
-          if (currentOrganisatieId) {
-            const userData = await getUserData(user.id);
-            if (userData) {
-              const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-              const nonAdminRoles = roles.filter((r) => r !== 'admin');
-              setHasMultipleRoles(nonAdminRoles.length > 1);
-              if (nonAdminRoles.length > 1) {
-                setUserRoles(nonAdminRoles);
-              }
-            }
-          } else if (organisations.length === 1) {
-            // Single organisation, check roles
-            const userData = await getUserData(user.id);
-            if (userData) {
-              const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-              const nonAdminRoles = roles.filter((r) => r !== 'admin');
-              setHasMultipleRoles(nonAdminRoles.length > 1);
-              if (nonAdminRoles.length > 1) {
-                setUserRoles(nonAdminRoles);
-              }
-            }
-          }
-        } catch (error) {
-          console.error('Error fetching user organisations/roles:', error);
+      try {
+        const organisations = await userService.getUserOrganisations(user.id);
+        setHasMultipleOrganisations(organisations.length > 1);
+        if (organisations.length > 1) {
+          setUserOrganisations(organisations);
         }
+
+        // Check if user has multiple roles within current organisation
+        const currentOrganisatieId = getCurrentOrganisatieId();
+        const shouldCheckRoles = currentOrganisatieId || organisations.length === 1;
+        if (!shouldCheckRoles) {
+          return;
+        }
+
+        const userData = await getUserData(user.id);
+        if (!userData) {
+          return;
+        }
+
+        const nonAdminRoles = extractNonAdminRoles(userData);
+        setHasMultipleRoles(nonAdminRoles.length > 1);
+        if (nonAdminRoles.length > 1) {
+          setUserRoles(nonAdminRoles);
+        }
+      } catch (error) {
+        console.error('Error fetching user organisations/roles:', error);
       }
     };
     getUser();
@@ -121,7 +121,7 @@ export default function PilgrimHeader({ currentPage = 'dashboard' }: PilgrimHead
       const userData = await getUserData(user.id);
       if (userData) {
         const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-        const nonAdminRoles = roles.filter((r) => r !== 'admin');
+        const nonAdminRoles = roles.filter((role) => role !== 'admin');
 
         if (nonAdminRoles.length > 1) {
           // Show role selection modal

@@ -55,15 +55,12 @@ export default function PilgrimImportModal({
       formData.append('tripId', tripId);
       formData.append('organisatieId', organisatieId);
 
-      console.log('🚀 Uploading file:', { fileName: file.name, tripId, organisatieId });
-
       const response = await fetch('/api/import/pilgrims', {
         method: 'POST',
         body: formData,
       });
 
       const data = await response.json();
-      console.log('📥 Import response:', data);
 
       if (!response.ok) {
         throw new Error(data.error || 'Import mislukt');

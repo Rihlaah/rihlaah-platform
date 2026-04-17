@@ -46,11 +46,16 @@ export default function NoteEditModal({ isOpen, onClose, onSave, note }: NoteEdi
         contact_reason: note.contact_reason || '',
         note_text: note.note_text || '',
       });
-      const urls = Array.isArray(note.attachment_urls)
-        ? (note.attachment_urls as string[])
-        : note.attachment_url
-          ? [note.attachment_url]
-          : [];
+      const getAttachmentUrls = () => {
+        if (Array.isArray(note.attachment_urls)) {
+          return note.attachment_urls as string[];
+        }
+        if (note.attachment_url) {
+          return [note.attachment_url];
+        }
+        return [];
+      };
+      const urls = getAttachmentUrls();
       setCurrentAttachmentUrls(urls);
       setSelectedFile(null);
       setSelectedFiles([]);
