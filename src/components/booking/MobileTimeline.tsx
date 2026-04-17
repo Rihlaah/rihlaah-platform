@@ -551,6 +551,53 @@ interface TimelineCanvasProps {
   timelineWidth: number;
 }
 
+type TimelineItemsGroupProps = Omit<TimelineCanvasProps, 'timelineWidth'>;
+
+function TimelineItemsGroup({
+  trip,
+  days,
+  flights,
+  accommodations,
+  transport,
+  activities,
+  getPosition,
+  itemStyle,
+}: TimelineItemsGroupProps) {
+  return (
+    <>
+      {days.map((day, dayIndex) => (
+        <FlightItems
+          key={`flight-row-${dayIndex}`}
+          day={day}
+          dayIndex={dayIndex}
+          flights={flights}
+          tripStartdatum={trip.startdatum}
+          tripEinddatum={trip.einddatum}
+          getPosition={getPosition}
+          itemStyle={itemStyle}
+        />
+      ))}
+      <AccommodationItems
+        accommodations={accommodations}
+        getPosition={getPosition}
+        itemStyle={itemStyle}
+      />
+      {days.map((day, dayIndex) => (
+        <TransportItems
+          key={`transport-row-${dayIndex}`}
+          day={day}
+          dayIndex={dayIndex}
+          transport={transport}
+          accommodations={accommodations}
+          getPosition={getPosition}
+          itemStyle={itemStyle}
+        />
+      ))}
+      <ActivityItems activities={activities} getPosition={getPosition} itemStyle={itemStyle} />
+    </>
+  );
+}
+
 function TimelineCanvas({
   trip,
   days,
@@ -574,35 +621,16 @@ function TimelineCanvas({
         style={gridStyle}
       >
         <TimelineDateHeaders days={days} />
-        {days.map((day, dayIndex) => (
-          <FlightItems
-            key={`flight-row-${dayIndex}`}
-            day={day}
-            dayIndex={dayIndex}
-            flights={flights}
-            tripStartdatum={trip.startdatum}
-            tripEinddatum={trip.einddatum}
-            getPosition={getPosition}
-            itemStyle={itemStyle}
-          />
-        ))}
-        <AccommodationItems
+        <TimelineItemsGroup
+          trip={trip}
+          days={days}
+          flights={flights}
           accommodations={accommodations}
+          transport={transport}
+          activities={activities}
           getPosition={getPosition}
           itemStyle={itemStyle}
         />
-        {days.map((day, dayIndex) => (
-          <TransportItems
-            key={`transport-row-${dayIndex}`}
-            day={day}
-            dayIndex={dayIndex}
-            transport={transport}
-            accommodations={accommodations}
-            getPosition={getPosition}
-            itemStyle={itemStyle}
-          />
-        ))}
-        <ActivityItems activities={activities} getPosition={getPosition} itemStyle={itemStyle} />
       </div>
     </div>
   );
