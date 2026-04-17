@@ -1,55 +1,67 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import { validateAdminSecret } from '@/lib/services/internal/admin-secret-validator';
-import { sendBookingConfirmation } from '@/lib/services/internal/booking-confirmation-sender';
+import { verifyAdminSecret } from '@/lib/services/internal/internal-auth';
+import { sendBookingConfirmation } from '@/lib/services/internal/internal-booking-confirmation-service';
+import {
+  InternalAuthError,
+  InternalConfigError,
+  InternalEmailError,
+  InternalNotFoundError,
+  InternalValidationError,
+} from '@/lib/services/internal/internal-service-errors';
 
 import type { NextRequest } from 'next/server';
 
-function validateRequiredFields(body: Record<string, unknown>): string | null {
-  if (!body.bookingId || !body.token || !body.organisationId) {
-    return 'Missing required fields: bookingId, token, and organisationId are required';
+function mapServiceError(error: unknown): NextResponse {
+  if (error instanceof InternalConfigError) {
+    return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
   }
-  return null;
-}
-
-function mapErrorToStatus(error: string | undefined): number {
-  if (error === 'Booking not found' || error === 'Main booker email not found') {
-    return 404;
+  if (error instanceof InternalAuthError) {
+    return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
   }
-  return 500;
+  if (error instanceof InternalValidationError) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  if (error instanceof InternalNotFoundError) {
+    return NextResponse.json({ error: error.message }, { status: 404 });
+  }
+  if (error instanceof InternalEmailError) {
+    return NextResponse.json(
+      { error: 'Failed to send email', details: error.details },
+      { status: 500 },
+    );
+  }
+  return apiError(API_ERRORS.INTERNAL, 500, error, 'send-booking-confirmation');
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = validateAdminSecret(request.headers.get('x-admin-secret'));
-    if (!auth.authorized) {
-      return auth.errorResponse;
-    }
+    verifyAdminSecret(request.headers.get('x-admin-secret'));
 
     const body = await request.json();
-    const validationError = validateRequiredFields(body);
-    if (validationError) {
-      return NextResponse.json({ error: validationError }, { status: 400 });
+    const { bookingId, token, organisationId, branding } = body;
+
+    if (!bookingId || !token || !organisationId) {
+      return NextResponse.json(
+        { error: 'Missing required fields: bookingId, token, and organisationId are required' },
+        { status: 400 },
+      );
     }
 
     const result = await sendBookingConfirmation({
-      bookingId: body.bookingId,
-      token: body.token,
-      organisationId: body.organisationId,
-      branding: body.branding,
+      bookingId,
+      token,
+      organisationId,
+      branding,
     });
-
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: mapErrorToStatus(result.error) });
-    }
 
     return NextResponse.json({
       success: true,
       message: 'Booking confirmation email sent successfully',
       email: result.email,
     });
-  } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'send-booking-confirmation');
+  } catch (error: unknown) {
+    return mapServiceError(error);
   }
 }

@@ -1,42 +1,44 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import { validateAdminSecret } from '@/lib/services/internal/admin-secret-validator';
-import { sendProfileReminderEmail } from '@/lib/services/internal/profile-reminder-sender';
+import { verifyAdminSecret } from '@/lib/services/internal/internal-auth';
+import { sendProfileReminder } from '@/lib/services/internal/internal-profile-reminder-service';
+import {
+  InternalAuthError,
+  InternalConfigError,
+  InternalEmailError,
+  InternalValidationError,
+} from '@/lib/services/internal/internal-service-errors';
 
 import type { NextRequest } from 'next/server';
 
-const REQUIRED_FIELDS = [
-  'customerEmail',
-  'customerName',
-  'bookingNumber',
-  'completionLink',
-  'organisationId',
-] as const;
-
-function validateRequiredFields(body: Record<string, unknown>): string | null {
-  const missing = REQUIRED_FIELDS.filter((field) => !body[field]);
-
-  if (missing.length > 0 || typeof body.expiresInHours !== 'number') {
-    return 'Missing required fields: customerEmail, customerName, bookingNumber, completionLink, expiresInHours, organisationId are required';
+function mapServiceError(error: unknown): NextResponse {
+  if (error instanceof InternalConfigError) {
+    return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
   }
-  return null;
+  if (error instanceof InternalAuthError) {
+    return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
+  }
+  if (error instanceof InternalValidationError) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  if (error instanceof InternalEmailError) {
+    return NextResponse.json(
+      { error: 'Failed to send email', details: error.details },
+      { status: 500 },
+    );
+  }
+  return apiError(API_ERRORS.INTERNAL, 500, error, 'send-profile-reminder');
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = validateAdminSecret(request.headers.get('x-admin-secret'));
-    if (!auth.authorized) {
-      return auth.errorResponse;
-    }
+    verifyAdminSecret(request.headers.get('x-admin-secret'));
 
     const body = await request.json();
-    const validationError = validateRequiredFields(body);
-    if (validationError) {
-      return NextResponse.json({ error: validationError }, { status: 400 });
-    }
 
-    const result = await sendProfileReminderEmail({
+    const result = await sendProfileReminder({
+      tokenId: body.tokenId,
       customerEmail: body.customerEmail,
       customerName: body.customerName,
       bookingNumber: body.bookingNumber,
@@ -45,16 +47,12 @@ export async function POST(request: NextRequest) {
       organisationId: body.organisationId,
     });
 
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 500 });
-    }
-
     return NextResponse.json({
       success: true,
       message: 'Profile reminder email sent successfully',
       email: result.email,
     });
-  } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'send-profile-reminder');
+  } catch (error: unknown) {
+    return mapServiceError(error);
   }
 }

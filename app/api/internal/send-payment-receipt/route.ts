@@ -1,48 +1,69 @@
 import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
-import { validateAdminSecret } from '@/lib/services/internal/admin-secret-validator';
-import { sendPaymentReceipt } from '@/lib/services/internal/payment-receipt-sender';
+import { verifyAdminSecret } from '@/lib/services/internal/internal-auth';
+import { sendPaymentReceipt } from '@/lib/services/internal/internal-payment-receipt-service';
+import {
+  InternalAuthError,
+  InternalConfigError,
+  InternalEmailError,
+  InternalNotFoundError,
+  InternalValidationError,
+} from '@/lib/services/internal/internal-service-errors';
 
 import type { NextRequest } from 'next/server';
 
-function validateRequiredFields(body: Record<string, unknown>): string | null {
-  if (!body.bookingId || !body.paymentAmount || !body.paymentMethod || !body.organisationId) {
-    return 'Missing required fields: bookingId, paymentAmount, paymentMethod, and organisationId are required';
+function mapServiceError(error: unknown): NextResponse {
+  if (error instanceof InternalConfigError) {
+    return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
   }
-  return null;
+  if (error instanceof InternalAuthError) {
+    return NextResponse.json({ error: 'Unauthorized: Invalid admin secret' }, { status: 401 });
+  }
+  if (error instanceof InternalValidationError) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  if (error instanceof InternalNotFoundError) {
+    return NextResponse.json({ error: error.message }, { status: 404 });
+  }
+  if (error instanceof InternalEmailError) {
+    return NextResponse.json(
+      { error: 'Failed to send email', details: error.details },
+      { status: 500 },
+    );
+  }
+  return apiError(API_ERRORS.INTERNAL, 500, error, 'send-payment-receipt');
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = validateAdminSecret(request.headers.get('x-admin-secret'));
-    if (!auth.authorized) {
-      return auth.errorResponse;
-    }
+    verifyAdminSecret(request.headers.get('x-admin-secret'));
 
     const body = await request.json();
-    const validationError = validateRequiredFields(body);
-    if (validationError) {
-      return NextResponse.json({ error: validationError }, { status: 400 });
+    const { bookingId, paymentAmount, paymentMethod, organisationId } = body;
+
+    if (!bookingId || !paymentAmount || !paymentMethod || !organisationId) {
+      return NextResponse.json(
+        {
+          error:
+            'Missing required fields: bookingId, paymentAmount, paymentMethod, and organisationId are required',
+        },
+        { status: 400 },
+      );
     }
 
     const result = await sendPaymentReceipt({
-      bookingId: body.bookingId,
-      paymentAmount: body.paymentAmount,
-      paymentMethod: body.paymentMethod,
-      organisationId: body.organisationId,
+      bookingId,
+      paymentAmount,
+      paymentMethod,
+      organisationId,
     });
-
-    if (!result.success) {
-      const status = result.error?.includes('not found') ? 404 : 500;
-      return NextResponse.json({ error: result.error }, { status });
-    }
 
     return NextResponse.json({
       success: true,
-      message: 'Payment receipt email sent successfully',
+      message: result.message,
     });
-  } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'send-payment-receipt');
+  } catch (error: unknown) {
+    return mapServiceError(error);
   }
 }
