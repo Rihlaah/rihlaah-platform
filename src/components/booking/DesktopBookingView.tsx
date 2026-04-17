@@ -215,112 +215,173 @@ function FeaturesList({
   );
 }
 
-export default function DesktopBookingView({
+function TripDetails({
   trip,
   formattedStartDate,
   formattedEndDate,
   durationDays,
-  headerImageUrl,
-  secondaryColor,
+  textColor,
+}: {
+  trip: DesktopBookingViewProps['trip'];
+  formattedStartDate: string;
+  formattedEndDate: string;
+  durationDays: number;
+  textColor: string;
+}) {
+  return (
+    <div className="relative z-10 mt-4 flex w-full shrink-0 flex-col gap-2">
+      <h1 className="text-3xl leading-tight font-bold" style={{ color: textColor }}>
+        {trip.reisnaam}
+      </h1>
+      <p className="text-lg font-medium" style={{ color: textColor }}>
+        {formattedStartDate} t/m {formattedEndDate}
+      </p>
+      <p className="text-base opacity-80" style={{ color: textColor }}>
+        ({durationDays} dagen)
+      </p>
+    </div>
+  );
+}
+
+function PriceCard({
+  isSoldOut,
+  modalConfig,
+  buttonColor,
   textColor,
   backgroundColor,
-  buttonColor,
-  headerBackgroundColor,
-  minPrice,
   formattedPrice,
-  modalConfig,
-  longInfo,
-  faq,
-  flights,
-  accommodations,
-  transport,
-  activities,
-  personsConfig,
-  depositEnabled,
-  depositPercentage,
-  paymentProviders,
-  roomtypes,
-  extras,
-  tripId,
-  organisationId,
-  isSoldOut = false,
-}: DesktopBookingViewProps) {
+}: {
+  isSoldOut: boolean;
+  modalConfig: ModalConfig;
+  buttonColor: string | null;
+  textColor: string;
+  backgroundColor: string;
+  formattedPrice: string;
+}) {
+  return (
+    <div
+      className="relative z-10 mt-12 flex w-full shrink-0 items-start justify-between rounded-2xl p-6 shadow-sm"
+      style={{ backgroundColor }}
+    >
+      <PromotionLabel
+        isSoldOut={isSoldOut}
+        modalConfig={modalConfig}
+        buttonColor={buttonColor}
+        textColor={textColor}
+      />
+      <PriceDisplay
+        buttonColor={buttonColor}
+        textColor={textColor}
+        formattedPrice={formattedPrice}
+      />
+    </div>
+  );
+}
+
+interface TripInfoPanelProps {
+  trip: DesktopBookingViewProps['trip'];
+  formattedStartDate: string;
+  formattedEndDate: string;
+  durationDays: number;
+  secondaryColor: string;
+  textColor: string;
+  backgroundColor: string;
+  buttonColor: string | null;
+  minPrice: number;
+  formattedPrice: string;
+  modalConfig: ModalConfig;
+  isSoldOut: boolean;
+}
+
+function TripInfoPanel(props: TripInfoPanelProps) {
+  return (
+    <div
+      className="relative flex h-[720px] flex-col items-start justify-start overflow-hidden rounded-[32px] border border-gray-100/50 p-8 text-left shadow-sm transition-transform hover:scale-[1.01] lg:col-span-2"
+      style={{ backgroundColor: props.secondaryColor || '#fff' }}
+    >
+      <TripDetails
+        trip={props.trip}
+        formattedStartDate={props.formattedStartDate}
+        formattedEndDate={props.formattedEndDate}
+        durationDays={props.durationDays}
+        textColor={props.textColor}
+      />
+      {props.minPrice > 0 && (
+        <PriceCard
+          isSoldOut={props.isSoldOut}
+          modalConfig={props.modalConfig}
+          buttonColor={props.buttonColor}
+          textColor={props.textColor}
+          backgroundColor={props.backgroundColor}
+          formattedPrice={props.formattedPrice}
+        />
+      )}
+      <FeaturesList
+        modalConfig={props.modalConfig}
+        buttonColor={props.buttonColor}
+        textColor={props.textColor}
+      />
+    </div>
+  );
+}
+
+function HeroSection({
+  isSoldOut,
+  ...rest
+}: Omit<DesktopBookingViewProps, 'isSoldOut'> & { isSoldOut: boolean }) {
+  return (
+    <div className="relative z-30 px-4 pt-8 pb-12 sm:px-6 lg:px-8">
+      <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-5">
+        <CoverImage headerImageUrl={rest.headerImageUrl} />
+        <TripInfoPanel
+          trip={rest.trip}
+          formattedStartDate={rest.formattedStartDate}
+          formattedEndDate={rest.formattedEndDate}
+          durationDays={rest.durationDays}
+          secondaryColor={rest.secondaryColor}
+          textColor={rest.textColor}
+          backgroundColor={rest.backgroundColor}
+          buttonColor={rest.buttonColor}
+          minPrice={rest.minPrice}
+          formattedPrice={rest.formattedPrice}
+          modalConfig={rest.modalConfig}
+          isSoldOut={isSoldOut}
+        />
+      </div>
+    </div>
+  );
+}
+
+export default function DesktopBookingView(props: DesktopBookingViewProps) {
+  const { isSoldOut = false, ...rest } = props;
+
   return (
     <>
-      {/* OVERLAPPING SECTIE */}
-      <div className="relative z-30 px-4 pt-8 pb-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-5">
-          <CoverImage headerImageUrl={headerImageUrl} />
-
-          {/* Reisinformatie Modal (RECHTS) */}
-          <div
-            className="relative flex h-[720px] flex-col items-start justify-start overflow-hidden rounded-[32px] border border-gray-100/50 p-8 text-left shadow-sm transition-transform hover:scale-[1.01] lg:col-span-2"
-            style={{ backgroundColor: secondaryColor || '#fff' }}
-          >
-            <div className="relative z-10 mt-4 flex w-full shrink-0 flex-col gap-2">
-              <h1 className="text-3xl leading-tight font-bold" style={{ color: textColor }}>
-                {trip.reisnaam}
-              </h1>
-              <p className="text-lg font-medium" style={{ color: textColor }}>
-                {formattedStartDate} t/m {formattedEndDate}
-              </p>
-              <p className="text-base opacity-80" style={{ color: textColor }}>
-                ({durationDays} dagen)
-              </p>
-            </div>
-
-            {minPrice > 0 && (
-              <div
-                className="relative z-10 mt-12 flex w-full shrink-0 items-start justify-between rounded-2xl p-6 shadow-sm"
-                style={{ backgroundColor: backgroundColor }}
-              >
-                <PromotionLabel
-                  isSoldOut={isSoldOut}
-                  modalConfig={modalConfig}
-                  buttonColor={buttonColor}
-                  textColor={textColor}
-                />
-                <PriceDisplay
-                  buttonColor={buttonColor}
-                  textColor={textColor}
-                  formattedPrice={formattedPrice}
-                />
-              </div>
-            )}
-
-            <FeaturesList
-              modalConfig={modalConfig}
-              buttonColor={buttonColor}
-              textColor={textColor}
-            />
-          </div>
-        </div>
-      </div>
-
+      <HeroSection isSoldOut={isSoldOut} {...rest} />
       <TabNavigation
-        buttonColor={buttonColor}
-        longInfo={longInfo}
-        faq={faq}
-        textColor={textColor}
-        startDate={trip.startdatum}
-        endDate={trip.einddatum}
-        headerBackgroundColor={headerBackgroundColor}
-        backgroundColor={backgroundColor}
-        secondaryColor={secondaryColor}
-        flights={flights}
-        accommodations={accommodations}
-        transport={transport}
-        activities={activities}
-        personsConfig={personsConfig}
-        tripName={trip.reisnaam}
-        durationDays={durationDays}
-        depositEnabled={depositEnabled}
-        depositPercentage={depositPercentage}
-        paymentProviders={paymentProviders}
-        roomtypes={roomtypes}
-        extras={extras}
-        tripId={tripId}
-        organisationId={organisationId}
+        buttonColor={rest.buttonColor}
+        longInfo={rest.longInfo}
+        faq={rest.faq}
+        textColor={rest.textColor}
+        startDate={rest.trip.startdatum}
+        endDate={rest.trip.einddatum}
+        headerBackgroundColor={rest.headerBackgroundColor}
+        backgroundColor={rest.backgroundColor}
+        secondaryColor={rest.secondaryColor}
+        flights={rest.flights}
+        accommodations={rest.accommodations}
+        transport={rest.transport}
+        activities={rest.activities}
+        personsConfig={rest.personsConfig}
+        tripName={rest.trip.reisnaam}
+        durationDays={rest.durationDays}
+        depositEnabled={rest.depositEnabled}
+        depositPercentage={rest.depositPercentage}
+        paymentProviders={rest.paymentProviders}
+        roomtypes={rest.roomtypes}
+        extras={rest.extras}
+        tripId={rest.tripId}
+        organisationId={rest.organisationId}
         isVolgeboekt={isSoldOut}
       />
     </>
