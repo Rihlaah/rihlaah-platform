@@ -396,7 +396,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
   const activities = activitiesResult.data || [];
 
   const resolvedLongInfo = longInfo
-    ? resolveTripTemplate(longInfo, trip, accommodations || [], flights, [])
+    ? resolveTripTemplate({ template: longInfo, trip, accommodations: accommodations || [], flights, extras: [] })
     : null;
 
   const formattedPrice = formatMinPrice(roomtypes);
