@@ -9,9 +9,9 @@ import { userService } from '@/lib/database';
 import { setCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
-import Logo from '@/components/ui/Logo';
-import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal';
-import RoleSelectModal from '@/components/ui/RoleSelectModal';
+import Logo from '@/components/layout/Logo';
+import OrganisationSelectModal from '@/components/modals/OrganisationSelectModal';
+import RoleSelectModal from '@/components/modals/RoleSelectModal';
 
 import type { UserOrganisation } from '@/lib/types';
 

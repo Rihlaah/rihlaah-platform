@@ -20,18 +20,18 @@ import { getTripStatusColor, getTripStatusText } from '@/lib/helpers/trip-utils'
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
-import ConfirmationModal from '@/components/ui/ConfirmationModal';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import DataField from '@/components/ui/DataField';
+import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import DataField from '@/components/forms/DataField';
 import EditButton from '@/components/ui/EditButton';
-import InputField from '@/components/ui/InputField';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
-import PilgrimImportModal from '@/components/ui/PilgrimImportModal';
+import InputField from '@/components/forms/InputField';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+import PilgrimImportModal from '@/components/modals/PilgrimImportModal';
 import RichTextEditor from '@/components/ui/RichTextEditor';
-import SectionTitle from '@/components/ui/SectionTitle';
-import StandardModal from '@/components/ui/StandardModal';
+import SectionTitle from '@/components/layout/SectionTitle';
+import StandardModal from '@/components/modals/StandardModal';
 import { resolveTripTemplate } from '@/utils/template.utils';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';

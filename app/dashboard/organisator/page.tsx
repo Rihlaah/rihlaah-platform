@@ -6,11 +6,11 @@ import { useRouter } from 'next/navigation';
 import { checkUserRole } from '@/lib/authUtils';
 import { tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import Logo from '@/components/ui/Logo';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
-import SectionTitle from '@/components/ui/SectionTitle';
+import Logo from '@/components/layout/Logo';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+import SectionTitle from '@/components/layout/SectionTitle';
 import TripCard from '@/components/ui/TripCard';
 
 import type { Trip } from '@/lib/types';

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase/client';
-import Logo from '@/components/ui/Logo';
+import Logo from '@/components/layout/Logo';
 
 export default function SignupPage() {
   const [email, setEmail] = useState('');

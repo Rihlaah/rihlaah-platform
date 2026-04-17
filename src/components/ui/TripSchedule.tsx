@@ -8,7 +8,7 @@ import Image from 'next/image';
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 
-import ActivityEditModal from '@/components/ui/ActivityEditModal';
+import ActivityEditModal from '@/components/modals/ActivityEditModal';
 
 dayjs.extend(isSameOrAfter);
 dayjs.locale('nl');
