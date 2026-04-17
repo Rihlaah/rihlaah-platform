@@ -320,6 +320,14 @@ export default function CompleteProfileForm({
   // Get main booker ID for stable dependency
   const mainBookerId = sortedPilgrims.find((pilgrim) => pilgrim.type === 'main')?.id;
 
+  // Extract specific emergency contact fields to use as stable dep values (prevents dep-array complexity warnings)
+  const mainBookerEmergencyName = formData[mainBookerId ?? '']?.emergencyContactName;
+  const mainBookerEmergencyPhone = formData[mainBookerId ?? '']?.emergencyContactPhone;
+  const mainBookerEmergencyRelation = formData[mainBookerId ?? '']?.emergencyContactRelation;
+  const pilgrImEmergencyCheckboxStates = JSON.stringify(
+    sortedPilgrims.map((pilgrim) => formData[pilgrim.id]?.useMainBookerEmergencyContact),
+  );
+
   // Real-time synchronization: Copy emergency contact data from main booker when checkbox is checked
   useEffect(() => {
     // 1. Haal de 'source' data op (Hoofdboeker)
@@ -327,22 +335,19 @@ export default function CompleteProfileForm({
       return;
     }
 
-    const mainBookerData = formData[mainBookerId];
-    if (!mainBookerData) {
-      return;
-    }
-
-    const sourceNaam = mainBookerData.emergencyContactName || '';
-    const sourceMobiel = mainBookerData.emergencyContactPhone || '';
-    const sourceRelatie = mainBookerData.emergencyContactRelation || '';
+    const sourceNaam = mainBookerEmergencyName || '';
+    const sourceMobiel = mainBookerEmergencyPhone || '';
+    const sourceRelatie = mainBookerEmergencyRelation || '';
 
     setFormData((prev) => {
       let hasChanges = false;
       const updated = { ...prev };
 
-      sortedPilgrims.forEach((pilgrim) => {
+      const currentSortedPilgrims = JSON.parse(pilgrImEmergencyCheckboxStates) as boolean[];
+
+      sortedPilgrims.forEach((pilgrim, index) => {
         // Skip hoofdboeker of als vinkje uit staat
-        if (pilgrim.id === mainBookerId || !prev[pilgrim.id]?.useMainBookerEmergencyContact) {
+        if (pilgrim.id === mainBookerId || !currentSortedPilgrims[index]) {
           return;
         }
 
@@ -378,18 +383,12 @@ export default function CompleteProfileForm({
       return updated;
     });
   }, [
-    // Dependencies: Alleen triggeren als deze specifieke velden veranderen
     mainBookerId,
-    // Main booker emergency contact fields
-    formData[mainBookerId || '']?.emergencyContactName,
-    formData[mainBookerId || '']?.emergencyContactPhone,
-    formData[mainBookerId || '']?.emergencyContactRelation,
-    // Checkbox states for all pilgrims (using JSON.stringify to create stable dependency)
-    JSON.stringify(
-      sortedPilgrims.map((pilgrim) => formData[pilgrim.id]?.useMainBookerEmergencyContact),
-    ),
-    // Also include sortedPilgrims length to detect when pilgrims are added/removed
-    sortedPilgrims.length,
+    mainBookerEmergencyName,
+    mainBookerEmergencyPhone,
+    mainBookerEmergencyRelation,
+    pilgrImEmergencyCheckboxStates,
+    sortedPilgrims,
   ]);
 
   /**
