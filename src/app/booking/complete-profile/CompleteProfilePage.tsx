@@ -45,6 +45,14 @@ interface BookingPilgrim {
   [key: string]: unknown;
 }
 
+interface RoomSelectionItem {
+  room_type_count_id?: string;
+  room_type?: string;
+  room_type_label?: string;
+  quantity?: number;
+  [key: string]: unknown;
+}
+
 interface BookingRecord {
   id: string;
   booking_number: string;
@@ -53,7 +61,7 @@ interface BookingRecord {
   payment_status: string;
   booking_status: string;
   organisation_id: string;
-  room_selection: unknown;
+  room_selection: RoomSelectionItem[] | null;
   trip: {
     id: string;
     reisnaam: string | null;
@@ -334,7 +342,7 @@ async function renderProfileForm(booking: BookingRecord, token: string) {
     >
       {}
       <CompleteProfileForm
-        booking={booking as any}
+        booking={booking as Parameters<typeof CompleteProfileForm>[0]['booking']}
         token={token}
         settings={branding}
         organisation={organisation}
