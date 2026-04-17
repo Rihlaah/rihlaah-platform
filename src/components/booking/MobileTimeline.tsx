@@ -206,6 +206,37 @@ function TimelineDateHeaders({ days }: TimelineDateHeadersProps) {
   );
 }
 
+interface FlightRowInput {
+  flightList: Record<string, unknown>[];
+  direction: 'heen' | 'terug';
+  dayIndex: number;
+  startTopOffset: number;
+  position: number;
+  itemStyle: React.CSSProperties;
+}
+
+function renderFlightRow({
+  flightList,
+  direction,
+  dayIndex,
+  startTopOffset,
+  position,
+  itemStyle,
+}: FlightRowInput) {
+  const step = FLIGHT_ITEM_HEIGHT + FLIGHT_ITEM_SPACING;
+  return flightList.map((_, index) =>
+    renderFlightItem({
+      direction,
+      dayIndex,
+      index,
+      topPosition: startTopOffset + index * step,
+      leftPosition: position,
+      itemStyle,
+      totalCount: flightList.length,
+    }),
+  );
+}
+
 function FlightItems({
   day,
   dayIndex,
@@ -216,46 +247,57 @@ function FlightItems({
   itemStyle,
 }: FlightItemsProps) {
   const dayStr = toYMD(day);
-  const heenFlights = filterFlightsForDay(flights, dayStr, tripStartdatum, isHeenFlight);
-  const terugFlights = filterFlightsForDay(flights, dayStr, tripEinddatum, isTerugFlight);
+  const heenFlights = filterFlightsForDay({
+    flights,
+    dayStr,
+    fallbackDate: tripStartdatum,
+    typeFilter: isHeenFlight,
+  });
+  const terugFlights = filterFlightsForDay({
+    flights,
+    dayStr,
+    fallbackDate: tripEinddatum,
+    typeFilter: isTerugFlight,
+  });
   const position = getPosition(dayStr);
   const baseTop = 8;
   const step = FLIGHT_ITEM_HEIGHT + FLIGHT_ITEM_SPACING;
 
   return (
     <div key={`flights-day-${dayIndex}`}>
-      {heenFlights.map((_, index) => {
-        return renderFlightItem(
-          'heen',
-          dayIndex,
-          index,
-          baseTop + index * step,
-          position,
-          itemStyle,
-          heenFlights.length,
-        );
+      {renderFlightRow({
+        flightList: heenFlights,
+        direction: 'heen',
+        dayIndex,
+        startTopOffset: baseTop,
+        position,
+        itemStyle,
       })}
-      {terugFlights.map((_, index) => {
-        return renderFlightItem(
-          'terug',
-          dayIndex,
-          index,
-          baseTop + (heenFlights.length + index) * step,
-          position,
-          itemStyle,
-          terugFlights.length,
-        );
+      {renderFlightRow({
+        flightList: terugFlights,
+        direction: 'terug',
+        dayIndex,
+        startTopOffset: baseTop + heenFlights.length * step,
+        position,
+        itemStyle,
       })}
     </div>
   );
 }
 
-function filterFlightsForDay(
-  flights: Record<string, unknown>[],
-  dayStr: string,
-  fallbackDate: string,
-  typeFilter: (f: Record<string, unknown>) => boolean,
-): Record<string, unknown>[] {
+interface FlightsForDayInput {
+  flights: Record<string, unknown>[];
+  dayStr: string;
+  fallbackDate: string;
+  typeFilter: (f: Record<string, unknown>) => boolean;
+}
+
+function filterFlightsForDay({
+  flights,
+  dayStr,
+  fallbackDate,
+  typeFilter,
+}: FlightsForDayInput): Record<string, unknown>[] {
   return (
     flights?.filter((flight) => {
       if (!typeFilter(flight)) {
@@ -267,15 +309,25 @@ function filterFlightsForDay(
   );
 }
 
-function renderFlightItem(
-  direction: 'heen' | 'terug',
-  dayIndex: number,
-  index: number,
-  topPosition: number,
-  leftPosition: number,
-  itemStyle: React.CSSProperties,
-  totalCount: number,
-) {
+interface FlightItemInput {
+  direction: 'heen' | 'terug';
+  dayIndex: number;
+  index: number;
+  topPosition: number;
+  leftPosition: number;
+  itemStyle: React.CSSProperties;
+  totalCount: number;
+}
+
+function renderFlightItem({
+  direction,
+  dayIndex,
+  index,
+  topPosition,
+  leftPosition,
+  itemStyle,
+  totalCount,
+}: FlightItemInput) {
   const isHeen = direction === 'heen';
   const icon = isHeen ? '/travel/heenvlucht.png' : '/travel/terugvlucht.png';
   const label = isHeen ? 'Heenvlucht' : 'Terugvlucht';
@@ -308,18 +360,25 @@ function AccommodationItems({ accommodations, getPosition, itemStyle }: Accommod
         if (!accommodation.check_in_date || !accommodation.check_out_date) {
           return null;
         }
-        return renderAccommodationItem(accommodation, index, getPosition, itemStyle);
+        return renderAccommodationItem({ accommodation, index, getPosition, itemStyle });
       })}
     </>
   );
 }
 
-function renderAccommodationItem(
-  accommodation: BookingAccommodation,
-  index: number,
-  getPosition: (dateStr: string | null) => number,
-  itemStyle: React.CSSProperties,
-) {
+interface AccommodationItemInput {
+  accommodation: BookingAccommodation;
+  index: number;
+  getPosition: (dateStr: string | null) => number;
+  itemStyle: React.CSSProperties;
+}
+
+function renderAccommodationItem({
+  accommodation,
+  index,
+  getPosition,
+  itemStyle,
+}: AccommodationItemInput) {
   const startPos = getPosition(accommodation.check_in_date as string);
   const endPos = getPosition(accommodation.check_out_date as string);
   const width = Math.max(endPos - startPos, COLUMN_WIDTH);
@@ -368,15 +427,15 @@ function TransportItems({
       {dailyTransports.map((transportItem, index) => {
         const currentTop = TRANSPORT_BASE_TOP + index * TRANSPORT_STACK_OFFSET;
         const label = buildTransportLabel(transportItem, accommodations);
-        return renderTransportItem(
+        return renderTransportItem({
           transportItem,
           dayIndex,
           index,
-          currentTop,
-          position,
+          topPosition: currentTop,
+          leftPosition: position,
           itemStyle,
           label,
-        );
+        });
       })}
     </div>
   );
@@ -399,15 +458,25 @@ function filterIntercityTransport(
   );
 }
 
-function renderTransportItem(
-  transportItem: Record<string, unknown>,
-  dayIndex: number,
-  index: number,
-  topPosition: number,
-  leftPosition: number,
-  itemStyle: React.CSSProperties,
-  label: string,
-) {
+interface TransportItemInput {
+  transportItem: Record<string, unknown>;
+  dayIndex: number;
+  index: number;
+  topPosition: number;
+  leftPosition: number;
+  itemStyle: React.CSSProperties;
+  label: string;
+}
+
+function renderTransportItem({
+  transportItem,
+  dayIndex,
+  index,
+  topPosition,
+  leftPosition,
+  itemStyle,
+  label,
+}: TransportItemInput) {
   return (
     <div
       key={`trans-${dayIndex}-${index}`}
@@ -435,18 +504,20 @@ function ActivityItems({ activities, getPosition, itemStyle }: ActivityItemsProp
         if (!activity.datum) {
           return null;
         }
-        return renderActivityItem(activity, index, getPosition, itemStyle);
+        return renderActivityItem({ activity, index, getPosition, itemStyle });
       })}
     </>
   );
 }
 
-function renderActivityItem(
-  activity: Record<string, unknown>,
-  index: number,
-  getPosition: (dateStr: string | null) => number,
-  itemStyle: React.CSSProperties,
-) {
+interface ActivityItemInput {
+  activity: Record<string, unknown>;
+  index: number;
+  getPosition: (dateStr: string | null) => number;
+  itemStyle: React.CSSProperties;
+}
+
+function renderActivityItem({ activity, index, getPosition, itemStyle }: ActivityItemInput) {
   const position = getPosition(activity.datum as string);
   return (
     <div
@@ -468,6 +539,75 @@ function renderActivityItem(
 
 /* ── Main Component ───────────────────────────────────────────── */
 
+interface TimelineCanvasProps {
+  trip: MobileTimelineProps['trip'];
+  days: Date[];
+  flights: Record<string, unknown>[];
+  accommodations: BookingAccommodation[];
+  transport: Record<string, unknown>[];
+  activities: Record<string, unknown>[];
+  getPosition: (dateStr: string | null) => number;
+  itemStyle: React.CSSProperties;
+  timelineWidth: number;
+}
+
+function TimelineCanvas({
+  trip,
+  days,
+  flights,
+  accommodations,
+  transport,
+  activities,
+  getPosition,
+  itemStyle,
+  timelineWidth,
+}: TimelineCanvasProps) {
+  const gridStyle = {
+    height: `${CONTAINER_HEIGHT}px`,
+    width: `${timelineWidth}px`,
+    minWidth: '100%',
+  };
+  return (
+    <div className="no-scrollbar w-full overflow-x-auto">
+      <div
+        className="relative rounded-xl border border-gray-100/50 bg-yellow-50/20"
+        style={gridStyle}
+      >
+        <TimelineDateHeaders days={days} />
+        {days.map((day, dayIndex) => (
+          <FlightItems
+            key={`flight-row-${dayIndex}`}
+            day={day}
+            dayIndex={dayIndex}
+            flights={flights}
+            tripStartdatum={trip.startdatum}
+            tripEinddatum={trip.einddatum}
+            getPosition={getPosition}
+            itemStyle={itemStyle}
+          />
+        ))}
+        <AccommodationItems
+          accommodations={accommodations}
+          getPosition={getPosition}
+          itemStyle={itemStyle}
+        />
+        {days.map((day, dayIndex) => (
+          <TransportItems
+            key={`transport-row-${dayIndex}`}
+            day={day}
+            dayIndex={dayIndex}
+            transport={transport}
+            accommodations={accommodations}
+            getPosition={getPosition}
+            itemStyle={itemStyle}
+          />
+        ))}
+        <ActivityItems activities={activities} getPosition={getPosition} itemStyle={itemStyle} />
+      </div>
+    </div>
+  );
+}
+
 export default function MobileTimeline({
   trip,
   days,
@@ -480,58 +620,24 @@ export default function MobileTimeline({
   const getPosition = createPositionCalculator(trip.startdatum);
   const itemStyle = { backgroundColor: buttonColor || '#b8860b' };
   const timelineWidth = Math.max(days.length * COLUMN_WIDTH, 350);
+  const dateRange =
+    trip.startdatum && trip.einddatum ? formatDateRange(trip.startdatum, trip.einddatum) : '';
 
   return (
     <div className="mx-4 mb-8 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
       <h2 className="mb-1 text-lg font-bold">Zo ziet uw reis eruit</h2>
-      <p className="mb-6 text-xs text-gray-500">
-        {trip.startdatum && trip.einddatum ? formatDateRange(trip.startdatum, trip.einddatum) : ''}
-      </p>
-      <div className="no-scrollbar w-full overflow-x-auto">
-        <div
-          className="relative rounded-xl border border-gray-100/50 bg-yellow-50/20"
-          style={{
-            height: `${CONTAINER_HEIGHT}px`,
-            width: `${timelineWidth}px`,
-            minWidth: '100%',
-          }}
-        >
-          <TimelineDateHeaders days={days} />
-
-          {days.map((day, dayIndex) => (
-            <FlightItems
-              key={`flight-row-${dayIndex}`}
-              day={day}
-              dayIndex={dayIndex}
-              flights={flights}
-              tripStartdatum={trip.startdatum}
-              tripEinddatum={trip.einddatum}
-              getPosition={getPosition}
-              itemStyle={itemStyle}
-            />
-          ))}
-
-          <AccommodationItems
-            accommodations={accommodations}
-            getPosition={getPosition}
-            itemStyle={itemStyle}
-          />
-
-          {days.map((day, dayIndex) => (
-            <TransportItems
-              key={`transport-row-${dayIndex}`}
-              day={day}
-              dayIndex={dayIndex}
-              transport={transport}
-              accommodations={accommodations}
-              getPosition={getPosition}
-              itemStyle={itemStyle}
-            />
-          ))}
-
-          <ActivityItems activities={activities} getPosition={getPosition} itemStyle={itemStyle} />
-        </div>
-      </div>
+      <p className="mb-6 text-xs text-gray-500">{dateRange}</p>
+      <TimelineCanvas
+        trip={trip}
+        days={days}
+        flights={flights}
+        accommodations={accommodations}
+        transport={transport}
+        activities={activities}
+        getPosition={getPosition}
+        itemStyle={itemStyle}
+        timelineWidth={timelineWidth}
+      />
     </div>
   );
 }
