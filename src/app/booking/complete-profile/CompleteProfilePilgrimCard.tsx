@@ -246,6 +246,87 @@ interface PilgrimCardBodyProps {
   onShowTooltip: (pilgrimId: string | null) => void;
 }
 
+interface DocumentSectionsProps {
+  pilgrim: BookingPilgrim;
+  pilgrimData: PilgrimFormData;
+  settings: Settings;
+  onUpdate: (
+    pilgrimId: string,
+    field: keyof PilgrimFormData,
+    value: PilgrimFormData[keyof PilgrimFormData],
+  ) => void;
+}
+
+function DocumentSections({ pilgrim, pilgrimData, settings, onUpdate }: DocumentSectionsProps) {
+  return (
+    <>
+      <PassportSection
+        pilgrim={pilgrim}
+        pilgrimData={pilgrimData}
+        settings={settings}
+        onUpdate={onUpdate}
+      />
+      <MedicalSection
+        pilgrim={pilgrim}
+        pilgrimData={pilgrimData}
+        settings={settings}
+        onUpdate={onUpdate}
+      />
+    </>
+  );
+}
+
+function PilgrimSections({
+  pilgrim,
+  index,
+  isMain,
+  pilgrimData,
+  settings,
+  showTooltip,
+  onUpdate,
+  onShowTooltip,
+}: PilgrimCardBodyProps) {
+  return (
+    <div className="space-y-6">
+      <PersonalSection
+        pilgrim={pilgrim}
+        pilgrimData={pilgrimData}
+        settings={settings}
+        onUpdate={onUpdate}
+      />
+      <ContactSection
+        pilgrim={pilgrim}
+        isMain={isMain}
+        pilgrimData={pilgrimData}
+        settings={settings}
+        showTooltip={showTooltip}
+        onUpdate={onUpdate}
+        onShowTooltip={onShowTooltip}
+      />
+      <AddressSection
+        pilgrim={pilgrim}
+        index={index}
+        pilgrimData={pilgrimData}
+        settings={settings}
+        onUpdate={onUpdate}
+      />
+      <EmergencySection
+        pilgrim={pilgrim}
+        index={index}
+        pilgrimData={pilgrimData}
+        settings={settings}
+        onUpdate={onUpdate}
+      />
+      <DocumentSections
+        pilgrim={pilgrim}
+        pilgrimData={pilgrimData}
+        settings={settings}
+        onUpdate={onUpdate}
+      />
+    </div>
+  );
+}
+
 function PilgrimCardBody({
   pilgrim,
   index,
@@ -258,49 +339,16 @@ function PilgrimCardBody({
 }: PilgrimCardBodyProps) {
   return (
     <div className="border-t border-gray-200 px-6 py-6">
-      <div className="space-y-6">
-        <PersonalSection
-          pilgrim={pilgrim}
-          pilgrimData={pilgrimData}
-          settings={settings}
-          onUpdate={onUpdate}
-        />
-        <ContactSection
-          pilgrim={pilgrim}
-          isMain={isMain}
-          pilgrimData={pilgrimData}
-          settings={settings}
-          showTooltip={showTooltip}
-          onUpdate={onUpdate}
-          onShowTooltip={onShowTooltip}
-        />
-        <AddressSection
-          pilgrim={pilgrim}
-          index={index}
-          pilgrimData={pilgrimData}
-          settings={settings}
-          onUpdate={onUpdate}
-        />
-        <EmergencySection
-          pilgrim={pilgrim}
-          index={index}
-          pilgrimData={pilgrimData}
-          settings={settings}
-          onUpdate={onUpdate}
-        />
-        <PassportSection
-          pilgrim={pilgrim}
-          pilgrimData={pilgrimData}
-          settings={settings}
-          onUpdate={onUpdate}
-        />
-        <MedicalSection
-          pilgrim={pilgrim}
-          pilgrimData={pilgrimData}
-          settings={settings}
-          onUpdate={onUpdate}
-        />
-      </div>
+      <PilgrimSections
+        pilgrim={pilgrim}
+        index={index}
+        isMain={isMain}
+        pilgrimData={pilgrimData}
+        settings={settings}
+        showTooltip={showTooltip}
+        onUpdate={onUpdate}
+        onShowTooltip={onShowTooltip}
+      />
     </div>
   );
 }

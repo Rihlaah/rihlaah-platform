@@ -809,6 +809,55 @@ interface EmergencySyncDeps {
   setFormData: React.Dispatch<React.SetStateAction<Record<string, PilgrimFormData>>>;
 }
 
+interface EmergencyContactSource {
+  naam: string;
+  mobiel: string;
+  relatie: string;
+}
+
+interface EmergencyContactUpdateInput {
+  prev: Record<string, PilgrimFormData>;
+  source: EmergencyContactSource;
+  mainBookerId: string;
+  sortedPilgrims: BookingPilgrim[];
+  checkboxStates: boolean[];
+}
+
+function applyEmergencyContactToFormData({
+  prev,
+  source,
+  mainBookerId,
+  sortedPilgrims,
+  checkboxStates,
+}: EmergencyContactUpdateInput): Record<string, PilgrimFormData> {
+  let hasChanges = false;
+  const updated = { ...prev };
+  sortedPilgrims.forEach((pilgrim, index) => {
+    if (pilgrim.id === mainBookerId || !checkboxStates[index]) {
+      return;
+    }
+    const pilgrimData = prev[pilgrim.id];
+    if (!pilgrimData) {
+      return;
+    }
+    const alreadySynced =
+      pilgrimData.emergencyContactName === source.naam &&
+      pilgrimData.emergencyContactPhone === source.mobiel &&
+      pilgrimData.emergencyContactRelation === source.relatie;
+    if (alreadySynced) {
+      return;
+    }
+    hasChanges = true;
+    updated[pilgrim.id] = {
+      ...pilgrimData,
+      emergencyContactName: source.naam,
+      emergencyContactPhone: source.mobiel,
+      emergencyContactRelation: source.relatie,
+    };
+  });
+  return hasChanges ? updated : prev;
+}
+
 function useEmergencyContactSync({
   mainBookerId,
   mainBookerEmergencyName,
@@ -822,38 +871,21 @@ function useEmergencyContactSync({
     if (!mainBookerId) {
       return;
     }
-    const sourceNaam = mainBookerEmergencyName || '';
-    const sourceMobiel = mainBookerEmergencyPhone || '';
-    const sourceRelatie = mainBookerEmergencyRelation || '';
+    const source: EmergencyContactSource = {
+      naam: mainBookerEmergencyName || '',
+      mobiel: mainBookerEmergencyPhone || '',
+      relatie: mainBookerEmergencyRelation || '',
+    };
     const checkboxStates = JSON.parse(pilgrImEmergencyCheckboxStates) as boolean[];
-    setFormData((prev) => {
-      let hasChanges = false;
-      const updated = { ...prev };
-      sortedPilgrims.forEach((pilgrim, index) => {
-        if (pilgrim.id === mainBookerId || !checkboxStates[index]) {
-          return;
-        }
-        const pilgrimData = prev[pilgrim.id];
-        if (!pilgrimData) {
-          return;
-        }
-        if (
-          pilgrimData.emergencyContactName === sourceNaam &&
-          pilgrimData.emergencyContactPhone === sourceMobiel &&
-          pilgrimData.emergencyContactRelation === sourceRelatie
-        ) {
-          return;
-        }
-        hasChanges = true;
-        updated[pilgrim.id] = {
-          ...pilgrimData,
-          emergencyContactName: sourceNaam,
-          emergencyContactPhone: sourceMobiel,
-          emergencyContactRelation: sourceRelatie,
-        };
-      });
-      return hasChanges ? updated : prev;
-    });
+    setFormData((prev) =>
+      applyEmergencyContactToFormData({
+        prev,
+        source,
+        mainBookerId,
+        sortedPilgrims,
+        checkboxStates,
+      }),
+    );
   }, [
     mainBookerId,
     mainBookerEmergencyName,
@@ -1022,6 +1054,146 @@ function useCompleteProfileForm(booking: Booking, token: string): UseCompletePro
   };
 }
 
+interface PilgrimCardListProps {
+  sortedPilgrims: BookingPilgrim[];
+  expandedPilgrims: Set<string>;
+  formData: Record<string, PilgrimFormData>;
+  settings: Settings;
+  showTooltip: string | null;
+  onToggle: (pilgrimId: string) => void;
+  onUpdate: (
+    pilgrimId: string,
+    field: keyof PilgrimFormData,
+    value: PilgrimFormData[keyof PilgrimFormData],
+  ) => void;
+  onShowTooltip: (pilgrimId: string | null) => void;
+}
+
+function PilgrimCardList({
+  sortedPilgrims,
+  expandedPilgrims,
+  formData,
+  settings,
+  showTooltip,
+  onToggle,
+  onUpdate,
+  onShowTooltip,
+}: PilgrimCardListProps) {
+  return (
+    <div className="mb-8 space-y-8">
+      {sortedPilgrims.map((pilgrim, index) => (
+        <CompleteProfilePilgrimCard
+          key={pilgrim.id}
+          pilgrim={pilgrim}
+          index={index}
+          isExpanded={expandedPilgrims.has(pilgrim.id)}
+          pilgrimData={formData[pilgrim.id] || ({} as PilgrimFormData)}
+          settings={settings}
+          showTooltip={showTooltip}
+          onToggle={onToggle}
+          onUpdate={onUpdate}
+          onShowTooltip={onShowTooltip}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface ProfileFormProps {
+  booking: Booking;
+  settings: Settings;
+  sortedPilgrims: BookingPilgrim[];
+  expandedPilgrims: Set<string>;
+  formData: Record<string, PilgrimFormData>;
+  showTooltip: string | null;
+  isSubmitting: boolean;
+  isSavingDraft: boolean;
+  roomInventory: Record<string, number>;
+  onToggle: (pilgrimId: string) => void;
+  onUpdate: (
+    pilgrimId: string,
+    field: keyof PilgrimFormData,
+    value: PilgrimFormData[keyof PilgrimFormData],
+  ) => void;
+  onShowTooltip: (pilgrimId: string | null) => void;
+  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSaveDraft: () => Promise<void>;
+}
+
+interface RoomSectionProps {
+  roomInventory: Record<string, number>;
+  sortedPilgrims: BookingPilgrim[];
+  formData: Record<string, PilgrimFormData>;
+  settings: Settings;
+  onUpdate: ProfileFormProps['onUpdate'];
+}
+
+function renderRoomSection({
+  roomInventory,
+  sortedPilgrims,
+  formData,
+  settings,
+  onUpdate,
+}: RoomSectionProps) {
+  if (Object.keys(roomInventory).length === 0) {
+    return null;
+  }
+  return (
+    <RoomAssignmentSection
+      sortedPilgrims={sortedPilgrims}
+      formData={formData}
+      roomInventory={roomInventory}
+      settings={settings}
+      onUpdate={onUpdate}
+    />
+  );
+}
+
+function ProfileForm({
+  booking,
+  settings,
+  sortedPilgrims,
+  expandedPilgrims,
+  formData,
+  showTooltip,
+  isSubmitting,
+  isSavingDraft,
+  roomInventory,
+  onToggle,
+  onUpdate,
+  onShowTooltip,
+  onSubmit,
+  onSaveDraft,
+}: ProfileFormProps) {
+  return (
+    <div className="p-8">
+      <form onSubmit={onSubmit}>
+        <WelcomeCard
+          customerName={resolveCustomerName(booking)}
+          tripName={booking.trip?.reisnaam || 'Reis'}
+        />
+        <PilgrimCardList
+          sortedPilgrims={sortedPilgrims}
+          expandedPilgrims={expandedPilgrims}
+          formData={formData}
+          settings={settings}
+          showTooltip={showTooltip}
+          onToggle={onToggle}
+          onUpdate={onUpdate}
+          onShowTooltip={onShowTooltip}
+        />
+        {renderRoomSection({ roomInventory, sortedPilgrims, formData, settings, onUpdate })}
+        <FormActions
+          isSubmitting={isSubmitting}
+          isSavingDraft={isSavingDraft}
+          buttonColor={settings.buttonColor}
+          onSaveDraft={onSaveDraft}
+        />
+      </form>
+    </div>
+  );
+}
+
 export default function CompleteProfileForm({
   booking,
   token,
@@ -1043,51 +1215,26 @@ export default function CompleteProfileForm({
     handleSaveDraft,
   } = useCompleteProfileForm(booking, token);
 
-  const roomInventory = calculateRoomInventory(booking.room_selection);
-
   if (isSubmitted) {
     return <SuccessView />;
   }
 
   return (
-    <div className="p-8">
-      <form onSubmit={handleSubmit}>
-        <WelcomeCard
-          customerName={resolveCustomerName(booking)}
-          tripName={booking.trip?.reisnaam || 'Reis'}
-        />
-        <div className="mb-8 space-y-8">
-          {sortedPilgrims.map((pilgrim, index) => (
-            <CompleteProfilePilgrimCard
-              key={pilgrim.id}
-              pilgrim={pilgrim}
-              index={index}
-              isExpanded={expandedPilgrims.has(pilgrim.id)}
-              pilgrimData={formData[pilgrim.id] || ({} as PilgrimFormData)}
-              settings={settings}
-              showTooltip={showTooltip}
-              onToggle={togglePilgrim}
-              onUpdate={updatePilgrimData}
-              onShowTooltip={setShowTooltip}
-            />
-          ))}
-        </div>
-        {Object.keys(roomInventory).length > 0 && (
-          <RoomAssignmentSection
-            sortedPilgrims={sortedPilgrims}
-            formData={formData}
-            roomInventory={roomInventory}
-            settings={settings}
-            onUpdate={updatePilgrimData}
-          />
-        )}
-        <FormActions
-          isSubmitting={isSubmitting}
-          isSavingDraft={isSavingDraft}
-          buttonColor={settings.buttonColor}
-          onSaveDraft={handleSaveDraft}
-        />
-      </form>
-    </div>
+    <ProfileForm
+      booking={booking}
+      settings={settings}
+      sortedPilgrims={sortedPilgrims}
+      expandedPilgrims={expandedPilgrims}
+      formData={formData}
+      showTooltip={showTooltip}
+      isSubmitting={isSubmitting}
+      isSavingDraft={isSavingDraft}
+      roomInventory={calculateRoomInventory(booking.room_selection)}
+      onToggle={togglePilgrim}
+      onUpdate={updatePilgrimData}
+      onShowTooltip={setShowTooltip}
+      onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
+    />
   );
 }
