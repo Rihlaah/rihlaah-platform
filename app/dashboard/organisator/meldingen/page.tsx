@@ -119,9 +119,7 @@ async function fetchResolvedByUsers(
 ): Promise<Record<string, { voornaam: string | null }>> {
   const resolvedByUserIds = [
     ...new Set(
-      rawAlerts
-        .filter((alert) => alert.resolved_by)
-        .map((alert) => alert.resolved_by as string),
+      rawAlerts.filter((alert) => alert.resolved_by).map((alert) => alert.resolved_by as string),
     ),
   ];
 
@@ -185,10 +183,7 @@ const CATEGORY_MAP: Record<string, string> = {
   PaymentFailed: 'payment_failed',
 };
 
-function filterAlertsByCategories(
-  alertsList: Alert[],
-  selected: AlertCategory[],
-): Alert[] {
+function filterAlertsByCategories(alertsList: Alert[], selected: AlertCategory[]): Alert[] {
   if (selected.length === 0) {
     return alertsList;
   }
@@ -202,13 +197,8 @@ function filterAlertsByCategories(
   });
 }
 
-function toggleInList(
-  list: AlertCategory[],
-  item: AlertCategory,
-): AlertCategory[] {
-  return list.includes(item)
-    ? list.filter((cat) => cat !== item)
-    : [...list, item];
+function toggleInList(list: AlertCategory[], item: AlertCategory): AlertCategory[] {
+  return list.includes(item) ? list.filter((cat) => cat !== item) : [...list, item];
 }
 
 async function updateAlertStatus(
@@ -284,7 +274,9 @@ function MeldingenContent() {
 
   // Statistics
   const totalOpen = alerts.filter((alert) => !alert.is_resolved).length;
-  const highUrgency = alerts.filter((alert) => !alert.is_resolved && alert.urgency === 'hoog').length;
+  const highUrgency = alerts.filter(
+    (alert) => !alert.is_resolved && alert.urgency === 'hoog',
+  ).length;
 
   const loadAlerts = useCallback(
     async (organisatieId: string) => {
@@ -319,7 +311,11 @@ function MeldingenContent() {
         }));
 
         transformedAlerts = filterAlertsByCategories(transformedAlerts, selectedCategories);
-        transformedAlerts = sortAlertsByDate(transformedAlerts, { field: sortField, direction: sortDirection, tab: activeTab });
+        transformedAlerts = sortAlertsByDate(transformedAlerts, {
+          field: sortField,
+          direction: sortDirection,
+          tab: activeTab,
+        });
         setAlerts(transformedAlerts);
       } catch (err) {
         console.error('Error loading alerts:', err);
@@ -417,11 +413,7 @@ function MeldingenContent() {
       header: 'Datum',
       field: dateField,
       sortable: true,
-      render: (alert) => (
-        <div>
-          {formatDate(alert[dateField])}
-        </div>
-      ),
+      render: (alert) => <div>{formatDate(alert[dateField])}</div>,
     },
     {
       header: '', // Lege header voor checkbox kolom

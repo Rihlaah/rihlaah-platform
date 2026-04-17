@@ -88,13 +88,15 @@ export default function DashboardPage() {
           medina: { temperature: null, time: null },
         };
 
-        result.data.weather.forEach((item: { city: string; temperature: number | null; time: string | null }) => {
-          if (item.city === 'Mekka') {
-            weather.mekka = { temperature: item.temperature, time: item.time };
-          } else if (item.city === 'Medina') {
-            weather.medina = { temperature: item.temperature, time: item.time };
-          }
-        });
+        result.data.weather.forEach(
+          (item: { city: string; temperature: number | null; time: string | null }) => {
+            if (item.city === 'Mekka') {
+              weather.mekka = { temperature: item.temperature, time: item.time };
+            } else if (item.city === 'Medina') {
+              weather.medina = { temperature: item.temperature, time: item.time };
+            }
+          },
+        );
 
         setWeatherData(weather);
 
@@ -232,7 +234,10 @@ export default function DashboardPage() {
           // Only show as upcoming if start date is in the future and not already active
           return trip.status === 'gepland' && startDate > today;
         })
-        .sort((tripA, tripB) => new Date(tripA.startdatum).getTime() - new Date(tripB.startdatum).getTime())
+        .sort(
+          (tripA, tripB) =>
+            new Date(tripA.startdatum).getTime() - new Date(tripB.startdatum).getTime(),
+        )
         .slice(0, 2); // Take only the 2 closest upcoming trips
       setUpcomingTrips(upcoming);
     } catch (error) {
