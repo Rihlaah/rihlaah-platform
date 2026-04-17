@@ -31,32 +31,31 @@ function formatTime(dateString: string): string {
   return `${hours}:${minutes}`;
 }
 
+const MAIL_LOG_COLUMNS = ['Onderwerp', 'Datum', 'Tijd'] as const;
+
+function MailLogTableHeader() {
+  return (
+    <thead className="bg-gray-50">
+      <tr>
+        {MAIL_LOG_COLUMNS.map((column) => (
+          <th
+            key={column}
+            scope="col"
+            className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
+          >
+            {column}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
 function MailLogTable({ mailLogs }: { mailLogs: MailLogEntry[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
-          <tr>
-            <th
-              scope="col"
-              className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
-            >
-              Onderwerp
-            </th>
-            <th
-              scope="col"
-              className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
-            >
-              Datum
-            </th>
-            <th
-              scope="col"
-              className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
-            >
-              Tijd
-            </th>
-          </tr>
-        </thead>
+        <MailLogTableHeader />
         <tbody className="divide-y divide-gray-200 bg-white">
           {mailLogs.length === 0 ? (
             <tr>

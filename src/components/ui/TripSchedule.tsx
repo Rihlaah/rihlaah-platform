@@ -2,7 +2,8 @@
 
 import 'dayjs/locale/nl';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
@@ -45,16 +46,6 @@ async function fetchScheduleActivities(tripId: string): Promise<Activity[]> {
   }
   const data = await response.json();
   return data.activities || [];
-}
-
-async function refreshSystemActivities(tripId: string): Promise<boolean> {
-  const response = await fetch(`/api/trips/${tripId}/schedule`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ overwrite: true }),
-  });
-  const data = await response.json();
-  return data.success;
 }
 
 async function createActivity(
@@ -103,7 +94,7 @@ function generateDays(startDate: string, endDate: string, activities: Activity[]
     const dateStr = current.format('YYYY-MM-DD');
     const dayActivities = activities
       .filter((activity) => activity.datum === dateStr)
-      .sort((a, b) => a.tijd.localeCompare(b.tijd));
+      .sort((activityA, activityB) => activityA.tijd.localeCompare(activityB.tijd));
 
     days.push({
       date: dateStr,
@@ -194,30 +185,117 @@ function ActivityRow({
       </div>
       <div className="flex w-[80px] items-center justify-center">
         <button onClick={onEdit} className="text-yellow-400 hover:text-yellow-500">
-          <img src="/icons/Arrow_icon.png" alt="Bewerk activiteit" className="h-[40px] w-[40px]" />
+          <Image src="/icons/Arrow_icon.png" alt="Bewerk activiteit" width={40} height={40} />
         </button>
       </div>
     </div>
   );
 }
 
-export default function TripSchedule({
-  tripId,
-  startDate,
-  endDate,
-  tripStatus,
-}: TripScheduleProps) {
+function ScheduleLoading() {
+  return (
+    <div className="rounded-lg bg-white p-6 shadow">
+      <div className="flex items-center justify-center py-8">
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-yellow-400"></div>
+        <span className="ml-3 text-gray-600">Reisschema laden...</span>
+      </div>
+    </div>
+  );
+}
+
+function ScheduleEmpty() {
+  return (
+    <div className="rounded-lg bg-white p-6 shadow">
+      <p className="py-8 text-center text-gray-500">Geen reisschema beschikbaar</p>
+    </div>
+  );
+}
+
+function ScheduleError({ error, onRetry }: { error: string; onRetry: () => void }) {
+  return (
+    <div className="rounded-lg bg-white p-6 shadow">
+      <div className="py-8 text-center">
+        <p className="mb-4 text-red-600">{error}</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
+        >
+          Opnieuw proberen
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const ACTIVITY_TABLE_COLUMNS = [
+  'Tijd',
+  'Activiteit',
+  '',
+  'Omschrijving',
+  'Opmerkingen',
+  '',
+] as const;
+const ACTIVITY_TABLE_WIDTHS = [
+  'w-[100px]',
+  'w-[200px]',
+  'w-[10px]',
+  'w-[500px]',
+  'w-[475px]',
+  'w-[80px]',
+] as const;
+
+function ActivityTableHeader() {
+  return (
+    <div className="flex gap-2 border-b border-gray-200 py-4 text-lg font-medium text-gray-700">
+      {ACTIVITY_TABLE_COLUMNS.map((column, index) => (
+        <div
+          key={index}
+          className={`flex ${ACTIVITY_TABLE_WIDTHS[index]} items-center justify-center`}
+        >
+          {column}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DayContent({
+  day,
+  onEditActivity,
+}: {
+  day: DayActivities;
+  onEditActivity: (activity: Activity) => void;
+}) {
+  if (day.activities.length === 0) {
+    return (
+      <div className="p-6 text-center">
+        <p className="text-gray-500">Er zijn geen groepsactiviteiten gepland voor deze dag</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <ActivityTableHeader />
+      {day.activities.map((activity, index) => (
+        <ActivityRow
+          key={activity.id}
+          activity={activity}
+          isEven={index % 2 === 0}
+          onEdit={() => onEditActivity(activity)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function useScheduleActivities(tripId: string) {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
-  const [_refreshing, _setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<string>('');
 
-  const loadActivities = async () => {
+  const loadActivities = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -229,162 +307,69 @@ export default function TripSchedule({
     } finally {
       setLoading(false);
     }
-  };
+  }, [tripId]);
 
   useEffect(() => {
     loadActivities();
-  }, [tripId]);
-
-  const _handleRefresh = async () => {
-    _setRefreshing(true);
-    try {
-      const success = await refreshSystemActivities(tripId);
-      if (success) {
-        await loadActivities();
-      } else {
-        setError('Er is een fout opgetreden bij het bijwerken van de systeem-activiteiten');
-      }
-    } catch (err: unknown) {
-      console.error('Error refreshing system activities:', err);
-      setError('Er is een fout opgetreden bij het bijwerken van de systeem-activiteiten');
-    } finally {
-      _setRefreshing(false);
-    }
-  };
-
-  const toggleDay = (date: string) => {
-    const newExpandedDays = new Set(expandedDays);
-    if (newExpandedDays.has(date)) {
-      newExpandedDays.delete(date);
-    } else {
-      newExpandedDays.add(date);
-    }
-    setExpandedDays(newExpandedDays);
-  };
+  }, [loadActivities]);
 
   const handleSaveNewActivity = async (newActivity: Omit<Activity, 'id'>) => {
-    try {
-      const created = await createActivity(tripId, newActivity);
-      setActivities((prev) => [...prev, created]);
-    } catch (err: unknown) {
-      console.error('Error creating activity:', err);
-      throw err;
-    }
+    const created = await createActivity(tripId, newActivity);
+    setActivities((prev) => [...prev, created]);
   };
 
   const handleSaveActivity = async (updatedActivity: Activity) => {
-    try {
-      await updateActivity(tripId, updatedActivity);
-      setActivities((prev) => prev.map((a) => (a.id === updatedActivity.id ? updatedActivity : a)));
-    } catch (err: unknown) {
-      console.error('Error updating activity:', err);
-      throw err;
-    }
+    await updateActivity(tripId, updatedActivity);
+    setActivities((prev) =>
+      prev.map((item) => (item.id === updatedActivity.id ? updatedActivity : item)),
+    );
   };
 
   const handleDeleteActivity = async (activityId: string) => {
-    try {
-      await deleteActivity(tripId, activityId);
-      setActivities((prev) => prev.filter((a) => a.id !== activityId));
-    } catch (err: unknown) {
-      console.error('Error deleting activity:', err);
-      throw err;
-    }
+    await deleteActivity(tripId, activityId);
+    setActivities((prev) => prev.filter((item) => item.id !== activityId));
   };
 
-  if (loading) {
-    return (
-      <div className="rounded-lg bg-white p-6 shadow">
-        <div className="flex items-center justify-center py-8">
-          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-yellow-400"></div>
-          <span className="ml-3 text-gray-600">Reisschema laden...</span>
-        </div>
-      </div>
-    );
-  }
+  return {
+    activities,
+    loading,
+    error,
+    loadActivities,
+    handleSaveNewActivity,
+    handleSaveActivity,
+    handleDeleteActivity,
+  };
+}
 
-  if (error) {
-    return (
-      <div className="rounded-lg bg-white p-6 shadow">
-        <div className="py-8 text-center">
-          <p className="mb-4 text-red-600">{error}</p>
-          <button
-            onClick={loadActivities}
-            className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
-          >
-            Opnieuw proberen
-          </button>
-        </div>
-      </div>
-    );
-  }
+interface ScheduleModalsProps {
+  showEditModal: boolean;
+  setShowEditModal: (show: boolean) => void;
+  selectedActivity: Activity | null;
+  setSelectedActivity: (activity: Activity | null) => void;
+  showCreateModal: boolean;
+  setShowCreateModal: (show: boolean) => void;
+  selectedDate: string;
+  setSelectedDate: (date: string) => void;
+  onSave: (activity: Activity) => Promise<void>;
+  onDelete: (activityId: string) => Promise<void>;
+  onCreate: (activity: Omit<Activity, 'id'>) => Promise<void>;
+}
 
-  const days = generateDays(startDate, endDate, activities);
-
-  if (days.length === 0) {
-    return (
-      <div className="rounded-lg bg-white p-6 shadow">
-        <p className="py-8 text-center text-gray-500">Geen reisschema beschikbaar</p>
-      </div>
-    );
-  }
-
+function ScheduleModals({
+  showEditModal,
+  setShowEditModal,
+  selectedActivity,
+  setSelectedActivity,
+  showCreateModal,
+  setShowCreateModal,
+  selectedDate,
+  setSelectedDate,
+  onSave,
+  onDelete,
+  onCreate,
+}: ScheduleModalsProps) {
   return (
-    <div className="space-y-20">
-      {days.map((day) => {
-        const isExpanded = expandedDays.has(day.date);
-
-        return (
-          <div key={day.date} className="rounded-lg bg-white shadow">
-            <DayHeader
-              day={day}
-              isExpanded={isExpanded}
-              tripStatus={tripStatus}
-              onToggle={() => toggleDay(day.date)}
-              onCreateActivity={() => {
-                setSelectedDate(day.date);
-                setShowCreateModal(true);
-              }}
-            />
-
-            {isExpanded && (
-              <div className="border-t border-gray-200">
-                {day.activities.length === 0 ? (
-                  <div className="p-6 text-center">
-                    <p className="text-gray-500">
-                      Er zijn geen groepsactiviteiten gepland voor deze dag
-                    </p>
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <div className="flex gap-2 border-b border-gray-200 py-4 text-lg font-medium text-gray-700">
-                      <div className="flex w-[100px] items-center justify-center">Tijd</div>
-                      <div className="flex w-[200px] items-center justify-center">Activiteit</div>
-                      <div className="w-[10px]"></div>
-                      <div className="flex w-[500px] items-center justify-center">Omschrijving</div>
-                      <div className="flex w-[475px] items-center justify-center">Opmerkingen</div>
-                      <div className="flex w-[80px] items-center justify-center"></div>
-                    </div>
-
-                    {day.activities.map((activity, index) => (
-                      <ActivityRow
-                        key={activity.id}
-                        activity={activity}
-                        isEven={index % 2 === 0}
-                        onEdit={() => {
-                          setSelectedActivity(activity);
-                          setShowEditModal(true);
-                        }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
-
+    <>
       <ActivityEditModal
         isOpen={showEditModal}
         onClose={() => {
@@ -392,10 +377,9 @@ export default function TripSchedule({
           setSelectedActivity(null);
         }}
         activity={selectedActivity}
-        onSave={handleSaveActivity}
-        onDelete={handleDeleteActivity}
+        onSave={onSave}
+        onDelete={onDelete}
       />
-
       <ActivityEditModal
         isOpen={showCreateModal}
         onClose={() => {
@@ -405,9 +389,121 @@ export default function TripSchedule({
         activity={null}
         onSave={() => {}}
         onDelete={() => {}}
-        onCreate={handleSaveNewActivity}
+        onCreate={onCreate}
         isCreateMode={true}
         selectedDate={selectedDate}
+      />
+    </>
+  );
+}
+
+function useTripScheduleUI() {
+  const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<string>('');
+
+  const toggleDay = (date: string) => {
+    const next = new Set(expandedDays);
+    if (next.has(date)) {
+      next.delete(date);
+    } else {
+      next.add(date);
+    }
+    setExpandedDays(next);
+  };
+
+  return {
+    expandedDays,
+    toggleDay,
+    showEditModal,
+    setShowEditModal,
+    selectedActivity,
+    setSelectedActivity,
+    showCreateModal,
+    setShowCreateModal,
+    selectedDate,
+    setSelectedDate,
+  };
+}
+
+function DayList({
+  days,
+  ui,
+  tripStatus,
+}: {
+  days: DayActivities[];
+  ui: ReturnType<typeof useTripScheduleUI>;
+  tripStatus?: string;
+}) {
+  return (
+    <>
+      {days.map((day) => (
+        <div key={day.date} className="rounded-lg bg-white shadow">
+          <DayHeader
+            day={day}
+            isExpanded={ui.expandedDays.has(day.date)}
+            tripStatus={tripStatus}
+            onToggle={() => ui.toggleDay(day.date)}
+            onCreateActivity={() => {
+              ui.setSelectedDate(day.date);
+              ui.setShowCreateModal(true);
+            }}
+          />
+          {ui.expandedDays.has(day.date) && (
+            <div className="border-t border-gray-200">
+              <DayContent
+                day={day}
+                onEditActivity={(activity) => {
+                  ui.setSelectedActivity(activity);
+                  ui.setShowEditModal(true);
+                }}
+              />
+            </div>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+export default function TripSchedule({
+  tripId,
+  startDate,
+  endDate,
+  tripStatus,
+}: TripScheduleProps) {
+  const schedule = useScheduleActivities(tripId);
+  const ui = useTripScheduleUI();
+
+  if (schedule.loading) {
+    return <ScheduleLoading />;
+  }
+  if (schedule.error) {
+    return <ScheduleError error={schedule.error} onRetry={schedule.loadActivities} />;
+  }
+
+  const days = generateDays(startDate, endDate, schedule.activities);
+  if (days.length === 0) {
+    return <ScheduleEmpty />;
+  }
+
+  return (
+    <div className="space-y-20">
+      <DayList days={days} ui={ui} tripStatus={tripStatus} />
+      <ScheduleModals
+        showEditModal={ui.showEditModal}
+        setShowEditModal={ui.setShowEditModal}
+        selectedActivity={ui.selectedActivity}
+        setSelectedActivity={ui.setSelectedActivity}
+        showCreateModal={ui.showCreateModal}
+        setShowCreateModal={ui.setShowCreateModal}
+        selectedDate={ui.selectedDate}
+        setSelectedDate={ui.setSelectedDate}
+        onSave={schedule.handleSaveActivity}
+        onDelete={schedule.handleDeleteActivity}
+        onCreate={schedule.handleSaveNewActivity}
       />
     </div>
   );
