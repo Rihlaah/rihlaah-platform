@@ -3,6 +3,7 @@
 import 'dayjs/locale/nl';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
@@ -103,7 +104,7 @@ function generateDays(startDate: string, endDate: string, activities: Activity[]
     const dateStr = current.format('YYYY-MM-DD');
     const dayActivities = activities
       .filter((activity) => activity.datum === dateStr)
-      .sort((a, b) => a.tijd.localeCompare(b.tijd));
+      .sort((activityA, activityB) => activityA.tijd.localeCompare(activityB.tijd));
 
     days.push({
       date: dateStr,
@@ -194,7 +195,13 @@ function ActivityRow({
       </div>
       <div className="flex w-[80px] items-center justify-center">
         <button onClick={onEdit} className="text-yellow-400 hover:text-yellow-500">
-          <img src="/icons/Arrow_icon.png" alt="Bewerk activiteit" className="h-[40px] w-[40px]" />
+          <Image
+            src="/icons/Arrow_icon.png"
+            alt="Bewerk activiteit"
+            width={40}
+            height={40}
+            className="h-10 w-10"
+          />
         </button>
       </div>
     </div>
@@ -233,6 +240,7 @@ export default function TripSchedule({
 
   useEffect(() => {
     loadActivities();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripId]);
 
   const _handleRefresh = async () => {
@@ -275,7 +283,9 @@ export default function TripSchedule({
   const handleSaveActivity = async (updatedActivity: Activity) => {
     try {
       await updateActivity(tripId, updatedActivity);
-      setActivities((prev) => prev.map((a) => (a.id === updatedActivity.id ? updatedActivity : a)));
+      setActivities((prev) =>
+        prev.map((activity) => (activity.id === updatedActivity.id ? updatedActivity : activity)),
+      );
     } catch (err: unknown) {
       console.error('Error updating activity:', err);
       throw err;
@@ -285,7 +295,7 @@ export default function TripSchedule({
   const handleDeleteActivity = async (activityId: string) => {
     try {
       await deleteActivity(tripId, activityId);
-      setActivities((prev) => prev.filter((a) => a.id !== activityId));
+      setActivities((prev) => prev.filter((activity) => activity.id !== activityId));
     } catch (err: unknown) {
       console.error('Error deleting activity:', err);
       throw err;

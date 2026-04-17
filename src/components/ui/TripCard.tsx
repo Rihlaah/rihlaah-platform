@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 interface TripCardProps {
@@ -101,7 +102,13 @@ export default function TripCard({
           {/* Guide */}
           <div className="flex min-w-[150px] flex-col items-center justify-center">
             <div className="mb-2 flex h-[63px] items-center justify-center">
-              <img src="/icons/Guide_icon.png" alt="Guide" className="h-[56px] w-[66px]" />
+              <Image
+                src="/icons/Guide_icon.png"
+                alt="Guide"
+                width={66}
+                height={56}
+                className="h-14 w-[66px]"
+              />
             </div>
             <p className="text-center text-base leading-tight font-medium text-gray-600">
               {trip.begeleider
@@ -113,7 +120,13 @@ export default function TripCard({
           {/* Pilgrim Count */}
           <div className="flex min-w-[150px] flex-col items-center justify-center">
             <div className="mb-2 flex h-[63px] items-center justify-center">
-              <img src="/icons/Pilgrims_icon.png" alt="Pilgrims" className="h-[63px] w-[67px]" />
+              <Image
+                src="/icons/Pilgrims_icon.png"
+                alt="Pilgrims"
+                width={67}
+                height={63}
+                className="h-[63px] w-[67px]"
+              />
             </div>
             <p className="text-center text-base font-medium text-gray-600">
               {trip.trip_pilgrims ? trip.trip_pilgrims.length : 0}
@@ -123,7 +136,13 @@ export default function TripCard({
           {/* Location/Status */}
           <div className="flex min-w-[150px] flex-col items-center justify-center">
             <div className="mb-2 flex h-[63px] items-center justify-center">
-              <img src="/icons/Location_icon.png" alt="Location" className="h-[50px] w-[50px]" />
+              <Image
+                src="/icons/Location_icon.png"
+                alt="Location"
+                width={50}
+                height={50}
+                className="h-[50px] w-[50px]"
+              />
             </div>
             <p className="text-center text-base leading-tight font-medium text-gray-600">
               {locationText || getCurrentLocation()}
@@ -132,7 +151,13 @@ export default function TripCard({
         </div>
 
         {/* Navigation Arrow */}
-        <img src="/icons/Arrow_icon.png" alt="Navigate" className="h-[40px] w-[40px]" />
+        <Image
+          src="/icons/Arrow_icon.png"
+          alt="Navigate"
+          width={40}
+          height={40}
+          className="h-10 w-10"
+        />
       </div>
     </div>
   );

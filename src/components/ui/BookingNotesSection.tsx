@@ -171,9 +171,7 @@ export default function BookingNotesSection({
     }
   };
 
-  const handleCreateAction = (noteId: string) => {
-    // Placeholder - log for now
-    console.log('Create action for note:', noteId);
+  const handleCreateAction = (_noteId: string) => {
     setOpenMenuId(null);
   };
 

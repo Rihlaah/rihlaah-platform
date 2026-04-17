@@ -155,7 +155,16 @@ export default function SearchableSelect({
     setIsOpen(true);
   };
 
-  const displayValue = isMulti ? query : isOpen && query ? query : singleValue;
+  const getDisplayValue = () => {
+    if (isMulti) {
+      return query;
+    }
+    if (isOpen && query) {
+      return query;
+    }
+    return singleValue;
+  };
+  const displayValue = getDisplayValue();
 
   const displayPlaceholder =
     isMulti && selectedValues.length > 0 ? 'Typ om te zoeken...' : placeholder;

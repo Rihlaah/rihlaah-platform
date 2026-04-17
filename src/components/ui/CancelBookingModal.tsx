@@ -59,6 +59,7 @@ export default function CancelBookingModal({
       setError(null);
       setSuccessData(null);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, bookingId]);
 
   const fetchPaymentData = async () => {
@@ -241,20 +242,18 @@ export default function CancelBookingModal({
     }).format(amount);
   };
 
-  return (
-    <StandardModal
-      isOpen={isOpen}
-      title={successData ? 'Annulering Voltooid' : 'Boeking Annuleren'}
-      onClose={onClose}
-      showCloseButton={false}
-      maxWidth="md"
-    >
-      {fetchingData ? (
+  const renderContent = () => {
+    if (fetchingData) {
+      return (
         <div className="py-8 text-center">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-yellow-400"></div>
           <p className="mt-4 text-gray-600">Gegevens ophalen...</p>
         </div>
-      ) : successData ? (
+      );
+    }
+
+    if (successData) {
+      return (
         <div className="space-y-6">
           {/* Success State */}
           <div className="text-center">
@@ -331,146 +330,158 @@ export default function CancelBookingModal({
             </button>
           </div>
         </div>
-      ) : (
-        <div className="space-y-6">
-          {/* Summary */}
-          <div className="rounded-lg bg-gray-50 p-4">
-            <div className="mb-1 text-sm text-gray-600">Huidig betaald</div>
-            <div className="text-2xl font-bold text-gray-900">{formatCurrency(totalPaid)}</div>
+      );
+    }
+
+    return (
+      <div className="space-y-6">
+        {/* Summary */}
+        <div className="rounded-lg bg-gray-50 p-4">
+          <div className="mb-1 text-sm text-gray-600">Huidig betaald</div>
+          <div className="text-2xl font-bold text-gray-900">{formatCurrency(totalPaid)}</div>
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+            <p className="text-sm text-red-800">{error}</p>
           </div>
+        )}
 
-          {/* Error Message */}
-          {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-              <p className="text-sm text-red-800">{error}</p>
-            </div>
-          )}
-
-          {/* Warning for cash payments */}
-          {!hasStripePayment && refundAction !== 'no_refund' && (
-            <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
-              <p className="text-sm text-yellow-800">
-                <strong>Let op:</strong> Deze betaling is contant gedaan. Regel de terugbetaling
-                handmatig met de klant.
-              </p>
-            </div>
-          )}
-
-          {/* Refund Options */}
-          <div className="space-y-4">
-            <div className="mb-3 text-sm font-medium text-gray-700">Terugbetalingsoptie</div>
-
-            {/* Full Refund */}
-            <label className="flex cursor-pointer items-start rounded-lg border-2 p-4 transition-colors hover:bg-gray-50">
-              <input
-                type="radio"
-                name="refund_action"
-                value="full_refund"
-                checked={refundAction === 'full_refund'}
-                onChange={(e) => setRefundAction(e.target.value as RefundAction)}
-                className="mt-1 mr-3"
-                disabled={loading}
-              />
-              <div className="flex-1">
-                <div className="font-medium text-gray-900">
-                  Volledige terugbetaling
-                  {hasStripePayment && <span className="ml-2 text-gray-500">(Via Stripe)</span>}
-                </div>
-                <div className="mt-1 text-sm text-gray-600">{formatCurrency(totalPaid)}</div>
-              </div>
-            </label>
-
-            {/* Partial Refund */}
-            <label className="flex cursor-pointer items-start rounded-lg border-2 p-4 transition-colors hover:bg-gray-50">
-              <input
-                type="radio"
-                name="refund_action"
-                value="partial_refund"
-                checked={refundAction === 'partial_refund'}
-                onChange={(e) => setRefundAction(e.target.value as RefundAction)}
-                className="mt-1 mr-3"
-                disabled={loading}
-              />
-              <div className="flex-1">
-                <div className="mb-2 font-medium text-gray-900">Gedeeltelijke terugbetaling</div>
-                <div className="relative">
-                  <span className="absolute top-1/2 left-3 -translate-y-1/2 transform text-gray-500">
-                    €
-                  </span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max={totalPaid}
-                    value={refundAmount}
-                    onChange={(e) => setRefundAmount(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full rounded-lg border border-gray-300 py-2 pr-4 pl-8 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
-                    disabled={loading || refundAction !== 'partial_refund'}
-                  />
-                </div>
-                <div className="mt-1 text-xs text-gray-500">
-                  Maximaal: {formatCurrency(totalPaid)}
-                </div>
-              </div>
-            </label>
-
-            {/* No Refund */}
-            <label className="flex cursor-pointer items-start rounded-lg border-2 p-4 transition-colors hover:bg-gray-50">
-              <input
-                type="radio"
-                name="refund_action"
-                value="no_refund"
-                checked={refundAction === 'no_refund'}
-                onChange={(e) => setRefundAction(e.target.value as RefundAction)}
-                className="mt-1 mr-3"
-                disabled={loading}
-              />
-              <div className="flex-1">
-                <div className="font-medium text-gray-900">Geen terugbetaling</div>
-                <div className="mt-1 text-sm text-gray-600">Alleen boeking annuleren</div>
-              </div>
-            </label>
+        {/* Warning for cash payments */}
+        {!hasStripePayment && refundAction !== 'no_refund' && (
+          <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
+            <p className="text-sm text-yellow-800">
+              <strong>Let op:</strong> Deze betaling is contant gedaan. Regel de terugbetaling
+              handmatig met de klant.
+            </p>
           </div>
+        )}
 
-          {/* Reason (Optional) */}
-          <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">
-              Reden (optioneel)
-            </label>
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Bijv. Klant heeft geboekt bij andere organisatie"
-              rows={3}
-              className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+        {/* Refund Options */}
+        <div className="space-y-4">
+          <div className="mb-3 text-sm font-medium text-gray-700">Terugbetalingsoptie</div>
+
+          {/* Full Refund */}
+          <label className="flex cursor-pointer items-start rounded-lg border-2 p-4 transition-colors hover:bg-gray-50">
+            <input
+              type="radio"
+              name="refund_action"
+              value="full_refund"
+              checked={refundAction === 'full_refund'}
+              onChange={(e) => setRefundAction(e.target.value as RefundAction)}
+              className="mt-1 mr-3"
               disabled={loading}
             />
-          </div>
+            <div className="flex-1">
+              <div className="font-medium text-gray-900">
+                Volledige terugbetaling
+                {hasStripePayment && <span className="ml-2 text-gray-500">(Via Stripe)</span>}
+              </div>
+              <div className="mt-1 text-sm text-gray-600">{formatCurrency(totalPaid)}</div>
+            </div>
+          </label>
 
-          {/* Action Buttons */}
-          <div className="flex justify-end space-x-4 pt-4">
-            <button
-              onClick={onClose}
+          {/* Partial Refund */}
+          <label className="flex cursor-pointer items-start rounded-lg border-2 p-4 transition-colors hover:bg-gray-50">
+            <input
+              type="radio"
+              name="refund_action"
+              value="partial_refund"
+              checked={refundAction === 'partial_refund'}
+              onChange={(e) => setRefundAction(e.target.value as RefundAction)}
+              className="mt-1 mr-3"
               disabled={loading}
-              className="rounded-lg border-2 border-gray-300 px-6 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
-            >
-              Annuleren
-            </button>
-            <button
-              onClick={handleSubmit}
-              disabled={
-                loading ||
-                (refundAction === 'partial_refund' &&
-                  (!refundAmount || parseFloat(refundAmount) <= 0))
-              }
-              className="rounded-lg bg-red-600 px-6 py-2 font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? 'Bezig...' : 'Boeking Annuleren'}
-            </button>
-          </div>
+            />
+            <div className="flex-1">
+              <div className="mb-2 font-medium text-gray-900">Gedeeltelijke terugbetaling</div>
+              <div className="relative">
+                <span className="absolute top-1/2 left-3 -translate-y-1/2 transform text-gray-500">
+                  €
+                </span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max={totalPaid}
+                  value={refundAmount}
+                  onChange={(e) => setRefundAmount(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full rounded-lg border border-gray-300 py-2 pr-4 pl-8 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+                  disabled={loading || refundAction !== 'partial_refund'}
+                />
+              </div>
+              <div className="mt-1 text-xs text-gray-500">
+                Maximaal: {formatCurrency(totalPaid)}
+              </div>
+            </div>
+          </label>
+
+          {/* No Refund */}
+          <label className="flex cursor-pointer items-start rounded-lg border-2 p-4 transition-colors hover:bg-gray-50">
+            <input
+              type="radio"
+              name="refund_action"
+              value="no_refund"
+              checked={refundAction === 'no_refund'}
+              onChange={(e) => setRefundAction(e.target.value as RefundAction)}
+              className="mt-1 mr-3"
+              disabled={loading}
+            />
+            <div className="flex-1">
+              <div className="font-medium text-gray-900">Geen terugbetaling</div>
+              <div className="mt-1 text-sm text-gray-600">Alleen boeking annuleren</div>
+            </div>
+          </label>
         </div>
-      )}
+
+        {/* Reason (Optional) */}
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">Reden (optioneel)</label>
+          <textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Bijv. Klant heeft geboekt bij andere organisatie"
+            rows={3}
+            className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
+            disabled={loading}
+          />
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex justify-end space-x-4 pt-4">
+          <button
+            onClick={onClose}
+            disabled={loading}
+            className="rounded-lg border-2 border-gray-300 px-6 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
+          >
+            Annuleren
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={
+              loading ||
+              (refundAction === 'partial_refund' &&
+                (!refundAmount || parseFloat(refundAmount) <= 0))
+            }
+            className="rounded-lg bg-red-600 px-6 py-2 font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? 'Bezig...' : 'Boeking Annuleren'}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <StandardModal
+      isOpen={isOpen}
+      title={successData ? 'Annulering Voltooid' : 'Boeking Annuleren'}
+      onClose={onClose}
+      showCloseButton={false}
+      maxWidth="md"
+    >
+      {renderContent()}
     </StandardModal>
   );
 }

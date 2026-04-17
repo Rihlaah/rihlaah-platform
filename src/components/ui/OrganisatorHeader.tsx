@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { BarChart3 } from 'lucide-react';
@@ -19,6 +20,12 @@ import OrganisationSelectModal from './OrganisationSelectModal';
 import RoleSelectModal from './RoleSelectModal';
 
 import type { UserOrganisation } from '@/lib/types';
+import type { User } from '@supabase/supabase-js';
+
+function extractNonAdminRoles(userData: { role: string | string[] }): string[] {
+  const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
+  return roles.filter((role) => role !== 'admin');
+}
 
 interface OrganisatorHeaderProps {
   currentPage?: string;
@@ -26,7 +33,7 @@ interface OrganisatorHeaderProps {
 
 export default function OrganisatorHeader({ currentPage = 'dashboard' }: OrganisatorHeaderProps) {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [showOrganisationModal, setShowOrganisationModal] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
@@ -42,42 +49,36 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
       } = await supabase.auth.getUser();
       setUser(user);
 
-      // Check if user has multiple organisations and roles
-      if (user) {
-        try {
-          const organisations = await userService.getUserOrganisations(user.id);
-          setHasMultipleOrganisations(organisations.length > 1);
-          if (organisations.length > 1) {
-            setUserOrganisations(organisations);
-          }
+      if (!user) {
+        return;
+      }
 
-          // Check if user has multiple roles within current organisation
-          const currentOrganisatieId = getCurrentOrganisatieId();
-          if (currentOrganisatieId) {
-            const userData = await getUserData(user.id);
-            if (userData) {
-              const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-              const nonAdminRoles = roles.filter((r) => r !== 'admin');
-              setHasMultipleRoles(nonAdminRoles.length > 1);
-              if (nonAdminRoles.length > 1) {
-                setUserRoles(nonAdminRoles);
-              }
-            }
-          } else if (organisations.length === 1) {
-            // Single organisation, check roles
-            const userData = await getUserData(user.id);
-            if (userData) {
-              const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-              const nonAdminRoles = roles.filter((r) => r !== 'admin');
-              setHasMultipleRoles(nonAdminRoles.length > 1);
-              if (nonAdminRoles.length > 1) {
-                setUserRoles(nonAdminRoles);
-              }
-            }
-          }
-        } catch (error) {
-          console.error('Error fetching user organisations/roles:', error);
+      try {
+        const organisations = await userService.getUserOrganisations(user.id);
+        setHasMultipleOrganisations(organisations.length > 1);
+        if (organisations.length > 1) {
+          setUserOrganisations(organisations);
         }
+
+        // Check if user has multiple roles within current organisation
+        const currentOrganisatieId = getCurrentOrganisatieId();
+        const shouldCheckRoles = currentOrganisatieId || organisations.length === 1;
+        if (!shouldCheckRoles) {
+          return;
+        }
+
+        const userData = await getUserData(user.id);
+        if (!userData) {
+          return;
+        }
+
+        const nonAdminRoles = extractNonAdminRoles(userData);
+        setHasMultipleRoles(nonAdminRoles.length > 1);
+        if (nonAdminRoles.length > 1) {
+          setUserRoles(nonAdminRoles);
+        }
+      } catch (error) {
+        console.error('Error fetching user organisations/roles:', error);
       }
     };
     getUser();
@@ -128,7 +129,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
       const userData = await getUserData(user.id);
       if (userData) {
         const roles = Array.isArray(userData.role) ? userData.role : [userData.role];
-        const nonAdminRoles = roles.filter((r) => r !== 'admin');
+        const nonAdminRoles = roles.filter((role) => role !== 'admin');
 
         if (nonAdminRoles.length > 1) {
           // Show role selection modal
@@ -224,12 +225,12 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
 
             {/* Navigation Links */}
             <nav className="hidden items-center gap-1 md:flex">
-              <a href="/dashboard/organisator" className={getNavLinkClass('dashboard')}>
+              <Link href="/dashboard/organisator" className={getNavLinkClass('dashboard')}>
                 Dashboard
-              </a>
-              <a href="/dashboard/organisator/reizen" className={getNavLinkClass('reizen')}>
+              </Link>
+              <Link href="/dashboard/organisator/reizen" className={getNavLinkClass('reizen')}>
                 Reizen
-              </a>
+              </Link>
 
               {/* Boekingen Dropdown */}
               <div className="relative">
@@ -255,7 +256,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
 
                 {activeDropdown === 'boekingen' && (
                   <div className="ring-opacity-5 absolute top-full left-0 z-50 mt-2 w-64 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
-                    <a
+                    <Link
                       href="/dashboard/organisator/boekingen/overzicht"
                       className={`flex items-center gap-3 p-3 transition-colors ${
                         currentPage === 'boekingen-overzicht'
@@ -278,8 +279,8 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                         />
                       </svg>
                       <span className="text-base font-medium">Overzicht</span>
-                    </a>
-                    <a
+                    </Link>
+                    <Link
                       href="/dashboard/organisator/boekingen/statistieken"
                       className={`flex items-center gap-3 p-3 transition-colors ${
                         currentPage === 'boekingen-statistieken'
@@ -302,8 +303,8 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                         />
                       </svg>
                       <span className="text-base font-medium">Statistieken</span>
-                    </a>
-                    <a
+                    </Link>
+                    <Link
                       href="/dashboard/organisator/boekingen/analytics"
                       className={`flex items-center gap-3 p-3 transition-colors ${
                         currentPage === 'boekingen-analytics'
@@ -314,8 +315,8 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                     >
                       <BarChart3 className="h-5 w-5 flex-shrink-0" />
                       <span className="text-base font-medium">Analytics</span>
-                    </a>
-                    <a
+                    </Link>
+                    <Link
                       href="/dashboard/organisator/boekingen/instellingen"
                       className={`flex items-center gap-3 p-3 transition-colors ${
                         currentPage === 'boekingen-instellingen'
@@ -344,8 +345,8 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                         />
                       </svg>
                       <span className="text-base font-medium">Instellingen</span>
-                    </a>
-                    <a
+                    </Link>
+                    <Link
                       href="/dashboard/organisator/boekingen/kortingscodes"
                       className={`flex items-center gap-3 p-3 transition-colors ${
                         currentPage === 'boekingen-kortingscodes'
@@ -368,7 +369,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                         />
                       </svg>
                       <span className="text-base font-medium">Kortingscodes</span>
-                    </a>
+                    </Link>
                   </div>
                 )}
               </div>
@@ -397,7 +398,7 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
 
                 {activeDropdown === 'beheer' && (
                   <div className="ring-opacity-5 absolute top-full left-0 z-50 mt-2 w-64 rounded-xl bg-white py-2 shadow-xl ring-1 ring-black">
-                    <a
+                    <Link
                       href="/dashboard/organisator/begeleiders"
                       className={`flex items-center gap-3 p-3 transition-colors ${
                         currentPage === 'begeleiders'
@@ -420,8 +421,8 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                         />
                       </svg>
                       <span className="text-base font-medium">Begeleiders</span>
-                    </a>
-                    <a
+                    </Link>
+                    <Link
                       href="/dashboard/organisator/pelgrims"
                       className={`flex items-center gap-3 p-3 transition-colors ${
                         currentPage === 'pelgrims'
@@ -444,20 +445,20 @@ export default function OrganisatorHeader({ currentPage = 'dashboard' }: Organis
                         />
                       </svg>
                       <span className="text-base font-medium">Pelgrims</span>
-                    </a>
+                    </Link>
                   </div>
                 )}
               </div>
 
-              <a
+              <Link
                 href="/dashboard/organisator/mijn-organisatie"
                 className={getNavLinkClass('mijn-organisatie')}
               >
                 Mijn organisatie
-              </a>
-              <a href="/dashboard/organisator/feedback" className={getNavLinkClass('feedback')}>
+              </Link>
+              <Link href="/dashboard/organisator/feedback" className={getNavLinkClass('feedback')}>
                 Feedback
-              </a>
+              </Link>
             </nav>
           </div>
 

@@ -16,7 +16,7 @@ import type { UserOrganisation } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 function filterNonAdminRoles(roles: string[]): string[] {
-  return roles.filter((r) => r !== 'admin');
+  return roles.filter((role) => role !== 'admin');
 }
 
 function getRolesFromUserData(userData: { role: string | string[] }): string[] {

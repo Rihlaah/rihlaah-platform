@@ -29,6 +29,7 @@ export default function TripSettingsModal({
     if (isOpen && organisatieId) {
       loadSettings();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, organisatieId]);
 
   const loadSettings = async () => {
@@ -140,15 +141,17 @@ export default function TripSettingsModal({
         </div>
 
         {/* Content */}
-        {loading ? (
+        {loading && (
           <div className="flex items-center justify-center py-8">
             <div className="text-gray-600">Laden...</div>
           </div>
-        ) : error ? (
+        )}
+        {!loading && error && (
           <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="text-red-800">{error}</p>
           </div>
-        ) : settings ? (
+        )}
+        {!loading && !error && settings && (
           <div className="space-y-6">
             {/* Maximale groepsgrootte */}
             <div
@@ -340,7 +343,7 @@ export default function TripSettingsModal({
               </div>
             </div>
           </div>
-        ) : null}
+        )}
 
         {/* Footer */}
         <div className="mt-8 flex justify-center">

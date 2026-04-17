@@ -4,7 +4,7 @@ import { forwardRef, useEffect, useImperativeHandle } from 'react';
 
 import { EditorContent, useEditor } from '@tiptap/react';
 
-import { createEditorExtensions } from './editor-config';
+import { createEditorExtensions } from './EditorConfig';
 import EditorToolbar from './EditorToolbar';
 
 import type { ReactNode } from 'react';

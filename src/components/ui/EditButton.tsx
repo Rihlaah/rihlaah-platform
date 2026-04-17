@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 
 import { cn } from '@/lib/helpers/utils';
 
@@ -21,7 +22,13 @@ export default function EditButton({ onClick, className, size = 'md' }: EditButt
       className={cn('transition-opacity hover:opacity-80', className)}
       aria-label="Bewerken"
     >
-      <img src="/icons/Edit_icon.png" alt="Bewerken" className={sizeClasses[size]} />
+      <Image
+        src="/icons/Edit_icon.png"
+        alt="Bewerken"
+        width={32}
+        height={32}
+        className={sizeClasses[size]}
+      />
     </button>
   );
 }
