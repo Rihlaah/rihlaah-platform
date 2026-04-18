@@ -7,15 +7,15 @@ import DOMPurify from 'dompurify';
 import { toast } from 'sonner';
 
 import { getDaysArray, isIntercityTransport, toYMD } from '@/lib/utils/booking-transport-utils';
-import MobileBookingHeader from '@/components/booking/mobile/MobileBookingHeader';
-import MobileExtrasStep from '@/components/booking/mobile/MobileExtrasStep';
-import MobilePersonsStep from '@/components/booking/mobile/MobilePersonsStep';
-import MobilePricingBar from '@/components/booking/mobile/MobilePricingBar';
-import MobileRoomsStep from '@/components/booking/mobile/MobileRoomsStep';
-import MobileSummaryStep from '@/components/booking/mobile/MobileSummaryStep';
+import MobileBookingHeader from '@/components/booking/MobileBookingHeader';
+import MobileExtrasStep from '@/components/booking/MobileExtrasStep';
+import MobilePersonsStep from '@/components/booking/MobilePersonsStep';
+import MobilePricingBar from '@/components/booking/MobilePricingBar';
+import MobileRoomsStep from '@/components/booking/MobileRoomsStep';
+import MobileSummaryStep from '@/components/booking/MobileSummaryStep';
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
-import MobileTimeline from './mobile/MobileTimeline';
+import MobileTimeline from './MobileTimeline';
 
 import type { DesktopBookingViewProps } from './DesktopBookingView';
 

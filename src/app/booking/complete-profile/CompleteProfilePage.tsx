@@ -45,6 +45,14 @@ interface BookingPilgrim {
   [key: string]: unknown;
 }
 
+interface RoomSelectionItem {
+  room_type_count_id?: string;
+  room_type?: string;
+  room_type_label?: string;
+  quantity?: number;
+  [key: string]: unknown;
+}
+
 interface BookingRecord {
   id: string;
   booking_number: string;
@@ -53,7 +61,7 @@ interface BookingRecord {
   payment_status: string;
   booking_status: string;
   organisation_id: string;
-  room_selection: unknown;
+  room_selection: RoomSelectionItem[] | null;
   trip: {
     id: string;
     reisnaam: string | null;
@@ -63,16 +71,52 @@ interface BookingRecord {
   booking_pilgrims: BookingPilgrim[] | null;
 }
 
+function resolveColor(value: string | null | undefined, fallback: string): string {
+  return value || fallback;
+}
+
 function extractBranding(orgSettings: OrgSettingsRecord | null) {
-  const primaryColor = orgSettings?.branding_primary_color || '#000000';
+  const primaryColor = resolveColor(orgSettings?.branding_primary_color, '#000000');
 
   return {
     primaryColor,
-    buttonColor: orgSettings?.branding_button_color || primaryColor,
-    backgroundColor: orgSettings?.branding_background_color || '#f3f4f6',
-    headerBackgroundColor: orgSettings?.branding_header_background_color || '#000000',
-    logoUrl: orgSettings?.branding_logo_url || null,
-    secondaryColor: orgSettings?.branding_secondary_color || '#ffffff',
+    buttonColor: resolveColor(orgSettings?.branding_button_color, primaryColor),
+    backgroundColor: resolveColor(orgSettings?.branding_background_color, '#f3f4f6'),
+    headerBackgroundColor: resolveColor(orgSettings?.branding_header_background_color, '#000000'),
+    logoUrl: orgSettings?.branding_logo_url ?? null,
+    secondaryColor: resolveColor(orgSettings?.branding_secondary_color, '#ffffff'),
+  };
+}
+
+function resolvePrimaryColor(orgSettings: OrgSettingsRecord | null): string {
+  return (
+    orgSettings?.branding_button_color ||
+    orgSettings?.branding_primary_color ||
+    DEFAULT_BRANDING.branding_primary_color
+  );
+}
+
+function buildSettingsFromOrgRecord(orgSettings: OrgSettingsRecord | null) {
+  return {
+    branding_primary_color: resolvePrimaryColor(orgSettings),
+    branding_header_background_color:
+      orgSettings?.branding_header_background_color ||
+      DEFAULT_BRANDING.branding_header_background_color,
+    branding_background_color:
+      orgSettings?.branding_background_color || DEFAULT_BRANDING.branding_background_color,
+    branding_logo_url: orgSettings?.branding_logo_url || DEFAULT_BRANDING.branding_logo_url,
+  };
+}
+
+function buildOrgInfoFromRecord(orgData: {
+  bedrijfsnaam: string;
+  email: string | null;
+  telefoon: string | null;
+}) {
+  return {
+    bedrijfsnaam: orgData.bedrijfsnaam || DEFAULT_ORG_INFO.bedrijfsnaam,
+    email: orgData.email || DEFAULT_ORG_INFO.email,
+    telefoon: orgData.telefoon || DEFAULT_ORG_INFO.telefoon,
   };
 }
 
@@ -103,26 +147,10 @@ async function fetchBrandingForOrganisation(organisationId: string | null) {
   }
 
   const orgSettings = settingsResult.data as OrgSettingsRecord | null;
-  const settings = {
-    branding_primary_color:
-      orgSettings?.branding_button_color ||
-      orgSettings?.branding_primary_color ||
-      DEFAULT_BRANDING.branding_primary_color,
-    branding_header_background_color:
-      orgSettings?.branding_header_background_color ||
-      DEFAULT_BRANDING.branding_header_background_color,
-    branding_background_color:
-      orgSettings?.branding_background_color || DEFAULT_BRANDING.branding_background_color,
-    branding_logo_url: orgSettings?.branding_logo_url || DEFAULT_BRANDING.branding_logo_url,
-  };
 
   return {
-    settings,
-    organisation: {
-      bedrijfsnaam: orgResult.data.bedrijfsnaam || DEFAULT_ORG_INFO.bedrijfsnaam,
-      email: orgResult.data.email || DEFAULT_ORG_INFO.email,
-      telefoon: orgResult.data.telefoon || DEFAULT_ORG_INFO.telefoon,
-    },
+    settings: buildSettingsFromOrgRecord(orgSettings),
+    organisation: buildOrgInfoFromRecord(orgResult.data),
   };
 }
 
@@ -220,33 +248,22 @@ function applySoftReset(booking: BookingRecord): BookingRecord {
   return booking;
 }
 
-export default async function CompleteProfilePage({ searchParams }: PageProps) {
-  const { token } = await searchParams;
+function renderMissingTokenPage() {
+  return (
+    <PublicPageLayout
+      settings={DEFAULT_BRANDING}
+      organisation={DEFAULT_ORG_INFO}
+      maxWidth="max-w-md"
+    >
+      <ErrorPage
+        title="Link ongeldig"
+        message="Deze link is niet geldig. Controleer of u de volledige link heeft gebruikt."
+      />
+    </PublicPageLayout>
+  );
+}
 
-  if (!token) {
-    return (
-      <PublicPageLayout
-        settings={DEFAULT_BRANDING}
-        organisation={DEFAULT_ORG_INFO}
-        maxWidth="max-w-md"
-      >
-        <ErrorPage
-          title="Link ongeldig"
-          message="Deze link is niet geldig. Controleer of u de volledige link heeft gebruikt."
-        />
-      </PublicPageLayout>
-    );
-  }
-
-  const tokenData = await validateToken(token);
-
-  if (!tokenData) {
-    return renderErrorPage(
-      'Link niet meer geldig',
-      'Deze link is niet meer geldig of bestaat niet.',
-    );
-  }
-
+async function validateTokenGuards(tokenData: TokenRecord) {
   if (isTokenExpired(tokenData)) {
     return renderErrorPage(
       'Link verlopen',
@@ -263,47 +280,91 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
     );
   }
 
+  return null;
+}
+
+async function fetchAndValidateBooking(tokenData: TokenRecord) {
   const booking = await fetchBookingWithPilgrims(tokenData.booking_id);
 
   if (!booking) {
-    return renderErrorPage(
-      'Fout opgetreden',
-      'Er is een fout opgetreden bij het ophalen van de boeking. Probeer het later opnieuw.',
-      tokenData.booking_id,
-    );
+    return {
+      error: await renderErrorPage(
+        'Fout opgetreden',
+        'Er is een fout opgetreden bij het ophalen van de boeking. Probeer het later opnieuw.',
+        tokenData.booking_id,
+      ),
+    };
   }
 
   const mainBooker = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main');
 
   if (!mainBooker) {
+    return {
+      error: await renderErrorPage(
+        'Gegevens niet gevonden',
+        'De hoofdboeker gegevens konden niet worden gevonden.',
+        booking.id,
+      ),
+    };
+  }
+
+  return { booking };
+}
+
+export default async function CompleteProfilePage({ searchParams }: PageProps) {
+  const { token } = await searchParams;
+
+  if (!token) {
+    return renderMissingTokenPage();
+  }
+
+  const tokenData = await validateToken(token);
+
+  if (!tokenData) {
     return renderErrorPage(
-      'Gegevens niet gevonden',
-      'De hoofdboeker gegevens konden niet worden gevonden.',
-      booking.id,
+      'Link niet meer geldig',
+      'Deze link is niet meer geldig of bestaat niet.',
     );
   }
 
-  const resetBooking = applySoftReset(booking);
+  const tokenError = await validateTokenGuards(tokenData);
+
+  if (tokenError) {
+    return tokenError;
+  }
+
+  const result = await fetchAndValidateBooking(tokenData);
+
+  if ('error' in result) {
+    return result.error;
+  }
+
+  const resetBooking = applySoftReset(result.booking);
+
   return renderProfileForm(resetBooking, token);
 }
 
-async function renderProfileForm(booking: BookingRecord, token: string) {
+async function fetchOrgAndSettings(organisationId: string) {
   const supabase = getSupabaseAdmin();
 
-  const [orgResult, settingsResult] = await Promise.all([
+  return Promise.all([
     supabase
       .from('organisaties')
       .select('id, bedrijfsnaam, adres, postcode, plaats, telefoon, email')
-      .eq('id', booking.organisation_id)
+      .eq('id', organisationId)
       .single(),
     supabase
       .from('organization_booking_settings')
       .select(
         'branding_primary_color, branding_button_color, branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color',
       )
-      .eq('organisatie_id', booking.organisation_id)
+      .eq('organisatie_id', organisationId)
       .maybeSingle(),
   ]);
+}
+
+async function renderProfileForm(booking: BookingRecord, token: string) {
+  const [orgResult, settingsResult] = await fetchOrgAndSettings(booking.organisation_id);
 
   if (!orgResult.data) {
     return renderErrorPage(
@@ -334,7 +395,7 @@ async function renderProfileForm(booking: BookingRecord, token: string) {
     >
       {}
       <CompleteProfileForm
-        booking={booking as any}
+        booking={booking as Parameters<typeof CompleteProfileForm>[0]['booking']}
         token={token}
         settings={branding}
         organisation={organisation}

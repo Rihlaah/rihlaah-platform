@@ -2,45 +2,12 @@
 
 import { useEffect, useState } from 'react';
 
-import { CheckCircle, ChevronDown, ChevronUp, Info } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { MEDICAL_CONDITIONS } from '@/lib/constants/medical-conditions';
-import { NATIONALITIES } from '@/lib/constants/nationalities';
-import SearchableSelect from '@/components/ui/SearchableSelect';
+import CompleteProfilePilgrimCard from './CompleteProfilePilgrimCard';
 
-interface BookingPilgrim {
-  id: string;
-  first_name: string | null;
-  last_name: string | null;
-  email: string | null;
-  type: string;
-  birthdate: string | null;
-  gender: string | null;
-  phone: string | null;
-  address: string | null;
-  postal_code: string | null;
-  city: string | null;
-  country: string | null;
-  person_type_label: string | null;
-  preferred_roomtype: string | null;
-  noodcontact_naam: string | null;
-  noodcontact_mobiel: string | null;
-  noodcontact_relatie: string | null;
-  paspoort_document_url: string | null;
-  nationaliteit: string | null;
-  paspoortnummer: string | null;
-  paspoort_vervaldatum: string | null;
-  medische_aandoeningen: string | null; // JSON string (e.g., '["ADHD", "Diabetes"]')
-  rolstoel: boolean | null;
-}
-
-interface Trip {
-  id: string;
-  reisnaam: string | null;
-  startdatum: string | null;
-  einddatum: string | null;
-}
+import type { BookingPilgrim, PilgrimFormData, Settings } from './CompleteProfilePilgrimCard';
 
 interface RoomSelection {
   room_type_count_id?: string;
@@ -59,7 +26,12 @@ interface Booking {
   booking_status: string;
   organisation_id: string;
   room_selection: RoomSelection[] | null;
-  trip: Trip | null;
+  trip: {
+    id: string;
+    reisnaam: string | null;
+    startdatum: string | null;
+    einddatum: string | null;
+  } | null;
   booking_pilgrims: BookingPilgrim[] | null;
 }
 
@@ -73,47 +45,1153 @@ interface Organisation {
   email: string | null;
 }
 
-interface Settings {
-  primaryColor: string;
-  buttonColor: string;
-  backgroundColor: string;
-  headerBackgroundColor: string;
-  logoUrl: string | null;
-  secondaryColor: string;
-}
-
-interface PilgrimFormData {
-  gender: 'man' | 'vrouw' | '';
-  firstName: string;
-  lastName: string;
-  birthdate: string;
-  nationality: string;
-  email: string;
-  phone: string;
-  address: string;
-  postalCode: string;
-  city: string;
-  passportNumber: string;
-  passportExpiry: string;
-  passportFile: File | null;
-  passportDocumentUrl: string | null; // URL of uploaded document (from draft or existing)
-  diet: string;
-  medicalCondition: string[];
-  wheelchair: boolean;
-  useMainBookerData: boolean;
-  useMainBookerAddress: boolean;
-  assignedRoom: string;
-  emergencyContactName: string;
-  emergencyContactPhone: string;
-  emergencyContactRelation: string;
-  useMainBookerEmergencyContact: boolean;
-}
-
 interface CompleteProfileFormProps {
   booking: Booking;
   token: string;
   settings: Settings;
   organisation: Organisation;
+}
+
+const PILGRIM_TYPE_ORDER: Record<string, number> = {
+  Volwassene: 1,
+  Volwassenen: 1,
+  Kind: 2,
+  Kinderen: 2,
+  Baby: 3,
+  "Baby's": 3,
+};
+
+function comparePilgrims(pilgrimA: BookingPilgrim, pilgrimB: BookingPilgrim): number {
+  if (pilgrimA.type === 'main') {
+    return -1;
+  }
+  if (pilgrimB.type === 'main') {
+    return 1;
+  }
+  const orderA = PILGRIM_TYPE_ORDER[pilgrimA.person_type_label || 'Volwassene'] || 1;
+  const orderB = PILGRIM_TYPE_ORDER[pilgrimB.person_type_label || 'Volwassene'] || 1;
+  return orderA - orderB;
+}
+
+function sortPilgrims(pilgrims: BookingPilgrim[]): BookingPilgrim[] {
+  return [...pilgrims].sort(comparePilgrims);
+}
+
+function filterPlaceholderName(name: string | null | undefined): string {
+  if (!name) {
+    return '';
+  }
+  const trimmedName = name.trim();
+  if (
+    trimmedName === 'Mede-reiziger' ||
+    trimmedName === '(nog invullen)' ||
+    trimmedName === '(Nog invullen)'
+  ) {
+    return '';
+  }
+  return trimmedName;
+}
+
+function parseMedicalConditions(medisch: string | null): string[] {
+  if (!medisch) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(medisch);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((item): item is string => typeof item === 'string');
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+function formatDateForInput(dateString: string | null): string {
+  if (!dateString) {
+    return '';
+  }
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) {
+      return '';
+    }
+    return date.toISOString().split('T')[0];
+  } catch {
+    return '';
+  }
+}
+
+function initializePilgrimPersonalData(pilgrim: BookingPilgrim) {
+  return {
+    gender: (pilgrim.gender as 'man' | 'vrouw') || '',
+    firstName: filterPlaceholderName(pilgrim.first_name),
+    lastName: filterPlaceholderName(pilgrim.last_name),
+    birthdate: pilgrim.birthdate || '',
+    nationality: pilgrim.nationaliteit || '',
+    email: pilgrim.email || '',
+    phone: pilgrim.phone || '',
+    address: pilgrim.address || '',
+    postalCode: pilgrim.postal_code || '',
+    city: pilgrim.city || '',
+  };
+}
+
+function initializePilgrimDocumentData(pilgrim: BookingPilgrim) {
+  return {
+    passportNumber: pilgrim.paspoortnummer || '',
+    passportExpiry: formatDateForInput(pilgrim.paspoort_vervaldatum),
+    passportFile: null as File | null,
+    passportDocumentUrl: pilgrim.paspoort_document_url || null,
+    diet: '',
+    medicalCondition: parseMedicalConditions(pilgrim.medische_aandoeningen),
+    wheelchair: pilgrim.rolstoel ?? false,
+    assignedRoom: pilgrim.preferred_roomtype || '',
+    emergencyContactName: pilgrim.noodcontact_naam || '',
+    emergencyContactPhone: pilgrim.noodcontact_mobiel || '',
+    emergencyContactRelation: pilgrim.noodcontact_relatie || '',
+  };
+}
+
+function initializePilgrimFormData(pilgrim: BookingPilgrim): PilgrimFormData {
+  return {
+    ...initializePilgrimPersonalData(pilgrim),
+    ...initializePilgrimDocumentData(pilgrim),
+    useMainBookerData: false,
+    useMainBookerAddress: false,
+    useMainBookerEmergencyContact: false,
+  };
+}
+
+function buildInitialFormData(pilgrims: BookingPilgrim[]): Record<string, PilgrimFormData> {
+  const initialData: Record<string, PilgrimFormData> = {};
+  pilgrims.forEach((pilgrim) => {
+    initialData[pilgrim.id] = initializePilgrimFormData(pilgrim);
+  });
+  return initialData;
+}
+
+function calculateRoomInventory(roomSelection: RoomSelection[] | null): Record<string, number> {
+  if (!roomSelection || !Array.isArray(roomSelection)) {
+    return {};
+  }
+  const inventory: Record<string, number> = {};
+  roomSelection.forEach((room) => {
+    const roomType = room.room_type_label || room.room_type || 'Kamer';
+    const quantity = room.quantity || 1;
+    inventory[roomType] = (inventory[roomType] || 0) + quantity;
+  });
+  return inventory;
+}
+
+function cleanString(value: string): string | null {
+  return value.trim() === '' ? null : value;
+}
+
+function cleanArray(value: string[]): string[] | null {
+  return value.length === 0 ? null : value;
+}
+
+function applyMainBookerAddressToSubmission(
+  pilgrim: PilgrimFormData,
+  mainBookerData: PilgrimFormData,
+) {
+  pilgrim.address = mainBookerData.address;
+  pilgrim.postalCode = mainBookerData.postalCode;
+  pilgrim.city = mainBookerData.city;
+}
+
+function applyMainBookerEmergencyToSubmission(
+  pilgrim: PilgrimFormData,
+  mainBookerData: PilgrimFormData,
+) {
+  pilgrim.emergencyContactName = mainBookerData.emergencyContactName;
+  pilgrim.emergencyContactPhone = mainBookerData.emergencyContactPhone;
+  pilgrim.emergencyContactRelation = mainBookerData.emergencyContactRelation;
+}
+
+function applyMainBookerDataToSubmission(
+  submissionData: Record<string, PilgrimFormData>,
+  mainBookerData: PilgrimFormData,
+  mainBookerId: string,
+) {
+  Object.keys(submissionData).forEach((pilgrimId) => {
+    if (pilgrimId === mainBookerId) {
+      return;
+    }
+    const pilgrim = submissionData[pilgrimId];
+    if (pilgrim.useMainBookerAddress) {
+      applyMainBookerAddressToSubmission(pilgrim, mainBookerData);
+    }
+    if (pilgrim.useMainBookerEmergencyContact) {
+      applyMainBookerEmergencyToSubmission(pilgrim, mainBookerData);
+    }
+  });
+}
+
+function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: PilgrimFormData) {
+  return {
+    booking_pilgrim_id: bookingPilgrim.id,
+    first_name: cleanString(pilgrimFormData.firstName),
+    last_name: cleanString(pilgrimFormData.lastName),
+    birthdate: cleanString(pilgrimFormData.birthdate),
+    gender: cleanString(pilgrimFormData.gender),
+    nationaliteit: cleanString(pilgrimFormData.nationality),
+    email: cleanString(pilgrimFormData.email),
+    phone: cleanString(pilgrimFormData.phone),
+    address: cleanString(pilgrimFormData.address),
+    postal_code: cleanString(pilgrimFormData.postalCode),
+    city: cleanString(pilgrimFormData.city),
+    paspoortnummer: cleanString(pilgrimFormData.passportNumber),
+    paspoort_vervaldatum: cleanString(pilgrimFormData.passportExpiry),
+    visum_status: null,
+    medical_conditions: cleanArray(pilgrimFormData.medicalCondition),
+    wheelchair_usage: pilgrimFormData.wheelchair,
+    preferred_roomtype: cleanString(pilgrimFormData.assignedRoom),
+    auth_user_id: null,
+    noodcontact_naam: cleanString(pilgrimFormData.emergencyContactName),
+    noodcontact_mobiel: cleanString(pilgrimFormData.emergencyContactPhone),
+    noodcontact_relatie: cleanString(pilgrimFormData.emergencyContactRelation),
+    voorkeursmethode_contact: null,
+  };
+}
+
+function buildCleanedPilgrimsForSubmit(
+  bookingPilgrims: BookingPilgrim[],
+  submissionData: Record<string, PilgrimFormData>,
+) {
+  return bookingPilgrims.map((bookingPilgrim) => {
+    const pilgrimFormData = submissionData[bookingPilgrim.id];
+    if (!pilgrimFormData) {
+      throw new Error(`Form data not found for pilgrim ${bookingPilgrim.id}`);
+    }
+    return cleanPilgrimForSubmit(bookingPilgrim, pilgrimFormData);
+  });
+}
+
+function cleanPilgrimForDraft(bookingPilgrim: BookingPilgrim, pilgrimFormData: PilgrimFormData) {
+  return {
+    booking_pilgrim_id: bookingPilgrim.id,
+    first_name: cleanString(pilgrimFormData.firstName),
+    last_name: cleanString(pilgrimFormData.lastName),
+    birthdate: cleanString(pilgrimFormData.birthdate),
+    gender: cleanString(pilgrimFormData.gender),
+    email: cleanString(pilgrimFormData.email),
+    phone: cleanString(pilgrimFormData.phone),
+    address: cleanString(pilgrimFormData.address),
+    postal_code: cleanString(pilgrimFormData.postalCode),
+    city: cleanString(pilgrimFormData.city),
+    country: null,
+    nationaliteit: cleanString(pilgrimFormData.nationality),
+    paspoortnummer: cleanString(pilgrimFormData.passportNumber),
+    paspoort_vervaldatum: cleanString(pilgrimFormData.passportExpiry),
+    medical_conditions: cleanArray(pilgrimFormData.medicalCondition),
+    wheelchair_usage: pilgrimFormData.wheelchair,
+    noodcontact_naam: cleanString(pilgrimFormData.emergencyContactName),
+    noodcontact_mobiel: cleanString(pilgrimFormData.emergencyContactPhone),
+    noodcontact_relatie: cleanString(pilgrimFormData.emergencyContactRelation),
+    paspoort_afbeelding_url: pilgrimFormData.passportDocumentUrl,
+  };
+}
+
+function buildCleanedPilgrimsForDraft(
+  bookingPilgrims: BookingPilgrim[],
+  submissionData: Record<string, PilgrimFormData>,
+) {
+  return bookingPilgrims.map((bookingPilgrim) => {
+    const pilgrimFormData = submissionData[bookingPilgrim.id];
+    if (!pilgrimFormData) {
+      return { booking_pilgrim_id: bookingPilgrim.id };
+    }
+    return cleanPilgrimForDraft(bookingPilgrim, pilgrimFormData);
+  });
+}
+
+async function uploadSinglePassport(
+  bookingPilgrim: BookingPilgrim,
+  passportFile: File,
+  token: string,
+): Promise<{ bookingPilgrimId: string; url: string }> {
+  const formDataToSend = new FormData();
+  formDataToSend.append('token', token);
+  formDataToSend.append('booking_pilgrim_id', bookingPilgrim.id);
+  formDataToSend.append('file', passportFile);
+  const res = await fetch('/api/booking/upload-draft', { method: 'POST', body: formDataToSend });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Upload mislukt');
+  }
+  return { bookingPilgrimId: bookingPilgrim.id, url: data.url };
+}
+
+async function uploadPassportFilesForPilgrims(
+  bookingPilgrims: BookingPilgrim[],
+  formData: Record<string, PilgrimFormData>,
+  token: string,
+): Promise<{ bookingPilgrimId: string; url: string }[]> {
+  const uploadPromises = bookingPilgrims
+    .filter((bookingPilgrim) => {
+      const pilgrimFormData = formData[bookingPilgrim.id];
+      return pilgrimFormData?.passportFile && !pilgrimFormData.passportDocumentUrl;
+    })
+    .map((bookingPilgrim) =>
+      uploadSinglePassport(bookingPilgrim, formData[bookingPilgrim.id].passportFile!, token),
+    );
+  return Promise.all(uploadPromises);
+}
+
+function applyUploadedUrlsToFormData(
+  prevFormData: Record<string, PilgrimFormData>,
+  uploadResults: { bookingPilgrimId: string; url: string }[],
+): Record<string, PilgrimFormData> {
+  const updated = { ...prevFormData };
+  uploadResults.forEach((result) => {
+    updated[result.bookingPilgrimId] = {
+      ...updated[result.bookingPilgrimId],
+      passportDocumentUrl: result.url,
+    };
+  });
+  return updated;
+}
+
+interface RoomAvailabilityInput {
+  currentPilgrimId: string;
+  roomInventory: Record<string, number>;
+  formData: Record<string, PilgrimFormData>;
+  bookingPilgrims: BookingPilgrim[];
+}
+
+function getAvailableRoomsForPilgrim({
+  currentPilgrimId,
+  roomInventory,
+  formData,
+  bookingPilgrims,
+}: RoomAvailabilityInput): string[] {
+  if (Object.keys(roomInventory).length === 0) {
+    return [];
+  }
+
+  const babyPilgrimIds = new Set(
+    bookingPilgrims
+      .filter((pilgrim) => (pilgrim.person_type_label || '').toLowerCase().includes('baby'))
+      .map((pilgrim) => pilgrim.id),
+  );
+
+  const selectedByOthers: Record<string, number> = {};
+  Object.entries(formData).forEach(([pilgrimId, data]) => {
+    if (pilgrimId === currentPilgrimId || babyPilgrimIds.has(pilgrimId)) {
+      return;
+    }
+    if (data.assignedRoom) {
+      selectedByOthers[data.assignedRoom] = (selectedByOthers[data.assignedRoom] || 0) + 1;
+    }
+  });
+
+  const currentSelection = formData[currentPilgrimId]?.assignedRoom || '';
+  return Object.entries(roomInventory)
+    .filter(([roomType, total]) => {
+      const available = total - (selectedByOthers[roomType] || 0);
+      return available > 0 || currentSelection === roomType;
+    })
+    .map(([roomType]) => roomType);
+}
+
+function SuccessView() {
+  return (
+    <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
+      <div className="mb-6 flex justify-center">
+        <CheckCircle className="h-24 w-24 text-green-500" />
+      </div>
+      <h1 className="mb-4 text-3xl font-bold text-gray-900">Djazaka Allahu khayran!</h1>
+      <p className="text-lg leading-relaxed text-gray-600">
+        Bedankt voor het invullen van uw gegevens. We hebben alle informatie ontvangen en zullen
+        deze verwerken. U ontvangt binnenkort een bevestiging per e-mail.
+      </p>
+    </div>
+  );
+}
+
+interface WelcomeCardProps {
+  customerName: string;
+  tripName: string;
+}
+
+function WelcomeCard({ customerName, tripName }: WelcomeCardProps) {
+  return (
+    <div className="mb-8 rounded-[32px] bg-white p-8 shadow-xl">
+      <h1 className="mb-2 text-3xl font-bold text-gray-900">Welkom, {customerName}</h1>
+      <p className="text-lg text-gray-600">
+        Vul hieronder de gegevens in voor jouw reis naar{' '}
+        <span className="font-semibold">{tripName}</span>.
+      </p>
+    </div>
+  );
+}
+
+interface FormActionsProps {
+  isSubmitting: boolean;
+  isSavingDraft: boolean;
+  buttonColor: string;
+  onSaveDraft: () => void;
+}
+
+function FormActions({ isSubmitting, isSavingDraft, buttonColor, onSaveDraft }: FormActionsProps) {
+  const isDisabled = isSubmitting || isSavingDraft;
+  return (
+    <div className="mt-8 flex flex-row justify-center gap-2 sm:gap-4">
+      <DraftButton
+        isSavingDraft={isSavingDraft}
+        isDisabled={isDisabled}
+        buttonColor={buttonColor}
+        onSaveDraft={onSaveDraft}
+      />
+      <SubmitButton isSubmitting={isSubmitting} isDisabled={isDisabled} buttonColor={buttonColor} />
+    </div>
+  );
+}
+
+interface DraftButtonProps {
+  isSavingDraft: boolean;
+  isDisabled: boolean;
+  buttonColor: string;
+  onSaveDraft: () => void;
+}
+
+function DraftButton({ isSavingDraft, isDisabled, buttonColor, onSaveDraft }: DraftButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onSaveDraft}
+      disabled={isDisabled}
+      className={`max-w-md flex-1 truncate rounded-lg px-2 py-3 text-xs font-bold transition-colors sm:w-auto sm:flex-none sm:px-6 sm:text-base lg:rounded-xl lg:text-lg ${
+        isDisabled ? 'cursor-not-allowed opacity-50' : 'hover:opacity-90'
+      }`}
+      style={{
+        border: `2px solid ${buttonColor}`,
+        backgroundColor: 'transparent',
+        color: buttonColor,
+      }}
+    >
+      {isSavingDraft ? (
+        <SpinnerLabel color={buttonColor} label="Opslaan..." />
+      ) : (
+        'Tussentijds opslaan'
+      )}
+    </button>
+  );
+}
+
+interface SubmitButtonProps {
+  isSubmitting: boolean;
+  isDisabled: boolean;
+  buttonColor: string;
+}
+
+function SubmitButton({ isSubmitting, isDisabled, buttonColor }: SubmitButtonProps) {
+  return (
+    <button
+      type="submit"
+      disabled={isDisabled}
+      className={`max-w-md flex-1 truncate rounded-lg px-2 py-3 text-xs font-bold text-white transition-colors sm:w-auto sm:flex-none sm:px-6 sm:text-base lg:rounded-xl lg:text-lg ${
+        isDisabled ? 'cursor-not-allowed opacity-50' : 'hover:brightness-95'
+      }`}
+      style={{ backgroundColor: buttonColor }}
+    >
+      {isSubmitting ? <SpinnerLabel color="white" label="Opslaan..." /> : 'Gegevens opslaan'}
+    </button>
+  );
+}
+
+interface SpinnerLabelProps {
+  color: string;
+  label: string;
+}
+
+function SpinnerLabel({ color, label }: SpinnerLabelProps) {
+  return (
+    <span className="flex items-center justify-center gap-1">
+      <svg
+        className="h-4 w-4 animate-spin"
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        style={{ color }}
+      >
+        <circle
+          className="opacity-25"
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          strokeWidth="4"
+        />
+        <path
+          className="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+        />
+      </svg>
+      {label}
+    </span>
+  );
+}
+
+interface RoomAssignmentSectionProps {
+  sortedPilgrims: BookingPilgrim[];
+  formData: Record<string, PilgrimFormData>;
+  roomInventory: Record<string, number>;
+  settings: Settings;
+  onUpdate: (
+    pilgrimId: string,
+    field: keyof PilgrimFormData,
+    value: PilgrimFormData[keyof PilgrimFormData],
+  ) => void;
+}
+
+function RoomAssignmentSection({
+  sortedPilgrims,
+  formData,
+  roomInventory,
+  settings,
+  onUpdate,
+}: RoomAssignmentSectionProps) {
+  const mainBookerPilgrim =
+    sortedPilgrims.find((pilgrim) => pilgrim.type === 'main') || sortedPilgrims[0];
+  const mainBookerName = resolveMainBookerName(mainBookerPilgrim, formData);
+
+  return (
+    <div className="mb-6 rounded-xl bg-white p-6 shadow-lg">
+      <h2 className="mb-6 text-2xl font-semibold text-gray-900">Wie slaapt in welke kamer?</h2>
+      <div className="space-y-4">
+        {sortedPilgrims.map((pilgrim, index) => (
+          <RoomAssignmentRow
+            key={pilgrim.id}
+            pilgrim={pilgrim}
+            index={index}
+            formData={formData}
+            roomInventory={roomInventory}
+            settings={settings}
+            mainBookerName={mainBookerName}
+            onUpdate={onUpdate}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function resolveMainBookerName(
+  mainBookerPilgrim: BookingPilgrim | undefined,
+  formData: Record<string, PilgrimFormData>,
+): string {
+  if (!mainBookerPilgrim) {
+    return 'de hoofdboeker';
+  }
+  const mainBookerData = formData[mainBookerPilgrim.id] || ({} as PilgrimFormData);
+  const liveName = `${mainBookerData.firstName || ''} ${mainBookerData.lastName || ''}`.trim();
+  if (liveName) {
+    return liveName;
+  }
+  const dbFirst = filterPlaceholderName(mainBookerPilgrim.first_name);
+  const dbLast = filterPlaceholderName(mainBookerPilgrim.last_name);
+  return `${dbFirst} ${dbLast}`.trim() || 'de hoofdboeker';
+}
+
+function resolvePilgrimDisplayName(
+  pilgrim: BookingPilgrim,
+  index: number,
+  formData: Record<string, PilgrimFormData>,
+): string {
+  const pilgrimData = formData[pilgrim.id] || ({} as PilgrimFormData);
+  const liveName = `${pilgrimData.firstName || ''} ${pilgrimData.lastName || ''}`.trim();
+  if (liveName) {
+    return liveName;
+  }
+  const dbFirst = filterPlaceholderName(pilgrim.first_name);
+  const dbLast = filterPlaceholderName(pilgrim.last_name);
+  return `${dbFirst} ${dbLast}`.trim() || `Pelgrim ${index + 1}`;
+}
+
+interface RoomAssignmentRowProps {
+  pilgrim: BookingPilgrim;
+  index: number;
+  formData: Record<string, PilgrimFormData>;
+  roomInventory: Record<string, number>;
+  settings: Settings;
+  mainBookerName: string;
+  bookingPilgrims?: BookingPilgrim[];
+  onUpdate: (
+    pilgrimId: string,
+    field: keyof PilgrimFormData,
+    value: PilgrimFormData[keyof PilgrimFormData],
+  ) => void;
+}
+
+function RoomAssignmentRow({
+  pilgrim,
+  index,
+  formData,
+  roomInventory,
+  settings,
+  mainBookerName,
+  bookingPilgrims = [],
+  onUpdate,
+}: RoomAssignmentRowProps) {
+  const pilgrimData = formData[pilgrim.id] || ({} as PilgrimFormData);
+  const pilgrimName = resolvePilgrimDisplayName(pilgrim, index, formData);
+  const isBaby = (pilgrim.person_type_label || '').toLowerCase().includes('baby');
+  const availableRooms = getAvailableRoomsForPilgrim({
+    currentPilgrimId: pilgrim.id,
+    roomInventory,
+    formData,
+    bookingPilgrims,
+  });
+
+  return (
+    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
+      <label className="text-base font-medium text-gray-700 lg:pt-3">{pilgrimName}:</label>
+      {isBaby ? (
+        <div className="w-full px-4 py-2 text-gray-600">Zelfde kamer als {mainBookerName}</div>
+      ) : (
+        <select
+          value={pilgrimData.assignedRoom || ''}
+          onChange={(e) => onUpdate(pilgrim.id, 'assignedRoom', e.target.value)}
+          className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
+          style={{ borderColor: settings.buttonColor }}
+          required
+        >
+          <option value="">Selecteer kamer...</option>
+          {availableRooms.map((room, idx) => (
+            <option key={idx} value={room}>
+              {room}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+}
+
+const GENERIC_SAVE_ERROR = 'Er is een fout opgetreden bij het opslaan van de gegevens';
+
+function findMainBookerId(booking: Booking): string | undefined {
+  return booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main')?.id;
+}
+
+function prepareSubmissionData(
+  formData: Record<string, PilgrimFormData>,
+  booking: Booking,
+): Record<string, PilgrimFormData> {
+  const submissionData = { ...formData };
+  const mainId = findMainBookerId(booking);
+  const mainBookerData = mainId ? submissionData[mainId] : null;
+  if (mainBookerData && mainId) {
+    applyMainBookerDataToSubmission(submissionData, mainBookerData, mainId);
+  }
+  return submissionData;
+}
+
+async function postToApi(url: string, token: string, cleanedPilgrims: unknown[]) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, pilgrims: cleanedPilgrims }),
+  });
+  return { response, responseData: await response.json() };
+}
+
+interface SubmitHandlerInput {
+  booking: Booking;
+  token: string;
+  formData: Record<string, PilgrimFormData>;
+  setIsSubmitting: (value: boolean) => void;
+  setIsSubmitted: (value: boolean) => void;
+}
+
+async function executeSubmit({
+  booking,
+  token,
+  formData,
+  setIsSubmitting,
+  setIsSubmitted,
+}: SubmitHandlerInput): Promise<void> {
+  const submissionData = prepareSubmissionData(formData, booking);
+  const pilgrims = booking.booking_pilgrims;
+  if (!pilgrims?.length) {
+    throw new Error('No pilgrims data to submit');
+  }
+  const cleanedPilgrims = buildCleanedPilgrimsForSubmit(pilgrims, submissionData);
+  const { response, responseData } = await postToApi(
+    '/api/booking/process-completion',
+    token,
+    cleanedPilgrims,
+  );
+  if (!response.ok) {
+    toast.error(responseData.error || responseData.message || GENERIC_SAVE_ERROR, {
+      duration: 5000,
+    });
+    setIsSubmitting(false);
+    return;
+  }
+  if (!responseData.ok) {
+    throw new Error(responseData.error || 'Unknown error');
+  }
+  setIsSubmitted(true);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+interface DraftHandlerInput {
+  booking: Booking;
+  token: string;
+  formData: Record<string, PilgrimFormData>;
+  setIsSavingDraft: (value: boolean) => void;
+  setFormData: (
+    updater: (prev: Record<string, PilgrimFormData>) => Record<string, PilgrimFormData>,
+  ) => void;
+}
+
+async function executeSaveDraft({
+  booking,
+  token,
+  formData,
+  setIsSavingDraft,
+  setFormData,
+}: DraftHandlerInput): Promise<void> {
+  const uploadResults = await uploadPassportFilesForPilgrims(
+    booking.booking_pilgrims || [],
+    formData,
+    token,
+  );
+  setFormData((prev) => applyUploadedUrlsToFormData(prev, uploadResults));
+  const updatedFormData = applyUploadedUrlsToFormData({ ...formData }, uploadResults);
+  const submissionData = prepareSubmissionData(updatedFormData, booking);
+  const pilgrims = booking.booking_pilgrims;
+  if (!pilgrims?.length) {
+    throw new Error('No pilgrims data to save');
+  }
+  const cleanedPilgrims = buildCleanedPilgrimsForDraft(pilgrims, submissionData);
+  const { response, responseData } = await postToApi(
+    '/api/booking/save-draft',
+    token,
+    cleanedPilgrims,
+  );
+  if (!response.ok) {
+    toast.error(responseData.error || responseData.message || GENERIC_SAVE_ERROR, {
+      duration: 5000,
+    });
+    setIsSavingDraft(false);
+    return;
+  }
+  if (!responseData.ok) {
+    throw new Error(responseData.error || 'Unknown error');
+  }
+  toast.success(
+    'Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail.',
+    { duration: 5000 },
+  );
+}
+
+function resolveCustomerName(booking: Booking): string {
+  const mainBooker = booking.booking_pilgrims?.find((pilgrim) => pilgrim.type === 'main');
+  if (!mainBooker) {
+    return 'Geachte klant';
+  }
+  return `${mainBooker.first_name || ''} ${mainBooker.last_name || ''}`.trim() || 'Geachte klant';
+}
+
+interface EmergencySyncDeps {
+  mainBookerId: string | undefined;
+  mainBookerEmergencyName: string | undefined;
+  mainBookerEmergencyPhone: string | undefined;
+  mainBookerEmergencyRelation: string | undefined;
+  pilgrImEmergencyCheckboxStates: string;
+  sortedPilgrims: BookingPilgrim[];
+  setFormData: React.Dispatch<React.SetStateAction<Record<string, PilgrimFormData>>>;
+}
+
+interface EmergencyContactSource {
+  naam: string;
+  mobiel: string;
+  relatie: string;
+}
+
+interface EmergencyContactUpdateInput {
+  prev: Record<string, PilgrimFormData>;
+  source: EmergencyContactSource;
+  mainBookerId: string;
+  sortedPilgrims: BookingPilgrim[];
+  checkboxStates: boolean[];
+}
+
+function applyEmergencyContactToFormData({
+  prev,
+  source,
+  mainBookerId,
+  sortedPilgrims,
+  checkboxStates,
+}: EmergencyContactUpdateInput): Record<string, PilgrimFormData> {
+  let hasChanges = false;
+  const updated = { ...prev };
+  sortedPilgrims.forEach((pilgrim, index) => {
+    if (pilgrim.id === mainBookerId || !checkboxStates[index]) {
+      return;
+    }
+    const pilgrimData = prev[pilgrim.id];
+    if (!pilgrimData) {
+      return;
+    }
+    const alreadySynced =
+      pilgrimData.emergencyContactName === source.naam &&
+      pilgrimData.emergencyContactPhone === source.mobiel &&
+      pilgrimData.emergencyContactRelation === source.relatie;
+    if (alreadySynced) {
+      return;
+    }
+    hasChanges = true;
+    updated[pilgrim.id] = {
+      ...pilgrimData,
+      emergencyContactName: source.naam,
+      emergencyContactPhone: source.mobiel,
+      emergencyContactRelation: source.relatie,
+    };
+  });
+  return hasChanges ? updated : prev;
+}
+
+function useEmergencyContactSync({
+  mainBookerId,
+  mainBookerEmergencyName,
+  mainBookerEmergencyPhone,
+  mainBookerEmergencyRelation,
+  pilgrImEmergencyCheckboxStates,
+  sortedPilgrims,
+  setFormData,
+}: EmergencySyncDeps) {
+  useEffect(() => {
+    if (!mainBookerId) {
+      return;
+    }
+    const source: EmergencyContactSource = {
+      naam: mainBookerEmergencyName || '',
+      mobiel: mainBookerEmergencyPhone || '',
+      relatie: mainBookerEmergencyRelation || '',
+    };
+    const checkboxStates = JSON.parse(pilgrImEmergencyCheckboxStates) as boolean[];
+    setFormData((prev) =>
+      applyEmergencyContactToFormData({
+        prev,
+        source,
+        mainBookerId,
+        sortedPilgrims,
+        checkboxStates,
+      }),
+    );
+  }, [
+    mainBookerId,
+    mainBookerEmergencyName,
+    mainBookerEmergencyPhone,
+    mainBookerEmergencyRelation,
+    pilgrImEmergencyCheckboxStates,
+    sortedPilgrims,
+    setFormData,
+  ]);
+}
+
+const UNEXPECTED_ERROR_MESSAGE = 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
+
+function resolveErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : UNEXPECTED_ERROR_MESSAGE;
+}
+
+interface UseCompleteProfileFormResult {
+  isSubmitted: boolean;
+  isSubmitting: boolean;
+  isSavingDraft: boolean;
+  expandedPilgrims: Set<string>;
+  formData: Record<string, PilgrimFormData>;
+  showTooltip: string | null;
+  sortedPilgrims: BookingPilgrim[];
+  setShowTooltip: (value: string | null) => void;
+  togglePilgrim: (pilgrimId: string) => void;
+  updatePilgrimData: (
+    pilgrimId: string,
+    field: keyof PilgrimFormData,
+    value: PilgrimFormData[keyof PilgrimFormData],
+  ) => void;
+  handleSubmit: (e: React.FormEvent) => Promise<void>;
+  handleSaveDraft: () => Promise<void>;
+}
+
+type SetPilgrimFormData = React.Dispatch<React.SetStateAction<Record<string, PilgrimFormData>>>;
+type SetExpandedPilgrims = React.Dispatch<React.SetStateAction<Set<string>>>;
+
+function makeTogglePilgrim(setExpandedPilgrims: SetExpandedPilgrims) {
+  return (pilgrimId: string) => {
+    setExpandedPilgrims((prev) => {
+      const next = new Set(prev);
+      if (next.has(pilgrimId)) {
+        next.delete(pilgrimId);
+      } else {
+        next.add(pilgrimId);
+      }
+      return next;
+    });
+  };
+}
+
+function makeUpdatePilgrimData(setFormData: SetPilgrimFormData) {
+  return (
+    pilgrimId: string,
+    field: keyof PilgrimFormData,
+    value: PilgrimFormData[keyof PilgrimFormData],
+  ) => {
+    setFormData((prev) => ({ ...prev, [pilgrimId]: { ...prev[pilgrimId], [field]: value } }));
+  };
+}
+
+interface HandleSubmitDeps {
+  booking: Booking;
+  token: string;
+  formData: Record<string, PilgrimFormData>;
+  setIsSubmitting: React.Dispatch<React.SetStateAction<boolean>>;
+  setIsSubmitted: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+function makeHandleSubmit({
+  booking,
+  token,
+  formData,
+  setIsSubmitting,
+  setIsSubmitted,
+}: HandleSubmitDeps) {
+  return async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      await executeSubmit({ booking, token, formData, setIsSubmitting, setIsSubmitted });
+    } catch (error: unknown) {
+      toast.error(resolveErrorMessage(error), { duration: 5000 });
+      setIsSubmitting(false);
+    }
+  };
+}
+
+interface HandleSaveDraftDeps {
+  booking: Booking;
+  token: string;
+  formData: Record<string, PilgrimFormData>;
+  setIsSavingDraft: React.Dispatch<React.SetStateAction<boolean>>;
+  setFormData: SetPilgrimFormData;
+}
+
+function makeHandleSaveDraft({
+  booking,
+  token,
+  formData,
+  setIsSavingDraft,
+  setFormData,
+}: HandleSaveDraftDeps) {
+  return async () => {
+    setIsSavingDraft(true);
+    try {
+      await executeSaveDraft({ booking, token, formData, setIsSavingDraft, setFormData });
+    } catch (error: unknown) {
+      toast.error(resolveErrorMessage(error), { duration: 5000 });
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+}
+
+function deriveInitialExpandedPilgrims(booking: Booking): Set<string> {
+  const sorted = sortPilgrims(booking.booking_pilgrims || []);
+  return sorted.length > 0 ? new Set([sorted[0].id]) : new Set();
+}
+
+function useCompleteProfileForm(booking: Booking, token: string): UseCompleteProfileFormResult {
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [expandedPilgrims, setExpandedPilgrims] = useState(() =>
+    deriveInitialExpandedPilgrims(booking),
+  );
+  const [formData, setFormData] = useState(() =>
+    buildInitialFormData(booking.booking_pilgrims || []),
+  );
+  const [showTooltip, setShowTooltip] = useState<string | null>(null);
+  const sortedPilgrims = sortPilgrims(booking.booking_pilgrims || []);
+  const mainBookerId = sortedPilgrims.find((pilgrim) => pilgrim.type === 'main')?.id;
+  useEmergencyContactSync({
+    mainBookerId,
+    mainBookerEmergencyName: formData[mainBookerId ?? '']?.emergencyContactName,
+    mainBookerEmergencyPhone: formData[mainBookerId ?? '']?.emergencyContactPhone,
+    mainBookerEmergencyRelation: formData[mainBookerId ?? '']?.emergencyContactRelation,
+    pilgrImEmergencyCheckboxStates: JSON.stringify(
+      sortedPilgrims.map((pilgrim) => formData[pilgrim.id]?.useMainBookerEmergencyContact),
+    ),
+    sortedPilgrims,
+    setFormData,
+  });
+  return {
+    isSubmitted,
+    isSubmitting,
+    isSavingDraft,
+    expandedPilgrims,
+    formData,
+    showTooltip,
+    sortedPilgrims,
+    setShowTooltip,
+    togglePilgrim: makeTogglePilgrim(setExpandedPilgrims),
+    updatePilgrimData: makeUpdatePilgrimData(setFormData),
+    handleSubmit: makeHandleSubmit({ booking, token, formData, setIsSubmitting, setIsSubmitted }),
+    handleSaveDraft: makeHandleSaveDraft({
+      booking,
+      token,
+      formData,
+      setIsSavingDraft,
+      setFormData,
+    }),
+  };
+}
+
+interface PilgrimCardListProps {
+  sortedPilgrims: BookingPilgrim[];
+  expandedPilgrims: Set<string>;
+  formData: Record<string, PilgrimFormData>;
+  settings: Settings;
+  showTooltip: string | null;
+  onToggle: (pilgrimId: string) => void;
+  onUpdate: (
+    pilgrimId: string,
+    field: keyof PilgrimFormData,
+    value: PilgrimFormData[keyof PilgrimFormData],
+  ) => void;
+  onShowTooltip: (pilgrimId: string | null) => void;
+}
+
+function PilgrimCardList({
+  sortedPilgrims,
+  expandedPilgrims,
+  formData,
+  settings,
+  showTooltip,
+  onToggle,
+  onUpdate,
+  onShowTooltip,
+}: PilgrimCardListProps) {
+  return (
+    <div className="mb-8 space-y-8">
+      {sortedPilgrims.map((pilgrim, index) => (
+        <CompleteProfilePilgrimCard
+          key={pilgrim.id}
+          pilgrim={pilgrim}
+          index={index}
+          isExpanded={expandedPilgrims.has(pilgrim.id)}
+          pilgrimData={formData[pilgrim.id] || ({} as PilgrimFormData)}
+          settings={settings}
+          showTooltip={showTooltip}
+          onToggle={onToggle}
+          onUpdate={onUpdate}
+          onShowTooltip={onShowTooltip}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface ProfileFormProps {
+  booking: Booking;
+  settings: Settings;
+  sortedPilgrims: BookingPilgrim[];
+  expandedPilgrims: Set<string>;
+  formData: Record<string, PilgrimFormData>;
+  showTooltip: string | null;
+  isSubmitting: boolean;
+  isSavingDraft: boolean;
+  roomInventory: Record<string, number>;
+  onToggle: (pilgrimId: string) => void;
+  onUpdate: (
+    pilgrimId: string,
+    field: keyof PilgrimFormData,
+    value: PilgrimFormData[keyof PilgrimFormData],
+  ) => void;
+  onShowTooltip: (pilgrimId: string | null) => void;
+  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onSaveDraft: () => Promise<void>;
+}
+
+interface RoomSectionProps {
+  roomInventory: Record<string, number>;
+  sortedPilgrims: BookingPilgrim[];
+  formData: Record<string, PilgrimFormData>;
+  settings: Settings;
+  onUpdate: ProfileFormProps['onUpdate'];
+}
+
+function renderRoomSection({
+  roomInventory,
+  sortedPilgrims,
+  formData,
+  settings,
+  onUpdate,
+}: RoomSectionProps) {
+  if (Object.keys(roomInventory).length === 0) {
+    return null;
+  }
+  return (
+    <RoomAssignmentSection
+      sortedPilgrims={sortedPilgrims}
+      formData={formData}
+      roomInventory={roomInventory}
+      settings={settings}
+      onUpdate={onUpdate}
+    />
+  );
+}
+
+function ProfileForm({
+  booking,
+  settings,
+  sortedPilgrims,
+  expandedPilgrims,
+  formData,
+  showTooltip,
+  isSubmitting,
+  isSavingDraft,
+  roomInventory,
+  onToggle,
+  onUpdate,
+  onShowTooltip,
+  onSubmit,
+  onSaveDraft,
+}: ProfileFormProps) {
+  return (
+    <div className="p-8">
+      <form onSubmit={onSubmit}>
+        <WelcomeCard
+          customerName={resolveCustomerName(booking)}
+          tripName={booking.trip?.reisnaam || 'Reis'}
+        />
+        <PilgrimCardList
+          sortedPilgrims={sortedPilgrims}
+          expandedPilgrims={expandedPilgrims}
+          formData={formData}
+          settings={settings}
+          showTooltip={showTooltip}
+          onToggle={onToggle}
+          onUpdate={onUpdate}
+          onShowTooltip={onShowTooltip}
+        />
+        {renderRoomSection({ roomInventory, sortedPilgrims, formData, settings, onUpdate })}
+        <FormActions
+          isSubmitting={isSubmitting}
+          isSavingDraft={isSavingDraft}
+          buttonColor={settings.buttonColor}
+          onSaveDraft={onSaveDraft}
+        />
+      </form>
+    </div>
+  );
 }
 
 export default function CompleteProfileForm({
@@ -122,1659 +1200,41 @@ export default function CompleteProfileForm({
   settings,
   organisation: _organisation,
 }: CompleteProfileFormProps) {
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSavingDraft, setIsSavingDraft] = useState(false);
-  const [expandedPilgrims, setExpandedPilgrims] = useState<Set<string>>(new Set());
-  const [formData, setFormData] = useState<Record<string, PilgrimFormData>>({});
-  const [showTooltip, setShowTooltip] = useState<string | null>(null);
+  const {
+    isSubmitted,
+    isSubmitting,
+    isSavingDraft,
+    expandedPilgrims,
+    formData,
+    showTooltip,
+    sortedPilgrims,
+    setShowTooltip,
+    togglePilgrim,
+    updatePilgrimData,
+    handleSubmit,
+    handleSaveDraft,
+  } = useCompleteProfileForm(booking, token);
 
-  // Get main booker
-  const mainBooker = booking.booking_pilgrims?.find((p) => p.type === 'main');
-  const customerName = mainBooker
-    ? `${mainBooker.first_name || ''} ${mainBooker.last_name || ''}`.trim() || 'Geachte klant'
-    : 'Geachte klant';
-
-  const tripName = booking.trip?.reisnaam || 'Reis';
-
-  // Initialize form data for each pilgrim
-  useEffect(() => {
-    const initialData: Record<string, PilgrimFormData> = {};
-    const _mainBooker = booking.booking_pilgrims?.find((p) => p.type === 'main');
-
-    // Helper function to filter placeholder names
-    const filterPlaceholderName = (name: string | null | undefined): string => {
-      if (!name) {
-        return '';
-      }
-      const trimmedName = name.trim();
-      // Filter out placeholder values
-      if (
-        trimmedName === 'Mede-reiziger' ||
-        trimmedName === '(nog invullen)' ||
-        trimmedName === '(Nog invullen)'
-      ) {
-        return '';
-      }
-      return trimmedName;
-    };
-
-    // Helper function to parse medical conditions from JSON string
-    const parseMedicalConditions = (medisch: string | null): string[] => {
-      if (!medisch) {
-        return [];
-      }
-      try {
-        // Try to parse as JSON array string (e.g., '["ADHD", "Diabetes"]')
-        const parsed = JSON.parse(medisch);
-        if (Array.isArray(parsed)) {
-          return parsed.filter((item): item is string => typeof item === 'string');
-        }
-        return [];
-      } catch {
-        // If parsing fails, return empty array
-        return [];
-      }
-    };
-
-    // Format date for date input (YYYY-MM-DD)
-    const formatDateForInput = (dateString: string | null): string => {
-      if (!dateString) {
-        return '';
-      }
-      try {
-        const date = new Date(dateString);
-        if (isNaN(date.getTime())) {
-          return '';
-        }
-        return date.toISOString().split('T')[0]; // Returns YYYY-MM-DD
-      } catch {
-        return '';
-      }
-    };
-
-    booking.booking_pilgrims?.forEach((pilgrim, _index) => {
-      const _isMainBooker = pilgrim.type === 'main';
-
-      // For all pilgrims: use database values from booking_pilgrims, but filter placeholders
-      initialData[pilgrim.id] = {
-        gender: (pilgrim.gender as 'man' | 'vrouw') || '',
-        firstName: filterPlaceholderName(pilgrim.first_name),
-        lastName: filterPlaceholderName(pilgrim.last_name),
-        birthdate: pilgrim.birthdate || '',
-        nationality: pilgrim.nationaliteit || '',
-        // Email: Use from booking_pilgrims for ALL pilgrims (not just main booker)
-        email: pilgrim.email || '',
-        // Phone: Use from booking_pilgrims for ALL pilgrims (not just main booker)
-        phone: pilgrim.phone || '',
-        // Address fields: Use from booking_pilgrims for ALL pilgrims (not just main booker)
-        address: pilgrim.address || '',
-        postalCode: pilgrim.postal_code || '',
-        city: pilgrim.city || '',
-        passportNumber: pilgrim.paspoortnummer || '',
-        passportExpiry: formatDateForInput(pilgrim.paspoort_vervaldatum),
-        passportFile: null,
-        passportDocumentUrl: pilgrim.paspoort_document_url || null, // Load existing document URL if available
-        diet: '',
-        medicalCondition: parseMedicalConditions(pilgrim.medische_aandoeningen),
-        wheelchair: pilgrim.rolstoel || false,
-        // Checkboxes: Always default to false - user must explicitly choose to use main booker data
-        // This ensures fields are visible by default (unless user checks the box)
-        useMainBookerData: false,
-        useMainBookerAddress: false,
-        // Room assignment: Use preferred_roomtype from database if available
-        assignedRoom: pilgrim.preferred_roomtype || '',
-        emergencyContactName: pilgrim.noodcontact_naam || '',
-        emergencyContactPhone: pilgrim.noodcontact_mobiel || '',
-        emergencyContactRelation: pilgrim.noodcontact_relatie || '',
-        // Emergency contact checkbox: Always default to false
-        useMainBookerEmergencyContact: false,
-      };
-    });
-    setFormData(initialData);
-    // Expand first pilgrim by default (using sorted order)
-    if (booking.booking_pilgrims && booking.booking_pilgrims.length > 0) {
-      const typeOrder: Record<string, number> = {
-        Volwassene: 1,
-        Volwassenen: 1,
-        Kind: 2,
-        Kinderen: 2,
-        Baby: 3,
-        "Baby's": 3,
-      };
-
-      const sortedForExpansion = [...booking.booking_pilgrims].sort((a, b) => {
-        // Main booker always first
-        if (a.type === 'main') {
-          return -1;
-        }
-        if (b.type === 'main') {
-          return 1;
-        }
-
-        const labelA = a.person_type_label || 'Volwassene';
-        const labelB = b.person_type_label || 'Volwassene';
-        const orderA = typeOrder[labelA] || 1;
-        const orderB = typeOrder[labelB] || 1;
-        return orderA - orderB;
-      });
-
-      setExpandedPilgrims(new Set([sortedForExpansion[0].id]));
-    }
-  }, [booking]);
-
-  const togglePilgrim = (pilgrimId: string) => {
-    const newExpanded = new Set(expandedPilgrims);
-    if (newExpanded.has(pilgrimId)) {
-      newExpanded.delete(pilgrimId);
-    } else {
-      newExpanded.add(pilgrimId);
-    }
-    setExpandedPilgrims(newExpanded);
-  };
-
-  const updatePilgrimData = (
-    pilgrimId: string,
-    field: keyof PilgrimFormData,
-    value: PilgrimFormData[keyof PilgrimFormData],
-  ) => {
-    setFormData((prev) => ({
-      ...prev,
-      [pilgrimId]: {
-        ...prev[pilgrimId],
-        [field]: value,
-      },
-    }));
-  };
-
-  // Globale gesorteerde lijst van pelgrims (voor weergave volgorde)
-  const sortedPilgrims: BookingPilgrim[] = [...(booking.booking_pilgrims || [])].sort((a, b) => {
-    // 1. Hoofdboeker altijd eerst
-    if (a.type === 'main') {
-      return -1;
-    }
-    if (b.type === 'main') {
-      return 1;
-    }
-
-    // 2. Sorteer op person_type_label (Volwassene > Kind > Baby)
-    const typeOrder: Record<string, number> = {
-      Volwassene: 1,
-      Volwassenen: 1,
-      Kind: 2,
-      Kinderen: 2,
-      Baby: 3,
-      "Baby's": 3,
-    };
-
-    const labelA = a.person_type_label || 'Volwassene';
-    const labelB = b.person_type_label || 'Volwassene';
-    const orderA = typeOrder[labelA] || 1;
-    const orderB = typeOrder[labelB] || 1;
-
-    return orderA - orderB;
-  });
-
-  // Get main booker ID for stable dependency
-  const mainBookerId = sortedPilgrims.find((p) => p.type === 'main')?.id;
-
-  // Real-time synchronization: Copy emergency contact data from main booker when checkbox is checked
-  useEffect(() => {
-    // 1. Haal de 'source' data op (Hoofdboeker)
-    if (!mainBookerId) {
-      return;
-    }
-
-    const mainBookerData = formData[mainBookerId];
-    if (!mainBookerData) {
-      return;
-    }
-
-    const sourceNaam = mainBookerData.emergencyContactName || '';
-    const sourceMobiel = mainBookerData.emergencyContactPhone || '';
-    const sourceRelatie = mainBookerData.emergencyContactRelation || '';
-
-    setFormData((prev) => {
-      let hasChanges = false;
-      const updated = { ...prev };
-
-      sortedPilgrims.forEach((pilgrim) => {
-        // Skip hoofdboeker of als vinkje uit staat
-        if (pilgrim.id === mainBookerId || !prev[pilgrim.id]?.useMainBookerEmergencyContact) {
-          return;
-        }
-
-        const pilgrimData = prev[pilgrim.id];
-        if (!pilgrimData) {
-          return;
-        }
-
-        // 2. CHECK: Is de data al exact hetzelfde?
-        if (
-          pilgrimData.emergencyContactName === sourceNaam &&
-          pilgrimData.emergencyContactPhone === sourceMobiel &&
-          pilgrimData.emergencyContactRelation === sourceRelatie
-        ) {
-          return; // Geen wijziging nodig
-        }
-
-        // 3. UPDATE: Er is een verschil, dus we moeten updaten
-        hasChanges = true;
-        updated[pilgrim.id] = {
-          ...pilgrimData,
-          emergencyContactName: sourceNaam,
-          emergencyContactPhone: sourceMobiel,
-          emergencyContactRelation: sourceRelatie,
-        };
-      });
-
-      // 4. CRUCIAAL: Als er geen wijzigingen zijn, return 'prev' (breekt de loop)
-      if (!hasChanges) {
-        return prev;
-      }
-
-      return updated;
-    });
-  }, [
-    // Dependencies: Alleen triggeren als deze specifieke velden veranderen
-    mainBookerId,
-    // Main booker emergency contact fields
-    formData[mainBookerId || '']?.emergencyContactName,
-    formData[mainBookerId || '']?.emergencyContactPhone,
-    formData[mainBookerId || '']?.emergencyContactRelation,
-    // Checkbox states for all pilgrims (using JSON.stringify to create stable dependency)
-    JSON.stringify(sortedPilgrims.map((p) => formData[p.id]?.useMainBookerEmergencyContact)),
-    // Also include sortedPilgrims length to detect when pilgrims are added/removed
-    sortedPilgrims.length,
-  ]);
-
-  /**
-   * Helper function to clean data: convert empty strings to null
-   */
-  const cleanValue = (
-    value: string | string[] | boolean | File | null,
-  ): string | string[] | boolean | File | null => {
-    if (typeof value === 'string' && value.trim() === '') {
-      return null;
-    }
-    if (Array.isArray(value)) {
-      return value.length === 0 ? null : value;
-    }
-    return value;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    setIsSubmitting(true);
-
-    try {
-      // Step 1: Prepare data for submission
-      const submissionData = { ...formData };
-
-      // Get main booker data
-      const mainBookerId = booking.booking_pilgrims?.find((p) => p.type === 'main')?.id;
-      const mainBookerData = mainBookerId ? submissionData[mainBookerId] : null;
-
-      // Copy address data from main booker to pilgrims with useMainBookerAddress === true
-      if (mainBookerData) {
-        Object.keys(submissionData).forEach((pilgrimId) => {
-          const pilgrim = submissionData[pilgrimId];
-          if (pilgrim.useMainBookerAddress && pilgrimId !== mainBookerId) {
-            pilgrim.address = mainBookerData.address;
-            pilgrim.postalCode = mainBookerData.postalCode;
-            pilgrim.city = mainBookerData.city;
-          }
-          // Copy emergency contact data from main booker to pilgrims with useMainBookerEmergencyContact === true
-          if (pilgrim.useMainBookerEmergencyContact && pilgrimId !== mainBookerId) {
-            pilgrim.emergencyContactName = mainBookerData.emergencyContactName;
-            pilgrim.emergencyContactPhone = mainBookerData.emergencyContactPhone;
-            pilgrim.emergencyContactRelation = mainBookerData.emergencyContactRelation;
-          }
-        });
-      }
-
-      // Step 2: Transform and clean data for API
-      const cleanedPilgrims = booking.booking_pilgrims?.map((bookingPilgrim) => {
-        const pilgrimFormData = submissionData[bookingPilgrim.id];
-        if (!pilgrimFormData) {
-          throw new Error(`Form data not found for pilgrim ${bookingPilgrim.id}`);
-        }
-
-        // Clean all string fields (empty strings -> null)
-        const cleaned = {
-          booking_pilgrim_id: bookingPilgrim.id,
-          first_name: cleanValue(pilgrimFormData.firstName) || null,
-          last_name: cleanValue(pilgrimFormData.lastName) || null,
-          birthdate: cleanValue(pilgrimFormData.birthdate) || null,
-          gender: cleanValue(pilgrimFormData.gender) || null,
-          nationaliteit: cleanValue(pilgrimFormData.nationality) || null,
-          email: cleanValue(pilgrimFormData.email) || null,
-          phone: cleanValue(pilgrimFormData.phone) || null,
-          address: cleanValue(pilgrimFormData.address) || null,
-          postal_code: cleanValue(pilgrimFormData.postalCode) || null,
-          city: cleanValue(pilgrimFormData.city) || null,
-          paspoortnummer: cleanValue(pilgrimFormData.passportNumber) || null,
-          paspoort_vervaldatum: cleanValue(pilgrimFormData.passportExpiry) || null,
-          visum_status: null, // Not in form yet, but API expects it
-          medical_conditions: cleanValue(pilgrimFormData.medicalCondition) || null, // Array or null
-          wheelchair_usage: pilgrimFormData.wheelchair || false,
-          preferred_roomtype: cleanValue(pilgrimFormData.assignedRoom) || null,
-          auth_user_id: null, // Will be set by backend
-          noodcontact_naam: cleanValue(pilgrimFormData.emergencyContactName) || null,
-          noodcontact_mobiel: cleanValue(pilgrimFormData.emergencyContactPhone) || null,
-          noodcontact_relatie: cleanValue(pilgrimFormData.emergencyContactRelation) || null,
-          voorkeursmethode_contact: null, // Not in form yet
-        };
-
-        return cleaned;
-      });
-
-      if (!cleanedPilgrims || cleanedPilgrims.length === 0) {
-        throw new Error('No pilgrims data to submit');
-      }
-
-      // Step 3: API Call
-      const response = await fetch('/api/booking/process-completion', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          token,
-          pilgrims: cleanedPilgrims,
-        }),
-      });
-
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        // Handle error response
-        const errorMessage =
-          responseData.error ||
-          responseData.message ||
-          'Er is een fout opgetreden bij het opslaan van de gegevens';
-        toast.error(errorMessage, {
-          duration: 5000,
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
-      // Step 4: Success handling
-      if (responseData.ok) {
-        setIsSubmitted(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        throw new Error(responseData.error || 'Unknown error');
-      }
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
-      toast.error(errorMessage, {
-        duration: 5000,
-      });
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleSaveDraft = async () => {
-    setIsSavingDraft(true);
-
-    try {
-      // Step 1: Upload passport files first (if any new files selected)
-      const uploadPromises: Promise<{ bookingPilgrimId: string; url: string }>[] = [];
-
-      booking.booking_pilgrims?.forEach((bookingPilgrim) => {
-        const pilgrimFormData = formData[bookingPilgrim.id];
-        if (pilgrimFormData?.passportFile && !pilgrimFormData.passportDocumentUrl) {
-          // New file selected, upload it
-          const uploadPromise = (async () => {
-            const formDataToSend = new FormData();
-            formDataToSend.append('token', token);
-            formDataToSend.append('booking_pilgrim_id', bookingPilgrim.id);
-            formDataToSend.append('file', pilgrimFormData.passportFile!);
-
-            const uploadResponse = await fetch('/api/booking/upload-draft', {
-              method: 'POST',
-              body: formDataToSend,
-            });
-
-            const uploadData = await uploadResponse.json();
-
-            if (!uploadResponse.ok) {
-              throw new Error(uploadData.error || 'Upload mislukt');
-            }
-
-            return {
-              bookingPilgrimId: bookingPilgrim.id,
-              url: uploadData.url,
-            };
-          })();
-
-          uploadPromises.push(uploadPromise);
-        }
-      });
-
-      // Wait for all uploads to complete
-      const uploadResults = await Promise.all(uploadPromises);
-
-      // Update formData with uploaded URLs
-      uploadResults.forEach((result) => {
-        setFormData((prev) => ({
-          ...prev,
-          [result.bookingPilgrimId]: {
-            ...prev[result.bookingPilgrimId],
-            passportDocumentUrl: result.url,
-          },
-        }));
-      });
-
-      // Step 2: Prepare data for draft save (same structure as handleSubmit, but no validation)
-      const submissionData = { ...formData };
-
-      // Update submissionData with uploaded URLs
-      uploadResults.forEach((result) => {
-        if (submissionData[result.bookingPilgrimId]) {
-          submissionData[result.bookingPilgrimId].passportDocumentUrl = result.url;
-        }
-      });
-
-      // Get main booker data
-      const mainBookerId = booking.booking_pilgrims?.find((p) => p.type === 'main')?.id;
-      const mainBookerData = mainBookerId ? submissionData[mainBookerId] : null;
-
-      // Copy address data from main booker to pilgrims with useMainBookerAddress === true
-      if (mainBookerData) {
-        Object.keys(submissionData).forEach((pilgrimId) => {
-          const pilgrim = submissionData[pilgrimId];
-          if (pilgrim.useMainBookerAddress && pilgrimId !== mainBookerId) {
-            pilgrim.address = mainBookerData.address;
-            pilgrim.postalCode = mainBookerData.postalCode;
-            pilgrim.city = mainBookerData.city;
-          }
-          // Copy emergency contact data from main booker to pilgrims with useMainBookerEmergencyContact === true
-          if (pilgrim.useMainBookerEmergencyContact && pilgrimId !== mainBookerId) {
-            pilgrim.emergencyContactName = mainBookerData.emergencyContactName;
-            pilgrim.emergencyContactPhone = mainBookerData.emergencyContactPhone;
-            pilgrim.emergencyContactRelation = mainBookerData.emergencyContactRelation;
-          }
-        });
-      }
-
-      // Step 3: Transform and clean data for API (partial data allowed)
-      const cleanedPilgrims = booking.booking_pilgrims?.map((bookingPilgrim) => {
-        const pilgrimFormData = submissionData[bookingPilgrim.id];
-        if (!pilgrimFormData) {
-          // Return minimal data if form data not found
-          return {
-            booking_pilgrim_id: bookingPilgrim.id,
-          };
-        }
-
-        // Clean all string fields (empty strings -> null)
-        const cleaned = {
-          booking_pilgrim_id: bookingPilgrim.id,
-          first_name: cleanValue(pilgrimFormData.firstName) || null,
-          last_name: cleanValue(pilgrimFormData.lastName) || null,
-          birthdate: cleanValue(pilgrimFormData.birthdate) || null,
-          gender: cleanValue(pilgrimFormData.gender) || null,
-          email: cleanValue(pilgrimFormData.email) || null,
-          phone: cleanValue(pilgrimFormData.phone) || null,
-          address: cleanValue(pilgrimFormData.address) || null,
-          postal_code: cleanValue(pilgrimFormData.postalCode) || null,
-          city: cleanValue(pilgrimFormData.city) || null,
-          country: null, // Not in form yet
-          nationaliteit: cleanValue(pilgrimFormData.nationality) || null,
-          paspoortnummer: cleanValue(pilgrimFormData.passportNumber) || null,
-          paspoort_vervaldatum: cleanValue(pilgrimFormData.passportExpiry) || null,
-          medical_conditions:
-            pilgrimFormData.medicalCondition &&
-            Array.isArray(pilgrimFormData.medicalCondition) &&
-            pilgrimFormData.medicalCondition.length > 0
-              ? pilgrimFormData.medicalCondition
-              : null,
-          wheelchair_usage: pilgrimFormData.wheelchair || false,
-          noodcontact_naam: cleanValue(pilgrimFormData.emergencyContactName) || null,
-          noodcontact_mobiel: cleanValue(pilgrimFormData.emergencyContactPhone) || null,
-          noodcontact_relatie: cleanValue(pilgrimFormData.emergencyContactRelation) || null,
-          paspoort_afbeelding_url: pilgrimFormData.passportDocumentUrl || null, // Include document URL
-        };
-
-        return cleaned;
-      });
-
-      if (!cleanedPilgrims || cleanedPilgrims.length === 0) {
-        throw new Error('No pilgrims data to save');
-      }
-
-      // Step 4: API Call to save draft
-      const response = await fetch('/api/booking/save-draft', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          token,
-          pilgrims: cleanedPilgrims,
-        }),
-      });
-
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        // Handle error response
-        const errorMessage =
-          responseData.error ||
-          responseData.message ||
-          'Er is een fout opgetreden bij het opslaan van de gegevens';
-        toast.error(errorMessage, {
-          duration: 5000,
-        });
-        setIsSavingDraft(false);
-        return;
-      }
-
-      // Step 5: Success handling
-      if (responseData.ok) {
-        toast.success(
-          'Gegevens tijdelijk opgeslagen. Je kunt later terugkomen via de link in je e-mail.',
-          {
-            duration: 5000,
-          },
-        );
-      } else {
-        throw new Error(responseData.error || 'Unknown error');
-      }
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : 'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
-      toast.error(errorMessage, {
-        duration: 5000,
-      });
-    } finally {
-      setIsSavingDraft(false);
-    }
-  };
-
-  // Calculate total inventory per room type from booking
-  const getRoomInventory = (): Record<string, number> => {
-    if (!booking.room_selection || !Array.isArray(booking.room_selection)) {
-      return {};
-    }
-
-    const inventory: Record<string, number> = {};
-    booking.room_selection.forEach((room) => {
-      const roomType = room.room_type_label || room.room_type || 'Kamer';
-      const quantity = room.quantity || 1;
-      inventory[roomType] = (inventory[roomType] || 0) + quantity;
-    });
-    return inventory;
-  };
-
-  const roomInventory = getRoomInventory();
-
-  // Get available room options for a specific pilgrim (inventory check)
-  const getAvailableRoomOptionsForPilgrim = (currentPilgrimId: string): string[] => {
-    // Step 1: Get total inventory per room type
-    const totalInventory = { ...roomInventory };
-
-    if (Object.keys(totalInventory).length === 0) {
-      return [];
-    }
-
-    // Step 2: Count how many of each type are selected by OTHER pilgrims (excluding babies)
-    const selectedByOthers: Record<string, number> = {};
-
-    // Get list of baby pilgrim IDs (they don't count as room selections)
-    const babyPilgrimIds = new Set(
-      (booking.booking_pilgrims || [])
-        .filter((p) => (p.person_type_label || '').toLowerCase().includes('baby'))
-        .map((p) => p.id),
-    );
-
-    Object.entries(formData).forEach(([pilgrimId, data]) => {
-      // Skip current pilgrim and babies
-      if (pilgrimId === currentPilgrimId || babyPilgrimIds.has(pilgrimId)) {
-        return;
-      }
-
-      if (data.assignedRoom && data.assignedRoom !== '') {
-        selectedByOthers[data.assignedRoom] = (selectedByOthers[data.assignedRoom] || 0) + 1;
-      }
-    });
-
-    // Step 3: Get current pilgrim's selection (if any)
-    const currentSelection = formData[currentPilgrimId]?.assignedRoom || '';
-
-    // Step 4: Build list of available room types
-    const availableOptions: string[] = [];
-
-    Object.entries(totalInventory).forEach(([roomType, total]) => {
-      const usedByOthers = selectedByOthers[roomType] || 0;
-      const availableSpots = total - usedByOthers;
-
-      // Show this room type if:
-      // 1. There are available spots (availableSpots > 0), OR
-      // 2. Current pilgrim already has this type selected (so they can keep it)
-      if (availableSpots > 0 || currentSelection === roomType) {
-        availableOptions.push(roomType);
-      }
-    });
-
-    return availableOptions;
-  };
-
-  // Legacy: flat list of all room options (used for display purposes)
-  const getAllRoomTypes = (): string[] => {
-    return Object.keys(roomInventory);
-  };
-
-  const roomOptions = getAllRoomTypes();
-
-  // Success View
   if (isSubmitted) {
-    return (
-      <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
-        <div className="mb-6 flex justify-center">
-          <CheckCircle className="h-24 w-24 text-green-500" />
-        </div>
-        <h1 className="mb-4 text-3xl font-bold text-gray-900">Djazaka Allahu khayran!</h1>
-        <p className="text-lg leading-relaxed text-gray-600">
-          Bedankt voor het invullen van uw gegevens. We hebben alle informatie ontvangen en zullen
-          deze verwerken. U ontvangt binnenkort een bevestiging per e-mail.
-        </p>
-      </div>
-    );
+    return <SuccessView />;
   }
 
-  // Form View
   return (
-    <div className="p-8">
-      <form onSubmit={handleSubmit}>
-        {/* Welcome Card */}
-        <div className="mb-8 rounded-[32px] bg-white p-8 shadow-xl">
-          <h1 className="mb-2 text-3xl font-bold text-gray-900">Welkom, {customerName}</h1>
-          <p className="text-lg text-gray-600">
-            Vul hieronder de gegevens in voor jouw reis naar{' '}
-            <span className="font-semibold">{tripName}</span>.
-          </p>
-        </div>
-
-        {/* Pilgrims List */}
-        <div className="mb-8 space-y-8">
-          {sortedPilgrims.map((pilgrim, index) => {
-            const isExpanded = expandedPilgrims.has(pilgrim.id);
-            const pilgrimData = formData[pilgrim.id] || ({} as PilgrimFormData);
-            const isMain = pilgrim.type === 'main';
-
-            // Determine person type: use person_type_label from database if available
-            // Otherwise fall back to birthdate-based logic
-            let pilgrimType: string;
-            if (pilgrim.person_type_label && pilgrim.person_type_label.trim() !== '') {
-              // Use the stored person_type_label from database (e.g., "Volwassenen", "Kinderen")
-              // Convert plural to singular for display (e.g., "Volwassenen" -> "Volwassene", "Kinderen" -> "Kind")
-              const label = pilgrim.person_type_label.trim();
-              if (label === 'Volwassenen') {
-                pilgrimType = 'Volwassene';
-              } else if (label === 'Kinderen') {
-                pilgrimType = 'Kind';
-              } else if (label.endsWith('en')) {
-                // Generic: remove "en" suffix (e.g., "Volwassenen" -> "Volwassene")
-                pilgrimType = label.slice(0, -2);
-              } else {
-                // Use as-is if no conversion needed
-                pilgrimType = label;
-              }
-            } else {
-              // Fallback: Business rule - Pelgrim 1 (index 0) is always main booker and always "Volwassene"
-              // For other pilgrims, determine type based on birthdate
-              if (index === 0 || isMain) {
-                // First pilgrim (main booker) is always "Volwassene"
-                pilgrimType = 'Volwassene';
-              } else {
-                // For other pilgrims, determine based on birthdate
-                if (pilgrim.birthdate) {
-                  const age = new Date().getFullYear() - new Date(pilgrim.birthdate).getFullYear();
-                  pilgrimType = age >= 18 ? 'Volwassene' : 'Kind';
-                } else {
-                  // If no birthdate, default to "Volwassene" (but this should be filled in)
-                  pilgrimType = 'Volwassene';
-                }
-              }
-            }
-
-            return (
-              <div key={pilgrim.id} className="overflow-hidden rounded-xl bg-white shadow-lg">
-                {/* Accordion Header */}
-                <button
-                  type="button"
-                  onClick={() => togglePilgrim(pilgrim.id)}
-                  className="flex w-full items-center justify-between px-6 py-6 transition-colors hover:bg-gray-50"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-lg font-semibold text-gray-900">
-                      Pelgrim {index + 1} ({pilgrimType})
-                    </span>
-                    {isMain && (
-                      <span className="rounded bg-amber-100 px-2 py-1 text-sm font-medium text-amber-800">
-                        Hoofdboeker
-                      </span>
-                    )}
-                  </div>
-                  {isExpanded ? (
-                    <ChevronUp className="h-5 w-5 text-gray-500" />
-                  ) : (
-                    <ChevronDown className="h-5 w-5 text-gray-500" />
-                  )}
-                </button>
-
-                {/* Accordion Content */}
-                {isExpanded && (
-                  <div className="border-t border-gray-200 px-6 py-6">
-                    <div className="space-y-6">
-                      {/* Persoonsgegevens */}
-                      <div>
-                        <h3 className="mb-4 text-lg font-semibold text-gray-900">
-                          Persoonsgegevens
-                        </h3>
-                        <div className="space-y-4">
-                          {/* Geslacht */}
-                          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                            <label className="text-base font-medium text-gray-700 lg:pt-3">
-                              Geslacht *
-                            </label>
-                            <div className="flex gap-12 lg:pt-3">
-                              <label className="flex items-center">
-                                <input
-                                  type="radio"
-                                  name={`gender-${pilgrim.id}`}
-                                  value="man"
-                                  checked={pilgrimData.gender === 'man'}
-                                  onChange={(e) =>
-                                    updatePilgrimData(pilgrim.id, 'gender', e.target.value)
-                                  }
-                                  className="mr-2 h-4 w-4"
-                                  style={{ accentColor: settings.buttonColor }}
-                                  required
-                                />
-                                Man
-                              </label>
-                              <label className="flex items-center">
-                                <input
-                                  type="radio"
-                                  name={`gender-${pilgrim.id}`}
-                                  value="vrouw"
-                                  checked={pilgrimData.gender === 'vrouw'}
-                                  onChange={(e) =>
-                                    updatePilgrimData(pilgrim.id, 'gender', e.target.value)
-                                  }
-                                  className="mr-2 h-4 w-4"
-                                  style={{ accentColor: settings.buttonColor }}
-                                  required
-                                />
-                                Vrouw
-                              </label>
-                            </div>
-                          </div>
-
-                          {/* Voornaam */}
-                          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                            <label className="text-base font-medium text-gray-700 lg:pt-3">
-                              Voornaam *
-                            </label>
-                            <input
-                              type="text"
-                              value={pilgrimData.firstName || ''}
-                              onChange={(e) =>
-                                updatePilgrimData(pilgrim.id, 'firstName', e.target.value)
-                              }
-                              className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                              style={{ borderColor: settings.buttonColor }}
-                              required
-                            />
-                          </div>
-
-                          {/* Achternaam */}
-                          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                            <label className="text-base font-medium text-gray-700 lg:pt-3">
-                              Achternaam *
-                            </label>
-                            <input
-                              type="text"
-                              value={pilgrimData.lastName || ''}
-                              onChange={(e) =>
-                                updatePilgrimData(pilgrim.id, 'lastName', e.target.value)
-                              }
-                              className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                              style={{ borderColor: settings.buttonColor }}
-                              required
-                            />
-                          </div>
-
-                          {/* Geboortedatum */}
-                          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                            <label className="text-base font-medium text-gray-700 lg:pt-3">
-                              Geboortedatum *
-                            </label>
-                            <div className="w-full">
-                              {/* DESKTOP: Date Picker (Verborgen op mobiel) */}
-                              <input
-                                type="date"
-                                // Toon alleen waarde als het geldig ISO formaat is (YYYY-MM-DD)
-                                value={
-                                  pilgrimData.birthdate &&
-                                  /^\d{4}-\d{2}-\d{2}$/.test(pilgrimData.birthdate)
-                                    ? pilgrimData.birthdate
-                                    : ''
-                                }
-                                onChange={(e) =>
-                                  updatePilgrimData(pilgrim.id, 'birthdate', e.target.value)
-                                }
-                                className="hidden w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500 lg:block"
-                                style={{ borderColor: settings.buttonColor }}
-                                required
-                              />
-
-                              {/* MOBIEL: Tekst Input (Verborgen op desktop) */}
-                              <input
-                                type="text"
-                                placeholder="dd-mm-jjjj"
-                                maxLength={10}
-                                inputMode="numeric"
-                                // Logica voor weergave: ISO naar DD-MM-YYYY conversie
-                                value={(() => {
-                                  const val = pilgrimData.birthdate || '';
-                                  // Als waarde YYYY-MM-DD is (vanuit DB of desktop), toon als DD-MM-YYYY
-                                  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
-                                    const [y, m, d] = val.split('-');
-                                    return `${d}-${m}-${y}`;
-                                  }
-                                  // Anders toon de ruwe tekst (tijdens typen op mobiel)
-                                  return val;
-                                })()}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  // Als gebruiker geldig DD-MM-YYYY typt, sla op als ISO YYYY-MM-DD
-                                  if (/^\d{2}-\d{2}-\d{4}$/.test(val)) {
-                                    const [d, m, y] = val.split('-');
-                                    updatePilgrimData(pilgrim.id, 'birthdate', `${y}-${m}-${d}`);
-                                  } else {
-                                    // Anders sla ruwe input op zodat typen niet blokkeert
-                                    updatePilgrimData(pilgrim.id, 'birthdate', val);
-                                  }
-                                }}
-                                className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500 lg:hidden"
-                                style={{ borderColor: settings.buttonColor }}
-                                required
-                              />
-                            </div>
-                          </div>
-
-                          {/* Nationaliteit */}
-                          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                            <label className="text-base font-medium text-gray-700 lg:pt-3">
-                              Nationaliteit *
-                            </label>
-                            <SearchableSelect
-                              value={pilgrimData.nationality || ''}
-                              onChange={(val) => updatePilgrimData(pilgrim.id, 'nationality', val)}
-                              options={NATIONALITIES}
-                              placeholder="Zoek nationaliteit..."
-                              className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                              style={{ borderColor: settings.buttonColor }}
-                              required
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Contactgegevens */}
-                      <div>
-                        <div className="mb-4 flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-center lg:gap-4">
-                          <h3 className="text-lg font-semibold text-gray-900">Contactgegevens</h3>
-
-                          {!isMain && (
-                            <div className="relative flex items-center gap-2">
-                              <label className="flex cursor-pointer items-center gap-2">
-                                <input
-                                  type="checkbox"
-                                  checked={pilgrimData.useMainBookerData || false}
-                                  onChange={(e) =>
-                                    updatePilgrimData(
-                                      pilgrim.id,
-                                      'useMainBookerData',
-                                      e.target.checked,
-                                    )
-                                  }
-                                  className="h-4 w-4"
-                                  style={{ accentColor: settings.buttonColor }}
-                                />
-                                <span className="text-base text-gray-700">
-                                  Gebruik gegevens van hoofdboeker
-                                </span>
-                              </label>
-
-                              {/* Info Icon with Tooltip */}
-                              <div className="relative">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setShowTooltip(showTooltip === pilgrim.id ? null : pilgrim.id)
-                                  }
-                                  onMouseEnter={() => setShowTooltip(pilgrim.id)}
-                                  onMouseLeave={() => setShowTooltip(null)}
-                                  className="focus:outline-none"
-                                  aria-label="Meer informatie"
-                                >
-                                  <Info className="h-4 w-4 cursor-help text-gray-400 transition-colors hover:text-gray-600" />
-                                </button>
-                                {showTooltip === pilgrim.id && (
-                                  <div className="absolute bottom-full left-1/2 z-50 mb-2 w-64 -translate-x-1/2 md:w-80">
-                                    <div className="rounded bg-black/90 p-3 text-base text-white shadow-lg">
-                                      Iedere pelgrim krijgt een eigen app-login om tijdens de reis
-                                      de juiste begeleiding te kunnen krijgen. In het geval van een
-                                      kind of oudere zonder smartphone, vink dan deze optie aan,
-                                      zodat de pelgrim aan het app-account van de hoofdboeker wordt
-                                      gekoppeld.
-                                    </div>
-                                    {/* Tooltip arrow */}
-                                    <div className="absolute top-full left-1/2 h-0 w-0 -translate-x-1/2 border-t-4 border-r-4 border-l-4 border-transparent border-t-black/90"></div>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="space-y-4">
-                          {(!pilgrimData.useMainBookerData || isMain) && (
-                            <>
-                              {/* Email */}
-                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                                <label className="text-base font-medium text-gray-700 lg:pt-3">
-                                  E-mailadres *
-                                </label>
-                                <input
-                                  type="email"
-                                  value={pilgrimData.email || ''}
-                                  onChange={(e) =>
-                                    updatePilgrimData(pilgrim.id, 'email', e.target.value)
-                                  }
-                                  className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                                  style={{ borderColor: settings.buttonColor }}
-                                  required
-                                />
-                              </div>
-
-                              {/* Mobiel */}
-                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                                <label className="text-base font-medium text-gray-700 lg:pt-3">
-                                  Mobiel *
-                                </label>
-                                <input
-                                  type="tel"
-                                  value={pilgrimData.phone || ''}
-                                  onChange={(e) =>
-                                    updatePilgrimData(pilgrim.id, 'phone', e.target.value)
-                                  }
-                                  className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                                  style={{ borderColor: settings.buttonColor }}
-                                  required
-                                />
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Adresgegevens */}
-                      <div>
-                        <div className="mb-4 flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-center lg:gap-4">
-                          <h3 className="text-lg font-semibold text-gray-900">Adresgegevens</h3>
-
-                          {index > 0 && (
-                            <div className="flex items-center gap-2">
-                              <label className="flex cursor-pointer items-center gap-2">
-                                <input
-                                  type="checkbox"
-                                  checked={pilgrimData.useMainBookerAddress || false}
-                                  onChange={(e) =>
-                                    updatePilgrimData(
-                                      pilgrim.id,
-                                      'useMainBookerAddress',
-                                      e.target.checked,
-                                    )
-                                  }
-                                  className="h-4 w-4"
-                                  style={{ accentColor: settings.buttonColor }}
-                                />
-                                <span className="text-base text-gray-700">
-                                  Gebruik dezelfde adresgegevens als de hoofdboeker
-                                </span>
-                              </label>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="space-y-4">
-                          {pilgrimData.useMainBookerAddress && index > 0 ? (
-                            <div className="text-base text-gray-500 italic">
-                              Adres wordt overgenomen van hoofdboeker
-                            </div>
-                          ) : (
-                            <>
-                              {/* Adres */}
-                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                                <label className="text-base font-medium text-gray-700 lg:pt-3">
-                                  Adres *
-                                </label>
-                                <input
-                                  type="text"
-                                  value={pilgrimData.address || ''}
-                                  onChange={(e) =>
-                                    updatePilgrimData(pilgrim.id, 'address', e.target.value)
-                                  }
-                                  className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                                  style={{ borderColor: settings.buttonColor }}
-                                  required
-                                />
-                              </div>
-
-                              {/* Postcode */}
-                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                                <label className="text-base font-medium text-gray-700 lg:pt-3">
-                                  Postcode *
-                                </label>
-                                <input
-                                  type="text"
-                                  value={pilgrimData.postalCode || ''}
-                                  onChange={(e) =>
-                                    updatePilgrimData(pilgrim.id, 'postalCode', e.target.value)
-                                  }
-                                  className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                                  style={{ borderColor: settings.buttonColor }}
-                                  required
-                                />
-                              </div>
-
-                              {/* Woonplaats */}
-                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                                <label className="text-base font-medium text-gray-700 lg:pt-3">
-                                  Woonplaats *
-                                </label>
-                                <input
-                                  type="text"
-                                  value={pilgrimData.city || ''}
-                                  onChange={(e) =>
-                                    updatePilgrimData(pilgrim.id, 'city', e.target.value)
-                                  }
-                                  className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                                  style={{ borderColor: settings.buttonColor }}
-                                  required
-                                />
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Noodcontact */}
-                      <div>
-                        <div className="mb-4 flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-center lg:gap-4">
-                          <h3 className="text-lg font-semibold text-gray-900">Noodcontact</h3>
-
-                          {index > 0 && (
-                            <div className="flex items-center gap-2">
-                              <label className="flex cursor-pointer items-center gap-2">
-                                <input
-                                  type="checkbox"
-                                  checked={pilgrimData.useMainBookerEmergencyContact || false}
-                                  onChange={(e) =>
-                                    updatePilgrimData(
-                                      pilgrim.id,
-                                      'useMainBookerEmergencyContact',
-                                      e.target.checked,
-                                    )
-                                  }
-                                  className="h-4 w-4"
-                                  style={{ accentColor: settings.buttonColor }}
-                                />
-                                <span className="text-base text-gray-700">
-                                  Gebruik dezelfde gegevens van hoofdboeker
-                                </span>
-                              </label>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="space-y-4">
-                          {pilgrimData.useMainBookerEmergencyContact && index > 0 ? (
-                            <div className="text-base text-gray-500">
-                              Noodcontact wordt overgenomen van hoofdboeker
-                            </div>
-                          ) : (
-                            <>
-                              {/* Naam */}
-                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                                <label className="text-base font-medium text-gray-700 lg:pt-3">
-                                  Naam *
-                                </label>
-                                <input
-                                  type="text"
-                                  value={pilgrimData.emergencyContactName || ''}
-                                  onChange={(e) =>
-                                    updatePilgrimData(
-                                      pilgrim.id,
-                                      'emergencyContactName',
-                                      e.target.value,
-                                    )
-                                  }
-                                  className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                                  style={{ borderColor: settings.buttonColor }}
-                                  required
-                                />
-                              </div>
-
-                              {/* Relatie */}
-                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                                <label className="text-base font-medium text-gray-700 lg:pt-3">
-                                  Relatie *
-                                </label>
-                                <select
-                                  value={pilgrimData.emergencyContactRelation || ''}
-                                  onChange={(e) =>
-                                    updatePilgrimData(
-                                      pilgrim.id,
-                                      'emergencyContactRelation',
-                                      e.target.value,
-                                    )
-                                  }
-                                  className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                                  style={{ borderColor: settings.buttonColor }}
-                                  required
-                                >
-                                  <option value="">Selecteer relatie</option>
-                                  <option value="Familie">Familie</option>
-                                  <option value="Vriend/Vriendin">Vriend/Vriendin</option>
-                                  <option value="Anders">Anders</option>
-                                </select>
-                              </div>
-
-                              {/* Mobiel */}
-                              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                                <label className="text-base font-medium text-gray-700 lg:pt-3">
-                                  Mobiel *
-                                </label>
-                                <input
-                                  type="tel"
-                                  value={pilgrimData.emergencyContactPhone || ''}
-                                  onChange={(e) =>
-                                    updatePilgrimData(
-                                      pilgrim.id,
-                                      'emergencyContactPhone',
-                                      e.target.value,
-                                    )
-                                  }
-                                  className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                                  style={{ borderColor: settings.buttonColor }}
-                                  required
-                                />
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Documenten */}
-                      <div>
-                        <h3 className="mb-4 text-lg font-semibold text-gray-900">Paspoort</h3>
-                        <div className="space-y-4">
-                          {/* Paspoortnummer */}
-                          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                            <label className="text-base font-medium text-gray-700 lg:pt-3">
-                              Paspoortnummer *
-                            </label>
-                            <input
-                              type="text"
-                              value={pilgrimData.passportNumber || ''}
-                              onChange={(e) =>
-                                updatePilgrimData(pilgrim.id, 'passportNumber', e.target.value)
-                              }
-                              className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                              style={{ borderColor: settings.buttonColor }}
-                              required
-                            />
-                          </div>
-
-                          {/* Vervaldatum */}
-                          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                            <label className="text-base font-medium text-gray-700 lg:pt-3">
-                              Vervaldatum *
-                            </label>
-                            <div className="w-full">
-                              {/* DESKTOP: Date Picker (Verborgen op mobiel) */}
-                              <input
-                                type="date"
-                                value={
-                                  pilgrimData.passportExpiry &&
-                                  /^\d{4}-\d{2}-\d{2}$/.test(pilgrimData.passportExpiry)
-                                    ? pilgrimData.passportExpiry
-                                    : ''
-                                }
-                                onChange={(e) =>
-                                  updatePilgrimData(pilgrim.id, 'passportExpiry', e.target.value)
-                                }
-                                className="hidden w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500 lg:block"
-                                style={{ borderColor: settings.buttonColor }}
-                                required
-                              />
-
-                              {/* MOBIEL: Tekst Input (Verborgen op desktop) */}
-                              <input
-                                type="text"
-                                placeholder="dd-mm-jjjj"
-                                maxLength={10}
-                                inputMode="numeric"
-                                // Logica voor weergave: ISO naar DD-MM-YYYY conversie
-                                value={(() => {
-                                  const val = pilgrimData.passportExpiry || '';
-                                  // Als waarde YYYY-MM-DD is (vanuit DB of desktop), toon als DD-MM-YYYY
-                                  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
-                                    const [y, m, d] = val.split('-');
-                                    return `${d}-${m}-${y}`;
-                                  }
-                                  return val;
-                                })()}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  // Als gebruiker geldig DD-MM-YYYY typt, sla op als ISO YYYY-MM-DD
-                                  if (/^\d{2}-\d{2}-\d{4}$/.test(val)) {
-                                    const [d, m, y] = val.split('-');
-                                    updatePilgrimData(
-                                      pilgrim.id,
-                                      'passportExpiry',
-                                      `${y}-${m}-${d}`,
-                                    );
-                                  } else {
-                                    // Anders sla ruwe input op zodat typen niet blokkeert
-                                    updatePilgrimData(pilgrim.id, 'passportExpiry', val);
-                                  }
-                                }}
-                                className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500 lg:hidden"
-                                style={{ borderColor: settings.buttonColor }}
-                                required
-                              />
-                            </div>
-                          </div>
-
-                          {/* Upload paspoort */}
-                          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                            <label className="text-base font-medium text-gray-700 lg:pt-3">
-                              Kopie paspoort *
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="file"
-                                accept="image/*,.pdf"
-                                onChange={(e) =>
-                                  updatePilgrimData(
-                                    pilgrim.id,
-                                    'passportFile',
-                                    e.target.files?.[0] || null,
-                                  )
-                                }
-                                className="hidden"
-                                id={`passport-upload-${pilgrim.id}`}
-                              />
-                              <label
-                                htmlFor={`passport-upload-${pilgrim.id}`}
-                                className="flex w-full cursor-pointer items-center justify-center rounded-lg border-2 px-4 py-3 font-semibold transition-colors hover:opacity-90"
-                                style={{
-                                  borderColor: settings.buttonColor,
-                                  color: settings.buttonColor,
-                                  backgroundColor: 'transparent',
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.backgroundColor =
-                                    settings.buttonColor + '15';
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.backgroundColor = 'transparent';
-                                }}
-                              >
-                                {pilgrimData.passportFile ? (
-                                  <span
-                                    className="block max-w-[180px] truncate"
-                                    title={pilgrimData.passportFile.name}
-                                  >
-                                    ✓ {pilgrimData.passportFile.name}
-                                  </span>
-                                ) : pilgrimData.passportDocumentUrl ? (
-                                  '✓ Document geüpload'
-                                ) : (
-                                  'Bestand kiezen'
-                                )}
-                              </label>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Medisch */}
-                      <div>
-                        <h3 className="mb-4 text-lg font-semibold text-gray-900">
-                          Medische en bijzondere behoeften
-                        </h3>
-                        <div className="space-y-4">
-                          {/* Medische aandoeningen */}
-                          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                            <label className="text-base font-medium text-gray-700 lg:pt-3">
-                              Medische aandoeningen *
-                            </label>
-                            <SearchableSelect
-                              value={pilgrimData.medicalCondition || []}
-                              onChange={(val) =>
-                                updatePilgrimData(pilgrim.id, 'medicalCondition', val)
-                              }
-                              options={MEDICAL_CONDITIONS}
-                              placeholder="Zoek aandoening..."
-                              className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                              style={{ borderColor: settings.buttonColor }}
-                              openUpwards={true}
-                              isMulti={true}
-                            />
-                          </div>
-
-                          {/* Rolstoelgebruik */}
-                          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-                            <label className="text-base font-medium text-gray-700 lg:pt-3">
-                              Rolstoelgebruik *
-                            </label>
-                            <div className="flex gap-12 lg:pt-3">
-                              <label className="flex items-center">
-                                <input
-                                  type="radio"
-                                  name={`wheelchair-${pilgrim.id}`}
-                                  value="false"
-                                  checked={!pilgrimData.wheelchair}
-                                  onChange={() =>
-                                    updatePilgrimData(pilgrim.id, 'wheelchair', false)
-                                  }
-                                  className="mr-2 h-4 w-4"
-                                  style={{ accentColor: settings.buttonColor }}
-                                />
-                                Nee
-                              </label>
-                              <label className="flex items-center">
-                                <input
-                                  type="radio"
-                                  name={`wheelchair-${pilgrim.id}`}
-                                  value="true"
-                                  checked={pilgrimData.wheelchair}
-                                  onChange={() => updatePilgrimData(pilgrim.id, 'wheelchair', true)}
-                                  className="mr-2 h-4 w-4"
-                                  style={{ accentColor: settings.buttonColor }}
-                                />
-                                Ja
-                              </label>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Room Assignment Section */}
-        {roomOptions.length > 0 && (
-          <div className="mb-6 rounded-xl bg-white p-6 shadow-lg">
-            <h2 className="mb-6 text-2xl font-semibold text-gray-900">
-              Wie slaapt in welke kamer?
-            </h2>
-            <div className="space-y-4">
-              {(() => {
-                // Sort pilgrims: main booker first, then others (same as above)
-                // Use the same sorting logic as the pilgrims list above
-                const typeOrder: Record<string, number> = {
-                  Volwassene: 1,
-                  Volwassenen: 1,
-                  Kind: 2,
-                  Kinderen: 2,
-                  Baby: 3,
-                  "Baby's": 3,
-                };
-
-                const sortedPilgrims = [...(booking.booking_pilgrims || [])].sort((a, b) => {
-                  // 1. Main booker always first
-                  if (a.type === 'main') {
-                    return -1;
-                  }
-                  if (b.type === 'main') {
-                    return 1;
-                  }
-
-                  // 2. Sort by person_type_label (Volwassene > Kind > Baby)
-                  const labelA = a.person_type_label || 'Volwassene';
-                  const labelB = b.person_type_label || 'Volwassene';
-                  const orderA = typeOrder[labelA] || 1;
-                  const orderB = typeOrder[labelB] || 1;
-
-                  return orderA - orderB;
-                });
-
-                // Get main booker name (for baby room assignment text)
-                const mainBookerPilgrim =
-                  sortedPilgrims.find((p) => p.type === 'main') || sortedPilgrims[0];
-                const mainBookerData = mainBookerPilgrim
-                  ? formData[mainBookerPilgrim.id] || ({} as PilgrimFormData)
-                  : ({} as PilgrimFormData);
-
-                // Helper function to filter placeholder names
-                const filterPlaceholderName = (name: string | null | undefined): string => {
-                  if (!name) {
-                    return '';
-                  }
-                  const trimmedName = name.trim();
-                  if (
-                    trimmedName === 'Mede-reiziger' ||
-                    trimmedName === '(nog invullen)' ||
-                    trimmedName === '(Nog invullen)'
-                  ) {
-                    return '';
-                  }
-                  return trimmedName;
-                };
-
-                // Get main booker name: live input > database (filtered) > fallback
-                const mainBookerLiveFirstName = mainBookerData.firstName || '';
-                const mainBookerLiveLastName = mainBookerData.lastName || '';
-                const mainBookerLiveName =
-                  `${mainBookerLiveFirstName} ${mainBookerLiveLastName}`.trim();
-
-                let mainBookerName: string;
-                if (mainBookerLiveName) {
-                  mainBookerName = mainBookerLiveName;
-                } else if (mainBookerPilgrim) {
-                  const mainBookerDbFirstName = filterPlaceholderName(mainBookerPilgrim.first_name);
-                  const mainBookerDbLastName = filterPlaceholderName(mainBookerPilgrim.last_name);
-                  const mainBookerDbName =
-                    `${mainBookerDbFirstName} ${mainBookerDbLastName}`.trim();
-                  mainBookerName = mainBookerDbName || 'de hoofdboeker';
-                } else {
-                  mainBookerName = 'de hoofdboeker';
-                }
-
-                return sortedPilgrims.map((pilgrim, index) => {
-                  const pilgrimData = formData[pilgrim.id] || ({} as PilgrimFormData);
-
-                  // Real-time name: Use live form data first, then fallback to database values
-                  const liveFirstName = pilgrimData.firstName || '';
-                  const liveLastName = pilgrimData.lastName || '';
-                  const liveName = `${liveFirstName} ${liveLastName}`.trim();
-
-                  // Determine pilgrim name: live input > database (filtered) > fallback
-                  let pilgrimName: string;
-                  if (liveName) {
-                    // Check 1: User has typed a name - use it
-                    pilgrimName = liveName;
-                  } else {
-                    // Check 2: No live input, try database values (filtered)
-                    const dbFirstName = filterPlaceholderName(pilgrim.first_name);
-                    const dbLastName = filterPlaceholderName(pilgrim.last_name);
-                    const dbName = `${dbFirstName} ${dbLastName}`.trim();
-
-                    if (dbName) {
-                      pilgrimName = dbName;
-                    } else {
-                      // Fallback: use index-based label (Pelgrim 1, Pelgrim 2, etc.)
-                      // Index + 1 because index is 0-based, but we want 1-based numbering
-                      pilgrimName = `Pelgrim ${index + 1}`;
-                    }
-                  }
-
-                  // Check if this pilgrim is a baby
-                  const personTypeLabel = pilgrim.person_type_label || '';
-                  const isBaby = personTypeLabel.toLowerCase().includes('baby');
-
-                  // Get available room options for THIS pilgrim (inventory check)
-                  const availableRoomsForPilgrim = getAvailableRoomOptionsForPilgrim(pilgrim.id);
-
-                  return (
-                    <div
-                      key={pilgrim.id}
-                      className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4"
-                    >
-                      <label className="text-base font-medium text-gray-700 lg:pt-3">
-                        {pilgrimName}:
-                      </label>
-                      {isBaby ? (
-                        // Baby: Show fixed text instead of dropdown
-                        <div className="w-full px-4 py-2 text-gray-600">
-                          Zelfde kamer als {mainBookerName}
-                        </div>
-                      ) : (
-                        // Not a baby: Show dropdown for room selection with inventory check
-                        <select
-                          value={pilgrimData.assignedRoom || ''}
-                          onChange={(e) =>
-                            updatePilgrimData(pilgrim.id, 'assignedRoom', e.target.value)
-                          }
-                          className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
-                          style={{ borderColor: settings.buttonColor }}
-                          required
-                        >
-                          <option value="">Selecteer kamer...</option>
-                          {availableRoomsForPilgrim.map((room, idx) => (
-                            <option key={idx} value={room}>
-                              {room}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </div>
-                  );
-                });
-              })()}
-            </div>
-          </div>
-        )}
-
-        {/* Submit Buttons */}
-        <div className="mt-8 flex flex-row justify-center gap-2 sm:gap-4">
-          {/* Tijdelijk Opslaan Button */}
-          <button
-            type="button"
-            onClick={handleSaveDraft}
-            disabled={isSavingDraft || isSubmitting}
-            className={`max-w-md flex-1 truncate rounded-lg px-2 py-3 text-xs font-bold transition-colors sm:w-auto sm:flex-none sm:px-6 sm:text-base lg:rounded-xl lg:text-lg ${
-              isSavingDraft || isSubmitting ? 'cursor-not-allowed opacity-50' : 'hover:opacity-90'
-            }`}
-            style={{
-              border: `2px solid ${settings.buttonColor}`,
-              backgroundColor: 'transparent',
-              color: settings.buttonColor,
-            }}
-          >
-            {isSavingDraft ? (
-              <span className="flex items-center justify-center gap-1">
-                <svg
-                  className="h-4 w-4 animate-spin"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  style={{ color: settings.buttonColor }}
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                Opslaan...
-              </span>
-            ) : (
-              'Tussentijds opslaan'
-            )}
-          </button>
-
-          {/* Gegevens Opslaan Button */}
-          <button
-            type="submit"
-            disabled={isSubmitting || isSavingDraft}
-            className={`max-w-md flex-1 truncate rounded-lg px-2 py-3 text-xs font-bold text-white transition-colors sm:w-auto sm:flex-none sm:px-6 sm:text-base lg:rounded-xl lg:text-lg ${
-              isSubmitting || isSavingDraft
-                ? 'cursor-not-allowed opacity-50'
-                : 'hover:brightness-95'
-            }`}
-            style={{ backgroundColor: settings.buttonColor }}
-          >
-            {isSubmitting ? (
-              <span className="flex items-center justify-center gap-1">
-                <svg
-                  className="h-4 w-4 animate-spin text-white"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                Opslaan...
-              </span>
-            ) : (
-              'Gegevens opslaan'
-            )}
-          </button>
-        </div>
-      </form>
-    </div>
+    <ProfileForm
+      booking={booking}
+      settings={settings}
+      sortedPilgrims={sortedPilgrims}
+      expandedPilgrims={expandedPilgrims}
+      formData={formData}
+      showTooltip={showTooltip}
+      isSubmitting={isSubmitting}
+      isSavingDraft={isSavingDraft}
+      roomInventory={calculateRoomInventory(booking.room_selection)}
+      onToggle={togglePilgrim}
+      onUpdate={updatePilgrimData}
+      onShowTooltip={setShowTooltip}
+      onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
+    />
   );
 }
