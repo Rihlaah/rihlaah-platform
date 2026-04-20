@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, Info } from 'lucide-react';
 
 import { MEDICAL_CONDITIONS } from '@/lib/constants/medical-conditions';
 import { NATIONALITIES } from '@/lib/constants/nationalities';
-import SearchableSelect from '@/components/ui/SearchableSelect';
+import SearchableSelect from '@/components/forms/SearchableSelect';
 
 export interface BookingPilgrim {
   id: string;
