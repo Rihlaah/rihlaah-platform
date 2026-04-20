@@ -11,8 +11,8 @@ import {
 } from '@/lib/storage/organisation-storage';
 import { getCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
-import Logo from '@/components/ui/Logo';
-import OrganisationSelectModal from '@/components/ui/OrganisationSelectModal';
+import Logo from '@/components/layout/Logo';
+import OrganisationSelectModal from '@/components/modals/OrganisationSelectModal';
 
 import type { UserOrganisation } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';

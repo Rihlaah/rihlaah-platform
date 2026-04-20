@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { ChevronLeft, Loader2, TriangleAlert } from 'lucide-react';
 
 import { COUNTRIES } from '@/lib/constants/countries';
-import SearchableSelect from '@/components/ui/SearchableSelect';
+import SearchableSelect from '@/components/forms/SearchableSelect';
 
 import type { PaymentProviders } from '@/components/booking/DesktopBookingView';
 import type { EventType } from '@/hooks/useBookingAnalytics';

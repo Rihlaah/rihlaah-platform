@@ -19,11 +19,11 @@ import {
 import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import AdminHeader from '@/components/ui/AdminHeader';
-import DashboardRow from '@/components/ui/DashboardRow';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
-import SectionTitle from '@/components/ui/SectionTitle';
+import AdminHeader from '@/components/layout/AdminHeader';
+import DashboardRow from '@/components/dashboard/DashboardRow';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+import SectionTitle from '@/components/layout/SectionTitle';
 
 interface StatsData {
   kpis: {

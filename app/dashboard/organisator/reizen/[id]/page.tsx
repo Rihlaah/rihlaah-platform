@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef,useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
-import { Copy, Edit2,Plane } from 'lucide-react';
+import { Copy, Edit2, Plane } from 'lucide-react';
 
 import {
   groupService,
@@ -20,18 +20,18 @@ import { getTripStatusColor, getTripStatusText } from '@/lib/helpers/trip-utils'
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import PieChart from '@/components/PieChart';
 import TripSchedule from '@/components/TripSchedule';
-import ConfirmationModal from '@/components/ui/ConfirmationModal';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import DataField from '@/components/ui/DataField';
+import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import DataField from '@/components/forms/DataField';
 import EditButton from '@/components/ui/EditButton';
-import InputField from '@/components/ui/InputField';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
-import PilgrimImportModal from '@/components/ui/PilgrimImportModal';
+import InputField from '@/components/forms/InputField';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+import PilgrimImportModal from '@/components/modals/PilgrimImportModal';
 import RichTextEditor from '@/components/ui/RichTextEditor';
-import SectionTitle from '@/components/ui/SectionTitle';
-import StandardModal from '@/components/ui/StandardModal';
+import SectionTitle from '@/components/layout/SectionTitle';
+import StandardModal from '@/components/modals/StandardModal';
 import { resolveTripTemplate } from '@/lib/utils/template-utils';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
@@ -171,10 +171,14 @@ export default function TripDetailPage() {
 
   // Helper function to get filtered pilgrims
   const getFilteredPilgrims = () => {
-    if (!trip?.pilgrims) {return [];}
+    if (!trip?.pilgrims) {
+      return [];
+    }
 
     return trip.pilgrims.filter((pilgrim) => {
-      if (!searchQuery.trim()) {return true;}
+      if (!searchQuery.trim()) {
+        return true;
+      }
 
       const search = searchQuery.toLowerCase().trim();
       const voornaam = (pilgrim.voornaam || '').toLowerCase().trim();
@@ -387,7 +391,9 @@ export default function TripDetailPage() {
   }, [updateTimeout]);
 
   const loadTrip = async (suppressError: boolean = false) => {
-    if (!params.id) {return;}
+    if (!params.id) {
+      return;
+    }
 
     try {
       setLoading(true);
@@ -410,7 +416,9 @@ export default function TripDetailPage() {
 
   // Fetch room occupancy data
   const fetchRoomOccupancyData = async () => {
-    if (!tripId) {return;}
+    if (!tripId) {
+      return;
+    }
 
     setLoadingRoomOccupancy(true);
     try {
@@ -439,7 +447,9 @@ export default function TripDetailPage() {
 
   // Fetch medical needs data
   const fetchMedicalNeedsData = async () => {
-    if (!tripId) {return;}
+    if (!tripId) {
+      return;
+    }
 
     setLoadingMedicalNeeds(true);
     try {
@@ -461,7 +471,9 @@ export default function TripDetailPage() {
   };
 
   const fetchScheduleData = async () => {
-    if (!tripId) {return;}
+    if (!tripId) {
+      return;
+    }
 
     setLoadingSchedule(true);
     try {
@@ -483,7 +495,9 @@ export default function TripDetailPage() {
 
   // Load bookings and calculate statistics
   const loadBookingStats = async () => {
-    if (!tripId || !user?.organisatie_id) {return;}
+    if (!tripId || !user?.organisatie_id) {
+      return;
+    }
 
     setLoadingBookings(true);
     try {
@@ -590,7 +604,9 @@ export default function TripDetailPage() {
   };
 
   const handleCreateSchedule = async () => {
-    if (!tripId) {return;}
+    if (!tripId) {
+      return;
+    }
 
     if (trip?.status === 'gearchiveerd') {
       setError('Reisschema van gearchiveerde reizen kan niet worden aangemaakt of bewerkt');
@@ -628,7 +644,9 @@ export default function TripDetailPage() {
   };
 
   const handleOverwriteSchedule = async () => {
-    if (!tripId) {return;}
+    if (!tripId) {
+      return;
+    }
 
     if (trip?.status === 'gearchiveerd') {
       setError('Reisschema van gearchiveerde reizen kan niet worden aangemaakt of bewerkt');
@@ -664,7 +682,9 @@ export default function TripDetailPage() {
 
   // Load booking settings
   const loadBookingSettings = async () => {
-    if (!tripId || !user) {return;}
+    if (!tripId || !user) {
+      return;
+    }
 
     try {
       setBookingSettingsLoading(true);
@@ -895,7 +915,6 @@ export default function TripDetailPage() {
     const extras = getMergedSetting('extras_config_override', 'extras_config', []);
     const extrasArray = Array.isArray(extras) ? extras : [];
 
-
     const resolvedText = resolveTripTemplate({
       template,
       trip,
@@ -903,7 +922,6 @@ export default function TripDetailPage() {
       flights,
       extras: extrasArray,
     });
-
 
     // Always update bookingEditData with resolved text
     setBookingEditData((prev: any) => ({
@@ -919,7 +937,9 @@ export default function TripDetailPage() {
 
   // Reset FAQ to organization default template
   const handleResetFaqToTemplate = () => {
-    if (!bookingSettings) {return;}
+    if (!bookingSettings) {
+      return;
+    }
 
     const orgSettings = bookingSettings.org_settings || {};
     const orgFaq = orgSettings.faq_default || [];
@@ -969,7 +989,9 @@ export default function TripDetailPage() {
   // Handle trip header image upload
   const handleTripHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !tripId) {return;}
+    if (!file || !tripId) {
+      return;
+    }
 
     // Validate file type
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'];
@@ -1097,7 +1119,6 @@ export default function TripDetailPage() {
       const updated = [...(bookingEditData.room_types || [])];
       updated[index] = { ...updated[index], image_url: imageUrl };
       setBookingEditData({ ...bookingEditData, room_types: updated });
-
     } catch (error) {
       console.error('Error uploading trip room type image:', error);
       setBookingSettingsError(
@@ -1212,7 +1233,9 @@ export default function TripDetailPage() {
   // Save booking settings
   // Execute the actual save (called after zero-price confirmation or directly if no zero prices)
   const executeSaveBookingSettings = async () => {
-    if (!tripId || !user) {return;}
+    if (!tripId || !user) {
+      return;
+    }
 
     try {
       setBookingSettingsSaving(true);
@@ -1369,7 +1392,6 @@ export default function TripDetailPage() {
         throw new Error(errorMessage + (errorDetails?.details ? `: ${errorDetails.details}` : ''));
       }
 
-
       // Update is_sold_out in trip_booking_settings if it was changed
       // This will be handled by the Edge Function, but we include it in the payload
       // The Edge Function will update trip_booking_settings.is_sold_out
@@ -1398,7 +1420,9 @@ export default function TripDetailPage() {
 
   // Handle save button click - check for zero prices first
   const saveBookingSettings = async () => {
-    if (!tripId || !user) {return;}
+    if (!tripId || !user) {
+      return;
+    }
 
     // Check if there are any room types with price_per_person === 0, null, or empty
     const roomTypes = bookingEditData.room_types || [];
@@ -1424,7 +1448,9 @@ export default function TripDetailPage() {
   };
 
   const handleRefreshSchedule = async () => {
-    if (!tripId) {return;}
+    if (!tripId) {
+      return;
+    }
 
     if (trip?.status === 'gearchiveerd') {
       setError('Reisschema van gearchiveerde reizen kan niet worden aangemaakt of bewerkt');
@@ -1468,12 +1494,16 @@ export default function TripDetailPage() {
   };
 
   const formatTime = (timeString: string | null | undefined) => {
-    if (!timeString) {return '-';}
+    if (!timeString) {
+      return '-';
+    }
     return timeString.substring(0, 5); // Remove seconds if present
   };
 
   const formatCurrency = (amount: number | null | undefined): string => {
-    if (amount === null || amount === undefined) {return '€ 0,00';}
+    if (amount === null || amount === undefined) {
+      return '€ 0,00';
+    }
     return new Intl.NumberFormat('nl-NL', {
       style: 'currency',
       currency: 'EUR',
@@ -1549,7 +1579,9 @@ export default function TripDetailPage() {
   };
 
   const handleSaveEdit = async () => {
-    if (!trip || !editingSection) {return;}
+    if (!trip || !editingSection) {
+      return;
+    }
 
     try {
       if (editingSection === 'trip-basic') {
@@ -1619,26 +1651,35 @@ export default function TripDetailPage() {
                 };
 
                 // Optional fields
-                if (accommodation.check_in_time)
-                  {accommodationData.check_in_time = accommodation.check_in_time;}
-                if (accommodation.check_out_time)
-                  {accommodationData.check_out_time = accommodation.check_out_time;}
+                if (accommodation.check_in_time) {
+                  accommodationData.check_in_time = accommodation.check_in_time;
+                }
+                if (accommodation.check_out_time) {
+                  accommodationData.check_out_time = accommodation.check_out_time;
+                }
 
                 await tripService.createAccommodation(trip.id, accommodationData);
               } else if (accommodation.id) {
                 // Update existing accommodation - filter out empty date strings
                 const updateData: any = {};
-                if (accommodation.city !== undefined) {updateData.city = accommodation.city;}
-                if (accommodation.hotel_name !== undefined)
-                  {updateData.hotel_name = accommodation.hotel_name;}
-                if (accommodation.check_in_date)
-                  {updateData.check_in_date = accommodation.check_in_date;}
-                if (accommodation.check_out_date)
-                  {updateData.check_out_date = accommodation.check_out_date;}
-                if (accommodation.check_in_time !== undefined)
-                  {updateData.check_in_time = accommodation.check_in_time || null;}
-                if (accommodation.check_out_time !== undefined)
-                  {updateData.check_out_time = accommodation.check_out_time || null;}
+                if (accommodation.city !== undefined) {
+                  updateData.city = accommodation.city;
+                }
+                if (accommodation.hotel_name !== undefined) {
+                  updateData.hotel_name = accommodation.hotel_name;
+                }
+                if (accommodation.check_in_date) {
+                  updateData.check_in_date = accommodation.check_in_date;
+                }
+                if (accommodation.check_out_date) {
+                  updateData.check_out_date = accommodation.check_out_date;
+                }
+                if (accommodation.check_in_time !== undefined) {
+                  updateData.check_in_time = accommodation.check_in_time || null;
+                }
+                if (accommodation.check_out_time !== undefined) {
+                  updateData.check_out_time = accommodation.check_out_time || null;
+                }
 
                 await tripService.updateAccommodation(accommodation.id, updateData);
               }
@@ -1724,7 +1765,9 @@ export default function TripDetailPage() {
 
   const handleSaveFlight = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingFlight) {return;}
+    if (!editingFlight) {
+      return;
+    }
 
     setIsSavingFlight(true);
     try {
@@ -1741,7 +1784,9 @@ export default function TripDetailPage() {
         })
         .eq('id', editingFlight.id);
 
-      if (error) {throw error;}
+      if (error) {
+        throw error;
+      }
 
       // 2. Update Local State (zodat je de wijziging direct ziet zonder refresh)
       setTrip((prev) =>
@@ -1763,12 +1808,16 @@ export default function TripDetailPage() {
   };
 
   const handleDeleteTrip = () => {
-    if (!trip) {return;}
+    if (!trip) {
+      return;
+    }
     setShowDeleteModal(true);
   };
 
   const handleConfirmDelete = async () => {
-    if (!trip) {return;}
+    if (!trip) {
+      return;
+    }
 
     try {
       await tripService.delete(trip.id);
@@ -1792,7 +1841,9 @@ export default function TripDetailPage() {
   };
 
   const handleConfirmRemovePilgrim = async () => {
-    if (!trip || !pilgrimToRemove) {return;}
+    if (!trip || !pilgrimToRemove) {
+      return;
+    }
 
     try {
       setRemovingPilgrim(pilgrimToRemove.id);
@@ -1817,7 +1868,9 @@ export default function TripDetailPage() {
   };
 
   const handleCreateGroup = async () => {
-    if (!trip) {return;}
+    if (!trip) {
+      return;
+    }
 
     try {
       setCreatingGroup(true);
@@ -1883,7 +1936,9 @@ export default function TripDetailPage() {
   };
 
   const handleAddPilgrimToTrip = async (pilgrimId: string) => {
-    if (!trip) {return;}
+    if (!trip) {
+      return;
+    }
 
     try {
       setAddingPilgrim(pilgrimId);
@@ -1940,7 +1995,9 @@ export default function TripDetailPage() {
   };
 
   const handleConfirmRefreshGroups = async () => {
-    if (!trip) {return;}
+    if (!trip) {
+      return;
+    }
 
     try {
       setRefreshingGroups(true);
@@ -1977,7 +2034,9 @@ export default function TripDetailPage() {
 
   // Debounced trip settings update
   const debouncedUpdate = async (field: string, finalValue: number) => {
-    if (!trip) {return;}
+    if (!trip) {
+      return;
+    }
 
     try {
       setSaving(true);
@@ -1999,7 +2058,9 @@ export default function TripDetailPage() {
 
   // Trip-specific settings handlers with debounce
   const handleTripSettingChange = (field: string, delta: number) => {
-    if (!trip) {return;}
+    if (!trip) {
+      return;
+    }
 
     // Clear existing timeout
     if (updateTimeout) {
@@ -2040,7 +2101,9 @@ export default function TripDetailPage() {
   };
 
   const handleTripToggleChange = async (field: string) => {
-    if (!trip) {return;}
+    if (!trip) {
+      return;
+    }
 
     try {
       setSaving(true);
@@ -2420,7 +2483,11 @@ export default function TripDetailPage() {
                                     className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
                                     title="Vlucht wijzigen"
                                   >
-                                    <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-5 w-5" />
+                                    <img
+                                      src="/icons/Edit_icon.png"
+                                      alt="Bewerken"
+                                      className="h-5 w-5"
+                                    />
                                   </button>
                                 </div>
                               </div>
@@ -2504,7 +2571,11 @@ export default function TripDetailPage() {
                                     className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-yellow-50 hover:text-yellow-600"
                                     title="Vlucht wijzigen"
                                   >
-                                    <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-5 w-5" />
+                                    <img
+                                      src="/icons/Edit_icon.png"
+                                      alt="Bewerken"
+                                      className="h-5 w-5"
+                                    />
                                   </button>
                                 </div>
                               </div>
@@ -5623,7 +5694,11 @@ export default function TripDetailPage() {
                           }}
                           className="transition-opacity hover:opacity-80"
                         >
-                          <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                          <img
+                            src="/icons/Edit_icon.png"
+                            alt="Bewerken"
+                            className="h-[30px] w-[25px]"
+                          />
                         </button>
                       )}
                     </div>
