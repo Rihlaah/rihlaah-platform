@@ -16,7 +16,7 @@ import {
   YAxis,
 } from 'recharts';
 
-import { checkUserRole } from '@/lib/authUtils';
+import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/layout/AdminHeader';

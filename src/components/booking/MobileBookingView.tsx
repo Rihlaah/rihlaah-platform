@@ -6,16 +6,15 @@ import { useRouter } from 'next/navigation';
 import DOMPurify from 'dompurify';
 import { toast } from 'sonner';
 
-import { getDaysArray, isIntercityTransport, toYMD } from '@/lib/utils/booking-transport-utils';
-import MobileBookingHeader from '@/components/booking/mobile/MobileBookingHeader';
-import MobileExtrasStep from '@/components/booking/mobile/MobileExtrasStep';
-import MobilePersonsStep from '@/components/booking/mobile/MobilePersonsStep';
-import MobilePricingBar from '@/components/booking/mobile/MobilePricingBar';
-import MobileRoomsStep from '@/components/booking/mobile/MobileRoomsStep';
-import MobileSummaryStep from '@/components/booking/mobile/MobileSummaryStep';
+import { getDaysArray } from '@/lib/utils/booking-transport-utils';
+import MobileBookingHeader from '@/components/booking/MobileBookingHeader';
+import MobileExtrasStep from '@/components/booking/MobileExtrasStep';
+import MobilePersonsStep from '@/components/booking/MobilePersonsStep';
+import MobileRoomsStep from '@/components/booking/MobileRoomsStep';
+import MobileSummaryStep from '@/components/booking/MobileSummaryStep';
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
-import MobileTimeline from './mobile/MobileTimeline';
+import MobileTimeline from './MobileTimeline';
 
 import type { DesktopBookingViewProps } from './DesktopBookingView';
 
@@ -58,15 +57,18 @@ function parsePersonsConfig(personsConfig: unknown): PersonConfig[] {
   }
 
   return (parsed as PersonConfig[])
-    .filter((p) => p.active !== false)
-    .sort((a, b) => (a.sortOrder ?? a.order ?? 999) - (b.sortOrder ?? b.order ?? 999));
+    .filter((person) => person.active !== false)
+    .sort(
+      (personA, personB) =>
+        (personA.sortOrder ?? personA.order ?? 999) - (personB.sortOrder ?? personB.order ?? 999),
+    );
 }
 
 function initializeTravelers(personsConfig: unknown): Record<string, number> {
   const persons = parsePersonsConfig(personsConfig);
   const initial: Record<string, number> = {};
-  persons.forEach((p) => {
-    initial[p.name] = 0;
+  persons.forEach((person) => {
+    initial[person.name] = 0;
   });
   return initial;
 }
@@ -129,42 +131,57 @@ interface FormFields {
   paymentProvider: string;
 }
 
-function validateBookingForm(fields: FormFields): Record<string, string> {
+function validateRequiredFields(fields: FormFields): Record<string, string> {
   const errors: Record<string, string> = {};
-
-  if (!fields.voornaam) {
-    errors.voornaam = 'Voornaam is verplicht';
-  }
-  if (!fields.achternaam) {
-    errors.achternaam = 'Achternaam is verplicht';
-  }
-  if (!fields.emailadres) {
-    errors.emailadres = 'E-mailadres is verplicht';
-  }
-  if (!fields.telefoon) {
-    errors.telefoon = 'Telefoonnummer is verplicht';
-  }
-  if (!fields.adres) {
-    errors.adres = 'Adres is verplicht';
-  }
-  if (!fields.postcode) {
-    errors.postcode = 'Postcode is verplicht';
-  }
-  if (!fields.plaats) {
-    errors.plaats = 'Woonplaats is verplicht';
-  }
-
-  if (!fields.geboortedatum) {
-    errors.geboortedatum = 'Geboortedatum is verplicht';
-  } else if (!isValidDate(fields.geboortedatum)) {
-    errors.geboortedatum = 'Voer een geldige geboortedatum in (dd-mm-jjjj)';
-  }
-
-  if (fields.postcode && (fields.land === 'NL' || fields.land === 'Nederland')) {
-    const cleanPostcode = fields.postcode.replace(/\s/g, '');
-    if (!/^[0-9]{4}[A-Z]{2}$/.test(cleanPostcode)) {
-      errors.postcode = 'Voer een geldige Nederlandse postcode in (1234AB)';
+  const requiredChecks: [string, string, string][] = [
+    ['voornaam', fields.voornaam, 'Voornaam is verplicht'],
+    ['achternaam', fields.achternaam, 'Achternaam is verplicht'],
+    ['emailadres', fields.emailadres, 'E-mailadres is verplicht'],
+    ['telefoon', fields.telefoon, 'Telefoonnummer is verplicht'],
+    ['adres', fields.adres, 'Adres is verplicht'],
+    ['postcode', fields.postcode, 'Postcode is verplicht'],
+    ['plaats', fields.plaats, 'Woonplaats is verplicht'],
+  ];
+  for (const [field, value, message] of requiredChecks) {
+    if (!value) {
+      errors[field] = message;
     }
+  }
+  return errors;
+}
+
+function validateBirthdate(geboortedatum: string): string | null {
+  if (!geboortedatum) {
+    return 'Geboortedatum is verplicht';
+  }
+  if (!isValidDate(geboortedatum)) {
+    return 'Voer een geldige geboortedatum in (dd-mm-jjjj)';
+  }
+  return null;
+}
+
+function validateDutchPostcode(postcode: string, land: string): string | null {
+  if (!postcode || (land !== 'NL' && land !== 'Nederland')) {
+    return null;
+  }
+  const cleanPostcode = postcode.replace(/\s/g, '');
+  if (!/^[0-9]{4}[A-Z]{2}$/.test(cleanPostcode)) {
+    return 'Voer een geldige Nederlandse postcode in (1234AB)';
+  }
+  return null;
+}
+
+function validateBookingForm(fields: FormFields): Record<string, string> {
+  const errors = validateRequiredFields(fields);
+
+  const birthdateError = validateBirthdate(fields.geboortedatum);
+  if (birthdateError) {
+    errors.geboortedatum = birthdateError;
+  }
+
+  const postcodeError = validateDutchPostcode(fields.postcode, fields.land);
+  if (postcodeError) {
+    errors.postcode = postcodeError;
   }
 
   if (!fields.termsAccepted) {
@@ -258,7 +275,7 @@ function buildRoomSelection(
   return Object.entries(selectedRooms)
     .filter(([, count]) => count > 0)
     .map(([id, count]) => {
-      const room = roomtypes.find((r) => r.id === id || r.room_type === id);
+      const room = roomtypes.find((rt) => rt.id === id || rt.room_type === id);
       return {
         room_type_count_id: id,
         room_type: room?.room_type || '',
@@ -409,6 +426,33 @@ function FaqTab({ faq }: { faq: unknown }) {
 // Form validity check
 // ---------------------------------------------------------------------------
 
+function areAllFieldsFilled(fields: {
+  aanhef: string;
+  voornaam: string;
+  achternaam: string;
+  adres: string;
+  postcode: string;
+  plaats: string;
+  land: string;
+  geboortedatum: string;
+  telefoon: string;
+  emailadres: string;
+  paymentProvider: string;
+}): boolean {
+  const textFields = [
+    fields.voornaam,
+    fields.achternaam,
+    fields.adres,
+    fields.postcode,
+    fields.plaats,
+    fields.land,
+    fields.telefoon,
+    fields.emailadres,
+  ];
+  const nonTrimFields = [fields.aanhef, fields.geboortedatum, fields.paymentProvider];
+  return textFields.every((val) => val.trim() !== '') && nonTrimFields.every((val) => val !== '');
+}
+
 function checkFormValidity(fields: {
   aanhef: string;
   voornaam: string;
@@ -424,72 +468,155 @@ function checkFormValidity(fields: {
   termsAccepted: boolean;
 }): boolean {
   return (
-    fields.aanhef !== '' &&
-    fields.voornaam.trim() !== '' &&
-    fields.achternaam.trim() !== '' &&
-    fields.adres.trim() !== '' &&
-    fields.postcode.trim() !== '' &&
-    fields.plaats.trim() !== '' &&
-    fields.land.trim() !== '' &&
-    fields.geboortedatum !== '' &&
-    fields.telefoon.trim() !== '' &&
-    fields.emailadres.trim() !== '' &&
+    areAllFieldsFilled(fields) &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.emailadres) &&
-    fields.paymentProvider !== '' &&
     fields.termsAccepted
   );
 }
 
 // ---------------------------------------------------------------------------
-// Main component
+// Booking data builder
 // ---------------------------------------------------------------------------
 
-export default function MobileBookingView({
-  trip,
-  formattedStartDate,
-  formattedEndDate,
-  durationDays,
-  headerImageUrl,
-  textColor,
-  backgroundColor,
-  buttonColor,
-  headerBackgroundColor,
-  minPrice,
-  formattedPrice,
-  modalConfig,
-  longInfo,
-  faq,
-  flights,
-  accommodations,
-  transport,
-  activities,
-  personsConfig,
-  depositEnabled,
-  depositPercentage,
-  paymentProviders,
-  roomtypes,
-  extras,
-  tripId,
-  organisationId,
-  isSoldOut = false,
-}: DesktopBookingViewProps) {
-  const router = useRouter();
-  const [activeTab, setActiveTab] = useState<Tab>('booking');
-  const [bookingStep, setBookingStep] = useState<1 | 2>(1);
+interface BuildBookingDataParams {
+  tripId: string | undefined;
+  organisationId: string | undefined;
+  aanhef: string;
+  voornaam: string;
+  achternaam: string;
+  adres: string;
+  postcode: string;
+  plaats: string;
+  land: string;
+  geboortedatum: string;
+  telefoon: string;
+  emailadres: string;
+  travelers: Record<string, number>;
+  selectedRooms: Record<string, number>;
+  roomtypes: DesktopBookingViewProps['roomtypes'];
+  selectedExtras: Record<string, number>;
+  extras: DesktopBookingViewProps['extras'];
+  depositEnabled: boolean;
+  depositPercentage: number;
+  paymentRegulation: string;
+  paymentProvider: string;
+  totalTravelers: number;
+  discountCodeId: string | null;
+  discountAmount: number;
+}
 
-  // Selection state
-  const [travelers, setTravelers] = useState<Record<string, number>>({});
-  const [selectedRooms, setSelectedRooms] = useState<Record<string, number>>({});
-  const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>({});
+function calculateRoomsAmount(
+  selectedRooms: Record<string, number>,
+  roomtypes: DesktopBookingViewProps['roomtypes'],
+): number {
+  return Object.entries(selectedRooms).reduce((acc, [id, count]) => {
+    const room = roomtypes.find((rt) => rt.id === id || rt.room_type === id);
+    return acc + count * (room?.price_per_person || 0);
+  }, 0);
+}
 
-  // Payment state
-  const [paymentRegulation, setPaymentRegulation] = useState<'full' | 'deposit'>('full');
-  const [discountCodeId, setDiscountCodeId] = useState<string | null>(null);
-  const [discountAmount, setDiscountAmount] = useState<number>(0);
+function buildBookingData(params: BuildBookingDataParams) {
+  const roomsAmount = calculateRoomsAmount(params.selectedRooms, params.roomtypes);
+  const extrasAmount = calculateExtrasTotal(params.selectedExtras, params.extras);
 
-  // Form state
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  let totalAmount = roomsAmount + extrasAmount;
+  if (params.discountCodeId && params.discountAmount > 0) {
+    totalAmount = Math.max(0, totalAmount - params.discountAmount);
+  }
+
+  const depositAmount =
+    params.depositEnabled && params.depositPercentage
+      ? totalAmount * (params.depositPercentage / 100)
+      : null;
+
+  return {
+    trip_id: params.tripId,
+    organisation_id: params.organisationId,
+    main_booker: {
+      aanhef: params.aanhef === 'heer' ? 'heer' : 'mevrouw',
+      voornaam: params.voornaam,
+      achternaam: params.achternaam,
+      adres: params.adres,
+      postcode: params.postcode,
+      plaats: params.plaats,
+      land: params.land || 'NL',
+      geboortedatum: formatBirthDate(params.geboortedatum),
+      telefoon: params.telefoon,
+      emailadres: params.emailadres,
+      gender: params.aanhef === 'heer' ? 'man' : 'vrouw',
+    },
+    travelers: params.travelers,
+    room_selection: buildRoomSelection(params.selectedRooms, params.roomtypes),
+    extras_selection: buildExtrasSelection(params.selectedExtras, params.extras),
+    calculated_amounts: {
+      total_amount: totalAmount,
+      rooms_amount: roomsAmount,
+      extras_amount: extrasAmount,
+      deposit_amount: depositAmount,
+    },
+    payment_method: params.paymentRegulation,
+    payment_provider: params.paymentProvider,
+    pilgrims_count: params.totalTravelers,
+    discount_code_id: params.discountCodeId || null,
+    discount_amount: params.discountAmount || 0,
+  };
+}
+
+async function createBooking(bookingData: ReturnType<typeof buildBookingData>) {
+  const response = await fetch('/api/booking/create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(bookingData),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+    throw new Error(errorData.error || 'Fout bij aanmaken van boeking');
+  }
+
+  const { booking } = await response.json();
+  return booking.id as string;
+}
+
+async function submitBookingAndRedirect(config: {
+  bookingData: ReturnType<typeof buildBookingData>;
+  paymentProvider: string;
+  paymentRegulation: string;
+  router: ReturnType<typeof useRouter>;
+}) {
+  const bookingId = await createBooking(config.bookingData);
+
+  if (
+    config.paymentProvider === 'cash' ||
+    config.paymentProvider === 'Contant betalen op kantoor'
+  ) {
+    config.router.push(`/booking/success?booking_id=${bookingId}&method=cash`);
+    return;
+  }
+
+  const checkoutResponse = await fetch(`/api/booking/${bookingId}/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ payment_method: config.paymentRegulation }),
+  });
+
+  if (!checkoutResponse.ok) {
+    throw new Error('Fout bij initiëren van betaling');
+  }
+
+  const { url } = await checkoutResponse.json();
+  if (url) {
+    window.location.href = url;
+  } else {
+    throw new Error('Geen betaal-URL ontvangen');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Form state hook
+// ---------------------------------------------------------------------------
+
+function useFormFields() {
   const [aanhef, setAanhef] = useState<'heer' | 'mevrouw' | ''>('');
   const [voornaam, setVoornaam] = useState('');
   const [achternaam, setAchternaam] = useState('');
@@ -502,430 +629,575 @@ export default function MobileBookingView({
   const [emailadres, setEmailadres] = useState('');
   const [paymentProvider, setPaymentProvider] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Analytics
-  const { trackEvent } = useBookingAnalytics(tripId || '');
-  const hasTrackedFormInteraction = useRef(false);
+  return {
+    aanhef,
+    setAanhef,
+    voornaam,
+    setVoornaam,
+    achternaam,
+    setAchternaam,
+    adres,
+    setAdres,
+    postcode,
+    setPostcode,
+    plaats,
+    setPlaats,
+    land,
+    setLand,
+    geboortedatum,
+    setGeboortedatum,
+    telefoon,
+    setTelefoon,
+    emailadres,
+    setEmailadres,
+    paymentProvider,
+    setPaymentProvider,
+    termsAccepted,
+    setTermsAccepted,
+    validationErrors,
+    setValidationErrors,
+    isSubmitting,
+    setIsSubmitting,
+  };
+}
 
-  // Initialize travelers
+function useSelectionState() {
+  const [travelers, setTravelers] = useState<Record<string, number>>({});
+  const [selectedRooms, setSelectedRooms] = useState<Record<string, number>>({});
+  const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>({});
+  const [paymentRegulation, setPaymentRegulation] = useState<'full' | 'deposit'>('full');
+  const [discountCodeId, setDiscountCodeId] = useState<string | null>(null);
+  const [discountAmount, setDiscountAmount] = useState<number>(0);
+
+  return {
+    travelers,
+    setTravelers,
+    selectedRooms,
+    setSelectedRooms,
+    selectedExtras,
+    setSelectedExtras,
+    paymentRegulation,
+    setPaymentRegulation,
+    discountCodeId,
+    setDiscountCodeId,
+    discountAmount,
+    setDiscountAmount,
+  };
+}
+
+function formatBirthdateInput(rawValue: string): string {
+  let val = rawValue.replace(/\D/g, '');
+  if (val.length > 8) {
+    val = val.slice(0, 8);
+  }
+  if (val.length > 4) {
+    return `${val.slice(0, 2)}-${val.slice(2, 4)}-${val.slice(4)}`;
+  }
+  if (val.length > 2) {
+    return `${val.slice(0, 2)}-${val.slice(2)}`;
+  }
+  return val;
+}
+
+// ---------------------------------------------------------------------------
+// Step sub-components
+// ---------------------------------------------------------------------------
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function BookingStepOne(props: any) {
+  return (
+    <div className="mt-4">
+      <MobileTimeline
+        trip={props.trip}
+        days={props.days}
+        flights={props.flights}
+        accommodations={props.accommodations}
+        transport={props.transport}
+        activities={props.activities}
+        buttonColor={props.buttonColor}
+      />
+      <MobilePersonsStep
+        personsList={props.personsList}
+        travelers={props.travelers}
+        updateTraveler={props.updateTraveler}
+        isSoldOut={props.isSoldOut}
+        backgroundColor={props.backgroundColor}
+      />
+      <MobileRoomsStep
+        roomtypes={props.roomtypes}
+        selectedRooms={props.selectedRooms}
+        updateRoom={props.updateRoom}
+        trackEvent={props.trackEvent}
+        isSoldOut={props.isSoldOut}
+        backgroundColor={props.backgroundColor}
+        buttonColor={props.buttonColor}
+      />
+      <MobileExtrasStep
+        extras={props.extras}
+        selectedExtras={props.selectedExtras}
+        updateExtra={props.updateExtra}
+        isSoldOut={props.isSoldOut}
+        backgroundColor={props.backgroundColor}
+        buttonColor={props.buttonColor}
+      />
+      <div className="mt-8 mb-8 px-4">
+        <BookingSummary {...props.bookingSummaryProps} />
+      </div>
+    </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function BookingStepTwo(props: any) {
+  return (
+    <div className="min-h-screen bg-[#fcfcfc] pt-4 pb-24">
+      <MobileSummaryStep
+        {...props.formState}
+        setBookingStep={props.setBookingStep}
+        paymentProviders={props.paymentProviders}
+        buttonColor={props.buttonColor}
+        headerBackgroundColor={props.headerBackgroundColor}
+        trackEvent={props.trackEvent}
+        hasTrackedFormInteraction={props.hasTrackedFormInteraction}
+      />
+      <div className="mx-4 mt-8">
+        <BookingSummary {...props.bookingSummaryProps} />
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Main component
+// ---------------------------------------------------------------------------
+
+function useBookingInitialization(personsConfig: unknown, bookingStep: 1 | 2) {
+  const form = useFormFields();
+  const selection = useSelectionState();
+  const hasTrackedFormInteractionRef = useRef(false);
+
+  const { setTravelers } = selection;
   useEffect(() => {
     setTravelers(initializeTravelers(personsConfig));
-  }, [personsConfig]);
-
-  // Reset form tracking on step 2
+  }, [personsConfig, setTravelers]);
   useEffect(() => {
     if (bookingStep === 2) {
-      hasTrackedFormInteraction.current = false;
+      hasTrackedFormInteractionRef.current = false;
     }
   }, [bookingStep]);
 
-  // --- Handlers ---
+  return { form, selection, hasTrackedFormInteractionRef };
+}
 
-  const updateTraveler = (name: string, delta: number) => {
-    const current = travelers[name] || 0;
-    const newValue = current + delta;
-    if (newValue < 0) {
-      return;
-    }
+function useMobileBookingState(props: DesktopBookingViewProps) {
+  const { trip, personsConfig, roomtypes, extras, tripId, organisationId } = props;
+  const { depositEnabled, depositPercentage } = props;
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<Tab>('booking');
+  const [bookingStep, setBookingStep] = useState<1 | 2>(1);
+  const { trackEvent } = useBookingAnalytics(tripId || '');
+  const { form, selection, hasTrackedFormInteractionRef } = useBookingInitialization(
+    personsConfig,
+    bookingStep,
+  );
 
-    if (name.toLowerCase().includes('volwassen') && newValue < 1) {
-      toast.error('Er moet minimaal 1 volwassene zijn.');
-      return;
-    }
+  const handlers = useMobileBookingHandlers({ form, selection, roomtypes, trackEvent, tripId });
+  const computed = useMobileBookingComputed({ form, selection, trip, personsConfig });
+  const handleSubmit = useBookingSubmitHandler({
+    form,
+    selection,
+    computed,
+    handlers: { trackEvent, router },
+    tripId,
+    organisationId,
+    roomtypes,
+    extras,
+    depositEnabled,
+    depositPercentage: depositPercentage ?? 0,
+  });
+  const bookingSummaryProps = buildSummaryProps({
+    props,
+    selection,
+    computed,
+    bookingStep,
+    setBookingStep,
+    trackEvent,
+  });
 
-    if (tripId && trackEvent) {
-      if (newValue > 0 && current === 0) {
-        void trackEvent('interaction_start', { source: 'persons', personType: name });
-      }
-      void trackEvent('interaction_persons', { delta, personType: name });
-    }
-
-    setTravelers((prev) => ({ ...prev, [name]: newValue }));
+  return {
+    activeTab,
+    setActiveTab,
+    bookingStep,
+    form,
+    handlers,
+    computed,
+    selection,
+    handleSubmit,
+    bookingSummaryProps,
+    trackEvent,
+    hasTrackedFormInteractionRef,
   };
+}
 
-  const updateRoom = (roomTypeId: string, delta: number) => {
-    const room = roomtypes.find((r) => r.id === roomTypeId || r.room_type === roomTypeId);
-    if (!room) {
-      return;
+export default function MobileBookingView(props: DesktopBookingViewProps) {
+  const state = useMobileBookingState(props);
+  return (
+    <MobileBookingLayout
+      props={props}
+      activeTab={state.activeTab}
+      setActiveTab={state.setActiveTab}
+      bookingStep={state.bookingStep}
+      form={state.form}
+      handlers={state.handlers}
+      computed={state.computed}
+      selection={state.selection}
+      handleSubmit={state.handleSubmit}
+      bookingSummaryProps={state.bookingSummaryProps}
+      trackEvent={state.trackEvent}
+      hasTrackedFormInteraction={state.hasTrackedFormInteractionRef}
+    />
+  );
+}
+
+function handleTravelerUpdate(params: {
+  selection: ReturnType<typeof useSelectionState>;
+  trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
+  tripId: string | undefined;
+  name: string;
+  delta: number;
+}) {
+  const { selection, trackEvent, tripId, name, delta } = params;
+  const current = selection.travelers[name] || 0;
+  const newValue = current + delta;
+  if (newValue < 0) {
+    return;
+  }
+  if (name.toLowerCase().includes('volwassen') && newValue < 1) {
+    toast.error('Er moet minimaal 1 volwassene zijn.');
+    return;
+  }
+  if (tripId && trackEvent) {
+    if (newValue > 0 && current === 0) {
+      void trackEvent('interaction_start', { source: 'persons', personType: name });
     }
+    void trackEvent('interaction_persons', { delta, personType: name });
+  }
+  selection.setTravelers((prev) => ({ ...prev, [name]: newValue }));
+}
 
-    setSelectedRooms((prev) => {
-      const currentCount = prev[roomTypeId] || 0;
-      const newCount = currentCount + delta;
-      if (newCount < 0) {
+function handleRoomUpdate(params: {
+  selection: ReturnType<typeof useSelectionState>;
+  roomtypes: DesktopBookingViewProps['roomtypes'];
+  roomTypeId: string;
+  delta: number;
+}) {
+  const { selection, roomtypes, roomTypeId, delta } = params;
+  const room = roomtypes.find((rt) => rt.id === roomTypeId || rt.room_type === roomTypeId);
+  if (!room) {
+    return;
+  }
+  selection.setSelectedRooms((prev) => {
+    const newCount = (prev[roomTypeId] || 0) + delta;
+    if (newCount < 0) {
+      return prev;
+    }
+    if (delta > 0) {
+      const totalPax = countRelevantTravelers(selection.travelers);
+      const currentTotal = Object.values(prev).reduce((sum, count) => sum + count, 0);
+      if (currentTotal + delta > totalPax) {
+        toast.error(`Je kunt maximaal ${totalPax} plekken selecteren voor ${totalPax} personen.`);
         return prev;
       }
+    }
+    return { ...prev, [roomTypeId]: newCount };
+  });
+}
 
-      if (delta > 0) {
-        const totalPax = countRelevantTravelers(travelers);
-        const currentTotal = Object.values(prev).reduce((sum, c) => sum + c, 0);
-        if (currentTotal + delta > totalPax) {
-          toast.error(`Je kunt maximaal ${totalPax} plekken selecteren voor ${totalPax} personen.`);
-          return prev;
-        }
+function useMobileBookingHandlers(config: {
+  form: ReturnType<typeof useFormFields>;
+  selection: ReturnType<typeof useSelectionState>;
+  roomtypes: DesktopBookingViewProps['roomtypes'];
+  trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
+  tripId: string | undefined;
+}) {
+  const { form, selection, roomtypes, trackEvent, tripId } = config;
+
+  return {
+    updateTraveler: (name: string, delta: number) =>
+      handleTravelerUpdate({ selection, trackEvent, tripId, name, delta }),
+    updateRoom: (roomTypeId: string, delta: number) =>
+      handleRoomUpdate({ selection, roomtypes, roomTypeId, delta }),
+    updateExtra: (code: string, delta: number) => {
+      selection.setSelectedExtras((prev) => ({
+        ...prev,
+        [code]: Math.max(0, (prev[code] || 0) + delta),
+      }));
+    },
+    handleBirthdateChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      form.setGeboortedatum(formatBirthdateInput(e.target.value));
+      if (form.validationErrors.geboortedatum) {
+        form.setValidationErrors((prev) => ({ ...prev, geboortedatum: '' }));
       }
-
-      return { ...prev, [roomTypeId]: newCount };
-    });
+    },
+    handlePostcodeChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      form.setPostcode(e.target.value.toUpperCase());
+      if (form.validationErrors.postcode) {
+        form.setValidationErrors((prev) => ({ ...prev, postcode: '' }));
+      }
+    },
   };
+}
 
-  const updateExtra = (code: string, delta: number) => {
-    setSelectedExtras((prev) => {
-      const current = prev[code] || 0;
-      return { ...prev, [code]: Math.max(0, current + delta) };
-    });
-  };
-
-  const handleBirthdateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let val = e.target.value.replace(/\D/g, '');
-    if (val.length > 8) {
-      val = val.slice(0, 8);
-    }
-
-    if (val.length > 4) {
-      val = `${val.slice(0, 2)}-${val.slice(2, 4)}-${val.slice(4)}`;
-    } else if (val.length > 2) {
-      val = `${val.slice(0, 2)}-${val.slice(2)}`;
-    }
-
-    setGeboortedatum(val);
-    if (validationErrors.geboortedatum) {
-      setValidationErrors((prev) => ({ ...prev, geboortedatum: '' }));
-    }
-  };
-
-  const handlePostcodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPostcode(e.target.value.toUpperCase());
-    if (validationErrors.postcode) {
-      setValidationErrors((prev) => ({ ...prev, postcode: '' }));
-    }
-  };
-
-  // --- Computed values ---
-
+function useMobileBookingComputed(config: {
+  form: ReturnType<typeof useFormFields>;
+  selection: ReturnType<typeof useSelectionState>;
+  trip: DesktopBookingViewProps['trip'];
+  personsConfig: unknown;
+}) {
+  const { form, selection, trip, personsConfig } = config;
   const personsList = parsePersonsConfig(personsConfig);
-  const totalTravelers = countRelevantTravelers(travelers);
-  const totalSelectedSpots = Object.values(selectedRooms).reduce((a, b) => a + b, 0);
+  const totalTravelers = countRelevantTravelers(selection.travelers);
+  const totalSelectedSpots = Object.values(selection.selectedRooms).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
   const days =
     trip.startdatum && trip.einddatum ? getDaysArray(trip.startdatum, trip.einddatum) : [];
 
-  const importantDates = new Set<string>();
-  if (trip.startdatum) {
-    importantDates.add(toYMD(trip.startdatum));
-  }
-  if (trip.einddatum) {
-    importantDates.add(toYMD(trip.einddatum));
-  }
-  accommodations?.forEach((acc) => {
-    if (acc.check_in_date) {
-      importantDates.add(toYMD(acc.check_in_date));
-    }
-  });
-  activities?.forEach((act) => {
-    if ((act as Record<string, unknown>).datum) {
-      importantDates.add(toYMD((act as Record<string, unknown>).datum as string));
-    }
-  });
-  transport
-    ?.filter((t) => isIntercityTransport(t as { route_name?: string; transport_type?: string }))
-    .forEach((t) => {
-      if ((t as Record<string, unknown>).transport_date) {
-        importantDates.add(toYMD((t as Record<string, unknown>).transport_date as string));
-      }
-    });
-
   const isFormValid = checkFormValidity({
-    aanhef,
-    voornaam,
-    achternaam,
-    adres,
-    postcode,
-    plaats,
-    land,
-    geboortedatum,
-    telefoon,
-    emailadres,
-    paymentProvider,
-    termsAccepted,
+    aanhef: form.aanhef,
+    voornaam: form.voornaam,
+    achternaam: form.achternaam,
+    adres: form.adres,
+    postcode: form.postcode,
+    plaats: form.plaats,
+    land: form.land,
+    geboortedatum: form.geboortedatum,
+    telefoon: form.telefoon,
+    emailadres: form.emailadres,
+    paymentProvider: form.paymentProvider,
+    termsAccepted: form.termsAccepted,
   });
 
-  // --- Submit handler ---
+  return { personsList, totalTravelers, totalSelectedSpots, days, isFormValid };
+}
 
-  const handleSubmit = async (e: React.FormEvent) => {
+function useBookingSubmitHandler(config: {
+  form: ReturnType<typeof useFormFields>;
+  selection: ReturnType<typeof useSelectionState>;
+  computed: ReturnType<typeof useMobileBookingComputed>;
+  handlers: {
+    trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
+    router: ReturnType<typeof useRouter>;
+  };
+  tripId: string | undefined;
+  organisationId: string | undefined;
+  roomtypes: DesktopBookingViewProps['roomtypes'];
+  extras: DesktopBookingViewProps['extras'];
+  depositEnabled: boolean;
+  depositPercentage: number;
+}) {
+  const { form, selection, computed, handlers: handlersConfig } = config;
+
+  return async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setValidationErrors({});
+    form.setIsSubmitting(true);
+    form.setValidationErrors({});
 
     const newErrors = validateBookingForm({
-      voornaam,
-      achternaam,
-      emailadres,
-      telefoon,
-      adres,
-      postcode,
-      plaats,
-      land,
-      geboortedatum,
-      termsAccepted,
-      paymentProvider,
+      voornaam: form.voornaam,
+      achternaam: form.achternaam,
+      emailadres: form.emailadres,
+      telefoon: form.telefoon,
+      adres: form.adres,
+      postcode: form.postcode,
+      plaats: form.plaats,
+      land: form.land,
+      geboortedatum: form.geboortedatum,
+      termsAccepted: form.termsAccepted,
+      paymentProvider: form.paymentProvider,
     });
 
     if (Object.keys(newErrors).length > 0) {
-      setValidationErrors(newErrors);
-      setIsSubmitting(false);
+      form.setValidationErrors(newErrors);
+      form.setIsSubmitting(false);
       toast.error('Controleer de gemarkeerde velden');
       return;
     }
 
-    void trackEvent('purchase_attempt');
-
-    try {
-      const roomsAmount = Object.entries(selectedRooms).reduce((acc, [id, count]) => {
-        const room = roomtypes.find((r) => r.id === id || r.room_type === id);
-        return acc + count * (room?.price_per_person || 0);
-      }, 0);
-
-      const extrasAmount = calculateExtrasTotal(selectedExtras, extras);
-
-      let totalAmount = roomsAmount + extrasAmount;
-      if (discountCodeId && discountAmount > 0) {
-        totalAmount = Math.max(0, totalAmount - discountAmount);
-      }
-
-      const depositAmount =
-        depositEnabled && depositPercentage ? totalAmount * (depositPercentage / 100) : null;
-
-      const bookingData = {
-        trip_id: tripId,
-        organisation_id: organisationId,
-        main_booker: {
-          aanhef: aanhef === 'heer' ? 'heer' : 'mevrouw',
-          voornaam,
-          achternaam,
-          adres,
-          postcode,
-          plaats,
-          land: land || 'NL',
-          geboortedatum: formatBirthDate(geboortedatum),
-          telefoon,
-          emailadres,
-          gender: aanhef === 'heer' ? 'man' : 'vrouw',
-        },
-        travelers,
-        room_selection: buildRoomSelection(selectedRooms, roomtypes),
-        extras_selection: buildExtrasSelection(selectedExtras, extras),
-        calculated_amounts: {
-          total_amount: totalAmount,
-          rooms_amount: roomsAmount,
-          extras_amount: extrasAmount,
-          deposit_amount: depositAmount,
-        },
-        payment_method: paymentRegulation,
-        payment_provider: paymentProvider,
-        pilgrims_count: totalTravelers,
-        discount_code_id: discountCodeId || null,
-        discount_amount: discountAmount || 0,
-      };
-
-      const createResponse = await fetch('/api/booking/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(bookingData),
-      });
-
-      if (!createResponse.ok) {
-        const errorData = await createResponse.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || 'Fout bij aanmaken van boeking');
-      }
-
-      const { booking } = await createResponse.json();
-      const bookingId = booking.id;
-
-      if (paymentProvider === 'cash' || paymentProvider === 'Contant betalen op kantoor') {
-        router.push(`/booking/success?booking_id=${bookingId}&method=cash`);
-      } else {
-        const checkoutResponse = await fetch(`/api/booking/${bookingId}/checkout`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ payment_method: paymentRegulation }),
-        });
-
-        if (!checkoutResponse.ok) {
-          throw new Error('Fout bij initiëren van betaling');
-        }
-
-        const { url } = await checkoutResponse.json();
-        if (url) {
-          window.location.href = url;
-        } else {
-          throw new Error('Geen betaal-URL ontvangen');
-        }
-      }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden');
-      setIsSubmitting(false);
-    }
+    void handlersConfig.trackEvent('purchase_attempt');
+    await processBookingSubmission({ config, form, selection, computed, handlersConfig });
   };
+}
 
-  // --- BookingSummary shared props ---
+async function processBookingSubmission(params: {
+  config: Parameters<typeof useBookingSubmitHandler>[0];
+  form: ReturnType<typeof useFormFields>;
+  selection: ReturnType<typeof useSelectionState>;
+  computed: ReturnType<typeof useMobileBookingComputed>;
+  handlersConfig: {
+    trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'];
+    router: ReturnType<typeof useRouter>;
+  };
+}) {
+  const { config, form, selection, computed, handlersConfig } = params;
+  try {
+    const bookingData = buildBookingData({
+      tripId: config.tripId,
+      organisationId: config.organisationId,
+      aanhef: form.aanhef,
+      voornaam: form.voornaam,
+      achternaam: form.achternaam,
+      adres: form.adres,
+      postcode: form.postcode,
+      plaats: form.plaats,
+      land: form.land,
+      geboortedatum: form.geboortedatum,
+      telefoon: form.telefoon,
+      emailadres: form.emailadres,
+      travelers: selection.travelers,
+      selectedRooms: selection.selectedRooms,
+      roomtypes: config.roomtypes,
+      selectedExtras: selection.selectedExtras,
+      extras: config.extras,
+      depositEnabled: config.depositEnabled,
+      depositPercentage: config.depositPercentage,
+      paymentRegulation: selection.paymentRegulation,
+      paymentProvider: form.paymentProvider,
+      totalTravelers: computed.totalTravelers,
+      discountCodeId: selection.discountCodeId,
+      discountAmount: selection.discountAmount,
+    });
+    await submitBookingAndRedirect({
+      bookingData,
+      paymentProvider: form.paymentProvider,
+      paymentRegulation: selection.paymentRegulation,
+      router: handlersConfig.router,
+    });
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Er is een onverwachte fout opgetreden');
+    form.setIsSubmitting(false);
+  }
+}
 
-  const bookingSummaryProps = {
-    tripName: trip.reisnaam,
-    startDate: trip.startdatum,
-    endDate: trip.einddatum,
-    durationDays,
-    personsConfig,
-    travelers,
-    roomtypes,
-    selectedRooms,
-    extras,
-    selectedExtras,
-    backgroundColor,
-    buttonColor,
-    textColor,
-    headerBackgroundColor,
-    depositEnabled,
-    depositPercentage,
-    totalTravelers,
-    totalSelectedSpots,
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildSummaryProps(config: any) {
+  const { props, selection, computed, bookingStep, setBookingStep, trackEvent } = config;
+  return {
+    tripName: props.trip.reisnaam,
+    startDate: props.trip.startdatum,
+    endDate: props.trip.einddatum,
+    durationDays: props.durationDays,
+    personsConfig: props.personsConfig,
+    travelers: selection.travelers,
+    roomtypes: props.roomtypes,
+    selectedRooms: selection.selectedRooms,
+    extras: props.extras,
+    selectedExtras: selection.selectedExtras,
+    backgroundColor: props.backgroundColor,
+    buttonColor: props.buttonColor,
+    textColor: props.textColor,
+    headerBackgroundColor: props.headerBackgroundColor,
+    depositEnabled: props.depositEnabled,
+    depositPercentage: props.depositPercentage,
+    totalTravelers: computed.totalTravelers,
+    totalSelectedSpots: computed.totalSelectedSpots,
     bookingStep,
     setBookingStep,
-    paymentRegulation,
-    setPaymentRegulation,
-    tripId,
-    organisationId,
-    discountCodeId,
-    discountAmount,
-    setDiscountCodeId,
-    setDiscountAmount,
-    isSoldOut,
+    paymentRegulation: selection.paymentRegulation,
+    setPaymentRegulation: selection.setPaymentRegulation,
+    tripId: props.tripId,
+    organisationId: props.organisationId,
+    discountCodeId: selection.discountCodeId,
+    discountAmount: selection.discountAmount,
+    setDiscountCodeId: selection.setDiscountCodeId,
+    setDiscountAmount: selection.setDiscountAmount,
+    isSoldOut: props.isSoldOut,
     trackEvent,
   };
+}
 
-  // --- Render ---
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function BookingTabContent(layoutProps: any) {
+  const { props, bookingStep, form, handlers, computed, selection } = layoutProps;
+  const { handleSubmit, bookingSummaryProps, trackEvent, hasTrackedFormInteraction } = layoutProps;
+
+  if (bookingStep === 1) {
+    return (
+      <BookingStepOne
+        trip={props.trip}
+        days={computed.days}
+        flights={props.flights}
+        accommodations={props.accommodations}
+        transport={props.transport}
+        activities={props.activities}
+        buttonColor={props.buttonColor}
+        personsList={computed.personsList}
+        travelers={selection.travelers}
+        updateTraveler={handlers.updateTraveler}
+        isSoldOut={props.isSoldOut}
+        backgroundColor={props.backgroundColor}
+        roomtypes={props.roomtypes}
+        selectedRooms={selection.selectedRooms}
+        updateRoom={handlers.updateRoom}
+        trackEvent={trackEvent}
+        extras={props.extras}
+        selectedExtras={selection.selectedExtras}
+        updateExtra={handlers.updateExtra}
+        bookingSummaryProps={bookingSummaryProps}
+      />
+    );
+  }
 
   return (
-    <div className="pb-32">
+    <BookingStepTwo
+      formState={{
+        ...form,
+        handlePostcodeChange: handlers.handlePostcodeChange,
+        handleBirthdateChange: handlers.handleBirthdateChange,
+        isFormValid: computed.isFormValid,
+        handleSubmit,
+      }}
+      setBookingStep={bookingSummaryProps.setBookingStep}
+      paymentProviders={props.paymentProviders}
+      buttonColor={props.buttonColor}
+      headerBackgroundColor={props.headerBackgroundColor}
+      trackEvent={trackEvent}
+      hasTrackedFormInteraction={hasTrackedFormInteraction}
+      bookingSummaryProps={bookingSummaryProps}
+    />
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function MobileBookingLayout(layoutProps: any) {
+  const { props, activeTab, setActiveTab } = layoutProps;
+
+  return (
+    <div>
       <MobileBookingHeader
-        trip={trip}
-        formattedStartDate={formattedStartDate}
-        formattedEndDate={formattedEndDate}
-        headerImageUrl={headerImageUrl}
-        buttonColor={buttonColor}
-        backgroundColor={backgroundColor}
-        modalConfig={modalConfig}
-        isSoldOut={isSoldOut}
-        minPrice={minPrice}
-        formattedPrice={formattedPrice}
+        trip={props.trip}
+        formattedStartDate={props.formattedStartDate}
+        formattedEndDate={props.formattedEndDate}
+        headerImageUrl={props.headerImageUrl}
+        buttonColor={props.buttonColor}
+        backgroundColor={props.backgroundColor}
+        modalConfig={props.modalConfig}
+        isSoldOut={props.isSoldOut}
+        minPrice={props.minPrice}
+        formattedPrice={props.formattedPrice}
       />
-
-      <TabNavigation activeTab={activeTab} setActiveTab={setActiveTab} buttonColor={buttonColor} />
-
-      {activeTab === 'booking' && (
-        <>
-          {bookingStep === 1 && (
-            <div className="mt-4">
-              <MobileTimeline
-                trip={trip}
-                days={days}
-                flights={flights}
-                accommodations={accommodations}
-                transport={transport}
-                activities={activities}
-                buttonColor={buttonColor}
-              />
-
-              <MobilePersonsStep
-                personsList={personsList}
-                travelers={travelers}
-                updateTraveler={updateTraveler}
-                isSoldOut={isSoldOut}
-                backgroundColor={backgroundColor}
-              />
-
-              <MobileRoomsStep
-                roomtypes={roomtypes}
-                selectedRooms={selectedRooms}
-                updateRoom={updateRoom}
-                trackEvent={trackEvent}
-                isSoldOut={isSoldOut}
-                backgroundColor={backgroundColor}
-                buttonColor={buttonColor}
-              />
-
-              <MobileExtrasStep
-                extras={extras}
-                selectedExtras={selectedExtras}
-                updateExtra={updateExtra}
-                isSoldOut={isSoldOut}
-                backgroundColor={backgroundColor}
-                buttonColor={buttonColor}
-              />
-
-              <div className="mt-8 mb-8 px-4">
-                <BookingSummary {...bookingSummaryProps} />
-              </div>
-            </div>
-          )}
-
-          {bookingStep === 2 && (
-            <div className="min-h-screen bg-[#fcfcfc] pt-4 pb-24">
-              <MobileSummaryStep
-                aanhef={aanhef}
-                setAanhef={setAanhef}
-                voornaam={voornaam}
-                setVoornaam={setVoornaam}
-                achternaam={achternaam}
-                setAchternaam={setAchternaam}
-                adres={adres}
-                setAdres={setAdres}
-                postcode={postcode}
-                handlePostcodeChange={handlePostcodeChange}
-                plaats={plaats}
-                setPlaats={setPlaats}
-                land={land}
-                setLand={setLand}
-                geboortedatum={geboortedatum}
-                handleBirthdateChange={handleBirthdateChange}
-                telefoon={telefoon}
-                setTelefoon={setTelefoon}
-                emailadres={emailadres}
-                setEmailadres={setEmailadres}
-                paymentProvider={paymentProvider}
-                setPaymentProvider={setPaymentProvider}
-                termsAccepted={termsAccepted}
-                setTermsAccepted={setTermsAccepted}
-                validationErrors={validationErrors}
-                setValidationErrors={setValidationErrors}
-                isSubmitting={isSubmitting}
-                isFormValid={isFormValid}
-                handleSubmit={handleSubmit}
-                setBookingStep={setBookingStep}
-                paymentProviders={paymentProviders}
-                buttonColor={buttonColor}
-                headerBackgroundColor={headerBackgroundColor}
-                trackEvent={trackEvent}
-                hasTrackedFormInteraction={hasTrackedFormInteraction}
-              />
-
-              <div className="mx-4 mt-8">
-                <BookingSummary {...bookingSummaryProps} />
-              </div>
-            </div>
-          )}
-        </>
-      )}
-
-      {activeTab === 'info' && <InfoTab longInfo={longInfo} />}
-      {activeTab === 'faq' && <FaqTab faq={faq} />}
-
-      <MobilePricingBar
-        selectedRooms={selectedRooms}
-        selectedExtras={selectedExtras}
-        roomtypes={roomtypes}
-        extras={extras}
-        buttonColor={buttonColor}
+      <TabNavigation
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        buttonColor={props.buttonColor}
       />
+      {activeTab === 'booking' && <BookingTabContent {...layoutProps} />}
+      {activeTab === 'info' && <InfoTab longInfo={props.longInfo} />}
+      {activeTab === 'faq' && <FaqTab faq={props.faq} />}
     </div>
   );
 }
