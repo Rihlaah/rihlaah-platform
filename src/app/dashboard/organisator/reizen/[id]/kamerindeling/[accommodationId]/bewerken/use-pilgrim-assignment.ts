@@ -252,64 +252,76 @@ async function executePilgrimAddition({
   });
 }
 
+async function safeRemovePilgrim(
+  ids: { assignmentId: string; pilgrimId: string },
+  read: AssignmentReadState,
+  actions: AssignmentStateActions,
+): Promise<void> {
+  const { assignmentId, pilgrimId } = ids;
+  if (isArchived(read.trip)) {
+    actions.setError(ARCHIVED_ERROR);
+    return;
+  }
+  const snapshot = takeSnapshot(read);
+  try {
+    actions.setSaving(true);
+    await executePilgrimRemoval({ assignmentId, pilgrimId, read, actions });
+  } catch (err: unknown) {
+    console.error('Error removing pilgrim:', err);
+    restoreSnapshot(snapshot, actions);
+    actions.setError('Fout bij het verwijderen van pelgrim');
+  } finally {
+    actions.setSaving(false);
+  }
+}
+
+async function safeAddPilgrim(
+  pilgrimId: string,
+  read: AssignmentReadState,
+  actions: AssignmentStateActions,
+): Promise<void> {
+  if (!read.selectedRoom) {
+    return;
+  }
+  if (isArchived(read.trip)) {
+    actions.setError(ARCHIVED_ERROR);
+    return;
+  }
+  const pilgrimToCheck = read.unassignedPilgrims.find((unassigned) => unassigned.id === pilgrimId);
+  if (pilgrimToCheck && isRoomFull(read.selectedRoom, pilgrimToCheck)) {
+    actions.setError('Deze kamer is vol');
+    return;
+  }
+  const snapshot = takeSnapshot(read);
+  try {
+    actions.setSaving(true);
+    await executePilgrimAddition({
+      pilgrimId,
+      selectedRoomId: read.selectedRoom.id,
+      read,
+      actions,
+    });
+  } catch (err: unknown) {
+    console.error('Error adding pilgrim:', err);
+    restoreSnapshot(snapshot, actions);
+    actions.setError('Fout bij het toevoegen van pelgrim');
+  } finally {
+    actions.setSaving(false);
+  }
+}
+
 export function usePilgrimAssignment(
   read: AssignmentReadState,
   actions: AssignmentStateActions,
 ): PilgrimAssignmentHandlers {
   const handleRemovePilgrim = useCallback(
-    async (assignmentId: string, pilgrimId: string) => {
-      if (isArchived(read.trip)) {
-        actions.setError(ARCHIVED_ERROR);
-        return;
-      }
-      const snapshot = takeSnapshot(read);
-      try {
-        actions.setSaving(true);
-        await executePilgrimRemoval({ assignmentId, pilgrimId, read, actions });
-      } catch (err: unknown) {
-        console.error('Error removing pilgrim:', err);
-        restoreSnapshot(snapshot, actions);
-        actions.setError('Fout bij het verwijderen van pelgrim');
-      } finally {
-        actions.setSaving(false);
-      }
-    },
+    (assignmentId: string, pilgrimId: string) =>
+      safeRemovePilgrim({ assignmentId, pilgrimId }, read, actions),
     [read, actions],
   );
 
   const handleAddPilgrim = useCallback(
-    async (pilgrimId: string) => {
-      if (!read.selectedRoom) {
-        return;
-      }
-      if (isArchived(read.trip)) {
-        actions.setError(ARCHIVED_ERROR);
-        return;
-      }
-      const pilgrimToCheck = read.unassignedPilgrims.find(
-        (unassigned) => unassigned.id === pilgrimId,
-      );
-      if (pilgrimToCheck && isRoomFull(read.selectedRoom, pilgrimToCheck)) {
-        actions.setError('Deze kamer is vol');
-        return;
-      }
-      const snapshot = takeSnapshot(read);
-      try {
-        actions.setSaving(true);
-        await executePilgrimAddition({
-          pilgrimId,
-          selectedRoomId: read.selectedRoom.id,
-          read,
-          actions,
-        });
-      } catch (err: unknown) {
-        console.error('Error adding pilgrim:', err);
-        restoreSnapshot(snapshot, actions);
-        actions.setError('Fout bij het toevoegen van pelgrim');
-      } finally {
-        actions.setSaving(false);
-      }
-    },
+    (pilgrimId: string) => safeAddPilgrim(pilgrimId, read, actions),
     [read, actions],
   );
 

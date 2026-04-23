@@ -1,6 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type Dispatch,
+  type SetStateAction,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import {
@@ -240,31 +247,10 @@ export interface EditRoomAssignmentHandlers {
   navigateBack: () => void;
 }
 
-// ─── Hook ────────────────────────────────────────────────────────────────────
+// ─── Sub-hooks ───────────────────────────────────────────────────────────────
 
-export function useEditRoomAssignment(): {
-  state: EditRoomAssignmentState;
-  handlers: EditRoomAssignmentHandlers;
-} {
-  const params = useParams();
-  const router = useRouter();
-  const tripId = params.id as string;
-  const accommodationId = params.accommodationId as string;
-
+function useAuthUser(router: ReturnType<typeof useRouter>): User | null {
   const [user, setUser] = useState<User | null>(null);
-  const [trip, setTrip] = useState<TripWithDetails | null>(null);
-  const [accommodation, setAccommodation] = useState<TripAccommodation | null>(null);
-  const [roomAvailability, setRoomAvailability] = useState<RoomAvailability[]>([]);
-  const [unassignedPilgrims, setUnassignedPilgrims] = useState<Pilgrim[]>([]);
-  const [selectedRoom, setSelectedRoom] = useState<RoomAvailability | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [editingRoomName, setEditingRoomName] = useState(false);
-  const [newRoomName, setNewRoomName] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showDeleteRoomModal, setShowDeleteRoomModal] = useState(false);
-
   useEffect(() => {
     const resolveUser = async () => {
       try {
@@ -288,57 +274,147 @@ export function useEditRoomAssignment(): {
     };
     resolveUser();
   }, [router]);
+  return user;
+}
+
+interface TripLoaderParams {
+  tripId: string;
+  accommodationId: string;
+  user: User | null;
+  router: ReturnType<typeof useRouter>;
+  onError: (msg: string) => void;
+}
+
+interface TripLoaderResult {
+  trip: TripWithDetails | null;
+  accommodation: TripAccommodation | null;
+}
+
+function useTripLoader({
+  tripId,
+  accommodationId,
+  user,
+  router,
+  onError,
+}: TripLoaderParams): TripLoaderResult {
+  const [trip, setTrip] = useState<TripWithDetails | null>(null);
+  const [accommodation, setAccommodation] = useState<TripAccommodation | null>(null);
+
+  useEffect(() => {
+    if (!user || !tripId) {
+      return;
+    }
+    const fetchTrip = async () => {
+      try {
+        const tripData = await tripService.getWithDetails(tripId);
+        setTrip(tripData);
+        if (tripData.status === 'gearchiveerd') {
+          onError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
+          setTimeout(() => {
+            router.push(`/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}`);
+          }, 2000);
+          return;
+        }
+        setAccommodation(tripData.accommodations.find((acc) => acc.id === accommodationId) ?? null);
+      } catch (err: unknown) {
+        console.error('Error loading trip:', err);
+        onError('Fout bij het laden van reisgegevens');
+      }
+    };
+    fetchTrip();
+  }, [user, tripId, accommodationId, router, onError]);
+
+  return { trip, accommodation };
+}
+
+interface RoomDataLoaderResult {
+  roomAvailability: RoomAvailability[];
+  setRoomAvailability: Dispatch<SetStateAction<RoomAvailability[]>>;
+  unassignedPilgrims: Pilgrim[];
+  setUnassignedPilgrims: Dispatch<SetStateAction<Pilgrim[]>>;
+  selectedRoom: RoomAvailability | null;
+  setSelectedRoom: Dispatch<SetStateAction<RoomAvailability | null>>;
+  loading: boolean;
+  loadRoomData: (showLoader?: boolean) => Promise<void>;
+}
+
+interface RoomDataLoaderParams {
+  accommodationId: string;
+  tripId: string;
+  trip: TripWithDetails | null;
+  onError: (msg: string) => void;
+}
+
+interface RoomStateUpdaters {
+  setRoomAvailability: Dispatch<SetStateAction<RoomAvailability[]>>;
+  setUnassignedPilgrims: Dispatch<SetStateAction<Pilgrim[]>>;
+  setSelectedRoom: Dispatch<SetStateAction<RoomAvailability | null>>;
+  setLoading: Dispatch<SetStateAction<boolean>>;
+}
+
+interface FetchRoomStateParams {
+  accommodationId: string;
+  tripId: string;
+  pilgrims: Pilgrim[];
+  showLoader: boolean;
+  updaters: RoomStateUpdaters;
+  onError: (msg: string) => void;
+}
+
+async function fetchAndUpdateRoomState({
+  accommodationId,
+  tripId,
+  pilgrims,
+  showLoader,
+  updaters,
+  onError,
+}: FetchRoomStateParams): Promise<void> {
+  try {
+    if (showLoader) {
+      updaters.setLoading(true);
+    }
+    const enrichedRooms = await fetchEnrichedRooms(accommodationId, tripId);
+    updaters.setRoomAvailability(enrichedRooms);
+    const assignedIds = collectAssignedPilgrimIds(enrichedRooms);
+    updaters.setUnassignedPilgrims(pilgrims.filter((pilgrim) => !assignedIds.has(pilgrim.id)));
+    updaters.setSelectedRoom((prev) => resolveSelectedRoomAfterReload(enrichedRooms, prev));
+  } catch (err: unknown) {
+    console.error('Error loading room data:', err);
+    if (showLoader) {
+      onError('Fout bij het laden van kamergegevens');
+    }
+  } finally {
+    if (showLoader) {
+      updaters.setLoading(false);
+    }
+  }
+}
+
+function useRoomDataLoader({
+  accommodationId,
+  tripId,
+  trip,
+  onError,
+}: RoomDataLoaderParams): RoomDataLoaderResult {
+  const [roomAvailability, setRoomAvailability] = useState<RoomAvailability[]>([]);
+  const [unassignedPilgrims, setUnassignedPilgrims] = useState<Pilgrim[]>([]);
+  const [selectedRoom, setSelectedRoom] = useState<RoomAvailability | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const loadRoomData = useCallback(
     async (showLoader: boolean = true) => {
-      try {
-        if (showLoader) {
-          setLoading(true);
-        }
-        const enrichedRooms = await fetchEnrichedRooms(accommodationId, tripId);
-        setRoomAvailability(enrichedRooms);
-        const assignedIds = collectAssignedPilgrimIds(enrichedRooms);
-        setUnassignedPilgrims(
-          (trip?.pilgrims ?? []).filter((pilgrim) => !assignedIds.has(pilgrim.id)),
-        );
-        setSelectedRoom((prev) => resolveSelectedRoomAfterReload(enrichedRooms, prev));
-      } catch (err: unknown) {
-        console.error('Error loading room data:', err);
-        if (showLoader) {
-          setError('Fout bij het laden van kamergegevens');
-        }
-      } finally {
-        if (showLoader) {
-          setLoading(false);
-        }
-      }
+      const updaters = { setRoomAvailability, setUnassignedPilgrims, setSelectedRoom, setLoading };
+      await fetchAndUpdateRoomState({
+        accommodationId,
+        tripId,
+        pilgrims: trip?.pilgrims ?? [],
+        showLoader,
+        updaters,
+        onError,
+      });
     },
-    [accommodationId, tripId, trip?.pilgrims],
+    [accommodationId, tripId, trip?.pilgrims, onError],
   );
-
-  const loadTrip = useCallback(async () => {
-    try {
-      const tripData = await tripService.getWithDetails(tripId);
-      setTrip(tripData);
-      if (tripData.status === 'gearchiveerd') {
-        setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
-        setTimeout(() => {
-          router.push(`/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}`);
-        }, 2000);
-        return;
-      }
-      setAccommodation(tripData.accommodations.find((acc) => acc.id === accommodationId) ?? null);
-    } catch (err: unknown) {
-      console.error('Error loading trip:', err);
-      setError('Fout bij het laden van reisgegevens');
-    }
-  }, [tripId, accommodationId, router]);
-
-  useEffect(() => {
-    if (user && tripId) {
-      loadTrip();
-    }
-  }, [user, tripId, loadTrip]);
 
   useEffect(() => {
     if (trip) {
@@ -346,11 +422,129 @@ export function useEditRoomAssignment(): {
     }
   }, [trip, loadRoomData]);
 
-  const handleRoomSelect = useCallback((room: RoomAvailability) => {
-    setSelectedRoom(room);
+  return {
+    roomAvailability,
+    setRoomAvailability,
+    unassignedPilgrims,
+    setUnassignedPilgrims,
+    selectedRoom,
+    setSelectedRoom,
+    loading,
+    loadRoomData,
+  };
+}
+
+interface RoomNameHandlerDeps {
+  trip: TripWithDetails | null;
+  selectedRoom: RoomAvailability | null;
+  setSelectedRoom: Dispatch<SetStateAction<RoomAvailability | null>>;
+  accommodationId: string;
+  setSaving: Dispatch<SetStateAction<boolean>>;
+  setError: Dispatch<SetStateAction<string | null>>;
+  loadRoomData: (showLoader?: boolean) => Promise<void>;
+}
+
+interface SaveRoomNameParams {
+  selectedRoom: RoomAvailability;
+  newRoomName: string;
+  accommodationId: string;
+  setSaving: Dispatch<SetStateAction<boolean>>;
+  setError: (msg: string) => void;
+  setSelectedRoom: Dispatch<SetStateAction<RoomAvailability | null>>;
+  setEditingRoomName: Dispatch<SetStateAction<boolean>>;
+  setNewRoomName: Dispatch<SetStateAction<string>>;
+  loadRoomData: (showLoader?: boolean) => Promise<void>;
+}
+
+async function persistRoomNameUpdate({
+  selectedRoom,
+  newRoomName,
+  accommodationId,
+  setSaving,
+  setError,
+  setSelectedRoom,
+  setEditingRoomName,
+  setNewRoomName,
+  loadRoomData,
+}: SaveRoomNameParams): Promise<void> {
+  try {
+    setSaving(true);
+    await roomAvailabilityService.update(selectedRoom.id, { room_number: newRoomName.trim() });
+    await loadRoomData();
+    const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
+    const updated = updatedRooms.find((room) => room.id === selectedRoom.id);
+    if (updated) {
+      setSelectedRoom(updated);
+    }
     setEditingRoomName(false);
     setNewRoomName('');
-  }, []);
+  } catch (err: unknown) {
+    console.error('Error updating room name:', err);
+    setError('Fout bij het bijwerken van kamernaam');
+  } finally {
+    setSaving(false);
+  }
+}
+
+interface RoomNameHandlerResult {
+  editingRoomName: boolean;
+  newRoomName: string;
+  setEditingRoomName: Dispatch<SetStateAction<boolean>>;
+  setNewRoomName: Dispatch<SetStateAction<string>>;
+  handleRoomSelect: (room: RoomAvailability) => void;
+  handleEditRoomName: () => void;
+  handleSaveRoomName: () => Promise<void>;
+  handleCancelEditRoomName: () => void;
+}
+
+interface SaveRoomNameContext {
+  deps: RoomNameHandlerDeps;
+  selectedRoom: RoomAvailability | null;
+  newRoomName: string;
+  setEditingRoomName: Dispatch<SetStateAction<boolean>>;
+  setNewRoomName: Dispatch<SetStateAction<string>>;
+}
+
+async function saveRoomNameWhenValid({
+  deps,
+  selectedRoom,
+  newRoomName,
+  setEditingRoomName,
+  setNewRoomName,
+}: SaveRoomNameContext): Promise<void> {
+  if (!selectedRoom || !newRoomName.trim()) {
+    return;
+  }
+  if (deps.trip?.status === 'gearchiveerd') {
+    deps.setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
+    return;
+  }
+  await persistRoomNameUpdate({
+    selectedRoom,
+    newRoomName,
+    accommodationId: deps.accommodationId,
+    setSaving: deps.setSaving,
+    setError: deps.setError,
+    setSelectedRoom: deps.setSelectedRoom,
+    setEditingRoomName,
+    setNewRoomName,
+    loadRoomData: deps.loadRoomData,
+  });
+}
+
+function useRoomNameHandlers(deps: RoomNameHandlerDeps): RoomNameHandlerResult {
+  const { setSelectedRoom } = deps;
+  const [editingRoomName, setEditingRoomName] = useState(false);
+  const [newRoomName, setNewRoomName] = useState('');
+
+  const handleRoomSelect = useCallback(
+    (room: RoomAvailability) => {
+      setSelectedRoom(room);
+      setEditingRoomName(false);
+      setNewRoomName('');
+    },
+    [setSelectedRoom],
+  );
 
   const handleEditRoomName = useCallback(() => {
     setSelectedRoom((prev) => {
@@ -360,41 +554,87 @@ export function useEditRoomAssignment(): {
       }
       return prev;
     });
-  }, []);
+  }, [setSelectedRoom]);
 
   const handleSaveRoomName = useCallback(async () => {
-    if (!selectedRoom || !newRoomName.trim()) {
-      return;
-    }
-    if (trip?.status === 'gearchiveerd') {
-      setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
-      return;
-    }
-    try {
-      setSaving(true);
-      await roomAvailabilityService.update(selectedRoom.id, { room_number: newRoomName.trim() });
-      await loadRoomData();
-      const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
-      const updated = updatedRooms.find((room) => room.id === selectedRoom.id);
-      if (updated) {
-        setSelectedRoom(updated);
-      }
-      setEditingRoomName(false);
-      setNewRoomName('');
-    } catch (err: unknown) {
-      console.error('Error updating room name:', err);
-      setError('Fout bij het bijwerken van kamernaam');
-    } finally {
-      setSaving(false);
-    }
-  }, [selectedRoom, newRoomName, trip?.status, loadRoomData, accommodationId]);
+    await saveRoomNameWhenValid({
+      deps,
+      selectedRoom: deps.selectedRoom,
+      newRoomName,
+      setEditingRoomName,
+      setNewRoomName,
+    });
+  }, [deps, newRoomName]);
 
   const handleCancelEditRoomName = useCallback(() => {
     setEditingRoomName(false);
     setNewRoomName('');
   }, []);
 
-  const confirmDeleteRoom = useCallback(async () => {
+  return {
+    editingRoomName,
+    newRoomName,
+    setEditingRoomName,
+    setNewRoomName,
+    handleRoomSelect,
+    handleEditRoomName,
+    handleSaveRoomName,
+    handleCancelEditRoomName,
+  };
+}
+
+interface DeleteRoomHandlerDeps {
+  trip: TripWithDetails | null;
+  selectedRoom: RoomAvailability | null;
+  setSelectedRoom: Dispatch<SetStateAction<RoomAvailability | null>>;
+  user: User | null;
+  accommodationId: string;
+  setSaving: Dispatch<SetStateAction<boolean>>;
+  setError: (msg: string) => void;
+  loadRoomData: (showLoader?: boolean) => Promise<void>;
+  setEditingRoomName: Dispatch<SetStateAction<boolean>>;
+  setNewRoomName: Dispatch<SetStateAction<string>>;
+  setShowDeleteRoomModal: Dispatch<SetStateAction<boolean>>;
+}
+
+async function executeRoomDeletion(
+  deps: DeleteRoomHandlerDeps,
+  selectedRoom: RoomAvailability,
+): Promise<void> {
+  const {
+    user,
+    accommodationId,
+    setSaving,
+    setError,
+    loadRoomData,
+    setEditingRoomName,
+    setNewRoomName,
+    setSelectedRoom,
+    setShowDeleteRoomModal,
+  } = deps;
+  try {
+    setSaving(true);
+    await removeAllAssignmentsFromRoom(selectedRoom, buildUserName(user));
+    await roomAvailabilityService.delete(selectedRoom.id);
+    await loadRoomData();
+    await syncRoomTypeCountsWithFallback(accommodationId);
+    setEditingRoomName(false);
+    setNewRoomName('');
+    const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
+    setSelectedRoom(updatedRooms.length > 0 ? updatedRooms[0] : null);
+    setShowDeleteRoomModal(false);
+  } catch (err: unknown) {
+    console.error('Error deleting room:', err);
+    setError('Fout bij het verwijderen van de kamer');
+  } finally {
+    setSaving(false);
+  }
+}
+
+function useConfirmDeleteRoom(deps: DeleteRoomHandlerDeps) {
+  const { trip, selectedRoom, setError } = deps;
+
+  return useCallback(async () => {
     if (!selectedRoom) {
       return;
     }
@@ -402,89 +642,273 @@ export function useEditRoomAssignment(): {
       setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
       return;
     }
-    try {
-      setSaving(true);
-      await removeAllAssignmentsFromRoom(selectedRoom, buildUserName(user));
-      await roomAvailabilityService.delete(selectedRoom.id);
-      await loadRoomData();
-      await syncRoomTypeCountsWithFallback(accommodationId);
-      setEditingRoomName(false);
-      setNewRoomName('');
-      const updatedRooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
-      setSelectedRoom(updatedRooms.length > 0 ? updatedRooms[0] : null);
-      setShowDeleteRoomModal(false);
-    } catch (err: unknown) {
-      console.error('Error deleting room:', err);
-      setError('Fout bij het verwijderen van de kamer');
-    } finally {
-      setSaving(false);
-    }
-  }, [selectedRoom, trip?.status, user, loadRoomData, accommodationId]);
+    await executeRoomDeletion(deps, selectedRoom);
+  }, [deps, selectedRoom, trip?.status, setError]);
+}
 
-  const pilgrimAssignmentRead = useMemo(
-    () => ({
-      trip,
-      roomAvailability,
-      unassignedPilgrims,
-      selectedRoom,
-      user,
-    }),
-    [trip, roomAvailability, unassignedPilgrims, selectedRoom, user],
-  );
+// ─── Assembled Output Builders ───────────────────────────────────────────────
 
-  const pilgrimAssignmentActions = useMemo(
-    () => ({
-      setRoomAvailability,
-      setUnassignedPilgrims,
-      setSelectedRoom,
-      setError: (msg: string) => {
-        setError(msg);
-      },
-      setSaving,
-      loadRoomData,
-    }),
-    [loadRoomData],
-  );
+interface AssembledStateParams {
+  user: User | null;
+  trip: TripWithDetails | null;
+  accommodation: TripAccommodation | null;
+  roomAvailability: RoomAvailability[];
+  unassignedPilgrims: Pilgrim[];
+  selectedRoom: RoomAvailability | null;
+  loading: boolean;
+  error: string | null;
+  saving: boolean;
+  editingRoomName: boolean;
+  newRoomName: string;
+  searchQuery: string;
+  showDeleteRoomModal: boolean;
+}
 
-  const { handleRemovePilgrim, handleAddPilgrim } = usePilgrimAssignment(
-    pilgrimAssignmentRead,
-    pilgrimAssignmentActions,
-  );
+function buildRoomAssignmentState(params: AssembledStateParams): EditRoomAssignmentState {
+  return { ...params };
+}
 
-  const state: EditRoomAssignmentState = {
-    user,
-    trip,
-    accommodation,
-    roomAvailability,
-    unassignedPilgrims,
-    selectedRoom,
-    loading,
-    error,
-    saving,
-    editingRoomName,
-    newRoomName,
-    searchQuery,
-    showDeleteRoomModal,
-  };
+interface AssembledHandlersParams {
+  roomNameResult: RoomNameHandlerResult;
+  confirmDeleteRoom: () => Promise<void>;
+  handleRemovePilgrim: (assignmentId: string, pilgrimId: string) => Promise<void>;
+  handleAddPilgrim: (pilgrimId: string) => Promise<void>;
+  handleDeleteRoom: () => void;
+  setSearchQuery: Dispatch<SetStateAction<string>>;
+  setNewRoomName: Dispatch<SetStateAction<string>>;
+  setShowDeleteRoomModal: Dispatch<SetStateAction<boolean>>;
+  navigateBack: () => void;
+}
 
-  const handlers: EditRoomAssignmentHandlers = {
-    handleRoomSelect,
-    handleEditRoomName,
-    handleSaveRoomName,
-    handleCancelEditRoomName,
-    handleDeleteRoom: useCallback(() => {
-      setShowDeleteRoomModal(true);
-    }, []),
+function buildRoomAssignmentHandlers(params: AssembledHandlersParams): EditRoomAssignmentHandlers {
+  const { roomNameResult, confirmDeleteRoom, handleRemovePilgrim, handleAddPilgrim } = params;
+  return {
+    handleRoomSelect: roomNameResult.handleRoomSelect,
+    handleEditRoomName: roomNameResult.handleEditRoomName,
+    handleSaveRoomName: roomNameResult.handleSaveRoomName,
+    handleCancelEditRoomName: roomNameResult.handleCancelEditRoomName,
+    handleDeleteRoom: params.handleDeleteRoom,
     confirmDeleteRoom,
     handleRemovePilgrim,
     handleAddPilgrim,
-    setSearchQuery,
-    setNewRoomName,
-    setShowDeleteRoomModal,
-    navigateBack: useCallback(() => {
-      router.back();
-    }, [router]),
+    setSearchQuery: params.setSearchQuery,
+    setNewRoomName: params.setNewRoomName,
+    setShowDeleteRoomModal: params.setShowDeleteRoomModal,
+    navigateBack: params.navigateBack,
   };
+}
 
+// ─── Sub-hooks ───────────────────────────────────────────────────────────────
+
+interface CoreDataDeps {
+  tripId: string;
+  accommodationId: string;
+  user: ReturnType<typeof useAuthUser>;
+  router: ReturnType<typeof useRouter>;
+  setSaving: Dispatch<SetStateAction<boolean>>;
+  setError: Dispatch<SetStateAction<string | null>>;
+}
+
+function useCoreData(deps: CoreDataDeps) {
+  const { tripId, accommodationId, user, router, setSaving, setError } = deps;
+
+  const { trip, accommodation } = useTripLoader({
+    tripId,
+    accommodationId,
+    user,
+    router,
+    onError: setError,
+  });
+  const roomData = useRoomDataLoader({ accommodationId, tripId, trip, onError: setError });
+
+  const roomNameDeps = useMemo(
+    () => ({
+      trip,
+      selectedRoom: roomData.selectedRoom,
+      setSelectedRoom: roomData.setSelectedRoom,
+      accommodationId,
+      setSaving,
+      setError,
+      loadRoomData: roomData.loadRoomData,
+    }),
+    [
+      trip,
+      roomData.selectedRoom,
+      roomData.setSelectedRoom,
+      accommodationId,
+      roomData.loadRoomData,
+      setSaving,
+      setError,
+    ],
+  );
+  const roomNameResult = useRoomNameHandlers(roomNameDeps);
+
+  return { trip, accommodation, roomData, roomNameResult };
+}
+
+function usePilgrimHandlers(
+  roomData: ReturnType<typeof useRoomDataLoader>,
+  trip: ReturnType<typeof useTripLoader>['trip'],
+  user: ReturnType<typeof useAuthUser>,
+) {
+  const pilgrimRead = useMemo(
+    () => ({
+      trip,
+      roomAvailability: roomData.roomAvailability,
+      unassignedPilgrims: roomData.unassignedPilgrims,
+      selectedRoom: roomData.selectedRoom,
+      user,
+    }),
+    [trip, roomData.roomAvailability, roomData.unassignedPilgrims, roomData.selectedRoom, user],
+  );
+  const pilgrimActions = useMemo(
+    () => ({
+      setRoomAvailability: roomData.setRoomAvailability,
+      setUnassignedPilgrims: roomData.setUnassignedPilgrims,
+      setSelectedRoom: roomData.setSelectedRoom,
+      setError: () => {},
+      setSaving: () => {},
+      loadRoomData: roomData.loadRoomData,
+    }),
+    [
+      roomData.setRoomAvailability,
+      roomData.setUnassignedPilgrims,
+      roomData.setSelectedRoom,
+      roomData.loadRoomData,
+    ],
+  );
+  return usePilgrimAssignment(pilgrimRead, pilgrimActions);
+}
+
+// ─── Hook ────────────────────────────────────────────────────────────────────
+
+function useDeleteRoom(
+  roomData: ReturnType<typeof useRoomDataLoader>,
+  roomNameResult: ReturnType<typeof useRoomNameHandlers>,
+  deps: {
+    trip: ReturnType<typeof useTripLoader>['trip'];
+    user: ReturnType<typeof useAuthUser>;
+    accommodationId: string;
+    setSaving: Dispatch<SetStateAction<boolean>>;
+    setError: Dispatch<SetStateAction<string | null>>;
+  },
+) {
+  const [showDeleteRoomModal, setShowDeleteRoomModal] = useState(false);
+  const confirmDeleteRoom = useConfirmDeleteRoom({
+    trip: deps.trip,
+    selectedRoom: roomData.selectedRoom,
+    setSelectedRoom: roomData.setSelectedRoom,
+    user: deps.user,
+    accommodationId: deps.accommodationId,
+    setSaving: deps.setSaving,
+    setError: deps.setError,
+    loadRoomData: roomData.loadRoomData,
+    setEditingRoomName: roomNameResult.setEditingRoomName,
+    setNewRoomName: roomNameResult.setNewRoomName,
+    setShowDeleteRoomModal,
+  });
+  const handleDeleteRoom = useCallback(() => {
+    setShowDeleteRoomModal(true);
+  }, []);
+  return { showDeleteRoomModal, setShowDeleteRoomModal, confirmDeleteRoom, handleDeleteRoom };
+}
+
+interface AssembleResultParams {
+  user: ReturnType<typeof useAuthUser>;
+  trip: ReturnType<typeof useTripLoader>['trip'];
+  accommodation: ReturnType<typeof useTripLoader>['accommodation'];
+  roomData: ReturnType<typeof useRoomDataLoader>;
+  roomNameResult: ReturnType<typeof useRoomNameHandlers>;
+  deleteRoom: ReturnType<typeof useDeleteRoom>;
+  pilgrimHandlers: ReturnType<typeof usePilgrimHandlers>;
+  error: string | null;
+  saving: boolean;
+  searchQuery: string;
+  setSearchQuery: Dispatch<SetStateAction<string>>;
+  navigateBack: () => void;
+}
+
+function assembleResult(params: AssembleResultParams): {
+  state: EditRoomAssignmentState;
+  handlers: EditRoomAssignmentHandlers;
+} {
+  const { roomData, roomNameResult, deleteRoom, pilgrimHandlers } = params;
+  const state = buildRoomAssignmentState({
+    user: params.user,
+    trip: params.trip,
+    accommodation: params.accommodation,
+    roomAvailability: roomData.roomAvailability,
+    unassignedPilgrims: roomData.unassignedPilgrims,
+    selectedRoom: roomData.selectedRoom,
+    loading: roomData.loading,
+    error: params.error,
+    saving: params.saving,
+    editingRoomName: roomNameResult.editingRoomName,
+    newRoomName: roomNameResult.newRoomName,
+    searchQuery: params.searchQuery,
+    showDeleteRoomModal: deleteRoom.showDeleteRoomModal,
+  });
+  const handlers = buildRoomAssignmentHandlers({
+    roomNameResult,
+    confirmDeleteRoom: deleteRoom.confirmDeleteRoom,
+    handleRemovePilgrim: pilgrimHandlers.handleRemovePilgrim,
+    handleAddPilgrim: pilgrimHandlers.handleAddPilgrim,
+    handleDeleteRoom: deleteRoom.handleDeleteRoom,
+    setSearchQuery: params.setSearchQuery,
+    setNewRoomName: roomNameResult.setNewRoomName,
+    setShowDeleteRoomModal: deleteRoom.setShowDeleteRoomModal,
+    navigateBack: params.navigateBack,
+  });
   return { state, handlers };
+}
+
+export function useEditRoomAssignment(): {
+  state: EditRoomAssignmentState;
+  handlers: EditRoomAssignmentHandlers;
+} {
+  const params = useParams();
+  const router = useRouter();
+  const tripId = params.id as string;
+  const accommodationId = params.accommodationId as string;
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const user = useAuthUser(router);
+  const { trip, accommodation, roomData, roomNameResult } = useCoreData({
+    tripId,
+    accommodationId,
+    user,
+    router,
+    setSaving,
+    setError,
+  });
+
+  const deleteRoom = useDeleteRoom(roomData, roomNameResult, {
+    trip,
+    user,
+    accommodationId,
+    setSaving,
+    setError,
+  });
+  const pilgrimHandlers = usePilgrimHandlers(roomData, trip, user);
+  const navigateBack = useCallback(() => {
+    router.back();
+  }, [router]);
+
+  return assembleResult({
+    user,
+    trip,
+    accommodation,
+    roomData,
+    roomNameResult,
+    deleteRoom,
+    pilgrimHandlers,
+    error,
+    saving,
+    searchQuery,
+    setSearchQuery,
+    navigateBack,
+  });
 }

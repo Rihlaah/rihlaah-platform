@@ -699,6 +699,40 @@ function PageModals({ state, handlers }: PageModalsProps) {
   );
 }
 
+interface AccommodationHeaderProps {
+  accommodation: RoomManagementState['accommodation'];
+}
+
+function formatNlDate(dateString: string): string {
+  return new Date(dateString).toLocaleDateString('nl-NL');
+}
+
+function AccommodationHeader({ accommodation }: AccommodationHeaderProps) {
+  return (
+    <div className="mb-8">
+      <PageTitle title={accommodation?.hotel_name ?? 'Kamerindeling'} className="mb-4" />
+      <div className="grid max-w-md grid-cols-2 gap-4">
+        <DataField
+          label="Check-in"
+          value={
+            accommodation?.check_in_date
+              ? formatNlDate(accommodation.check_in_date)
+              : 'Niet ingevuld'
+          }
+        />
+        <DataField
+          label="Check-out"
+          value={
+            accommodation?.check_out_date
+              ? formatNlDate(accommodation.check_out_date)
+              : 'Niet ingevuld'
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
 function PageBody({ state, handlers, filteredRoomAvailability }: PageBodyProps) {
   const { accommodation, roomTypeCounts, roomAvailability, unassignedPilgrims, trip } = state;
 
@@ -706,27 +740,7 @@ function PageBody({ state, handlers, filteredRoomAvailability }: PageBodyProps) 
     <div className="min-h-screen bg-gray-50">
       <OrganisatorHeader currentPage="reizen" />
       <PageContainer>
-        <div className="mb-8">
-          <PageTitle title={accommodation?.hotel_name || 'Kamerindeling'} className="mb-4" />
-          <div className="grid max-w-md grid-cols-2 gap-4">
-            <DataField
-              label="Check-in"
-              value={
-                accommodation?.check_in_date
-                  ? new Date(accommodation.check_in_date).toLocaleDateString('nl-NL')
-                  : 'Niet ingevuld'
-              }
-            />
-            <DataField
-              label="Check-out"
-              value={
-                accommodation?.check_out_date
-                  ? new Date(accommodation.check_out_date).toLocaleDateString('nl-NL')
-                  : 'Niet ingevuld'
-              }
-            />
-          </div>
-        </div>
+        <AccommodationHeader accommodation={accommodation} />
 
         <RoomAvailabilitySection
           editingAvailability={state.editingAvailability}

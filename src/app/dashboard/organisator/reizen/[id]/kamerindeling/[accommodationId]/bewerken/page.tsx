@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
 import PageContainer from '@/components/ui/PageContainer';
@@ -257,7 +259,7 @@ function RoomNameEditor({
           className="text-gray-500 transition-colors hover:text-gray-700 disabled:opacity-50"
           title="Kamernaam bewerken"
         >
-          <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+          <Image src="/icons/Edit_icon.png" alt="Bewerken" width={25} height={30} />
         </button>
       )}
     </div>
@@ -423,7 +425,13 @@ function RoomListTable({
                   <OccupancyDisplay room={room} />
                 </td>
                 <td className="w-16 px-4 py-3 text-center">
-                  <img src="/icons/Arrow_icon.png" alt="Select" className="mx-auto h-7 w-7" />
+                  <Image
+                    src="/icons/Arrow_icon.png"
+                    alt="Select"
+                    width={28}
+                    height={28}
+                    className="mx-auto"
+                  />
                 </td>
               </tr>
             ))
@@ -472,7 +480,7 @@ function SelectedRoomContent({
               className="rounded p-1 text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
               title="Pelgrim uit kamer verwijderen"
             >
-              <img src="/icons/Trash_icon.png" alt="Verwijderen" className="h-5 w-5" />
+              <Image src="/icons/Trash_icon.png" alt="Verwijderen" width={20} height={20} />
             </button>
           </div>
         ))}
@@ -531,7 +539,7 @@ function UnassignedPilgrimsPanel({
                 className="rounded p-1 text-green-500 transition-colors hover:bg-green-50 hover:text-green-700 disabled:cursor-not-allowed disabled:opacity-50"
                 title={resolveOccupancyButtonTitle(selectedRoom, pilgrim)}
               >
-                <img src="/icons/Plus_icon.png" alt="Toevoegen" className="h-5 w-5" />
+                <Image src="/icons/Plus_icon.png" alt="Toevoegen" width={20} height={20} />
               </button>
             </div>
           ))}
