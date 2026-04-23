@@ -108,6 +108,64 @@ interface FlightCellProps {
   getGridPosition: TimelineGridProps['getGridPosition'];
 }
 
+function isHeenFlight(flight: FlightItem): boolean {
+  return flight.flight_type === 'heen' || flight.flight_type === 'heenreis';
+}
+
+function isTerugFlight(flight: FlightItem): boolean {
+  return flight.flight_type === 'terug' || flight.flight_type === 'terugreis';
+}
+
+interface FlightFilterParams {
+  flights: FlightItem[];
+  typeCheck: (flight: FlightItem) => boolean;
+  fallbackDate: string;
+  dayStr: string;
+  toYMD: TimelineGridProps['toYMD'];
+}
+
+function filterFlightsByDateAndType({ flights, typeCheck, fallbackDate, dayStr, toYMD }: FlightFilterParams): FlightItem[] {
+  return flights.filter((flight) => {
+    if (!typeCheck(flight)) {
+      return false;
+    }
+    const flightDate = flight.flight_date || fallbackDate;
+    return flightDate ? toYMD(flightDate) === dayStr : false;
+  });
+}
+
+interface FlightCardProps {
+  dayIndex: number;
+  flightIndex: number;
+  direction: 'heen' | 'terug';
+  totalFlights: number;
+  buttonColor?: string | null;
+}
+
+function FlightCard({ dayIndex, flightIndex, direction, totalFlights, buttonColor }: FlightCardProps) {
+  const isOutbound = direction === 'heen';
+  const iconSrc = isOutbound ? '/travel/heenvlucht.png' : '/travel/terugvlucht.png';
+  const label = isOutbound ? 'Heenvlucht' : 'Terugvlucht';
+  const suffix = totalFlights > 1 ? ` ${flightIndex + 1}` : '';
+
+  return (
+    <div
+      key={`flight-${direction}-${dayIndex}-${flightIndex}`}
+      className="relative z-10 mx-2 my-1 flex cursor-default items-center gap-2 overflow-hidden rounded-lg px-3 py-2 text-sm leading-tight font-bold text-white shadow-sm transition-all hover:scale-[1.02]"
+      style={{ backgroundColor: buttonColor || '#000' }}
+    >
+      <Image
+        src={iconSrc}
+        alt="Vlucht"
+        width={16}
+        height={16}
+        className="h-4 w-4 shrink-0 brightness-0 invert"
+      />
+      <span>{label}{suffix}</span>
+    </div>
+  );
+}
+
 function FlightsRowCell({
   day,
   dayIndex,
@@ -119,23 +177,8 @@ function FlightsRowCell({
   getGridPosition,
 }: FlightCellProps) {
   const dayStr = toYMD(day);
-
-  const dailyHeenFlights = flights.filter((flight) => {
-    if (flight.flight_type !== 'heen' && flight.flight_type !== 'heenreis') {
-      return false;
-    }
-    const flightDate = flight.flight_date || startDate;
-    return flightDate ? toYMD(flightDate) === dayStr : false;
-  });
-
-  const dailyTerugFlights = flights.filter((flight) => {
-    if (flight.flight_type !== 'terug' && flight.flight_type !== 'terugreis') {
-      return false;
-    }
-    const flightDate = flight.flight_date || endDate;
-    return flightDate ? toYMD(flightDate) === dayStr : false;
-  });
-
+  const dailyHeenFlights = filterFlightsByDateAndType({ flights, typeCheck: isHeenFlight, fallbackDate: startDate, dayStr, toYMD });
+  const dailyTerugFlights = filterFlightsByDateAndType({ flights, typeCheck: isTerugFlight, fallbackDate: endDate, dayStr, toYMD });
   const pos = startDate ? getGridPosition(startDate, dayStr) : { colStart: 1, colSpan: 1 };
 
   return (
@@ -146,36 +189,10 @@ function FlightsRowCell({
     >
       <div className="flex flex-col gap-1">
         {dailyHeenFlights.map((_flight, i) => (
-          <div
-            key={`flight-heen-${dayIndex}-${i}`}
-            className="relative z-10 mx-2 my-1 flex cursor-default items-center gap-2 overflow-hidden rounded-lg px-3 py-2 text-sm leading-tight font-bold text-white shadow-sm transition-all hover:scale-[1.02]"
-            style={{ backgroundColor: buttonColor || '#000' }}
-          >
-            <Image
-              src="/travel/heenvlucht.png"
-              alt="Vlucht"
-              width={16}
-              height={16}
-              className="h-4 w-4 shrink-0 brightness-0 invert"
-            />
-            <span>Heenvlucht{dailyHeenFlights.length > 1 ? ` ${i + 1}` : ''}</span>
-          </div>
+          <FlightCard key={`heen-${i}`} dayIndex={dayIndex} flightIndex={i} direction="heen" totalFlights={dailyHeenFlights.length} buttonColor={buttonColor} />
         ))}
         {dailyTerugFlights.map((_flight, i) => (
-          <div
-            key={`flight-terug-${dayIndex}-${i}`}
-            className="relative z-10 mx-2 my-1 flex cursor-default items-center gap-2 overflow-hidden rounded-lg px-3 py-2 text-sm leading-tight font-bold text-white shadow-sm transition-all hover:scale-[1.02]"
-            style={{ backgroundColor: buttonColor || '#000' }}
-          >
-            <Image
-              src="/travel/terugvlucht.png"
-              alt="Vlucht"
-              width={16}
-              height={16}
-              className="h-4 w-4 shrink-0 brightness-0 invert"
-            />
-            <span>Terugvlucht{dailyTerugFlights.length > 1 ? ` ${i + 1}` : ''}</span>
-          </div>
+          <FlightCard key={`terug-${i}`} dayIndex={dayIndex} flightIndex={i} direction="terug" totalFlights={dailyTerugFlights.length} buttonColor={buttonColor} />
         ))}
       </div>
     </div>
@@ -281,6 +298,38 @@ function buildTransportRouteLabel(
   return `Reis van ${fromCity || rawFrom} naar ${toCity || rawTo}`;
 }
 
+function resolveTransportIconSource(transportType?: string): string {
+  const isTrain = transportType && transportType.toLowerCase() === 'trein';
+  return isTrain ? '/travel/trein.png' : '/travel/bus.png';
+}
+
+interface TransportCardProps {
+  dayIndex: number;
+  transportIndex: number;
+  routeLabel: string;
+  iconSrc: string;
+  buttonColor?: string | null;
+}
+
+function TransportCard({ dayIndex, transportIndex, routeLabel, iconSrc, buttonColor }: TransportCardProps) {
+  return (
+    <div
+      key={`trans-${dayIndex}-${transportIndex}`}
+      className="relative z-10 mx-2 my-1 flex cursor-default items-center gap-2 overflow-hidden rounded-lg px-3 py-2 text-sm leading-tight font-bold text-white shadow-sm transition-all hover:scale-[1.02]"
+      style={{ backgroundColor: buttonColor || '#000' }}
+    >
+      <Image
+        src={iconSrc}
+        alt="Transport"
+        width={16}
+        height={16}
+        className="h-4 w-4 shrink-0 brightness-0 invert"
+      />
+      <span>{routeLabel}</span>
+    </div>
+  );
+}
+
 function TransportRowCell({
   day,
   dayIndex,
@@ -294,7 +343,6 @@ function TransportRowCell({
   resolveAccCity,
 }: TransportCellProps) {
   const dayStr = toYMD(day);
-
   const dailyTransports = transport.filter(
     (item) =>
       item.transport_date && isIntercityTransport(item) && toYMD(item.transport_date) === dayStr,
@@ -313,30 +361,16 @@ function TransportRowCell({
       style={{ gridColumn: `${pos.colStart} / span 1`, gridRow: '4' }}
     >
       <div className="flex flex-col gap-1">
-        {dailyTransports.map((trans, i) => {
-          const routeLabel = buildTransportRouteLabel(trans, accommodations, resolveAccCity);
-          const iconSrc =
-            trans.transport_type && trans.transport_type.toLowerCase() === 'trein'
-              ? '/travel/trein.png'
-              : '/travel/bus.png';
-
-          return (
-            <div
-              key={`trans-${dayIndex}-${i}`}
-              className="relative z-10 mx-2 my-1 flex cursor-default items-center gap-2 overflow-hidden rounded-lg px-3 py-2 text-sm leading-tight font-bold text-white shadow-sm transition-all hover:scale-[1.02]"
-              style={{ backgroundColor: buttonColor || '#000' }}
-            >
-              <Image
-                src={iconSrc}
-                alt="Transport"
-                width={16}
-                height={16}
-                className="h-4 w-4 shrink-0 brightness-0 invert"
-              />
-              <span>{routeLabel}</span>
-            </div>
-          );
-        })}
+        {dailyTransports.map((trans, i) => (
+          <TransportCard
+            key={`trans-${i}`}
+            dayIndex={dayIndex}
+            transportIndex={i}
+            routeLabel={buildTransportRouteLabel(trans, accommodations, resolveAccCity)}
+            iconSrc={resolveTransportIconSource(trans.transport_type)}
+            buttonColor={buttonColor}
+          />
+        ))}
       </div>
     </div>
   );
@@ -384,127 +418,133 @@ function UmrahActivityCell({
   );
 }
 
-export default function TimelineGrid({
-  days,
-  startDate,
-  endDate,
-  flights,
-  accommodations,
-  transport,
-  activities,
-  importantDates,
-  gridTemplateCols,
-  headerBackgroundColor,
-  backgroundColor,
-  buttonColor,
-  textColor,
-  toYMD,
-  getGridPosition,
-  isIntercityTransport,
-  resolveAccCity,
-}: TimelineGridProps) {
+function formatDutchDateRange(startDate: string, endDate: string): string {
+  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
+  const start = new Date(startDate).toLocaleDateString('nl-NL', options);
+  const end = new Date(endDate).toLocaleDateString('nl-NL', options);
+  return `${start} t/m ${end}`;
+}
+
+interface TimelineHeaderSectionProps {
+  startDate: string;
+  endDate: string;
+  textColor?: string | null;
+}
+
+function TimelineHeaderSection({ startDate, endDate, textColor }: TimelineHeaderSectionProps) {
+  const hasDateRange = startDate && endDate;
+  const subtitle = hasDateRange ? formatDutchDateRange(startDate, endDate) : 'Datum niet beschikbaar';
+
+  return (
+    <div className="mb-8">
+      <h2 className="mb-1 text-2xl font-bold" style={{ color: textColor || '#1f2937' }}>
+        Zo ziet uw reis eruit
+      </h2>
+      <p className="text-sm font-medium text-gray-500">{subtitle}</p>
+    </div>
+  );
+}
+
+function TimelineEmptyState() {
+  return (
+    <div className="flex h-64 w-full items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50">
+      <span className="font-medium text-gray-400">Geen datum beschikbaar</span>
+    </div>
+  );
+}
+
+type FlightsRowProps = Pick<TimelineGridProps, 'days' | 'flights' | 'startDate' | 'endDate' | 'buttonColor' | 'toYMD' | 'getGridPosition'>;
+
+function FlightsRow({ days, flights, startDate, endDate, buttonColor, toYMD, getGridPosition }: FlightsRowProps) {
+  return (
+    <>
+      {days.map((day, dayIndex) => (
+        <FlightsRowCell
+          key={`flights-row-${dayIndex}`}
+          day={day}
+          dayIndex={dayIndex}
+          flights={flights}
+          startDate={startDate}
+          endDate={endDate}
+          buttonColor={buttonColor}
+          toYMD={toYMD}
+          getGridPosition={getGridPosition}
+        />
+      ))}
+    </>
+  );
+}
+
+type TransportRowProps = Pick<TimelineGridProps, 'days' | 'transport' | 'accommodations' | 'startDate' | 'buttonColor' | 'toYMD' | 'getGridPosition' | 'isIntercityTransport' | 'resolveAccCity'>;
+
+function TransportRow(props: TransportRowProps) {
+  return (
+    <>
+      {props.days.map((day, dayIndex) => (
+        <TransportRowCell
+          key={`transport-row-${dayIndex}`}
+          day={day}
+          dayIndex={dayIndex}
+          transport={props.transport}
+          accommodations={props.accommodations}
+          startDate={props.startDate}
+          buttonColor={props.buttonColor}
+          toYMD={props.toYMD}
+          getGridPosition={props.getGridPosition}
+          isIntercityTransport={props.isIntercityTransport}
+          resolveAccCity={props.resolveAccCity}
+        />
+      ))}
+    </>
+  );
+}
+
+type TimelineGridContentProps = Omit<TimelineGridProps, 'textColor' | 'activities'> & { umrahActivities: ActivityItem[] };
+
+function TimelineGridContent(props: TimelineGridContentProps) {
+  return (
+    <div className="w-full">
+      <div
+        className="grid w-full"
+        style={{
+          gridTemplateColumns: props.gridTemplateCols,
+          gridTemplateRows: '40px repeat(4, 80px)',
+          borderLeft: `1px solid ${props.headerBackgroundColor || '#000000'}`,
+        }}
+      >
+        <DateHeaderColumns
+          days={props.days}
+          importantDates={props.importantDates}
+          backgroundColor={props.backgroundColor}
+          headerBackgroundColor={props.headerBackgroundColor}
+          toYMD={props.toYMD}
+        />
+        <FlightsRow days={props.days} flights={props.flights} startDate={props.startDate} endDate={props.endDate} buttonColor={props.buttonColor} toYMD={props.toYMD} getGridPosition={props.getGridPosition} />
+        {props.accommodations.map((acc, i) => (
+          <AccommodationCell key={`acc-${i}`} acc={acc} index={i} startDate={props.startDate} buttonColor={props.buttonColor} getGridPosition={props.getGridPosition} />
+        ))}
+        <TransportRow days={props.days} transport={props.transport} accommodations={props.accommodations} startDate={props.startDate} buttonColor={props.buttonColor} toYMD={props.toYMD} getGridPosition={props.getGridPosition} isIntercityTransport={props.isIntercityTransport} resolveAccCity={props.resolveAccCity} />
+        {props.umrahActivities.map((act, i) => (
+          <UmrahActivityCell key={`umrah-${i}`} act={act} index={i} startDate={props.startDate} buttonColor={props.buttonColor} getGridPosition={props.getGridPosition} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function TimelineGrid(props: TimelineGridProps) {
+  const { days, activities, startDate, endDate, textColor, ...gridContentProps } = props;
   const umrahActivities = activities.filter(
     (activity) => activity.naam && activity.naam.toLowerCase().includes('umrah'),
   );
 
   return (
     <div className="mb-12 w-full rounded-[32px] border border-gray-100/50 bg-white p-10 shadow-sm">
-      <div className="mb-8">
-        <h2 className="mb-1 text-2xl font-bold" style={{ color: textColor || '#1f2937' }}>
-          Zo ziet uw reis eruit
-        </h2>
-        <p className="text-sm font-medium text-gray-500">
-          {startDate && endDate ? (
-            <>
-              {new Date(startDate).toLocaleDateString('nl-NL', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}{' '}
-              t/m{' '}
-              {new Date(endDate).toLocaleDateString('nl-NL', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
-            </>
-          ) : (
-            'Datum niet beschikbaar'
-          )}
-        </p>
-      </div>
-
+      <TimelineHeaderSection startDate={startDate} endDate={endDate} textColor={textColor} />
       {days.length > 0 ? (
-        <div className="w-full">
-          <div
-            className="grid w-full"
-            style={{
-              gridTemplateColumns: gridTemplateCols,
-              gridTemplateRows: '40px repeat(4, 80px)',
-              borderLeft: `1px solid ${headerBackgroundColor || '#000000'}`,
-            }}
-          >
-            <DateHeaderColumns
-              days={days}
-              importantDates={importantDates}
-              backgroundColor={backgroundColor}
-              headerBackgroundColor={headerBackgroundColor}
-              toYMD={toYMD}
-            />
-            {days.map((day, dayIndex) => (
-              <FlightsRowCell
-                key={`flights-row-${dayIndex}`}
-                day={day}
-                dayIndex={dayIndex}
-                flights={flights}
-                startDate={startDate}
-                endDate={endDate}
-                buttonColor={buttonColor}
-                toYMD={toYMD}
-                getGridPosition={getGridPosition}
-              />
-            ))}
-            {accommodations.map((acc, i) => (
-              <AccommodationCell
-                key={`acc-${i}`}
-                acc={acc}
-                index={i}
-                startDate={startDate}
-                buttonColor={buttonColor}
-                getGridPosition={getGridPosition}
-              />
-            ))}
-            {days.map((day, dayIndex) => (
-              <TransportRowCell
-                key={`transport-row-${dayIndex}`}
-                day={day}
-                dayIndex={dayIndex}
-                transport={transport}
-                accommodations={accommodations}
-                startDate={startDate}
-                buttonColor={buttonColor}
-                toYMD={toYMD}
-                getGridPosition={getGridPosition}
-                isIntercityTransport={isIntercityTransport}
-                resolveAccCity={resolveAccCity}
-              />
-            ))}
-            {umrahActivities.map((act, i) => (
-              <UmrahActivityCell
-                key={`umrah-${i}`}
-                act={act}
-                index={i}
-                startDate={startDate}
-                buttonColor={buttonColor}
-                getGridPosition={getGridPosition}
-              />
-            ))}
-          </div>
-        </div>
+        <TimelineGridContent days={days} startDate={startDate} endDate={endDate} umrahActivities={umrahActivities} {...gridContentProps} />
       ) : (
-        <div className="flex h-64 w-full items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50">
-          <span className="font-medium text-gray-400">Geen datum beschikbaar</span>
-        </div>
+        <TimelineEmptyState />
       )}
     </div>
   );
