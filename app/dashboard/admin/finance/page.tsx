@@ -1,16 +1,18 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { updateInvoiceStatus } from '@/lib/actions/finance';
-import { checkUserRole } from '@/lib/authUtils';
+import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import AdminHeader from '@/components/ui/AdminHeader';
-import DashboardTable from '@/components/ui/DashboardTable';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
+import AdminHeader from '@/components/layout/AdminHeader';
+import DashboardTable from '@/components/dashboard/DashboardTable';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+
+import type { User } from '@supabase/supabase-js';
 
 interface FinanceData {
   organization_id: string;
@@ -42,7 +44,7 @@ const MONTHS = [
 function FinanceContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [financeData, setFinanceData] = useState<FinanceData[]>([]);
@@ -111,21 +113,7 @@ function FinanceContent() {
     getUser();
   }, [router]);
 
-  useEffect(() => {
-    if (user) {
-      loadFinanceData();
-    }
-  }, [user, selectedMonth, selectedYear]);
-
-  // Update URL when month/year changes
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('month', String(selectedMonth));
-    params.set('year', String(selectedYear));
-    router.replace(`/dashboard/admin/finance?${params.toString()}`, { scroll: false });
-  }, [selectedMonth, selectedYear]);
-
-  const loadFinanceData = async () => {
+  const loadFinanceData = useCallback(async () => {
     try {
       setDataLoading(true);
       setError(null);
@@ -154,13 +142,31 @@ function FinanceContent() {
 
       const result = await response.json();
       setFinanceData(result.data || []);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error loading finance data:', error);
-      setError(error.message || 'Er is een fout opgetreden bij het laden van de financiële data');
+      setError(
+        error instanceof Error
+          ? error.message
+          : 'Er is een fout opgetreden bij het laden van de financiële data',
+      );
     } finally {
       setDataLoading(false);
     }
-  };
+  }, [selectedMonth, selectedYear]);
+
+  useEffect(() => {
+    if (user) {
+      loadFinanceData();
+    }
+  }, [user, loadFinanceData]);
+
+  // Update URL when month/year changes
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('month', String(selectedMonth));
+    params.set('year', String(selectedYear));
+    router.replace(`/dashboard/admin/finance?${params.toString()}`, { scroll: false });
+  }, [selectedMonth, selectedYear, router, searchParams]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('nl-NL', {
@@ -174,12 +180,12 @@ function FinanceContent() {
     setUpdatingStatus(updateKey);
 
     try {
-      const result = await updateInvoiceStatus(
+      const result = await updateInvoiceStatus({
         organizationId,
-        selectedMonth,
-        selectedYear,
+        month: selectedMonth,
+        year: selectedYear,
         newStatus,
-      );
+      });
 
       if (result.success) {
         // Update local state
@@ -191,7 +197,7 @@ function FinanceContent() {
       } else {
         alert(result.message || 'Fout bij het bijwerken van de status');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error updating status:', error);
       alert('Er is een fout opgetreden bij het bijwerken van de status');
     } finally {
@@ -213,6 +219,34 @@ function FinanceContent() {
       </div>
     );
   }
+
+  const renderFinanceContent = () => {
+    if (dataLoading) {
+      return (
+        <div className="rounded-xl border border-gray-200 bg-white p-12 text-center text-gray-500 shadow-sm">
+          Laden...
+        </div>
+      );
+    }
+
+    if (financeData.length === 0) {
+      return (
+        <div className="rounded-xl border border-gray-200 bg-white p-12 text-center text-gray-500 shadow-sm">
+          Geen data beschikbaar voor deze periode.
+        </div>
+      );
+    }
+
+    return (
+      <DashboardTable
+        data={financeData}
+        columns={columns}
+        loading={dataLoading}
+        getRowId={(item) => item.organization_id}
+        showActionColumn={false}
+      />
+    );
+  };
 
   const columns = [
     {
@@ -332,23 +366,7 @@ function FinanceContent() {
         )}
 
         {/* Finance Table */}
-        {dataLoading ? (
-          <div className="rounded-xl border border-gray-200 bg-white p-12 text-center text-gray-500 shadow-sm">
-            Laden...
-          </div>
-        ) : financeData.length === 0 ? (
-          <div className="rounded-xl border border-gray-200 bg-white p-12 text-center text-gray-500 shadow-sm">
-            Geen data beschikbaar voor deze periode.
-          </div>
-        ) : (
-          <DashboardTable
-            data={financeData}
-            columns={columns}
-            loading={dataLoading}
-            getRowId={(item) => item.organization_id}
-            showActionColumn={false}
-          />
-        )}
+        {renderFinanceContent()}
       </PageContainer>
     </div>
   );

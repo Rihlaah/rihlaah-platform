@@ -46,6 +46,18 @@ export const folderStructureConfig = createFolderStructure({
     'analysis/**',
     'migrations/**',
     'backups/**',
+    // Non-source directories
+    'coverage/**',
+    '_DELETE_ME_apps/**',
+    'config/**',
+    'tests/**',
+    '.claude/**',
+    '.github/**',
+    '.husky/**',
+    '.lhci/**',
+    '.vscode/**',
+    // Placeholder files
+    '**/*.keep',
   ],
 
   structure: [
@@ -64,11 +76,25 @@ export const folderStructureConfig = createFolderStructure({
             { name: '{PascalCase}.tsx' },
             {
               name: '{camelCase}',
-              children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
+              children: [
+                { name: '{PascalCase}.tsx' },
+                { name: '*.md' },
+                {
+                  name: '{kebab-case}',
+                  children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
+                },
+              ],
             },
             {
               name: '{kebab-case}',
-              children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
+              children: [
+                { name: '{PascalCase}.tsx' },
+                { name: '*.md' },
+                {
+                  name: '{kebab-case}',
+                  children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
+                },
+              ],
             },
           ],
         },

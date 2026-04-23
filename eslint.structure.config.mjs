@@ -3,9 +3,54 @@ import { projectStructureParser, projectStructurePlugin } from 'eslint-plugin-pr
 import { folderStructureConfig } from './folder-structure.mjs';
 
 export default [
+  // Global ignores (standalone object = truly global in flat config)
+  {
+    ignores: [
+      'node_modules/**',
+      '.next/**',
+      'coverage/**',
+      'backups/**',
+      '_DELETE_ME_apps/**',
+      'config/**',
+      'packages/**',
+      'public/**',
+      'scripts/**',
+      'docs/**',
+      'tests/**',
+      '.claude/**',
+      '.github/**',
+      '.husky/**',
+      '.lhci/**',
+      '.vscode/**',
+      'supabase/**',
+      '**/*.keep',
+      '**/*.json',
+      '**/*.yaml',
+      '**/*.yml',
+      '**/*.css',
+      '**/*.png',
+      '**/*.ico',
+      '**/*.py',
+      '**/*.toml',
+      '**/*.properties',
+      '**/*.txt',
+      '**/*.snap',
+      '**/*.xlsx',
+      '**/*.md',
+      '**/*.sql',
+      '**/.env*',
+      '**/.editorconfig',
+      '**/.gitignore',
+      '**/.prettierrc',
+      '**/.prettierignore',
+      '**/tsconfig.tsbuildinfo',
+    ],
+  },
+
+  // Folder structure rules
   {
     files: ['**'],
-    ignores: ['projectStructure.cache.json', '**/*.md', '**/*.sql', 'node_modules/**', '.next/**'],
+    ignores: ['projectStructure.cache.json'],
     languageOptions: { parser: projectStructureParser },
     plugins: { 'project-structure': projectStructurePlugin },
     rules: {

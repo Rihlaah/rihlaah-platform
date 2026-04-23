@@ -2,11 +2,11 @@ import { Roboto } from 'next/font/google';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { DEFAULT_BRANDING, DEFAULT_ORG_INFO } from '@/lib/utils/public-page-defaults';
+import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import DesktopBookingView from '@/components/booking/DesktopBookingView';
 import MobileBookingView from '@/components/booking/MobileBookingView';
 import BookingNotFound from '@/components/public/BookingNotFound';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
-import { resolveTripTemplate } from '@/utils/template.utils';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -397,7 +397,7 @@ export default async function PublicBookingPage({ params }: PageProps) {
   const activities = activitiesResult.data || [];
 
   const resolvedLongInfo = longInfo
-    ? resolveTripTemplate(longInfo, trip, accommodations || [], flights, [])
+    ? resolveTripTemplate({ template: longInfo, trip, accommodations: accommodations || [], flights, extras: [] })
     : null;
 
   const formattedPrice = formatMinPrice(roomtypes);

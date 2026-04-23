@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 
 import { COUNTRIES } from '@/lib/constants/countries';
 import { ErrorToast } from '@/components/ui/ErrorToast';
-import SearchableSelect from '@/components/ui/SearchableSelect';
+import SearchableSelect from '@/components/forms/SearchableSelect';
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
 import BookingSummary from './BookingSummary';
