@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -19,6 +19,23 @@ import type { User } from '@supabase/supabase-js';
 
 type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'Systeem';
 type AlertUrgency = 'hoog' | 'middel' | 'info';
+
+interface WeatherItem {
+  city: string;
+  temperature: number | null;
+  time: string | null;
+}
+
+interface RawAlert {
+  id: string;
+  organisatie_id: string;
+  category: string;
+  urgency: string;
+  message: string;
+  action_link: string | null;
+  is_resolved: boolean;
+  created_at: string;
+}
 
 interface Alert {
   id: string;
@@ -76,7 +93,7 @@ export default function DashboardPage() {
   });
   const router = useRouter();
 
-  const fetchWeatherData = async () => {
+  const fetchWeatherData = useCallback(async () => {
     try {
       const response = await fetch('/api/weather');
       const result = await response.json();
@@ -116,7 +133,7 @@ export default function DashboardPage() {
     } catch (error) {
       console.error('Error fetching weather data:', error);
     }
-  };
+  }, []);
 
   useEffect(() => {
     const getUser = async () => {
@@ -198,7 +215,7 @@ export default function DashboardPage() {
     });
 
     return () => subscription.unsubscribe();
-  }, [router]);
+  }, [router, fetchWeatherData]);
 
   const loadTrips = async (organisatieId: string) => {
     try {
