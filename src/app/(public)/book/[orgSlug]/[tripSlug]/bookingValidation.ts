@@ -12,38 +12,33 @@ export interface ValidationFields {
   termsAccepted: boolean;
 }
 
+const REQUIRED_FIELD_RULES: Array<{ key: keyof ValidationFields; label: string; useTrim?: boolean }> = [
+  { key: 'aanhef', label: 'Aanhef' },
+  { key: 'voornaam', label: 'Voornaam', useTrim: true },
+  { key: 'achternaam', label: 'Achternaam', useTrim: true },
+  { key: 'adres', label: 'Adres', useTrim: true },
+  { key: 'postcode', label: 'Postcode', useTrim: true },
+  { key: 'plaats', label: 'Plaats', useTrim: true },
+  { key: 'land', label: 'Land', useTrim: true },
+  { key: 'geboortedatum', label: 'Geboortedatum' },
+  { key: 'telefoon', label: 'Telefoon', useTrim: true },
+  { key: 'emailadres', label: 'E-mailadres', useTrim: true },
+];
+
+function isFieldEmpty(value: string | boolean, useTrim?: boolean): boolean {
+  if (typeof value === 'boolean') {
+    return !value;
+  }
+  return useTrim ? !value.trim() : !value;
+}
+
 function validateRequiredFields(fields: ValidationFields): Record<string, string> {
   const errors: Record<string, string> = {};
 
-  if (!fields.aanhef) {
-    errors.aanhef = 'Aanhef is verplicht';
-  }
-  if (!fields.voornaam.trim()) {
-    errors.voornaam = 'Voornaam is verplicht';
-  }
-  if (!fields.achternaam.trim()) {
-    errors.achternaam = 'Achternaam is verplicht';
-  }
-  if (!fields.adres.trim()) {
-    errors.adres = 'Adres is verplicht';
-  }
-  if (!fields.postcode.trim()) {
-    errors.postcode = 'Postcode is verplicht';
-  }
-  if (!fields.plaats.trim()) {
-    errors.plaats = 'Plaats is verplicht';
-  }
-  if (!fields.land.trim()) {
-    errors.land = 'Land is verplicht';
-  }
-  if (!fields.geboortedatum) {
-    errors.geboortedatum = 'Geboortedatum is verplicht';
-  }
-  if (!fields.telefoon.trim()) {
-    errors.telefoon = 'Telefoon is verplicht';
-  }
-  if (!fields.emailadres.trim()) {
-    errors.emailadres = 'E-mailadres is verplicht';
+  for (const rule of REQUIRED_FIELD_RULES) {
+    if (isFieldEmpty(fields[rule.key], rule.useTrim)) {
+      errors[rule.key] = `${rule.label} is verplicht`;
+    }
   }
 
   return errors;

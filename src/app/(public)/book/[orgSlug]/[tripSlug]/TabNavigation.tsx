@@ -635,7 +635,12 @@ function useBookingHandlers(deps: {
   }
 
   async function createBooking() {
-    const { total } = calculateBookingPrices(deps.selectedRooms, deps.selectedExtras, deps.roomtypes, deps.extras);
+    const { total } = calculateBookingPrices({
+      selectedRooms: deps.selectedRooms,
+      selectedExtras: deps.selectedExtras,
+      roomtypes: deps.roomtypes,
+      extras: deps.extras,
+    });
     const mainBooker = prepareMainBooker({
       aanhef: deps.aanhef, voornaam: deps.voornaam, achternaam: deps.achternaam,
       adres: deps.adres, postcode: deps.postcode, plaats: deps.plaats,

@@ -94,12 +94,17 @@ export function calculateExtrasTotal(
   }, 0);
 }
 
+interface BookingPriceParams {
+  selectedRooms: Record<string, number>;
+  selectedExtras: Record<string, number>;
+  roomtypes: RoomTypeItem[];
+  extras: ExtraItem[];
+}
+
 export function calculateBookingPrices(
-  selectedRooms: Record<string, number>,
-  selectedExtras: Record<string, number>,
-  roomtypes: RoomTypeItem[],
-  extras: ExtraItem[],
+  params: BookingPriceParams,
 ): { subTotal: number; discount: number; total: number } {
+  const { selectedRooms, selectedExtras, roomtypes, extras } = params;
   const subTotal = calculateRoomsTotal(selectedRooms, roomtypes) + calculateExtrasTotal(selectedExtras, extras);
   const discount = 0;
   const total = subTotal - discount;
