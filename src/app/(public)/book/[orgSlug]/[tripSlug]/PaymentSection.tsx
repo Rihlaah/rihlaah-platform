@@ -187,85 +187,193 @@ function CreditCardLogos() {
   );
 }
 
+function isIdealEnabled(providers: PaymentProviders): boolean {
+  return !!(providers.ideal || providers.IDEAL || providers.ideal_payment);
+}
+
+function isBancontactEnabled(providers: PaymentProviders): boolean {
+  return !!(providers.bancontact || providers.Bancontact || providers.bancontact_payment);
+}
+
+function isCreditCardEnabled(providers: PaymentProviders): boolean {
+  return !!(
+    providers.credit_card ||
+    providers.credit_debit ||
+    providers['credit-/debetkaarten_(eer)'] ||
+    providers.creditcard ||
+    providers.credit__debetkaarten__eer_
+  );
+}
+
+function isCashEnabled(providers: PaymentProviders): boolean {
+  return !!(providers.cash || providers.contant_betaling || providers.contante_betaling);
+}
+
+interface PaymentMethodsListProps {
+  paymentProviders: PaymentProviders;
+  paymentProvider: string;
+  onSelect: (value: string) => void;
+  buttonColor?: string | null;
+}
+
+function IdealPaymentOption({ paymentProvider, onSelect, buttonColor }: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+  return (
+    <PaymentOption
+      value="ideal"
+      label="iDEAL"
+      logoSrc="/logos/ideal_icon.png"
+      logoAlt="iDEAL"
+      logoWidth={24}
+      logoHeight={24}
+      isSelected={paymentProvider === 'ideal'}
+      onSelect={onSelect}
+      buttonColor={buttonColor}
+    />
+  );
+}
+
+function BancontactPaymentOption({ paymentProvider, onSelect, buttonColor }: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+  return (
+    <PaymentOption
+      value="bancontact"
+      label="Bancontact"
+      logoSrc="/logos/bancontact_logo.png"
+      logoAlt="Bancontact"
+      logoWidth={24}
+      logoHeight={24}
+      isSelected={paymentProvider === 'bancontact'}
+      onSelect={onSelect}
+      buttonColor={buttonColor}
+    />
+  );
+}
+
+function CreditCardPaymentOption({ paymentProvider, onSelect, buttonColor }: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+  return (
+    <PaymentOption
+      value="creditcard"
+      label="Credit-/Debetkaarten"
+      logoSrc=""
+      logoAlt=""
+      logoWidth={0}
+      logoHeight={0}
+      isSelected={paymentProvider === 'creditcard'}
+      onSelect={onSelect}
+      buttonColor={buttonColor}
+      extraLogos={<CreditCardLogos />}
+    />
+  );
+}
+
+function CashPaymentOption({ paymentProvider, onSelect, buttonColor }: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+  return (
+    <PaymentOption
+      value="cash"
+      label="Contant betalen op kantoor"
+      logoSrc="/logos/contant_icon.png"
+      logoAlt="Contant betalen"
+      logoWidth={24}
+      logoHeight={24}
+      isSelected={paymentProvider === 'cash'}
+      onSelect={onSelect}
+      buttonColor={buttonColor}
+    />
+  );
+}
+
 function PaymentMethodsList({
   paymentProviders,
   paymentProvider,
   onSelect,
   buttonColor,
-}: Pick<PaymentSectionProps, 'paymentProviders' | 'paymentProvider' | 'buttonColor'> & {
-  onSelect: (value: string) => void;
-}) {
-  const showIdeal =
-    paymentProviders.ideal || paymentProviders.IDEAL || paymentProviders.ideal_payment;
-  const showBancontact =
-    paymentProviders.bancontact ||
-    paymentProviders.Bancontact ||
-    paymentProviders.bancontact_payment;
-  const showCreditCard =
-    paymentProviders.credit_card ||
-    paymentProviders.credit_debit ||
-    paymentProviders['credit-/debetkaarten_(eer)'] ||
-    paymentProviders.creditcard ||
-    paymentProviders.credit__debetkaarten__eer_;
-  const showCash =
-    paymentProviders.cash ||
-    paymentProviders.contant_betaling ||
-    paymentProviders.contante_betaling;
-
+}: PaymentMethodsListProps) {
   return (
     <div className="space-y-4">
-      {showIdeal && (
-        <PaymentOption
-          value="ideal"
-          label="iDEAL"
-          logoSrc="/logos/ideal_icon.png"
-          logoAlt="iDEAL"
-          logoWidth={24}
-          logoHeight={24}
-          isSelected={paymentProvider === 'ideal'}
-          onSelect={onSelect}
-          buttonColor={buttonColor}
-        />
+      {isIdealEnabled(paymentProviders) && (
+        <IdealPaymentOption paymentProvider={paymentProvider} onSelect={onSelect} buttonColor={buttonColor} />
       )}
-      {showBancontact && (
-        <PaymentOption
-          value="bancontact"
-          label="Bancontact"
-          logoSrc="/logos/bancontact_logo.png"
-          logoAlt="Bancontact"
-          logoWidth={24}
-          logoHeight={24}
-          isSelected={paymentProvider === 'bancontact'}
-          onSelect={onSelect}
-          buttonColor={buttonColor}
-        />
+      {isBancontactEnabled(paymentProviders) && (
+        <BancontactPaymentOption paymentProvider={paymentProvider} onSelect={onSelect} buttonColor={buttonColor} />
       )}
-      {showCreditCard && (
-        <PaymentOption
-          value="creditcard"
-          label="Credit-/Debetkaarten"
-          logoSrc=""
-          logoAlt=""
-          logoWidth={0}
-          logoHeight={0}
-          isSelected={paymentProvider === 'creditcard'}
-          onSelect={onSelect}
-          buttonColor={buttonColor}
-          extraLogos={<CreditCardLogos />}
-        />
+      {isCreditCardEnabled(paymentProviders) && (
+        <CreditCardPaymentOption paymentProvider={paymentProvider} onSelect={onSelect} buttonColor={buttonColor} />
       )}
-      {showCash && (
-        <PaymentOption
-          value="cash"
-          label="Contant betalen op kantoor"
-          logoSrc="/logos/contant_icon.png"
-          logoAlt="Contant betalen"
-          logoWidth={24}
-          logoHeight={24}
-          isSelected={paymentProvider === 'cash'}
-          onSelect={onSelect}
-          buttonColor={buttonColor}
-        />
+      {isCashEnabled(paymentProviders) && (
+        <CashPaymentOption paymentProvider={paymentProvider} onSelect={onSelect} buttonColor={buttonColor} />
+      )}
+    </div>
+  );
+}
+
+function PaymentMethodsPanel({
+  paymentProviders,
+  paymentProvider,
+  onSelect,
+  buttonColor,
+}: PaymentMethodsListProps) {
+  return (
+    <div className="flex-1">
+      <h3 className="mb-6 text-xl font-bold text-gray-900">Betaalmethode</h3>
+      <PaymentMethodsList
+        paymentProviders={paymentProviders}
+        paymentProvider={paymentProvider}
+        onSelect={onSelect}
+        buttonColor={buttonColor}
+      />
+    </div>
+  );
+}
+
+function PrivacyNotice() {
+  return (
+    <p className="mb-4 text-base text-gray-500">
+      Je persoonlijke gegevens zullen worden gebruikt om je bestelling te verwerken, om je
+      beleving op deze site te optimaliseren en voor andere doeleinden zoals beschreven in
+      onze{' '}
+      <a href="#" className="underline">
+        privacybeleid
+      </a>
+      .
+    </p>
+  );
+}
+
+interface BookingConfirmationPanelProps {
+  termsAccepted: boolean;
+  setTermsAccepted: (value: boolean) => void;
+  paymentProvider: string;
+  isBooking: boolean;
+  onBook: () => void;
+  buttonColor?: string | null;
+  validationErrorTerms?: string;
+}
+
+function BookingConfirmationPanel({
+  termsAccepted,
+  setTermsAccepted,
+  paymentProvider,
+  isBooking,
+  onBook,
+  buttonColor,
+  validationErrorTerms,
+}: BookingConfirmationPanelProps) {
+  return (
+    <div className="w-full lg:w-[40%]">
+      <PrivacyNotice />
+      <TermsCheckbox
+        termsAccepted={termsAccepted}
+        setTermsAccepted={setTermsAccepted}
+        buttonColor={buttonColor}
+      />
+      <BookButton
+        termsAccepted={termsAccepted}
+        paymentProvider={paymentProvider}
+        isBooking={isBooking}
+        onBook={onBook}
+        buttonColor={buttonColor}
+      />
+      {validationErrorTerms && (
+        <p className="mt-2 text-sm text-red-600">{validationErrorTerms}</p>
       )}
     </div>
   );
@@ -291,41 +399,21 @@ export default function PaymentSection({
   return (
     <div className="mt-12 mb-24 w-full">
       <div className="flex flex-col items-start justify-between gap-12 rounded-[32px] border border-gray-100 bg-white p-10 shadow-sm lg:flex-row">
-        <div className="flex-1">
-          <h3 className="mb-6 text-xl font-bold text-gray-900">Betaalmethode</h3>
-          <PaymentMethodsList
-            paymentProviders={paymentProviders}
-            paymentProvider={paymentProvider}
-            onSelect={handleSelectProvider}
-            buttonColor={buttonColor}
-          />
-        </div>
-        <div className="w-full lg:w-[40%]">
-          <p className="mb-4 text-base text-gray-500">
-            Je persoonlijke gegevens zullen worden gebruikt om je bestelling te verwerken, om je
-            beleving op deze site te optimaliseren en voor andere doeleinden zoals beschreven in
-            onze{' '}
-            <a href="#" className="underline">
-              privacybeleid
-            </a>
-            .
-          </p>
-          <TermsCheckbox
-            termsAccepted={termsAccepted}
-            setTermsAccepted={setTermsAccepted}
-            buttonColor={buttonColor}
-          />
-          <BookButton
-            termsAccepted={termsAccepted}
-            paymentProvider={paymentProvider}
-            isBooking={isBooking}
-            onBook={onBook}
-            buttonColor={buttonColor}
-          />
-          {validationErrorTerms && (
-            <p className="mt-2 text-sm text-red-600">{validationErrorTerms}</p>
-          )}
-        </div>
+        <PaymentMethodsPanel
+          paymentProviders={paymentProviders}
+          paymentProvider={paymentProvider}
+          onSelect={handleSelectProvider}
+          buttonColor={buttonColor}
+        />
+        <BookingConfirmationPanel
+          termsAccepted={termsAccepted}
+          setTermsAccepted={setTermsAccepted}
+          paymentProvider={paymentProvider}
+          isBooking={isBooking}
+          onBook={onBook}
+          buttonColor={buttonColor}
+          validationErrorTerms={validationErrorTerms}
+        />
       </div>
     </div>
   );
