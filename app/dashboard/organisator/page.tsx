@@ -1,23 +1,41 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { checkUserRole } from '@/lib/authUtils';
+import { checkUserRole } from '@/lib/auth-utils';
 import { tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import Logo from '@/components/ui/Logo';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
-import SectionTitle from '@/components/ui/SectionTitle';
+import Logo from '@/components/layout/Logo';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+import SectionTitle from '@/components/layout/SectionTitle';
 import TripCard from '@/components/ui/TripCard';
 
-import type { Trip } from '@/lib/types';
+import type { Trip, UserWithOrganisatie } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'Systeem';
 type AlertUrgency = 'hoog' | 'middel' | 'info';
+
+interface WeatherItem {
+  city: string;
+  temperature: number | null;
+  time: string | null;
+}
+
+interface RawAlert {
+  id: string;
+  organisatie_id: string;
+  category: string;
+  urgency: string;
+  message: string;
+  action_link: string | null;
+  is_resolved: boolean;
+  created_at: string;
+}
 
 interface Alert {
   id: string;
@@ -35,7 +53,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [activeTrips, setActiveTrips] = useState<Trip[]>([]);
   const [upcomingTrips, setUpcomingTrips] = useState<Trip[]>([]);
-  const [organisatorUser, setOrganisatorUser] = useState<any>(null);
+  const [_organisatorUser, setOrganisatorUser] = useState<UserWithOrganisatie | null>(null);
   const [weatherData, setWeatherData] = useState<{
     mekka: { temperature: number | null; time: string | null };
     medina: { temperature: number | null; time: string | null };
@@ -75,25 +93,30 @@ export default function DashboardPage() {
   });
   const router = useRouter();
 
-  const fetchWeatherData = async () => {
+  const fetchWeatherData = useCallback(async () => {
     try {
       const response = await fetch('/api/weather');
       const result = await response.json();
 
       if (result.success) {
         // Update weather data
-        const weather = {
+        const weather: {
+          mekka: { temperature: number | null; time: string | null };
+          medina: { temperature: number | null; time: string | null };
+        } = {
           mekka: { temperature: null, time: null },
           medina: { temperature: null, time: null },
         };
 
-        result.data.weather.forEach((item: any) => {
-          if (item.city === 'Mekka') {
-            weather.mekka = { temperature: item.temperature, time: item.time };
-          } else if (item.city === 'Medina') {
-            weather.medina = { temperature: item.temperature, time: item.time };
-          }
-        });
+        result.data.weather.forEach(
+          (item: { city: string; temperature: number | null; time: string | null }) => {
+            if (item.city === 'Mekka') {
+              weather.mekka = { temperature: item.temperature, time: item.time };
+            } else if (item.city === 'Medina') {
+              weather.medina = { temperature: item.temperature, time: item.time };
+            }
+          },
+        );
 
         setWeatherData(weather);
 
@@ -110,36 +133,28 @@ export default function DashboardPage() {
     } catch (error) {
       console.error('Error fetching weather data:', error);
     }
-  };
+  }, []);
 
   useEffect(() => {
     const getUser = async () => {
-      console.log('Organisator Dashboard: Getting user...');
-
       try {
         const {
           data: { user },
-          error,
+          error: _error,
         } = await supabase.auth.getUser();
-        console.log('Organisator Dashboard: User data:', { user, error });
 
         setUser(user);
         setLoading(false);
 
         if (!user) {
-          console.log('Organisator Dashboard: No user found, redirecting to login');
           router.push('/login');
           return;
         }
 
         // Check if user has organisator role
-        console.log('Organisator Dashboard: Checking if user is organisator...');
         const organisatorUser = await checkUserRole('organisator');
 
         if (!organisatorUser) {
-          console.log(
-            'Organisator Dashboard: User is not organisator, redirecting to appropriate dashboard',
-          );
           // Redirect to appropriate dashboard based on role
           const dbUser = await userService.getById(user.id);
           if (dbUser) {
@@ -165,17 +180,20 @@ export default function DashboardPage() {
           return;
         }
 
-        console.log('Organisator Dashboard: User is organisator, access granted');
         setOrganisatorUser(organisatorUser);
 
         // Load trips for this organisator
-        await loadTrips(organisatorUser.organisatie_id);
+        if (organisatorUser.organisatie_id) {
+          await loadTrips(organisatorUser.organisatie_id);
+        }
 
         // Load weather data
         await fetchWeatherData();
 
         // Load alerts
-        await loadAlerts(organisatorUser.organisatie_id);
+        if (organisatorUser.organisatie_id) {
+          await loadAlerts(organisatorUser.organisatie_id);
+        }
       } catch (err) {
         console.error('Organisator Dashboard: Error getting user:', err);
         setLoading(false);
@@ -189,24 +207,18 @@ export default function DashboardPage() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('Organisator Dashboard: Auth state change:', { event, session });
-
       if (event === 'SIGNED_OUT' || !session) {
-        console.log('Organisator Dashboard: User signed out, redirecting to login');
         router.push('/login');
       } else {
-        console.log('Organisator Dashboard: User session updated:', session.user);
         setUser(session.user);
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [router]);
+  }, [router, fetchWeatherData]);
 
   const loadTrips = async (organisatieId: string) => {
     try {
-      console.log('Loading trips for organisation:', organisatieId);
-
       // Get all trips for this organisation
       const allTrips = await tripService.getByOrganisatieId(organisatieId);
 
@@ -242,11 +254,12 @@ export default function DashboardPage() {
           // Only show as upcoming if start date is in the future and not already active
           return trip.status === 'gepland' && startDate > today;
         })
-        .sort((a, b) => new Date(a.startdatum).getTime() - new Date(b.startdatum).getTime())
+        .sort(
+          (tripA, tripB) =>
+            new Date(tripA.startdatum).getTime() - new Date(tripB.startdatum).getTime(),
+        )
         .slice(0, 2); // Take only the 2 closest upcoming trips
       setUpcomingTrips(upcoming);
-
-      console.log('Loaded trips:', { active: active.length, upcoming: upcoming.length });
     } catch (error) {
       console.error('Error loading trips:', error);
     }
@@ -291,8 +304,8 @@ export default function DashboardPage() {
       };
 
       if (data) {
-        data.forEach((alert: any) => {
-          const dbCategory = alert.category?.toLowerCase() || '';
+        data.forEach((alert: Record<string, unknown>) => {
+          const dbCategory = (alert.category as string)?.toLowerCase() || '';
           const mappedCategory = categoryMap[dbCategory];
           if (mappedCategory) {
             counts[mappedCategory]++;
@@ -309,12 +322,12 @@ export default function DashboardPage() {
         info: 3,
       };
 
-      const sortedAlerts = (data || []).sort((a, b) => {
-        const urgencyDiff = urgencyOrder[a.urgency] - urgencyOrder[b.urgency];
+      const sortedAlerts = (data || []).sort((alertA, alertB) => {
+        const urgencyDiff = urgencyOrder[alertA.urgency] - urgencyOrder[alertB.urgency];
         if (urgencyDiff !== 0) {
           return urgencyDiff;
         }
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        return new Date(alertB.created_at).getTime() - new Date(alertA.created_at).getTime();
       });
 
       setAlerts(sortedAlerts);
@@ -325,7 +338,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleResolveAlert = async (alertId: string, e: React.MouseEvent) => {
+  const _handleResolveAlert = async (alertId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!user) {
       return;
@@ -353,7 +366,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleSignOut = async () => {
+  const _handleSignOut = async () => {
     await supabase.auth.signOut();
     router.push('/login');
   };
@@ -474,10 +487,12 @@ export default function DashboardPage() {
                   }
                   className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-gray-100 p-4 transition-colors hover:bg-gray-50"
                 >
-                  <img
+                  <Image
                     src="/icons/finance_icon.png"
                     alt="Financieel"
-                    className="mb-2 h-10 w-10 object-contain"
+                    width={40}
+                    height={40}
+                    className="mb-2 object-contain"
                   />
                   <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
                     Financieel
@@ -494,10 +509,12 @@ export default function DashboardPage() {
                   }
                   className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-gray-100 p-4 transition-colors hover:bg-gray-50"
                 >
-                  <img
+                  <Image
                     src="/icons/operations_icon.png"
                     alt="Operationeel"
-                    className="mb-2 h-10 w-10 object-contain"
+                    width={40}
+                    height={40}
+                    className="mb-2 object-contain"
                   />
                   <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
                     Operationeel
@@ -514,10 +531,12 @@ export default function DashboardPage() {
                   }
                   className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-gray-100 p-4 transition-colors hover:bg-gray-50"
                 >
-                  <img
+                  <Image
                     src="/icons/documentation_icon.png"
                     alt="Documentatie"
-                    className="mb-2 h-10 w-10 object-contain"
+                    width={40}
+                    height={40}
+                    className="mb-2 object-contain"
                   />
                   <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
                     Documentatie
@@ -534,23 +553,12 @@ export default function DashboardPage() {
                   }
                   className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-gray-100 p-4 transition-colors hover:bg-gray-50"
                 >
-                  <img
+                  <Image
                     src="/icons/payment_failed_icon.png"
                     alt="Mislukte betaling"
-                    className="mb-2 h-10 w-10 object-contain"
-                    onError={(e) => {
-                      // Fallback to Lucide icon if image not found
-                      e.currentTarget.style.display = 'none';
-                      const parent = e.currentTarget.parentElement;
-                      if (parent && !parent.querySelector('.lucide-icon')) {
-                        const icon = document.createElement('div');
-                        icon.className =
-                          'lucide-icon w-10 h-10 mb-2 flex items-center justify-center text-gray-500';
-                        icon.innerHTML =
-                          '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
-                        parent.insertBefore(icon, e.currentTarget.nextSibling);
-                      }
-                    }}
+                    width={40}
+                    height={40}
+                    className="mb-2 object-contain"
                   />
                   <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
                     Mislukte betaling
