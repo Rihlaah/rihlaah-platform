@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { resetPilgrimPassword } from '@/lib/actions/pilgrims';
@@ -290,10 +291,13 @@ function ProfilePhoto({
     <div className="flex-shrink-0">
       <div className="mb-3 flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-gray-200">
         {pilgrim.profielfoto_url ? (
-          <img
+          <Image
             src={pilgrim.profielfoto_url}
             alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
+            width={128}
+            height={128}
             className="h-full w-full object-cover"
+            unoptimized
           />
         ) : (
           <svg className="h-16 w-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
@@ -926,11 +930,7 @@ function BoekingenSection({
                   </td>
                   <td className="px-6 py-4 text-right font-medium whitespace-nowrap">
                     <button type="button" className="text-yellow-400 hover:text-yellow-600">
-                      <img
-                        src="/icons/Arrow_icon.png"
-                        alt="Navigate"
-                        className="h-[40px] w-[40px]"
-                      />
+                      <Image src="/icons/Arrow_icon.png" alt="Navigate" width={40} height={40} />
                     </button>
                   </td>
                 </tr>
@@ -1005,11 +1005,7 @@ function ReizenSection({
                   </td>
                   <td className="px-6 py-4 text-right font-medium whitespace-nowrap">
                     <button type="button" className="text-yellow-400 hover:text-yellow-600">
-                      <img
-                        src="/icons/Arrow_icon.png"
-                        alt="Navigate"
-                        className="h-[40px] w-[40px]"
-                      />
+                      <Image src="/icons/Arrow_icon.png" alt="Navigate" width={40} height={40} />
                     </button>
                   </td>
                 </tr>
@@ -1130,7 +1126,7 @@ function RelatedPilgrimsSection({
                           onClick={() => onEditRelationship(relatedPilgrim)}
                           className="text-yellow-400 hover:text-yellow-600"
                         >
-                          <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-4 w-4" />
+                          <Image src="/icons/Edit_icon.png" alt="Bewerken" width={16} height={16} />
                         </button>
                       </div>
                     )}
@@ -1144,10 +1140,11 @@ function RelatedPilgrimsSection({
                       onClick={() => onNavigateToPilgrim(relatedPilgrim.id)}
                       className="text-yellow-400 hover:text-yellow-600"
                     >
-                      <img
+                      <Image
                         src="/icons/Arrow_icon.png"
                         alt="Bekijk profiel"
-                        className="h-[40px] w-[40px]"
+                        width={40}
+                        height={40}
                       />
                     </button>
                   </td>
@@ -1913,7 +1910,14 @@ function AttachmentItem({ url, index }: { url: string; index: number }) {
     <div className="flex items-center justify-between rounded-lg border px-4 py-3">
       <div className="flex items-center gap-3">
         {isImage ? (
-          <img src={url} alt={`Bijlage ${index + 1}`} className="h-10 w-10 rounded object-cover" />
+          <Image
+            src={url}
+            alt={`Bijlage ${index + 1}`}
+            width={40}
+            height={40}
+            className="rounded object-cover"
+            unoptimized
+          />
         ) : (
           <div className="flex h-10 w-10 items-center justify-center rounded bg-gray-100 text-sm text-gray-500">
             PDF

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { userService } from '@/lib/database';
@@ -55,31 +56,33 @@ async function enrichPilgrimsWithTrips(
   }));
 }
 
-function renderAvatarCell(pilgrim: Pilgrim) {
+function AvatarFallback({ initial }: { initial: string }) {
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-gray-300">
+      <span className="text-xs font-medium text-gray-600">{initial}</span>
+    </div>
+  );
+}
+
+function PilgrimAvatar({ pilgrim }: { pilgrim: Pilgrim }) {
+  const [hasError, setHasError] = useState(false);
+  const initial = pilgrim.voornaam.charAt(0).toUpperCase();
+
   return (
     <div className="mx-auto flex h-8 w-8 items-center justify-center overflow-hidden rounded-full">
-      {pilgrim.profielfoto_url ? (
-        <img
+      {pilgrim.profielfoto_url && !hasError ? (
+        <Image
           src={pilgrim.profielfoto_url}
           alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
+          width={32}
+          height={32}
           className="h-full w-full object-cover"
-          onError={(e) => {
-            e.currentTarget.style.display = 'none';
-            const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-            if (fallback) {
-              fallback.style.display = 'flex';
-            }
-          }}
+          unoptimized
+          onError={() => setHasError(true)}
         />
-      ) : null}
-      <div
-        className={`flex h-full w-full items-center justify-center bg-gray-300 ${pilgrim.profielfoto_url ? 'hidden' : ''}`}
-        style={{ display: pilgrim.profielfoto_url ? 'none' : 'flex' }}
-      >
-        <span className="text-xs font-medium text-gray-600">
-          {pilgrim.voornaam.charAt(0).toUpperCase()}
-        </span>
-      </div>
+      ) : (
+        <AvatarFallback initial={initial} />
+      )}
     </div>
   );
 }
@@ -282,7 +285,7 @@ export default function PelgrimsPage() {
   const columns: Column<PilgrimWithTrips>[] = [
     {
       header: '',
-      render: renderAvatarCell,
+      render: (pilgrim) => <PilgrimAvatar pilgrim={pilgrim} />,
     },
     {
       header: 'Voornaam',
