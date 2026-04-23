@@ -23,6 +23,25 @@ interface PersonsSectionProps {
   trackEvent?: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
 }
 
+interface PersonRowProps {
+  person: PersonConfig;
+  currentValue: number;
+  textColor?: string | null;
+  secondaryColor?: string | null;
+  backgroundColor?: string | null;
+  isVolgeboekt: boolean;
+  onIncrement: () => void;
+  onDecrement: () => void;
+}
+
+interface CounterButtonProps {
+  onClick: () => void;
+  disabled: boolean;
+  isVolgeboekt: boolean;
+  icon: React.ReactNode;
+  dimmed: boolean;
+}
+
 const DEFAULT_PERSONS: PersonConfig[] = [
   { name: 'Volwassenen', description: 'Vanaf 12 jaar', active: true, sortOrder: 1 },
   { name: 'Kinderen', description: '2 t/m 11 jaar', active: true, sortOrder: 2 },
@@ -64,6 +83,102 @@ function getActivePersonsList(
   return parsed.filter((person) => person.active !== false).sort(sortByOrder);
 }
 
+function CounterButton({ onClick, disabled, isVolgeboekt, icon, dimmed }: CounterButtonProps) {
+  return (
+    <button
+      onClick={onClick}
+      className={`transition-opacity hover:opacity-60 ${isVolgeboekt ? 'cursor-not-allowed opacity-50' : ''}`}
+      type="button"
+      disabled={disabled}
+      style={{ opacity: dimmed ? 0.3 : undefined }}
+    >
+      {icon}
+    </button>
+  );
+}
+
+function PersonCounter({
+  currentValue,
+  textColor,
+  backgroundColor,
+  isVolgeboekt,
+  onIncrement,
+  onDecrement,
+}: Omit<PersonRowProps, 'secondaryColor'>) {
+  const iconStyle = { color: textColor || '#000' };
+  const isDecrementDimmed = isVolgeboekt || currentValue <= 0;
+
+  return (
+    <div
+      className={`flex items-center gap-4 rounded-2xl px-5 py-3 select-none ${isVolgeboekt ? 'opacity-50' : ''}`}
+      style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
+    >
+      <span
+        className="min-w-5 text-center text-2xl font-bold"
+        style={{ color: textColor || '#000' }}
+      >
+        {currentValue}
+      </span>
+
+      <div className="flex flex-col gap-1">
+        <CounterButton
+          onClick={onIncrement}
+          disabled={isVolgeboekt}
+          isVolgeboekt={isVolgeboekt}
+          icon={<ChevronUp className="h-5 w-5" style={iconStyle} />}
+          dimmed={false}
+        />
+        <CounterButton
+          onClick={onDecrement}
+          disabled={isDecrementDimmed}
+          isVolgeboekt={false}
+          icon={<ChevronDown className="h-5 w-5" style={iconStyle} />}
+          dimmed={isDecrementDimmed}
+        />
+      </div>
+    </div>
+  );
+}
+
+function PersonRow({
+  person,
+  currentValue,
+  textColor,
+  secondaryColor,
+  backgroundColor,
+  isVolgeboekt,
+  onIncrement,
+  onDecrement,
+}: PersonRowProps) {
+  return (
+    <div
+      className="flex items-center justify-between rounded-2xl border border-gray-100/50 p-6 shadow-sm"
+      style={{ backgroundColor: secondaryColor || '#fff' }}
+    >
+      <div>
+        <div className="text-2xl font-bold" style={{ color: textColor || '#000' }}>
+          {person.name}
+        </div>
+        {person.description && (
+          <div className="mt-1 text-lg opacity-70" style={{ color: textColor || '#000' }}>
+            {person.description}
+          </div>
+        )}
+      </div>
+
+      <PersonCounter
+        person={person}
+        currentValue={currentValue}
+        textColor={textColor}
+        backgroundColor={backgroundColor}
+        isVolgeboekt={isVolgeboekt}
+        onIncrement={onIncrement}
+        onDecrement={onDecrement}
+      />
+    </div>
+  );
+}
+
 export default function PersonsSection({
   personsConfig,
   textColor,
@@ -76,85 +191,35 @@ export default function PersonsSection({
 }: PersonsSectionProps) {
   const personsList = getActivePersonsList(personsConfig);
 
+  function buildIncrementHandler(personName: string) {
+    return () => {
+      updateTraveler(personName, 1);
+      if (trackEvent) {
+        trackEvent('interaction_persons', { personType: personName, delta: 1 }).catch(() => {});
+      }
+    };
+  }
+
   return (
     <div>
-      {/* Header */}
       <h2 className="mb-6 text-2xl font-bold" style={{ color: textColor || '#000' }}>
         1. Aantal personen
       </h2>
 
-      {/* Lijst */}
       <div className="flex flex-col gap-4">
-        {personsList.map((person, index) => {
-          const currentValue = travelers[person.name] || 0;
-
-          return (
-            <div
-              key={index}
-              className="flex items-center justify-between rounded-2xl border border-gray-100/50 p-6 shadow-sm"
-              style={{ backgroundColor: secondaryColor || '#fff' }}
-            >
-              {/* LINKS: Tekst */}
-              <div>
-                <div className="text-2xl font-bold" style={{ color: textColor || '#000' }}>
-                  {person.name}
-                </div>
-                {person.description && (
-                  <div className="mt-1 text-lg opacity-70" style={{ color: textColor || '#000' }}>
-                    {person.description}
-                  </div>
-                )}
-              </div>
-
-              {/* RECHTS: Counter (Custom Style) */}
-              <div
-                className={`flex items-center gap-4 rounded-2xl px-5 py-3 select-none ${isVolgeboekt ? 'opacity-50' : ''}`}
-                style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
-              >
-                <span
-                  className="min-w-[20px] text-center text-2xl font-bold"
-                  style={{ color: textColor || '#000' }}
-                >
-                  {currentValue}
-                </span>
-
-                <div className="flex flex-col gap-1">
-                  <button
-                    onClick={() => {
-                      updateTraveler(person.name, 1);
-                      if (trackEvent) {
-                        trackEvent('interaction_persons', {
-                          personType: person.name,
-                          delta: 1,
-                        }).catch(() => {});
-                      }
-                    }}
-                    className={`transition-opacity hover:opacity-60 ${isVolgeboekt ? 'cursor-not-allowed opacity-50' : ''}`}
-                    type="button"
-                    disabled={isVolgeboekt}
-                  >
-                    <ChevronUp className="h-5 w-5" style={{ color: textColor || '#000' }} />
-                  </button>
-
-                  <button
-                    onClick={() => updateTraveler(person.name, -1)}
-                    className="transition-opacity hover:opacity-60"
-                    type="button"
-                    disabled={isVolgeboekt || currentValue <= 0}
-                  >
-                    <ChevronDown
-                      className="h-5 w-5"
-                      style={{
-                        color: textColor || '#000',
-                        opacity: isVolgeboekt || currentValue <= 0 ? 0.3 : 1,
-                      }}
-                    />
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+        {personsList.map((person, index) => (
+          <PersonRow
+            key={index}
+            person={person}
+            currentValue={travelers[person.name] || 0}
+            textColor={textColor}
+            secondaryColor={secondaryColor}
+            backgroundColor={backgroundColor}
+            isVolgeboekt={isVolgeboekt}
+            onIncrement={buildIncrementHandler(person.name)}
+            onDecrement={() => updateTraveler(person.name, -1)}
+          />
+        ))}
       </div>
     </div>
   );
