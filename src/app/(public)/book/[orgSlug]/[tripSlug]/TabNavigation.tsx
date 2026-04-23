@@ -9,8 +9,8 @@ import { Loader2, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { COUNTRIES } from '@/lib/constants/countries';
-import { ErrorToast } from '@/components/ui/ErrorToast';
 import SearchableSelect from '@/components/forms/SearchableSelect';
+import { ErrorToast } from '@/components/ui/ErrorToast';
 import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
 import BookingSummary from './BookingSummary';
