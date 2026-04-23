@@ -135,6 +135,794 @@ function resolveOrganisatorStatusClass(status: string): string {
   return 'bg-yellow-100 text-yellow-800';
 }
 
+function checkIsAtOrganisatorLimit(limit: OrganisatorLimit | null): boolean {
+  if (!limit || limit.max === null || limit.max === -1) {
+    return false;
+  }
+  return limit.current >= limit.max;
+}
+
+function resolveErrorMessage(err: unknown): string {
+  if (err instanceof Error) {
+    return err.message;
+  }
+  if (err && typeof err === 'object' && 'message' in err) {
+    return String((err as Record<string, unknown>).message);
+  }
+  return 'Er is een onbekende fout opgetreden bij het toevoegen van de organisator';
+}
+
+// --- Reusable editable field component ---
+
+interface EditableFieldProps {
+  label: string;
+  isEditing: boolean;
+  value: string;
+  displayValue: string;
+  inputType?: string;
+  onInputChange: (value: string) => void;
+}
+
+function EditableField({
+  label,
+  isEditing,
+  value,
+  displayValue,
+  inputType = 'text',
+  onInputChange,
+}: EditableFieldProps) {
+  return (
+    <div>
+      <p className="mb-1 font-bold text-gray-800">{label}</p>
+      {isEditing ? (
+        <input
+          type={inputType}
+          aria-label={label}
+          value={value}
+          onChange={(e) => onInputChange(e.target.value)}
+          className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
+        />
+      ) : (
+        <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+          {displayValue}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// --- Reusable section header with edit/save/cancel ---
+
+interface EditableSectionHeaderProps {
+  title: string;
+  sectionKey: string;
+  editingSection: string | null;
+  saving: boolean;
+  onEdit: (section: string) => void;
+  onCancel: () => void;
+  onSave: () => void;
+}
+
+function EditableSectionHeader({
+  title,
+  sectionKey,
+  editingSection,
+  saving,
+  onEdit,
+  onCancel,
+  onSave,
+}: EditableSectionHeaderProps) {
+  const isEditing = editingSection === sectionKey;
+
+  return (
+    <div className="mb-6 flex items-center justify-between">
+      <div className="flex items-center space-x-3">
+        <SectionTitle title={title} />
+        {!isEditing && (
+          <button
+            type="button"
+            onClick={() => onEdit(sectionKey)}
+            className="transition-opacity hover:opacity-80"
+          >
+            <Image src="/icons/Edit_icon.png" alt="Bewerken" width={25} height={30} />
+          </button>
+        )}
+      </div>
+      {isEditing && (
+        <div className="flex space-x-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
+          >
+            Annuleer
+          </button>
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={saving}
+            className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
+          >
+            {saving ? 'Opslaan...' : 'Opslaan'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- Section components ---
+
+interface EditableSectionProps {
+  organisatie: Organisatie;
+  editingSection: string | null;
+  editFormData: EditFormData;
+  saving: boolean;
+  onEdit: (section: string) => void;
+  onCancel: () => void;
+  onSave: () => void;
+  onInputChange: (field: string, value: string) => void;
+}
+
+function OrganisatiegegevensSection({
+  organisatie,
+  editingSection,
+  editFormData,
+  saving,
+  onEdit,
+  onCancel,
+  onSave,
+  onInputChange,
+}: EditableSectionProps) {
+  const isEditing = editingSection === 'organisatiegegevens';
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
+      <EditableSectionHeader
+        title="Organisatiegegevens"
+        sectionKey="organisatiegegevens"
+        editingSection={editingSection}
+        saving={saving}
+        onEdit={onEdit}
+        onCancel={onCancel}
+        onSave={onSave}
+      />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="space-y-6">
+          <EditableField
+            label="Bedrijfsnaam"
+            isEditing={isEditing}
+            value={editFormData.bedrijfsnaam || ''}
+            displayValue={organisatie.bedrijfsnaam}
+            onInputChange={(fieldValue) => onInputChange('bedrijfsnaam', fieldValue)}
+          />
+          <EditableField
+            label="E-mail adres"
+            isEditing={isEditing}
+            value={editFormData.email || ''}
+            displayValue={organisatie.email}
+            inputType="email"
+            onInputChange={(fieldValue) => onInputChange('email', fieldValue)}
+          />
+          <EditableField
+            label="Telefoon"
+            isEditing={isEditing}
+            value={editFormData.telefoon || ''}
+            displayValue={organisatie.telefoon || '-'}
+            inputType="tel"
+            onInputChange={(fieldValue) => onInputChange('telefoon', fieldValue)}
+          />
+          <EditableField
+            label="Mobiel"
+            isEditing={isEditing}
+            value={editFormData.mobiel || ''}
+            displayValue={organisatie.mobiel || '-'}
+            inputType="tel"
+            onInputChange={(fieldValue) => onInputChange('mobiel', fieldValue)}
+          />
+        </div>
+        <div className="space-y-6">
+          <EditableField
+            label="Adres"
+            isEditing={isEditing}
+            value={editFormData.adres || ''}
+            displayValue={organisatie.adres}
+            onInputChange={(fieldValue) => onInputChange('adres', fieldValue)}
+          />
+          <EditableField
+            label="Postcode"
+            isEditing={isEditing}
+            value={editFormData.postcode || ''}
+            displayValue={organisatie.postcode}
+            onInputChange={(fieldValue) => onInputChange('postcode', fieldValue)}
+          />
+          <EditableField
+            label="Plaats"
+            isEditing={isEditing}
+            value={editFormData.plaats || ''}
+            displayValue={organisatie.plaats}
+            onInputChange={(fieldValue) => onInputChange('plaats', fieldValue)}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ContactpersoonSection({
+  organisatie,
+  editingSection,
+  editFormData,
+  saving,
+  onEdit,
+  onCancel,
+  onSave,
+  onInputChange,
+}: EditableSectionProps) {
+  const isEditing = editingSection === 'contactpersoon';
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
+      <EditableSectionHeader
+        title="Contactpersoon"
+        sectionKey="contactpersoon"
+        editingSection={editingSection}
+        saving={saving}
+        onEdit={onEdit}
+        onCancel={onCancel}
+        onSave={onSave}
+      />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="space-y-6">
+          <EditableField
+            label="Voornaam"
+            isEditing={isEditing}
+            value={editFormData.contact_voornaam || ''}
+            displayValue={organisatie.contact_voornaam}
+            onInputChange={(fieldValue) => onInputChange('contact_voornaam', fieldValue)}
+          />
+          <EditableField
+            label="Achternaam"
+            isEditing={isEditing}
+            value={editFormData.contact_achternaam || ''}
+            displayValue={organisatie.contact_achternaam}
+            onInputChange={(fieldValue) => onInputChange('contact_achternaam', fieldValue)}
+          />
+          <EditableField
+            label="Mobiel"
+            isEditing={isEditing}
+            value={editFormData.contact_mobiel || ''}
+            displayValue={organisatie.contact_mobiel || '-'}
+            inputType="tel"
+            onInputChange={(fieldValue) => onInputChange('contact_mobiel', fieldValue)}
+          />
+        </div>
+        <div className="space-y-6">
+          <EditableField
+            label="E-mailadres"
+            isEditing={isEditing}
+            value={editFormData.contact_email || ''}
+            displayValue={organisatie.contact_email || '-'}
+            inputType="email"
+            onInputChange={(fieldValue) => onInputChange('contact_email', fieldValue)}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FacturatiegegevensSection({
+  organisatie,
+  editingSection,
+  editFormData,
+  saving,
+  onEdit,
+  onCancel,
+  onSave,
+  onInputChange,
+}: EditableSectionProps) {
+  const isEditing = editingSection === 'facturatiegegevens';
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
+      <EditableSectionHeader
+        title="Facturatiegegevens"
+        sectionKey="facturatiegegevens"
+        editingSection={editingSection}
+        saving={saving}
+        onEdit={onEdit}
+        onCancel={onCancel}
+        onSave={onSave}
+      />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="space-y-6">
+          <EditableField
+            label="IBAN"
+            isEditing={isEditing}
+            value={editFormData.iban || ''}
+            displayValue={organisatie.iban || '-'}
+            onInputChange={(fieldValue) => onInputChange('iban', fieldValue)}
+          />
+          <EditableField
+            label="E-mail adres"
+            isEditing={isEditing}
+            value={editFormData.facturatie_email || ''}
+            displayValue={organisatie.facturatie_email || '-'}
+            inputType="email"
+            onInputChange={(fieldValue) => onInputChange('facturatie_email', fieldValue)}
+          />
+        </div>
+        <div className="space-y-6">
+          <EditableField
+            label="BTW-nummer"
+            isEditing={isEditing}
+            value={editFormData.btw_nummer || ''}
+            displayValue={organisatie.btw_nummer || '-'}
+            onInputChange={(fieldValue) => onInputChange('btw_nummer', fieldValue)}
+          />
+          <EditableField
+            label="KVK-nummer"
+            isEditing={isEditing}
+            value={editFormData.kvk_nummer || ''}
+            displayValue={organisatie.kvk_nummer || '-'}
+            onInputChange={(fieldValue) => onInputChange('kvk_nummer', fieldValue)}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Stripe Connect section ---
+
+interface StripeConnectSectionProps {
+  stripeAuthorizing: boolean;
+  stripeAccountId: string | null | undefined;
+  stripeConnecting: boolean;
+  onConnectStripe: () => void;
+}
+
+function StripeConnectSection({
+  stripeAuthorizing,
+  stripeAccountId,
+  stripeConnecting,
+  onConnectStripe,
+}: StripeConnectSectionProps) {
+  if (stripeAuthorizing) {
+    return (
+      <div className="flex items-center gap-3 rounded-lg bg-blue-50 p-4">
+        <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-600"></div>
+        <p className="text-blue-700">Stripe account wordt gekoppeld...</p>
+      </div>
+    );
+  }
+
+  if (stripeAccountId) {
+    return (
+      <div className="flex items-center gap-3 rounded-lg bg-green-50 p-4">
+        <svg
+          className="h-6 w-6 text-green-600"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+        </svg>
+        <p className="font-medium text-green-700">Stripe Gekoppeld (Klaar voor boeking)</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-4">
+      <p className="text-gray-600">Koppel uw Stripe account om betalingen te kunnen ontvangen.</p>
+      <button
+        type="button"
+        onClick={onConnectStripe}
+        disabled={stripeConnecting}
+        className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {stripeConnecting ? 'Verbinden...' : 'Koppel met Stripe'}
+      </button>
+    </div>
+  );
+}
+
+// --- Subscription plan details ---
+
+interface PlanDetailsProps {
+  subscriptionPlan: SubscriptionPlan;
+}
+
+function PlanDetails({ subscriptionPlan }: PlanDetailsProps) {
+  return (
+    <div className="mt-8">
+      <SectionTitle title="Plan details" />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div>
+          <p className="mb-1 font-bold text-gray-800">Maximum organisatoren</p>
+          <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+            {subscriptionPlan.organisatoren === -1 ? 'Onbeperkt' : subscriptionPlan.organisatoren}
+          </p>
+        </div>
+        <div>
+          <p className="mb-1 font-bold text-gray-800">Maximum actieve reizen</p>
+          <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+            {subscriptionPlan.actieve_reizen === -1 ? 'Onbeperkt' : subscriptionPlan.actieve_reizen}
+          </p>
+        </div>
+        <div>
+          <p className="mb-1 font-bold text-gray-800">E-mail support</p>
+          <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+            {subscriptionPlan.email_support}
+          </p>
+        </div>
+        <div>
+          <p className="mb-1 font-bold text-gray-800">24/7 support</p>
+          <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+            {subscriptionPlan.support_24_7 ? 'Ja' : 'Nee'}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Abonnementsplan section ---
+
+interface AbonnementsplanSectionProps {
+  organisatie: Organisatie;
+  subscriptionPlan: SubscriptionPlan | null;
+  organizationSubscription: OrganizationSubscriptionWithDetails | null;
+  stripeAuthorizing: boolean;
+  stripeConnecting: boolean;
+  onConnectStripe: () => void;
+}
+
+function AbonnementsplanSection({
+  organisatie,
+  subscriptionPlan,
+  organizationSubscription,
+  stripeAuthorizing,
+  stripeConnecting,
+  onConnectStripe,
+}: AbonnementsplanSectionProps) {
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
+      <SectionTitle title="Abonnementsplan" className="mb-6" />
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div>
+          <p className="mb-1 font-bold text-gray-800">Huidig plan</p>
+          <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+            {resolveSubscriptionPlanName(subscriptionPlan, organisatie)}
+          </p>
+        </div>
+        <div>
+          <p className="mb-1 font-bold text-gray-800">Startdatum</p>
+          <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+            {resolveSubscriptionDate(organizationSubscription?.start_datum, subscriptionPlan)}
+          </p>
+        </div>
+        <div>
+          <p className="mb-1 font-bold text-gray-800">Einddatum</p>
+          <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
+            {resolveSubscriptionDate(organizationSubscription?.eind_datum, subscriptionPlan)}
+          </p>
+        </div>
+      </div>
+
+      {subscriptionPlan && <PlanDetails subscriptionPlan={subscriptionPlan} />}
+
+      <div className="mt-8 border-t border-gray-200 pt-8">
+        <SectionTitle title="Stripe Connect" />
+        <StripeConnectSection
+          stripeAuthorizing={stripeAuthorizing}
+          stripeAccountId={organisatie.stripe_account_id}
+          stripeConnecting={stripeConnecting}
+          onConnectStripe={onConnectStripe}
+        />
+      </div>
+
+      <div className="mt-6">
+        <div className="text-base text-yellow-400">
+          Wil je het huidige plan wijzigen? Neem contact op met jouw accountmanager.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Add organisator form ---
+
+interface AddOrganisatorFormProps {
+  newOrganisatorData: NewOrganisatorFormData;
+  addingOrganisator: boolean;
+  onInputChange: (field: string, value: string) => void;
+  onCancel: () => void;
+  onSubmit: () => void;
+}
+
+function AddOrganisatorForm({
+  newOrganisatorData,
+  addingOrganisator,
+  onInputChange,
+  onCancel,
+  onSubmit,
+}: AddOrganisatorFormProps) {
+  return (
+    <div className="mb-6 rounded-lg bg-gray-50 p-4">
+      <h3 className="text-md mb-4 font-medium text-gray-800">Nieuwe organisator toevoegen</h3>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+        <input
+          type="text"
+          placeholder="Voornaam"
+          value={newOrganisatorData.voornaam}
+          onChange={(e) => onInputChange('voornaam', e.target.value)}
+          className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+        />
+        <input
+          type="text"
+          placeholder="Achternaam"
+          value={newOrganisatorData.achternaam}
+          onChange={(e) => onInputChange('achternaam', e.target.value)}
+          className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+        />
+        <input
+          type="email"
+          placeholder="E-mail"
+          value={newOrganisatorData.email}
+          onChange={(e) => onInputChange('email', e.target.value)}
+          className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+        />
+        <input
+          type="tel"
+          placeholder="Mobiel"
+          value={newOrganisatorData.mobiel}
+          onChange={(e) => onInputChange('mobiel', e.target.value)}
+          className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+        />
+        <select
+          value={newOrganisatorData.status}
+          onChange={(e) => onInputChange('status', e.target.value)}
+          aria-label="Status organisator"
+          className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
+        >
+          <option value="actief">Actief</option>
+          <option value="inactief">Inactief</option>
+          <option value="pending">Pending</option>
+        </select>
+      </div>
+      <div className="mt-4 flex justify-end space-x-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-md border border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50"
+        >
+          Annuleren
+        </button>
+        <button
+          type="button"
+          onClick={onSubmit}
+          disabled={
+            addingOrganisator ||
+            !newOrganisatorData.voornaam ||
+            !newOrganisatorData.achternaam ||
+            !newOrganisatorData.email
+          }
+          className="rounded-md bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {addingOrganisator ? 'Toevoegen...' : 'Toevoegen'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// --- Organisatoren section ---
+
+interface OrganisatorenSectionProps {
+  organisatoren: Organisator[];
+  organisatorLimit: OrganisatorLimit | null;
+  isAtOrganisatorLimit: boolean;
+  showAddOrganisator: boolean;
+  newOrganisatorData: NewOrganisatorFormData;
+  addingOrganisator: boolean;
+  pageError: string | null;
+  onToggleAdd: () => void;
+  onAddInputChange: (field: string, value: string) => void;
+  onAddSubmit: () => void;
+  onEditOrganisator: (id: string) => void;
+}
+
+function OrganisatorenSection({
+  organisatoren,
+  organisatorLimit,
+  isAtOrganisatorLimit,
+  showAddOrganisator,
+  newOrganisatorData,
+  addingOrganisator,
+  pageError,
+  onToggleAdd,
+  onAddInputChange,
+  onAddSubmit,
+  onEditOrganisator,
+}: OrganisatorenSectionProps) {
+  const columns: Column<Organisator>[] = [
+    { header: 'Voornaam', accessor: 'voornaam' },
+    { header: 'Achternaam', accessor: 'achternaam' },
+    { header: 'E-mail adres', accessor: 'email' },
+    {
+      header: 'Mobiel',
+      render: (organisator) => organisator.mobiel || '-',
+    },
+    {
+      header: 'Status',
+      render: (organisator) => (
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-base font-medium ${resolveOrganisatorStatusClass(organisator.status)}`}
+        >
+          {organisator.status}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <div className="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <SectionTitle title="Organisatoren" />
+          {organisatorLimit && (
+            <p className="mt-1 text-sm text-gray-600">
+              {organisatorLimit.max === -1
+                ? `Actieve organisatoren: ${organisatorLimit.current} (onbeperkt)`
+                : `Actieve organisatoren: ${organisatorLimit.current}/${organisatorLimit.max}`}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onToggleAdd}
+          disabled={isAtOrganisatorLimit}
+          className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Toevoegen
+        </button>
+      </div>
+
+      {showAddOrganisator && (
+        <AddOrganisatorForm
+          newOrganisatorData={newOrganisatorData}
+          addingOrganisator={addingOrganisator}
+          onInputChange={onAddInputChange}
+          onCancel={onToggleAdd}
+          onSubmit={onAddSubmit}
+        />
+      )}
+
+      {pageError && (
+        <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-4">
+          <div className="text-red-700">{pageError}</div>
+        </div>
+      )}
+
+      {organisatoren.length > 0 ? (
+        <DashboardTable
+          columns={columns}
+          data={organisatoren}
+          onRowClick={(organisator) => onEditOrganisator(organisator.id)}
+        />
+      ) : (
+        <div className="py-8 text-center text-gray-500">Geen organisatoren gevonden</div>
+      )}
+    </div>
+  );
+}
+
+// --- Loading / error / empty states ---
+
+function LoadingSkeleton() {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <OrganisatorHeader currentPage="mijn-organisatie" />
+      <PageContainer className="py-6">
+        <div className="px-4 py-6 sm:px-0">
+          <div className="animate-pulse">
+            <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
+            <div className="space-y-6">
+              {[1, 2, 3, 4, 5].map((index) => (
+                <div key={index} className="rounded-lg bg-white p-6 shadow">
+                  <div className="mb-4 h-6 w-1/3 rounded bg-gray-200"></div>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <div className="h-4 w-1/4 rounded bg-gray-200"></div>
+                      <div className="h-4 w-3/4 rounded bg-gray-200"></div>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-4 w-1/4 rounded bg-gray-200"></div>
+                      <div className="h-4 w-3/4 rounded bg-gray-200"></div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </PageContainer>
+    </div>
+  );
+}
+
+function PageErrorState({ message }: { message: string }) {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <OrganisatorHeader currentPage="mijn-organisatie" />
+      <PageContainer className="py-6">
+        <div className="px-4 py-6 sm:px-0">
+          <div className="rounded-md border border-red-200 bg-red-50 p-4">
+            <div className="text-red-700">{message}</div>
+          </div>
+        </div>
+      </PageContainer>
+    </div>
+  );
+}
+
+function NoOrganisatieState() {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <OrganisatorHeader currentPage="mijn-organisatie" />
+      <PageContainer className="py-6">
+        <div className="px-4 py-6 sm:px-0">
+          <div className="rounded-md border border-yellow-200 bg-yellow-50 p-4">
+            <div className="text-yellow-700">Geen organisatie gekoppeld aan uw account.</div>
+          </div>
+        </div>
+      </PageContainer>
+    </div>
+  );
+}
+
+// --- Stripe helpers ---
+
+async function getSessionToken(): Promise<string | null> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  return session?.access_token ?? null;
+}
+
+async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null> {
+  const response = await fetch('/api/organizer/stripe-connect/onboard-url', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+  });
+
+  const contentType = response.headers.get('content-type');
+  if (!contentType?.includes('application/json')) {
+    const text = await response.text();
+    console.error('[Stripe Connect] Non-JSON response:', text.substring(0, 200));
+    throw new Error(`Server error (${response.status}): ${response.statusText}.`);
+  }
+
+  if (!response.ok) {
+    const errorData = (await response.json().catch(() => ({ error: 'Unknown error' }))) as {
+      error?: string;
+    };
+    throw new Error(errorData.error ?? 'Fout bij ophalen van Stripe onboarding URL');
+  }
+
+  const data = (await response.json()) as { url?: string };
+  return data.url ?? null;
+}
+
+// --- Main content component ---
+
 function MijnOrganisatiePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -167,10 +955,8 @@ function MijnOrganisatiePageContent() {
 
   const reloadOrganisatoren = useCallback(async (organisatieId: string) => {
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) {
+      const accessToken = await getSessionToken();
+      if (!accessToken) {
         throw new Error('No session found');
       }
 
@@ -178,7 +964,7 @@ function MijnOrganisatiePageContent() {
         organisatorService.getByOrganisatieId(organisatieId),
         organisatorService.getActiveCountByOrganisatieId(organisatieId),
         fetch(`/api/subscription-plans/limits?organisatie_id=${organisatieId}`, {
-          headers: { Authorization: `Bearer ${session.access_token}` },
+          headers: { Authorization: `Bearer ${accessToken}` },
         }),
       ]);
 
@@ -316,10 +1102,8 @@ function MijnOrganisatiePageContent() {
     async (code: string) => {
       setStripeAuthorizing(true);
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        if (!session?.access_token) {
+        const accessToken = await getSessionToken();
+        if (!accessToken) {
           setPageError('Niet ingelogd');
           setStripeAuthorizing(false);
           return;
@@ -329,7 +1113,7 @@ function MijnOrganisatiePageContent() {
         const response = await fetch('/api/organizer/stripe-connect/authorize', {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${session.access_token}`,
+            Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({ code, state: state ?? organisatie?.id }),
@@ -394,51 +1178,27 @@ function MijnOrganisatiePageContent() {
 
     setStripeConnecting(true);
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) {
+      const accessToken = await getSessionToken();
+      if (!accessToken) {
         setPageError('Niet ingelogd');
         setStripeConnecting(false);
         return;
       }
 
-      const response = await fetch('/api/organizer/stripe-connect/onboard-url', {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      const contentType = response.headers.get('content-type');
-      if (!contentType?.includes('application/json')) {
-        const text = await response.text();
-        console.error('[Stripe Connect] Non-JSON response:', text.substring(0, 200));
-        setPageError(`Server error (${response.status}): ${response.statusText}.`);
-        setStripeConnecting(false);
-        return;
-      }
-
-      if (!response.ok) {
-        const errorData = (await response.json().catch(() => ({ error: 'Unknown error' }))) as {
-          error?: string;
-        };
-        setPageError(errorData.error ?? 'Fout bij ophalen van Stripe onboarding URL');
-        setStripeConnecting(false);
-        return;
-      }
-
-      const data = (await response.json()) as { url?: string };
-      if (data.url) {
-        window.location.href = data.url;
+      const url = await fetchStripeOnboardUrl(accessToken);
+      if (url) {
+        window.location.href = url;
       } else {
         setPageError('Geen Stripe URL ontvangen');
         setStripeConnecting(false);
       }
     } catch (err: unknown) {
       console.error('Error connecting to Stripe:', err);
-      setPageError('Er is een fout opgetreden bij het verbinden met Stripe');
+      setPageError(
+        err instanceof Error
+          ? err.message
+          : 'Er is een fout opgetreden bij het verbinden met Stripe',
+      );
       setStripeConnecting(false);
     }
   };
@@ -519,15 +1279,13 @@ function MijnOrganisatiePageContent() {
 
     setAddingOrganisator(true);
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) {
+      const accessToken = await getSessionToken();
+      if (!accessToken) {
         setPageError('Niet ingelogd');
         return;
       }
 
-      const canAdd = await checkCanAddOrganisator(user.organisatie_id, session.access_token);
+      const canAdd = await checkCanAddOrganisator(user.organisatie_id, accessToken);
       if (!canAdd.canAdd) {
         setPageError(
           canAdd.reason ?? 'Het maximum aantal organisatoren voor dit abonnement is bereikt.',
@@ -565,114 +1323,29 @@ function MijnOrganisatiePageContent() {
       setShowAddOrganisator(false);
     } catch (err: unknown) {
       console.error('Error adding organisator:', err);
-      let errorMessage = 'Er is een onbekende fout opgetreden bij het toevoegen van de organisator';
-      if (err instanceof Error) {
-        errorMessage = err.message;
-      } else if (err && typeof err === 'object' && 'message' in err) {
-        errorMessage = String((err as Record<string, unknown>).message);
-      }
-      setPageError(errorMessage);
+      setPageError(resolveErrorMessage(err));
     } finally {
       setAddingOrganisator(false);
     }
-  };
-
-  const handleEditOrganisator = (organisatorId: string) => {
-    router.push(`/dashboard/organisator/organisatoren/${organisatorId}`);
   };
 
   const handleNewOrganisatorInputChange = (field: string, value: string) => {
     setNewOrganisatorData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const isAtOrganisatorLimit = !!(
-    organisatorLimit &&
-    organisatorLimit.max !== null &&
-    organisatorLimit.max !== -1 &&
-    organisatorLimit.current >= organisatorLimit.max
-  );
+  const isAtOrganisatorLimit = checkIsAtOrganisatorLimit(organisatorLimit);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="mijn-organisatie" />
-        <PageContainer className="py-6">
-          <div className="px-4 py-6 sm:px-0">
-            <div className="animate-pulse">
-              <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
-              <div className="space-y-6">
-                {[1, 2, 3, 4, 5].map((index) => (
-                  <div key={index} className="rounded-lg bg-white p-6 shadow">
-                    <div className="mb-4 h-6 w-1/3 rounded bg-gray-200"></div>
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <div className="h-4 w-1/4 rounded bg-gray-200"></div>
-                        <div className="h-4 w-3/4 rounded bg-gray-200"></div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="h-4 w-1/4 rounded bg-gray-200"></div>
-                        <div className="h-4 w-3/4 rounded bg-gray-200"></div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </PageContainer>
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
 
-  if (pageError) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="mijn-organisatie" />
-        <PageContainer className="py-6">
-          <div className="px-4 py-6 sm:px-0">
-            <div className="rounded-md border border-red-200 bg-red-50 p-4">
-              <div className="text-red-700">{pageError}</div>
-            </div>
-          </div>
-        </PageContainer>
-      </div>
-    );
+  if (pageError && !organisatie) {
+    return <PageErrorState message={pageError} />;
   }
 
   if (!organisatie) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="mijn-organisatie" />
-        <PageContainer className="py-6">
-          <div className="px-4 py-6 sm:px-0">
-            <div className="rounded-md border border-yellow-200 bg-yellow-50 p-4">
-              <div className="text-yellow-700">Geen organisatie gekoppeld aan uw account.</div>
-            </div>
-          </div>
-        </PageContainer>
-      </div>
-    );
+    return <NoOrganisatieState />;
   }
-
-  const organisatoren_columns: Column<Organisator>[] = [
-    { header: 'Voornaam', accessor: 'voornaam' },
-    { header: 'Achternaam', accessor: 'achternaam' },
-    { header: 'E-mail adres', accessor: 'email' },
-    {
-      header: 'Mobiel',
-      render: (organisator) => organisator.mobiel || '-',
-    },
-    {
-      header: 'Status',
-      render: (organisator) => (
-        <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-base font-medium ${resolveOrganisatorStatusClass(organisator.status)}`}
-        >
-          {organisator.status}
-        </span>
-      ),
-    },
-  ];
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -683,613 +1356,61 @@ function MijnOrganisatiePageContent() {
           <PageTitle title={organisatie.bedrijfsnaam} />
 
           <div className="space-y-8">
-            {/* Organisatiegegevens */}
-            <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
-              <div className="mb-6 flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <SectionTitle title="Organisatiegegevens" />
-                  {editingSection !== 'organisatiegegevens' && (
-                    <button
-                      type="button"
-                      onClick={() => handleEditSection('organisatiegegevens')}
-                      className="transition-opacity hover:opacity-80"
-                    >
-                      <Image src="/icons/Edit_icon.png" alt="Bewerken" width={25} height={30} />
-                    </button>
-                  )}
-                </div>
-                {editingSection === 'organisatiegegevens' && (
-                  <div className="flex space-x-2">
-                    <button
-                      type="button"
-                      onClick={handleCancelEdit}
-                      className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
-                    >
-                      Annuleer
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSaveSection}
-                      disabled={saving}
-                      className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
-                    >
-                      {saving ? 'Opslaan...' : 'Opslaan'}
-                    </button>
-                  </div>
-                )}
-              </div>
+            <OrganisatiegegevensSection
+              organisatie={organisatie}
+              editingSection={editingSection}
+              editFormData={editFormData}
+              saving={saving}
+              onEdit={handleEditSection}
+              onCancel={handleCancelEdit}
+              onSave={handleSaveSection}
+              onInputChange={handleInputChange}
+            />
 
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <div className="space-y-6">
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">Bedrijfsnaam</p>
-                    {editingSection === 'organisatiegegevens' ? (
-                      <input
-                        type="text"
-                        aria-label="Bedrijfsnaam"
-                        value={editFormData.bedrijfsnaam || ''}
-                        onChange={(e) => handleInputChange('bedrijfsnaam', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.bedrijfsnaam}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">E-mail adres</p>
-                    {editingSection === 'organisatiegegevens' ? (
-                      <input
-                        type="email"
-                        aria-label="E-mail adres organisatie"
-                        value={editFormData.email || ''}
-                        onChange={(e) => handleInputChange('email', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.email}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">Telefoon</p>
-                    {editingSection === 'organisatiegegevens' ? (
-                      <input
-                        type="tel"
-                        aria-label="Telefoon"
-                        value={editFormData.telefoon || ''}
-                        onChange={(e) => handleInputChange('telefoon', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.telefoon || '-'}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">Mobiel</p>
-                    {editingSection === 'organisatiegegevens' ? (
-                      <input
-                        type="tel"
-                        aria-label="Mobiel organisatie"
-                        value={editFormData.mobiel || ''}
-                        onChange={(e) => handleInputChange('mobiel', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.mobiel || '-'}
-                      </p>
-                    )}
-                  </div>
-                </div>
+            <ContactpersoonSection
+              organisatie={organisatie}
+              editingSection={editingSection}
+              editFormData={editFormData}
+              saving={saving}
+              onEdit={handleEditSection}
+              onCancel={handleCancelEdit}
+              onSave={handleSaveSection}
+              onInputChange={handleInputChange}
+            />
 
-                <div className="space-y-6">
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">Adres</p>
-                    {editingSection === 'organisatiegegevens' ? (
-                      <input
-                        type="text"
-                        aria-label="Adres"
-                        value={editFormData.adres || ''}
-                        onChange={(e) => handleInputChange('adres', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.adres}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">Postcode</p>
-                    {editingSection === 'organisatiegegevens' ? (
-                      <input
-                        type="text"
-                        aria-label="Postcode"
-                        value={editFormData.postcode || ''}
-                        onChange={(e) => handleInputChange('postcode', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.postcode}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">Plaats</p>
-                    {editingSection === 'organisatiegegevens' ? (
-                      <input
-                        type="text"
-                        aria-label="Plaats"
-                        value={editFormData.plaats || ''}
-                        onChange={(e) => handleInputChange('plaats', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.plaats}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <FacturatiegegevensSection
+              organisatie={organisatie}
+              editingSection={editingSection}
+              editFormData={editFormData}
+              saving={saving}
+              onEdit={handleEditSection}
+              onCancel={handleCancelEdit}
+              onSave={handleSaveSection}
+              onInputChange={handleInputChange}
+            />
 
-            {/* Contactpersoon */}
-            <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
-              <div className="mb-6 flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <SectionTitle title="Contactpersoon" />
-                  {editingSection !== 'contactpersoon' && (
-                    <button
-                      type="button"
-                      onClick={() => handleEditSection('contactpersoon')}
-                      className="transition-opacity hover:opacity-80"
-                    >
-                      <Image src="/icons/Edit_icon.png" alt="Bewerken" width={25} height={30} />
-                    </button>
-                  )}
-                </div>
-                {editingSection === 'contactpersoon' && (
-                  <div className="flex space-x-2">
-                    <button
-                      type="button"
-                      onClick={handleCancelEdit}
-                      className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
-                    >
-                      Annuleer
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSaveSection}
-                      disabled={saving}
-                      className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
-                    >
-                      {saving ? 'Opslaan...' : 'Opslaan'}
-                    </button>
-                  </div>
-                )}
-              </div>
+            <AbonnementsplanSection
+              organisatie={organisatie}
+              subscriptionPlan={subscriptionPlan}
+              organizationSubscription={organizationSubscription}
+              stripeAuthorizing={stripeAuthorizing}
+              stripeConnecting={stripeConnecting}
+              onConnectStripe={handleConnectStripe}
+            />
 
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <div className="space-y-6">
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">Voornaam</p>
-                    {editingSection === 'contactpersoon' ? (
-                      <input
-                        type="text"
-                        aria-label="Voornaam contactpersoon"
-                        value={editFormData.contact_voornaam || ''}
-                        onChange={(e) => handleInputChange('contact_voornaam', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.contact_voornaam}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">Achternaam</p>
-                    {editingSection === 'contactpersoon' ? (
-                      <input
-                        type="text"
-                        aria-label="Achternaam contactpersoon"
-                        value={editFormData.contact_achternaam || ''}
-                        onChange={(e) => handleInputChange('contact_achternaam', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.contact_achternaam}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">Mobiel</p>
-                    {editingSection === 'contactpersoon' ? (
-                      <input
-                        type="tel"
-                        aria-label="Mobiel contactpersoon"
-                        value={editFormData.contact_mobiel || ''}
-                        onChange={(e) => handleInputChange('contact_mobiel', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.contact_mobiel || '-'}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-6">
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">E-mailadres</p>
-                    {editingSection === 'contactpersoon' ? (
-                      <input
-                        type="email"
-                        aria-label="E-mailadres contactpersoon"
-                        value={editFormData.contact_email || ''}
-                        onChange={(e) => handleInputChange('contact_email', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.contact_email || '-'}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Facturatiegegevens */}
-            <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
-              <div className="mb-6 flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <SectionTitle title="Facturatiegegevens" />
-                  {editingSection !== 'facturatiegegevens' && (
-                    <button
-                      type="button"
-                      onClick={() => handleEditSection('facturatiegegevens')}
-                      className="transition-opacity hover:opacity-80"
-                    >
-                      <Image src="/icons/Edit_icon.png" alt="Bewerken" width={25} height={30} />
-                    </button>
-                  )}
-                </div>
-                {editingSection === 'facturatiegegevens' && (
-                  <div className="flex space-x-2">
-                    <button
-                      type="button"
-                      onClick={handleCancelEdit}
-                      className="rounded border border-yellow-400 bg-white px-4 py-2 text-sm text-yellow-400 transition-colors hover:bg-yellow-50"
-                    >
-                      Annuleer
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSaveSection}
-                      disabled={saving}
-                      className="rounded bg-yellow-400 px-4 py-2 text-sm text-gray-800 transition-colors hover:bg-yellow-500 disabled:opacity-50"
-                    >
-                      {saving ? 'Opslaan...' : 'Opslaan'}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <div className="space-y-6">
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">IBAN</p>
-                    {editingSection === 'facturatiegegevens' ? (
-                      <input
-                        type="text"
-                        aria-label="IBAN"
-                        value={editFormData.iban || ''}
-                        onChange={(e) => handleInputChange('iban', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.iban || '-'}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">E-mail adres</p>
-                    {editingSection === 'facturatiegegevens' ? (
-                      <input
-                        type="email"
-                        aria-label="Facturatie e-mail adres"
-                        value={editFormData.facturatie_email || ''}
-                        onChange={(e) => handleInputChange('facturatie_email', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.facturatie_email || '-'}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-6">
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">BTW-nummer</p>
-                    {editingSection === 'facturatiegegevens' ? (
-                      <input
-                        type="text"
-                        aria-label="BTW-nummer"
-                        value={editFormData.btw_nummer || ''}
-                        onChange={(e) => handleInputChange('btw_nummer', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.btw_nummer || '-'}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-1 font-bold text-gray-800">KVK-nummer</p>
-                    {editingSection === 'facturatiegegevens' ? (
-                      <input
-                        type="text"
-                        aria-label="KVK-nummer"
-                        value={editFormData.kvk_nummer || ''}
-                        onChange={(e) => handleInputChange('kvk_nummer', e.target.value)}
-                        className="w-full border-b border-dashed border-yellow-400 bg-transparent pb-1 focus:border-yellow-500 focus:outline-none"
-                      />
-                    ) : (
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {organisatie.kvk_nummer || '-'}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Abonnementsplan */}
-            <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
-              <SectionTitle title="Abonnementsplan" className="mb-6" />
-
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                <div>
-                  <p className="mb-1 font-bold text-gray-800">Huidig plan</p>
-                  <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                    {resolveSubscriptionPlanName(subscriptionPlan, organisatie)}
-                  </p>
-                </div>
-                <div>
-                  <p className="mb-1 font-bold text-gray-800">Startdatum</p>
-                  <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                    {resolveSubscriptionDate(
-                      organizationSubscription?.start_datum,
-                      subscriptionPlan,
-                    )}
-                  </p>
-                </div>
-                <div>
-                  <p className="mb-1 font-bold text-gray-800">Einddatum</p>
-                  <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                    {resolveSubscriptionDate(
-                      organizationSubscription?.eind_datum,
-                      subscriptionPlan,
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {subscriptionPlan && (
-                <div className="mt-8">
-                  <SectionTitle title="Plan details" />
-                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                    <div>
-                      <p className="mb-1 font-bold text-gray-800">Maximum organisatoren</p>
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {subscriptionPlan.organisatoren === -1
-                          ? 'Onbeperkt'
-                          : subscriptionPlan.organisatoren}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="mb-1 font-bold text-gray-800">Maximum actieve reizen</p>
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {subscriptionPlan.actieve_reizen === -1
-                          ? 'Onbeperkt'
-                          : subscriptionPlan.actieve_reizen}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="mb-1 font-bold text-gray-800">E-mail support</p>
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {subscriptionPlan.email_support}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="mb-1 font-bold text-gray-800">24/7 support</p>
-                      <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-                        {subscriptionPlan.support_24_7 ? 'Ja' : 'Nee'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Stripe Connect Section */}
-              <div className="mt-8 border-t border-gray-200 pt-8">
-                <SectionTitle title="Stripe Connect" />
-
-                {stripeAuthorizing && (
-                  <div className="flex items-center gap-3 rounded-lg bg-blue-50 p-4">
-                    <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-600"></div>
-                    <p className="text-blue-700">Stripe account wordt gekoppeld...</p>
-                  </div>
-                )}
-                {!stripeAuthorizing && organisatie?.stripe_account_id && (
-                  <div className="flex items-center gap-3 rounded-lg bg-green-50 p-4">
-                    <svg
-                      className="h-6 w-6 text-green-600"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M5 13l4 4L19 7"
-                      />
-                    </svg>
-                    <p className="font-medium text-green-700">
-                      Stripe Gekoppeld (Klaar voor boeking)
-                    </p>
-                  </div>
-                )}
-                {!stripeAuthorizing && !organisatie?.stripe_account_id && (
-                  <div className="flex items-center gap-4">
-                    <p className="text-gray-600">
-                      Koppel uw Stripe account om betalingen te kunnen ontvangen.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={handleConnectStripe}
-                      disabled={stripeConnecting}
-                      className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {stripeConnecting ? 'Verbinden...' : 'Koppel met Stripe'}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-6">
-                <div className="text-base text-yellow-400">
-                  Wil je het huidige plan wijzigen? Neem contact op met jouw accountmanager.
-                </div>
-              </div>
-            </div>
-
-            {/* Organisatoren */}
-            <div className="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <SectionTitle title="Organisatoren" />
-                  {organisatorLimit && (
-                    <p className="mt-1 text-sm text-gray-600">
-                      {organisatorLimit.max === -1
-                        ? `Actieve organisatoren: ${organisatorLimit.current} (onbeperkt)`
-                        : `Actieve organisatoren: ${organisatorLimit.current}/${organisatorLimit.max}`}
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAddOrganisator(!showAddOrganisator)}
-                  disabled={isAtOrganisatorLimit}
-                  className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Toevoegen
-                </button>
-              </div>
-
-              {showAddOrganisator && (
-                <div className="mb-6 rounded-lg bg-gray-50 p-4">
-                  <h3 className="text-md mb-4 font-medium text-gray-800">
-                    Nieuwe organisator toevoegen
-                  </h3>
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
-                    <input
-                      type="text"
-                      placeholder="Voornaam"
-                      value={newOrganisatorData.voornaam}
-                      onChange={(e) => handleNewOrganisatorInputChange('voornaam', e.target.value)}
-                      className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Achternaam"
-                      value={newOrganisatorData.achternaam}
-                      onChange={(e) =>
-                        handleNewOrganisatorInputChange('achternaam', e.target.value)
-                      }
-                      className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-                    />
-                    <input
-                      type="email"
-                      placeholder="E-mail"
-                      value={newOrganisatorData.email}
-                      onChange={(e) => handleNewOrganisatorInputChange('email', e.target.value)}
-                      className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-                    />
-                    <input
-                      type="tel"
-                      placeholder="Mobiel"
-                      value={newOrganisatorData.mobiel}
-                      onChange={(e) => handleNewOrganisatorInputChange('mobiel', e.target.value)}
-                      className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-                    />
-                    <select
-                      value={newOrganisatorData.status}
-                      onChange={(e) => handleNewOrganisatorInputChange('status', e.target.value)}
-                      aria-label="Status organisator"
-                      className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
-                    >
-                      <option value="actief">Actief</option>
-                      <option value="inactief">Inactief</option>
-                      <option value="pending">Pending</option>
-                    </select>
-                  </div>
-                  <div className="mt-4 flex justify-end space-x-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowAddOrganisator(false)}
-                      className="rounded-md border border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50"
-                    >
-                      Annuleren
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleAddOrganisator}
-                      disabled={
-                        addingOrganisator ||
-                        !newOrganisatorData.voornaam ||
-                        !newOrganisatorData.achternaam ||
-                        !newOrganisatorData.email
-                      }
-                      className="rounded-md bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {addingOrganisator ? 'Toevoegen...' : 'Toevoegen'}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {pageError && (
-                <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-4">
-                  <div className="text-red-700">{pageError}</div>
-                </div>
-              )}
-
-              {organisatoren.length > 0 ? (
-                <DashboardTable
-                  columns={organisatoren_columns}
-                  data={organisatoren}
-                  onRowClick={(organisator) => handleEditOrganisator(organisator.id)}
-                />
-              ) : (
-                <div className="py-8 text-center text-gray-500">Geen organisatoren gevonden</div>
-              )}
-            </div>
+            <OrganisatorenSection
+              organisatoren={organisatoren}
+              organisatorLimit={organisatorLimit}
+              isAtOrganisatorLimit={isAtOrganisatorLimit}
+              showAddOrganisator={showAddOrganisator}
+              newOrganisatorData={newOrganisatorData}
+              addingOrganisator={addingOrganisator}
+              pageError={pageError}
+              onToggleAdd={() => setShowAddOrganisator(!showAddOrganisator)}
+              onAddInputChange={handleNewOrganisatorInputChange}
+              onAddSubmit={handleAddOrganisator}
+              onEditOrganisator={(id) => router.push(`/dashboard/organisator/organisatoren/${id}`)}
+            />
           </div>
         </div>
       </PageContainer>

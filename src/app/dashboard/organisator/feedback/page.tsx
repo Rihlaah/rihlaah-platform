@@ -113,23 +113,40 @@ function buildCategoryScores(categoryMap: Map<string, number[]>): Record<string,
   };
 }
 
+function resolveSubmissionFields(submission: SurveyAnswerRow['submission']) {
+  return {
+    userId: submission?.user_id ?? '',
+    tripName: submission?.trip?.reisnaam ?? 'Onbekende reis',
+    tripId: submission?.trip_id ?? '',
+    submittedAt: submission?.submitted_at ?? new Date().toISOString(),
+  };
+}
+
+function extractFeedbackSubmissionMeta(
+  answers: SurveyAnswerRow[],
+  pilgrimsMap: Record<string, string>,
+) {
+  const fields = resolveSubmissionFields(answers[0]?.submission);
+  return {
+    pilgrim_name: pilgrimsMap[fields.userId] ?? 'Onbekend',
+    trip_name: fields.tripName,
+    trip_id: fields.tripId,
+    submitted_at: fields.submittedAt,
+  };
+}
+
 function buildFeedbackRowFromAnswers(
   submissionId: string,
   answers: SurveyAnswerRow[],
   pilgrimsMap: Record<string, string>,
 ): FeedbackRow {
-  const submission = answers[0]?.submission;
-  const pilgrimName = pilgrimsMap[submission?.user_id ?? ''] ?? 'Onbekend';
-  const tripName = submission?.trip?.reisnaam ?? 'Onbekende reis';
+  const meta = extractFeedbackSubmissionMeta(answers, pilgrimsMap);
   const categoryMap = buildCategoryAverages(answers);
   const scores = buildCategoryScores(categoryMap);
 
   return {
     submission_id: submissionId,
-    pilgrim_name: pilgrimName,
-    trip_name: tripName,
-    trip_id: submission?.trip_id ?? '',
-    submitted_at: submission?.submitted_at ?? new Date().toISOString(),
+    ...meta,
     ...(scores as Pick<
       FeedbackRow,
       | 'organisatie'

@@ -70,17 +70,23 @@ function renderAnswerValue(
   return <span className="text-gray-500">—</span>;
 }
 
-function AnswerCard({ row, index, currentId }: AnswerCardProps) {
+function parseAnswerRow(row: AnswerRow) {
   const question = row.question;
   const questionText = question?.question_text ?? 'Vraag';
   const questionType = (question?.question_type ?? '').toLowerCase();
   const isNps = questionType === 'nps' || questionType === 'aanbeveling';
   const ratingVal = row.rating_value != null ? Number(row.rating_value) : null;
   const textVal = row.text_value?.trim() ?? null;
+  const sortOrder = question?.sort_order;
+  return { questionText, isNps, ratingVal, textVal, sortOrder };
+}
+
+function AnswerCard({ row, index, currentId }: AnswerCardProps) {
+  const { questionText, isNps, ratingVal, textVal, sortOrder } = parseAnswerRow(row);
 
   return (
     <div
-      key={`${currentId}-${index}-${question?.sort_order ?? index}`}
+      key={`${currentId}-${index}-${sortOrder ?? index}`}
       className="border-b border-gray-100 pb-6 last:border-0 last:pb-0"
     >
       <p className="mb-3 font-medium text-gray-800">
@@ -134,12 +140,16 @@ async function fetchAnswersBySubmission(submissionId: string): Promise<{
   }
 
   const typed = (rawAnswers ?? []) as unknown as AnswerRow[];
-  const first = typed[0];
-  const tripName = first?.submission?.trip?.reisnaam ?? 'Onbekende reis';
-  const tripId = first?.submission?.trip_id ?? null;
-  const userId = first?.submission?.user_id ?? null;
+  return { answers: typed, ...extractSubmissionMeta(typed[0]) };
+}
 
-  return { answers: typed, tripName, tripId, userId };
+function extractSubmissionMeta(firstAnswer: AnswerRow | undefined) {
+  const submission = firstAnswer?.submission;
+  return {
+    tripName: submission?.trip?.reisnaam ?? 'Onbekende reis',
+    tripId: submission?.trip_id ?? null,
+    userId: submission?.user_id ?? null,
+  };
 }
 
 function FeedbackDetailContent() {
