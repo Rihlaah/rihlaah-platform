@@ -4,12 +4,14 @@ export interface TransportItem {
   [key: string]: unknown;
 }
 
+const NOON_HOUR = 12;
+
 export function getDaysArray(startStr: string, endStr: string): Date[] {
   const arr: Date[] = [];
   const [sY, sM, sD] = startStr.split('-').map(Number);
   const [eY, eM, eD] = endStr.split('-').map(Number);
-  const dt = new Date(sY, sM - 1, sD, 12, 0, 0);
-  const endDt = new Date(eY, eM - 1, eD, 12, 0, 0);
+  const dt = new Date(sY, sM - 1, sD, NOON_HOUR, 0, 0);
+  const endDt = new Date(eY, eM - 1, eD, NOON_HOUR, 0, 0);
 
   while (dt <= endDt) {
     arr.push(new Date(dt));
@@ -19,14 +21,14 @@ export function getDaysArray(startStr: string, endStr: string): Date[] {
   return arr;
 }
 
-export function toYMD(d: string | Date): string {
+export function toYMD(dateInput: string | Date): string {
   let date: Date;
 
-  if (typeof d === 'string') {
-    const [y, m, dayNum] = d.split('T')[0].split('-').map(Number);
-    date = new Date(y, m - 1, dayNum, 12, 0, 0);
+  if (typeof dateInput === 'string') {
+    const [year, monthNum, dayNum] = dateInput.split('T')[0].split('-').map(Number);
+    date = new Date(year, monthNum - 1, dayNum, NOON_HOUR, 0, 0);
   } else {
-    date = d;
+    date = dateInput;
   }
 
   const year = date.getFullYear();
@@ -36,13 +38,13 @@ export function toYMD(d: string | Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function isIntercityTransport(t: TransportItem): boolean {
-  if (!t.route_name) {
+export function isIntercityTransport(item: TransportItem): boolean {
+  if (!item.route_name) {
     return false;
   }
 
-  const lowerName = t.route_name.toLowerCase();
-  const type = (t.transport_type || '').toLowerCase();
+  const lowerName = item.route_name.toLowerCase();
+  const type = (item.transport_type || '').toLowerCase();
 
   if (lowerName.includes('airport') || lowerName.includes('luchthaven')) {
     return false;

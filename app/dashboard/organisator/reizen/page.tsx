@@ -6,11 +6,11 @@ import { useRouter } from 'next/navigation';
 import { subscriptionPlanService,tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import { getTripStatusColor, getTripStatusText } from '@/lib/helpers/trip-utils';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageTitle from '@/components/ui/PageTitle';
-import StandardModal from '@/components/ui/StandardModal';
-import TripSettingsModal from '@/components/ui/TripSettingsModal';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageTitle from '@/components/layout/PageTitle';
+import StandardModal from '@/components/modals/StandardModal';
+import TripSettingsModal from '@/components/modals/TripSettingsModal';
 
 import type { Trip } from '@/lib/types';
 

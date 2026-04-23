@@ -7,11 +7,11 @@ import { useRouter } from 'next/navigation';
 import { checkUserRole } from '@/lib/auth-utils';
 import { tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import Logo from '@/components/ui/Logo';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
-import SectionTitle from '@/components/ui/SectionTitle';
+import Logo from '@/components/layout/Logo';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+import SectionTitle from '@/components/layout/SectionTitle';
 import TripCard from '@/components/ui/TripCard';
 
 import type { Trip, UserWithOrganisatie } from '@/lib/types';
@@ -100,18 +100,23 @@ export default function DashboardPage() {
 
       if (result.success) {
         // Update weather data
-        const weather: typeof weatherData = {
+        const weather: {
+          mekka: { temperature: number | null; time: string | null };
+          medina: { temperature: number | null; time: string | null };
+        } = {
           mekka: { temperature: null, time: null },
           medina: { temperature: null, time: null },
         };
 
-        result.data.weather.forEach((item: WeatherItem) => {
-          if (item.city === 'Mekka') {
-            weather.mekka = { temperature: item.temperature, time: item.time };
-          } else if (item.city === 'Medina') {
-            weather.medina = { temperature: item.temperature, time: item.time };
-          }
-        });
+        result.data.weather.forEach(
+          (item: { city: string; temperature: number | null; time: string | null }) => {
+            if (item.city === 'Mekka') {
+              weather.mekka = { temperature: item.temperature, time: item.time };
+            } else if (item.city === 'Medina') {
+              weather.medina = { temperature: item.temperature, time: item.time };
+            }
+          },
+        );
 
         setWeatherData(weather);
 
@@ -178,14 +183,17 @@ export default function DashboardPage() {
         setOrganisatorUser(organisatorUser);
 
         // Load trips for this organisator
-        const organisatieId = organisatorUser.organisatie_id ?? '';
-        await loadTrips(organisatieId);
+        if (organisatorUser.organisatie_id) {
+          await loadTrips(organisatorUser.organisatie_id);
+        }
 
         // Load weather data
         await fetchWeatherData();
 
         // Load alerts
-        await loadAlerts(organisatieId);
+        if (organisatorUser.organisatie_id) {
+          await loadAlerts(organisatorUser.organisatie_id);
+        }
       } catch (err) {
         console.error('Organisator Dashboard: Error getting user:', err);
         setLoading(false);
@@ -296,8 +304,8 @@ export default function DashboardPage() {
       };
 
       if (data) {
-        data.forEach((alert: RawAlert) => {
-          const dbCategory = alert.category?.toLowerCase() || '';
+        data.forEach((alert: Record<string, unknown>) => {
+          const dbCategory = (alert.category as string)?.toLowerCase() || '';
           const mappedCategory = categoryMap[dbCategory];
           if (mappedCategory) {
             counts[mappedCategory]++;
@@ -551,19 +559,6 @@ export default function DashboardPage() {
                     width={40}
                     height={40}
                     className="mb-2 object-contain"
-                    onError={(e) => {
-                      // Fallback to Lucide icon if image not found
-                      e.currentTarget.style.display = 'none';
-                      const parent = e.currentTarget.parentElement;
-                      if (parent && !parent.querySelector('.lucide-icon')) {
-                        const icon = document.createElement('div');
-                        icon.className =
-                          'lucide-icon w-10 h-10 mb-2 flex items-center justify-center text-gray-500';
-                        icon.innerHTML =
-                          '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
-                        parent.insertBefore(icon, e.currentTarget.nextSibling);
-                      }
-                    }}
                   />
                   <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
                     Mislukte betaling

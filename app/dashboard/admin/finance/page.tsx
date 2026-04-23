@@ -7,10 +7,10 @@ import { updateInvoiceStatus } from '@/lib/actions/finance';
 import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import AdminHeader from '@/components/ui/AdminHeader';
-import DashboardTable from '@/components/ui/DashboardTable';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
+import AdminHeader from '@/components/layout/AdminHeader';
+import DashboardTable from '@/components/dashboard/DashboardTable';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
 
 import type { User } from '@supabase/supabase-js';
 
@@ -180,12 +180,12 @@ function FinanceContent() {
     setUpdatingStatus(updateKey);
 
     try {
-      const result = await updateInvoiceStatus(
+      const result = await updateInvoiceStatus({
         organizationId,
-        selectedMonth,
-        selectedYear,
+        month: selectedMonth,
+        year: selectedYear,
         newStatus,
-      );
+      });
 
       if (result.success) {
         // Update local state

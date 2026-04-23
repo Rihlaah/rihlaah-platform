@@ -1,3 +1,3 @@
-// Shim — actual component moved to src/components/ui/PieChart.tsx
-export { default } from './ui/PieChart';
-export * from './ui/PieChart';
+// Shim — actual component moved to src/components/dashboard/PieChart.tsx
+export { default } from './dashboard/PieChart';
+export * from './dashboard/PieChart';

@@ -7,10 +7,10 @@ import { Check } from 'lucide-react';
 
 import { checkUserRole } from '@/lib/auth-utils';
 import { supabase } from '@/lib/supabase/client';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
 
 import type { UserWithOrganisatie } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
@@ -18,24 +18,6 @@ import type { User } from '@supabase/supabase-js';
 type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'PaymentFailed';
 type AlertUrgency = 'hoog' | 'middel' | 'info';
 type AlertTab = 'actueel' | 'historie';
-
-interface RawAlert {
-  id: string;
-  organisatie_id: string;
-  category: string;
-  urgency: AlertUrgency;
-  message: string;
-  action_link: string | null;
-  is_resolved: boolean;
-  resolved_at: string | null;
-  resolved_by: string | null;
-  created_at: string;
-}
-
-interface ResolvedByUser {
-  auth_user_id: string;
-  voornaam: string | null;
-}
 
 interface Alert {
   id: string;
@@ -53,6 +35,21 @@ interface Alert {
   created_at: string;
 }
 
+async function fetchOrganisatorUser(): Promise<UserWithOrganisatie | null> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return null;
+  }
+  return checkUserRole('organisator');
+}
+
+const emptyMessages: Record<AlertTab, string> = {
+  actueel: 'Geen openstaande meldingen',
+  historie: 'Geen meldingen in de historie',
+};
+
 const VALID_CATEGORIES: AlertCategory[] = [
   'Financieel',
   'Operationeel',
@@ -60,34 +57,28 @@ const VALID_CATEGORIES: AlertCategory[] = [
   'PaymentFailed',
 ];
 
-const parseValidCategory = (param: string | null): AlertCategory | null => {
+function parseCategory(param: string | null): AlertCategory | null {
   if (!param) {
     return null;
   }
   return VALID_CATEGORIES.includes(param as AlertCategory) ? (param as AlertCategory) : null;
-};
+}
 
-const mapRawAlertCategory = (rawCategory: string): AlertCategory => {
-  if (rawCategory === 'payment_failed') {
-    return 'PaymentFailed';
+function formatDate(dateString: string | null): string {
+  if (!dateString) {
+    return '-';
   }
-  return (rawCategory.charAt(0).toUpperCase() +
-    rawCategory.slice(1).toLowerCase()) as AlertCategory;
-};
+  return new Date(dateString).toLocaleDateString('nl-NL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
-const transformRawAlerts = (
-  rawAlerts: RawAlert[],
-  userDataMap: Record<string, { voornaam: string | null }>,
-): Alert[] => {
-  return rawAlerts.map((rawAlert: RawAlert) => ({
-    ...rawAlert,
-    category: mapRawAlertCategory(rawAlert.category),
-    resolved_by_user: rawAlert.resolved_by ? userDataMap[rawAlert.resolved_by] || null : null,
-  }));
-};
-
-const buildAlertUpdateData = (isCurrentlyResolved: boolean, userId: string) => {
-  if (isCurrentlyResolved) {
+function buildAlertUpdateData(currentStatus: boolean, userId: string) {
+  if (currentStatus) {
     return { is_resolved: false, resolved_at: null, resolved_by: null };
   }
   return {
@@ -95,7 +86,157 @@ const buildAlertUpdateData = (isCurrentlyResolved: boolean, userId: string) => {
     resolved_at: new Date().toISOString(),
     resolved_by: userId,
   };
+}
+
+const URGENCY_STYLES = {
+  hoog: { bg: 'bg-red-100', text: 'text-red-700', label: 'Hoog' },
+  middel: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Middel' },
+  info: { bg: 'bg-blue-100', text: 'text-blue-700', label: 'Info' },
 };
+
+function getUrgencyBadge(urgency: AlertUrgency) {
+  const style = URGENCY_STYLES[urgency] || URGENCY_STYLES.info;
+  return (
+    <div className="flex items-center justify-center">
+      <span
+        className={`w-fit rounded-full px-3 py-1.5 text-base font-medium ${style.bg} ${style.text}`}
+      >
+        {style.label}
+      </span>
+    </div>
+  );
+}
+
+function mapDatabaseCategory(category: string): AlertCategory {
+  if (category === 'payment_failed') {
+    return 'PaymentFailed';
+  }
+  return (category.charAt(0).toUpperCase() + category.slice(1).toLowerCase()) as AlertCategory;
+}
+
+async function fetchResolvedByUsers(
+  rawAlerts: Record<string, unknown>[],
+): Promise<Record<string, { voornaam: string | null }>> {
+  const resolvedByUserIds = [
+    ...new Set(
+      rawAlerts.filter((alert) => alert.resolved_by).map((alert) => alert.resolved_by as string),
+    ),
+  ];
+
+  if (resolvedByUserIds.length === 0) {
+    return {};
+  }
+
+  const { data: usersData } = await supabase
+    .from('users')
+    .select('auth_user_id, voornaam')
+    .in('auth_user_id', resolvedByUserIds);
+
+  if (!usersData) {
+    return {};
+  }
+
+  return usersData.reduce(
+    (acc: Record<string, { voornaam: string | null }>, userData: Record<string, unknown>) => {
+      acc[userData.auth_user_id as string] = { voornaam: userData.voornaam as string | null };
+      return acc;
+    },
+    {},
+  );
+}
+
+interface SortOptions {
+  field: string | null;
+  direction: 'asc' | 'desc';
+  tab: AlertTab;
+}
+
+function sortAlertsByDate(alertsList: Alert[], options: SortOptions): Alert[] {
+  const { field, direction, tab } = options;
+  if (field === 'created_at' || field === 'resolved_at') {
+    const dateKey = field;
+    return [...alertsList].sort((alertA, alertB) => {
+      const dateA = new Date(alertA[dateKey] || 0).getTime();
+      const dateB = new Date(alertB[dateKey] || 0).getTime();
+      return direction === 'asc' ? dateA - dateB : dateB - dateA;
+    });
+  }
+
+  if (tab === 'actueel') {
+    const urgencyOrder: Record<AlertUrgency, number> = { hoog: 1, middel: 2, info: 3 };
+    return [...alertsList].sort((alertA, alertB) => {
+      const urgencyDiff = urgencyOrder[alertA.urgency] - urgencyOrder[alertB.urgency];
+      if (urgencyDiff !== 0) {
+        return urgencyDiff;
+      }
+      return new Date(alertB.created_at).getTime() - new Date(alertA.created_at).getTime();
+    });
+  }
+
+  return alertsList;
+}
+
+const CATEGORY_MAP: Record<string, string> = {
+  Financieel: 'financieel',
+  Operationeel: 'operationeel',
+  Documentatie: 'documentatie',
+  PaymentFailed: 'payment_failed',
+};
+
+function filterAlertsByCategories(alertsList: Alert[], selected: AlertCategory[]): Alert[] {
+  if (selected.length === 0) {
+    return alertsList;
+  }
+
+  return alertsList.filter((alert) => {
+    const dbCategory = CATEGORY_MAP[alert.category] || alert.category.toLowerCase();
+    return selected.some((cat) => {
+      const selectedDbCategory = CATEGORY_MAP[cat] || cat.toLowerCase();
+      return selectedDbCategory === dbCategory;
+    });
+  });
+}
+
+function toggleInList(list: AlertCategory[], item: AlertCategory): AlertCategory[] {
+  return list.includes(item) ? list.filter((cat) => cat !== item) : [...list, item];
+}
+
+async function updateAlertStatus(
+  alertId: string,
+  currentStatus: boolean,
+  userId: string,
+): Promise<boolean> {
+  const updateData = buildAlertUpdateData(currentStatus, userId);
+  const { error } = await supabase.from('org_alerts').update(updateData).eq('id', alertId);
+  if (error) {
+    console.error('Error toggling alert status:', error);
+    return false;
+  }
+  return true;
+}
+
+function TabButton({
+  label,
+  isActive,
+  onClick,
+}: {
+  label: string;
+  isActive: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`border-b-2 px-1 py-4 text-base font-medium ${
+        isActive
+          ? 'border-yellow-500 text-yellow-600'
+          : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
 
 function MeldingenContent() {
   const [user, setUser] = useState<User | null>(null);
@@ -112,30 +253,23 @@ function MeldingenContent() {
 
   // Read URL parameter and set filter
   useEffect(() => {
-    const validCategory = parseValidCategory(searchParams.get('category'));
-    if (validCategory) {
-      setSelectedCategories([validCategory]);
+    const category = parseCategory(searchParams.get('category'));
+    if (category) {
+      setSelectedCategories([category]);
     }
   }, [searchParams]);
 
   // Reset sorting when tab changes
   useEffect(() => {
-    // Set default sort field based on active tab
-    if (activeTab === 'actueel') {
-      setSortField('created_at');
-      setSortDirection('desc'); // Nieuw naar oud
-    } else {
-      setSortField('resolved_at');
-      setSortDirection('desc'); // Nieuw naar oud
-    }
+    const defaultField = activeTab === 'actueel' ? 'created_at' : 'resolved_at';
+    setSortField(defaultField);
+    setSortDirection('desc');
   }, [activeTab]);
 
   const handleSort = (field: string) => {
-    const isSameField = sortField === field;
-    const newDirection = isSameField && sortDirection === 'asc' ? 'desc' : 'asc';
-
+    const newDirection = sortField === field && sortDirection === 'desc' ? 'asc' : 'desc';
     setSortField(field);
-    setSortDirection(isSameField ? newDirection : 'desc');
+    setSortDirection(newDirection);
   };
 
   // Statistics
@@ -144,127 +278,20 @@ function MeldingenContent() {
     (alert) => !alert.is_resolved && alert.urgency === 'hoog',
   ).length;
 
-  const buildAlertsQuery = useCallback(
-    (organisatieId: string) => {
-      let query = supabase.from('org_alerts').select('*').eq('organisatie_id', organisatieId);
-
-      if (activeTab === 'actueel') {
-        query = query.eq('is_resolved', false);
-      } else {
-        const thirtyDaysAgo = new Date();
-        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-        query = query.eq('is_resolved', true).gte('resolved_at', thirtyDaysAgo.toISOString());
-      }
-
-      if (sortField && (sortField === 'created_at' || sortField === 'resolved_at')) {
-        query = query.order(sortField, { ascending: sortDirection === 'asc' });
-      } else if (activeTab === 'actueel') {
-        query = query.order('created_at', { ascending: false });
-      } else {
-        query = query.order('resolved_at', { ascending: false });
-      }
-
-      return query;
-    },
-    [activeTab, sortField, sortDirection],
-  );
-
-  const fetchResolvedByUserMap = async (
-    rawAlerts: RawAlert[],
-  ): Promise<Record<string, { voornaam: string | null }>> => {
-    const resolvedByUserIds = [
-      ...new Set(
-        rawAlerts
-          .filter((alert: RawAlert) => alert.resolved_by)
-          .map((alert: RawAlert) => alert.resolved_by),
-      ),
-    ];
-
-    if (resolvedByUserIds.length === 0) {
-      return {};
-    }
-
-    const { data: usersData } = await supabase
-      .from('users')
-      .select('auth_user_id, voornaam')
-      .in('auth_user_id', resolvedByUserIds);
-
-    if (!usersData) {
-      return {};
-    }
-
-    return usersData.reduce(
-      (acc: Record<string, { voornaam: string | null }>, resolvedUser: ResolvedByUser) => {
-        acc[resolvedUser.auth_user_id] = { voornaam: resolvedUser.voornaam };
-        return acc;
-      },
-      {},
-    );
-  };
-
-  const filterBySelectedCategories = useCallback(
-    (alertsToFilter: Alert[]): Alert[] => {
-      if (selectedCategories.length === 0) {
-        return alertsToFilter;
-      }
-
-      const categoryMap: Record<string, string> = {
-        Financieel: 'financieel',
-        Operationeel: 'operationeel',
-        Documentatie: 'documentatie',
-        PaymentFailed: 'payment_failed',
-      };
-
-      return alertsToFilter.filter((alert) => {
-        const dbCategory = categoryMap[alert.category] || alert.category.toLowerCase();
-        return selectedCategories.some((cat) => {
-          const selectedDbCategory = categoryMap[cat] || cat.toLowerCase();
-          return selectedDbCategory === dbCategory;
-        });
-      });
-    },
-    [selectedCategories],
-  );
-
-  const sortAlerts = useCallback(
-    (alertsToSort: Alert[]): Alert[] => {
-      if (sortField === 'created_at' || sortField === 'resolved_at') {
-        const dateField = sortField;
-        return [...alertsToSort].sort((alertA, alertB) => {
-          const dateA = new Date(alertA[dateField] || 0).getTime();
-          const dateB = new Date(alertB[dateField] || 0).getTime();
-          return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
-        });
-      }
-
-      if (activeTab !== 'actueel') {
-        return alertsToSort;
-      }
-
-      const urgencyOrder: Record<AlertUrgency, number> = {
-        hoog: 1,
-        middel: 2,
-        info: 3,
-      };
-
-      return [...alertsToSort].sort((alertA, alertB) => {
-        const urgencyDiff = urgencyOrder[alertA.urgency] - urgencyOrder[alertB.urgency];
-        if (urgencyDiff !== 0) {
-          return urgencyDiff;
-        }
-        const dateA = new Date(alertA.created_at).getTime();
-        const dateB = new Date(alertB.created_at).getTime();
-        return dateB - dateA;
-      });
-    },
-    [sortField, sortDirection, activeTab],
-  );
-
   const loadAlerts = useCallback(
     async (organisatieId: string) => {
       setLoadingAlerts(true);
       try {
-        const query = buildAlertsQuery(organisatieId);
+        let query = supabase.from('org_alerts').select('*').eq('organisatie_id', organisatieId);
+
+        if (activeTab === 'actueel') {
+          query = query.eq('is_resolved', false);
+        } else {
+          const thirtyDaysAgo = new Date();
+          thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+          query = query.eq('is_resolved', true).gte('resolved_at', thirtyDaysAgo.toISOString());
+        }
+
         const { data, error } = await query;
 
         if (error) {
@@ -272,47 +299,53 @@ function MeldingenContent() {
           return;
         }
 
-        const rawAlerts = (data || []) as RawAlert[];
-        const userDataMap = await fetchResolvedByUserMap(rawAlerts);
-        const transformed = transformRawAlerts(rawAlerts, userDataMap);
-        const filtered = filterBySelectedCategories(transformed);
-        const sorted = sortAlerts(filtered);
+        const rawAlerts = (data || []) as Record<string, unknown>[];
+        const userDataMap = await fetchResolvedByUsers(rawAlerts);
 
-        setAlerts(sorted);
-      } catch (loadError) {
-        console.error('Error loading alerts:', loadError);
+        let transformedAlerts: Alert[] = rawAlerts.map((alert) => ({
+          ...(alert as unknown as Alert),
+          category: mapDatabaseCategory(alert.category as string),
+          resolved_by_user: alert.resolved_by
+            ? userDataMap[alert.resolved_by as string] || null
+            : null,
+        }));
+
+        transformedAlerts = filterAlertsByCategories(transformedAlerts, selectedCategories);
+        transformedAlerts = sortAlertsByDate(transformedAlerts, {
+          field: sortField,
+          direction: sortDirection,
+          tab: activeTab,
+        });
+        setAlerts(transformedAlerts);
+      } catch (err) {
+        console.error('Error loading alerts:', err);
       } finally {
         setLoadingAlerts(false);
       }
     },
-    [buildAlertsQuery, filterBySelectedCategories, sortAlerts],
+    [activeTab, selectedCategories, sortField, sortDirection],
   );
 
   useEffect(() => {
-    const getUser = async () => {
+    const initUser = async () => {
       try {
+        const orgUser = await fetchOrganisatorUser();
         const {
-          data: { user },
-          error: _error,
+          data: { user: authUser },
         } = await supabase.auth.getUser();
 
-        setUser(user);
+        setUser(authUser);
         setLoading(false);
 
-        if (!user) {
+        if (!orgUser) {
           router.push('/login');
           return;
         }
 
-        const organisatorUser = await checkUserRole('organisator');
-
-        if (!organisatorUser) {
-          router.push('/login');
-          return;
+        setOrganisatorUser(orgUser);
+        if (orgUser.organisatie_id) {
+          await loadAlerts(orgUser.organisatie_id);
         }
-
-        setOrganisatorUser(organisatorUser);
-        await loadAlerts(organisatorUser.organisatie_id!);
       } catch (err) {
         console.error('Error getting user:', err);
         setLoading(false);
@@ -320,14 +353,14 @@ function MeldingenContent() {
       }
     };
 
-    getUser();
+    initUser();
   }, [router, loadAlerts]);
 
   useEffect(() => {
     if (organisatorUser?.organisatie_id) {
       loadAlerts(organisatorUser.organisatie_id);
     }
-  }, [organisatorUser, loadAlerts]);
+  }, [activeTab, selectedCategories, sortField, sortDirection, organisatorUser, loadAlerts]);
 
   const toggleAlertStatus = async (alertId: string, currentStatus: boolean) => {
     if (!user) {
@@ -335,55 +368,24 @@ function MeldingenContent() {
     }
 
     try {
-      const updateData = buildAlertUpdateData(currentStatus, user.id);
-      const { error } = await supabase.from('org_alerts').update(updateData).eq('id', alertId);
-
-      if (error) {
-        console.error('Error toggling alert status:', error);
-        return;
-      }
-
-      if (organisatorUser?.organisatie_id) {
+      const success = await updateAlertStatus(alertId, currentStatus, user.id);
+      if (success && organisatorUser?.organisatie_id) {
         await loadAlerts(organisatorUser.organisatie_id);
       }
-    } catch (toggleError) {
-      console.error('Error toggling alert status:', toggleError);
+    } catch (error) {
+      console.error('Error toggling alert status:', error);
     }
   };
 
-  const getUrgencyBadge = (urgency: AlertUrgency) => {
-    const styles = {
-      hoog: { bg: 'bg-red-100', text: 'text-red-700', label: 'Hoog' },
-      middel: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Middel' },
-      info: { bg: 'bg-blue-100', text: 'text-blue-700', label: 'Info' },
-    };
-    const style = styles[urgency] || styles.info;
-    return (
-      <div className="flex items-center justify-center">
-        <span
-          className={`w-fit rounded-full px-3 py-1.5 text-base font-medium ${style.bg} ${style.text}`}
-        >
-          {style.label}
-        </span>
-      </div>
-    );
-  };
+  const categories: AlertCategory[] = [
+    'Financieel',
+    'Operationeel',
+    'Documentatie',
+    'PaymentFailed',
+  ];
 
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) {
-      return '-';
-    }
-    const date = new Date(dateString);
-    return date.toLocaleDateString('nl-NL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const categories = VALID_CATEGORIES;
+  const isActueel = activeTab === 'actueel';
+  const dateField = isActueel ? 'created_at' : 'resolved_at';
 
   const columns: Column<Alert>[] = [
     {
@@ -409,13 +411,9 @@ function MeldingenContent() {
     },
     {
       header: 'Datum',
-      field: activeTab === 'actueel' ? 'created_at' : 'resolved_at',
+      field: dateField,
       sortable: true,
-      render: (alert) => (
-        <div>
-          {activeTab === 'actueel' ? formatDate(alert.created_at) : formatDate(alert.resolved_at)}
-        </div>
-      ),
+      render: (alert) => <div>{formatDate(alert[dateField])}</div>,
     },
     {
       header: '', // Lege header voor checkbox kolom
@@ -447,39 +445,6 @@ function MeldingenContent() {
       className: 'w-12',
     },
   ];
-
-  const renderAlertTable = () => {
-    if (loadingAlerts) {
-      return <DashboardTable data={[]} columns={columns} loading={true} showActionColumn={true} />;
-    }
-
-    if (alerts.length === 0) {
-      const emptyMessage =
-        activeTab === 'actueel' ? 'Geen openstaande meldingen' : 'Geen meldingen in de historie';
-      return (
-        <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
-          <p className="text-gray-500">{emptyMessage}</p>
-        </div>
-      );
-    }
-
-    return (
-      <DashboardTable
-        data={alerts}
-        columns={columns}
-        loading={false}
-        showActionColumn={true}
-        onSort={handleSort}
-        sortField={sortField}
-        sortDirection={sortDirection}
-        onRowClick={(alert) => {
-          if (alert.action_link) {
-            router.push(alert.action_link);
-          }
-        }}
-      />
-    );
-  };
 
   if (loading) {
     return (
@@ -514,26 +479,16 @@ function MeldingenContent() {
         <div className="mb-6">
           <div className="border-b border-gray-200">
             <nav className="-mb-px flex space-x-8">
-              <button
+              <TabButton
+                label="Actueel"
+                isActive={isActueel}
                 onClick={() => setActiveTab('actueel')}
-                className={`border-b-2 px-1 py-4 text-base font-medium ${
-                  activeTab === 'actueel'
-                    ? 'border-yellow-500 text-yellow-600'
-                    : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                }`}
-              >
-                Actueel
-              </button>
-              <button
+              />
+              <TabButton
+                label="Historie"
+                isActive={!isActueel}
                 onClick={() => setActiveTab('historie')}
-                className={`border-b-2 px-1 py-4 text-base font-medium ${
-                  activeTab === 'historie'
-                    ? 'border-yellow-500 text-yellow-600'
-                    : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                }`}
-              >
-                Historie
-              </button>
+              />
             </nav>
           </div>
         </div>
@@ -541,28 +496,19 @@ function MeldingenContent() {
         {/* Category Filters */}
         <div className="mb-6">
           <div className="flex flex-wrap gap-2">
-            {categories.map((category) => {
-              const isSelected = selectedCategories.includes(category);
-              return (
-                <button
-                  key={category}
-                  onClick={() => {
-                    if (isSelected) {
-                      setSelectedCategories(selectedCategories.filter((cat) => cat !== category));
-                    } else {
-                      setSelectedCategories([...selectedCategories, category]);
-                    }
-                  }}
-                  className={`rounded-lg px-4 py-2 text-base font-medium transition-colors ${
-                    isSelected
-                      ? 'bg-yellow-500 text-white'
-                      : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  {category === 'PaymentFailed' ? 'Mislukte betaling' : category}
-                </button>
-              );
-            })}
+            {categories.map((category) => (
+              <button
+                key={category}
+                onClick={() => setSelectedCategories(toggleInList(selectedCategories, category))}
+                className={`rounded-lg px-4 py-2 text-base font-medium transition-colors ${
+                  selectedCategories.includes(category)
+                    ? 'bg-yellow-500 text-white'
+                    : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                {category === 'PaymentFailed' ? 'Mislukte betaling' : category}
+              </button>
+            ))}
             {selectedCategories.length > 0 && (
               <button
                 onClick={() => setSelectedCategories([])}
@@ -575,7 +521,30 @@ function MeldingenContent() {
         </div>
 
         {/* Table */}
-        {renderAlertTable()}
+        {loadingAlerts && (
+          <DashboardTable data={[]} columns={columns} loading={true} showActionColumn={true} />
+        )}
+        {!loadingAlerts && alerts.length === 0 && (
+          <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
+            <p className="text-gray-500">{emptyMessages[activeTab]}</p>
+          </div>
+        )}
+        {!loadingAlerts && alerts.length > 0 && (
+          <DashboardTable
+            data={alerts}
+            columns={columns}
+            loading={false}
+            showActionColumn={true}
+            onSort={handleSort}
+            sortField={sortField}
+            sortDirection={sortDirection}
+            onRowClick={(alert) => {
+              if (alert.action_link) {
+                router.push(alert.action_link);
+              }
+            }}
+          />
+        )}
       </PageContainer>
     </div>
   );
