@@ -13,10 +13,10 @@ import {
 import { tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import DiscountCodeModal from '@/components/DiscountCodeModal';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
 
 import type { DiscountCodeFormData, DiscountCodeWithTrips, Trip, User } from '@/lib/types';
 

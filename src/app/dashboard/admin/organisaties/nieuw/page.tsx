@@ -9,9 +9,9 @@ import {
   userService,
 } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import AdminHeader from '@/components/ui/AdminHeader';
-import Logo from '@/components/ui/Logo';
-import PageContainer from '@/components/ui/PageContainer';
+import AdminHeader from '@/components/layout/AdminHeader';
+import Logo from '@/components/layout/Logo';
+import PageContainer from '@/components/layout/PageContainer';
 
 import type { OrganisatorFormData, SubscriptionPlan } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';

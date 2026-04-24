@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { subscriptionPlanService } from '@/lib/database';
-import AdminHeader from '@/components/ui/AdminHeader';
-import PageContainer from '@/components/ui/PageContainer';
+import AdminHeader from '@/components/layout/AdminHeader';
+import PageContainer from '@/components/layout/PageContainer';
 
 import type { SubscriptionPlanFormData } from '@/lib/types';
 

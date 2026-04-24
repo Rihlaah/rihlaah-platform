@@ -5,12 +5,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 
 import { Check } from 'lucide-react';
 
-import { checkUserRole } from '@/lib/authUtils';
+import { checkUserRole } from '@/lib/auth-utils';
 import { supabase } from '@/lib/supabase/client';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
 
 import type { User } from '@supabase/supabase-js';
 

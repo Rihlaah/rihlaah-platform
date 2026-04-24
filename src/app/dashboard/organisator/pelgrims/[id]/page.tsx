@@ -7,17 +7,17 @@ import { resetPilgrimPassword } from '@/lib/actions/pilgrims';
 import { pilgrimService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
-import ConfirmationModal from '@/components/ui/ConfirmationModal';
-import DataField from '@/components/ui/DataField';
-import DocumentStatusSelect from '@/components/ui/DocumentStatusSelect';
+import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import DataField from '@/components/forms/DataField';
+import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
 import EditButton from '@/components/ui/EditButton';
-import NoteCreateModal from '@/components/ui/NoteCreateModal';
-import NoteEditModal from '@/components/ui/NoteEditModal';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
-import SectionTitle from '@/components/ui/SectionTitle';
-import StandardModal from '@/components/ui/StandardModal';
+import NoteCreateModal from '@/components/modals/NoteCreateModal';
+import NoteEditModal from '@/components/modals/NoteEditModal';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+import SectionTitle from '@/components/layout/SectionTitle';
+import StandardModal from '@/components/modals/StandardModal';
 
 import type { Pilgrim, User } from '@/lib/types';
 

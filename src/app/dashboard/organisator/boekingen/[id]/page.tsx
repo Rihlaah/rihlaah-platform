@@ -9,13 +9,13 @@ import { Check, Copy, FileText, Link2, Wallet } from 'lucide-react';
 import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
 import { supabase } from '@/lib/supabase/client';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
-import CancelBookingModal from '@/components/ui/CancelBookingModal';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import DataField from '@/components/ui/DataField';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageTitle from '@/components/ui/PageTitle';
-import SectionTitle from '@/components/ui/SectionTitle';
-import StandardModal from '@/components/ui/StandardModal';
+import CancelBookingModal from '@/components/modals/CancelBookingModal';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import DataField from '@/components/forms/DataField';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageTitle from '@/components/layout/PageTitle';
+import SectionTitle from '@/components/layout/SectionTitle';
+import StandardModal from '@/components/modals/StandardModal';
 
 import type { UserWithOrganisatie } from '@/lib/types';
 
