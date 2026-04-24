@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { organizationSubscriptionService, subscriptionPlanService } from '@/lib/database';
-import AdminHeader from '@/components/ui/AdminHeader';
-import DashboardTable from '@/components/ui/DashboardTable';
-import PageContainer from '@/components/ui/PageContainer';
-import SectionTitle from '@/components/ui/SectionTitle';
-import StandardModal from '@/components/ui/StandardModal';
+import AdminHeader from '@/components/layout/AdminHeader';
+import DashboardTable from '@/components/dashboard/DashboardTable';
+import PageContainer from '@/components/layout/PageContainer';
+import SectionTitle from '@/components/layout/SectionTitle';
+import StandardModal from '@/components/modals/StandardModal';
 
 import type {
   OrganizationSubscriptionFormData,

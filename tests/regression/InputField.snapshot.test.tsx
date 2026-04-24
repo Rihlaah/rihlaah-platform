@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import InputField from '@/components/ui/InputField';
+import InputField from '@/components/forms/InputField';
 
 // Regression snapshots capture the current rendered HTML structure.
 // If a visual regression is introduced, these tests will catch it.

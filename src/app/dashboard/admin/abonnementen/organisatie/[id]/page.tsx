@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import { organizationSubscriptionService, subscriptionPlanService } from '@/lib/database';
-import AdminHeader from '@/components/ui/AdminHeader';
-import DataField from '@/components/ui/DataField';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
+import AdminHeader from '@/components/layout/AdminHeader';
+import DataField from '@/components/forms/DataField';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
 
 import type {
   OrganizationSubscriptionFormData,
