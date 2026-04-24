@@ -13,6 +13,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 import SectionTitle from '@/components/layout/SectionTitle';
+import DOMPurify from 'dompurify';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 
@@ -1795,7 +1796,7 @@ function ReisinformatieSection({
       ) : (
         <div
           className="border-b border-dashed border-yellow-400 pb-1 text-gray-600"
-          dangerouslySetInnerHTML={{ __html: settings?.longinfo_default || '-' }}
+          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(settings?.longinfo_default || '-') }}
         />
       )}
     </div>
