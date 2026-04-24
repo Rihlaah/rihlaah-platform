@@ -8,8 +8,8 @@ import { ChevronLeft, ChevronRight, Star, StarHalf } from 'lucide-react';
 
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
 
 interface AnswerRow {
   rating_value: number | null;

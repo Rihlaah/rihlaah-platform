@@ -10,8 +10,8 @@ import { ArrowLeft, Download, Loader2, Mail, Printer } from 'lucide-react';
 
 import { emailInvoiceToCustomer } from '@/lib/actions/invoice';
 import { supabase } from '@/lib/supabase/client';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import SectionTitle from '@/components/ui/SectionTitle';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import SectionTitle from '@/components/layout/SectionTitle';
 
 interface InvoiceData {
   invoice: {

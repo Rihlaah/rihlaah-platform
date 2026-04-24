@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import InputField from '@/components/ui/InputField';
+import InputField from '@/components/forms/InputField';
 
 // Phase 4 TODO: Add axe-core accessibility tests once
 // @axe-core/react is added to devDependencies.

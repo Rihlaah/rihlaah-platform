@@ -7,13 +7,13 @@ import { Star, StarHalf } from 'lucide-react';
 
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import DashboardTable from '@/components/ui/DashboardTable';
-import MultiSelect from '@/components/ui/MultiSelect';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
+import DashboardTable from '@/components/dashboard/DashboardTable';
+import MultiSelect from '@/components/forms/MultiSelect';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
 
-import type { Column } from '@/components/ui/DashboardTable';
+import type { Column } from '@/components/dashboard/DashboardTable';
 
 type DateRange = 'today' | '7days' | '30days' | 'year' | 'custom';
 
