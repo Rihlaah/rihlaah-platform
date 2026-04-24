@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback,useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
@@ -268,14 +268,18 @@ export default function BookingDetailPage() {
   }, [bookingId]);
 
   useEffect(() => {
-    if (!user?.organisatie_id || !bookingId) {return;}
+    if (!user?.organisatie_id || !bookingId) {
+      return;
+    }
     loadBookingDetail();
     loadInvoices();
     loadCompletionToken();
   }, [user, bookingId, loadBookingDetail, loadInvoices, loadCompletionToken]);
 
   const formatDate = (dateString: string | null | undefined): string => {
-    if (!dateString) {return '-';}
+    if (!dateString) {
+      return '-';
+    }
     return new Date(dateString).toLocaleDateString('nl-NL', {
       day: '2-digit',
       month: '2-digit',
@@ -284,7 +288,9 @@ export default function BookingDetailPage() {
   };
 
   const formatDateTime = (dateString: string | null | undefined): string => {
-    if (!dateString) {return '-';}
+    if (!dateString) {
+      return '-';
+    }
     return new Date(dateString).toLocaleString('nl-NL', {
       day: '2-digit',
       month: '2-digit',
@@ -295,7 +301,9 @@ export default function BookingDetailPage() {
   };
 
   const formatCurrency = (amount: number | null | undefined): string => {
-    if (amount === null || amount === undefined) {return '€ 0,00';}
+    if (amount === null || amount === undefined) {
+      return '€ 0,00';
+    }
     return new Intl.NumberFormat('nl-NL', {
       style: 'currency',
       currency: 'EUR',
@@ -346,7 +354,9 @@ export default function BookingDetailPage() {
   };
 
   const formatPaymentProvider = (provider: string | null | undefined): string => {
-    if (!provider) {return '-';}
+    if (!provider) {
+      return '-';
+    }
 
     // Normalize and format payment provider names
     const normalized = provider.toLowerCase().trim();
@@ -370,7 +380,9 @@ export default function BookingDetailPage() {
 
   // Calculate outstanding amount
   const getOutstandingAmount = (): number => {
-    if (!bookingDetail?.booking) {return 0;}
+    if (!bookingDetail?.booking) {
+      return 0;
+    }
 
     // If booking is cancelled, outstanding amount is always 0
     if (bookingDetail.booking.booking_status === 'cancelled') {
@@ -411,7 +423,9 @@ export default function BookingDetailPage() {
 
   // Handle add payment
   const handleAddPayment = async () => {
-    if (!bookingDetail?.booking) {return;}
+    if (!bookingDetail?.booking) {
+      return;
+    }
 
     const amount = parseFloat(paymentAmount);
     if (isNaN(amount) || amount <= 0) {
@@ -530,7 +544,9 @@ export default function BookingDetailPage() {
 
   // Helper function to calculate outstanding balance
   const calculateOutstandingBalance = (): number => {
-    if (!bookingDetail?.booking) {return 0;}
+    if (!bookingDetail?.booking) {
+      return 0;
+    }
 
     const totalAmount = bookingDetail.booking.total_amount || 0;
     const paidAmount = bookingDetail.booking.payments
@@ -542,7 +558,9 @@ export default function BookingDetailPage() {
   };
 
   const handleSendPaymentReminder = async () => {
-    if (!bookingDetail?.booking) {return;}
+    if (!bookingDetail?.booking) {
+      return;
+    }
 
     setIsSendingReminder(true);
     setResendMessage(null);
@@ -593,7 +611,9 @@ export default function BookingDetailPage() {
   };
 
   const copyLinkToClipboard = async () => {
-    if (!generatedLink) {return;}
+    if (!generatedLink) {
+      return;
+    }
 
     try {
       await navigator.clipboard.writeText(generatedLink);
@@ -761,7 +781,9 @@ export default function BookingDetailPage() {
                   return; // Skip verder verwerken, baby's worden apart toegevoegd
                 }
 
-                if (!roomType) {return;} // Skip andere pelgrims zonder roomtype
+                if (!roomType) {
+                  return;
+                } // Skip andere pelgrims zonder roomtype
 
                 const key = `${personTypeLabel}|${roomType}`;
                 const existing = grouped.get(key);

@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { subscriptionPlanService,tripService, userService } from '@/lib/database';
+import { subscriptionPlanService, tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import { getTripStatusColor, getTripStatusText } from '@/lib/helpers/trip-utils';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -62,7 +62,9 @@ export default function ReizenPage() {
   }, [user]);
 
   const loadTrips = async () => {
-    if (!user?.organisatie_id) {return;}
+    if (!user?.organisatie_id) {
+      return;
+    }
 
     try {
       setLoading(true);
@@ -101,7 +103,9 @@ export default function ReizenPage() {
   };
 
   const sortedTrips = [...filteredTrips].sort((a, b) => {
-    if (!sortField) {return 0;}
+    if (!sortField) {
+      return 0;
+    }
 
     let aValue: any;
     let bValue: any;
@@ -125,8 +129,12 @@ export default function ReizenPage() {
         return 0;
     }
 
-    if (aValue < bValue) {return sortDirection === 'asc' ? -1 : 1;}
-    if (aValue > bValue) {return sortDirection === 'asc' ? 1 : -1;}
+    if (aValue < bValue) {
+      return sortDirection === 'asc' ? -1 : 1;
+    }
+    if (aValue > bValue) {
+      return sortDirection === 'asc' ? 1 : -1;
+    }
     return 0;
   });
 
@@ -191,7 +199,9 @@ export default function ReizenPage() {
   };
 
   const handleNewTripClick = async () => {
-    if (!user?.organisatie_id) {return;}
+    if (!user?.organisatie_id) {
+      return;
+    }
 
     try {
       // Get access token for API call

@@ -1,18 +1,18 @@
 'use client';
 
-import { useEffect, useMemo,useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { Bus, Clock, Edit2,Hotel, MapPin, Plane, Train } from 'lucide-react';
+import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 
-import { guideService,tripService, userService } from '@/lib/database';
+import { guideService, tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
-import type { Guide,TripFormData } from '@/lib/types';
+import type { Guide, TripFormData } from '@/lib/types';
 
 // Definieer eerst een losse type voor de form data van een vlucht segment
 export interface FlightSegmentData {
@@ -414,7 +414,9 @@ export default function NieuweReisPage() {
 
   // Helper function to convert DD-MM-YYYY to YYYY-MM-DD
   const convertDateToYYYYMMDD = (dateString: string) => {
-    if (!dateString) {return '';}
+    if (!dateString) {
+      return '';
+    }
     // Check if it's already YYYY-MM-DD
     if (dateString.match(/^\d{4}-\d{2}-\d{2}$/)) {
       return dateString;
@@ -512,7 +514,9 @@ export default function NieuweReisPage() {
 
   // Helper: Add hours to time string (HH:mm format) - kept for backward compatibility
   const addHoursToTime = (timeStr: string, hours: number): string => {
-    if (!timeStr) {return '';}
+    if (!timeStr) {
+      return '';
+    }
     const [h, m] = timeStr.split(':').map(Number);
     const date = new Date();
     date.setHours(h + hours, m, 0, 0);
@@ -521,7 +525,9 @@ export default function NieuweReisPage() {
 
   // Helper: Add days to date string (YYYY-MM-DD format)
   const addDaysToDate = (dateStr: string, days: number): string => {
-    if (!dateStr) {return '';}
+    if (!dateStr) {
+      return '';
+    }
     const date = new Date(dateStr);
     date.setDate(date.getDate() + days);
     return date.toISOString().split('T')[0];
@@ -533,7 +539,9 @@ export default function NieuweReisPage() {
     baseTime: string,
     hoursToAdd: number,
   ): { date: string; time: string } => {
-    if (!baseDate || !baseTime) {return { date: baseDate, time: baseTime };}
+    if (!baseDate || !baseTime) {
+      return { date: baseDate, time: baseTime };
+    }
 
     // Create a date object from the base date and time
     // Use UTC to avoid timezone issues
@@ -561,13 +569,17 @@ export default function NieuweReisPage() {
 
   // Helper: Format time for display
   const formatTime = (timeStr: string): string => {
-    if (!timeStr) {return '';}
+    if (!timeStr) {
+      return '';
+    }
     return timeStr;
   };
 
   // Helper: Generate route string from flight segments
   const generateRouteString = (segments: FlightSegmentData[]): string => {
-    if (!segments || segments.length === 0) {return '';}
+    if (!segments || segments.length === 0) {
+      return '';
+    }
     if (segments.length === 1) {
       return `${segments[0].departure_airport} → ${segments[0].arrival_airport}`;
     }
@@ -578,7 +590,9 @@ export default function NieuweReisPage() {
 
   // Helper: Generate flight details string (compact format)
   const generateFlightDetails = (segments: FlightSegmentData[]): string => {
-    if (!segments || segments.length === 0) {return '';}
+    if (!segments || segments.length === 0) {
+      return '';
+    }
     if (segments.length === 1) {
       const s = segments[0];
       return `${s.flight_number || 'N/A'} (${s.departure_airport?.split(' - ')[0] || ''}-${s.arrival_airport?.split(' - ')[0] || ''})`;
@@ -703,7 +717,9 @@ export default function NieuweReisPage() {
         const fromCity = prev.cities[i];
         const toCity = prev.cities[i + 1];
 
-        if (!fromCity || !toCity) {continue;}
+        if (!fromCity || !toCity) {
+          continue;
+        }
 
         // Get the check-out date from the previous city
         const busDate = fromCity.check_out_date || addDaysToDate(prev.startdatum, (i + 1) * 3);
@@ -886,7 +902,9 @@ export default function NieuweReisPage() {
   };
 
   const handleSubmit = async () => {
-    if (!user?.organisatie_id) {return;}
+    if (!user?.organisatie_id) {
+      return;
+    }
 
     try {
       setSaving(true);

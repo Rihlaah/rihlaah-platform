@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import {
@@ -17,7 +17,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
-import type { RoomAssignment,RoomAvailability, TripWithDetails } from '@/lib/types';
+import type { RoomAssignment, RoomAvailability, TripWithDetails } from '@/lib/types';
 
 export default function EditRoomAssignmentPage() {
   const params = useParams();
@@ -160,7 +160,9 @@ export default function EditRoomAssignmentPage() {
       } else if (selectedRoom) {
         // Refresh currently selected room
         const updatedSelected = enrichedRooms.find((r) => r.id === selectedRoom.id);
-        if (updatedSelected) {setSelectedRoom(updatedSelected);}
+        if (updatedSelected) {
+          setSelectedRoom(updatedSelected);
+        }
       }
     } catch (error) {
       console.error('Error loading room data:', error);
@@ -262,7 +264,9 @@ export default function EditRoomAssignmentPage() {
   };
 
   const handleSaveRoomName = async () => {
-    if (!selectedRoom || !newRoomName.trim()) {return;}
+    if (!selectedRoom || !newRoomName.trim()) {
+      return;
+    }
 
     if (trip?.status === 'gearchiveerd') {
       setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
@@ -305,7 +309,9 @@ export default function EditRoomAssignmentPage() {
   };
 
   const confirmDeleteRoom = async () => {
-    if (!selectedRoom) {return;}
+    if (!selectedRoom) {
+      return;
+    }
 
     if (trip?.status === 'gearchiveerd') {
       setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
@@ -362,15 +368,21 @@ export default function EditRoomAssignmentPage() {
 
   // Filter room availability based on search query
   const filteredRoomAvailability = roomAvailability.filter((room) => {
-    if (!searchQuery.trim()) {return true;}
+    if (!searchQuery.trim()) {
+      return true;
+    }
 
     const searchTerm = searchQuery.toLowerCase();
 
     // Search in room number
-    if (room.room_number.toLowerCase().includes(searchTerm)) {return true;}
+    if (room.room_number.toLowerCase().includes(searchTerm)) {
+      return true;
+    }
 
     // Search in room type
-    if (room.room_type.toLowerCase().includes(searchTerm)) {return true;}
+    if (room.room_type.toLowerCase().includes(searchTerm)) {
+      return true;
+    }
 
     // Search in pilgrim names
     if (room.assignments && room.assignments.length > 0) {
@@ -431,7 +443,9 @@ export default function EditRoomAssignmentPage() {
       // 4. Update Selected Room: Verwijder assignment uit selected room
       if (selectedRoom) {
         setSelectedRoom((prev) => {
-          if (!prev) {return null;}
+          if (!prev) {
+            return null;
+          }
           return {
             ...prev,
             assignments: prev.assignments?.filter((a) => a.id !== assignmentId) || [],
@@ -473,7 +487,9 @@ export default function EditRoomAssignmentPage() {
   };
 
   const handleAddPilgrim = async (pilgrimId: string) => {
-    if (!selectedRoom) {return;}
+    if (!selectedRoom) {
+      return;
+    }
 
     if (trip?.status === 'gearchiveerd') {
       setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
@@ -540,7 +556,9 @@ export default function EditRoomAssignmentPage() {
 
       // 5. Update Selected Room: Voeg assignment toe aan selected room
       setSelectedRoom((prev) => {
-        if (!prev) {return null;}
+        if (!prev) {
+          return null;
+        }
         return {
           ...prev,
           assignments: [...(prev.assignments || []), tempAssignment],
@@ -571,7 +589,9 @@ export default function EditRoomAssignmentPage() {
         );
 
         setSelectedRoom((prev) => {
-          if (!prev) {return null;}
+          if (!prev) {
+            return null;
+          }
           return {
             ...prev,
             assignments:
@@ -762,7 +782,11 @@ export default function EditRoomAssignmentPage() {
                             })()}
                           </td>
                           <td className="w-16 px-4 py-3 text-center">
-                            <img src="/icons/Arrow_icon.png" alt="Select" className="mx-auto h-7 w-7" />
+                            <img
+                              src="/icons/Arrow_icon.png"
+                              alt="Select"
+                              className="mx-auto h-7 w-7"
+                            />
                           </td>
                         </tr>
                       ))
@@ -845,7 +869,11 @@ export default function EditRoomAssignmentPage() {
                           className="text-gray-500 transition-colors hover:text-gray-700 disabled:opacity-50"
                           title="Kamernaam bewerken"
                         >
-                          <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                          <img
+                            src="/icons/Edit_icon.png"
+                            alt="Bewerken"
+                            className="h-[30px] w-[25px]"
+                          />
                         </button>
                       )}
                     </div>
@@ -899,7 +927,11 @@ export default function EditRoomAssignmentPage() {
                             className="rounded p-1 text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
                             title="Pelgrim uit kamer verwijderen"
                           >
-                            <img src="/icons/Trash_icon.png" alt="Verwijderen" className="h-5 w-5" />
+                            <img
+                              src="/icons/Trash_icon.png"
+                              alt="Verwijderen"
+                              className="h-5 w-5"
+                            />
                           </button>
                         </div>
                       ))}
@@ -951,7 +983,9 @@ export default function EditRoomAssignmentPage() {
                               // Check if room is full (only for non-babies)
                               const isBaby =
                                 !pilgrim.room_type_booked || pilgrim.room_type_booked === null;
-                              if (isBaby) {return false;} // Babies can always be added
+                              if (isBaby) {
+                                return false;
+                              } // Babies can always be added
                               const bedUsers = (selectedRoom.assignments || []).filter(
                                 (a) =>
                                   a.pilgrim?.room_type_booked !== null &&
@@ -967,7 +1001,9 @@ export default function EditRoomAssignmentPage() {
                               : (() => {
                                   const isBaby =
                                     !pilgrim.room_type_booked || pilgrim.room_type_booked === null;
-                                  if (isBaby) {return 'Baby toevoegen aan kamer';}
+                                  if (isBaby) {
+                                    return 'Baby toevoegen aan kamer';
+                                  }
                                   const bedUsers = (selectedRoom.assignments || []).filter(
                                     (a) =>
                                       a.pilgrim?.room_type_booked !== null &&

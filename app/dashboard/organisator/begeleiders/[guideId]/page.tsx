@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { useParams,useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 
 import { guideService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
@@ -14,7 +14,7 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
-import type { Guide, GuideDocument,GuideFormData, GuideTravel } from '@/lib/types';
+import type { Guide, GuideDocument, GuideFormData, GuideTravel } from '@/lib/types';
 
 export default function GuideProfilePage() {
   const router = useRouter();
@@ -251,7 +251,9 @@ export default function GuideProfilePage() {
   };
 
   const handleSaveSection = async (section: string) => {
-    if (!guide) {return;}
+    if (!guide) {
+      return;
+    }
 
     try {
       setSaving(true);
@@ -280,7 +282,9 @@ export default function GuideProfilePage() {
   };
 
   const handleDeleteGuide = async () => {
-    if (!guide) {return;}
+    if (!guide) {
+      return;
+    }
 
     try {
       setDeleting(true);
@@ -309,7 +313,9 @@ export default function GuideProfilePage() {
   };
 
   const handleResetPassword = async () => {
-    if (!guide || !guide.email) {return;}
+    if (!guide || !guide.email) {
+      return;
+    }
 
     if (
       !confirm(
@@ -327,7 +333,9 @@ export default function GuideProfilePage() {
         },
       });
 
-      if (error) {throw error;}
+      if (error) {
+        throw error;
+      }
 
       alert(`Er is een herstelmail verzonden naar ${guide.email}.`);
     } catch (error) {
@@ -337,7 +345,9 @@ export default function GuideProfilePage() {
   };
 
   const handleToggleStatus = async () => {
-    if (!guide || !guideUser) {return;}
+    if (!guide || !guideUser) {
+      return;
+    }
 
     try {
       setSaving(true);
@@ -358,7 +368,9 @@ export default function GuideProfilePage() {
 
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !guide) {return;}
+    if (!file || !guide) {
+      return;
+    }
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
@@ -417,7 +429,9 @@ export default function GuideProfilePage() {
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !guide) {return;}
+    if (!file || !guide) {
+      return;
+    }
 
     const documentName = (document.getElementById('documentName') as HTMLInputElement)?.value;
     const documentType = (document.getElementById('documentType') as HTMLSelectElement)?.value;
@@ -502,7 +516,9 @@ export default function GuideProfilePage() {
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
-    if (!file) {return;}
+    if (!file) {
+      return;
+    }
 
     console.log('Starting document overwrite for document ID:', documentId);
 
@@ -626,12 +642,16 @@ export default function GuideProfilePage() {
   };
 
   const formatDate = (dateString: string) => {
-    if (!dateString) {return '-';}
+    if (!dateString) {
+      return '-';
+    }
     return new Date(dateString).toLocaleDateString('nl-NL');
   };
 
   const formatDateTime = (dateString: string) => {
-    if (!dateString) {return '-';}
+    if (!dateString) {
+      return '-';
+    }
     return new Date(dateString).toLocaleString('nl-NL', {
       day: '2-digit',
       month: '2-digit',

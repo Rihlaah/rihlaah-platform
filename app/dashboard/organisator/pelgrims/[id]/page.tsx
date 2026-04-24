@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { resetPilgrimPassword } from '@/lib/actions/pilgrims';
-import { pilgrimService,userService } from '@/lib/database';
+import { pilgrimService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import MailLogSection from '@/components/pilgrim/MailLogSection';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
@@ -113,7 +113,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   }, [user, pilgrimId]);
 
   const loadPilgrim = async () => {
-    if (!pilgrimId) {return;}
+    if (!pilgrimId) {
+      return;
+    }
 
     try {
       const pilgrimData = await pilgrimService.getById(pilgrimId);
@@ -200,7 +202,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const handleSaveSection = async (section: string) => {
-    if (!pilgrim) {return;}
+    if (!pilgrim) {
+      return;
+    }
 
     try {
       // Remove email from editData - email cannot be changed for pilgrims
@@ -226,7 +230,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const handleSaveRelationship = async (relatedPilgrim: any) => {
-    if (!pilgrimId) {return;}
+    if (!pilgrimId) {
+      return;
+    }
 
     try {
       await pilgrimService.updatePilgrimRelationship(
@@ -264,7 +270,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     note_text: string;
     attachment_url?: string;
   }) => {
-    if (!pilgrimId || !user) {return;}
+    if (!pilgrimId || !user) {
+      return;
+    }
 
     try {
       await pilgrimService.createNote(pilgrimId, user.id, noteData);
@@ -285,7 +293,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const handleDeleteConfirm = async () => {
-    if (!pilgrim) {return;}
+    if (!pilgrim) {
+      return;
+    }
 
     try {
       // Call API route for server-side deletion (includes storage cleanup)
@@ -315,7 +325,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const handleStatusToggle = async () => {
-    if (!pilgrimUser) {return;}
+    if (!pilgrimUser) {
+      return;
+    }
 
     try {
       setSaving(true);
@@ -337,7 +349,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const handleResetPassword = async () => {
-    if (!pilgrimId) {return;}
+    if (!pilgrimId) {
+      return;
+    }
 
     // Bevestiging vragen
     if (
@@ -369,7 +383,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !pilgrim) {return;}
+    if (!file || !pilgrim) {
+      return;
+    }
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
@@ -430,7 +446,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !pilgrim) {return;}
+    if (!file || !pilgrim) {
+      return;
+    }
 
     const documentName = (document.getElementById('documentName') as HTMLInputElement)?.value;
     const documentType = (document.getElementById('documentType') as HTMLSelectElement)?.value;
@@ -515,7 +533,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
-    if (!file) {return;}
+    if (!file) {
+      return;
+    }
 
     // Validate file type
     const allowedTypes = [
@@ -642,13 +662,17 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const formatDate = (dateString: string) => {
-    if (!dateString) {return '-';}
+    if (!dateString) {
+      return '-';
+    }
     const date = new Date(dateString);
     return date.toLocaleDateString('nl-NL');
   };
 
   const formatDateTime = (dateString: string) => {
-    if (!dateString) {return '-';}
+    if (!dateString) {
+      return '-';
+    }
     const date = new Date(dateString);
     return date.toLocaleString('nl-NL', {
       year: 'numeric',
@@ -668,17 +692,27 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const getStatusDisplayText = (status: string | undefined) => {
-    if (!status) {return '-';}
+    if (!status) {
+      return '-';
+    }
     const normalizedStatus = status.toLowerCase();
-    if (normalizedStatus === 'actief') {return 'Actief';}
-    if (normalizedStatus === 'inactief') {return 'Inactief';}
-    if (normalizedStatus === 'pending') {return 'Pending';}
+    if (normalizedStatus === 'actief') {
+      return 'Actief';
+    }
+    if (normalizedStatus === 'inactief') {
+      return 'Inactief';
+    }
+    if (normalizedStatus === 'pending') {
+      return 'Pending';
+    }
     return status; // Fallback for any other values
   };
 
   // Format medical conditions for display (handles JSON arrays and strings)
   const formatMedicalConditions = (value: string | string[] | null | undefined): string => {
-    if (!value) {return 'Geen';}
+    if (!value) {
+      return 'Geen';
+    }
 
     // If it's already an array, join it
     if (Array.isArray(value)) {
@@ -1830,7 +1864,11 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
                                 onClick={() => handleEditRelationship(relatedPilgrim)}
                                 className="text-yellow-400 hover:text-yellow-600"
                               >
-                                <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-4 w-4" />
+                                <img
+                                  src="/icons/Edit_icon.png"
+                                  alt="Bewerken"
+                                  className="h-4 w-4"
+                                />
                               </button>
                             </div>
                           )}

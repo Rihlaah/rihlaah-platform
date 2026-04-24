@@ -173,8 +173,8 @@ export default function PelgrimsPage() {
         }
 
         // Fire-and-forget promise (blokkeert de UI niet)
-        countQuery
-          .then(({ count, error }) => {
+        countQuery.then(
+          ({ count, error }) => {
             // Check abort voordat we state updaten
             if (signal.aborted) {
               return;
@@ -184,12 +184,14 @@ export default function PelgrimsPage() {
               // Update ref voor consistentie
               totalCountRef.current = count;
             }
-          }, (err: Error) => {
+          },
+          (err: Error) => {
             // Negeer abort errors in de count, log echte errors
             if (err.name !== 'AbortError') {
               console.error('Count error:', err);
             }
-          });
+          },
+        );
       }
     } catch (error: any) {
       // Negeer foutmeldingen die komen door onze eigen abort actie

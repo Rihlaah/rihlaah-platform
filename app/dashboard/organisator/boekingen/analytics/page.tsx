@@ -1165,7 +1165,11 @@ export default function BookingAnalyticsPage() {
         ),
         // Wit voor donkere achtergrond
         activeIcon: (
-          <img src="/logos/ideal_icon_analytics.png" alt="iDEAL" className="h-5 w-5 object-contain" />
+          <img
+            src="/logos/ideal_icon_analytics.png"
+            alt="iDEAL"
+            className="h-5 w-5 object-contain"
+          />
         ),
         matchKeys: ['ideal'],
       },
@@ -1185,7 +1189,11 @@ export default function BookingAnalyticsPage() {
           />
         ),
         activeIcon: (
-          <img src="/logos/cc_icon_analytics.png" alt="Creditcard" className="h-5 w-5 object-contain" />
+          <img
+            src="/logos/cc_icon_analytics.png"
+            alt="Creditcard"
+            className="h-5 w-5 object-contain"
+          />
         ),
         matchKeys: ['creditcard', 'credit', 'visa', 'mastercard'],
       },
@@ -1199,7 +1207,11 @@ export default function BookingAnalyticsPage() {
           />
         ),
         activeIcon: (
-          <img src="/logos/cash_icon_analytics.png" alt="Contant" className="h-5 w-5 object-contain" />
+          <img
+            src="/logos/cash_icon_analytics.png"
+            alt="Contant"
+            className="h-5 w-5 object-contain"
+          />
         ),
         matchKeys: ['cash', 'contant', 'deposit'],
       },
