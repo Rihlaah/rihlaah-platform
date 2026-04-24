@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { hasRole } from '@/lib/helpers/role-utils';
-import AdminHeader from '@/components/ui/AdminHeader';
-import DashboardTable from '@/components/ui/DashboardTable';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
+import DashboardTable from '@/components/dashboard/DashboardTable';
+import AdminHeader from '@/components/layout/AdminHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
 
 import type { UserWithOrganisatie } from '@/lib/types';
 
@@ -309,7 +309,7 @@ export default function GebruikersPage() {
             sortDirection={sortDirection}
             onRowClick={handleRowClick}
             loading={loading}
-            getRowId={(item) => item.id}
+            getRowId={(item: UserWithOrganisatie) => item.id}
           />
         )}
       </PageContainer>
