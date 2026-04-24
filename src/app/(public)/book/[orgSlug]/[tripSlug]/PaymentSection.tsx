@@ -4,6 +4,8 @@ import Image from 'next/image';
 
 import { Loader2 } from 'lucide-react';
 
+import { type EventType } from '@/hooks/useBookingAnalytics';
+
 export interface PaymentProviders {
   ideal?: boolean;
   IDEAL?: boolean;
@@ -32,7 +34,7 @@ interface PaymentSectionProps {
   onBook: () => void;
   validationErrorTerms?: string;
   buttonColor?: string | null;
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>;
+  trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
 interface PaymentOptionProps {

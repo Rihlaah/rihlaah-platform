@@ -6,6 +6,7 @@ import { TriangleAlert } from 'lucide-react';
 
 import { COUNTRIES } from '@/lib/constants/countries';
 import SearchableSelect from '@/components/forms/SearchableSelect';
+import { type EventType } from '@/hooks/useBookingAnalytics';
 
 interface BookingFormSectionProps {
   aanhef: 'heer' | 'mevrouw' | '';
@@ -31,7 +32,7 @@ interface BookingFormSectionProps {
   validationErrors: Record<string, string>;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   headerBackgroundColor?: string | null;
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>;
+  trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
   hasTrackedFormInteraction: MutableRefObject<boolean>;
 }
 
@@ -45,7 +46,7 @@ function clearFieldError(
 function trackFirstFormInteraction(
   fieldName: string,
   hasTracked: MutableRefObject<boolean>,
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>,
+  trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>,
 ) {
   if (!hasTracked.current) {
     hasTracked.current = true;
@@ -215,7 +216,7 @@ function PassportWarningBanner() {
 interface FormFieldHelpersProps {
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   hasTrackedFormInteraction: MutableRefObject<boolean>;
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>;
+  trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
 function makeFieldTracker({ hasTrackedFormInteraction, trackEvent }: FormFieldHelpersProps, fieldName: string) {

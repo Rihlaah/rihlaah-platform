@@ -40,6 +40,7 @@ interface AccommodationRecord {
   hotel_name: string;
   check_in_date: string;
   check_out_date: string;
+  [key: string]: unknown;
 }
 
 interface RoomTypeConfig {
@@ -133,14 +134,32 @@ interface BrandingValues {
   buttonColor: string | null;
 }
 
+interface ModalConfig {
+  promotion_label?: string;
+  text_field_1?: string;
+  text_field_2?: string;
+  text_field_3?: string;
+  text_field_4?: string;
+  text_field_5?: string;
+  [key: string]: string | undefined;
+}
+
+interface PaymentProviders {
+  ideal?: boolean;
+  bancontact?: boolean;
+  creditcard?: boolean;
+  cash?: boolean;
+  [key: string]: boolean | undefined;
+}
+
 interface BookingConfigValues {
-  modalConfig: unknown;
+  modalConfig: ModalConfig;
   longInfo: string | null;
   faq: unknown;
   personsConfig: unknown;
   depositEnabled: boolean;
   depositPercentage: number | null;
-  paymentProviders: Record<string, unknown>;
+  paymentProviders: PaymentProviders;
   isSoldOut: boolean;
 }
 
@@ -459,7 +478,7 @@ function resolveBookingContentConfig(
   orgSettings: OrgSettings | null,
 ) {
   return {
-    modalConfig: resolveTripOrOrgValue(tripSettings?.modal_config_override, orgSettings?.modal_config, null),
+    modalConfig: resolveTripOrOrgValue<ModalConfig | null>(tripSettings?.modal_config_override as ModalConfig | null, orgSettings?.modal_config as ModalConfig | null, null) as ModalConfig,
     longInfo: resolveTripOrOrgValue(tripSettings?.longinfo_override, orgSettings?.longinfo_default, null),
     faq: resolveTripOrOrgValue(tripSettings?.faq, orgSettings?.faq_default, null),
     personsConfig: resolveTripOrOrgValue(tripSettings?.persons_config_override, orgSettings?.persons_config, null),
@@ -473,7 +492,7 @@ function resolveBookingPaymentConfig(
   return {
     depositEnabled: resolveTripOrOrgValue(tripSettings?.deposit_enabled, orgSettings?.deposit_enabled_default, false),
     depositPercentage: resolveTripOrOrgValue(tripSettings?.deposit_percentage, orgSettings?.deposit_percentage_default, null),
-    paymentProviders: resolveTripOrOrgValue(tripSettings?.payment_providers, orgSettings?.payment_providers_default, {}),
+    paymentProviders: resolveTripOrOrgValue<PaymentProviders>(tripSettings?.payment_providers as PaymentProviders, orgSettings?.payment_providers_default as PaymentProviders, {} as PaymentProviders),
     isSoldOut: tripSettings?.is_sold_out ?? false,
   };
 }
@@ -523,9 +542,9 @@ function buildBookingViewProps(params: {
   roomtypes: GroupedRoomType[];
   extrasConfig: ExtraConfig[];
   accommodations: AccommodationRecord[];
-  flights: unknown[];
-  transport: unknown[];
-  activities: unknown[];
+  flights: Record<string, unknown>[];
+  transport: Record<string, unknown>[];
+  activities: Record<string, unknown>[];
   resolvedLongInfo: string | null;
 }) {
   const { trip, organisation, branding, bookingConfig, roomtypes, extrasConfig } = params;
@@ -602,7 +621,7 @@ function resolveLongInfo(params: {
   longInfo: string | null;
   trip: TripRecord;
   accommodations: AccommodationRecord[];
-  flights: unknown[];
+  flights: Record<string, unknown>[];
 }) {
   if (!params.longInfo) {
     return null;
@@ -611,7 +630,7 @@ function resolveLongInfo(params: {
     template: params.longInfo,
     trip: params.trip,
     accommodations: params.accommodations,
-    flights: params.flights,
+    flights: params.flights as Parameters<typeof resolveTripTemplate>[0]['flights'],
     extras: [],
   });
 }

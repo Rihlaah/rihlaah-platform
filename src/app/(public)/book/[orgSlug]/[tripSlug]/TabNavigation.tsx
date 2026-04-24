@@ -7,7 +7,7 @@ import DOMPurify from 'dompurify';
 import { toast } from 'sonner';
 
 import { ErrorToast } from '@/components/ui/ErrorToast';
-import { useBookingAnalytics } from '@/hooks/useBookingAnalytics';
+import { type EventType, useBookingAnalytics } from '@/hooks/useBookingAnalytics';
 
 import BookingFormSection from './BookingFormSection';
 import {
@@ -557,7 +557,7 @@ function useBookingHandlers(deps: {
   depositEnabled: boolean; depositPercentage: number | null;
   discountCodeId: string | null; discountAmount: number;
   roomtypes: RoomTypeItem[]; extras: ExtraItem[];
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>;
+  trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
   router: ReturnType<typeof useRouter>;
 }) {
   function updateTraveler(name: string, delta: number) {
@@ -764,11 +764,11 @@ function buildBookingTabContentProps(params: {
   depositPercentage: number | null;
   roomtypes: RoomTypeItem[];
   extras: ExtraItem[];
-  paymentProviders: Record<string, unknown>;
+  paymentProviders: PaymentProviders;
   isVolgeboekt: boolean;
   tripId?: string;
   organisationId?: string;
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>;
+  trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }): BookingTabContentProps {
   const { bookingState: state, handlers } = params;
   return {
@@ -833,7 +833,7 @@ function applyTabNavigationDefaults(props: TabNavigationProps) {
     durationDays: props.durationDays ?? 0,
     depositEnabled: props.depositEnabled ?? false,
     depositPercentage: props.depositPercentage ?? null,
-    paymentProviders: props.paymentProviders ?? {},
+    paymentProviders: props.paymentProviders ?? ({} as PaymentProviders),
     isVolgeboekt: props.isVolgeboekt ?? false,
   };
 }
@@ -841,7 +841,7 @@ function applyTabNavigationDefaults(props: TabNavigationProps) {
 function buildHandlerDeps(params: {
   bookingState: ReturnType<typeof useBookingFormState>;
   props: ReturnType<typeof applyTabNavigationDefaults>;
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>;
+  trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
   router: ReturnType<typeof useRouter>;
 }) {
   const { bookingState, props } = params;
@@ -940,7 +940,7 @@ interface BookingTabContentProps {
   travelers: Record<string, number>;
   updateTraveler: (name: string, delta: number) => void;
   isVolgeboekt: boolean;
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>;
+  trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
   roomtypes: RoomTypeItem[];
   selectedRooms: Record<string, number>;
   handleRoomChange: (roomId: string, delta: number) => void;
@@ -1112,7 +1112,7 @@ interface BookingSideColumnProps {
   setDiscountCodeId: (id: string | null) => void;
   setDiscountAmount: (amount: number) => void;
   isVolgeboekt: boolean;
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>;
+  trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
 function buildSummaryProps(props: BookingSideColumnProps) {
@@ -1171,7 +1171,7 @@ function extractSideColumnProps(formProps: BookingTabContentProps): BookingSideC
     textColor: formProps.textColor,
     headerBackgroundColor: formProps.headerBackgroundColor,
     depositEnabled: formProps.depositEnabled,
-    depositPercentage: formProps.depositPercentage,
+    depositPercentage: formProps.depositPercentage ?? null,
     getTotalTravelers: formProps.getTotalTravelers,
     getTotalSelectedSpots: formProps.getTotalSelectedSpots,
     bookingStep: formProps.bookingStep,
@@ -1292,7 +1292,7 @@ interface Step1SelectionContentProps {
   travelers: Record<string, number>;
   updateTraveler: (name: string, delta: number) => void;
   isVolgeboekt: boolean;
-  trackEvent: (event: string, data?: Record<string, unknown>) => Promise<void>;
+  trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
   roomtypes: RoomTypeItem[];
   selectedRooms: Record<string, number>;
   handleRoomChange: (roomId: string, delta: number) => void;
