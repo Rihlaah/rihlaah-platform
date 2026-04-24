@@ -8,9 +8,9 @@ import { Bus, Clock, Edit2,Hotel, MapPin, Plane, Train } from 'lucide-react';
 import { guideService,tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageTitle from '@/components/ui/PageTitle';
-import SectionTitle from '@/components/ui/SectionTitle';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageTitle from '@/components/layout/PageTitle';
+import SectionTitle from '@/components/layout/SectionTitle';
 
 import type { Guide,TripFormData } from '@/lib/types';
 

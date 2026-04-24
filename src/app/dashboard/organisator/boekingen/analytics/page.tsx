@@ -29,11 +29,11 @@ import {
 } from 'lucide-react';
 
 import { supabase } from '@/lib/supabase/client';
-import MultiSelect from '@/components/ui/MultiSelect';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
-import SectionTitle from '@/components/ui/SectionTitle';
+import MultiSelect from '@/components/forms/MultiSelect';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+import SectionTitle from '@/components/layout/SectionTitle';
 
 interface Trip {
   id: string;

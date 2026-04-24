@@ -1,0 +1,236 @@
+'use client';
+
+import { useState } from 'react';
+
+import StandardModal from './StandardModal';
+
+interface ConfirmationModalProps {
+  isOpen: boolean;
+  title: string;
+  message: string;
+  confirmButtonText?: string;
+  cancelButtonText?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  isLoading?: boolean;
+  requireTextInput?: boolean;
+  confirmationText?: string;
+  destructive?: boolean;
+}
+
+interface ConfirmationTextInputProps {
+  inputValue: string;
+  onInputChange: (value: string) => void;
+  confirmationText: string;
+  showInputError: boolean;
+}
+
+function ConfirmationTextInput({
+  inputValue,
+  onInputChange,
+  confirmationText,
+  showInputError,
+}: ConfirmationTextInputProps) {
+  const borderClass = showInputError
+    ? 'border-red-500 bg-red-50'
+    : 'border-gray-300 focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500';
+
+  return (
+    <div className="mb-8">
+      <input
+        type="text"
+        value={inputValue}
+        onChange={(e) => onInputChange(e.target.value)}
+        placeholder={`Typ "${confirmationText}" om te bevestigen`}
+        className={`text-lg-custom w-full rounded-lg border p-3 text-center ${borderClass}`}
+      />
+      {showInputError && (
+        <p className="text-lg-custom mt-2 text-red-500">
+          Voer exact &quot;{confirmationText}&quot; in om te bevestigen
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface ConfirmationActionsProps {
+  onCancel: () => void;
+  onConfirm: () => void;
+  isLoading: boolean;
+  isConfirmDisabled: boolean;
+  cancelButtonText: string;
+  confirmButtonText: string;
+  destructive: boolean;
+}
+
+function ConfirmationActions({
+  onCancel,
+  onConfirm,
+  isLoading,
+  isConfirmDisabled,
+  cancelButtonText,
+  confirmButtonText,
+  destructive,
+}: ConfirmationActionsProps) {
+  const confirmClass = destructive
+    ? 'bg-red-600 text-white hover:bg-red-700'
+    : 'bg-yellow-500 text-white hover:bg-yellow-600';
+
+  return (
+    <div className="flex justify-center space-x-4">
+      <button
+        onClick={onCancel}
+        disabled={isLoading}
+        className="min-w-[140px] rounded-lg border-2 border-yellow-500 bg-white px-8 py-3 font-medium text-yellow-500 transition-colors hover:bg-yellow-50 disabled:opacity-50"
+      >
+        {cancelButtonText}
+      </button>
+      <button
+        onClick={onConfirm}
+        disabled={isConfirmDisabled}
+        className={`min-w-[140px] rounded-lg px-8 py-3 font-medium transition-colors disabled:opacity-50 ${confirmClass}`}
+      >
+        {isLoading ? 'Bezig...' : confirmButtonText}
+      </button>
+    </div>
+  );
+}
+
+function isTextMatch(input: string, expected: string) {
+  return input.toLowerCase() === expected.toLowerCase();
+}
+
+interface ConfirmationModalBodyProps extends ConfirmationActionsProps, ConfirmationTextInputProps {
+  message: string;
+  requireTextInput: boolean;
+}
+
+function ConfirmationModalBody(props: ConfirmationModalBodyProps) {
+  const { message, requireTextInput, inputValue, onInputChange, confirmationText, showInputError } =
+    props;
+  const { onCancel, onConfirm, isLoading, isConfirmDisabled, cancelButtonText, confirmButtonText } =
+    props;
+  const { destructive } = props;
+
+  return (
+    <div className="text-center">
+      <p className="text-lg-custom mb-8 text-gray-800">{message}</p>
+      {requireTextInput && (
+        <ConfirmationTextInput
+          inputValue={inputValue}
+          onInputChange={onInputChange}
+          confirmationText={confirmationText}
+          showInputError={showInputError}
+        />
+      )}
+      <ConfirmationActions
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+        isLoading={isLoading}
+        isConfirmDisabled={isConfirmDisabled}
+        cancelButtonText={cancelButtonText}
+        confirmButtonText={confirmButtonText}
+        destructive={destructive}
+      />
+    </div>
+  );
+}
+
+interface ConfirmationStateHandlers {
+  onConfirm: () => void;
+  onCancel: () => void;
+  onInputChange: (v: string) => void;
+  inputValue: string;
+  showInputError: boolean;
+  isConfirmDisabled: boolean;
+}
+
+function buildBodyProps(
+  modal: Required<ConfirmationModalProps>,
+  state: ConfirmationStateHandlers,
+): ConfirmationModalBodyProps {
+  return {
+    message: modal.message,
+    requireTextInput: modal.requireTextInput,
+    confirmationText: modal.confirmationText,
+    cancelButtonText: modal.cancelButtonText,
+    confirmButtonText: modal.confirmButtonText,
+    isLoading: modal.isLoading,
+    destructive: modal.destructive,
+    inputValue: state.inputValue,
+    showInputError: state.showInputError,
+    isConfirmDisabled: state.isConfirmDisabled,
+    onConfirm: state.onConfirm,
+    onCancel: state.onCancel,
+    onInputChange: state.onInputChange,
+  };
+}
+
+export default function ConfirmationModal({
+  isOpen,
+  title,
+  message,
+  confirmButtonText = 'Bevestigen',
+  cancelButtonText = 'Annuleren',
+  onConfirm,
+  onCancel,
+  isLoading = false,
+  requireTextInput = false,
+  confirmationText = '',
+  destructive = false,
+}: ConfirmationModalProps) {
+  const [inputValue, setInputValue] = useState('');
+  const [showInputError, setShowInputError] = useState(false);
+
+  const handleConfirm = () => {
+    if (requireTextInput && !isTextMatch(inputValue, confirmationText)) {
+      setShowInputError(true);
+      return;
+    }
+    setShowInputError(false);
+    onConfirm();
+    setInputValue('');
+  };
+
+  const handleCancel = () => {
+    setInputValue('');
+    setShowInputError(false);
+    onCancel();
+  };
+
+  const handleInputChange = (value: string) => {
+    setInputValue(value);
+    setShowInputError(false);
+  };
+
+  const isConfirmDisabled =
+    isLoading || (requireTextInput && !isTextMatch(inputValue, confirmationText));
+
+  const modal = {
+    isOpen,
+    title,
+    message,
+    confirmButtonText,
+    cancelButtonText,
+    onConfirm,
+    onCancel,
+    isLoading,
+    requireTextInput,
+    confirmationText,
+    destructive,
+  };
+  const state = {
+    inputValue,
+    showInputError,
+    isConfirmDisabled,
+    onConfirm: handleConfirm,
+    onCancel: handleCancel,
+    onInputChange: handleInputChange,
+  };
+
+  return (
+    <StandardModal isOpen={isOpen} title={title} onClose={handleCancel} showCloseButton={false}>
+      <ConfirmationModalBody {...buildBodyProps(modal, state)} />
+    </StandardModal>
+  );
+}

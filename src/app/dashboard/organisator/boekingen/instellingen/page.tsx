@@ -7,12 +7,12 @@ import { useRouter } from 'next/navigation';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
-import InputField from '@/components/ui/InputField';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
+import InputField from '@/components/forms/InputField';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
 import RichTextEditor from '@/components/ui/RichTextEditor';
-import SectionTitle from '@/components/ui/SectionTitle';
+import SectionTitle from '@/components/layout/SectionTitle';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 
@@ -482,7 +482,7 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
                     <InputField
                       type="number"
                       value={resolvePersonOrder(person, index)}
-                      onChange={(value) =>
+                      onChange={(value: string) =>
                         updatePerson(index, {
                           sortOrder: parseInt(value) || index,
                           order: parseInt(value) || index,
@@ -494,14 +494,14 @@ function PersonsEditTable({ persons, onChange, onAdd }: PersonsEditTableProps) {
                     <InputField
                       type="text"
                       value={person.name ?? ''}
-                      onChange={(value) => updatePerson(index, { name: value })}
+                      onChange={(value: string) => updatePerson(index, { name: value })}
                     />
                   </td>
                   <td className="px-4 py-2">
                     <InputField
                       type="text"
                       value={person.description ?? ''}
-                      onChange={(value) => updatePerson(index, { description: value })}
+                      onChange={(value: string) => updatePerson(index, { description: value })}
                     />
                   </td>
                   <td className="px-4 py-2">
@@ -653,7 +653,7 @@ function RoomsEditTable({
                       <InputField
                         type="text"
                         value={room.name ?? ''}
-                        onChange={(value) => updateRoom(index, { name: value })}
+                        onChange={(value: string) => updateRoom(index, { name: value })}
                         placeholder="Bijv. 2-persoonskamer"
                       />
                     </td>
@@ -690,7 +690,7 @@ function RoomsEditTable({
                       <InputField
                         type="text"
                         value={room.description_1 ?? ''}
-                        onChange={(value) => updateRoom(index, { description_1: value })}
+                        onChange={(value: string) => updateRoom(index, { description_1: value })}
                         placeholder="Beschrijving 1"
                       />
                     </td>
@@ -698,7 +698,7 @@ function RoomsEditTable({
                       <InputField
                         type="text"
                         value={room.description_2 ?? ''}
-                        onChange={(value) => updateRoom(index, { description_2: value })}
+                        onChange={(value: string) => updateRoom(index, { description_2: value })}
                         placeholder="Beschrijving 2"
                       />
                     </td>
@@ -706,7 +706,7 @@ function RoomsEditTable({
                       <InputField
                         type="text"
                         value={room.description_3 ?? ''}
-                        onChange={(value) => updateRoom(index, { description_3: value })}
+                        onChange={(value: string) => updateRoom(index, { description_3: value })}
                         placeholder="Beschrijving 3"
                       />
                     </td>
@@ -825,14 +825,14 @@ function ExtraEditRow({
         <InputField
           type="number"
           value={extra.order !== undefined ? extra.order : index + 1}
-          onChange={(value) => onUpdate(index, { order: parseInt(value) || index + 1 })}
+          onChange={(value: string) => onUpdate(index, { order: parseInt(value) || index + 1 })}
         />
       </td>
       <td className="px-4 py-2">
         <InputField
           type="text"
           value={extra.name ?? ''}
-          onChange={(value) => onUpdate(index, { name: value })}
+          onChange={(value: string) => onUpdate(index, { name: value })}
         />
       </td>
       <td className="px-4 py-2">
@@ -868,28 +868,28 @@ function ExtraEditRow({
         <InputField
           type="text"
           value={extra.text_field_1 ?? ''}
-          onChange={(value) => onUpdate(index, { text_field_1: value })}
+          onChange={(value: string) => onUpdate(index, { text_field_1: value })}
         />
       </td>
       <td className="px-4 py-2">
         <InputField
           type="text"
           value={extra.text_field_2 ?? ''}
-          onChange={(value) => onUpdate(index, { text_field_2: value })}
+          onChange={(value: string) => onUpdate(index, { text_field_2: value })}
         />
       </td>
       <td className="px-4 py-2">
         <InputField
           type="text"
           value={extra.text_field_3 ?? ''}
-          onChange={(value) => onUpdate(index, { text_field_3: value })}
+          onChange={(value: string) => onUpdate(index, { text_field_3: value })}
         />
       </td>
       <td className="px-4 py-2">
         <InputField
           type="number"
           value={extra.price_per_person ?? ''}
-          onChange={(value) => onUpdate(index, { price_per_person: parseFloat(value) || 0 })}
+          onChange={(value: string) => onUpdate(index, { price_per_person: parseFloat(value) || 0 })}
         />
       </td>
       <td className="px-4 py-2">
@@ -1086,7 +1086,7 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
                     <InputField
                       type="number"
                       value={faq.order !== undefined ? faq.order : index + 1}
-                      onChange={(value) =>
+                      onChange={(value: string) =>
                         updateFaq(index, { order: parseInt(value) || index + 1 })
                       }
                     />
@@ -1095,14 +1095,14 @@ function FaqEditTable({ faqs, onChange, onAdd }: FaqEditTableProps) {
                     <InputField
                       type="text"
                       value={faq.question ?? ''}
-                      onChange={(value) => updateFaq(index, { question: value })}
+                      onChange={(value: string) => updateFaq(index, { question: value })}
                     />
                   </td>
                   <td className="px-4 py-2">
                     <InputField
                       type="text"
                       value={faq.answer ?? ''}
-                      onChange={(value) => updateFaq(index, { answer: value })}
+                      onChange={(value: string) => updateFaq(index, { answer: value })}
                     />
                   </td>
                   <td className="px-4 py-2">
@@ -1374,7 +1374,7 @@ function BrandingColorField({
         <InputField
           type="text"
           value={(editFormData[field] as string | undefined) ?? ''}
-          onChange={(value) => onInputChange(field, value)}
+          onChange={(value: string) => onInputChange(field, value)}
           placeholder={placeholder}
         />
       ) : (
@@ -1505,7 +1505,7 @@ function ModalSection({
             <InputField
               type="text"
               value={editFormData.modal_config?.promotion_label ?? ''}
-              onChange={(value) =>
+              onChange={(value: string) =>
                 onInputChange('modal_config', {
                   ...(editFormData.modal_config ?? {}),
                   promotion_label: value,
@@ -1526,7 +1526,7 @@ function ModalSection({
               <InputField
                 type="text"
                 value={editFormData.modal_config?.[`text_field_${num}`] ?? ''}
-                onChange={(value) =>
+                onChange={(value: string) =>
                   onInputChange('modal_config', {
                     ...(editFormData.modal_config ?? {}),
                     [`text_field_${num}`]: value,
@@ -1665,7 +1665,7 @@ function AanbetalingSection({
             <InputField
               type="number"
               value={editFormData.deposit_percentage_default ?? ''}
-              onChange={(value) =>
+              onChange={(value: string) =>
                 onInputChange('deposit_percentage_default', value ? parseInt(value) : null)
               }
               placeholder="25"
