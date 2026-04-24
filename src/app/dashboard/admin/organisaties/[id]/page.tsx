@@ -12,14 +12,14 @@ import {
   userService,
 } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import AdminHeader from '@/components/ui/AdminHeader';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import DataField from '@/components/ui/DataField';
-import Logo from '@/components/ui/Logo';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
-import SectionTitle from '@/components/ui/SectionTitle';
-import StandardModal from '@/components/ui/StandardModal';
+import AdminHeader from '@/components/layout/AdminHeader';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import DataField from '@/components/forms/DataField';
+import Logo from '@/components/layout/Logo';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+import SectionTitle from '@/components/layout/SectionTitle';
+import StandardModal from '@/components/modals/StandardModal';
 
 import type {
   Organisatie,
@@ -936,7 +936,7 @@ function OrganisatorsTable({
           data={organisators}
           columns={organisatorColumns}
           onRowClick={onRowClick}
-          getRowId={(item) => item.id}
+          getRowId={(item: Organisator) => item.id}
         />
       ) : (
         <div className="py-8 text-center text-gray-500">
