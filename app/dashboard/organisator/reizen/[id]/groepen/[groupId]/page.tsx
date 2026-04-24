@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
-import { groupService, guideService,tripService, userService } from '@/lib/database';
+import { groupService, guideService, tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
@@ -250,7 +250,9 @@ export default function GroupDetailPage() {
   };
 
   const handleSaveChanges = async () => {
-    if (!group) {return;}
+    if (!group) {
+      return;
+    }
 
     if (trip?.status === 'gearchiveerd') {
       setError('Groepen van gearchiveerde reizen kunnen niet worden bewerkt');
@@ -289,7 +291,9 @@ export default function GroupDetailPage() {
   };
 
   const handleConfirmRemovePilgrim = async () => {
-    if (!pilgrimToRemove) {return;}
+    if (!pilgrimToRemove) {
+      return;
+    }
 
     try {
       setRemovingPilgrim(pilgrimToRemove.id);
@@ -318,7 +322,9 @@ export default function GroupDetailPage() {
   };
 
   const handleConfirmDeleteGroup = async () => {
-    if (!group) {return;}
+    if (!group) {
+      return;
+    }
 
     try {
       setDeletingGroup(true);

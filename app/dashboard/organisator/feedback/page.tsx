@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { Star, StarHalf } from 'lucide-react';
@@ -78,7 +78,9 @@ function groupAnswersBySubmission(
 ): FeedbackRow[] {
   const bySubmission = new Map<string, SurveyAnswerRow[]>();
   for (const row of rows) {
-    if (!row.submission_id) {continue;}
+    if (!row.submission_id) {
+      continue;
+    }
     const list = bySubmission.get(row.submission_id) || [];
     list.push(row);
     bySubmission.set(row.submission_id, list);
@@ -94,7 +96,9 @@ function groupAnswersBySubmission(
     const byCategory = new Map<string, number[]>();
     for (const a of answers) {
       const cat = (a.question?.category ?? '').toLowerCase().replace(/\s+/g, '_');
-      if (!cat) {continue;}
+      if (!cat) {
+        continue;
+      }
       const list = byCategory.get(cat) || [];
       list.push(Number(a.rating_value));
       byCategory.set(cat, list);
@@ -102,7 +106,9 @@ function groupAnswersBySubmission(
 
     const avg = (key: string): number => {
       const list = byCategory.get(key) || [];
-      if (list.length === 0) {return 0;}
+      if (list.length === 0) {
+        return 0;
+      }
       return list.reduce((s, n) => s + n, 0) / list.length;
     };
 
@@ -220,7 +226,9 @@ export default function FeedbackPage() {
   }, [router]);
 
   useEffect(() => {
-    if (!user?.organisatie_id) {return;}
+    if (!user?.organisatie_id) {
+      return;
+    }
     const fetchFeedback = async () => {
       setLoading(true);
       try {
@@ -283,7 +291,9 @@ export default function FeedbackPage() {
   }, [user?.organisatie_id]);
 
   useEffect(() => {
-    if (!user?.organisatie_id) {return;}
+    if (!user?.organisatie_id) {
+      return;
+    }
     const loadTrips = async () => {
       const { data } = await supabase
         .from('trips')

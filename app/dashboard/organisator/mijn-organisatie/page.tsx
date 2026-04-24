@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense,useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { createAuthUser } from '@/lib/auth/auth-admin';
@@ -213,7 +213,9 @@ function MijnOrganisatiePageContent() {
 
   // Simple function to reload organisatoren data
   const reloadOrganisatoren = async () => {
-    if (!user?.organisatie_id) {return;}
+    if (!user?.organisatie_id) {
+      return;
+    }
 
     try {
       console.log('Reloading organisatoren for organisatie:', user.organisatie_id);
@@ -458,7 +460,9 @@ function MijnOrganisatiePageContent() {
   };
 
   const handleSaveSection = async () => {
-    if (!organisatie) {return;}
+    if (!organisatie) {
+      return;
+    }
 
     setSaving(true);
     try {
@@ -506,7 +510,9 @@ function MijnOrganisatiePageContent() {
 
   // Organisator management functions
   const handleAddOrganisator = async () => {
-    if (!organisatie || !user?.organisatie_id) {return;}
+    if (!organisatie || !user?.organisatie_id) {
+      return;
+    }
 
     setAddingOrganisator(true);
     try {
@@ -730,7 +736,11 @@ function MijnOrganisatiePageContent() {
                       onClick={() => handleEditSection('organisatiegegevens')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img
+                        src="/icons/Edit_icon.png"
+                        alt="Bewerken"
+                        className="h-[30px] w-[25px]"
+                      />
                     </button>
                   )}
                 </div>
@@ -877,7 +887,11 @@ function MijnOrganisatiePageContent() {
                       onClick={() => handleEditSection('contactpersoon')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img
+                        src="/icons/Edit_icon.png"
+                        alt="Bewerken"
+                        className="h-[30px] w-[25px]"
+                      />
                     </button>
                   )}
                 </div>
@@ -979,7 +993,11 @@ function MijnOrganisatiePageContent() {
                       onClick={() => handleEditSection('facturatiegegevens')}
                       className="transition-opacity hover:opacity-80"
                     >
-                      <img src="/icons/Edit_icon.png" alt="Bewerken" className="h-[30px] w-[25px]" />
+                      <img
+                        src="/icons/Edit_icon.png"
+                        alt="Bewerken"
+                        className="h-[30px] w-[25px]"
+                      />
                     </button>
                   )}
                 </div>
