@@ -4,10 +4,10 @@ import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { userService, tripService } from '@/lib/database';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import SelectField from '@/components/ui/SelectField';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import PageTitle from '@/components/ui/PageTitle';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import SelectField from '@/components/forms/SelectField';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import PageTitle from '@/components/layout/PageTitle';
 
 interface Booking {
   id: string;

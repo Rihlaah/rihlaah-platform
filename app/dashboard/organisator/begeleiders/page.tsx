@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import DashboardTable, { type Column } from '@/components/ui/DashboardTable';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageTitle from '@/components/ui/PageTitle';
+import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageTitle from '@/components/layout/PageTitle';
 
 interface Guide {
   id: string;
