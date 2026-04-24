@@ -1,16 +1,11 @@
 import { NextResponse } from 'next/server';
 
-import { createClient } from '@supabase/supabase-js';
-
+import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { validateBody } from '@/lib/helpers/api-validation';
+import { deleteAuthUser, findUserByEmail } from '@/lib/services/auth/auth-user-service';
 import { deleteUserByEmailSchema, deleteUserByIdOrEmailSchema } from '@/lib/validations';
 
 import type { NextRequest } from 'next/server';
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-);
 
 export async function DELETE(request: NextRequest) {
   try {
@@ -19,39 +14,34 @@ export async function DELETE(request: NextRequest) {
     if (!validation.success) {
       return validation.response;
     }
-    const { email } = validation.data;
 
-    console.log('Deleting auth user for:', email);
-
-    // First get the user by email to get the user ID
-    const { data: users, error: fetchError } = await supabaseAdmin.auth.admin.listUsers();
-
-    if (fetchError) {
-      console.error('Error fetching users:', fetchError);
-      return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 });
-    }
-
-    const user = users.users.find((u) => u.email === email);
-
+    const user = await findUserByEmail(validation.data.email);
     if (!user) {
-      console.log('Auth user not found for email:', email);
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Delete the auth user
-    const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id);
-
-    if (deleteError) {
-      console.error('Error deleting auth user:', deleteError);
+    const result = await deleteAuthUser(user.id);
+    if (!result.success) {
       return NextResponse.json({ error: 'Failed to delete auth user' }, { status: 500 });
     }
 
-    console.log('Auth user deleted successfully:', user.id);
     return NextResponse.json({ success: true, userId: user.id });
   } catch (error) {
-    console.error('Exception deleting auth user:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'delete-user');
   }
+}
+
+async function resolveUserId(userId?: string, email?: string): Promise<string | null> {
+  if (userId) {
+    return userId;
+  }
+
+  if (!email) {
+    return null;
+  }
+
+  const user = await findUserByEmail(email);
+  return user?.id || null;
 }
 
 export async function POST(request: NextRequest) {
@@ -61,47 +51,19 @@ export async function POST(request: NextRequest) {
     if (!validation.success) {
       return validation.response;
     }
-    const { userId, email } = validation.data;
 
-    console.log('Deleting auth user:', userId || email);
-
-    let userIdToDelete = userId;
-
-    // If email is provided instead of userId, look up the user
-    if (!userIdToDelete && email) {
-      const { data: users, error: fetchError } = await supabaseAdmin.auth.admin.listUsers();
-
-      if (fetchError) {
-        console.error('Error fetching users:', fetchError);
-        return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 });
-      }
-
-      const user = users.users.find((u) => u.email === email);
-
-      if (!user) {
-        console.log('Auth user not found for email:', email);
-        return NextResponse.json({ error: 'User not found' }, { status: 404 });
-      }
-
-      userIdToDelete = user.id;
-    }
-
+    const userIdToDelete = await resolveUserId(validation.data.userId, validation.data.email);
     if (!userIdToDelete) {
-      return NextResponse.json({ error: 'Could not determine user ID' }, { status: 400 });
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Delete the auth user
-    const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userIdToDelete);
-
-    if (deleteError) {
-      console.error('Error deleting auth user:', deleteError);
+    const result = await deleteAuthUser(userIdToDelete);
+    if (!result.success) {
       return NextResponse.json({ error: 'Failed to delete auth user' }, { status: 500 });
     }
 
-    console.log('Auth user deleted successfully:', userIdToDelete);
     return NextResponse.json({ success: true, userId: userIdToDelete });
   } catch (error) {
-    console.error('Exception deleting auth user:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return apiError(API_ERRORS.INTERNAL, 500, error, 'delete-user');
   }
 }

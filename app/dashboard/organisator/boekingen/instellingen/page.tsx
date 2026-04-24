@@ -6,13 +6,13 @@ import { useRouter } from 'next/navigation';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
-import InputField from '@/components/ui/InputField';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
+import InputField from '@/components/forms/InputField';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
 import RichTextEditor from '@/components/ui/RichTextEditor';
-import SectionTitle from '@/components/ui/SectionTitle';
-import StandardModal from '@/components/ui/StandardModal';
+import SectionTitle from '@/components/layout/SectionTitle';
+import StandardModal from '@/components/modals/StandardModal';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 
