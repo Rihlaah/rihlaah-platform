@@ -1,6 +1,15 @@
 node_modules
 .next
+coverage
+backups
+_DELETE_ME_apps
 public
 supabase/.temp
+config
+scripts
+docs
+.husky
+.lhci
+.github
 *.generated.*
 pnpm-lock.yaml

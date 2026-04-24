@@ -7,10 +7,10 @@ import { useRouter } from 'next/navigation';
 import { createGuide } from '@/lib/actions/guides';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import OrganisatorHeader from '@/components/ui/OrganisatorHeader';
-import PageContainer from '@/components/ui/PageContainer';
-import PageTitle from '@/components/ui/PageTitle';
-import SectionTitle from '@/components/ui/SectionTitle';
+import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import PageContainer from '@/components/layout/PageContainer';
+import PageTitle from '@/components/layout/PageTitle';
+import SectionTitle from '@/components/layout/SectionTitle';
 
 import type { User } from '@/lib/types/user';
 
@@ -207,7 +207,7 @@ export default function NieuweBegeleiderPage() {
   };
 
   const submitGuideForm = async () => {
-    const result = await createGuide(user!.organisatie_id!, formData);
+    const result = await createGuide(user!.organisatie_id!, formData as unknown as Record<string, unknown>);
 
     if (!result.success) {
       throw new Error(result.message);
