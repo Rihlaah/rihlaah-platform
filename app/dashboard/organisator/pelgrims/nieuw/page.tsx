@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { pilgrimService,userService } from '@/lib/database';
+import { pilgrimService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageContainer from '@/components/layout/PageContainer';

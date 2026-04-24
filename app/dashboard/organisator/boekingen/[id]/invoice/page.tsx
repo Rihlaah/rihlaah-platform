@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
-import { ArrowLeft, Download, Loader2,Mail, Printer } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Mail, Printer } from 'lucide-react';
 
 import { emailInvoiceToCustomer } from '@/lib/actions/invoice';
 import { supabase } from '@/lib/supabase/client';
@@ -249,7 +249,9 @@ export default function InvoicePage() {
   };
 
   const handleSendEmail = async () => {
-    if (!invoiceData) {return;}
+    if (!invoiceData) {
+      return;
+    }
 
     // Check if customer has email
     if (!invoiceData.customer?.email) {
@@ -334,7 +336,9 @@ export default function InvoicePage() {
         return; // Skip verder verwerken, baby's worden apart toegevoegd
       }
 
-      if (!roomType) {return;} // Skip andere pelgrims zonder roomtype
+      if (!roomType) {
+        return;
+      } // Skip andere pelgrims zonder roomtype
 
       const key = `${personTypeLabel}|${roomType}`;
       const existing = grouped.get(key);
@@ -411,7 +415,9 @@ export default function InvoicePage() {
 
   // Convert color to hex format for PDF compatibility
   const convertColorToHex = (color: string | null): string => {
-    if (!color) {return '#b38944';}
+    if (!color) {
+      return '#b38944';
+    }
 
     // If already hex, return as is
     if (color.startsWith('#')) {

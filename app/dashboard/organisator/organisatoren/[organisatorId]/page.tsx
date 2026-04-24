@@ -1,16 +1,16 @@
 'use client';
 
-import { useEffect,useState } from 'react';
-import { useParams,useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 
-import { organisatorService,userService } from '@/lib/database';
+import { organisatorService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
-import type { Organisator,UserWithOrganisatie } from '@/lib/types';
+import type { Organisator, UserWithOrganisatie } from '@/lib/types';
 
 export default function EditOrganisatorPage() {
   const router = useRouter();
@@ -101,7 +101,9 @@ export default function EditOrganisatorPage() {
       setError('');
       setSuccess('');
 
-      if (!organisator) {return;}
+      if (!organisator) {
+        return;
+      }
 
       // Update the organisator
       await organisatorService.update(organisator.id, formData);
@@ -131,13 +133,17 @@ export default function EditOrganisatorPage() {
   };
 
   const handleDelete = async () => {
-    if (!organisator) {return;}
+    if (!organisator) {
+      return;
+    }
 
     const confirmed = window.confirm(
       `Weet je zeker dat je ${organisator.voornaam} ${organisator.achternaam} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`,
     );
 
-    if (!confirmed) {return;}
+    if (!confirmed) {
+      return;
+    }
 
     try {
       setSaving(true);

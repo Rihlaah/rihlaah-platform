@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -214,7 +214,9 @@ export default function StatistiekenPage() {
   };
 
   const getChartData = () => {
-    if (!statsData?.timeline) {return [];}
+    if (!statsData?.timeline) {
+      return [];
+    }
     return statsData.timeline.map((item) => ({
       date: formatDate(item.date),
       revenue: item.revenue,
