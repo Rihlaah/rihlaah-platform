@@ -936,7 +936,7 @@ function OrganisatorsTable({
           data={organisators}
           columns={organisatorColumns}
           onRowClick={onRowClick}
-          getRowId={(item) => item.id}
+          getRowId={(item: Organisator) => item.id}
         />
       ) : (
         <div className="py-8 text-center text-gray-500">

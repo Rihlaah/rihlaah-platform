@@ -114,7 +114,7 @@ function OrganisatiesTableSection({
       sortDirection={sortDirection}
       onRowClick={onRowClick}
       loading={organisatiesLoading}
-      getRowId={(item) => item.id}
+      getRowId={(item: Organisatie) => item.id}
     />
   );
 }
