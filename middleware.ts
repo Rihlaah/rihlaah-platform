@@ -2,25 +2,54 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { createServerClient } from '@supabase/ssr';
 
-export async function middleware(request: NextRequest) {
-  const pathname = request.nextUrl.pathname;
+const INTERNAL_PREFIXES = ['/api/internal', '/api/webhooks', '/api/cron'];
 
-  // 1. Skip auth voor interne routes, webhooks en cron jobs (gebruiken eigen authenticatie)
-  if (
-    pathname.startsWith('/api/internal') ||
-    pathname.startsWith('/api/webhooks') ||
-    pathname.startsWith('/api/cron')
-  ) {
-    return NextResponse.next();
+const PUBLIC_PATHS = [
+  '/login',
+  '/register',
+  '/api/public',
+  '/api/auth',
+  '/api/health',
+  '/auth',
+  '/booking',
+  '/book',
+  '/pay',
+  '/api/booking',
+  '/_next',
+  '/favicon.ico',
+  '/forgot-password',
+  '/reset-password',
+];
+
+function isInternalRoute(pathname: string): boolean {
+  return INTERNAL_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+function isPublicRoute(pathname: string): boolean {
+  return PUBLIC_PATHS.some((path) => pathname.startsWith(path));
+}
+
+function createLoginRedirect(request: NextRequest, params?: Record<string, string>) {
+  const url = request.nextUrl.clone();
+  url.pathname = '/login';
+  if (params) {
+    Object.entries(params).forEach(([key, val]) => url.searchParams.set(key, val));
   }
+  return NextResponse.redirect(url);
+}
 
-  let response = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
-  });
+function handleUnauthenticated(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  return createLoginRedirect(request);
+}
 
-  const supabase = createServerClient(
+function createSupabaseMiddlewareClient(
+  request: NextRequest,
+  responseRef: { current: NextResponse },
+) {
+  return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
@@ -30,76 +59,47 @@ export async function middleware(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => {
-            request.cookies.set(name, value); // nosemgrep: cookies-default-koa — Supabase SSR pattern: sets request cookie for same-request reads, SameSite is applied on response.cookies below
+            request.cookies.set(name, value); // nosemgrep: cookies-default-koa — Supabase SSR pattern
           });
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
-          });
+          responseRef.current = NextResponse.next({ request: { headers: request.headers } });
           cookiesToSet.forEach(({ name, value, options }) => {
-            response.cookies.set(name, value, options);
+            responseRef.current.cookies.set(name, value, options);
           });
         },
       },
     },
   );
+}
 
-  // Publieke routes overslaan
-  const publicPaths = [
-    '/login',
-    '/register',
-    '/api/public',
-    '/api/auth',
-    '/api/health',
-    '/auth',
-    '/booking',
-    '/book',
-    '/pay',
-    '/api/booking',
-    '/_next',
-    '/favicon.ico',
-    '/forgot-password',
-    '/reset-password',
-  ];
-  if (publicPaths.some((path) => pathname.startsWith(path))) {
-    return response;
+export async function middleware(request: NextRequest) {
+  if (isInternalRoute(request.nextUrl.pathname)) {
+    return NextResponse.next();
   }
 
-  // 1. Check Sessie
+  const responseRef = { current: NextResponse.next({ request: { headers: request.headers } }) };
+  const supabase = createSupabaseMiddlewareClient(request, responseRef);
+
+  if (isPublicRoute(request.nextUrl.pathname)) {
+    return responseRef.current;
+  }
+
   const {
     data: { user },
-    error: _authError,
-  } = await supabase.auth.getUser();
 
-  // Als er geen user is -> redirect naar login
+  } = await supabase.auth.getUser();
   if (!user) {
-    if (pathname.startsWith('/api/')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    return NextResponse.redirect(url);
+    return handleUnauthenticated(request);
   }
 
-  // 2. CHECK: Is de gebruiker actief?
-  const { data: isActive, error } = await supabase.rpc('is_user_active', {
-    p_user_id: user.id,
-  });
-
+  const { data: isActive, error } = await supabase.rpc('is_user_active', { p_user_id: user.id });
   if (error || isActive !== true) {
     await supabase.auth.signOut();
-
-    response.cookies.delete('sb-access-token');
-    response.cookies.delete('sb-refresh-token');
-
-    const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    url.searchParams.set('error', 'account_deactivated');
-    return NextResponse.redirect(url);
+    responseRef.current.cookies.delete('sb-access-token');
+    responseRef.current.cookies.delete('sb-refresh-token');
+    return createLoginRedirect(request, { error: 'account_deactivated' });
   }
 
-  return response;
+  return responseRef.current;
 }
 
 export const config = {

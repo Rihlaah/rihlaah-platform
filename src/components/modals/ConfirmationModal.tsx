@@ -166,6 +166,51 @@ function buildBodyProps(
   };
 }
 
+function useConfirmationModalState(params: {
+  requireTextInput: boolean;
+  confirmationText: string;
+  isLoading: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const [inputValue, setInputValue] = useState('');
+  const [showInputError, setShowInputError] = useState(false);
+
+  const handleConfirm = () => {
+    if (params.requireTextInput && !isTextMatch(inputValue, params.confirmationText)) {
+      setShowInputError(true);
+      return;
+    }
+    setShowInputError(false);
+    params.onConfirm();
+    setInputValue('');
+  };
+
+  const handleCancel = () => {
+    setInputValue('');
+    setShowInputError(false);
+    params.onCancel();
+  };
+
+  const handleInputChange = (value: string) => {
+    setInputValue(value);
+    setShowInputError(false);
+  };
+
+  const isConfirmDisabled =
+    params.isLoading ||
+    (params.requireTextInput && !isTextMatch(inputValue, params.confirmationText));
+
+  return {
+    inputValue,
+    showInputError,
+    isConfirmDisabled,
+    handleConfirm,
+    handleCancel,
+    handleInputChange,
+  };
+}
+
 export default function ConfirmationModal({
   isOpen,
   title,
@@ -179,32 +224,13 @@ export default function ConfirmationModal({
   confirmationText = '',
   destructive = false,
 }: ConfirmationModalProps) {
-  const [inputValue, setInputValue] = useState('');
-  const [showInputError, setShowInputError] = useState(false);
-
-  const handleConfirm = () => {
-    if (requireTextInput && !isTextMatch(inputValue, confirmationText)) {
-      setShowInputError(true);
-      return;
-    }
-    setShowInputError(false);
-    onConfirm();
-    setInputValue('');
-  };
-
-  const handleCancel = () => {
-    setInputValue('');
-    setShowInputError(false);
-    onCancel();
-  };
-
-  const handleInputChange = (value: string) => {
-    setInputValue(value);
-    setShowInputError(false);
-  };
-
-  const isConfirmDisabled =
-    isLoading || (requireTextInput && !isTextMatch(inputValue, confirmationText));
+  const state = useConfirmationModalState({
+    requireTextInput,
+    confirmationText,
+    isLoading,
+    onConfirm,
+    onCancel,
+  });
 
   const modal = {
     isOpen,
@@ -219,18 +245,23 @@ export default function ConfirmationModal({
     confirmationText,
     destructive,
   };
-  const state = {
-    inputValue,
-    showInputError,
-    isConfirmDisabled,
-    onConfirm: handleConfirm,
-    onCancel: handleCancel,
-    onInputChange: handleInputChange,
+  const stateProps = {
+    inputValue: state.inputValue,
+    showInputError: state.showInputError,
+    isConfirmDisabled: state.isConfirmDisabled,
+    onConfirm: state.handleConfirm,
+    onCancel: state.handleCancel,
+    onInputChange: state.handleInputChange,
   };
 
   return (
-    <StandardModal isOpen={isOpen} title={title} onClose={handleCancel} showCloseButton={false}>
-      <ConfirmationModalBody {...buildBodyProps(modal, state)} />
+    <StandardModal
+      isOpen={isOpen}
+      title={title}
+      onClose={state.handleCancel}
+      showCloseButton={false}
+    >
+      <ConfirmationModalBody {...buildBodyProps(modal, stateProps)} />
     </StandardModal>
   );
 }

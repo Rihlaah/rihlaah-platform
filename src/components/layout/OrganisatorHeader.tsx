@@ -306,6 +306,48 @@ interface OrganisatorHandlers {
   handleRoleSelect: (role: string) => Promise<void>;
 }
 
+function createSignOutHandler(
+  toggleDropdown: ModalSetters['toggleDropdown'],
+  pushRoute: ModalSetters['pushRoute'],
+) {
+  return () => {
+    toggleDropdown('user');
+    supabase.auth.signOut().then(() => pushRoute('/login'));
+  };
+}
+
+function createNavigationHandlers(
+  toggleDropdown: ModalSetters['toggleDropdown'],
+  pushRoute: ModalSetters['pushRoute'],
+) {
+  return {
+    handleNavigateToProfile: () => {
+      toggleDropdown('user');
+      pushRoute('/dashboard/organisator/profiel');
+    },
+    handleNavigateToDashboard: () => {
+      pushRoute('/dashboard/organisator');
+    },
+  };
+}
+
+function createModalSwitchHandlers(
+  setActiveDropdown: ModalSetters['setActiveDropdown'],
+  setShowOrganisationModal: ModalSetters['setShowOrganisationModal'],
+  setShowRoleModal: ModalSetters['setShowRoleModal'],
+) {
+  return {
+    handleSwitchOrganisation: () => {
+      setActiveDropdown(null);
+      setShowOrganisationModal(true);
+    },
+    handleSwitchRole: () => {
+      setActiveDropdown(null);
+      setShowRoleModal(true);
+    },
+  };
+}
+
 function useOrganisatorHandlers(setters: ModalSetters): OrganisatorHandlers {
   const {
     user,
@@ -316,25 +358,6 @@ function useOrganisatorHandlers(setters: ModalSetters): OrganisatorHandlers {
     setUserRoles,
     pushRoute,
   } = setters;
-
-  const handleSignOutAndCloseDropdown = () => {
-    toggleDropdown('user');
-    supabase.auth.signOut().then(() => pushRoute('/login'));
-  };
-
-  const handleNavigateToProfile = () => {
-    toggleDropdown('user');
-    pushRoute('/dashboard/organisator/profiel');
-  };
-
-  const handleNavigateToDashboard = () => {
-    pushRoute('/dashboard/organisator');
-  };
-
-  const handleSwitchOrganisation = () => {
-    setActiveDropdown(null);
-    setShowOrganisationModal(true);
-  };
 
   const handleOrganisationSelect = async (organisatieId: string) => {
     if (!user) {
@@ -349,11 +372,6 @@ function useOrganisatorHandlers(setters: ModalSetters): OrganisatorHandlers {
     });
   };
 
-  const handleSwitchRole = () => {
-    setActiveDropdown(null);
-    setShowRoleModal(true);
-  };
-
   const handleRoleSelect = async (role: string) => {
     if (!user) {
       return;
@@ -362,12 +380,10 @@ function useOrganisatorHandlers(setters: ModalSetters): OrganisatorHandlers {
   };
 
   return {
-    handleSignOutAndCloseDropdown,
-    handleNavigateToProfile,
-    handleNavigateToDashboard,
-    handleSwitchOrganisation,
+    handleSignOutAndCloseDropdown: createSignOutHandler(toggleDropdown, pushRoute),
+    ...createNavigationHandlers(toggleDropdown, pushRoute),
+    ...createModalSwitchHandlers(setActiveDropdown, setShowOrganisationModal, setShowRoleModal),
     handleOrganisationSelect,
-    handleSwitchRole,
     handleRoleSelect,
   };
 }

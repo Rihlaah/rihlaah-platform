@@ -17,6 +17,29 @@ import OrganisationSelectModal from '@/components/modals/OrganisationSelectModal
 import type { UserOrganisation } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
+const ROLE_DASHBOARD_PATHS: Record<string, string> = {
+  admin: '/dashboard/admin',
+  organisator: '/dashboard/organisator',
+  guide: '/dashboard/guide',
+  pilgrim: '/dashboard/pilgrim',
+};
+
+function getDashboardPathForRole(role: string): string {
+  return ROLE_DASHBOARD_PATHS[role] ?? '/login';
+}
+
+async function resolveEffectiveRole(dbUserRole: string | string[]): Promise<string> {
+  const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
+  const selectedRole = getCurrentRole();
+  const roles = Array.isArray(dbUserRole) ? dbUserRole : [dbUserRole];
+
+  if (selectedRole && roles.includes(selectedRole as (typeof roles)[number])) {
+    return selectedRole;
+  }
+
+  return getPrimaryRole(roles) ?? 'pilgrim';
+}
+
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,6 +48,67 @@ export default function DashboardPage() {
   const router = useRouter();
 
   useEffect(() => {
+    const promptOrganisationSelection = (organisations: UserOrganisation[]) => {
+      setUserOrganisations(organisations);
+      setShowOrganisationModal(true);
+      setLoading(false);
+    };
+
+    const routeByResolvedRole = async (dbUserRole: string | string[]) => {
+      const roleToUse = await resolveEffectiveRole(dbUserRole);
+      router.push(getDashboardPathForRole(roleToUse));
+    };
+
+    const handleMultipleOrganisations = async (
+      authUser: User,
+      organisations: UserOrganisation[],
+    ) => {
+      const currentOrganisatieId = getCurrentOrganisatieId();
+
+      if (!currentOrganisatieId) {
+        promptOrganisationSelection(organisations);
+        return;
+      }
+
+      const hasAccess = organisations.some((org) => org.organisatie_id === currentOrganisatieId);
+      if (!hasAccess) {
+        promptOrganisationSelection(organisations);
+        return;
+      }
+
+      const dbUser = await userService.getUserByAuthIdAndOrganisatie(
+        authUser.id,
+        currentOrganisatieId,
+      );
+
+      if (!dbUser) {
+        promptOrganisationSelection(organisations);
+        return;
+      }
+
+      await updateLastLogin();
+      await routeByResolvedRole(dbUser.role);
+    };
+
+    const handleSingleOrganisation = async (authUser: User) => {
+      await updateLastLogin();
+
+      const dbUser = await userService.getById(authUser.id);
+
+      if (!dbUser) {
+        router.push('/login');
+        return;
+      }
+
+      if (dbUser.status !== 'actief') {
+        await supabase.auth.signOut();
+        router.push('/login');
+        return;
+      }
+
+      await routeByResolvedRole(dbUser.role);
+    };
+
     const getUser = async () => {
       try {
         const {
@@ -39,122 +123,15 @@ export default function DashboardPage() {
           return;
         }
 
-        // Check if user has multiple organisations
         const organisations = await userService.getUserOrganisations(user.id);
 
-        // If user has multiple organisations, check if one is selected
         if (organisations.length > 1) {
-          const currentOrganisatieId = getCurrentOrganisatieId();
-
-          if (!currentOrganisatieId) {
-            // No organisation selected - show modal
-            setUserOrganisations(organisations);
-            setShowOrganisationModal(true);
-            setLoading(false);
-            return;
-          }
-
-          // Verify selected organisation still exists and user has access
-          const selectedOrg = organisations.find(
-            (org) => org.organisatie_id === currentOrganisatieId,
-          );
-          if (!selectedOrg) {
-            // Selected organisation no longer available - show modal
-            setUserOrganisations(organisations);
-            setShowOrganisationModal(true);
-            setLoading(false);
-            return;
-          }
-
-          // Get user data for selected organisation
-          const dbUser = await userService.getUserByAuthIdAndOrganisatie(
-            user.id,
-            currentOrganisatieId,
-          );
-
-          if (!dbUser) {
-            setUserOrganisations(organisations);
-            setShowOrganisationModal(true);
-            setLoading(false);
-            return;
-          }
-
-          // Update last_login timestamp
-          await updateLastLogin();
-
-          // Route based on selected role (from sessionStorage) or primary role (fallback)
-          const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
-          const selectedRole = getCurrentRole();
-          const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
-
-          // Use selected role if available and valid, otherwise use primary role
-          const roleToUse =
-            selectedRole && roles.includes(selectedRole as (typeof roles)[number])
-              ? selectedRole
-              : getPrimaryRole(dbUser.role);
-
-          if (roleToUse === 'admin') {
-            router.push('/dashboard/admin');
-          } else if (roleToUse === 'organisator') {
-            router.push('/dashboard/organisator');
-          } else if (roleToUse === 'guide') {
-            router.push('/dashboard/guide');
-          } else if (roleToUse === 'pilgrim') {
-            router.push('/dashboard/pilgrim');
-          } else {
-            router.push('/login');
-          }
+          await handleMultipleOrganisations(user, organisations);
           return;
         }
 
-        // User has 0 or 1 organisation - use existing flow
-        // Update last_login timestamp (in case user accessed dashboard directly)
-        await updateLastLogin();
-
-        // Get user role from database
         try {
-          const dbUser = await userService.getById(user.id);
-
-          if (!dbUser) {
-            router.push('/login');
-            return;
-          }
-
-          // Check if user is active
-          if (dbUser.status !== 'actief') {
-            // Sign out the user since they shouldn't be authenticated
-            await supabase.auth.signOut();
-            router.push('/login');
-            return;
-          }
-
-          // Route based on selected role (from sessionStorage) or primary role (fallback)
-          const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
-          const selectedRole = getCurrentRole();
-          const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
-
-          // Use selected role if available and valid, otherwise use primary role
-          const roleToUse =
-            selectedRole && roles.includes(selectedRole as (typeof roles)[number])
-              ? selectedRole
-              : getPrimaryRole(dbUser.role);
-
-          switch (roleToUse) {
-            case 'admin':
-              router.push('/dashboard/admin');
-              break;
-            case 'organisator':
-              router.push('/dashboard/organisator');
-              break;
-            case 'guide':
-              router.push('/dashboard/guide');
-              break;
-            case 'pilgrim':
-              router.push('/dashboard/pilgrim');
-              break;
-            default:
-              router.push('/login');
-          }
+          await handleSingleOrganisation(user);
         } catch {
           router.push('/login');
         }
@@ -200,10 +177,8 @@ export default function DashboardPage() {
     setLoading(true);
 
     try {
-      // Save selected organisation
       setCurrentOrganisatieId(organisatieId);
 
-      // Get user data for selected organisation
       const dbUser = await userService.getUserByAuthIdAndOrganisatie(user.id, organisatieId);
 
       if (!dbUser) {
@@ -219,24 +194,11 @@ export default function DashboardPage() {
         return;
       }
 
-      // Update last_login timestamp
       await updateLastLogin();
 
-      // Route based on role
       const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
-      const primaryRole = getPrimaryRole(dbUser.role);
-
-      if (primaryRole === 'admin') {
-        router.push('/dashboard/admin');
-      } else if (primaryRole === 'organisator') {
-        router.push('/dashboard/organisator');
-      } else if (primaryRole === 'guide') {
-        router.push('/dashboard/guide');
-      } else if (primaryRole === 'pilgrim') {
-        router.push('/dashboard/pilgrim');
-      } else {
-        router.push('/login');
-      }
+      const primaryRole = getPrimaryRole(dbUser.role) ?? 'pilgrim';
+      router.push(getDashboardPathForRole(primaryRole));
     } catch {
       setUserOrganisations(userOrganisations);
       setShowOrganisationModal(true);

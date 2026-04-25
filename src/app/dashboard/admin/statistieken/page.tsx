@@ -344,6 +344,47 @@ function TopOrganisatiesCard({ organisations }: { organisations: StatsData['top_
   );
 }
 
+function getChartToggleClassName(isActive: boolean) {
+  if (isActive) {
+    return 'rounded-lg px-4 py-2 font-medium transition-colors bg-yellow-400 text-black hover:bg-yellow-500';
+  }
+  return 'rounded-lg px-4 py-2 font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200';
+}
+
+function ChartToggleButtons({
+  chartView,
+  onChangeView,
+}: {
+  chartView: ChartView;
+  onChangeView: (view: ChartView) => void;
+}) {
+  return (
+    <div className="flex gap-2">
+      <button
+        type="button"
+        onClick={() => onChangeView('revenue')}
+        className={getChartToggleClassName(chartView === 'revenue')}
+      >
+        Omzet
+      </button>
+      <button
+        type="button"
+        onClick={() => onChangeView('bookings')}
+        className={getChartToggleClassName(chartView === 'bookings')}
+      >
+        Boekingen
+      </button>
+      <button
+        type="button"
+        onClick={() => onChangeView('pilgrims')}
+        className={getChartToggleClassName(chartView === 'pilgrims')}
+      >
+        Nieuwe Pelgrims
+      </button>
+    </div>
+  );
+}
+
 function BetalingsStatusCard({ paymentStatus }: { paymentStatus: StatsData['payment_status'] }) {
   return (
     <div className="rounded-xl bg-white p-6 shadow-sm">
@@ -575,41 +616,7 @@ export default function AdminStatistiekenPage() {
               <div className="rounded-xl bg-white p-6 shadow-sm lg:col-span-2">
                 <div className="mb-6 flex items-center justify-between">
                   <SectionTitle title="Overzicht" className="mb-0" />
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setChartView('revenue')}
-                      className={`rounded-lg px-4 py-2 font-medium transition-colors ${
-                        chartView === 'revenue'
-                          ? 'bg-yellow-400 text-black hover:bg-yellow-500'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      }`}
-                    >
-                      Omzet
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setChartView('bookings')}
-                      className={`rounded-lg px-4 py-2 font-medium transition-colors ${
-                        chartView === 'bookings'
-                          ? 'bg-yellow-400 text-black hover:bg-yellow-500'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      }`}
-                    >
-                      Boekingen
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setChartView('pilgrims')}
-                      className={`rounded-lg px-4 py-2 font-medium transition-colors ${
-                        chartView === 'pilgrims'
-                          ? 'bg-yellow-400 text-black hover:bg-yellow-500'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      }`}
-                    >
-                      Nieuwe Pelgrims
-                    </button>
-                  </div>
+                  <ChartToggleButtons chartView={chartView} onChangeView={setChartView} />
                 </div>
 
                 <ResponsiveContainer width="100%" height={400}>
