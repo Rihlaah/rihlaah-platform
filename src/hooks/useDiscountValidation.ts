@@ -49,12 +49,21 @@ interface InternalDiscountState {
 
 function useDiscountRevalidation(state: InternalDiscountState): void {
   const {
-    discountCodeId, lastValidatedCode, subTotal, paxCount,
-    lastValidatedSubtotal, lastValidatedPaxCount,
-    organisationId, tripId,
-    setIsValidating, setDiscountAmount, setDiscountCodeId,
-    setDiscountMessage, setDiscountError,
-    setLastValidatedSubtotal, setLastValidatedPaxCount,
+    discountCodeId,
+    lastValidatedCode,
+    subTotal,
+    paxCount,
+    lastValidatedSubtotal,
+    lastValidatedPaxCount,
+    organisationId,
+    tripId,
+    setIsValidating,
+    setDiscountAmount,
+    setDiscountCodeId,
+    setDiscountMessage,
+    setDiscountError,
+    setLastValidatedSubtotal,
+    setLastValidatedPaxCount,
   } = state;
 
   useEffect(() => {
@@ -69,24 +78,38 @@ function useDiscountRevalidation(state: InternalDiscountState): void {
 
     revalidateAppliedCode({
       code: lastValidatedCode!,
-      organisationId, tripId, subTotal, paxCount,
-      setIsValidating, setDiscountAmount, setDiscountCodeId,
-      setDiscountMessage, setDiscountError,
-      setLastValidatedSubtotal, setLastValidatedPaxCount,
+      organisationId,
+      tripId,
+      subTotal,
+      paxCount,
+      setIsValidating,
+      setDiscountAmount,
+      setDiscountCodeId,
+      setDiscountMessage,
+      setDiscountError,
+      setLastValidatedSubtotal,
+      setLastValidatedPaxCount,
     });
   }, [
-    subTotal, paxCount, discountCodeId,
-    lastValidatedSubtotal, lastValidatedPaxCount, lastValidatedCode,
-    organisationId, tripId,
-    setDiscountAmount, setDiscountCodeId,
-    setIsValidating, setDiscountMessage, setDiscountError,
-    setLastValidatedSubtotal, setLastValidatedPaxCount,
+    subTotal,
+    paxCount,
+    discountCodeId,
+    lastValidatedSubtotal,
+    lastValidatedPaxCount,
+    lastValidatedCode,
+    organisationId,
+    tripId,
+    setDiscountAmount,
+    setDiscountCodeId,
+    setIsValidating,
+    setDiscountMessage,
+    setDiscountError,
+    setLastValidatedSubtotal,
+    setLastValidatedPaxCount,
   ]);
 }
 
-export function useDiscountValidation(
-  options: DiscountValidationOptions,
-): DiscountValidationState {
+export function useDiscountValidation(options: DiscountValidationOptions): DiscountValidationState {
   const { organisationId, tripId, subTotal, paxCount } = options;
   const { discountCodeId, setDiscountCodeId, setDiscountAmount } = options;
 
@@ -100,11 +123,21 @@ export function useDiscountValidation(
   const [lastValidatedCode, setLastValidatedCode] = useState<string | null>(null);
 
   useDiscountRevalidation({
-    organisationId, tripId, subTotal, paxCount, discountCodeId,
-    lastValidatedCode, lastValidatedSubtotal, lastValidatedPaxCount,
-    setIsValidating, setDiscountAmount, setDiscountCodeId,
-    setDiscountMessage, setDiscountError,
-    setLastValidatedSubtotal, setLastValidatedPaxCount,
+    organisationId,
+    tripId,
+    subTotal,
+    paxCount,
+    discountCodeId,
+    lastValidatedCode,
+    lastValidatedSubtotal,
+    lastValidatedPaxCount,
+    setIsValidating,
+    setDiscountAmount,
+    setDiscountCodeId,
+    setDiscountMessage,
+    setDiscountError,
+    setLastValidatedSubtotal,
+    setLastValidatedPaxCount,
   });
 
   const handleApplyDiscount = async () => {
@@ -115,19 +148,34 @@ export function useDiscountValidation(
 
     await applyDiscountCode({
       code: discountCode.trim(),
-      organisationId, tripId, subTotal, paxCount,
-      setIsValidating, setDiscountAmount, setDiscountCodeId,
-      setDiscountMessage, setDiscountError,
-      setLastValidatedSubtotal, setLastValidatedPaxCount,
+      organisationId,
+      tripId,
+      subTotal,
+      paxCount,
+      setIsValidating,
+      setDiscountAmount,
+      setDiscountCodeId,
+      setDiscountMessage,
+      setDiscountError,
+      setLastValidatedSubtotal,
+      setLastValidatedPaxCount,
       setLastValidatedCode,
     });
   };
 
   return {
-    discountCode, isValidating, discountMessage, discountError,
-    showDiscountInput, lastValidatedCode,
-    setDiscountCode, setDiscountMessage, setDiscountError,
-    setShowDiscountInput, setLastValidatedCode, handleApplyDiscount,
+    discountCode,
+    isValidating,
+    discountMessage,
+    discountError,
+    showDiscountInput,
+    lastValidatedCode,
+    setDiscountCode,
+    setDiscountMessage,
+    setDiscountError,
+    setShowDiscountInput,
+    setLastValidatedCode,
+    handleApplyDiscount,
   };
 }
 
@@ -150,10 +198,18 @@ interface RevalidateParams {
 
 async function revalidateAppliedCode(params: RevalidateParams): Promise<void> {
   const {
-    code, organisationId, tripId, subTotal, paxCount,
-    setIsValidating, setDiscountAmount, setDiscountCodeId,
-    setDiscountMessage, setDiscountError,
-    setLastValidatedSubtotal, setLastValidatedPaxCount,
+    code,
+    organisationId,
+    tripId,
+    subTotal,
+    paxCount,
+    setIsValidating,
+    setDiscountAmount,
+    setDiscountCodeId,
+    setDiscountMessage,
+    setDiscountError,
+    setLastValidatedSubtotal,
+    setLastValidatedPaxCount,
   } = params;
 
   setIsValidating(true);
@@ -193,10 +249,19 @@ interface ApplyParams extends RevalidateParams {
 
 async function applyDiscountCode(params: ApplyParams): Promise<void> {
   const {
-    code, organisationId, tripId, subTotal, paxCount,
-    setIsValidating, setDiscountAmount, setDiscountCodeId,
-    setDiscountMessage, setDiscountError,
-    setLastValidatedSubtotal, setLastValidatedPaxCount, setLastValidatedCode,
+    code,
+    organisationId,
+    tripId,
+    subTotal,
+    paxCount,
+    setIsValidating,
+    setDiscountAmount,
+    setDiscountCodeId,
+    setDiscountMessage,
+    setDiscountError,
+    setLastValidatedSubtotal,
+    setLastValidatedPaxCount,
+    setLastValidatedCode,
   } = params;
 
   setIsValidating(true);

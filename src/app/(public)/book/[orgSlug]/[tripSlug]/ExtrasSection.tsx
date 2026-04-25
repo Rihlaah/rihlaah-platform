@@ -190,10 +190,7 @@ function ExtraCounter({
       className={`flex items-center gap-4 rounded-2xl px-5 py-3 ${isVolgeboekt ? 'opacity-50' : ''}`}
       style={{ backgroundColor: backgroundColor || '#f3f4f6' }}
     >
-      <span
-        className="w-6 text-center text-2xl font-bold"
-        style={{ color: textColor || '#000' }}
-      >
+      <span className="w-6 text-center text-2xl font-bold" style={{ color: textColor || '#000' }}>
         {currentCount}
       </span>
       <ExtraCounterButtons

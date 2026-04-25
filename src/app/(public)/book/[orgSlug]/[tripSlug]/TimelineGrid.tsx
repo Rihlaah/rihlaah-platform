@@ -124,7 +124,13 @@ interface FlightFilterParams {
   toYMD: TimelineGridProps['toYMD'];
 }
 
-function filterFlightsByDateAndType({ flights, typeCheck, fallbackDate, dayStr, toYMD }: FlightFilterParams): FlightItem[] {
+function filterFlightsByDateAndType({
+  flights,
+  typeCheck,
+  fallbackDate,
+  dayStr,
+  toYMD,
+}: FlightFilterParams): FlightItem[] {
   return flights.filter((flight) => {
     if (!typeCheck(flight)) {
       return false;
@@ -142,7 +148,13 @@ interface FlightCardProps {
   buttonColor?: string | null;
 }
 
-function FlightCard({ dayIndex, flightIndex, direction, totalFlights, buttonColor }: FlightCardProps) {
+function FlightCard({
+  dayIndex,
+  flightIndex,
+  direction,
+  totalFlights,
+  buttonColor,
+}: FlightCardProps) {
   const isOutbound = direction === 'heen';
   const iconSrc = isOutbound ? '/travel/heenvlucht.png' : '/travel/terugvlucht.png';
   const label = isOutbound ? 'Heenvlucht' : 'Terugvlucht';
@@ -161,7 +173,10 @@ function FlightCard({ dayIndex, flightIndex, direction, totalFlights, buttonColo
         height={16}
         className="h-4 w-4 shrink-0 brightness-0 invert"
       />
-      <span>{label}{suffix}</span>
+      <span>
+        {label}
+        {suffix}
+      </span>
     </div>
   );
 }
@@ -177,8 +192,20 @@ function FlightsRowCell({
   getGridPosition,
 }: FlightCellProps) {
   const dayStr = toYMD(day);
-  const dailyHeenFlights = filterFlightsByDateAndType({ flights, typeCheck: isHeenFlight, fallbackDate: startDate, dayStr, toYMD });
-  const dailyTerugFlights = filterFlightsByDateAndType({ flights, typeCheck: isTerugFlight, fallbackDate: endDate, dayStr, toYMD });
+  const dailyHeenFlights = filterFlightsByDateAndType({
+    flights,
+    typeCheck: isHeenFlight,
+    fallbackDate: startDate,
+    dayStr,
+    toYMD,
+  });
+  const dailyTerugFlights = filterFlightsByDateAndType({
+    flights,
+    typeCheck: isTerugFlight,
+    fallbackDate: endDate,
+    dayStr,
+    toYMD,
+  });
   const pos = startDate ? getGridPosition(startDate, dayStr) : { colStart: 1, colSpan: 1 };
 
   return (
@@ -189,10 +216,24 @@ function FlightsRowCell({
     >
       <div className="flex flex-col gap-1">
         {dailyHeenFlights.map((_flight, i) => (
-          <FlightCard key={`heen-${i}`} dayIndex={dayIndex} flightIndex={i} direction="heen" totalFlights={dailyHeenFlights.length} buttonColor={buttonColor} />
+          <FlightCard
+            key={`heen-${i}`}
+            dayIndex={dayIndex}
+            flightIndex={i}
+            direction="heen"
+            totalFlights={dailyHeenFlights.length}
+            buttonColor={buttonColor}
+          />
         ))}
         {dailyTerugFlights.map((_flight, i) => (
-          <FlightCard key={`terug-${i}`} dayIndex={dayIndex} flightIndex={i} direction="terug" totalFlights={dailyTerugFlights.length} buttonColor={buttonColor} />
+          <FlightCard
+            key={`terug-${i}`}
+            dayIndex={dayIndex}
+            flightIndex={i}
+            direction="terug"
+            totalFlights={dailyTerugFlights.length}
+            buttonColor={buttonColor}
+          />
         ))}
       </div>
     </div>
@@ -273,12 +314,10 @@ function buildTransportRouteLabel(
   const transDateStr = String(trans.transport_date).substring(0, 10);
 
   const originAcc = accommodations.find(
-    (acc) =>
-      acc.check_out_date && String(acc.check_out_date).substring(0, 10) === transDateStr,
+    (acc) => acc.check_out_date && String(acc.check_out_date).substring(0, 10) === transDateStr,
   );
   const destAcc = accommodations.find(
-    (acc) =>
-      acc.check_in_date && String(acc.check_in_date).substring(0, 10) === transDateStr,
+    (acc) => acc.check_in_date && String(acc.check_in_date).substring(0, 10) === transDateStr,
   );
 
   const fromCity = resolveAccCity(originAcc);
@@ -311,7 +350,13 @@ interface TransportCardProps {
   buttonColor?: string | null;
 }
 
-function TransportCard({ dayIndex, transportIndex, routeLabel, iconSrc, buttonColor }: TransportCardProps) {
+function TransportCard({
+  dayIndex,
+  transportIndex,
+  routeLabel,
+  iconSrc,
+  buttonColor,
+}: TransportCardProps) {
   return (
     <div
       key={`trans-${dayIndex}-${transportIndex}`}
@@ -433,7 +478,9 @@ interface TimelineHeaderSectionProps {
 
 function TimelineHeaderSection({ startDate, endDate, textColor }: TimelineHeaderSectionProps) {
   const hasDateRange = startDate && endDate;
-  const subtitle = hasDateRange ? formatDutchDateRange(startDate, endDate) : 'Datum niet beschikbaar';
+  const subtitle = hasDateRange
+    ? formatDutchDateRange(startDate, endDate)
+    : 'Datum niet beschikbaar';
 
   return (
     <div className="mb-8">
@@ -453,9 +500,20 @@ function TimelineEmptyState() {
   );
 }
 
-type FlightsRowProps = Pick<TimelineGridProps, 'days' | 'flights' | 'startDate' | 'endDate' | 'buttonColor' | 'toYMD' | 'getGridPosition'>;
+type FlightsRowProps = Pick<
+  TimelineGridProps,
+  'days' | 'flights' | 'startDate' | 'endDate' | 'buttonColor' | 'toYMD' | 'getGridPosition'
+>;
 
-function FlightsRow({ days, flights, startDate, endDate, buttonColor, toYMD, getGridPosition }: FlightsRowProps) {
+function FlightsRow({
+  days,
+  flights,
+  startDate,
+  endDate,
+  buttonColor,
+  toYMD,
+  getGridPosition,
+}: FlightsRowProps) {
   return (
     <>
       {days.map((day, dayIndex) => (
@@ -475,7 +533,18 @@ function FlightsRow({ days, flights, startDate, endDate, buttonColor, toYMD, get
   );
 }
 
-type TransportRowProps = Pick<TimelineGridProps, 'days' | 'transport' | 'accommodations' | 'startDate' | 'buttonColor' | 'toYMD' | 'getGridPosition' | 'isIntercityTransport' | 'resolveAccCity'>;
+type TransportRowProps = Pick<
+  TimelineGridProps,
+  | 'days'
+  | 'transport'
+  | 'accommodations'
+  | 'startDate'
+  | 'buttonColor'
+  | 'toYMD'
+  | 'getGridPosition'
+  | 'isIntercityTransport'
+  | 'resolveAccCity'
+>;
 
 function TransportRow(props: TransportRowProps) {
   return (
@@ -499,7 +568,9 @@ function TransportRow(props: TransportRowProps) {
   );
 }
 
-type TimelineGridContentProps = Omit<TimelineGridProps, 'textColor' | 'activities'> & { umrahActivities: ActivityItem[] };
+type TimelineGridContentProps = Omit<TimelineGridProps, 'textColor' | 'activities'> & {
+  umrahActivities: ActivityItem[];
+};
 
 function TimelineGridContent(props: TimelineGridContentProps) {
   return (
@@ -519,13 +590,45 @@ function TimelineGridContent(props: TimelineGridContentProps) {
           headerBackgroundColor={props.headerBackgroundColor}
           toYMD={props.toYMD}
         />
-        <FlightsRow days={props.days} flights={props.flights} startDate={props.startDate} endDate={props.endDate} buttonColor={props.buttonColor} toYMD={props.toYMD} getGridPosition={props.getGridPosition} />
+        <FlightsRow
+          days={props.days}
+          flights={props.flights}
+          startDate={props.startDate}
+          endDate={props.endDate}
+          buttonColor={props.buttonColor}
+          toYMD={props.toYMD}
+          getGridPosition={props.getGridPosition}
+        />
         {props.accommodations.map((acc, i) => (
-          <AccommodationCell key={`acc-${i}`} acc={acc} index={i} startDate={props.startDate} buttonColor={props.buttonColor} getGridPosition={props.getGridPosition} />
+          <AccommodationCell
+            key={`acc-${i}`}
+            acc={acc}
+            index={i}
+            startDate={props.startDate}
+            buttonColor={props.buttonColor}
+            getGridPosition={props.getGridPosition}
+          />
         ))}
-        <TransportRow days={props.days} transport={props.transport} accommodations={props.accommodations} startDate={props.startDate} buttonColor={props.buttonColor} toYMD={props.toYMD} getGridPosition={props.getGridPosition} isIntercityTransport={props.isIntercityTransport} resolveAccCity={props.resolveAccCity} />
+        <TransportRow
+          days={props.days}
+          transport={props.transport}
+          accommodations={props.accommodations}
+          startDate={props.startDate}
+          buttonColor={props.buttonColor}
+          toYMD={props.toYMD}
+          getGridPosition={props.getGridPosition}
+          isIntercityTransport={props.isIntercityTransport}
+          resolveAccCity={props.resolveAccCity}
+        />
         {props.umrahActivities.map((act, i) => (
-          <UmrahActivityCell key={`umrah-${i}`} act={act} index={i} startDate={props.startDate} buttonColor={props.buttonColor} getGridPosition={props.getGridPosition} />
+          <UmrahActivityCell
+            key={`umrah-${i}`}
+            act={act}
+            index={i}
+            startDate={props.startDate}
+            buttonColor={props.buttonColor}
+            getGridPosition={props.getGridPosition}
+          />
         ))}
       </div>
     </div>
@@ -542,7 +645,13 @@ export default function TimelineGrid(props: TimelineGridProps) {
     <div className="mb-12 w-full rounded-[32px] border border-gray-100/50 bg-white p-10 shadow-sm">
       <TimelineHeaderSection startDate={startDate} endDate={endDate} textColor={textColor} />
       {days.length > 0 ? (
-        <TimelineGridContent days={days} startDate={startDate} endDate={endDate} umrahActivities={umrahActivities} {...gridContentProps} />
+        <TimelineGridContent
+          days={days}
+          startDate={startDate}
+          endDate={endDate}
+          umrahActivities={umrahActivities}
+          {...gridContentProps}
+        />
       ) : (
         <TimelineEmptyState />
       )}

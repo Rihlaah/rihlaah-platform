@@ -118,12 +118,7 @@ function TermsCheckbox({
       >
         {termsAccepted && (
           <svg className="h-4 w-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M5 13l4 4L19 7"
-            />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         )}
       </div>
@@ -144,7 +139,10 @@ function BookButton({
   isBooking,
   onBook,
   buttonColor,
-}: Pick<PaymentSectionProps, 'termsAccepted' | 'paymentProvider' | 'isBooking' | 'onBook' | 'buttonColor'>) {
+}: Pick<
+  PaymentSectionProps,
+  'termsAccepted' | 'paymentProvider' | 'isBooking' | 'onBook' | 'buttonColor'
+>) {
   const isDisabled = !termsAccepted || !paymentProvider || isBooking;
 
   return (
@@ -218,7 +216,11 @@ interface PaymentMethodsListProps {
   buttonColor?: string | null;
 }
 
-function IdealPaymentOption({ paymentProvider, onSelect, buttonColor }: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+function IdealPaymentOption({
+  paymentProvider,
+  onSelect,
+  buttonColor,
+}: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
   return (
     <PaymentOption
       value="ideal"
@@ -234,7 +236,11 @@ function IdealPaymentOption({ paymentProvider, onSelect, buttonColor }: Omit<Pay
   );
 }
 
-function BancontactPaymentOption({ paymentProvider, onSelect, buttonColor }: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+function BancontactPaymentOption({
+  paymentProvider,
+  onSelect,
+  buttonColor,
+}: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
   return (
     <PaymentOption
       value="bancontact"
@@ -250,7 +256,11 @@ function BancontactPaymentOption({ paymentProvider, onSelect, buttonColor }: Omi
   );
 }
 
-function CreditCardPaymentOption({ paymentProvider, onSelect, buttonColor }: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+function CreditCardPaymentOption({
+  paymentProvider,
+  onSelect,
+  buttonColor,
+}: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
   return (
     <PaymentOption
       value="creditcard"
@@ -267,7 +277,11 @@ function CreditCardPaymentOption({ paymentProvider, onSelect, buttonColor }: Omi
   );
 }
 
-function CashPaymentOption({ paymentProvider, onSelect, buttonColor }: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
+function CashPaymentOption({
+  paymentProvider,
+  onSelect,
+  buttonColor,
+}: Omit<PaymentMethodsListProps, 'paymentProviders'>) {
   return (
     <PaymentOption
       value="cash"
@@ -292,16 +306,32 @@ function PaymentMethodsList({
   return (
     <div className="space-y-4">
       {isIdealEnabled(paymentProviders) && (
-        <IdealPaymentOption paymentProvider={paymentProvider} onSelect={onSelect} buttonColor={buttonColor} />
+        <IdealPaymentOption
+          paymentProvider={paymentProvider}
+          onSelect={onSelect}
+          buttonColor={buttonColor}
+        />
       )}
       {isBancontactEnabled(paymentProviders) && (
-        <BancontactPaymentOption paymentProvider={paymentProvider} onSelect={onSelect} buttonColor={buttonColor} />
+        <BancontactPaymentOption
+          paymentProvider={paymentProvider}
+          onSelect={onSelect}
+          buttonColor={buttonColor}
+        />
       )}
       {isCreditCardEnabled(paymentProviders) && (
-        <CreditCardPaymentOption paymentProvider={paymentProvider} onSelect={onSelect} buttonColor={buttonColor} />
+        <CreditCardPaymentOption
+          paymentProvider={paymentProvider}
+          onSelect={onSelect}
+          buttonColor={buttonColor}
+        />
       )}
       {isCashEnabled(paymentProviders) && (
-        <CashPaymentOption paymentProvider={paymentProvider} onSelect={onSelect} buttonColor={buttonColor} />
+        <CashPaymentOption
+          paymentProvider={paymentProvider}
+          onSelect={onSelect}
+          buttonColor={buttonColor}
+        />
       )}
     </div>
   );
@@ -329,9 +359,8 @@ function PaymentMethodsPanel({
 function PrivacyNotice() {
   return (
     <p className="mb-4 text-base text-gray-500">
-      Je persoonlijke gegevens zullen worden gebruikt om je bestelling te verwerken, om je
-      beleving op deze site te optimaliseren en voor andere doeleinden zoals beschreven in
-      onze{' '}
+      Je persoonlijke gegevens zullen worden gebruikt om je bestelling te verwerken, om je beleving
+      op deze site te optimaliseren en voor andere doeleinden zoals beschreven in onze{' '}
       <a href="#" className="underline">
         privacybeleid
       </a>
@@ -374,9 +403,7 @@ function BookingConfirmationPanel({
         onBook={onBook}
         buttonColor={buttonColor}
       />
-      {validationErrorTerms && (
-        <p className="mt-2 text-sm text-red-600">{validationErrorTerms}</p>
-      )}
+      {validationErrorTerms && <p className="mt-2 text-sm text-red-600">{validationErrorTerms}</p>}
     </div>
   );
 }

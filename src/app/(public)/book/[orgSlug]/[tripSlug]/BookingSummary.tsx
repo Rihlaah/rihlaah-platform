@@ -165,10 +165,7 @@ function calculateRoomsSubtotal(
   }, 0);
 }
 
-function calculateExtrasSubtotal(
-  extras: Extra[],
-  selectedExtras: Record<string, number>,
-): number {
+function calculateExtrasSubtotal(extras: Extra[], selectedExtras: Record<string, number>): number {
   return Object.entries(selectedExtras).reduce((acc, [key, count]) => {
     const match = key.match(/^extra-(\d+)-/);
     if (!match) {
@@ -225,8 +222,12 @@ function buildRoomInvoiceLines(
     const occupancy = occupancyMatch ? parseInt(occupancyMatch[1]) : roomQuantity;
 
     allocatePersonsToRoom({
-      roomQuantity, occupancy, roomTypeLabel,
-      roomPricePerPerson, remainingTravelers, invoiceLines,
+      roomQuantity,
+      occupancy,
+      roomTypeLabel,
+      roomPricePerPerson,
+      remainingTravelers,
+      invoiceLines,
     });
   });
 
@@ -250,7 +251,14 @@ function allocatePersonsToRoom(params: {
   remainingTravelers: Record<string, number>;
   invoiceLines: InvoiceLine[];
 }): void {
-  const { roomQuantity, occupancy, roomTypeLabel, roomPricePerPerson, remainingTravelers, invoiceLines } = params;
+  const {
+    roomQuantity,
+    occupancy,
+    roomTypeLabel,
+    roomPricePerPerson,
+    remainingTravelers,
+    invoiceLines,
+  } = params;
   let personsToAllocate = roomQuantity;
 
   while (personsToAllocate > 0) {
@@ -519,7 +527,9 @@ function RadioOption({
           checked ? 'border-gray-600' : 'border-gray-300'
         }`}
       >
-        {checked && <div className="h-3 w-3 rounded-full" style={{ backgroundColor: indicatorColor }} />}
+        {checked && (
+          <div className="h-3 w-3 rounded-full" style={{ backgroundColor: indicatorColor }} />
+        )}
       </div>
       <span className="text-lg text-gray-700">{label}</span>
     </label>
@@ -527,8 +537,13 @@ function RadioOption({
 }
 
 function PaymentRegulationSection({
-  depositPercentage, paymentRegulation, setPaymentRegulation,
-  buttonColor, textColor, isSoldOut, trackEvent,
+  depositPercentage,
+  paymentRegulation,
+  setPaymentRegulation,
+  buttonColor,
+  textColor,
+  isSoldOut,
+  trackEvent,
 }: {
   depositPercentage: number;
   paymentRegulation: 'full' | 'deposit';
@@ -577,7 +592,10 @@ function resolveCodeChange(params: {
   if (!newCode.trim() && params.discountCodeId) {
     params.onCodeChange('', null);
   } else {
-    params.onCodeChange(newCode, newCode !== params.lastValidatedCode ? null : params.lastValidatedCode);
+    params.onCodeChange(
+      newCode,
+      newCode !== params.lastValidatedCode ? null : params.lastValidatedCode,
+    );
   }
 }
 
@@ -619,8 +637,14 @@ function ApplyButton({
 }
 
 function DiscountCodeInput({
-  discountCode, isValidating, isSoldOut, discountCodeId,
-  lastValidatedCode, buttonColor, onCodeChange, onApply,
+  discountCode,
+  isValidating,
+  isSoldOut,
+  discountCodeId,
+  lastValidatedCode,
+  buttonColor,
+  onCodeChange,
+  onApply,
 }: {
   discountCode: string;
   isValidating: boolean;
@@ -638,11 +662,23 @@ function DiscountCodeInput({
       <input
         type="text"
         value={discountCode}
-        onChange={(event) => resolveCodeChange({ rawValue: event.target.value, lastValidatedCode, discountCodeId, onCodeChange })}
+        onChange={(event) =>
+          resolveCodeChange({
+            rawValue: event.target.value,
+            lastValidatedCode,
+            discountCodeId,
+            onCodeChange,
+          })
+        }
         placeholder="Kortingscode"
         disabled={isSoldOut || isValidating}
         className="max-w-[70%] flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-gray-400 focus:outline-none"
-        onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onApply(); } }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            onApply();
+          }
+        }}
       />
       <ApplyButton
         isDisabled={isDisabled}
@@ -718,9 +754,18 @@ function applyCodeChange(
 
 function DiscountCodeSection(props: DiscountCodeSectionProps) {
   const {
-    showDiscountInput, discountCode, isValidating, isSoldOut,
-    discountCodeId, lastValidatedCode, discountMessage, discountError,
-    buttonColor, hasDepositOption, setShowDiscountInput, onApply,
+    showDiscountInput,
+    discountCode,
+    isValidating,
+    isSoldOut,
+    discountCodeId,
+    lastValidatedCode,
+    discountMessage,
+    discountError,
+    buttonColor,
+    hasDepositOption,
+    setShowDiscountInput,
+    onApply,
   } = props;
 
   return (
@@ -782,16 +827,31 @@ interface PricingBlockProps extends ThemeProps {
 
 function PricingBlock(props: PricingBlockProps) {
   const {
-    subTotal, discountAmount, total, depositEnabled, depositPercentage,
-    paymentRegulation, setPaymentRegulation, backgroundColor, buttonColor,
-    textColor, isSoldOut, trackEvent, onApplyDiscount,
+    subTotal,
+    discountAmount,
+    total,
+    depositEnabled,
+    depositPercentage,
+    paymentRegulation,
+    setPaymentRegulation,
+    backgroundColor,
+    buttonColor,
+    textColor,
+    isSoldOut,
+    trackEvent,
+    onApplyDiscount,
   } = props;
 
   const hasDepositOption = depositEnabled && !!depositPercentage;
 
   return (
     <div className="mt-6 rounded-xl p-6" style={{ backgroundColor: backgroundColor || '#f3f4f6' }}>
-      <PricingRows subTotal={subTotal} discountAmount={discountAmount} total={total} textColor={textColor} />
+      <PricingRows
+        subTotal={subTotal}
+        discountAmount={discountAmount}
+        total={total}
+        textColor={textColor}
+      />
       {hasDepositOption && (
         <PaymentRegulationSection
           depositPercentage={depositPercentage!}
@@ -1021,7 +1081,11 @@ function calculateExtraTotal(extra: Extra, quantity: number): number {
 }
 
 function InvoiceLinesTable({
-  roomtypes, selectedRooms, travelers, extras, selectedExtras,
+  roomtypes,
+  selectedRooms,
+  travelers,
+  extras,
+  selectedExtras,
 }: {
   roomtypes: RoomType[];
   selectedRooms: Record<string, number>;
@@ -1035,21 +1099,30 @@ function InvoiceLinesTable({
   return (
     <div className="space-y-2">
       {invoiceLines.map((line, index) => (
-        <div key={`invoice-line-${index}`} className="flex items-center border-b border-gray-200 py-2">
+        <div
+          key={`invoice-line-${index}`}
+          className="flex items-center border-b border-gray-200 py-2"
+        >
           <div className="flex-[2] text-base text-gray-700">{line.label}</div>
           <div className="w-16 text-center text-base text-gray-700">{line.quantity}</div>
-          <div className="w-20 text-right text-base text-gray-700">€ {formatAmount(line.quantity * line.price)}</div>
+          <div className="w-20 text-right text-base text-gray-700">
+            € {formatAmount(line.quantity * line.price)}
+          </div>
         </div>
       ))}
       {uniqueExtras.map(({ extra, originalIndex }) => {
         const extraKey = buildExtraKey(extra, originalIndex);
         const quantity = selectedExtras[extraKey] || 0;
-        if (quantity === 0) { return null; }
+        if (quantity === 0) {
+          return null;
+        }
         return (
           <div key={extraKey} className="flex items-center border-b border-gray-200 py-2">
             <div className="flex-[2] text-base text-gray-700">Extra - {extra.name}</div>
             <div className="w-16 text-center text-base text-gray-700">{quantity}</div>
-            <div className="w-20 text-right text-base text-gray-700">€ {formatAmount(calculateExtraTotal(extra, quantity))}</div>
+            <div className="w-20 text-right text-base text-gray-700">
+              € {formatAmount(calculateExtraTotal(extra, quantity))}
+            </div>
           </div>
         );
       })}
@@ -1091,8 +1164,12 @@ function DepositRows({
       </div>
       <div className="my-4 border-b border-gray-300" />
       <div className="flex justify-between">
-        <span className="font-bold" style={{ color: textColor || '#000' }}>Nu te betalen:</span>
-        <span className="font-bold" style={{ color: textColor || '#000' }}>€ {formatAmount(depositAmount)}</span>
+        <span className="font-bold" style={{ color: textColor || '#000' }}>
+          Nu te betalen:
+        </span>
+        <span className="font-bold" style={{ color: textColor || '#000' }}>
+          € {formatAmount(depositAmount)}
+        </span>
       </div>
     </>
   );
@@ -1100,14 +1177,26 @@ function DepositRows({
 
 function PaymentDetailsBlock(props: PaymentDetailsBlockProps) {
   const {
-    subTotal, discountAmount, total, depositEnabled, depositPercentage,
-    paymentRegulation, depositAmount, headerBackgroundColor, textColor,
+    subTotal,
+    discountAmount,
+    total,
+    depositEnabled,
+    depositPercentage,
+    paymentRegulation,
+    depositAmount,
+    headerBackgroundColor,
+    textColor,
   } = props;
   const showDepositRow = depositEnabled && depositPercentage && paymentRegulation === 'deposit';
 
   return (
-    <div className="mt-8 rounded-xl p-6" style={{ backgroundColor: headerBackgroundColor || '#F9F4E8' }}>
-      <h4 className="mb-4 text-xl font-bold" style={{ color: textColor || '#000' }}>Betaaloverzicht</h4>
+    <div
+      className="mt-8 rounded-xl p-6"
+      style={{ backgroundColor: headerBackgroundColor || '#F9F4E8' }}
+    >
+      <h4 className="mb-4 text-xl font-bold" style={{ color: textColor || '#000' }}>
+        Betaaloverzicht
+      </h4>
       <div className="mb-3 flex border-b border-gray-300 pb-2 text-base font-bold">
         <div className="flex-[2] text-left">Product</div>
         <div className="w-16 text-center">Aantal</div>
@@ -1126,8 +1215,12 @@ function PaymentDetailsBlock(props: PaymentDetailsBlockProps) {
         </div>
       )}
       <div className="flex justify-between">
-        <span className="font-bold" style={{ color: textColor || '#000' }}>Totaal</span>
-        <span className="font-bold" style={{ color: textColor || '#000' }}>€ {formatAmount(total)}</span>
+        <span className="font-bold" style={{ color: textColor || '#000' }}>
+          Totaal
+        </span>
+        <span className="font-bold" style={{ color: textColor || '#000' }}>
+          € {formatAmount(total)}
+        </span>
       </div>
       {showDepositRow && (
         <DepositRows
@@ -1177,7 +1270,10 @@ function Step1Layout(props: Step1LayoutProps) {
       </h2>
       <div className="w-full rounded-[32px] border border-gray-100/50 bg-white p-8 shadow-sm">
         <div className="rounded-2xl bg-white p-6 pt-3">
-          <h3 className="mb-2 text-center text-2xl font-bold" style={{ color: textColor || '#000' }}>
+          <h3
+            className="mb-2 text-center text-2xl font-bold"
+            style={{ color: textColor || '#000' }}
+          >
             {tripName}
           </h3>
           <div className="my-3 border-b-2 border-dashed border-gray-200" />
@@ -1307,10 +1403,23 @@ function buildStep1ExtraProps(
 
 export default function BookingSummary(props: BookingSummaryProps) {
   const {
-    personsConfig, travelers, roomtypes, selectedRooms, extras, selectedExtras,
-    depositEnabled = false, depositPercentage = null, paymentRegulation,
-    tripId, organisationId, discountCodeId, discountAmount,
-    setDiscountCodeId, setDiscountAmount, bookingStep, headerBackgroundColor,
+    personsConfig,
+    travelers,
+    roomtypes,
+    selectedRooms,
+    extras,
+    selectedExtras,
+    depositEnabled = false,
+    depositPercentage = null,
+    paymentRegulation,
+    tripId,
+    organisationId,
+    discountCodeId,
+    discountAmount,
+    setDiscountCodeId,
+    setDiscountAmount,
+    bookingStep,
+    headerBackgroundColor,
   } = props;
 
   const personsList = parsePersonsList(personsConfig);
@@ -1325,8 +1434,13 @@ export default function BookingSummary(props: BookingSummaryProps) {
       : 0;
 
   const discount = useDiscountValidation({
-    organisationId, tripId, subTotal, paxCount,
-    discountCodeId, setDiscountCodeId, setDiscountAmount,
+    organisationId,
+    tripId,
+    subTotal,
+    paxCount,
+    discountCodeId,
+    setDiscountCodeId,
+    setDiscountAmount,
   });
 
   const shared = buildSharedProps({ props, personsList, subTotal, discountAmount, total });

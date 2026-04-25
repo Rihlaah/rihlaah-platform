@@ -19,11 +19,7 @@ import {
   type RoomTypeItem,
 } from './bookingPriceUtils';
 import BookingSummary from './BookingSummary';
-import {
-  normalizePostcode,
-  validateBookingForm,
-  validatePostcode,
-} from './bookingValidation';
+import { normalizePostcode, validateBookingForm, validatePostcode } from './bookingValidation';
 import ExtrasSection from './ExtrasSection';
 import PaymentSection, { type PaymentProviders } from './PaymentSection';
 import PersonsSection from './PersonsSection';
@@ -374,7 +370,14 @@ function useBookingSelectionState() {
   const [travelers, setTravelers] = useState<Record<string, number>>({});
   const [selectedRooms, setSelectedRooms] = useState<Record<string, number>>({});
   const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>({});
-  return { travelers, setTravelers, selectedRooms, setSelectedRooms, selectedExtras, setSelectedExtras };
+  return {
+    travelers,
+    setTravelers,
+    selectedRooms,
+    setSelectedRooms,
+    selectedExtras,
+    setSelectedExtras,
+  };
 }
 
 function useBookingPersonalInfoState() {
@@ -389,10 +392,26 @@ function useBookingPersonalInfoState() {
   const [telefoon, setTelefoon] = useState('');
   const [emailadres, setEmailadres] = useState('');
   return {
-    aanhef, setAanhef, voornaam, setVoornaam, achternaam, setAchternaam,
-    adres, setAdres, postcode, setPostcode, plaats, setPlaats,
-    land, setLand, geboortedatum, setGeboortedatum,
-    telefoon, setTelefoon, emailadres, setEmailadres,
+    aanhef,
+    setAanhef,
+    voornaam,
+    setVoornaam,
+    achternaam,
+    setAchternaam,
+    adres,
+    setAdres,
+    postcode,
+    setPostcode,
+    plaats,
+    setPlaats,
+    land,
+    setLand,
+    geboortedatum,
+    setGeboortedatum,
+    telefoon,
+    setTelefoon,
+    emailadres,
+    setEmailadres,
   };
 }
 
@@ -404,9 +423,18 @@ function useBookingPaymentState() {
   const [discountCodeId, setDiscountCodeId] = useState<string | null>(null);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   return {
-    paymentProvider, setPaymentProvider, paymentRegulation, setPaymentRegulation,
-    termsAccepted, setTermsAccepted, isBooking, setIsBooking,
-    discountCodeId, setDiscountCodeId, discountAmount, setDiscountAmount,
+    paymentProvider,
+    setPaymentProvider,
+    paymentRegulation,
+    setPaymentRegulation,
+    termsAccepted,
+    setTermsAccepted,
+    isBooking,
+    setIsBooking,
+    discountCodeId,
+    setDiscountCodeId,
+    discountAmount,
+    setDiscountAmount,
   };
 }
 
@@ -417,7 +445,6 @@ function useTravelersInitEffect(
   useEffect(() => {
     const parsed = parseTravelersFromConfig(personsConfig);
     if (parsed) {
-       
       setTravelers(parsed);
       return;
     }
@@ -438,7 +465,6 @@ function usePostcodeValidationEffect(
     }
     const postcodeError = validatePostcode(postcode, land);
     if (postcodeError) {
-       
       setValidationErrors((prev) => ({ ...prev, postcode: postcodeError }));
     } else {
       setValidationErrors((prev) => {
@@ -450,7 +476,11 @@ function usePostcodeValidationEffect(
   }, [land, postcode, setValidationErrors]);
 }
 
-function useBookingFormState({ personsConfig }: { personsConfig?: PersonConfig[] | string | null }) {
+function useBookingFormState({
+  personsConfig,
+}: {
+  personsConfig?: PersonConfig[] | string | null;
+}) {
   const selection = useBookingSelectionState();
   const personalInfo = useBookingPersonalInfoState();
   const payment = useBookingPaymentState();
@@ -469,10 +499,16 @@ function useBookingFormState({ personsConfig }: { personsConfig?: PersonConfig[]
   usePostcodeValidationEffect(personalInfo.postcode, personalInfo.land, setValidationErrors);
 
   return {
-    ...selection, ...personalInfo, ...payment,
-    bookingStep, setBookingStep,
-    validationErrors, setValidationErrors,
-    activeTab, setActiveTab, hasTrackedFormInteraction,
+    ...selection,
+    ...personalInfo,
+    ...payment,
+    bookingStep,
+    setBookingStep,
+    validationErrors,
+    setValidationErrors,
+    activeTab,
+    setActiveTab,
+    hasTrackedFormInteraction,
   };
 }
 
@@ -529,9 +565,16 @@ function prepareExtrasSelection(selectedExtras: Record<string, number>, extras: 
 }
 
 function prepareMainBooker(info: {
-  aanhef: string; voornaam: string; achternaam: string;
-  adres: string; postcode: string; plaats: string; land: string;
-  geboortedatum: string; telefoon: string; emailadres: string;
+  aanhef: string;
+  voornaam: string;
+  achternaam: string;
+  adres: string;
+  postcode: string;
+  plaats: string;
+  land: string;
+  geboortedatum: string;
+  telefoon: string;
+  emailadres: string;
 }) {
   return { ...info, gender: resolveGender(info.aanhef) };
 }
@@ -547,16 +590,27 @@ function useBookingHandlers(deps: {
   setIsBooking: (value: boolean) => void;
   setPostcode: (value: string) => void;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  aanhef: string; voornaam: string; achternaam: string;
-  adres: string; postcode: string; plaats: string; land: string;
-  geboortedatum: string; telefoon: string; emailadres: string;
+  aanhef: string;
+  voornaam: string;
+  achternaam: string;
+  adres: string;
+  postcode: string;
+  plaats: string;
+  land: string;
+  geboortedatum: string;
+  telefoon: string;
+  emailadres: string;
   termsAccepted: boolean;
   paymentProvider: string;
   paymentRegulation: 'full' | 'deposit';
-  tripId?: string; organisationId?: string;
-  depositEnabled: boolean; depositPercentage: number | null;
-  discountCodeId: string | null; discountAmount: number;
-  roomtypes: RoomTypeItem[]; extras: ExtraItem[];
+  tripId?: string;
+  organisationId?: string;
+  depositEnabled: boolean;
+  depositPercentage: number | null;
+  discountCodeId: string | null;
+  discountAmount: number;
+  roomtypes: RoomTypeItem[];
+  extras: ExtraItem[];
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
   router: ReturnType<typeof useRouter>;
 }) {
@@ -586,11 +640,19 @@ function useBookingHandlers(deps: {
     const assignedSpots = getTotalSelectedSpots(deps.selectedRooms);
 
     if (totalTravelers === 0) {
-      toast.custom(() => <ErrorToast message="Selecteer eerst het aantal personen waarvoor u wilt boeken." />, { duration: 4000 });
+      toast.custom(
+        () => <ErrorToast message="Selecteer eerst het aantal personen waarvoor u wilt boeken." />,
+        { duration: 4000 },
+      );
       return;
     }
     if (assignedSpots + 1 > totalTravelers) {
-      toast.custom(() => <ErrorToast message="Aantal personen komt niet overeen met uw keuze. Pas eerst het aantal personen aan." />, { duration: 4000 });
+      toast.custom(
+        () => (
+          <ErrorToast message="Aantal personen komt niet overeen met uw keuze. Pas eerst het aantal personen aan." />
+        ),
+        { duration: 4000 },
+      );
       return;
     }
     updateRoom(roomId, delta);
@@ -605,10 +667,16 @@ function useBookingHandlers(deps: {
       deps.setPostcode(normalizedPostcode);
     }
     const errors = validateBookingForm({
-      aanhef: deps.aanhef, voornaam: deps.voornaam, achternaam: deps.achternaam,
-      adres: deps.adres, postcode: normalizedPostcode, plaats: deps.plaats,
-      land: deps.land, geboortedatum: deps.geboortedatum,
-      telefoon: deps.telefoon, emailadres: deps.emailadres,
+      aanhef: deps.aanhef,
+      voornaam: deps.voornaam,
+      achternaam: deps.achternaam,
+      adres: deps.adres,
+      postcode: normalizedPostcode,
+      plaats: deps.plaats,
+      land: deps.land,
+      geboortedatum: deps.geboortedatum,
+      telefoon: deps.telefoon,
+      emailadres: deps.emailadres,
       termsAccepted: deps.termsAccepted,
     });
     deps.setValidationErrors(errors);
@@ -628,7 +696,9 @@ function useBookingHandlers(deps: {
       return false;
     }
     if (!deps.tripId || !deps.organisationId) {
-      toast.custom(() => <ErrorToast message="Boeking mislukt: Data ontbreekt" />, { duration: 4000 });
+      toast.custom(() => <ErrorToast message="Boeking mislukt: Data ontbreekt" />, {
+        duration: 4000,
+      });
       return false;
     }
     return true;
@@ -642,21 +712,32 @@ function useBookingHandlers(deps: {
       extras: deps.extras,
     });
     const mainBooker = prepareMainBooker({
-      aanhef: deps.aanhef, voornaam: deps.voornaam, achternaam: deps.achternaam,
-      adres: deps.adres, postcode: deps.postcode, plaats: deps.plaats,
-      land: deps.land, geboortedatum: deps.geboortedatum,
-      telefoon: deps.telefoon, emailadres: deps.emailadres,
+      aanhef: deps.aanhef,
+      voornaam: deps.voornaam,
+      achternaam: deps.achternaam,
+      adres: deps.adres,
+      postcode: deps.postcode,
+      plaats: deps.plaats,
+      land: deps.land,
+      geboortedatum: deps.geboortedatum,
+      telefoon: deps.telefoon,
+      emailadres: deps.emailadres,
     });
     const bookingData = {
-      trip_id: deps.tripId, organisation_id: deps.organisationId,
-      main_booker: mainBooker, travelers: deps.travelers,
+      trip_id: deps.tripId,
+      organisation_id: deps.organisationId,
+      main_booker: mainBooker,
+      travelers: deps.travelers,
       room_selection: prepareRoomSelection(deps.selectedRooms, deps.roomtypes),
       extras_selection: prepareExtrasSelection(deps.selectedExtras, deps.extras),
       calculated_amounts: {
         total_amount: total,
         rooms_amount: calculateRoomsTotal(deps.selectedRooms, deps.roomtypes),
         extras_amount: calculateExtrasTotal(deps.selectedExtras, deps.extras),
-        deposit_amount: deps.depositEnabled && deps.depositPercentage ? total * (deps.depositPercentage / 100) : null,
+        deposit_amount:
+          deps.depositEnabled && deps.depositPercentage
+            ? total * (deps.depositPercentage / 100)
+            : null,
       },
       payment_method: deps.paymentRegulation,
       payment_provider: deps.paymentProvider,
@@ -665,7 +746,8 @@ function useBookingHandlers(deps: {
       discount_amount: deps.discountAmount || 0,
     };
     const resp = await fetch('/api/booking/create', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(bookingData),
     });
     if (!resp.ok) {
@@ -678,7 +760,8 @@ function useBookingHandlers(deps: {
 
   async function redirectToCheckout(bookingId: string) {
     const resp = await fetch(`/api/booking/${bookingId}/checkout`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ payment_method: deps.paymentRegulation }),
     });
     if (!resp.ok) {
@@ -700,7 +783,8 @@ function useBookingHandlers(deps: {
     deps.trackEvent('purchase_attempt').catch(() => {});
     try {
       const bookingId = await createBooking();
-      const isCash = deps.paymentProvider === 'cash' || deps.paymentProvider === 'Contant betalen op kantoor';
+      const isCash =
+        deps.paymentProvider === 'cash' || deps.paymentProvider === 'Contant betalen op kantoor';
       if (isCash) {
         deps.router.push(`/booking/success?booking_id=${bookingId}&method=cash`);
         return;
@@ -708,21 +792,27 @@ function useBookingHandlers(deps: {
       await redirectToCheckout(bookingId);
     } catch (error: unknown) {
       console.error('Error creating booking:', error);
-      const message = error instanceof Error ? error.message : 'Er is een fout opgetreden bij het boeken';
+      const message =
+        error instanceof Error ? error.message : 'Er is een fout opgetreden bij het boeken';
       toast.custom(() => <ErrorToast message={message} />, { duration: 4000 });
       deps.setIsBooking(false);
     }
   }
 
   return {
-    updateTraveler, updateExtra, handleRoomChange, submitBooking,
+    updateTraveler,
+    updateExtra,
+    handleRoomChange,
+    submitBooking,
     getTotalTravelers: () => getTotalTravelers(deps.travelers),
     getTotalSelectedSpots: () => getTotalSelectedSpots(deps.selectedRooms),
   };
 }
 
 function TabNavigationHeader({
-  activeTab, setActiveTab, buttonColor,
+  activeTab,
+  setActiveTab,
+  buttonColor,
 }: {
   activeTab: Tab;
   setActiveTab: (tab: Tab) => void;
@@ -731,9 +821,27 @@ function TabNavigationHeader({
   return (
     <div className="mx-auto mt-16 mb-8 max-w-7xl px-4 sm:px-6 lg:px-8">
       <nav className="-mb-px flex gap-32 border-b border-gray-200" aria-label="Tabs">
-        <TabButton label="Prijzen en boeken" tabKey="booking" activeTab={activeTab} onSelect={setActiveTab} buttonColor={buttonColor} />
-        <TabButton label="Reisinformatie" tabKey="info" activeTab={activeTab} onSelect={setActiveTab} buttonColor={buttonColor} />
-        <TabButton label="Veelgestelde vragen" tabKey="faq" activeTab={activeTab} onSelect={setActiveTab} buttonColor={buttonColor} />
+        <TabButton
+          label="Prijzen en boeken"
+          tabKey="booking"
+          activeTab={activeTab}
+          onSelect={setActiveTab}
+          buttonColor={buttonColor}
+        />
+        <TabButton
+          label="Reisinformatie"
+          tabKey="info"
+          activeTab={activeTab}
+          onSelect={setActiveTab}
+          buttonColor={buttonColor}
+        />
+        <TabButton
+          label="Veelgestelde vragen"
+          tabKey="faq"
+          activeTab={activeTab}
+          onSelect={setActiveTab}
+          buttonColor={buttonColor}
+        />
       </nav>
     </div>
   );
@@ -772,44 +880,76 @@ function buildBookingTabContentProps(params: {
 }): BookingTabContentProps {
   const { bookingState: state, handlers } = params;
   return {
-    bookingStep: state.bookingStep, setBookingStep: state.setBookingStep,
-    days: params.days, startDate: params.startDate, endDate: params.endDate,
-    importantDates: params.importantDates, gridTemplateCols: params.gridTemplateCols,
-    flights: params.flights, accommodations: params.accommodations,
-    transport: params.transport, activities: params.activities,
+    bookingStep: state.bookingStep,
+    setBookingStep: state.setBookingStep,
+    days: params.days,
+    startDate: params.startDate,
+    endDate: params.endDate,
+    importantDates: params.importantDates,
+    gridTemplateCols: params.gridTemplateCols,
+    flights: params.flights,
+    accommodations: params.accommodations,
+    transport: params.transport,
+    activities: params.activities,
     headerBackgroundColor: params.headerBackgroundColor,
     backgroundColor: params.backgroundColor,
-    buttonColor: params.buttonColor, textColor: params.textColor,
-    personsConfig: params.personsConfig, secondaryColor: params.secondaryColor,
-    travelers: state.travelers, updateTraveler: handlers.updateTraveler,
-    isVolgeboekt: params.isVolgeboekt, trackEvent: params.trackEvent,
-    roomtypes: params.roomtypes, selectedRooms: state.selectedRooms,
+    buttonColor: params.buttonColor,
+    textColor: params.textColor,
+    personsConfig: params.personsConfig,
+    secondaryColor: params.secondaryColor,
+    travelers: state.travelers,
+    updateTraveler: handlers.updateTraveler,
+    isVolgeboekt: params.isVolgeboekt,
+    trackEvent: params.trackEvent,
+    roomtypes: params.roomtypes,
+    selectedRooms: state.selectedRooms,
     handleRoomChange: handlers.handleRoomChange,
-    extras: params.extras, selectedExtras: state.selectedExtras,
+    extras: params.extras,
+    selectedExtras: state.selectedExtras,
     updateExtra: handlers.updateExtra,
-    aanhef: state.aanhef, setAanhef: state.setAanhef,
-    voornaam: state.voornaam, setVoornaam: state.setVoornaam,
-    achternaam: state.achternaam, setAchternaam: state.setAchternaam,
-    adres: state.adres, setAdres: state.setAdres,
-    postcode: state.postcode, setPostcode: state.setPostcode,
-    plaats: state.plaats, setPlaats: state.setPlaats,
-    land: state.land, setLand: state.setLand,
-    geboortedatum: state.geboortedatum, setGeboortedatum: state.setGeboortedatum,
-    telefoon: state.telefoon, setTelefoon: state.setTelefoon,
-    emailadres: state.emailadres, setEmailadres: state.setEmailadres,
-    validationErrors: state.validationErrors, setValidationErrors: state.setValidationErrors,
-    tripName: params.tripName, durationDays: params.durationDays,
-    depositEnabled: params.depositEnabled, depositPercentage: params.depositPercentage,
+    aanhef: state.aanhef,
+    setAanhef: state.setAanhef,
+    voornaam: state.voornaam,
+    setVoornaam: state.setVoornaam,
+    achternaam: state.achternaam,
+    setAchternaam: state.setAchternaam,
+    adres: state.adres,
+    setAdres: state.setAdres,
+    postcode: state.postcode,
+    setPostcode: state.setPostcode,
+    plaats: state.plaats,
+    setPlaats: state.setPlaats,
+    land: state.land,
+    setLand: state.setLand,
+    geboortedatum: state.geboortedatum,
+    setGeboortedatum: state.setGeboortedatum,
+    telefoon: state.telefoon,
+    setTelefoon: state.setTelefoon,
+    emailadres: state.emailadres,
+    setEmailadres: state.setEmailadres,
+    validationErrors: state.validationErrors,
+    setValidationErrors: state.setValidationErrors,
+    tripName: params.tripName,
+    durationDays: params.durationDays,
+    depositEnabled: params.depositEnabled,
+    depositPercentage: params.depositPercentage,
     getTotalTravelers: handlers.getTotalTravelers,
     getTotalSelectedSpots: handlers.getTotalSelectedSpots,
-    paymentRegulation: state.paymentRegulation, setPaymentRegulation: state.setPaymentRegulation,
-    tripId: params.tripId, organisationId: params.organisationId,
-    discountCodeId: state.discountCodeId, discountAmount: state.discountAmount,
-    setDiscountCodeId: state.setDiscountCodeId, setDiscountAmount: state.setDiscountAmount,
+    paymentRegulation: state.paymentRegulation,
+    setPaymentRegulation: state.setPaymentRegulation,
+    tripId: params.tripId,
+    organisationId: params.organisationId,
+    discountCodeId: state.discountCodeId,
+    discountAmount: state.discountAmount,
+    setDiscountCodeId: state.setDiscountCodeId,
+    setDiscountAmount: state.setDiscountAmount,
     paymentProviders: params.paymentProviders,
-    paymentProvider: state.paymentProvider, setPaymentProvider: state.setPaymentProvider,
-    termsAccepted: state.termsAccepted, setTermsAccepted: state.setTermsAccepted,
-    isBooking: state.isBooking, onBook: handlers.submitBooking,
+    paymentProvider: state.paymentProvider,
+    setPaymentProvider: state.setPaymentProvider,
+    termsAccepted: state.termsAccepted,
+    setTermsAccepted: state.setTermsAccepted,
+    isBooking: state.isBooking,
+    onBook: handlers.submitBooking,
     hasTrackedFormInteraction: state.hasTrackedFormInteraction,
   };
 }
@@ -846,34 +986,48 @@ function buildHandlerDeps(params: {
 }) {
   const { bookingState, props } = params;
   return {
-    travelers: bookingState.travelers, setTravelers: bookingState.setTravelers,
-    selectedRooms: bookingState.selectedRooms, setSelectedRooms: bookingState.setSelectedRooms,
-    selectedExtras: bookingState.selectedExtras, setSelectedExtras: bookingState.setSelectedExtras,
+    travelers: bookingState.travelers,
+    setTravelers: bookingState.setTravelers,
+    selectedRooms: bookingState.selectedRooms,
+    setSelectedRooms: bookingState.setSelectedRooms,
+    selectedExtras: bookingState.selectedExtras,
+    setSelectedExtras: bookingState.setSelectedExtras,
     setIsBooking: bookingState.setIsBooking,
     setPostcode: bookingState.setPostcode,
     setValidationErrors: bookingState.setValidationErrors,
-    aanhef: bookingState.aanhef, voornaam: bookingState.voornaam,
-    achternaam: bookingState.achternaam, adres: bookingState.adres,
-    postcode: bookingState.postcode, plaats: bookingState.plaats,
-    land: bookingState.land, geboortedatum: bookingState.geboortedatum,
-    telefoon: bookingState.telefoon, emailadres: bookingState.emailadres,
+    aanhef: bookingState.aanhef,
+    voornaam: bookingState.voornaam,
+    achternaam: bookingState.achternaam,
+    adres: bookingState.adres,
+    postcode: bookingState.postcode,
+    plaats: bookingState.plaats,
+    land: bookingState.land,
+    geboortedatum: bookingState.geboortedatum,
+    telefoon: bookingState.telefoon,
+    emailadres: bookingState.emailadres,
     termsAccepted: bookingState.termsAccepted,
     paymentProvider: bookingState.paymentProvider,
     paymentRegulation: bookingState.paymentRegulation,
-    tripId: props.tripId, organisationId: props.organisationId,
-    depositEnabled: props.depositEnabled, depositPercentage: props.depositPercentage,
+    tripId: props.tripId,
+    organisationId: props.organisationId,
+    depositEnabled: props.depositEnabled,
+    depositPercentage: props.depositPercentage,
     discountCodeId: bookingState.discountCodeId,
     discountAmount: bookingState.discountAmount,
-    roomtypes: props.roomtypes, extras: props.extras,
-    trackEvent: params.trackEvent, router: params.router,
+    roomtypes: props.roomtypes,
+    extras: props.extras,
+    trackEvent: params.trackEvent,
+    router: params.router,
   };
 }
 
 function computeTimelineData(props: ReturnType<typeof applyTabNavigationDefaults>) {
   const days = props.startDate && props.endDate ? getDaysArray(props.startDate, props.endDate) : [];
   const importantDates = buildImportantDates({
-    startDate: props.startDate, endDate: props.endDate,
-    accommodations: props.accommodations, activities: props.activities,
+    startDate: props.startDate,
+    endDate: props.endDate,
+    accommodations: props.accommodations,
+    activities: props.activities,
     transport: props.transport,
   });
   const gridTemplateCols = days
@@ -888,28 +1042,47 @@ export default function TabNavigation(rawProps: TabNavigationProps) {
   const router = useRouter();
   const { trackEvent } = useBookingAnalytics(props.tripId || '');
 
-  const handlers = useBookingHandlers(buildHandlerDeps({ bookingState, props, trackEvent, router }));
+  const handlers = useBookingHandlers(
+    buildHandlerDeps({ bookingState, props, trackEvent, router }),
+  );
   const timeline = computeTimelineData(props);
 
   const bookingTabContentProps = buildBookingTabContentProps({
-    bookingState, handlers, ...timeline,
-    startDate: props.startDate, endDate: props.endDate,
-    flights: props.flights, accommodations: props.accommodations,
-    transport: props.transport, activities: props.activities,
+    bookingState,
+    handlers,
+    ...timeline,
+    startDate: props.startDate,
+    endDate: props.endDate,
+    flights: props.flights,
+    accommodations: props.accommodations,
+    transport: props.transport,
+    activities: props.activities,
     headerBackgroundColor: props.headerBackgroundColor,
     backgroundColor: props.backgroundColor,
-    buttonColor: props.buttonColor, textColor: props.textColor,
-    personsConfig: props.personsConfig, secondaryColor: props.secondaryColor,
-    tripName: props.tripName, durationDays: props.durationDays,
-    depositEnabled: props.depositEnabled, depositPercentage: props.depositPercentage,
-    roomtypes: props.roomtypes, extras: props.extras,
-    paymentProviders: props.paymentProviders, isVolgeboekt: props.isVolgeboekt,
-    tripId: props.tripId, organisationId: props.organisationId, trackEvent,
+    buttonColor: props.buttonColor,
+    textColor: props.textColor,
+    personsConfig: props.personsConfig,
+    secondaryColor: props.secondaryColor,
+    tripName: props.tripName,
+    durationDays: props.durationDays,
+    depositEnabled: props.depositEnabled,
+    depositPercentage: props.depositPercentage,
+    roomtypes: props.roomtypes,
+    extras: props.extras,
+    paymentProviders: props.paymentProviders,
+    isVolgeboekt: props.isVolgeboekt,
+    tripId: props.tripId,
+    organisationId: props.organisationId,
+    trackEvent,
   });
 
   return (
     <>
-      <TabNavigationHeader activeTab={bookingState.activeTab} setActiveTab={bookingState.setActiveTab} buttonColor={props.buttonColor} />
+      <TabNavigationHeader
+        activeTab={bookingState.activeTab}
+        setActiveTab={bookingState.setActiveTab}
+        buttonColor={props.buttonColor}
+      />
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {bookingState.activeTab === 'booking' && <BookingTabContent {...bookingTabContentProps} />}
         {bookingState.activeTab === 'info' && <InfoContent longInfo={props.longInfo} />}
@@ -1203,7 +1376,11 @@ function BookingGridLayout({
   return (
     <div className="mb-24 grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-5">
       <div className={`flex flex-col lg:col-span-3 ${heightClass}`}>
-        <BookingMainColumn bookingStep={bookingStep} selectionProps={selectionProps} formProps={formProps} />
+        <BookingMainColumn
+          bookingStep={bookingStep}
+          selectionProps={selectionProps}
+          formProps={formProps}
+        />
       </div>
       <div className={`flex flex-col lg:col-span-2 ${heightClass}`}>
         <BookingSideColumn {...extractSideColumnProps(formProps)} />

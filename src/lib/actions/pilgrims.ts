@@ -1,1 +1,1 @@
-export * from "../../../lib/actions/pilgrims";
+export * from '../../../lib/actions/pilgrims';
