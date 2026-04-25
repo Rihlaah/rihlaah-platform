@@ -24,15 +24,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Lint
         run: pnpm lint
-        continue-on-error: true
       - name: Format check
         run: pnpm format:check
-        continue-on-error: true
       - name: Type check
         run: pnpm type-check
       - name: Folder structure check
         run: pnpm check:folders
-        continue-on-error: true
 
   unit-tests:
     name: Unit Tests
