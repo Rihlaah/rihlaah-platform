@@ -1,1 +1,1 @@
-export * from "../../../lib/actions/validate-discount";
+export * from '../../../lib/actions/validate-discount';

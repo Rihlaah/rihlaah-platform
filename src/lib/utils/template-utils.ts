@@ -238,13 +238,7 @@ interface ResolveTripTemplateParams {
 }
 
 export function resolveTripTemplate(params: ResolveTripTemplateParams): string {
-  const {
-    template,
-    trip,
-    accommodations = [],
-    flights = [],
-    extras = [],
-  } = params;
+  const { template, trip, accommodations = [], flights = [], extras = [] } = params;
 
   if (!template || typeof template !== 'string') {
     return '';

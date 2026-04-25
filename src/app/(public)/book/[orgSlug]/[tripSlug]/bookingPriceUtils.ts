@@ -101,11 +101,14 @@ interface BookingPriceParams {
   extras: ExtraItem[];
 }
 
-export function calculateBookingPrices(
-  params: BookingPriceParams,
-): { subTotal: number; discount: number; total: number } {
+export function calculateBookingPrices(params: BookingPriceParams): {
+  subTotal: number;
+  discount: number;
+  total: number;
+} {
   const { selectedRooms, selectedExtras, roomtypes, extras } = params;
-  const subTotal = calculateRoomsTotal(selectedRooms, roomtypes) + calculateExtrasTotal(selectedExtras, extras);
+  const subTotal =
+    calculateRoomsTotal(selectedRooms, roomtypes) + calculateExtrasTotal(selectedExtras, extras);
   const discount = 0;
   const total = subTotal - discount;
   return { subTotal, discount, total };

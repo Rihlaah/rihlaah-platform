@@ -1,1 +1,1 @@
-export * from "../../../../app/api/health/route";
+export * from '../../../../app/api/health/route';

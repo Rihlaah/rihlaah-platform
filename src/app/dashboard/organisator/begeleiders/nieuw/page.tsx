@@ -206,7 +206,10 @@ export default function NieuweBegeleiderPage() {
   };
 
   const submitGuideForm = async () => {
-    const result = await createGuide(user!.organisatie_id!, formData as unknown as Record<string, unknown>);
+    const result = await createGuide(
+      user!.organisatie_id!,
+      formData as unknown as Record<string, unknown>,
+    );
 
     if (!result.success) {
       throw new Error(result.message);
