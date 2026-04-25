@@ -1060,7 +1060,7 @@ export const roomAssignmentService = {
 
   async performAutomaticAssignment(accommodationId: string, tripId: string, assignedBy: string) {
     try {
-      const { performAutomaticRoomAssignment } = await import('@/lib/automaticRoomAssignment');
+      const { performAutomaticRoomAssignment } = await import('@/lib/automatic-room-assignment');
       return await performAutomaticRoomAssignment(accommodationId, tripId, assignedBy);
     } catch (error) {
       console.error('Error in automatic room assignment:', error);
