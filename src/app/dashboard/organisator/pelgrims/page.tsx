@@ -414,7 +414,7 @@ export default function PelgrimsPage() {
           <div className="py-12 text-center">
             {searchTerm.trim() ? (
               <p className="text-base text-gray-500">
-                Geen pelgrims gevonden voor &quot;{searchTerm}&quot;
+                Geen pelgrims gevonden voor &ldquo;{searchTerm}&rdquo;
               </p>
             ) : (
               <p className="text-base text-gray-500">Geen pelgrims gevonden</p>

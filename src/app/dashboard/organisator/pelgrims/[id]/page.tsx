@@ -7,18 +7,18 @@ import { useRouter } from 'next/navigation';
 import { resetPilgrimPassword } from '@/lib/actions/pilgrims';
 import { pilgrimService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import MailLogSection from '@/components/pilgrim/MailLogSection';
-import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
-import EditButton from '@/components/ui/EditButton';
-import NoteCreateModal from '@/components/modals/NoteCreateModal';
-import NoteEditModal from '@/components/modals/NoteEditModal';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import NoteCreateModal from '@/components/modals/NoteCreateModal';
+import NoteEditModal from '@/components/modals/NoteEditModal';
 import StandardModal from '@/components/modals/StandardModal';
+import MailLogSection from '@/components/pilgrim/MailLogSection';
+import EditButton from '@/components/ui/EditButton';
 
 import type { Pilgrim, User } from '@/lib/types';
 
