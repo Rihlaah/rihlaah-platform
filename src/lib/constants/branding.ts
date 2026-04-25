@@ -32,12 +32,13 @@ export function normalizeColor(color: string | null, fallback: string): string {
   }
 
   // If it's rgb/rgba, convert to hex
+  const HEX_RADIX = 16;
   const rgbMatch = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
   if (rgbMatch) {
-    const r = parseInt(rgbMatch[1]).toString(16).padStart(2, '0');
-    const g = parseInt(rgbMatch[2]).toString(16).padStart(2, '0');
-    const b = parseInt(rgbMatch[3]).toString(16).padStart(2, '0');
-    return `#${r}${g}${b}`;
+    const red = parseInt(rgbMatch[1]).toString(HEX_RADIX).padStart(2, '0');
+    const green = parseInt(rgbMatch[2]).toString(HEX_RADIX).padStart(2, '0');
+    const blue = parseInt(rgbMatch[3]).toString(HEX_RADIX).padStart(2, '0');
+    return `#${red}${green}${blue}`;
   }
 
   // For modern color functions (lab, oklab, etc.), return fallback

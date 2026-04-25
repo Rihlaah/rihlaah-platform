@@ -7,8 +7,8 @@ import { useRouter } from 'next/navigation';
 import { organisatieService } from '@/lib/database';
 import { hasRole } from '@/lib/helpers/role-utils';
 import { supabase } from '@/lib/supabase/client';
-import AdminHeader from '@/components/layout/AdminHeader';
 import DashboardTable from '@/components/dashboard/DashboardTable';
+import AdminHeader from '@/components/layout/AdminHeader';
 import Logo from '@/components/layout/Logo';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
@@ -260,9 +260,9 @@ export default function OrganisatiesPage() {
   };
 
   const getSortedAndFilteredOrganisaties = () => {
-    const sorted = [...organisaties].sort((a, b) => {
-      const aValue = a[sortField].toLowerCase();
-      const bValue = b[sortField].toLowerCase();
+    const sorted = [...organisaties].sort((orgA, orgB) => {
+      const aValue = orgA[sortField].toLowerCase();
+      const bValue = orgB[sortField].toLowerCase();
 
       if (sortDirection === 'asc') {
         return aValue.localeCompare(bValue);
