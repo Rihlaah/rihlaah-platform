@@ -6,18 +6,18 @@ import { useRouter } from 'next/navigation';
 import { resetPilgrimPassword } from '@/lib/actions/pilgrims';
 import { pilgrimService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import MailLogSection from '@/components/pilgrim/MailLogSection';
-import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
-import EditButton from '@/components/ui/EditButton';
-import NoteCreateModal from '@/components/modals/NoteCreateModal';
-import NoteEditModal from '@/components/modals/NoteEditModal';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import NoteCreateModal from '@/components/modals/NoteCreateModal';
+import NoteEditModal from '@/components/modals/NoteEditModal';
 import StandardModal from '@/components/modals/StandardModal';
+import MailLogSection from '@/components/pilgrim/MailLogSection';
+import EditButton from '@/components/ui/EditButton';
 
 import type { Pilgrim } from '@/lib/types';
 
@@ -48,7 +48,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [showNoteDeleteModal, setShowNoteDeleteModal] = useState(false);
   const [noteToDelete, setNoteToDelete] = useState<string | null>(null);
   const [showAttachmentModal, setShowAttachmentModal] = useState(false);
-  const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
+  const [_attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [resetPasswordMessage, setResetPasswordMessage] = useState<{
     type: 'success' | 'error';
@@ -201,14 +201,14 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     setEditData(pilgrim || {});
   };
 
-  const handleSaveSection = async (section: string) => {
+  const handleSaveSection = async (_section: string) => {
     if (!pilgrim) {
       return;
     }
 
     try {
       // Remove email from editData - email cannot be changed for pilgrims
-      const { email, ...updateData } = editData;
+      const { email: _email, ...updateData } = editData;
 
       await pilgrimService.update(pilgrim.id, updateData);
       await loadPilgrim();

@@ -11,13 +11,13 @@ import {
   userService,
 } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import ConfirmationModal from '@/components/modals/ConfirmationModal';
 
-import type { RoomAssignment, RoomAvailability, TripWithDetails } from '@/lib/types';
+import type { RoomAvailability, TripWithDetails } from '@/lib/types';
 
 export default function EditRoomAssignmentPage() {
   const params = useParams();

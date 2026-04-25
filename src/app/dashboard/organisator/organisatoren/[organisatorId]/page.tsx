@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import { organisatorService, userService } from '@/lib/database';
@@ -12,36 +12,52 @@ import SectionTitle from '@/components/layout/SectionTitle';
 
 import type { Organisator, UserWithOrganisatie } from '@/lib/types';
 
+interface OrganisatorFormData {
+  voornaam: string;
+  achternaam: string;
+  email: string;
+  mobiel: string;
+  status: 'actief' | 'inactief' | 'pending';
+}
+
+function extractErrorMessage(err: unknown): string {
+  if (err instanceof Error) {
+    return err.message;
+  }
+  if (typeof err === 'string') {
+    return err;
+  }
+  if (err && typeof err === 'object' && 'message' in err) {
+    return String((err as Record<string, unknown>).message);
+  }
+  return 'Er is een fout opgetreden bij het opslaan van de organisator';
+}
+
 export default function EditOrganisatorPage() {
   const router = useRouter();
   const params = useParams();
   const organisatorId = params.organisatorId as string;
 
-  const [user, setUser] = useState<UserWithOrganisatie | null>(null);
+  const [_user, setUser] = useState<UserWithOrganisatie | null>(null);
   const [organisator, setOrganisator] = useState<Organisator | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<OrganisatorFormData>({
     voornaam: '',
     achternaam: '',
     email: '',
     mobiel: '',
-    status: 'actief' as 'actief' | 'inactief' | 'pending',
+    status: 'actief',
   });
 
-  useEffect(() => {
-    loadData();
-  }, [organisatorId]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      setError('');
+      setPageError('');
 
-      // Get current user
       const {
         data: { user: authUser },
       } = await supabase.auth.getUser();
@@ -50,25 +66,22 @@ export default function EditOrganisatorPage() {
         return;
       }
 
-      // Get user data with organisation info
       const userData = await userService.getById(authUser.id);
       if (!userData) {
-        setError('Gebruiker niet gevonden');
+        setPageError('Gebruiker niet gevonden');
         return;
       }
 
-      setUser(userData);
+      setUser(userData as UserWithOrganisatie);
 
-      // Get organisator data
       const organisatorData = await organisatorService.getById(organisatorId);
       if (!organisatorData) {
-        setError('Organisator niet gevonden');
+        setPageError('Organisator niet gevonden');
         return;
       }
 
-      // Verify the organisator belongs to the user's organisation
       if (organisatorData.organisatie_id !== userData.organisatie_id) {
-        setError('Je hebt geen toegang tot deze organisator');
+        setPageError('Je hebt geen toegang tot deze organisator');
         return;
       }
 
@@ -80,53 +93,38 @@ export default function EditOrganisatorPage() {
         mobiel: organisatorData.mobiel,
         status: organisatorData.status as 'actief' | 'inactief' | 'pending',
       });
-    } catch (error) {
-      console.error('Error loading data:', error);
-      setError('Er is een fout opgetreden bij het laden van de gegevens');
+    } catch (err: unknown) {
+      console.error('Error loading data:', err);
+      setPageError('Er is een fout opgetreden bij het laden van de gegevens');
     } finally {
       setLoading(false);
     }
-  };
+  }, [organisatorId, router]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
+    setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSave = async () => {
     try {
       setSaving(true);
-      setError('');
+      setPageError('');
       setSuccess('');
 
       if (!organisator) {
         return;
       }
 
-      // Update the organisator
       await organisatorService.update(organisator.id, formData);
-
       setSuccess('Organisator succesvol bijgewerkt');
-
-      // Redirect back to mijn organisatie page with cache busting
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
-    } catch (error) {
-      console.error('Error saving organisator:', error);
-
-      // Extract specific error message if available
-      let errorMessage = 'Er is een fout opgetreden bij het opslaan van de organisator';
-
-      if (error instanceof Error) {
-        errorMessage = error.message;
-      } else if (typeof error === 'string') {
-        errorMessage = error;
-      } else if (error && typeof error === 'object' && 'message' in error) {
-        errorMessage = (error as any).message;
-      }
-
-      setError(errorMessage);
+    } catch (err: unknown) {
+      console.error('Error saving organisator:', err);
+      setPageError(extractErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -147,28 +145,22 @@ export default function EditOrganisatorPage() {
 
     try {
       setSaving(true);
-      setError('');
+      setPageError('');
 
-      // Call API route to delete organisator (uses Supabase admin client)
       const response = await fetch(`/api/organisatoren/${organisator.id}`, {
         method: 'DELETE',
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to delete organisator');
+        const errorData = (await response.json()) as { error?: string };
+        throw new Error(errorData.error ?? 'Failed to delete organisator');
       }
 
-      const result = await response.json();
-      console.log('Organisator deleted successfully:', result);
-
       setSuccess('Organisator succesvol verwijderd');
-
-      // Redirect back to mijn organisatie page with cache busting
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
-    } catch (error) {
-      console.error('Error deleting organisator:', error);
-      setError('Er is een fout opgetreden bij het verwijderen van de organisator');
+    } catch (err: unknown) {
+      console.error('Error deleting organisator:', err);
+      setPageError('Er is een fout opgetreden bij het verwijderen van de organisator');
     } finally {
       setSaving(false);
     }
@@ -199,7 +191,7 @@ export default function EditOrganisatorPage() {
     );
   }
 
-  if (error && !organisator) {
+  if (pageError && !organisator) {
     return (
       <div className="min-h-screen bg-gray-50">
         <OrganisatorHeader />
@@ -207,8 +199,9 @@ export default function EditOrganisatorPage() {
           <div className="rounded-lg bg-white p-8 shadow">
             <div className="text-center">
               <PageTitle title="Fout" />
-              <p className="mb-6 text-red-600">{error}</p>
+              <p className="mb-6 text-red-600">{pageError}</p>
               <button
+                type="button"
                 onClick={() => router.push('/dashboard/organisator/mijn-organisatie')}
                 className="rounded-lg bg-yellow-400 px-6 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
               >
@@ -231,9 +224,9 @@ export default function EditOrganisatorPage() {
         <div className="rounded-lg bg-white p-8 shadow">
           <SectionTitle title="Gegevens" className="mb-6" />
 
-          {error && (
+          {pageError && (
             <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
-              <p className="text-red-600">{error}</p>
+              <p className="text-red-600">{pageError}</p>
             </div>
           )}
 
@@ -305,6 +298,7 @@ export default function EditOrganisatorPage() {
 
           <div className="mt-8 flex items-center justify-between">
             <button
+              type="button"
               onClick={handleDelete}
               disabled={saving}
               className="rounded-lg bg-red-600 px-6 py-2 text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
@@ -314,6 +308,7 @@ export default function EditOrganisatorPage() {
 
             <div className="flex space-x-4">
               <button
+                type="button"
                 onClick={handleCancel}
                 disabled={saving}
                 className="rounded-lg border border-yellow-400 bg-white px-6 py-2 text-yellow-400 transition-colors hover:bg-yellow-50 disabled:cursor-not-allowed disabled:opacity-50"
@@ -322,6 +317,7 @@ export default function EditOrganisatorPage() {
               </button>
 
               <button
+                type="button"
                 onClick={handleSave}
                 disabled={saving}
                 className="rounded-lg bg-yellow-400 px-6 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"

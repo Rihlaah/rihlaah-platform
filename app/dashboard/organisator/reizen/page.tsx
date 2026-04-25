@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { subscriptionPlanService, tripService, userService } from '@/lib/database';
-import { supabase } from '@/lib/supabase/client';
+import { tripService, userService } from '@/lib/database';
 import { getTripStatusColor, getTripStatusText } from '@/lib/helpers/trip-utils';
+import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageTitle from '@/components/layout/PageTitle';
@@ -20,7 +20,7 @@ export default function ReizenPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [showNewTrip, setShowNewTrip] = useState(false);
+  const [_showNewTrip, _setShowNewTrip] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [maxActieveReizen, setMaxActieveReizen] = useState<number | null>(null);
@@ -119,12 +119,13 @@ export default function ReizenPage() {
         aValue = new Date(a.einddatum);
         bValue = new Date(b.einddatum);
         break;
-      case 'status':
+      case 'status': {
         // Use status from database
         const statusOrder = { gepland: 0, op_reis: 1, gearchiveerd: 2 };
         aValue = statusOrder[a.status as keyof typeof statusOrder] ?? 3;
         bValue = statusOrder[b.status as keyof typeof statusOrder] ?? 3;
         break;
+      }
       default:
         return 0;
     }
@@ -373,7 +374,7 @@ export default function ReizenPage() {
           <div className="py-12 text-center">
             {searchTerm.trim() ? (
               <p className="text-base text-gray-500">
-                Geen reizen gevonden met "{searchTerm}" in de reisnaam
+                Geen reizen gevonden met &ldquo;{searchTerm}&rdquo; in de reisnaam
               </p>
             ) : trips.length === 0 ? (
               <p className="text-base text-gray-500">Geen reizen gevonden</p>

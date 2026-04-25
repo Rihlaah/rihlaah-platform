@@ -395,7 +395,9 @@ export default function PelgrimsPage() {
         {pilgrims.length === 0 && !loading && (
           <div className="py-12 text-center">
             {searchTerm.trim() ? (
-              <p className="text-base text-gray-500">Geen pelgrims gevonden voor "{searchTerm}"</p>
+              <p className="text-base text-gray-500">
+                Geen pelgrims gevonden voor &ldquo;{searchTerm}&rdquo;
+              </p>
             ) : (
               <p className="text-base text-gray-500">Geen pelgrims gevonden</p>
             )}

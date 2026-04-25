@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { createGuide } from '@/lib/actions/guides';
@@ -207,10 +206,7 @@ export default function NieuweBegeleiderPage() {
   };
 
   const submitGuideForm = async () => {
-    const result = await createGuide(
-      user!.organisatie_id!,
-      formData as unknown as Record<string, unknown>,
-    );
+    const result = await createGuide(user!.organisatie_id!, formData as unknown as Record<string, unknown>);
 
     if (!result.success) {
       throw new Error(result.message);
@@ -262,13 +258,10 @@ export default function NieuweBegeleiderPage() {
               <div className="flex items-center space-x-4">
                 <div className="flex-shrink-0">
                   {profilePhotoPreview ? (
-                    <Image
+                    <img
                       src={profilePhotoPreview}
                       alt="Profielfoto preview"
-                      width={80}
-                      height={80}
-                      className="rounded-full border-2 border-gray-300 object-cover"
-                      unoptimized
+                      className="h-20 w-20 rounded-full border-2 border-gray-300 object-cover"
                     />
                   ) : (
                     <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-gray-300 bg-gray-200">

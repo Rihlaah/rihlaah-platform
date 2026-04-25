@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 
+import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
 import { guideService, tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -503,7 +503,7 @@ export default function NieuweReisPage() {
     }
   };
 
-  const handleTransportChange = (index: number, field: string, value: string) => {
+  const _handleTransportChange = (index: number, field: string, value: string) => {
     setFormData((prev) => ({
       ...prev,
       transport: prev.transport.map((transport, i) =>
@@ -599,7 +599,7 @@ export default function NieuweReisPage() {
     }
     // Multi-leg: show all segments
     return segments
-      .map((s, i) => {
+      .map((s, _i) => {
         const dep = s.departure_airport?.split(' - ')[0] || '';
         const arr = s.arrival_airport?.split(' - ')[0] || '';
         return `${s.flight_number || 'N/A'} (${dep}-${arr})`;
