@@ -6,13 +6,13 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { guideService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import DataField from '@/components/forms/DataField';
-import EditButton from '@/components/ui/EditButton';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import EditButton from '@/components/ui/EditButton';
 
 import type { Guide, GuideDocument, GuideFormData, GuideTravel, User } from '@/lib/types';
 

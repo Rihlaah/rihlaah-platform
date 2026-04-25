@@ -22,9 +22,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ no
     return NextResponse.json(updatedNote);
   } catch (error) {
     if (error instanceof NoteNotFoundError) {
-      return apiError(API_ERRORS.NOT_FOUND, 404, error, 'pilgrims-notes-patch');
+      return apiError(API_ERRORS.NOT_FOUND, 404, { error: error, context: 'pilgrims-notes-patch' });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-notes-patch');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'pilgrims-notes-patch' });
   }
 }
 
@@ -43,8 +43,11 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof NoteNotFoundError) {
-      return apiError(API_ERRORS.NOT_FOUND, 404, error, 'pilgrims-notes-delete');
+      return apiError(API_ERRORS.NOT_FOUND, 404, {
+        error: error,
+        context: 'pilgrims-notes-delete',
+      });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-notes-delete');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'pilgrims-notes-delete' });
   }
 }

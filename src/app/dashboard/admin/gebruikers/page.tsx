@@ -185,9 +185,9 @@ export default function GebruikersPage() {
   };
 
   const getSortedUsers = () => {
-    return [...users].sort((a, b) => {
-      const aValue = getSortValue(a, sortField);
-      const bValue = getSortValue(b, sortField);
+    return [...users].sort((userA, userB) => {
+      const aValue = getSortValue(userA, sortField);
+      const bValue = getSortValue(userB, sortField);
 
       if (sortDirection === 'asc') {
         return aValue.localeCompare(bValue);

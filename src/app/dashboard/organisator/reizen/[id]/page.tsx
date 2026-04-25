@@ -17,22 +17,22 @@ import {
 } from '@/lib/database';
 import { getTripStatusColor, getTripStatusText } from '@/lib/helpers/trip-utils';
 import { supabase } from '@/lib/supabase/client';
+import { resolveTripTemplate } from '@/lib/utils/template-utils';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
-import PieChart from '@/components/PieChart';
-import TripSchedule from '@/components/TripSchedule';
-import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
-import EditButton from '@/components/ui/EditButton';
 import InputField from '@/components/forms/InputField';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
-import PilgrimImportModal from '@/components/modals/PilgrimImportModal';
-import RichTextEditor from '@/components/ui/RichTextEditor';
 import SectionTitle from '@/components/layout/SectionTitle';
+import ConfirmationModal from '@/components/modals/ConfirmationModal';
+import PilgrimImportModal from '@/components/modals/PilgrimImportModal';
 import StandardModal from '@/components/modals/StandardModal';
-import { resolveTripTemplate } from '@/lib/utils/template-utils';
+import PieChart from '@/components/PieChart';
+import TripSchedule from '@/components/TripSchedule';
+import EditButton from '@/components/ui/EditButton';
+import RichTextEditor from '@/components/ui/RichTextEditor';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 import type {

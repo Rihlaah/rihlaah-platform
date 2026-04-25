@@ -1,1 +1,1 @@
-export * from "../../../lib/actions/branding";
+export * from '../../../lib/actions/branding';

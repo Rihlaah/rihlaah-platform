@@ -70,9 +70,10 @@ const getContrastColor = (hexColor: string): string => {
   const hex = hexColor.replace('#', '');
 
   // Parse RGB values
-  const red = parseInt(hex.substr(0, 2), 16);
-  const green = parseInt(hex.substr(2, 2), 16);
-  const blue = parseInt(hex.substr(4, 2), 16);
+  const HEX_RADIX = 16;
+  const red = parseInt(hex.substr(0, 2), HEX_RADIX);
+  const green = parseInt(hex.substr(2, 2), HEX_RADIX);
+  const blue = parseInt(hex.substr(4, 2), HEX_RADIX);
 
   const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
 

@@ -57,6 +57,6 @@ export async function GET(req: NextRequest) {
       { status: 200 },
     );
   } catch (error: unknown) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'cron-daily-checks');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'cron-daily-checks' });
   }
 }

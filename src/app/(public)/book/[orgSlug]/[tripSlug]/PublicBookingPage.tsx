@@ -400,9 +400,7 @@ async function fetchAccommodations(tripId: string): Promise<AccommodationRecord[
   return (data as AccommodationRecord[]) || [];
 }
 
-async function fetchRoomTypes(
-  accommodationIds: string[],
-): Promise<RoomTypeRecord[]> {
+async function fetchRoomTypes(accommodationIds: string[]): Promise<RoomTypeRecord[]> {
   if (accommodationIds.length === 0) {
     return [];
   }
@@ -469,7 +467,11 @@ function resolveBrandingValues(orgSettings: OrgSettings | null): BrandingValues 
   };
 }
 
-function resolveTripOrOrgValue<T>(tripValue: T | undefined | null, orgValue: T | undefined | null, fallback: T): T {
+function resolveTripOrOrgValue<T>(
+  tripValue: T | undefined | null,
+  orgValue: T | undefined | null,
+  fallback: T,
+): T {
   return tripValue ?? orgValue ?? fallback;
 }
 
@@ -478,10 +480,22 @@ function resolveBookingContentConfig(
   orgSettings: OrgSettings | null,
 ) {
   return {
-    modalConfig: resolveTripOrOrgValue<ModalConfig | null>(tripSettings?.modal_config_override as ModalConfig | null, orgSettings?.modal_config as ModalConfig | null, null) as ModalConfig,
-    longInfo: resolveTripOrOrgValue(tripSettings?.longinfo_override, orgSettings?.longinfo_default, null),
+    modalConfig: resolveTripOrOrgValue<ModalConfig | null>(
+      tripSettings?.modal_config_override as ModalConfig | null,
+      orgSettings?.modal_config as ModalConfig | null,
+      null,
+    ) as ModalConfig,
+    longInfo: resolveTripOrOrgValue(
+      tripSettings?.longinfo_override,
+      orgSettings?.longinfo_default,
+      null,
+    ),
     faq: resolveTripOrOrgValue(tripSettings?.faq, orgSettings?.faq_default, null),
-    personsConfig: resolveTripOrOrgValue(tripSettings?.persons_config_override, orgSettings?.persons_config, null),
+    personsConfig: resolveTripOrOrgValue(
+      tripSettings?.persons_config_override,
+      orgSettings?.persons_config,
+      null,
+    ),
   };
 }
 
@@ -490,9 +504,21 @@ function resolveBookingPaymentConfig(
   orgSettings: OrgSettings | null,
 ) {
   return {
-    depositEnabled: resolveTripOrOrgValue(tripSettings?.deposit_enabled, orgSettings?.deposit_enabled_default, false),
-    depositPercentage: resolveTripOrOrgValue(tripSettings?.deposit_percentage, orgSettings?.deposit_percentage_default, null),
-    paymentProviders: resolveTripOrOrgValue<PaymentProviders>(tripSettings?.payment_providers as PaymentProviders, orgSettings?.payment_providers_default as PaymentProviders, {} as PaymentProviders),
+    depositEnabled: resolveTripOrOrgValue(
+      tripSettings?.deposit_enabled,
+      orgSettings?.deposit_enabled_default,
+      false,
+    ),
+    depositPercentage: resolveTripOrOrgValue(
+      tripSettings?.deposit_percentage,
+      orgSettings?.deposit_percentage_default,
+      null,
+    ),
+    paymentProviders: resolveTripOrOrgValue<PaymentProviders>(
+      tripSettings?.payment_providers as PaymentProviders,
+      orgSettings?.payment_providers_default as PaymentProviders,
+      {} as PaymentProviders,
+    ),
     isSoldOut: tripSettings?.is_sold_out ?? false,
   };
 }
@@ -528,9 +554,7 @@ function computeTripDateInfo(trip: TripRecord) {
 
 function computePriceInfo(roomtypes: GroupedRoomType[]) {
   const minPrice =
-    roomtypes.length > 0
-      ? Math.min(...roomtypes.map((rt) => rt.price_per_person || 0))
-      : 0;
+    roomtypes.length > 0 ? Math.min(...roomtypes.map((rt) => rt.price_per_person || 0)) : 0;
   return { minPrice, formattedPrice: formatMinPrice(roomtypes) };
 }
 
@@ -699,19 +723,34 @@ export default async function PublicBookingPage({ params }: PageProps) {
     return <BookingNotFound organisation={orgInfo} branding={orgBranding} />;
   }
 
-  const { accommodations, roomtypes, flights, transport, activities } =
-    await fetchBookingData(trip, tripSettings, orgSettings);
+  const { accommodations, roomtypes, flights, transport, activities } = await fetchBookingData(
+    trip,
+    tripSettings,
+    orgSettings,
+  );
 
   const branding = resolveBrandingValues(orgSettings);
   const bookingConfig = resolveBookingConfigValues(tripSettings, orgSettings);
   const extrasConfig = resolveExtrasConfig(tripSettings, orgSettings);
   const resolvedLongInfo = resolveLongInfo({
-    longInfo: bookingConfig.longInfo, trip, accommodations, flights,
+    longInfo: bookingConfig.longInfo,
+    trip,
+    accommodations,
+    flights,
   });
 
   const bookingViewProps = buildBookingViewProps({
-    trip, organisation, branding, bookingConfig,
-    roomtypes, extrasConfig, accommodations, flights, transport, activities, resolvedLongInfo,
+    trip,
+    organisation,
+    branding,
+    bookingConfig,
+    roomtypes,
+    extrasConfig,
+    accommodations,
+    flights,
+    transport,
+    activities,
+    resolvedLongInfo,
   });
 
   return (

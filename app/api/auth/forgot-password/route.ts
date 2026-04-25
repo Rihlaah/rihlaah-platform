@@ -31,6 +31,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'forgot-password');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'forgot-password' });
   }
 }

@@ -12,7 +12,11 @@ export interface ValidationFields {
   termsAccepted: boolean;
 }
 
-const REQUIRED_FIELD_RULES: Array<{ key: keyof ValidationFields; label: string; useTrim?: boolean }> = [
+const REQUIRED_FIELD_RULES: Array<{
+  key: keyof ValidationFields;
+  label: string;
+  useTrim?: boolean;
+}> = [
   { key: 'aanhef', label: 'Aanhef' },
   { key: 'voornaam', label: 'Voornaam', useTrim: true },
   { key: 'achternaam', label: 'Achternaam', useTrim: true },

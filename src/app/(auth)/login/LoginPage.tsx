@@ -3,11 +3,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
 
-import { updateLastLogin } from '@/lib/auth-utils';
-import { userService } from '@/lib/database';
-import { setCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
-import { setCurrentRole } from '@/lib/storage/role-storage';
-import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
 import OrganisationSelectModal from '@/components/modals/OrganisationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';

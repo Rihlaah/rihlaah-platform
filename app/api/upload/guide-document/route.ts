@@ -39,11 +39,9 @@ export async function POST(request: NextRequest) {
       fileName: result.fileName,
     });
   } catch (error) {
-    return apiError(
-      'Er is een fout opgetreden bij het uploaden van het document',
-      500,
+    return apiError('Er is een fout opgetreden bij het uploaden van het document', 500, {
       error,
-      'guide-document',
-    );
+      context: 'guide-document',
+    });
   }
 }

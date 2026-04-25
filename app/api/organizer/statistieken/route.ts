@@ -22,9 +22,9 @@ function mapServiceError(error: unknown): NextResponse {
     return NextResponse.json({ error: error.message }, { status: 403 });
   }
   if (error instanceof OrganizerDatabaseError) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'organizer-statistieken');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organizer-statistieken' });
   }
-  return apiError(API_ERRORS.INTERNAL, 500, error, 'organizer-statistieken');
+  return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organizer-statistieken' });
 }
 
 export async function GET(req: NextRequest) {

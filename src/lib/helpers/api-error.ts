@@ -1,13 +1,18 @@
 import { NextResponse } from 'next/server';
 
+interface ApiErrorOptions {
+  error?: unknown;
+  context?: string;
+}
+
 export function apiError(
   userMessage: string,
   status: number,
-  error?: unknown,
-  context?: string,
+  options?: ApiErrorOptions,
 ): NextResponse {
-  if (error) {
-    console.error(`[API Error]${context ? ` [${context}]` : ''}`, error);
+  if (options?.error) {
+    const prefix = options.context ? ` [${options.context}]` : '';
+    console.error(`[API Error]${prefix}`, options.error);
   }
   return NextResponse.json({ error: userMessage }, { status });
 }

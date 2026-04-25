@@ -28,7 +28,10 @@ export async function POST(request: NextRequest) {
     const result = await createAuthUser({ email, password });
 
     if (!result.success) {
-      return apiError('Failed to create auth user', 400, result.error, 'create-user');
+      return apiError('Failed to create auth user', 400, {
+        error: result.error,
+        context: 'create-user',
+      });
     }
 
     return NextResponse.json({
@@ -37,6 +40,6 @@ export async function POST(request: NextRequest) {
       wasAlreadyCreated: result.wasAlreadyCreated,
     });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'create-user');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'create-user' });
   }
 }

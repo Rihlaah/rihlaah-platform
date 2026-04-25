@@ -30,12 +30,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ user: result.user });
   } catch (error) {
     if (error instanceof UserNotFoundError) {
-      return apiError(API_ERRORS.NOT_FOUND, 404, error, 'users-patch');
+      return apiError(API_ERRORS.NOT_FOUND, 404, { error: error, context: 'users-patch' });
     }
     if (error instanceof UserUpdateError) {
       return NextResponse.json({ warning: error.warning });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'users-patch');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'users-patch' });
   }
 }
 
@@ -56,11 +56,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     });
   } catch (error) {
     if (error instanceof UserNotFoundError) {
-      return apiError(API_ERRORS.NOT_FOUND, 404, error, 'users-delete');
+      return apiError(API_ERRORS.NOT_FOUND, 404, { error: error, context: 'users-delete' });
     }
     if (error instanceof LastAdminError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'users-delete');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'users-delete' });
   }
 }

@@ -29,7 +29,7 @@ export async function middleware(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) => {
+          cookiesToSet.forEach(({ name, value }) => {
             request.cookies.set(name, value); // nosemgrep: cookies-default-koa — Supabase SSR pattern: sets request cookie for same-request reads, SameSite is applied on response.cookies below
           });
           response = NextResponse.next({
@@ -69,7 +69,7 @@ export async function middleware(request: NextRequest) {
   // 1. Check Sessie
   const {
     data: { user },
-    error: authError,
+    error: _authError,
   } = await supabase.auth.getUser();
 
   // Als er geen user is -> redirect naar login

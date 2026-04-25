@@ -56,6 +56,6 @@ export async function GET(request: NextRequest) {
         maxOrganisatoren: error.maxOrganisatoren,
       });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'organisatoren-can-add');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organisatoren-can-add' });
   }
 }

@@ -2,11 +2,11 @@
 
 import Image from 'next/image';
 
-import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import ConfirmationModal from '@/components/modals/ConfirmationModal';
 
 import {
   isRoomFull,

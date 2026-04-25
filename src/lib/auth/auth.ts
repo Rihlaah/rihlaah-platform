@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase/client';
 
-import type { User } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 
 export async function getCurrentUser(): Promise<User | null> {
   const {
@@ -42,6 +42,6 @@ export async function signUpWithEmail(email: string, password: string) {
   return data;
 }
 
-export function onAuthStateChange(callback: (event: string, session: any) => void) {
+export function onAuthStateChange(callback: (event: string, session: Session | null) => void) {
   return supabase.auth.onAuthStateChange(callback);
 }

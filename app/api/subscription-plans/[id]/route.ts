@@ -41,7 +41,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     } = await verifyUserFromToken(accessToken);
 
     if (authError || !user) {
-      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'subscription-plans/[id]');
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, {
+        error: authError,
+        context: 'subscription-plans/[id]',
+      });
     }
 
     const data = await updateSubscriptionPlan({
@@ -59,6 +62,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
       return NextResponse.json(responseBody, { status: error.statusCode });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'subscription-plans/[id]');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'subscription-plans/[id]' });
   }
 }
