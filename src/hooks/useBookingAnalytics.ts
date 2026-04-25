@@ -10,10 +10,10 @@ function generateUUID(): string {
     return window.crypto.randomUUID();
   }
   // Fallback for older browsers
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const rand = (Math.random() * 16) | 0;
+    const val = char === 'x' ? rand : (rand & 0x3) | 0x8;
+    return val.toString(16);
   });
 }
 
@@ -34,10 +34,131 @@ export type EventType =
 
 export type DeviceType = 'mobile' | 'desktop' | 'tablet';
 
+const MOBILE_BREAKPOINT = 768;
+const TABLET_BREAKPOINT = 1024;
+
+interface AnalyticsContext {
+  tripId: string;
+  sessionId: string;
+  deviceType: DeviceType;
+}
+
 interface UseBookingAnalyticsReturn {
-  trackEvent: (eventType: EventType, metadata?: Record<string, any>) => Promise<void>;
+  trackEvent: (eventType: EventType, metadata?: Record<string, unknown>) => Promise<void>;
   sessionId: string | null;
   deviceType: DeviceType;
+}
+
+// Detect device type with improved tablet detection
+function detectDeviceType(): DeviceType {
+  if (typeof window === 'undefined') {
+    return 'desktop';
+  }
+
+  const ua = navigator.userAgent;
+
+  if (isTabletDevice(ua)) {
+    return 'tablet';
+  }
+  if (isMobileDevice(ua)) {
+    return 'mobile';
+  }
+
+  return detectDeviceByScreenWidth(window.innerWidth);
+}
+
+function isTabletDevice(ua: string): boolean {
+  const isTabletUA = /(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i.test(ua);
+  const isIpadOS =
+    /macintosh/i.test(ua) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1;
+  return isTabletUA || !!isIpadOS;
+}
+
+function isMobileDevice(ua: string): boolean {
+  return /Mobile|Android|iP(hone|od)|IEMobile|BlackBerry|Kindle|Silk-Accelerated|(hpw|web)OS|Opera M(obi|ini)/.test(
+    ua,
+  );
+}
+
+function detectDeviceByScreenWidth(width: number): DeviceType {
+  if (width < MOBILE_BREAKPOINT) {
+    return 'mobile';
+  }
+  if (width < TABLET_BREAKPOINT) {
+    return 'tablet';
+  }
+  return 'desktop';
+}
+
+function getOrCreateSessionId(): string {
+  const storageKey = 'analytics_session_id';
+  let currentSessionId = sessionStorage.getItem(storageKey);
+
+  if (!currentSessionId) {
+    currentSessionId = generateUUID();
+    sessionStorage.setItem(storageKey, currentSessionId);
+  }
+
+  return currentSessionId;
+}
+
+async function sendAnalyticsEvent(
+  context: AnalyticsContext,
+  eventType: EventType,
+  metadata?: Record<string, unknown>,
+): Promise<void> {
+  try {
+    await logAnalyticsEvent({
+      tripId: context.tripId,
+      sessionId: context.sessionId,
+      eventType,
+      deviceType: context.deviceType,
+      metadata: metadata || null,
+    });
+  } catch (error) {
+    console.error(`Failed to log ${eventType} event:`, error);
+  }
+}
+
+function trackRoomInteraction(
+  context: AnalyticsContext,
+  loggedRoomIds: React.MutableRefObject<Set<string>>,
+  metadata?: Record<string, unknown>,
+): Promise<void> | undefined {
+  const roomId = (metadata?.roomTypeCountId || metadata?.roomType) as string | undefined;
+
+  if (!roomId) {
+    console.warn('interaction_rooms event missing room identifier in metadata');
+    return;
+  }
+
+  if (loggedRoomIds.current.has(roomId)) {
+    return;
+  }
+
+  loggedRoomIds.current.add(roomId);
+  return sendAnalyticsEvent(context, 'interaction_rooms', metadata);
+}
+
+interface DeduplicatedEventOptions {
+  context: AnalyticsContext;
+  eventType: EventType;
+  deduplicationMap: Record<string, React.MutableRefObject<boolean>>;
+  metadata?: Record<string, unknown>;
+}
+
+function trackDeduplicatedEvent(options: DeduplicatedEventOptions): Promise<void> | undefined {
+  const ref = options.deduplicationMap[options.eventType];
+
+  if (ref?.current) {
+    return;
+  }
+
+  if (ref) {
+    ref.current = true;
+  }
+
+  return sendAnalyticsEvent(options.context, options.eventType, options.metadata);
 }
 
 /**
@@ -53,177 +174,61 @@ export function useBookingAnalytics(tripId: string): UseBookingAnalyticsReturn {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [deviceType, setDeviceType] = useState<DeviceType>('desktop');
   const hasLoggedView = useRef(false);
-  const hasLoggedInteraction = useRef(false);
-  const hasLoggedInteractionPersons = useRef(false);
   const loggedRoomInteractionIds = useRef<Set<string>>(new Set());
-  const hasLoggedInteractionExtras = useRef(false);
-  const hasLoggedInteractionPaymentSchedule = useRef(false);
-  const hasLoggedStep1Completed = useRef(false);
-  const hasLoggedInteractionDetailsForm = useRef(false);
-  const hasLoggedInteractionPaymentMethod = useRef(false);
 
-  // Detect device type with improved tablet detection
-  const detectDeviceType = (): DeviceType => {
-    if (typeof window === 'undefined') {
-      return 'desktop';
-    }
-
-    const ua = navigator.userAgent;
-    const width = window.innerWidth;
-
-    // 1. Check specifieke tablet strings in User Agent
-    const isTabletUA = /(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i.test(ua);
-
-    // 2. CRUCIAAL: Check voor iPadOS 13+ (Doet zich voor als Macintosh, maar heeft touch)
-    // Als het 'Macintosh' is EN maxTouchPoints > 0, is het een iPad.
-    const isIpadOS =
-      /macintosh/i.test(ua) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1;
-
-    if (isTabletUA || isIpadOS) {
-      return 'tablet';
-    }
-
-    // 3. Check mobiele strings
-    const isMobileUA =
-      /Mobile|Android|iP(hone|od)|IEMobile|BlackBerry|Kindle|Silk-Accelerated|(hpw|web)OS|Opera M(obi|ini)/.test(
-        ua,
-      );
-
-    if (isMobileUA) {
-      return 'mobile';
-    }
-
-    // 4. Fallback op schermbreedte (voor gevallen waar UA onduidelijk is)
-    // Mobile: < 768px
-    // Tablet: >= 768px en < 1024px
-    // Desktop: >= 1024px
-    if (width < 768) {
-      return 'mobile';
-    }
-    if (width >= 768 && width < 1024) {
-      return 'tablet';
-    }
-
-    return 'desktop';
+  const deduplicationRefs = {
+    interaction_start: useRef(false),
+    interaction_persons: useRef(false),
+    interaction_extras: useRef(false),
+    interaction_payment_schedule: useRef(false),
+    step_1_completed: useRef(false),
+    interaction_details_form: useRef(false),
+    interaction_payment_method: useRef(false),
   };
 
-  // Initialize session and device type on mount
   useEffect(() => {
     if (typeof window === 'undefined') {
       return;
     }
 
-    // Get or create session ID
-    const storageKey = 'analytics_session_id';
-    let currentSessionId = sessionStorage.getItem(storageKey);
-
-    if (!currentSessionId) {
-      currentSessionId = generateUUID();
-      sessionStorage.setItem(storageKey, currentSessionId);
-    }
+    const currentSessionId = getOrCreateSessionId();
+    const currentDeviceType = detectDeviceType();
 
     // TODO(5E): refactor to avoid setState in effect body
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSessionId(currentSessionId);
+    setDeviceType(currentDeviceType);
 
-    setDeviceType(detectDeviceType());
-
-    // Auto-log view_page event (only once per page load)
-    if (!hasLoggedView.current && currentSessionId) {
+    if (!hasLoggedView.current) {
       hasLoggedView.current = true;
-      logAnalyticsEvent({
-        tripId,
-        sessionId: currentSessionId,
-        eventType: 'view_page',
-        deviceType: detectDeviceType(),
-        metadata: null,
-      }).catch((error) => {
-        console.error('Failed to log view_page event:', error);
-      });
+      const context = { tripId, sessionId: currentSessionId, deviceType: currentDeviceType };
+      sendAnalyticsEvent(context, 'view_page');
     }
   }, [tripId]);
 
-  // Track custom events
   const trackEvent = async (
     eventType: EventType,
-    metadata?: Record<string, any>,
+    metadata?: Record<string, unknown>,
   ): Promise<void> => {
     if (!sessionId) {
       console.warn('Cannot track event: sessionId not initialized');
       return;
     }
 
-    // Special handling for interaction_rooms: deduplicate per room ID
+    const context: AnalyticsContext = { tripId, sessionId, deviceType };
+
     if (eventType === 'interaction_rooms') {
-      // Extract room identifier from metadata (prefer roomTypeCountId, fallback to roomType)
-      const roomId = metadata?.roomTypeCountId || metadata?.roomType;
-
-      if (!roomId) {
-        console.warn('interaction_rooms event missing room identifier in metadata');
-        return;
-      }
-
-      // Check if this specific room has already been logged in this session
-      if (loggedRoomInteractionIds.current.has(roomId)) {
-        return; // Already logged this room in this session
-      }
-
-      // Mark this room as logged
-      loggedRoomInteractionIds.current.add(roomId);
-
-      try {
-        await logAnalyticsEvent({
-          tripId,
-          sessionId,
-          eventType,
-          deviceType,
-          metadata: metadata || null,
-        });
-      } catch (error) {
-        console.error(`Failed to log ${eventType} event:`, error);
-        // Don't throw error to prevent breaking user experience
-      }
+      await trackRoomInteraction(context, loggedRoomInteractionIds, metadata);
       return;
     }
 
-    // Prevent duplicate events (1x per session) for other event types
-    const deduplicationMap: Record<string, React.MutableRefObject<boolean>> = {
-      interaction_start: hasLoggedInteraction,
-      interaction_persons: hasLoggedInteractionPersons,
-      interaction_extras: hasLoggedInteractionExtras,
-      interaction_payment_schedule: hasLoggedInteractionPaymentSchedule,
-      step_1_completed: hasLoggedStep1Completed,
-      interaction_details_form: hasLoggedInteractionDetailsForm,
-      interaction_payment_method: hasLoggedInteractionPaymentMethod,
-    };
-
-    const ref = deduplicationMap[eventType];
-    if (ref && ref.current) {
-      return; // Already logged this event type in this session
-    }
-
-    // Mark as logged for deduplication
-    if (ref) {
-      ref.current = true;
-    }
-
-    try {
-      await logAnalyticsEvent({
-        tripId,
-        sessionId,
-        eventType,
-        deviceType,
-        metadata: metadata || null,
-      });
-    } catch (error) {
-      console.error(`Failed to log ${eventType} event:`, error);
-      // Don't throw error to prevent breaking user experience
-    }
+    await trackDeduplicatedEvent({
+      context,
+      eventType,
+      deduplicationMap: deduplicationRefs,
+      metadata,
+    });
   };
 
-  return {
-    trackEvent,
-    sessionId,
-    deviceType,
-  };
+  return { trackEvent, sessionId, deviceType };
 }
