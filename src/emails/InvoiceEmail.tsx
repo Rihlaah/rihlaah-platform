@@ -53,6 +53,113 @@ const formatCurrency = (amount: number, isCreditNote: boolean = false): string =
 };
 
 // ============================================
+// Sub-components
+// ============================================
+
+const getDocumentLabel = (isCreditNote: boolean): string =>
+  isCreditNote ? 'creditnota' : 'factuur';
+
+const getNumberLabel = (isCreditNote: boolean): string =>
+  isCreditNote ? 'Creditnotanummer' : 'Factuurnummer';
+
+const getIntroductionText = (isCreditNote: boolean): string =>
+  isCreditNote
+    ? 'Hierbij ontvangt u de creditnota voor uw annulering.'
+    : 'Hierbij ontvangt u de factuur voor uw boeking.';
+
+const InvoiceDetailsBox = ({
+  invoiceNumber,
+  invoiceDate,
+  bookingNumber,
+  isCreditNote,
+  originalInvoiceNumber,
+}: {
+  invoiceNumber: string;
+  invoiceDate: string;
+  bookingNumber: string;
+  isCreditNote: boolean;
+  originalInvoiceNumber?: string;
+}) => (
+  <Section style={styles.detailsBox}>
+    <Row>
+      <Column style={styles.detailColumn}>
+        <Text style={styles.detailLabel}>{getNumberLabel(isCreditNote)}</Text>
+        <Text style={styles.detailValue}>{invoiceNumber}</Text>
+      </Column>
+      <Column style={styles.detailColumn}>
+        <Text style={styles.detailLabel}>Datum</Text>
+        <Text style={styles.detailValue}>{invoiceDate}</Text>
+      </Column>
+    </Row>
+    <Row>
+      <Column style={styles.detailColumn}>
+        <Text style={styles.detailLabel}>Boekingsnummer</Text>
+        <Text style={styles.detailValue}>{bookingNumber}</Text>
+      </Column>
+      {isCreditNote && originalInvoiceNumber && (
+        <Column style={styles.detailColumn}>
+          <Text style={styles.detailLabel}>Originele factuur</Text>
+          <Text style={styles.detailValue}>{originalInvoiceNumber}</Text>
+        </Column>
+      )}
+    </Row>
+  </Section>
+);
+
+const InvoiceTableHeader = () => (
+  <Row style={styles.tableHeader}>
+    <Column style={styles.colProduct}>
+      <Text style={styles.tableHeaderText}>Omschrijving</Text>
+    </Column>
+    <Column style={styles.colQty}>
+      <Text style={styles.tableHeaderTextCenter}>Aantal</Text>
+    </Column>
+    <Column style={styles.colPrice}>
+      <Text style={styles.tableHeaderTextRight}>Prijs</Text>
+    </Column>
+    <Column style={styles.colTotal}>
+      <Text style={styles.tableHeaderTextRight}>Totaal</Text>
+    </Column>
+  </Row>
+);
+
+const InvoiceLineRow = ({ line, isCreditNote }: { line: InvoiceLine; isCreditNote: boolean }) => (
+  <Row style={styles.tableRow}>
+    <Column style={styles.colProduct}>
+      <Text style={styles.tableCell}>{line.description}</Text>
+    </Column>
+    <Column style={styles.colQty}>
+      <Text style={styles.tableCellCenter}>{line.quantity}</Text>
+    </Column>
+    <Column style={styles.colPrice}>
+      <Text style={styles.tableCellRight}>{formatCurrency(line.unitPrice, isCreditNote)}</Text>
+    </Column>
+    <Column style={styles.colTotal}>
+      <Text style={styles.tableCellRight}>{formatCurrency(line.total, isCreditNote)}</Text>
+    </Column>
+  </Row>
+);
+
+const InvoiceTotalRow = ({
+  totalAmount,
+  isCreditNote,
+}: {
+  totalAmount: number;
+  isCreditNote: boolean;
+}) => (
+  <Row style={styles.totalRow}>
+    <Column style={styles.colProduct}>
+      <Text style={styles.totalLabel}>Totaalbedrag</Text>
+    </Column>
+    <Column style={styles.colQty}></Column>
+    <Column style={styles.colPrice}></Column>
+    <Column style={styles.colTotal}>
+      <Text style={styles.totalValue}>{formatCurrency(totalAmount, isCreditNote)}</Text>
+    </Column>
+  </Row>
+);
+
+// ============================================
 // Invoice Email Component
 // ============================================
 
@@ -68,121 +175,42 @@ export const InvoiceEmail = ({
   pdfDownloadUrl,
   branding,
 }: InvoiceEmailProps) => {
-  const documentType = isCreditNote ? 'creditnota' : 'factuur';
+  const documentType = getDocumentLabel(isCreditNote);
   const headerTitle = isCreditNote ? 'Creditnota' : 'Uw Factuur';
   const previewText = `${isCreditNote ? 'Creditnota' : 'Factuur'} ${invoiceNumber} voor uw boeking ${bookingNumber}`;
+  const ctaText = `Download ${isCreditNote ? 'Creditnota' : 'Factuur'}`;
 
   return (
     <EmailLayout
       previewText={previewText}
       headerTitle={headerTitle}
       branding={branding}
-      cta={
-        pdfDownloadUrl
-          ? {
-              text: `Download ${isCreditNote ? 'Creditnota' : 'Factuur'}`,
-              link: pdfDownloadUrl,
-            }
-          : undefined
-      }
+      cta={pdfDownloadUrl ? { text: ctaText, link: pdfDownloadUrl } : undefined}
     >
-      {/* Introduction */}
       <Text style={styles.greeting}>Beste {customerName},</Text>
+      <Text style={styles.paragraph}>{getIntroductionText(isCreditNote)}</Text>
 
-      <Text style={styles.paragraph}>
-        {isCreditNote
-          ? `Hierbij ontvangt u de creditnota voor uw annulering.`
-          : `Hierbij ontvangt u de factuur voor uw boeking.`}
-      </Text>
+      <InvoiceDetailsBox
+        invoiceNumber={invoiceNumber}
+        invoiceDate={invoiceDate}
+        bookingNumber={bookingNumber}
+        isCreditNote={isCreditNote}
+        originalInvoiceNumber={originalInvoiceNumber}
+      />
 
-      {/* Invoice Details Box */}
-      <Section style={styles.detailsBox}>
-        <Row>
-          <Column style={styles.detailColumn}>
-            <Text style={styles.detailLabel}>
-              {isCreditNote ? 'Creditnotanummer' : 'Factuurnummer'}
-            </Text>
-            <Text style={styles.detailValue}>{invoiceNumber}</Text>
-          </Column>
-          <Column style={styles.detailColumn}>
-            <Text style={styles.detailLabel}>Datum</Text>
-            <Text style={styles.detailValue}>{invoiceDate}</Text>
-          </Column>
-        </Row>
-        <Row>
-          <Column style={styles.detailColumn}>
-            <Text style={styles.detailLabel}>Boekingsnummer</Text>
-            <Text style={styles.detailValue}>{bookingNumber}</Text>
-          </Column>
-          {isCreditNote && originalInvoiceNumber && (
-            <Column style={styles.detailColumn}>
-              <Text style={styles.detailLabel}>Originele factuur</Text>
-              <Text style={styles.detailValue}>{originalInvoiceNumber}</Text>
-            </Column>
-          )}
-        </Row>
-      </Section>
-
-      {/* Invoice Lines Table */}
       <Section style={styles.tableSection}>
-        {/* Table Header */}
-        <Row style={styles.tableHeader}>
-          <Column style={styles.colProduct}>
-            <Text style={styles.tableHeaderText}>Omschrijving</Text>
-          </Column>
-          <Column style={styles.colQty}>
-            <Text style={styles.tableHeaderTextCenter}>Aantal</Text>
-          </Column>
-          <Column style={styles.colPrice}>
-            <Text style={styles.tableHeaderTextRight}>Prijs</Text>
-          </Column>
-          <Column style={styles.colTotal}>
-            <Text style={styles.tableHeaderTextRight}>Totaal</Text>
-          </Column>
-        </Row>
-
+        <InvoiceTableHeader />
         <Hr style={styles.tableDivider} />
-
-        {/* Table Body */}
         {lines.map((line, index) => (
-          <Row key={index} style={styles.tableRow}>
-            <Column style={styles.colProduct}>
-              <Text style={styles.tableCell}>{line.description}</Text>
-            </Column>
-            <Column style={styles.colQty}>
-              <Text style={styles.tableCellCenter}>{line.quantity}</Text>
-            </Column>
-            <Column style={styles.colPrice}>
-              <Text style={styles.tableCellRight}>
-                {formatCurrency(line.unitPrice, isCreditNote)}
-              </Text>
-            </Column>
-            <Column style={styles.colTotal}>
-              <Text style={styles.tableCellRight}>{formatCurrency(line.total, isCreditNote)}</Text>
-            </Column>
-          </Row>
+          <InvoiceLineRow key={index} line={line} isCreditNote={isCreditNote} />
         ))}
-
         <Hr style={styles.tableDivider} />
-
-        {/* Total Row */}
-        <Row style={styles.totalRow}>
-          <Column style={styles.colProduct}>
-            <Text style={styles.totalLabel}>Totaalbedrag</Text>
-          </Column>
-          <Column style={styles.colQty}></Column>
-          <Column style={styles.colPrice}></Column>
-          <Column style={styles.colTotal}>
-            <Text style={styles.totalValue}>{formatCurrency(totalAmount, isCreditNote)}</Text>
-          </Column>
-        </Row>
+        <InvoiceTotalRow totalAmount={totalAmount} isCreditNote={isCreditNote} />
       </Section>
 
-      {/* Footer Note */}
       <Text style={styles.footerNote}>
         De {documentType} vindt u ook als PDF-bijlage bij deze e-mail.
       </Text>
-
       <Text style={styles.footerNote}>
         <em>Op deze {documentType} is de BTW-regeling reisbureaus van toepassing.</em>
       </Text>

@@ -33,6 +33,69 @@ const formatCurrency = (amount: number): string => {
 };
 
 // ============================================
+// Sub-Components
+// ============================================
+
+const NoRefundMessage = () => (
+  <Text style={styles.paragraph}>
+    Er is geen terugbetaling van toepassing voor deze annulering.
+  </Text>
+);
+
+const StripeOnlyRefundMessage = ({ amount }: { amount: number }) => (
+  <Text style={styles.paragraph}>
+    Het bedrag van <strong>{formatCurrency(amount)}</strong> is teruggestort op uw rekening. Dit
+    staat binnen enkele werkdagen op uw rekening.
+  </Text>
+);
+
+const CashOnlyRefundMessage = ({ amount }: { amount: number }) => (
+  <Text style={styles.paragraph}>
+    Er vindt een terugbetaling van <strong>{formatCurrency(amount)}</strong> plaats. Omdat u contant
+    heeft betaald, verzoeken wij u contact op te nemen om een afspraak te maken voor het ophalen van
+    het bedrag.
+  </Text>
+);
+
+const MixedRefundMessage = ({ total, stripe, cash }: RefundDetails) => (
+  <>
+    <Text style={styles.paragraph}>
+      Er vindt een terugbetaling plaats van in totaal <strong>{formatCurrency(total)}</strong>:
+    </Text>
+    <Text style={styles.listItem}>
+      • <strong>{formatCurrency(stripe)}</strong> wordt teruggestort op uw rekening (binnen enkele
+      werkdagen zichtbaar)
+    </Text>
+    <Text style={styles.listItem}>
+      • <strong>{formatCurrency(cash)}</strong> dient contant te worden opgehaald. Wij verzoeken u
+      contact met ons op te nemen om een afspraak te maken.
+    </Text>
+  </>
+);
+
+const RefundSection = ({ refundDetails }: { refundDetails: RefundDetails }) => (
+  <Section style={styles.refundSection}>{getRefundContent(refundDetails)}</Section>
+);
+
+const getRefundContent = (refundDetails: RefundDetails): React.ReactNode => {
+  const { total, stripe, cash } = refundDetails;
+
+  if (total === 0) {
+    return <NoRefundMessage />;
+  }
+  if (stripe > 0 && cash === 0) {
+    return <StripeOnlyRefundMessage amount={stripe} />;
+  }
+  if (cash > 0 && stripe === 0) {
+    return <CashOnlyRefundMessage amount={cash} />;
+  }
+  if (stripe > 0 && cash > 0) {
+    return <MixedRefundMessage {...refundDetails} />;
+  }
+  return null;
+};
+
+// ============================================
 // Booking Cancellation Email Component
 // ============================================
 
@@ -43,67 +106,14 @@ export const BookingCancellationEmail = ({
   branding,
 }: BookingCancellationEmailProps) => {
   const previewText = `Uw boeking ${bookingNumber} is geannuleerd`;
-  const { total, stripe, cash } = refundDetails;
-
-  // Determine refund scenario
-  const hasNoRefund = total === 0;
-  const hasStripeOnly = stripe > 0 && cash === 0;
-  const hasCashOnly = cash > 0 && stripe === 0;
-  const hasMixed = stripe > 0 && cash > 0;
 
   return (
     <EmailLayout previewText={previewText} headerTitle="Boeking geannuleerd" branding={branding}>
-      {/* Introduction */}
       <Text style={styles.greeting}>Beste {customerName},</Text>
-
       <Text style={styles.paragraph}>
         Uw boeking <strong>{bookingNumber}</strong> is geannuleerd.
       </Text>
-
-      {/* Refund Section */}
-      <Section style={styles.refundSection}>
-        {hasNoRefund ? (
-          // Scenario A: No refund
-          <Text style={styles.paragraph}>
-            Er is geen terugbetaling van toepassing voor deze annulering.
-          </Text>
-        ) : hasStripeOnly ? (
-          // Scenario B: Stripe only
-          <>
-            <Text style={styles.paragraph}>
-              Het bedrag van <strong>{formatCurrency(stripe)}</strong> is teruggestort op uw
-              rekening. Dit staat binnen enkele werkdagen op uw rekening.
-            </Text>
-          </>
-        ) : hasCashOnly ? (
-          // Scenario C: Cash only
-          <>
-            <Text style={styles.paragraph}>
-              Er vindt een terugbetaling van <strong>{formatCurrency(cash)}</strong> plaats. Omdat u
-              contant heeft betaald, verzoeken wij u contact op te nemen om een afspraak te maken
-              voor het ophalen van het bedrag.
-            </Text>
-          </>
-        ) : hasMixed ? (
-          // Scenario D: Mixed (Stripe + Cash)
-          <>
-            <Text style={styles.paragraph}>
-              Er vindt een terugbetaling plaats van in totaal{' '}
-              <strong>{formatCurrency(total)}</strong>:
-            </Text>
-            <Text style={styles.listItem}>
-              • <strong>{formatCurrency(stripe)}</strong> wordt teruggestort op uw rekening (binnen
-              enkele werkdagen zichtbaar)
-            </Text>
-            <Text style={styles.listItem}>
-              • <strong>{formatCurrency(cash)}</strong> dient contant te worden opgehaald. Wij
-              verzoeken u contact met ons op te nemen om een afspraak te maken.
-            </Text>
-          </>
-        ) : null}
-      </Section>
-
-      {/* Additional Information */}
+      <RefundSection refundDetails={refundDetails} />
       <Section style={styles.infoSection}>
         <Text style={styles.paragraph}>
           Heeft u vragen over deze annulering? Neem gerust contact met ons op via{' '}

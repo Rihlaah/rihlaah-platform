@@ -58,6 +58,109 @@ const formatPaymentMethod = (method: string): string => {
 };
 
 // ============================================
+// Sub-components
+// ============================================
+
+const PaymentDetailsBox = ({
+  paymentAmount,
+  paymentMethod,
+  bookingNumber,
+}: {
+  paymentAmount: number;
+  paymentMethod: string;
+  bookingNumber: string;
+}) => (
+  <Section style={styles.section}>
+    <Row style={styles.boxRow}>
+      <Column style={styles.boxColumn}>
+        <Text style={styles.boxTitle}>Betalingsdetails</Text>
+        <Text style={styles.boxText}>
+          <strong>Bedrag:</strong> {formatCurrency(paymentAmount)}
+        </Text>
+        <Text style={styles.boxText}>
+          <strong>Betaalmethode:</strong> {formatPaymentMethod(paymentMethod)}
+        </Text>
+        <Text style={styles.boxText}>
+          <strong>Boekingsnummer:</strong> {bookingNumber}
+        </Text>
+      </Column>
+    </Row>
+  </Section>
+);
+
+const FinancialSummaryTable = ({
+  totalAmount,
+  paidAmount,
+  outstandingAmount,
+}: {
+  totalAmount: number;
+  paidAmount: number;
+  outstandingAmount: number;
+}) => (
+  <Section style={styles.tableSection}>
+    <Row style={styles.tableHeaderRow}>
+      <Column style={styles.colLabel}>
+        <Text style={styles.tableHeaderText}>Omschrijving</Text>
+      </Column>
+      <Column style={styles.colValue}>
+        <Text style={styles.tableHeaderTextRight}>Bedrag</Text>
+      </Column>
+    </Row>
+    <Hr style={styles.tableDivider} />
+    <Row style={styles.tableRow}>
+      <Column style={styles.colLabel}>
+        <Text style={styles.tableCell}>Totale boekingsbedrag</Text>
+      </Column>
+      <Column style={styles.colValue}>
+        <Text style={styles.tableCellRight}>{formatCurrency(totalAmount)}</Text>
+      </Column>
+    </Row>
+    <Row style={styles.tableRow}>
+      <Column style={styles.colLabel}>
+        <Text style={styles.tableCell}>Reeds voldaan</Text>
+      </Column>
+      <Column style={styles.colValue}>
+        <Text style={styles.tableCellRight}>{formatCurrency(paidAmount)}</Text>
+      </Column>
+    </Row>
+    <Hr style={styles.tableDivider} />
+    <Row style={styles.tableRow}>
+      <Column style={styles.colLabel}>
+        <Text style={styles.tableCellBold}>Nog te betalen</Text>
+      </Column>
+      <Column style={styles.colValue}>
+        <Text style={styles.tableCellBoldRight}>
+          {outstandingAmount > 0 ? formatCurrency(outstandingAmount) : '€ 0,00'}
+        </Text>
+      </Column>
+    </Row>
+  </Section>
+);
+
+const OutstandingBalanceMessage = ({ outstandingAmount }: { outstandingAmount: number }) => {
+  if (outstandingAmount > 0) {
+    return (
+      <Section style={styles.section}>
+        <Text style={styles.paragraph}>
+          Er staat nog een bedrag van {formatCurrency(outstandingAmount)} open. Neem contact met ons
+          op om de betaling hiervan in orde te maken.
+        </Text>
+      </Section>
+    );
+  }
+
+  return (
+    <Section style={styles.paidSection}>
+      <Row>
+        <Column>
+          <Text style={styles.paidText}>✓ Alles voldaan</Text>
+        </Column>
+      </Row>
+    </Section>
+  );
+};
+
+// ============================================
 // Payment Receipt Email Component
 // ============================================
 
@@ -74,11 +177,9 @@ export const PaymentReceiptEmail = ({
   branding,
 }: PaymentReceiptEmailProps) => {
   const previewText = `Betaling ontvangen voor boeking ${bookingNumber}`;
-  const hasOutstanding = outstandingAmount > 0;
 
   return (
     <EmailLayout previewText={previewText} headerTitle="Betaling ontvangen" branding={branding}>
-      {/* Introduction */}
       <Section style={styles.section}>
         <Text style={styles.paragraph}>Beste {customerName},</Text>
         <Text style={styles.paragraph}>
@@ -88,88 +189,18 @@ export const PaymentReceiptEmail = ({
         <Text style={styles.paragraph}>Hieronder vindt u een overzicht van uw betalingen.</Text>
       </Section>
 
-      {/* Payment Details Box */}
-      <Section style={styles.section}>
-        <Row style={styles.boxRow}>
-          <Column style={styles.boxColumn}>
-            <Text style={styles.boxTitle}>Betalingsdetails</Text>
-            <Text style={styles.boxText}>
-              <strong>Bedrag:</strong> {formatCurrency(paymentAmount)}
-            </Text>
-            <Text style={styles.boxText}>
-              <strong>Betaalmethode:</strong> {formatPaymentMethod(paymentMethod)}
-            </Text>
-            <Text style={styles.boxText}>
-              <strong>Boekingsnummer:</strong> {bookingNumber}
-            </Text>
-          </Column>
-        </Row>
-      </Section>
+      <PaymentDetailsBox
+        paymentAmount={paymentAmount}
+        paymentMethod={paymentMethod}
+        bookingNumber={bookingNumber}
+      />
+      <FinancialSummaryTable
+        totalAmount={totalAmount}
+        paidAmount={paidAmount}
+        outstandingAmount={outstandingAmount}
+      />
+      <OutstandingBalanceMessage outstandingAmount={outstandingAmount} />
 
-      {/* Financial Summary Table */}
-      <Section style={styles.tableSection}>
-        <Row style={styles.tableHeaderRow}>
-          <Column style={styles.colLabel}>
-            <Text style={styles.tableHeaderText}>Omschrijving</Text>
-          </Column>
-          <Column style={styles.colValue}>
-            <Text style={styles.tableHeaderTextRight}>Bedrag</Text>
-          </Column>
-        </Row>
-
-        <Hr style={styles.tableDivider} />
-
-        <Row style={styles.tableRow}>
-          <Column style={styles.colLabel}>
-            <Text style={styles.tableCell}>Totale boekingsbedrag</Text>
-          </Column>
-          <Column style={styles.colValue}>
-            <Text style={styles.tableCellRight}>{formatCurrency(totalAmount)}</Text>
-          </Column>
-        </Row>
-
-        <Row style={styles.tableRow}>
-          <Column style={styles.colLabel}>
-            <Text style={styles.tableCell}>Reeds voldaan</Text>
-          </Column>
-          <Column style={styles.colValue}>
-            <Text style={styles.tableCellRight}>{formatCurrency(paidAmount)}</Text>
-          </Column>
-        </Row>
-
-        <Hr style={styles.tableDivider} />
-
-        <Row style={styles.tableRow}>
-          <Column style={styles.colLabel}>
-            <Text style={styles.tableCellBold}>Nog te betalen</Text>
-          </Column>
-          <Column style={styles.colValue}>
-            <Text style={styles.tableCellBoldRight}>
-              {hasOutstanding ? formatCurrency(outstandingAmount) : '€ 0,00'}
-            </Text>
-          </Column>
-        </Row>
-      </Section>
-
-      {/* Outstanding Amount Message */}
-      {hasOutstanding ? (
-        <Section style={styles.section}>
-          <Text style={styles.paragraph}>
-            Er staat nog een bedrag van {formatCurrency(outstandingAmount)} open. Neem contact met
-            ons op om de betaling hiervan in orde te maken.
-          </Text>
-        </Section>
-      ) : (
-        <Section style={styles.paidSection}>
-          <Row>
-            <Column>
-              <Text style={styles.paidText}>✓ Alles voldaan</Text>
-            </Column>
-          </Row>
-        </Section>
-      )}
-
-      {/* Footer Note */}
       <Section style={styles.section}>
         <Text style={styles.footerNote}>
           Heeft u vragen over deze betaling? Neem dan contact met ons op via {branding.companyEmail}{' '}

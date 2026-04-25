@@ -57,244 +57,395 @@ const formatCurrency = (amount: number): string => {
 };
 
 // ============================================
-// Booking Confirmation Email Component
+// Helper Functions
 // ============================================
 
-export const BookingConfirmationEmail = ({
-  customerName,
+const resolveActualTotalPaid = (
+  totalPaid: number | undefined,
+  depositAmount: number | undefined,
+): number => {
+  return typeof totalPaid === 'number' ? totalPaid : depositAmount || 0;
+};
+
+interface OutstandingBalanceParams {
+  outstandingBalance: number | undefined;
+  outstandingAmount: number | undefined;
+  totalAmount: number;
+  actualTotalPaid: number;
+}
+
+const resolveOutstandingBalance = ({
+  outstandingBalance,
+  outstandingAmount,
+  totalAmount,
+  actualTotalPaid,
+}: OutstandingBalanceParams): number => {
+  if (typeof outstandingBalance === 'number') {
+    return outstandingBalance;
+  }
+  if (typeof outstandingAmount === 'number') {
+    return outstandingAmount;
+  }
+  return totalAmount - actualTotalPaid;
+};
+
+// ============================================
+// Sub-Components
+// ============================================
+
+interface BookingDetailsProps {
+  bookingNumber: string;
+  tripName: string;
+  startDate: string;
+  endDate: string;
+}
+
+const BookingDetailsSection = ({
   bookingNumber,
   tripName,
   startDate,
   endDate,
-  lines,
+}: BookingDetailsProps) => (
+  <Section style={styles.detailsBox}>
+    <Row>
+      <Column style={styles.detailColumn}>
+        <Text style={styles.detailLabel}>Boekingsnummer</Text>
+        <Text style={styles.detailValue}>{bookingNumber}</Text>
+      </Column>
+      <Column style={styles.detailColumn}>
+        <Text style={styles.detailLabel}>Reis</Text>
+        <Text style={styles.detailValue}>{tripName}</Text>
+      </Column>
+    </Row>
+    <Row>
+      <Column style={styles.detailColumn}>
+        <Text style={styles.detailLabel}>Vertrekdatum</Text>
+        <Text style={styles.detailValue}>{startDate}</Text>
+      </Column>
+      <Column style={styles.detailColumn}>
+        <Text style={styles.detailLabel}>Terugkomst</Text>
+        <Text style={styles.detailValue}>{endDate}</Text>
+      </Column>
+    </Row>
+  </Section>
+);
+
+const SpecificationTableHeader = ({ showPrices }: { showPrices: boolean }) => (
+  <Row style={styles.tableHeader}>
+    <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
+      <Text style={styles.tableHeaderText}>Omschrijving</Text>
+    </Column>
+    <Column style={styles.colQty}>
+      <Text style={styles.tableHeaderTextCenter}>Aantal</Text>
+    </Column>
+    {showPrices && (
+      <>
+        <Column style={styles.colPrice}>
+          <Text style={styles.tableHeaderTextRight}>Prijs</Text>
+        </Column>
+        <Column style={styles.colTotal}>
+          <Text style={styles.tableHeaderTextRight}>Totaal</Text>
+        </Column>
+      </>
+    )}
+  </Row>
+);
+
+const SpecificationTableRow = ({
+  line,
+  showPrices,
+}: {
+  line: BookingLine;
+  showPrices: boolean;
+}) => (
+  <Row style={styles.tableRow}>
+    <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
+      <Text style={styles.tableCell}>{line.description}</Text>
+    </Column>
+    <Column style={styles.colQty}>
+      <Text style={styles.tableCellCenter}>{line.quantity}</Text>
+    </Column>
+    {showPrices && (
+      <>
+        <Column style={styles.colPrice}>
+          <Text style={styles.tableCellRight}>
+            {typeof line.unitPrice === 'number' ? formatCurrency(line.unitPrice) : '-'}
+          </Text>
+        </Column>
+        <Column style={styles.colTotal}>
+          <Text style={styles.tableCellRight}>
+            {typeof line.total === 'number' ? formatCurrency(line.total) : '-'}
+          </Text>
+        </Column>
+      </>
+    )}
+  </Row>
+);
+
+const SpecificationTotalRow = ({
+  showPrices,
   totalAmount,
-  totalPaid,
-  outstandingBalance,
-  depositAmount, // DEPRECATED: Keep for backwards compatibility
-  outstandingAmount, // DEPRECATED: Keep for backwards compatibility
-  isCashPayment = false,
-  portalLink,
-  branding,
-}: BookingConfirmationEmailProps) => {
-  const previewText = `Boeking ${bookingNumber} bevestigd - ${tripName}`;
-  const showPrices = lines.some((line) => typeof line.unitPrice === 'number' && line.unitPrice > 0);
+}: {
+  showPrices: boolean;
+  totalAmount: number;
+}) => (
+  <Row style={styles.totalRow}>
+    <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
+      <Text style={styles.totalLabel}>Totaalbedrag</Text>
+    </Column>
+    <Column style={styles.colQty}></Column>
+    {showPrices && (
+      <>
+        <Column style={styles.colPrice}></Column>
+        <Column style={styles.colTotal}>
+          <Text style={styles.totalValue}>{formatCurrency(totalAmount)}</Text>
+        </Column>
+      </>
+    )}
+    {!showPrices && (
+      <Column style={{ width: '35%' }}>
+        <Text style={styles.totalValue}>{formatCurrency(totalAmount)}</Text>
+      </Column>
+    )}
+  </Row>
+);
 
-  // Use new props if available, otherwise fallback to deprecated props
-  const actualTotalPaid = typeof totalPaid === 'number' ? totalPaid : depositAmount || 0;
-  const actualOutstandingBalance =
-    typeof outstandingBalance === 'number'
-      ? outstandingBalance
-      : typeof outstandingAmount === 'number'
-        ? outstandingAmount
-        : totalAmount - actualTotalPaid;
+const SpecificationTable = ({
+  lines,
+  showPrices,
+  totalAmount,
+}: {
+  lines: BookingLine[];
+  showPrices: boolean;
+  totalAmount: number;
+}) => (
+  <Section style={styles.tableSection}>
+    <SpecificationTableHeader showPrices={showPrices} />
+    <Hr style={styles.tableDivider} />
+    {lines.map((line, index) => (
+      <SpecificationTableRow key={index} line={line} showPrices={showPrices} />
+    ))}
+    <Hr style={styles.tableDivider} />
+    <SpecificationTotalRow showPrices={showPrices} totalAmount={totalAmount} />
+  </Section>
+);
 
-  // Payment display logic:
-  // - Cash payment: Always show "Nog te betalen" with full amount
-  // - If outstandingBalance > 0: Show "Reeds voldaan" + "Nog te betalen"
-  // - If outstandingBalance <= 0: Show green "Betaling ontvangen"
+const OutstandingBalanceRows = ({
+  actualTotalPaid,
+  actualOutstandingBalance,
+}: {
+  actualTotalPaid: number;
+  actualOutstandingBalance: number;
+}) => (
+  <>
+    {actualTotalPaid > 0 && (
+      <Row style={styles.financialRow}>
+        <Column style={styles.financialLabel}>
+          <Text style={styles.financialText}>Reeds voldaan</Text>
+        </Column>
+        <Column style={styles.financialValue}>
+          <Text style={styles.financialTextRight}>{formatCurrency(actualTotalPaid)}</Text>
+        </Column>
+      </Row>
+    )}
+    <Row style={styles.financialRow}>
+      <Column style={styles.financialLabel}>
+        <Text style={styles.financialTextBold}>Nog te betalen</Text>
+      </Column>
+      <Column style={styles.financialValue}>
+        <Text style={styles.financialTextBoldRight}>
+          {formatCurrency(Math.max(0, actualOutstandingBalance))}
+        </Text>
+      </Column>
+    </Row>
+  </>
+);
+
+const OnlinePaymentSummary = ({
+  actualTotalPaid,
+  actualOutstandingBalance,
+  hasOutstanding,
+}: {
+  actualTotalPaid: number;
+  actualOutstandingBalance: number;
+  hasOutstanding: boolean;
+}) => {
+  if (actualTotalPaid <= 0 && !hasOutstanding) {
+    return null;
+  }
+
+  return (
+    <Section style={styles.financialSection}>
+      <OutstandingBalanceRows
+        actualTotalPaid={actualTotalPaid}
+        actualOutstandingBalance={actualOutstandingBalance}
+      />
+    </Section>
+  );
+};
+
+const CashPaymentSummary = ({
+  actualTotalPaid,
+  actualOutstandingBalance,
+}: {
+  actualTotalPaid: number;
+  actualOutstandingBalance: number;
+}) => (
+  <Section style={styles.cashSection}>
+    <OutstandingBalanceRows
+      actualTotalPaid={actualTotalPaid}
+      actualOutstandingBalance={actualOutstandingBalance}
+    />
+    <Row>
+      <Column>
+        <Text style={styles.cashNote}>
+          U heeft gekozen voor contante betaling. Gelieve telefonisch contact met ons op te nemen
+          voor het maken van een betaalafspraak bij ons op kantoor.
+        </Text>
+      </Column>
+    </Row>
+  </Section>
+);
+
+const PaidSuccessSection = ({ totalAmount }: { totalAmount: number }) => (
+  <Section style={styles.paidSection}>
+    <Row>
+      <Column>
+        <Text style={styles.paidText}>✓ Betaling van {formatCurrency(totalAmount)} ontvangen</Text>
+      </Column>
+    </Row>
+  </Section>
+);
+
+const NextStepsSection = ({
+  hasOutstanding,
+  isCashPayment,
+}: {
+  hasOutstanding: boolean;
+  isCashPayment: boolean;
+}) => (
+  <Section style={styles.nextStepsSection}>
+    <Text style={styles.sectionTitle}>Wat nu?</Text>
+    <Text style={styles.paragraph}>Vul de gegevens in van u en eventuele mede-boekers:</Text>
+    <Text style={styles.listItem}>• Persoonsgegevens aanvullen</Text>
+    <Text style={styles.listItem}>• Paspoorten uploaden</Text>
+    <Text style={styles.listItem}>• Kamertype voor iedere pelgrim selecteren</Text>
+    {hasOutstanding && !isCashPayment && <Text style={styles.listItem}>• Betalingen doen</Text>}
+  </Section>
+);
+
+// ============================================
+// Financial Summary Resolver
+// ============================================
+
+interface FinancialSummaryProps {
+  isCashPayment: boolean;
+  actualTotalPaid: number;
+  actualOutstandingBalance: number;
+  hasOutstanding: boolean;
+  showPaidSuccess: boolean;
+  totalAmount: number;
+}
+
+const FinancialSummarySection = ({
+  isCashPayment,
+  actualTotalPaid,
+  actualOutstandingBalance,
+  hasOutstanding,
+  showPaidSuccess,
+  totalAmount,
+}: FinancialSummaryProps) => (
+  <>
+    {!isCashPayment && (
+      <OnlinePaymentSummary
+        actualTotalPaid={actualTotalPaid}
+        actualOutstandingBalance={actualOutstandingBalance}
+        hasOutstanding={hasOutstanding}
+      />
+    )}
+    {isCashPayment && (
+      <CashPaymentSummary
+        actualTotalPaid={actualTotalPaid}
+        actualOutstandingBalance={actualOutstandingBalance}
+      />
+    )}
+    {showPaidSuccess && <PaidSuccessSection totalAmount={totalAmount} />}
+  </>
+);
+
+// ============================================
+// Payment State Resolver
+// ============================================
+
+const resolvePaymentState = (props: BookingConfirmationEmailProps) => {
+  const actualTotalPaid = resolveActualTotalPaid(props.totalPaid, props.depositAmount);
+  const actualOutstandingBalance = resolveOutstandingBalance({
+    outstandingBalance: props.outstandingBalance,
+    outstandingAmount: props.outstandingAmount,
+    totalAmount: props.totalAmount,
+    actualTotalPaid,
+  });
   const hasOutstanding = actualOutstandingBalance > 0;
-  const showPaidSuccess = !hasOutstanding && !isCashPayment;
+  const isCash = props.isCashPayment ?? false;
+
+  return {
+    actualTotalPaid,
+    actualOutstandingBalance,
+    hasOutstanding,
+    showPaidSuccess: !hasOutstanding && !isCash,
+  };
+};
+
+const IntroductionSection = ({
+  customerName,
+  tripName,
+}: {
+  customerName: string;
+  tripName: string;
+}) => (
+  <>
+    <Text style={styles.greeting}>Beste {customerName},</Text>
+    <Text style={styles.paragraph}>
+      Gefeliciteerd! Uw boeking voor <strong>{tripName}</strong> is bevestigd. Hieronder vindt u het
+      complete overzicht van uw boeking.
+    </Text>
+  </>
+);
+
+// ============================================
+// Booking Confirmation Email Component
+// ============================================
+
+export const BookingConfirmationEmail = (props: BookingConfirmationEmailProps) => {
+  const { lines, totalAmount, isCashPayment = false, portalLink, branding } = props;
+  const showPrices = lines.some((line) => typeof line.unitPrice === 'number' && line.unitPrice > 0);
+  const payment = resolvePaymentState(props);
 
   return (
     <EmailLayout
-      previewText={previewText}
+      previewText={`Boeking ${props.bookingNumber} bevestigd - ${props.tripName}`}
       headerTitle="Boeking bevestigd"
       branding={branding}
-      cta={{
-        text: 'Gegevens invullen',
-        link: portalLink,
-      }}
+      cta={{ text: 'Gegevens invullen', link: portalLink }}
     >
-      {/* Introduction */}
-      <Text style={styles.greeting}>Beste {customerName},</Text>
-
-      <Text style={styles.paragraph}>
-        Gefeliciteerd! Uw boeking voor <strong>{tripName}</strong> is bevestigd. Hieronder vindt u
-        het complete overzicht van uw boeking.
-      </Text>
-
-      {/* Booking Details Box */}
-      <Section style={styles.detailsBox}>
-        <Row>
-          <Column style={styles.detailColumn}>
-            <Text style={styles.detailLabel}>Boekingsnummer</Text>
-            <Text style={styles.detailValue}>{bookingNumber}</Text>
-          </Column>
-          <Column style={styles.detailColumn}>
-            <Text style={styles.detailLabel}>Reis</Text>
-            <Text style={styles.detailValue}>{tripName}</Text>
-          </Column>
-        </Row>
-        <Row>
-          <Column style={styles.detailColumn}>
-            <Text style={styles.detailLabel}>Vertrekdatum</Text>
-            <Text style={styles.detailValue}>{startDate}</Text>
-          </Column>
-          <Column style={styles.detailColumn}>
-            <Text style={styles.detailLabel}>Terugkomst</Text>
-            <Text style={styles.detailValue}>{endDate}</Text>
-          </Column>
-        </Row>
-      </Section>
-
-      {/* Specification Table */}
+      <IntroductionSection customerName={props.customerName} tripName={props.tripName} />
+      <BookingDetailsSection
+        bookingNumber={props.bookingNumber}
+        tripName={props.tripName}
+        startDate={props.startDate}
+        endDate={props.endDate}
+      />
       <Text style={styles.sectionTitle}>Boekingsoverzicht</Text>
-
-      <Section style={styles.tableSection}>
-        {/* Table Header */}
-        <Row style={styles.tableHeader}>
-          <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
-            <Text style={styles.tableHeaderText}>Omschrijving</Text>
-          </Column>
-          <Column style={styles.colQty}>
-            <Text style={styles.tableHeaderTextCenter}>Aantal</Text>
-          </Column>
-          {showPrices && (
-            <>
-              <Column style={styles.colPrice}>
-                <Text style={styles.tableHeaderTextRight}>Prijs</Text>
-              </Column>
-              <Column style={styles.colTotal}>
-                <Text style={styles.tableHeaderTextRight}>Totaal</Text>
-              </Column>
-            </>
-          )}
-        </Row>
-
-        <Hr style={styles.tableDivider} />
-
-        {/* Table Body */}
-        {lines.map((line, index) => (
-          <Row key={index} style={styles.tableRow}>
-            <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
-              <Text style={styles.tableCell}>{line.description}</Text>
-            </Column>
-            <Column style={styles.colQty}>
-              <Text style={styles.tableCellCenter}>{line.quantity}</Text>
-            </Column>
-            {showPrices && (
-              <>
-                <Column style={styles.colPrice}>
-                  <Text style={styles.tableCellRight}>
-                    {typeof line.unitPrice === 'number' ? formatCurrency(line.unitPrice) : '-'}
-                  </Text>
-                </Column>
-                <Column style={styles.colTotal}>
-                  <Text style={styles.tableCellRight}>
-                    {typeof line.total === 'number' ? formatCurrency(line.total) : '-'}
-                  </Text>
-                </Column>
-              </>
-            )}
-          </Row>
-        ))}
-
-        <Hr style={styles.tableDivider} />
-
-        {/* Total Row */}
-        <Row style={styles.totalRow}>
-          <Column style={showPrices ? styles.colProduct : styles.colProductWide}>
-            <Text style={styles.totalLabel}>Totaalbedrag</Text>
-          </Column>
-          <Column style={styles.colQty}></Column>
-          {showPrices && (
-            <>
-              <Column style={styles.colPrice}></Column>
-              <Column style={styles.colTotal}>
-                <Text style={styles.totalValue}>{formatCurrency(totalAmount)}</Text>
-              </Column>
-            </>
-          )}
-          {!showPrices && (
-            <Column style={{ width: '35%' }}>
-              <Text style={styles.totalValue}>{formatCurrency(totalAmount)}</Text>
-            </Column>
-          )}
-        </Row>
-      </Section>
-
-      {/* Financial Summary - Show actual payment status */}
-      {!isCashPayment && (actualTotalPaid > 0 || hasOutstanding) && (
-        <Section style={styles.financialSection}>
-          {actualTotalPaid > 0 && (
-            <Row style={styles.financialRow}>
-              <Column style={styles.financialLabel}>
-                <Text style={styles.financialText}>Reeds voldaan</Text>
-              </Column>
-              <Column style={styles.financialValue}>
-                <Text style={styles.financialTextRight}>{formatCurrency(actualTotalPaid)}</Text>
-              </Column>
-            </Row>
-          )}
-          <Row style={styles.financialRow}>
-            <Column style={styles.financialLabel}>
-              <Text style={styles.financialTextBold}>Nog te betalen</Text>
-            </Column>
-            <Column style={styles.financialValue}>
-              <Text style={styles.financialTextBoldRight}>
-                {formatCurrency(Math.max(0, actualOutstandingBalance))}
-              </Text>
-            </Column>
-          </Row>
-        </Section>
-      )}
-
-      {/* Financial Summary - Cash Payment */}
-      {isCashPayment && (
-        <Section style={styles.cashSection}>
-          {actualTotalPaid > 0 && (
-            <Row style={styles.financialRow}>
-              <Column style={styles.financialLabel}>
-                <Text style={styles.financialText}>Reeds voldaan</Text>
-              </Column>
-              <Column style={styles.financialValue}>
-                <Text style={styles.financialTextRight}>{formatCurrency(actualTotalPaid)}</Text>
-              </Column>
-            </Row>
-          )}
-          <Row style={styles.financialRow}>
-            <Column style={styles.financialLabel}>
-              <Text style={styles.financialTextBold}>Nog te betalen</Text>
-            </Column>
-            <Column style={styles.financialValue}>
-              <Text style={styles.financialTextBoldRight}>
-                {formatCurrency(Math.max(0, actualOutstandingBalance))}
-              </Text>
-            </Column>
-          </Row>
-          <Row>
-            <Column>
-              <Text style={styles.cashNote}>
-                U heeft gekozen voor contante betaling. Gelieve telefonisch contact met ons op te
-                nemen voor het maken van een betaalafspraak bij ons op kantoor.
-              </Text>
-            </Column>
-          </Row>
-        </Section>
-      )}
-
-      {/* Financial Summary - Full Online Payment (show green success) */}
-      {showPaidSuccess && (
-        <Section style={styles.paidSection}>
-          <Row>
-            <Column>
-              <Text style={styles.paidText}>
-                ✓ Betaling van {formatCurrency(totalAmount)} ontvangen
-              </Text>
-            </Column>
-          </Row>
-        </Section>
-      )}
-
-      {/* What's Next */}
-      <Section style={styles.nextStepsSection}>
-        <Text style={styles.sectionTitle}>Wat nu?</Text>
-        <Text style={styles.paragraph}>Vul de gegevens in van u en eventuele mede-boekers:</Text>
-        <Text style={styles.listItem}>• Persoonsgegevens aanvullen</Text>
-        <Text style={styles.listItem}>• Paspoorten uploaden</Text>
-        <Text style={styles.listItem}>• Kamertype voor iedere pelgrim selecteren</Text>
-        {hasOutstanding && !isCashPayment && <Text style={styles.listItem}>• Betalingen doen</Text>}
-      </Section>
+      <SpecificationTable lines={lines} showPrices={showPrices} totalAmount={totalAmount} />
+      <FinancialSummarySection
+        isCashPayment={isCashPayment}
+        actualTotalPaid={payment.actualTotalPaid}
+        actualOutstandingBalance={payment.actualOutstandingBalance}
+        hasOutstanding={payment.hasOutstanding}
+        showPaidSuccess={payment.showPaidSuccess}
+        totalAmount={totalAmount}
+      />
+      <NextStepsSection hasOutstanding={payment.hasOutstanding} isCashPayment={isCashPayment} />
     </EmailLayout>
   );
 };
