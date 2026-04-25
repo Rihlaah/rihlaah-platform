@@ -38,7 +38,10 @@ export async function GET(req: NextRequest) {
     } = await verifyUserFromToken(accessToken);
 
     if (authError || !user) {
-      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'stripe-connect-onboard-url');
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, {
+        error: authError,
+        context: 'stripe-connect-onboard-url',
+      });
     }
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
@@ -56,6 +59,9 @@ export async function GET(req: NextRequest) {
     if (error instanceof StripeConnectError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'stripe-connect-onboard-url');
+    return apiError(API_ERRORS.INTERNAL, 500, {
+      error: error,
+      context: 'stripe-connect-onboard-url',
+    });
   }
 }

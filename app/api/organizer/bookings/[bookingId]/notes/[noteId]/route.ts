@@ -26,9 +26,9 @@ function mapServiceError(error: unknown, context: string): NextResponse {
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
   if (error instanceof OrganizerDatabaseError) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, context);
+    return apiError(API_ERRORS.INTERNAL, 500, { error, context });
   }
-  return apiError(API_ERRORS.INTERNAL, 500, error, context);
+  return apiError(API_ERRORS.INTERNAL, 500, { error, context });
 }
 
 export async function PATCH(

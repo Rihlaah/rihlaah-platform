@@ -32,7 +32,7 @@ function mapServiceError(error: unknown): NextResponse {
       { status: 500 },
     );
   }
-  return apiError(API_ERRORS.INTERNAL, 500, error, 'send-payment-receipt');
+  return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'send-payment-receipt' });
 }
 
 export async function POST(request: NextRequest) {

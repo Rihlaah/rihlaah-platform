@@ -28,9 +28,9 @@ function mapServiceError(error: unknown): NextResponse {
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
   if (error instanceof OrganizerDatabaseError) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'booking-notes-create');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'booking-notes-create' });
   }
-  return apiError(API_ERRORS.INTERNAL, 500, error, 'booking-notes-create');
+  return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'booking-notes-create' });
 }
 
 export async function POST(

@@ -20,7 +20,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const updatedPilgrim = await updatePilgrim(id, validation.data);
     return NextResponse.json({ pilgrim: updatedPilgrim });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-patch');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'pilgrims-patch' });
   }
 }
 
@@ -40,8 +40,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     });
   } catch (error) {
     if (error instanceof PilgrimNotFoundError) {
-      return apiError(API_ERRORS.NOT_FOUND, 404, error, 'pilgrims-delete');
+      return apiError(API_ERRORS.NOT_FOUND, 404, { error: error, context: 'pilgrims-delete' });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-delete');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'pilgrims-delete' });
   }
 }

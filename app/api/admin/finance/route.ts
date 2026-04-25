@@ -43,11 +43,11 @@ export async function GET(req: NextRequest) {
     const result = await fetchAdminFinanceData(params);
 
     if (result.error) {
-      return apiError(API_ERRORS.INTERNAL, 500, result.error, 'admin-finance');
+      return apiError(API_ERRORS.INTERNAL, 500, { error: result.error, context: 'admin-finance' });
     }
 
     return NextResponse.json({ data: result.data });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'admin-finance');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'admin-finance' });
   }
 }

@@ -23,6 +23,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, url: result.publicUrl, fileName: result.fileName });
   } catch (error) {
-    return apiError('Er is een fout opgetreden bij het uploaden', 500, error, 'organization-logo');
+    return apiError('Er is een fout opgetreden bij het uploaden', 500, {
+      error: error,
+      context: 'organization-logo',
+    });
   }
 }
