@@ -1,15 +1,15 @@
 'use client';
 
-import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import DataField from '@/components/forms/DataField';
-import EditButton from '@/components/ui/EditButton';
 import InputField from '@/components/forms/InputField';
+import SelectField from '@/components/forms/SelectField';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
-import SelectField from '@/components/forms/SelectField';
+import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import EditButton from '@/components/ui/EditButton';
 
 import {
   type AccommodationOption,
