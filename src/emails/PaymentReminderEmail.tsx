@@ -31,6 +31,113 @@ interface PaymentReminderEmailProps {
 }
 
 // ============================================
+// Helper Functions
+// ============================================
+
+const calculateDaysDifference = (startDateString: string): number => {
+  const tripDate = new Date(startDateString);
+  const today = new Date();
+
+  today.setHours(0, 0, 0, 0);
+  tripDate.setHours(0, 0, 0, 0);
+
+  const diffTime = tripDate.getTime() - today.getTime();
+  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+};
+
+const formatDaysAsTimeLabel = (diffDays: number): string => {
+  if (diffDays < 0) {
+    return 'binnenkort';
+  }
+  if (diffDays === 1) {
+    return '1 dag';
+  }
+  if (diffDays < 14) {
+    return `${diffDays} dagen`;
+  }
+
+  const weeks = Math.round(diffDays / 7);
+  return weeks === 1 ? '1 week' : `${weeks} weken`;
+};
+
+const calculateTimeUntilTrip = (startDateString: string): string => {
+  try {
+    const diffDays = calculateDaysDifference(startDateString);
+    return formatDaysAsTimeLabel(diffDays);
+  } catch (error) {
+    console.error('Error calculating time until trip:', error);
+    return 'binnenkort';
+  }
+};
+
+// ============================================
+// Sub-components
+// ============================================
+
+const OutstandingAmountBox = ({
+  outstandingBalance,
+  startDate,
+}: {
+  outstandingBalance: string;
+  startDate: string;
+}) => (
+  <Section style={styles.financialBox}>
+    <Row style={styles.boxRow}>
+      <Column style={styles.boxColumn}>
+        <Text style={styles.boxTitle}>Openstaand bedrag</Text>
+        <Text style={styles.outstandingAmount}>{outstandingBalance}</Text>
+        <Text style={styles.boxSubtext}>Vertrekdatum: {startDate}</Text>
+      </Column>
+    </Row>
+  </Section>
+);
+
+const PaymentInstructions = ({
+  deadline,
+  paymentLink,
+}: {
+  deadline: string;
+  paymentLink?: string;
+}) => (
+  <Section style={styles.section}>
+    <Text style={styles.paragraph}>
+      Gelieve dit bedrag zo spoedig mogelijk, maar uiterlijk binnen {deadline}, te voldoen.
+    </Text>
+    {paymentLink ? (
+      <Text style={styles.paragraph}>
+        Je hebt eerder een betaallink per mail ontvangen, gebruik deze link om te betalen. Mocht je
+        de betaallink kwijt zijn of liever contant willen betalen, neem dan contact met ons op om de
+        de betaling in orde te maken.
+      </Text>
+    ) : (
+      <Text style={styles.paragraph}>Neem contact met ons op om de betaling in orde te maken.</Text>
+    )}
+  </Section>
+);
+
+const ContactHelpSection = ({
+  companyEmail,
+  companyPhone,
+}: {
+  companyEmail: string;
+  companyPhone: string;
+}) => (
+  <Section style={styles.section}>
+    <Text style={styles.paragraph}>
+      Heb je vragen over deze betaling? Neem dan contact met ons op via{' '}
+      <Link href={`mailto:${companyEmail}`} style={styles.link}>
+        {companyEmail}
+      </Link>{' '}
+      of bel{' '}
+      <Link href={`tel:${companyPhone}`} style={styles.link}>
+        {companyPhone}
+      </Link>
+      .
+    </Text>
+  </Section>
+);
+
+// ============================================
 // Payment Reminder Email Component
 // ============================================
 
@@ -41,115 +148,33 @@ export const PaymentReminderEmail = ({
   startDate,
   outstandingBalance,
   paymentLink,
-  deadline = '48 uur', // Default voor cronjob compatibiliteit
+  deadline = '48 uur',
   branding,
 }: PaymentReminderEmailProps) => {
-  // Bereken tijd tot vertrek dynamisch
-  const calculateTimeUntilTrip = (startDateString: string): string => {
-    try {
-      const tripDate = new Date(startDateString);
-      const today = new Date();
-
-      // Reset tijd naar middernacht voor accurate dag-berekening
-      today.setHours(0, 0, 0, 0);
-      tripDate.setHours(0, 0, 0, 0);
-
-      // Bereken verschil in milliseconden en converteer naar dagen
-      const diffTime = tripDate.getTime() - today.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-      // Als het verschil negatief is (reis is al geweest), toon "binnenkort"
-      if (diffDays < 0) {
-        return 'binnenkort';
-      }
-
-      // Als minder dan 14 dagen, toon aantal dagen
-      if (diffDays < 14) {
-        if (diffDays === 1) {
-          return '1 dag';
-        }
-        return `${diffDays} dagen`;
-      }
-
-      // Als 14 dagen of meer, toon aantal weken (afgerond)
-      const weeks = Math.round(diffDays / 7);
-      if (weeks === 1) {
-        return '1 week';
-      }
-      return `${weeks} weken`;
-    } catch (error) {
-      // Fallback bij parse error
-      console.error('Error calculating time until trip:', error);
-      return 'binnenkort';
-    }
-  };
-
   const timeUntilTrip = calculateTimeUntilTrip(startDate);
   const previewText = `Betalingsherinnering: Je ${tripName} reis over ${timeUntilTrip}`;
 
   return (
     <EmailLayout previewText={previewText} headerTitle="Betalingsherinnering" branding={branding}>
-      {/* Introduction */}
       <Section style={styles.section}>
         <Text style={styles.greeting}>Beste {customerName},</Text>
-
         <Text style={styles.paragraph}>
           Over {timeUntilTrip} vertrekt je reis <strong>{tripName}</strong> in shaa Allah. We kijken
           er naar uit!
         </Text>
-
         <Text style={styles.paragraph}>
           We zien echter dat de betaling voor boeking <strong>{bookingNumber}</strong> nog niet
           volledig is voldaan.
         </Text>
       </Section>
 
-      {/* Financial Summary Box */}
-      <Section style={styles.financialBox}>
-        <Row style={styles.boxRow}>
-          <Column style={styles.boxColumn}>
-            <Text style={styles.boxTitle}>Openstaand bedrag</Text>
-            <Text style={styles.outstandingAmount}>{outstandingBalance}</Text>
-            <Text style={styles.boxSubtext}>Vertrekdatum: {startDate}</Text>
-          </Column>
-        </Row>
-      </Section>
+      <OutstandingAmountBox outstandingBalance={outstandingBalance} startDate={startDate} />
+      <PaymentInstructions deadline={deadline} paymentLink={paymentLink} />
+      <ContactHelpSection
+        companyEmail={branding.companyEmail}
+        companyPhone={branding.companyPhone}
+      />
 
-      {/* Call to Action */}
-      <Section style={styles.section}>
-        <Text style={styles.paragraph}>
-          Gelieve dit bedrag zo spoedig mogelijk, maar uiterlijk binnen {deadline}, te voldoen.
-        </Text>
-
-        {paymentLink ? (
-          <Text style={styles.paragraph}>
-            Je hebt eerder een betaallink per mail ontvangen, gebruik deze link om te betalen. Mocht
-            je de betaallink kwijt zijn of liever contant willen betalen, neem dan contact met ons
-            op om de de betaling in orde te maken.
-          </Text>
-        ) : (
-          <Text style={styles.paragraph}>
-            Neem contact met ons op om de betaling in orde te maken.
-          </Text>
-        )}
-      </Section>
-
-      {/* Help Section */}
-      <Section style={styles.section}>
-        <Text style={styles.paragraph}>
-          Heb je vragen over deze betaling? Neem dan contact met ons op via{' '}
-          <Link href={`mailto:${branding.companyEmail}`} style={styles.link}>
-            {branding.companyEmail}
-          </Link>{' '}
-          of bel{' '}
-          <Link href={`tel:${branding.companyPhone}`} style={styles.link}>
-            {branding.companyPhone}
-          </Link>
-          .
-        </Text>
-      </Section>
-
-      {/* Closing */}
       <Section style={styles.section}>
         <Text style={styles.closing}>We zien je graag op {startDate}!</Text>
       </Section>

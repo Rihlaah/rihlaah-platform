@@ -70,16 +70,101 @@ const getContrastColor = (hexColor: string): string => {
   const hex = hexColor.replace('#', '');
 
   // Parse RGB values
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
+  const red = parseInt(hex.substr(0, 2), 16);
+  const green = parseInt(hex.substr(2, 2), 16);
+  const blue = parseInt(hex.substr(4, 2), 16);
 
-  // Calculate luminance (simple formula)
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
 
   // Return white for dark backgrounds, dark for light backgrounds
   return luminance > 0.5 ? '#1F2937' : '#FFFFFF';
 };
+
+// ============================================
+// Sub-Components
+// ============================================
+
+const TopBarSection = ({
+  branding,
+  accentColor,
+}: {
+  branding: EmailBranding;
+  accentColor: string;
+}) => (
+  <Section style={styles.topBar}>
+    <Row>
+      <Column style={styles.logoColumn}>
+        {branding.logoUrl ? (
+          <Img src={branding.logoUrl} alt={branding.companyName} height="50" style={styles.logo} />
+        ) : (
+          <Text style={styles.logoFallbackText}>{branding.companyName.charAt(0)}</Text>
+        )}
+      </Column>
+      <Column style={styles.companyNameColumn}>
+        <Text style={{ ...styles.companyName, color: accentColor }}>{branding.companyName}</Text>
+      </Column>
+    </Row>
+  </Section>
+);
+
+const ColoredHeaderSection = ({
+  title,
+  backgroundColor,
+  textColor,
+}: {
+  title: string;
+  backgroundColor: string;
+  textColor: string;
+}) => (
+  <Section style={{ ...styles.header, backgroundColor }}>
+    <Text style={{ ...styles.headerTitle, color: textColor }}>{title}</Text>
+  </Section>
+);
+
+const CtaSection = ({
+  cta,
+  backgroundColor,
+  textColor,
+}: {
+  cta: { text: string; link: string };
+  backgroundColor: string;
+  textColor: string;
+}) => (
+  <Section style={styles.ctaSection}>
+    <Button href={cta.link} style={{ ...styles.ctaButton, backgroundColor, color: textColor }}>
+      {cta.text}
+    </Button>
+  </Section>
+);
+
+const FooterSection = ({
+  branding,
+  backgroundColor,
+  textColor,
+}: {
+  branding: EmailBranding;
+  backgroundColor: string;
+  textColor: string;
+}) => (
+  <Section style={{ ...styles.footer, backgroundColor }}>
+    <Text style={{ ...styles.footerTitle, color: textColor }}>
+      Hulp nodig? We staan altijd voor u klaar!
+    </Text>
+    <Text style={{ ...styles.footerContact, color: textColor }}>
+      <Link
+        href={`mailto:${branding.companyEmail}`}
+        style={{ color: textColor, textDecoration: 'underline' }}
+      >
+        {branding.companyEmail}
+      </Link>
+    </Text>
+    {branding.companyPhone && (
+      <Text style={{ ...styles.footerContact, color: textColor }}>
+        Tel: {branding.companyPhone}
+      </Text>
+    )}
+  </Section>
+);
 
 // ============================================
 // Email Layout Component
@@ -93,15 +178,8 @@ export const EmailLayout = ({
   branding,
   ctaButtonColor: _ctaButtonColor,
 }: EmailLayoutProps) => {
-  // Get colors with fallbacks
   const headerBgColor = getColor(branding.headerBackgroundColor, FALLBACK_HEADER_COLOR);
-  // CTA button now always uses headerBackgroundColor (design change)
-  // ctaButtonColor prop is kept for backward compatibility but ignored
-  const buttonBgColor = headerBgColor; // Always use header color for CTA buttons
-
-  // Calculate contrast colors
   const headerTextColor = getContrastColor(headerBgColor);
-  const buttonTextColor = getContrastColor(headerBgColor); // Calculate based on header color for consistency
 
   return (
     <Html>
@@ -112,124 +190,21 @@ export const EmailLayout = ({
       <Preview>{previewText}</Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
-          {/* ============================================ */}
-          {/* 1. TOP BAR - Logo & Company Name (White) */}
-          {/* ============================================ */}
-          <Section style={styles.topBar}>
-            <Row>
-              <Column style={styles.logoColumn}>
-                {branding.logoUrl ? (
-                  <Img
-                    src={branding.logoUrl}
-                    alt={branding.companyName}
-                    height="50"
-                    style={styles.logo}
-                  />
-                ) : (
-                  <Text style={styles.logoFallbackText}>{branding.companyName.charAt(0)}</Text>
-                )}
-              </Column>
-              <Column style={styles.companyNameColumn}>
-                <Text
-                  style={{
-                    ...styles.companyName,
-                    color: buttonBgColor,
-                  }}
-                >
-                  {branding.companyName}
-                </Text>
-              </Column>
-            </Row>
-          </Section>
-
-          {/* ============================================ */}
-          {/* 2. COLORED HEADER - Title */}
-          {/* ============================================ */}
-          <Section
-            style={{
-              ...styles.header,
-              backgroundColor: headerBgColor,
-            }}
-          >
-            <Text
-              style={{
-                ...styles.headerTitle,
-                color: headerTextColor,
-              }}
-            >
-              {headerTitle}
-            </Text>
-          </Section>
-
-          {/* ============================================ */}
-          {/* 3. BODY - Children Content (White) */}
-          {/* ============================================ */}
+          <TopBarSection branding={branding} accentColor={headerBgColor} />
+          <ColoredHeaderSection
+            title={headerTitle}
+            backgroundColor={headerBgColor}
+            textColor={headerTextColor}
+          />
           <Section style={styles.content}>{children}</Section>
-
-          {/* ============================================ */}
-          {/* 4. CTA SECTION - Optional Button (White) */}
-          {/* ============================================ */}
           {cta && (
-            <Section style={styles.ctaSection}>
-              <Button
-                href={cta.link}
-                style={{
-                  ...styles.ctaButton,
-                  backgroundColor: buttonBgColor,
-                  color: buttonTextColor,
-                }}
-              >
-                {cta.text}
-              </Button>
-            </Section>
+            <CtaSection cta={cta} backgroundColor={headerBgColor} textColor={headerTextColor} />
           )}
-
-          {/* ============================================ */}
-          {/* 5. COLORED FOOTER - Contact Info */}
-          {/* ============================================ */}
-          <Section
-            style={{
-              ...styles.footer,
-              backgroundColor: headerBgColor,
-            }}
-          >
-            <Text
-              style={{
-                ...styles.footerTitle,
-                color: headerTextColor,
-              }}
-            >
-              Hulp nodig? We staan altijd voor u klaar!
-            </Text>
-
-            <Text
-              style={{
-                ...styles.footerContact,
-                color: headerTextColor,
-              }}
-            >
-              <Link
-                href={`mailto:${branding.companyEmail}`}
-                style={{
-                  color: headerTextColor,
-                  textDecoration: 'underline',
-                }}
-              >
-                {branding.companyEmail}
-              </Link>
-            </Text>
-
-            {branding.companyPhone && (
-              <Text
-                style={{
-                  ...styles.footerContact,
-                  color: headerTextColor,
-                }}
-              >
-                Tel: {branding.companyPhone}
-              </Text>
-            )}
-          </Section>
+          <FooterSection
+            branding={branding}
+            backgroundColor={headerBgColor}
+            textColor={headerTextColor}
+          />
         </Container>
       </Body>
     </Html>

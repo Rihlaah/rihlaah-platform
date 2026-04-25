@@ -68,6 +68,66 @@ export const getUrgencyInfo = (
 // Profile Completion Reminder Email Component
 // ============================================
 
+// ============================================
+// Sub-components
+// ============================================
+
+const UrgencyMessage = ({ urgencyInfo }: { urgencyInfo: ReturnType<typeof getUrgencyInfo> }) => {
+  if (urgencyInfo.isUrgent) {
+    return (
+      <Section style={styles.urgentBox}>
+        <Text style={styles.urgentText}>⚠️ {urgencyInfo.urgencyText}</Text>
+      </Section>
+    );
+  }
+
+  return <Text style={styles.paragraph}>{urgencyInfo.urgencyText}.</Text>;
+};
+
+const CompletionChecklist = () => (
+  <Section style={styles.section}>
+    <Text style={styles.sectionTitle}>Wat moet je nog invullen?</Text>
+    <Text style={styles.listItem}>• Persoonsgegevens aanvullen</Text>
+    <Text style={styles.listItem}>• Paspoorten uploaden</Text>
+    <Text style={styles.listItem}>• Kamertype voor iedere pelgrim selecteren</Text>
+  </Section>
+);
+
+const ExpirationWarning = ({ expiresInHours }: { expiresInHours: number }) => (
+  <Section style={styles.warningSection}>
+    <Text style={styles.warningText}>
+      Let op: Deze link verloopt binnen {Math.ceil(expiresInHours)} uur. Vul je gegevens zo snel
+      mogelijk in, zodat wij tijdig je reis kunnen voorbereiden.
+    </Text>
+  </Section>
+);
+
+const ProfileContactHelpSection = ({
+  companyEmail,
+  companyPhone,
+}: {
+  companyEmail: string;
+  companyPhone: string;
+}) => (
+  <Section style={styles.section}>
+    <Text style={styles.paragraph}>
+      Heb je vragen of loop je tegen problemen aan? Neem dan contact met ons op via{' '}
+      <Link href={`mailto:${companyEmail}`} style={styles.link}>
+        {companyEmail}
+      </Link>{' '}
+      of bel{' '}
+      <Link href={`tel:${companyPhone}`} style={styles.link}>
+        {companyPhone}
+      </Link>
+      .
+    </Text>
+  </Section>
+);
+
+// ============================================
+// Profile Completion Reminder Email Component
+// ============================================
+
 export const ProfileCompletionReminderEmail = ({
   customerName,
   bookingNumber,
@@ -75,7 +135,6 @@ export const ProfileCompletionReminderEmail = ({
   expiresInHours,
   branding,
 }: ProfileCompletionReminderEmailProps) => {
-  // Determine urgency state
   const urgencyInfo = getUrgencyInfo(expiresInHours, bookingNumber);
 
   const previewText = urgencyInfo.isUrgent
@@ -85,68 +144,30 @@ export const ProfileCompletionReminderEmail = ({
   return (
     <EmailLayout
       previewText={previewText}
-      headerTitle={urgencyInfo.headerTitle} // Hier gebruiken we nu de korte titel
+      headerTitle={urgencyInfo.headerTitle}
       branding={branding}
-      cta={{
-        text: 'Gegevens invullen',
-        link: completionLink,
-      }}
+      cta={{ text: 'Gegevens invullen', link: completionLink }}
     >
-      {/* Introduction */}
       <Section style={styles.section}>
         <Text style={styles.greeting}>Beste {customerName},</Text>
-
         <Text style={styles.paragraph}>Wil je je profielgegevens nog even aanvullen?</Text>
-
-        {/* Urgency Message */}
-        {urgencyInfo.isUrgent ? (
-          <Section style={styles.urgentBox}>
-            <Text style={styles.urgentText}>⚠️ {urgencyInfo.urgencyText}</Text>
-          </Section>
-        ) : (
-          <Text style={styles.paragraph}>{urgencyInfo.urgencyText}.</Text>
-        )}
+        <UrgencyMessage urgencyInfo={urgencyInfo} />
       </Section>
 
-      {/* What to Complete */}
-      <Section style={styles.section}>
-        <Text style={styles.sectionTitle}>Wat moet je nog invullen?</Text>
-        <Text style={styles.listItem}>• Persoonsgegevens aanvullen</Text>
-        <Text style={styles.listItem}>• Paspoorten uploaden</Text>
-        <Text style={styles.listItem}>• Kamertype voor iedere pelgrim selecteren</Text>
-      </Section>
+      <CompletionChecklist />
 
-      {/* CTA Section */}
       <Section style={styles.section}>
         <Text style={styles.paragraph}>
           Klik op de knop hieronder om direct naar het invulformulier te gaan.
         </Text>
       </Section>
 
-      {/* Expiration Warning (only for urgent) */}
-      {urgencyInfo.isUrgent && (
-        <Section style={styles.warningSection}>
-          <Text style={styles.warningText}>
-            Let op: Deze link verloopt binnen {Math.ceil(expiresInHours)} uur. Vul je gegevens zo
-            snel mogelijk in, zodat wij tijdig je reis kunnen voorbereiden.
-          </Text>
-        </Section>
-      )}
+      {urgencyInfo.isUrgent && <ExpirationWarning expiresInHours={expiresInHours} />}
 
-      {/* Help Section */}
-      <Section style={styles.section}>
-        <Text style={styles.paragraph}>
-          Heb je vragen of loop je tegen problemen aan? Neem dan contact met ons op via{' '}
-          <Link href={`mailto:${branding.companyEmail}`} style={styles.link}>
-            {branding.companyEmail}
-          </Link>{' '}
-          of bel{' '}
-          <Link href={`tel:${branding.companyPhone}`} style={styles.link}>
-            {branding.companyPhone}
-          </Link>
-          .
-        </Text>
-      </Section>
+      <ProfileContactHelpSection
+        companyEmail={branding.companyEmail}
+        companyPhone={branding.companyPhone}
+      />
     </EmailLayout>
   );
 };
