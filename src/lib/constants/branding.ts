@@ -40,7 +40,7 @@ export function normalizeColor(color: string | null, fallback: string): string {
     return color;
   }
 
-  const rgbMatch = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+const rgbMatch = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
   if (rgbMatch) {
     return rgbToHex(rgbMatch);
   }
