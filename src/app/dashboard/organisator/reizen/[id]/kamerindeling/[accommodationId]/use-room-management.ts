@@ -528,7 +528,7 @@ export function useRoomManagement(): {
           sessionStorage.removeItem('roomRemovalLog');
           sessionStorage.removeItem(`manualRemovalLog_${accommodationId}`);
         }
-        setUnassignedPilgrimsWithReasons(result.unassignedPilgrimsWithReasons || []);
+        setUnassignedPilgrimsWithReasons([]);
         await loadRoomAvailability();
         await loadRoomTypeCounts();
         setShowConfirmationModal(false);
