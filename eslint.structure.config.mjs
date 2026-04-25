@@ -2,7 +2,7 @@ import { projectStructureParser, projectStructurePlugin } from 'eslint-plugin-pr
 
 import { folderStructureConfig } from './folder-structure.mjs';
 
-export default [
+const structureConfig = [
   // Global ignores (standalone object = truly global in flat config)
   {
     ignores: [
@@ -58,3 +58,5 @@ export default [
     },
   },
 ];
+
+export default structureConfig;

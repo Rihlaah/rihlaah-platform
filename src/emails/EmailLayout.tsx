@@ -70,12 +70,13 @@ const getContrastColor = (hexColor: string): string => {
   const hex = hexColor.replace('#', '');
 
   // Parse RGB values
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
+  const HEX_RADIX = 16;
+  const red = parseInt(hex.substr(0, 2), HEX_RADIX);
+  const green = parseInt(hex.substr(2, 2), HEX_RADIX);
+  const blue = parseInt(hex.substr(4, 2), HEX_RADIX);
 
   // Calculate luminance (simple formula)
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
 
   // Return white for dark backgrounds, dark for light backgrounds
   return luminance > 0.5 ? '#1F2937' : '#FFFFFF';

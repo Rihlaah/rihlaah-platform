@@ -19,6 +19,9 @@ export function formatTime(date: Date | string): string {
   });
 }
 
+const BASE_36 = 36;
+const ID_LENGTH = 9;
+
 export function generateId(): string {
-  return Math.random().toString(36).substr(2, 9);
+  return Math.random().toString(BASE_36).substr(2, ID_LENGTH);
 }
