@@ -260,9 +260,9 @@ export default function OrganisatiesPage() {
   };
 
   const getSortedAndFilteredOrganisaties = () => {
-    const sorted = [...organisaties].sort((a, b) => {
-      const aValue = a[sortField].toLowerCase();
-      const bValue = b[sortField].toLowerCase();
+    const sorted = [...organisaties].sort((orgA, orgB) => {
+      const aValue = orgA[sortField].toLowerCase();
+      const bValue = orgB[sortField].toLowerCase();
 
       if (sortDirection === 'asc') {
         return aValue.localeCompare(bValue);

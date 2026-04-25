@@ -835,6 +835,8 @@ export const getFlightByNumber = (flightNumber: string, direction: 'heen' | 'ter
   );
 };
 
+const SEARCH_RESULT_LIMIT = 10;
+
 // Helper function to search flights by partial flight number and direction
 export const searchFlightsByNumber = (
   partialNumber: string,
@@ -850,7 +852,7 @@ export const searchFlightsByNumber = (
         flight.flight_number.toLowerCase().includes(partialNumber.toLowerCase()) &&
         flight.direction === direction,
     )
-    .slice(0, 10); // Limit to 10 results
+    .slice(0, SEARCH_RESULT_LIMIT);
 };
 
 // Helper function to get all flights by number (both directions)

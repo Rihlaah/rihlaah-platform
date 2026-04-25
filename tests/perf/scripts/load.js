@@ -1,3 +1,4 @@
+/* global __ENV */
 // k6 load test — Phase 3: infrastructure scaffold.
 // 1 VU, 1 iteration. Verifies k6 is installed and the target is reachable.
 //
