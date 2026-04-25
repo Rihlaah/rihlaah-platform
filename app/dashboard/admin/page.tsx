@@ -18,8 +18,8 @@ import {
 import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import AdminHeader from '@/components/layout/AdminHeader';
 import DashboardRow from '@/components/dashboard/DashboardRow';
+import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';

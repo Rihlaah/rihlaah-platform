@@ -12,9 +12,9 @@ import {
   userService,
 } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import AdminHeader from '@/components/layout/AdminHeader';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
+import AdminHeader from '@/components/layout/AdminHeader';
 import Logo from '@/components/layout/Logo';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';

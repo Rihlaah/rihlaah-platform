@@ -5,15 +5,15 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { groupService, guideService, tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
-import EditButton from '@/components/ui/EditButton';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import ConfirmationModal from '@/components/modals/ConfirmationModal';
 import StandardModal from '@/components/modals/StandardModal';
+import EditButton from '@/components/ui/EditButton';
 
 import type { Group, Guide, Pilgrim, Trip, User } from '@/lib/types';
 
