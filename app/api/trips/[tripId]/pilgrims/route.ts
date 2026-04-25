@@ -35,6 +35,6 @@ export async function POST(
 
     return NextResponse.json({ success: true, data: result.linkData });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'trips/pilgrims');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'trips/pilgrims' });
   }
 }

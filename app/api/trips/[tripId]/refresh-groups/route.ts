@@ -33,6 +33,6 @@ export async function POST(
         { status: 403 },
       );
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'refresh-groups');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'refresh-groups' });
   }
 }

@@ -12,6 +12,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({ trips }, { status: 200 });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'guide-trips');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'guide-trips' });
   }
 }

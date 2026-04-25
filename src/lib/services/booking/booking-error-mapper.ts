@@ -35,5 +35,5 @@ export function mapBookingErrorToResponse(error: unknown, context: string): Next
   if (error instanceof BookingRpcError) {
     return NextResponse.json({ error: error.message }, { status: HTTP_INTERNAL_SERVER_ERROR });
   }
-  return apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, error, context);
+  return apiError(API_ERRORS.INTERNAL, HTTP_INTERNAL_SERVER_ERROR, { error, context });
 }

@@ -23,11 +23,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, url: result.publicUrl, fileName: result.fileName });
   } catch (error) {
-    return apiError(
-      'Er is een fout opgetreden bij het uploaden',
-      500,
+    return apiError('Er is een fout opgetreden bij het uploaden', 500, {
       error,
-      'organization-header-image',
-    );
+      context: 'organization-header-image',
+    });
   }
 }

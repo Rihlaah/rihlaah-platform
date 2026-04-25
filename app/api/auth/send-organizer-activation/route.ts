@@ -24,6 +24,9 @@ export async function POST(request: NextRequest) {
       message: 'Activation email sent successfully',
     });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'send-organizer-activation');
+    return apiError(API_ERRORS.INTERNAL, 500, {
+      error: error,
+      context: 'send-organizer-activation',
+    });
   }
 }

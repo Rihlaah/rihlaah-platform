@@ -24,6 +24,6 @@ export async function GET(
 
     return NextResponse.json({ accommodations, success: true });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'room-occupancy');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'room-occupancy' });
   }
 }

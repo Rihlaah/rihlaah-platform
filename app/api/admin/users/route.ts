@@ -16,11 +16,11 @@ export async function GET(req: NextRequest) {
     const result = await fetchAdminUsersList();
 
     if (result.error) {
-      return apiError(API_ERRORS.INTERNAL, 500, result.error, 'admin-users');
+      return apiError(API_ERRORS.INTERNAL, 500, { error: result.error, context: 'admin-users' });
     }
 
     return NextResponse.json(result.data);
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'admin-users');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'admin-users' });
   }
 }

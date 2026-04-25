@@ -23,8 +23,14 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof DocumentNotFoundError) {
-      return apiError(API_ERRORS.NOT_FOUND, 404, error, 'pilgrims-documents-delete');
+      return apiError(API_ERRORS.NOT_FOUND, 404, {
+        error: error,
+        context: 'pilgrims-documents-delete',
+      });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'pilgrims-documents-delete');
+    return apiError(API_ERRORS.INTERNAL, 500, {
+      error: error,
+      context: 'pilgrims-documents-delete',
+    });
   }
 }

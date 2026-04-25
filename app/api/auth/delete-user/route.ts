@@ -27,7 +27,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true, userId: user.id });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'delete-user');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'delete-user' });
   }
 }
 
@@ -64,6 +64,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, userId: userIdToDelete });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'delete-user');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'delete-user' });
   }
 }

@@ -17,6 +17,9 @@ export async function GET(req: NextRequest) {
     const result = await runPilgrimStatusUpdater();
     return NextResponse.json(result);
   } catch (error: unknown) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'cron-update-pilgrim-status');
+    return apiError(API_ERRORS.INTERNAL, 500, {
+      error: error,
+      context: 'cron-update-pilgrim-status',
+    });
   }
 }

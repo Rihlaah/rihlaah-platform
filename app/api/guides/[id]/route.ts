@@ -21,8 +21,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     });
   } catch (error) {
     if (error instanceof GuideNotFoundError) {
-      return apiError(API_ERRORS.NOT_FOUND, 404, error, 'guides-delete');
+      return apiError(API_ERRORS.NOT_FOUND, 404, { error: error, context: 'guides-delete' });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'guides-delete');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'guides-delete' });
   }
 }

@@ -34,15 +34,15 @@ describe('apiError()', () => {
     expect(apiError(API_ERRORS.INTERNAL, 500).status).toBe(500);
   });
 
-  it('does not throw when an Error object is passed as third argument', () => {
+  it('does not throw when an error option is passed', () => {
     expect(() => {
-      apiError(API_ERRORS.INTERNAL, 500, new Error('db timeout'));
+      apiError(API_ERRORS.INTERNAL, 500, { error: new Error('db timeout') });
     }).not.toThrow();
   });
 
-  it('does not throw when a context string is passed as fourth argument', () => {
+  it('does not throw when error and context options are passed', () => {
     expect(() => {
-      apiError(API_ERRORS.INTERNAL, 500, new Error('db'), 'booking-create');
+      apiError(API_ERRORS.INTERNAL, 500, { error: new Error('db'), context: 'booking-create' });
     }).not.toThrow();
   });
 });

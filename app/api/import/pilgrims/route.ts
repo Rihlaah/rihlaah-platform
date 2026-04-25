@@ -57,6 +57,6 @@ export async function POST(request: NextRequest) {
       }
       return NextResponse.json(body, { status: 400 });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'import-pilgrims');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'import-pilgrims' });
   }
 }

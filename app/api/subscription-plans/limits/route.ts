@@ -38,7 +38,10 @@ export async function GET(request: NextRequest) {
     } = await verifyUserFromToken(accessToken);
 
     if (authError || !user) {
-      return apiError(API_ERRORS.UNAUTHORIZED, 401, authError, 'subscription-plans/limits');
+      return apiError(API_ERRORS.UNAUTHORIZED, 401, {
+        error: authError,
+        context: 'subscription-plans/limits',
+      });
     }
 
     const { searchParams } = new URL(request.url);
@@ -53,6 +56,9 @@ export async function GET(request: NextRequest) {
     if (error instanceof SubscriptionPlanError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'subscription-plans/limits');
+    return apiError(API_ERRORS.INTERNAL, 500, {
+      error: error,
+      context: 'subscription-plans/limits',
+    });
   }
 }
