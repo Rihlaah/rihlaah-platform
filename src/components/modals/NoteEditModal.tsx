@@ -220,6 +220,55 @@ function ModalActionButtons({
   );
 }
 
+function useSyncNoteFormData(params: {
+  note: NoteEditModalProps['note'];
+  setFormData: React.Dispatch<
+    React.SetStateAction<{ contact_method: string; contact_reason: string; note_text: string }>
+  >;
+  setCurrentAttachmentUrls: React.Dispatch<React.SetStateAction<string[]>>;
+  setSelectedFiles: React.Dispatch<React.SetStateAction<File[]>>;
+}) {
+  const { note, setFormData, setCurrentAttachmentUrls, setSelectedFiles } = params;
+  useEffect(() => {
+    if (note) {
+      setFormData({
+        contact_method: note.contact_method || '',
+        contact_reason: note.contact_reason || '',
+        note_text: note.note_text || '',
+      });
+      setCurrentAttachmentUrls(resolveInitialAttachmentUrls(note));
+      setSelectedFiles([]);
+    }
+  }, [note, setFormData, setCurrentAttachmentUrls, setSelectedFiles]);
+}
+
+async function executeNoteSave(params: {
+  note: NoteEditModalProps['note'];
+  formData: { contact_method: string; contact_reason: string; note_text: string };
+  selectedFiles: File[];
+  currentAttachmentUrls: string[];
+  onSave: NoteEditModalProps['onSave'];
+  onClose: () => void;
+}) {
+  if (
+    !params.note ||
+    !params.formData.contact_method ||
+    !params.formData.contact_reason ||
+    !params.formData.note_text
+  ) {
+    return;
+  }
+  const newUrls = params.selectedFiles.length > 0 ? await uploadFiles(params.selectedFiles) : [];
+  await params.onSave(params.note.id, {
+    contact_method: params.formData.contact_method,
+    contact_reason: params.formData.contact_reason,
+    note_text: params.formData.note_text,
+    attachment_url: undefined,
+    attachment_urls: [...params.currentAttachmentUrls, ...newUrls],
+  });
+  params.onClose();
+}
+
 function useNoteEditForm(
   note: NoteEditModalProps['note'],
   onSave: NoteEditModalProps['onSave'],
@@ -235,34 +284,20 @@ function useNoteEditForm(
   const [uploading, setUploading] = useState(false);
   const [currentAttachmentUrls, setCurrentAttachmentUrls] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (note) {
-      setFormData({
-        contact_method: note.contact_method || '',
-        contact_reason: note.contact_reason || '',
-        note_text: note.note_text || '',
-      });
-      setCurrentAttachmentUrls(resolveInitialAttachmentUrls(note));
-      setSelectedFiles([]);
-    }
-  }, [note]);
+  useSyncNoteFormData({ note, setFormData, setCurrentAttachmentUrls, setSelectedFiles });
 
   const handleSave = async () => {
-    if (!note || !formData.contact_method || !formData.contact_reason || !formData.note_text) {
-      return;
-    }
     setSaving(true);
     setUploading(selectedFiles.length > 0);
     try {
-      const newUrls = selectedFiles.length > 0 ? await uploadFiles(selectedFiles) : [];
-      await onSave(note.id, {
-        contact_method: formData.contact_method,
-        contact_reason: formData.contact_reason,
-        note_text: formData.note_text,
-        attachment_url: undefined,
-        attachment_urls: [...currentAttachmentUrls, ...newUrls],
+      await executeNoteSave({
+        note,
+        formData,
+        selectedFiles,
+        currentAttachmentUrls,
+        onSave,
+        onClose,
       });
-      onClose();
     } finally {
       setSaving(false);
       setUploading(false);

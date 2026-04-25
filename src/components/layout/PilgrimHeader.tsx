@@ -216,7 +216,7 @@ async function applyOrganisationSelection(
   }
 }
 
-function usePilgrimHeaderState(router: ReturnType<typeof useRouter>): HeaderState & HeaderActions {
+function usePilgrimHeaderStateValues() {
   const [user, setUser] = useState<User | null>(null);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showOrganisationModal, setShowOrganisationModal] = useState(false);
@@ -235,44 +235,6 @@ function usePilgrimHeaderState(router: ReturnType<typeof useRouter>): HeaderStat
   });
   useCloseDropdownOnOutsideClick(() => setShowUserDropdown(false));
 
-  const handleSignOut = () => signOutAndRedirectToLogin(router);
-
-  const handleSwitchOrganisation = () => {
-    setShowUserDropdown(false);
-    setShowOrganisationModal(true);
-  };
-
-  const handleOrganisationSelect = async (organisatieId: string) => {
-    if (!user) {
-      return;
-    }
-    try {
-      await applyOrganisationSelection(user.id, organisatieId, {
-        setShowOrganisationModal,
-        setUserRoles,
-        setShowRoleModal,
-      });
-    } catch (error) {
-      console.error('Error switching organisation:', error);
-    }
-  };
-
-  const handleSwitchRole = () => {
-    setShowUserDropdown(false);
-    setShowRoleModal(true);
-  };
-
-  const handleRoleSelect = async (role: string) => {
-    if (!user) {
-      return;
-    }
-    try {
-      await applyRoleSelection({ role, setShowRoleModal, router });
-    } catch (error) {
-      console.error('Error switching role:', error);
-    }
-  };
-
   return {
     user,
     showUserDropdown,
@@ -285,11 +247,70 @@ function usePilgrimHeaderState(router: ReturnType<typeof useRouter>): HeaderStat
     setShowUserDropdown,
     setShowOrganisationModal,
     setShowRoleModal,
-    handleSignOut,
-    handleSwitchOrganisation,
-    handleOrganisationSelect,
-    handleSwitchRole,
-    handleRoleSelect,
+    setUserRoles,
+  };
+}
+
+function createPilgrimOrganisationHandler(params: {
+  user: User | null;
+  setShowOrganisationModal: (v: boolean) => void;
+  setUserRoles: (v: string[]) => void;
+  setShowRoleModal: (v: boolean) => void;
+}) {
+  return async (organisatieId: string) => {
+    if (!params.user) {
+      return;
+    }
+    try {
+      await applyOrganisationSelection(params.user.id, organisatieId, {
+        setShowOrganisationModal: params.setShowOrganisationModal,
+        setUserRoles: params.setUserRoles,
+        setShowRoleModal: params.setShowRoleModal,
+      });
+    } catch (error) {
+      console.error('Error switching organisation:', error);
+    }
+  };
+}
+
+function createPilgrimRoleHandler(
+  user: User | null,
+  setShowRoleModal: (v: boolean) => void,
+  router: ReturnType<typeof useRouter>,
+) {
+  return async (role: string) => {
+    if (!user) {
+      return;
+    }
+    try {
+      await applyRoleSelection({ role, setShowRoleModal, router });
+    } catch (error) {
+      console.error('Error switching role:', error);
+    }
+  };
+}
+
+function usePilgrimHeaderState(router: ReturnType<typeof useRouter>): HeaderState & HeaderActions {
+  const state = usePilgrimHeaderStateValues();
+
+  return {
+    ...state,
+    handleSignOut: () => signOutAndRedirectToLogin(router),
+    handleSwitchOrganisation: () => {
+      state.setShowUserDropdown(false);
+      state.setShowOrganisationModal(true);
+    },
+    handleOrganisationSelect: createPilgrimOrganisationHandler({
+      user: state.user,
+      setShowOrganisationModal: state.setShowOrganisationModal,
+      setUserRoles: state.setUserRoles,
+      setShowRoleModal: state.setShowRoleModal,
+    }),
+    handleSwitchRole: () => {
+      state.setShowUserDropdown(false);
+      state.setShowRoleModal(true);
+    },
+    handleRoleSelect: createPilgrimRoleHandler(state.user, state.setShowRoleModal, router),
   };
 }
 
