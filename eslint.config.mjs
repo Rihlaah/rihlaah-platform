@@ -14,7 +14,7 @@ export default tseslint.config(
     languageOptions: { parser: projectStructureParser },
     plugins: { 'project-structure': projectStructurePlugin },
     rules: {
-      'project-structure/folder-structure': ['warn', folderStructureConfig],
+      'project-structure/folder-structure': ['error', folderStructureConfig],
     },
   },
 
