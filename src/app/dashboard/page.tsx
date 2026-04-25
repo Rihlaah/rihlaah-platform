@@ -37,7 +37,7 @@ async function resolveEffectiveRole(dbUserRole: string | string[]): Promise<stri
     return selectedRole;
   }
 
-  return getPrimaryRole(dbUserRole);
+  return getPrimaryRole(roles) ?? 'pilgrim';
 }
 
 export default function DashboardPage() {
@@ -197,7 +197,7 @@ export default function DashboardPage() {
       await updateLastLogin();
 
       const { getPrimaryRole } = await import('@/lib/helpers/role-utils');
-      const primaryRole = getPrimaryRole(dbUser.role);
+      const primaryRole = getPrimaryRole(dbUser.role) ?? 'pilgrim';
       router.push(getDashboardPathForRole(primaryRole));
     } catch {
       setUserOrganisations(userOrganisations);

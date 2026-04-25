@@ -743,7 +743,7 @@ function useDiscountCodeFormReset(
 function useLoadBookingsOnTabSwitch(params: {
   activeTab: string;
   editingCodeId: string | undefined;
-  organisatieId: string;
+  organisatieId?: string;
   loadBookingsData: () => void;
 }) {
   const { activeTab, editingCodeId, organisatieId, loadBookingsData } = params;
