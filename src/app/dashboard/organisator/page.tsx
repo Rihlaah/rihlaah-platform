@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { checkUserRole } from '@/lib/auth-utils';
@@ -255,23 +256,38 @@ function AlertCategorySkeletons() {
 }
 
 function PaymentFailedIcon() {
+  const [hasError, setHasError] = useState(false);
+
+  if (hasError) {
+    return (
+      <div className="mb-2 flex h-10 w-10 items-center justify-center text-gray-500">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+      </div>
+    );
+  }
+
   return (
-    <img
+    <Image
       src="/icons/payment_failed_icon.png"
       alt="Mislukte betaling"
-      className="mb-2 h-10 w-10 object-contain"
-      onError={(e) => {
-        e.currentTarget.style.display = 'none';
-        const parent = e.currentTarget.parentElement;
-        if (parent && !parent.querySelector('.lucide-icon')) {
-          const icon = document.createElement('div');
-          icon.className =
-            'lucide-icon w-10 h-10 mb-2 flex items-center justify-center text-gray-500';
-          icon.innerHTML =
-            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
-          parent.insertBefore(icon, e.currentTarget.nextSibling);
-        }
-      }}
+      width={40}
+      height={40}
+      className="mb-2 object-contain"
+      onError={() => setHasError(true)}
     />
   );
 }
@@ -289,10 +305,12 @@ function AlertCategoryGrid({ categoryCounts, onNavigate }: AlertCategoryGridProp
         onClick={() => onNavigate('/dashboard/organisator/meldingen?category=Financieel')}
         className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-gray-100 p-4 transition-colors hover:bg-gray-50"
       >
-        <img
+        <Image
           src="/icons/finance_icon.png"
           alt="Financieel"
-          className="mb-2 h-10 w-10 object-contain"
+          width={40}
+          height={40}
+          className="mb-2 object-contain"
         />
         <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
           Financieel
@@ -303,10 +321,12 @@ function AlertCategoryGrid({ categoryCounts, onNavigate }: AlertCategoryGridProp
         onClick={() => onNavigate('/dashboard/organisator/meldingen?category=Operationeel')}
         className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-gray-100 p-4 transition-colors hover:bg-gray-50"
       >
-        <img
+        <Image
           src="/icons/operations_icon.png"
           alt="Operationeel"
-          className="mb-2 h-10 w-10 object-contain"
+          width={40}
+          height={40}
+          className="mb-2 object-contain"
         />
         <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
           Operationeel
@@ -317,10 +337,12 @@ function AlertCategoryGrid({ categoryCounts, onNavigate }: AlertCategoryGridProp
         onClick={() => onNavigate('/dashboard/organisator/meldingen?category=Documentatie')}
         className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-gray-100 p-4 transition-colors hover:bg-gray-50"
       >
-        <img
+        <Image
           src="/icons/documentation_icon.png"
           alt="Documentatie"
-          className="mb-2 h-10 w-10 object-contain"
+          width={40}
+          height={40}
+          className="mb-2 object-contain"
         />
         <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
           Documentatie
