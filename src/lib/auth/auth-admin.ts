@@ -7,8 +7,6 @@ export async function createAuthUser(
   password: string = 'TempPassword123!',
 ): Promise<string> {
   try {
-    console.log('Creating auth user for:', email);
-
     const response = await fetch('/api/auth/create-user', {
       method: 'POST',
       headers: {
@@ -28,7 +26,6 @@ export async function createAuthUser(
       throw new Error('No user ID returned from auth user creation');
     }
 
-    console.log('Auth user created successfully:', result.userId);
     return result.userId;
   } catch (error) {
     console.error('Exception creating auth user:', error);
@@ -42,8 +39,6 @@ export async function createAuthUser(
  */
 export async function deleteAuthUser(email: string): Promise<void> {
   try {
-    console.log('Deleting auth user for:', email);
-
     const response = await fetch('/api/auth/delete-user', {
       method: 'DELETE',
       headers: {
@@ -58,8 +53,6 @@ export async function deleteAuthUser(email: string): Promise<void> {
       console.error('Error deleting auth user:', result.error);
       throw new Error(result.error || 'Failed to delete auth user');
     }
-
-    console.log('Auth user deleted successfully');
   } catch (error) {
     console.error('Exception deleting auth user:', error);
     throw error;
