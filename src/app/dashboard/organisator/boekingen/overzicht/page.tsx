@@ -6,9 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
+import SelectField from '@/components/forms/SelectField';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageTitle from '@/components/layout/PageTitle';
-import SelectField from '@/components/forms/SelectField';
 
 import type { User } from '@/lib/types';
 

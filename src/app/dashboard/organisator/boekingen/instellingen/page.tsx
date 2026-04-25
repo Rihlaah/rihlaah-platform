@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
+import DOMPurify from 'dompurify';
+
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
@@ -11,9 +13,8 @@ import InputField from '@/components/forms/InputField';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
-import RichTextEditor from '@/components/ui/RichTextEditor';
 import SectionTitle from '@/components/layout/SectionTitle';
-import DOMPurify from 'dompurify';
+import RichTextEditor from '@/components/ui/RichTextEditor';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
 
@@ -890,7 +891,9 @@ function ExtraEditRow({
         <InputField
           type="number"
           value={extra.price_per_person ?? ''}
-          onChange={(value: string) => onUpdate(index, { price_per_person: parseFloat(value) || 0 })}
+          onChange={(value: string) =>
+            onUpdate(index, { price_per_person: parseFloat(value) || 0 })
+          }
         />
       </td>
       <td className="px-4 py-2">
@@ -1796,7 +1799,9 @@ function ReisinformatieSection({
       ) : (
         <div
           className="border-b border-dashed border-yellow-400 pb-1 text-gray-600"
-          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(settings?.longinfo_default || '-') }}
+          dangerouslySetInnerHTML={{
+            __html: DOMPurify.sanitize(settings?.longinfo_default || '-'),
+          }}
         />
       )}
     </div>

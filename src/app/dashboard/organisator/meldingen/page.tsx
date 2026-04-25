@@ -162,6 +162,55 @@ function transformRawAlert(
   };
 }
 
+interface AlertsTableProps {
+  alerts: Alert[];
+  columns: Column<Alert>[];
+  loadingAlerts: boolean;
+  activeTab: AlertTab;
+  onSort: (field: string) => void;
+  sortField: string | null;
+  sortDirection: 'asc' | 'desc';
+  onRowClick: (alert: Alert) => void;
+}
+
+function AlertsTable({
+  alerts,
+  columns,
+  loadingAlerts,
+  activeTab,
+  onSort,
+  sortField,
+  sortDirection,
+  onRowClick,
+}: AlertsTableProps) {
+  if (loadingAlerts) {
+    return <DashboardTable data={[]} columns={columns} loading={true} showActionColumn={true} />;
+  }
+
+  if (alerts.length === 0) {
+    return (
+      <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
+        <p className="text-gray-500">
+          {activeTab === 'actueel' ? 'Geen openstaande meldingen' : 'Geen meldingen in de historie'}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <DashboardTable
+      data={alerts}
+      columns={columns}
+      loading={false}
+      showActionColumn={true}
+      onSort={onSort}
+      sortField={sortField}
+      sortDirection={sortDirection}
+      onRowClick={onRowClick}
+    />
+  );
+}
+
 function MeldingenContent() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -283,39 +332,39 @@ function MeldingenContent() {
     [buildBaseQuery, applyQuerySort, selectedCategories, sortField, sortDirection, activeTab],
   );
 
-  useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
+  const initializeUser = useCallback(async () => {
+    try {
+      const {
+        data: { user: authUser },
+      } = await supabase.auth.getUser();
 
-        setUser(authUser);
-        setLoading(false);
+      setUser(authUser);
+      setLoading(false);
 
-        if (!authUser) {
-          router.push('/login');
-          return;
-        }
-
-        const resolvedOrganisatorUser = await checkUserRole('organisator');
-
-        if (!resolvedOrganisatorUser) {
-          router.push('/login');
-          return;
-        }
-
-        setOrganisatorUser(resolvedOrganisatorUser as OrganisatorUser);
-        await loadAlerts((resolvedOrganisatorUser as OrganisatorUser).organisatie_id);
-      } catch (err: unknown) {
-        console.error('Error getting user:', err);
-        setLoading(false);
+      if (!authUser) {
         router.push('/login');
+        return;
       }
-    };
 
-    getUser();
+      const resolvedOrganisatorUser = await checkUserRole('organisator');
+
+      if (!resolvedOrganisatorUser) {
+        router.push('/login');
+        return;
+      }
+
+      setOrganisatorUser(resolvedOrganisatorUser as OrganisatorUser);
+      await loadAlerts((resolvedOrganisatorUser as OrganisatorUser).organisatie_id);
+    } catch (err: unknown) {
+      console.error('Error getting user:', err);
+      setLoading(false);
+      router.push('/login');
+    }
   }, [router, loadAlerts]);
+
+  useEffect(() => {
+    initializeUser();
+  }, [initializeUser]);
 
   useEffect(() => {
     if (organisatorUser) {
@@ -552,34 +601,20 @@ function MeldingenContent() {
         </div>
 
         {/* Table */}
-        {loadingAlerts && (
-          <DashboardTable data={[]} columns={columns} loading={true} showActionColumn={true} />
-        )}
-        {!loadingAlerts && alerts.length === 0 && (
-          <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
-            <p className="text-gray-500">
-              {activeTab === 'actueel'
-                ? 'Geen openstaande meldingen'
-                : 'Geen meldingen in de historie'}
-            </p>
-          </div>
-        )}
-        {!loadingAlerts && alerts.length > 0 && (
-          <DashboardTable
-            data={alerts}
-            columns={columns}
-            loading={false}
-            showActionColumn={true}
-            onSort={handleSort}
-            sortField={sortField}
-            sortDirection={sortDirection}
-            onRowClick={(alert) => {
-              if (alert.action_link) {
-                router.push(alert.action_link);
-              }
-            }}
-          />
-        )}
+        <AlertsTable
+          alerts={alerts}
+          columns={columns}
+          loadingAlerts={loadingAlerts}
+          activeTab={activeTab}
+          onSort={handleSort}
+          sortField={sortField}
+          sortDirection={sortDirection}
+          onRowClick={(alert) => {
+            if (alert.action_link) {
+              router.push(alert.action_link);
+            }
+          }}
+        />
       </PageContainer>
     </div>
   );

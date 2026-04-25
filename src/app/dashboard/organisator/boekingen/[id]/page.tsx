@@ -8,14 +8,14 @@ import { Check, Copy, FileText, Link2, Wallet } from 'lucide-react';
 
 import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/actions/booking';
 import { supabase } from '@/lib/supabase/client';
-import BookingNotesSection from '@/components/ui/BookingNotesSection';
-import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
 import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
+import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
+import BookingNotesSection from '@/components/ui/BookingNotesSection';
 
 import type { UserWithOrganisatie } from '@/lib/types';
 
