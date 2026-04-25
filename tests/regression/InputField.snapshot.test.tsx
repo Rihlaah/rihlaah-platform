@@ -15,16 +15,12 @@ import InputField from '@/components/forms/InputField';
 
 describe('InputField snapshots', () => {
   it('matches snapshot: default state', () => {
-    const { container } = render(
-      <InputField value="" onChange={vi.fn()} placeholder="Naam" />,
-    );
+    const { container } = render(<InputField value="" onChange={vi.fn()} placeholder="Naam" />);
     expect(container.firstChild).toMatchSnapshot();
   });
 
   it('matches snapshot: disabled state', () => {
-    const { container } = render(
-      <InputField value="Read only" onChange={vi.fn()} disabled />,
-    );
+    const { container } = render(<InputField value="Read only" onChange={vi.fn()} disabled />);
     expect(container.firstChild).toMatchSnapshot();
   });
 });

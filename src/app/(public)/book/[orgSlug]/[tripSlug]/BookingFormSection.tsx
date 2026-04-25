@@ -88,7 +88,12 @@ function AanhefRadioOption({ value, label, selectedValue, onSelect }: AanhefRadi
 
 type AanhefFieldProps = Pick<
   BookingFormSectionProps,
-  'aanhef' | 'setAanhef' | 'validationErrors' | 'setValidationErrors' | 'hasTrackedFormInteraction' | 'trackEvent'
+  | 'aanhef'
+  | 'setAanhef'
+  | 'validationErrors'
+  | 'setValidationErrors'
+  | 'hasTrackedFormInteraction'
+  | 'trackEvent'
 >;
 
 function AanhefField({
@@ -110,8 +115,18 @@ function AanhefField({
       <label className="pt-3 font-bold text-gray-700">Aanhef</label>
       <div className="flex flex-col">
         <div className="flex gap-6">
-          <AanhefRadioOption value="heer" label="De heer" selectedValue={aanhef} onSelect={handleAanhefChange} />
-          <AanhefRadioOption value="mevrouw" label="Mevrouw" selectedValue={aanhef} onSelect={handleAanhefChange} />
+          <AanhefRadioOption
+            value="heer"
+            label="De heer"
+            selectedValue={aanhef}
+            onSelect={handleAanhefChange}
+          />
+          <AanhefRadioOption
+            value="mevrouw"
+            label="Mevrouw"
+            selectedValue={aanhef}
+            onSelect={handleAanhefChange}
+          />
         </div>
         {validationErrors.aanhef && (
           <p className="mt-1 text-sm text-red-600">{validationErrors.aanhef}</p>
@@ -219,7 +234,10 @@ interface FormFieldHelpersProps {
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }
 
-function makeFieldTracker({ hasTrackedFormInteraction, trackEvent }: FormFieldHelpersProps, fieldName: string) {
+function makeFieldTracker(
+  { hasTrackedFormInteraction, trackEvent }: FormFieldHelpersProps,
+  fieldName: string,
+) {
   return () => trackFirstFormInteraction(fieldName, hasTrackedFormInteraction, trackEvent);
 }
 
