@@ -85,7 +85,6 @@ export async function middleware(request: NextRequest) {
 
   const {
     data: { user },
-
   } = await supabase.auth.getUser();
   if (!user) {
     return handleUnauthenticated(request);

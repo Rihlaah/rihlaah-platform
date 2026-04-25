@@ -26,6 +26,62 @@ function SignupSuccessView() {
   );
 }
 
+interface SignupFormFieldsProps {
+  onEmailChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
+  onConfirmPasswordChange: (value: string) => void;
+}
+
+function SignupFormFields(props: SignupFormFieldsProps) {
+  return (
+    <>
+      <div>
+        <input
+          type="email"
+          onChange={(e) => props.onEmailChange(e.target.value)}
+          placeholder="E-mailadres"
+          required
+          className={INPUT_CLASS}
+        />
+      </div>
+      <div>
+        <input
+          type="password"
+          onChange={(e) => props.onPasswordChange(e.target.value)}
+          placeholder="Wachtwoord (minimaal 6 karakters)"
+          required
+          className={INPUT_CLASS}
+        />
+      </div>
+      <div>
+        <input
+          type="password"
+          onChange={(e) => props.onConfirmPasswordChange(e.target.value)}
+          placeholder="Wachtwoord bevestigen"
+          required
+          className={INPUT_CLASS}
+        />
+      </div>
+    </>
+  );
+}
+
+function SignupLoginLink() {
+  return (
+    <div className="mt-8 text-center">
+      <p className="text-sm text-gray-500">
+        Al een account?{' '}
+        <Link
+          href="/login"
+          className="font-medium text-yellow-600 transition-colors hover:text-yellow-700"
+        >
+          Inloggen
+        </Link>
+      </p>
+    </div>
+  );
+}
+
 interface SignupFormViewProps {
   error: string;
   loading: boolean;
@@ -48,33 +104,11 @@ function SignupFormView(props: SignupFormViewProps) {
               {props.error}
             </div>
           )}
-          <div>
-            <input
-              type="email"
-              onChange={(e) => props.onEmailChange(e.target.value)}
-              placeholder="E-mailadres"
-              required
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <input
-              type="password"
-              onChange={(e) => props.onPasswordChange(e.target.value)}
-              placeholder="Wachtwoord (minimaal 6 karakters)"
-              required
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <input
-              type="password"
-              onChange={(e) => props.onConfirmPasswordChange(e.target.value)}
-              placeholder="Wachtwoord bevestigen"
-              required
-              className={INPUT_CLASS}
-            />
-          </div>
+          <SignupFormFields
+            onEmailChange={props.onEmailChange}
+            onPasswordChange={props.onPasswordChange}
+            onConfirmPasswordChange={props.onConfirmPasswordChange}
+          />
           <button
             type="submit"
             disabled={props.loading}
@@ -83,17 +117,7 @@ function SignupFormView(props: SignupFormViewProps) {
             {props.loading ? 'Registreren...' : 'Registreren'}
           </button>
         </form>
-        <div className="mt-8 text-center">
-          <p className="text-sm text-gray-500">
-            Al een account?{' '}
-            <Link
-              href="/login"
-              className="font-medium text-yellow-600 transition-colors hover:text-yellow-700"
-            >
-              Inloggen
-            </Link>
-          </p>
-        </div>
+        <SignupLoginLink />
       </div>
     </div>
   );

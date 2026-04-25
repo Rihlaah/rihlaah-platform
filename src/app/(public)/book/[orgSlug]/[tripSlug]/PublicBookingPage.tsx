@@ -698,6 +698,25 @@ function BookingPageLayout({
   );
 }
 
+async function resolveBookingPageData(
+  trip: NonNullable<Awaited<ReturnType<typeof findTripBySlug>>>,
+  organisation: NonNullable<Awaited<ReturnType<typeof findOrganisationBySlug>>>,
+  orgSettings: Awaited<ReturnType<typeof fetchOrgSettings>>,
+) {
+  const tripSettings = await fetchTripSettings(trip.id);
+  const bookingData = tripSettings ? await fetchBookingData(trip, tripSettings, orgSettings) : null;
+  const branding = resolveBrandingValues(orgSettings);
+  const bookingConfig = resolveBookingConfigValues(tripSettings, orgSettings);
+  const extrasConfig = resolveExtrasConfig(tripSettings, orgSettings);
+  const resolvedLongInfo = resolveLongInfo({
+    longInfo: bookingConfig.longInfo,
+    trip,
+    accommodations: bookingData?.accommodations ?? [],
+    flights: bookingData?.flights ?? [],
+  });
+  return { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo };
+}
+
 export default async function PublicBookingPage({ params }: PageProps) {
   const { orgSlug, tripSlug } = await params;
 
@@ -718,38 +737,24 @@ export default async function PublicBookingPage({ params }: PageProps) {
     return <BookingNotFound organisation={orgInfo} branding={orgBranding} />;
   }
 
-  const tripSettings = await fetchTripSettings(trip.id);
-  if (!tripSettings?.enable_booking_url || !tripSettings?.trip_is_bookable) {
+  const { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo } =
+    await resolveBookingPageData(trip, organisation, orgSettings);
+
+  if (!tripSettings?.enable_booking_url || !tripSettings?.trip_is_bookable || !bookingData) {
     return <BookingNotFound organisation={orgInfo} branding={orgBranding} />;
   }
-
-  const { accommodations, roomtypes, flights, transport, activities } = await fetchBookingData(
-    trip,
-    tripSettings,
-    orgSettings,
-  );
-
-  const branding = resolveBrandingValues(orgSettings);
-  const bookingConfig = resolveBookingConfigValues(tripSettings, orgSettings);
-  const extrasConfig = resolveExtrasConfig(tripSettings, orgSettings);
-  const resolvedLongInfo = resolveLongInfo({
-    longInfo: bookingConfig.longInfo,
-    trip,
-    accommodations,
-    flights,
-  });
 
   const bookingViewProps = buildBookingViewProps({
     trip,
     organisation,
     branding,
     bookingConfig,
-    roomtypes,
+    roomtypes: bookingData.roomtypes,
     extrasConfig,
-    accommodations,
-    flights,
-    transport,
-    activities,
+    accommodations: bookingData.accommodations,
+    flights: bookingData.flights,
+    transport: bookingData.transport,
+    activities: bookingData.activities,
     resolvedLongInfo,
   });
 

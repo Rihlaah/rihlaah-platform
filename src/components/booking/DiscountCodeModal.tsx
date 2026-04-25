@@ -787,6 +787,12 @@ function buildDiscountCodeHandlers(params: {
   };
 }
 
+function useDeleteConfirmationState() {
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  return { showDeleteConfirmation, setShowDeleteConfirmation, deleting, setDeleting };
+}
+
 function useDiscountCodeModal({
   editingCode,
   isOpen,
@@ -795,8 +801,7 @@ function useDiscountCodeModal({
   onSave,
   onDelete,
 }: UseDiscountCodeModalParams) {
-  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const deleteState = useDeleteConfirmationState();
   const router = useRouter();
   const {
     bookings,
@@ -823,8 +828,8 @@ function useDiscountCodeModal({
     onSave,
     editingCode,
     onDelete,
-    setDeleting,
-    setShowDeleteConfirmation,
+    setDeleting: deleteState.setDeleting,
+    setShowDeleteConfirmation: deleteState.setShowDeleteConfirmation,
   });
 
   return {
@@ -836,9 +841,7 @@ function useDiscountCodeModal({
     bookings,
     loadingBookings,
     bookingsError,
-    showDeleteConfirmation,
-    setShowDeleteConfirmation,
-    deleting,
+    ...deleteState,
     ...handlers,
   };
 }
@@ -931,6 +934,52 @@ function buildDiscountCodeModalTitle(editingCode: DiscountCodeModalProps['editin
   return editingCode ? 'Kortingscode bewerken' : 'Nieuwe kortingscode toevoegen';
 }
 
+function DiscountCodeModalBody({
+  modal,
+  editingCode,
+  onDelete,
+  onClose,
+  trips,
+  saving,
+}: {
+  modal: ReturnType<typeof useDiscountCodeModal>;
+  editingCode: DiscountCodeModalProps['editingCode'];
+  onDelete: DiscountCodeModalProps['onDelete'];
+  onClose: DiscountCodeModalProps['onClose'];
+  trips: DiscountCodeModalProps['trips'];
+  saving: DiscountCodeModalProps['saving'];
+}) {
+  return (
+    <>
+      {editingCode && (
+        <ModalTabBar
+          activeTab={modal.activeTab}
+          usedCount={editingCode.used_count}
+          onTabChange={modal.setActiveTab}
+        />
+      )}
+      <div className="flex min-h-[600px] flex-col">
+        <DiscountCodeModalTabContent modal={modal} trips={trips} />
+      </div>
+      <DiscountCodeModalActions
+        modal={modal}
+        editingCode={editingCode}
+        onDelete={onDelete}
+        onClose={onClose}
+        saving={saving}
+      />
+      {editingCode && onDelete && (
+        <DeleteConfirmation
+          isOpen={modal.showDeleteConfirmation}
+          onConfirm={modal.handleDelete}
+          onCancel={() => modal.setShowDeleteConfirmation(false)}
+          isLoading={modal.deleting}
+        />
+      )}
+    </>
+  );
+}
+
 export default function DiscountCodeModal({
   isOpen,
   onClose,
@@ -959,31 +1008,14 @@ export default function DiscountCodeModal({
       maxWidth="custom"
       customWidth="max-w-3xl"
     >
-      {editingCode && (
-        <ModalTabBar
-          activeTab={modal.activeTab}
-          usedCount={editingCode.used_count}
-          onTabChange={modal.setActiveTab}
-        />
-      )}
-      <div className="flex min-h-[600px] flex-col">
-        <DiscountCodeModalTabContent modal={modal} trips={trips} />
-      </div>
-      <DiscountCodeModalActions
+      <DiscountCodeModalBody
         modal={modal}
         editingCode={editingCode}
         onDelete={onDelete}
         onClose={onClose}
+        trips={trips}
         saving={saving}
       />
-      {editingCode && onDelete && (
-        <DeleteConfirmation
-          isOpen={modal.showDeleteConfirmation}
-          onConfirm={modal.handleDelete}
-          onCancel={() => modal.setShowDeleteConfirmation(false)}
-          isLoading={modal.deleting}
-        />
-      )}
     </StandardModal>
   );
 }
