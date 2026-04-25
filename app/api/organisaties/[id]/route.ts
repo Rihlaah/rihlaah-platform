@@ -23,6 +23,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (error instanceof OrganisationNotFoundError) {
       return NextResponse.json({ error: 'Organisatie not found' }, { status: 404 });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'organisaties/[id]');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organisaties/[id]' });
   }
 }

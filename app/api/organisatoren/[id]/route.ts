@@ -23,6 +23,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     if (error instanceof OrganisatorNotFoundError) {
       return NextResponse.json({ error: 'Organisator not found' }, { status: 404 });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'organisatoren-delete');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organisatoren-delete' });
   }
 }

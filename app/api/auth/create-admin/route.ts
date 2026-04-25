@@ -24,6 +24,6 @@ export async function POST(request: Request) {
       user: result.user,
     });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'create-admin');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'create-admin' });
   }
 }

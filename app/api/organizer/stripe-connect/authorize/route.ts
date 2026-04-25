@@ -26,6 +26,9 @@ export async function POST(req: NextRequest) {
     if (error instanceof StripeConnectError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'stripe-connect-authorize');
+    return apiError(API_ERRORS.INTERNAL, 500, {
+      error: error,
+      context: 'stripe-connect-authorize',
+    });
   }
 }

@@ -26,6 +26,6 @@ export async function GET(
 
     return NextResponse.json({ ...result, success: true });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'medical-needs');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'medical-needs' });
   }
 }

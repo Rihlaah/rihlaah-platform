@@ -34,6 +34,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ trip: result.trip }, { status: 201 });
   } catch (error) {
-    return apiError(API_ERRORS.INTERNAL, 500, error, 'trips');
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'trips' });
   }
 }
