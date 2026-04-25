@@ -173,8 +173,8 @@ export default function PelgrimsPage() {
         }
 
         // Fire-and-forget promise (blokkeert de UI niet)
-        countQuery
-          .then(({ count, error }) => {
+        countQuery.then(
+          ({ count, error }) => {
             // Check abort voordat we state updaten
             if (signal.aborted) {
               return;
@@ -184,12 +184,14 @@ export default function PelgrimsPage() {
               // Update ref voor consistentie
               totalCountRef.current = count;
             }
-          }, (err: Error) => {
+          },
+          (err: Error) => {
             // Negeer abort errors in de count, log echte errors
             if (err.name !== 'AbortError') {
               console.error('Count error:', err);
             }
-          });
+          },
+        );
       }
     } catch (error: any) {
       // Negeer foutmeldingen die komen door onze eigen abort actie
@@ -393,7 +395,9 @@ export default function PelgrimsPage() {
         {pilgrims.length === 0 && !loading && (
           <div className="py-12 text-center">
             {searchTerm.trim() ? (
-              <p className="text-base text-gray-500">Geen pelgrims gevonden voor "{searchTerm}"</p>
+              <p className="text-base text-gray-500">
+                Geen pelgrims gevonden voor &ldquo;{searchTerm}&rdquo;
+              </p>
             ) : (
               <p className="text-base text-gray-500">Geen pelgrims gevonden</p>
             )}
