@@ -1,30 +1,24 @@
 /**
  * Folder structure configuration for eslint-plugin-project-structure.
  *
- * Phase 2: warn mode — reports violations but does not block.
- * Phase 5: promote to error after file renames and restructuring.
- *
  * Rules (all paths are relative to src/):
  *   - src/components/**\/*.tsx  → PascalCase
  *   - src/lib/**\/*.ts          → kebab-case
  *   - src/hooks/**\/*.ts        → use{PascalCase}
  *   - src/emails/**\/*.tsx      → PascalCase
  *   - src/app/ is fully ignored (Next.js dictates file names)
- *   - app/ (root) is also ignored until migrated in 5E
  */
 import { createFolderStructure } from 'eslint-plugin-project-structure';
 
 export const folderStructureConfig = createFolderStructure({
   ignorePatterns: [
-    // Next.js app router — naming dictated by framework (both locations during migration)
-    'app/**',
+    // Next.js app router — naming dictated by framework
     'src/app/**',
     // Build artifacts & dependencies
     '.next/**',
     'node_modules/**',
     'public/**',
     'supabase/**',
-    'packages/**',
     // Config files at root
     '*.config.*',
     '*.mjs',
@@ -42,14 +36,8 @@ export const folderStructureConfig = createFolderStructure({
     'scripts/**',
     // Docs
     'docs/**',
-    // Analysis files at root
-    'analysis/**',
-    'migrations/**',
-    'backups/**',
     // Non-source directories
     'coverage/**',
-    '_DELETE_ME_apps/**',
-    'config/**',
     'tests/**',
     '.claude/**',
     '.github/**',
@@ -141,56 +129,6 @@ export const folderStructureConfig = createFolderStructure({
           children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
         },
       ],
-    },
-
-    // ── Legacy root paths (shims only — remove in 5E when alias is flipped) ──
-    {
-      name: 'components',
-      children: [
-        { name: '{PascalCase}.tsx' },
-        {
-          name: '{camelCase}',
-          children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
-        },
-        {
-          name: '{kebab-case}',
-          children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
-        },
-      ],
-    },
-    {
-      name: 'lib',
-      children: [
-        { name: '{kebab-case}.ts' },
-        {
-          name: '{kebab-case}',
-          children: [
-            { name: '{kebab-case}.ts' },
-            {
-              name: '{kebab-case}',
-              children: [{ name: '{kebab-case}.ts' }],
-            },
-          ],
-        },
-      ],
-    },
-    {
-      name: 'utils',
-      children: [
-        { name: '{kebab-case}.ts' },
-        {
-          name: '{kebab-case}',
-          children: [{ name: '{kebab-case}.ts' }],
-        },
-      ],
-    },
-    {
-      name: 'hooks',
-      children: [{ name: 'use{PascalCase}.ts' }],
-    },
-    {
-      name: 'emails',
-      children: [{ name: '{PascalCase}.tsx' }, { name: '*.md' }],
     },
   ],
 });
