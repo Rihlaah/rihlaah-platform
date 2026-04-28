@@ -636,6 +636,48 @@ function ApplyButton({
   );
 }
 
+function DiscountTextInput({
+  discountCode,
+  isValidating,
+  isSoldOut,
+  discountCodeId,
+  lastValidatedCode,
+  onCodeChange,
+  onApply,
+}: {
+  discountCode: string;
+  isValidating: boolean;
+  isSoldOut?: boolean;
+  discountCodeId: string | null;
+  lastValidatedCode: string | null;
+  onCodeChange: (code: string, lastValidatedCode: string | null) => void;
+  onApply: () => void;
+}) {
+  return (
+    <input
+      type="text"
+      value={discountCode}
+      onChange={(event) =>
+        resolveCodeChange({
+          rawValue: event.target.value,
+          lastValidatedCode,
+          discountCodeId,
+          onCodeChange,
+        })
+      }
+      placeholder="Kortingscode"
+      disabled={isSoldOut || isValidating}
+      className="max-w-[70%] flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-gray-400 focus:outline-none"
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          onApply();
+        }
+      }}
+    />
+  );
+}
+
 function DiscountCodeInput({
   discountCode,
   isValidating,
@@ -659,26 +701,14 @@ function DiscountCodeInput({
 
   return (
     <div className="flex gap-2">
-      <input
-        type="text"
-        value={discountCode}
-        onChange={(event) =>
-          resolveCodeChange({
-            rawValue: event.target.value,
-            lastValidatedCode,
-            discountCodeId,
-            onCodeChange,
-          })
-        }
-        placeholder="Kortingscode"
-        disabled={isSoldOut || isValidating}
-        className="max-w-[70%] flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-800 placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-gray-400 focus:outline-none"
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            onApply();
-          }
-        }}
+      <DiscountTextInput
+        discountCode={discountCode}
+        isValidating={isValidating}
+        isSoldOut={isSoldOut}
+        discountCodeId={discountCodeId}
+        lastValidatedCode={lastValidatedCode}
+        onCodeChange={onCodeChange}
+        onApply={onApply}
       />
       <ApplyButton
         isDisabled={isDisabled}
@@ -1175,11 +1205,43 @@ function DepositRows({
   );
 }
 
+function PaymentTotalsSection({
+  subTotal,
+  discountAmount,
+  total,
+  textColor,
+}: {
+  subTotal: number;
+  discountAmount: number;
+  total: number;
+  textColor?: string | null;
+}) {
+  return (
+    <>
+      <div className="mb-2 flex justify-between">
+        <span className="text-gray-700">Subtotaal</span>
+        <span className="text-gray-700">€ {formatAmount(subTotal)}</span>
+      </div>
+      {discountAmount > 0 && (
+        <div className="mb-2 flex justify-between">
+          <span className="text-gray-700">Korting</span>
+          <span className="text-green-600">- € {formatAmount(discountAmount)}</span>
+        </div>
+      )}
+      <div className="flex justify-between">
+        <span className="font-bold" style={{ color: textColor || '#000' }}>
+          Totaal
+        </span>
+        <span className="font-bold" style={{ color: textColor || '#000' }}>
+          € {formatAmount(total)}
+        </span>
+      </div>
+    </>
+  );
+}
+
 function PaymentDetailsBlock(props: PaymentDetailsBlockProps) {
   const {
-    subTotal,
-    discountAmount,
-    total,
     depositEnabled,
     depositPercentage,
     paymentRegulation,
@@ -1204,24 +1266,12 @@ function PaymentDetailsBlock(props: PaymentDetailsBlockProps) {
       </div>
       <InvoiceLinesTable {...props} />
       <div className="my-4 border-b border-gray-300" />
-      <div className="mb-2 flex justify-between">
-        <span className="text-gray-700">Subtotaal</span>
-        <span className="text-gray-700">€ {formatAmount(subTotal)}</span>
-      </div>
-      {discountAmount > 0 && (
-        <div className="mb-2 flex justify-between">
-          <span className="text-gray-700">Korting</span>
-          <span className="text-green-600">- € {formatAmount(discountAmount)}</span>
-        </div>
-      )}
-      <div className="flex justify-between">
-        <span className="font-bold" style={{ color: textColor || '#000' }}>
-          Totaal
-        </span>
-        <span className="font-bold" style={{ color: textColor || '#000' }}>
-          € {formatAmount(total)}
-        </span>
-      </div>
+      <PaymentTotalsSection
+        subTotal={props.subTotal}
+        discountAmount={props.discountAmount}
+        total={props.total}
+        textColor={textColor}
+      />
       {showDepositRow && (
         <DepositRows
           depositPercentage={depositPercentage!}
@@ -1401,7 +1451,7 @@ function buildStep1ExtraProps(
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function BookingSummary(props: BookingSummaryProps) {
+function computeBookingTotals(props: BookingSummaryProps) {
   const {
     personsConfig,
     travelers,
@@ -1412,14 +1462,7 @@ export default function BookingSummary(props: BookingSummaryProps) {
     depositEnabled = false,
     depositPercentage = null,
     paymentRegulation,
-    tripId,
-    organisationId,
-    discountCodeId,
     discountAmount,
-    setDiscountCodeId,
-    setDiscountAmount,
-    bookingStep,
-    headerBackgroundColor,
   } = props;
 
   const personsList = parsePersonsList(personsConfig);
@@ -1432,6 +1475,22 @@ export default function BookingSummary(props: BookingSummaryProps) {
     depositEnabled && depositPercentage && paymentRegulation === 'deposit'
       ? total * (depositPercentage / 100)
       : 0;
+
+  return { personsList, paxCount, subTotal, total, depositAmount };
+}
+
+export default function BookingSummary(props: BookingSummaryProps) {
+  const {
+    tripId,
+    organisationId,
+    discountCodeId,
+    discountAmount,
+    setDiscountCodeId,
+    setDiscountAmount,
+    bookingStep,
+    headerBackgroundColor,
+  } = props;
+  const { personsList, paxCount, subTotal, total, depositAmount } = computeBookingTotals(props);
 
   const discount = useDiscountValidation({
     organisationId,

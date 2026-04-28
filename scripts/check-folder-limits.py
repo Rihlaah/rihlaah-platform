@@ -2,8 +2,8 @@
 """
 Check folder structure rules for the rihlaah-web project.
 
-Reports violations as warnings (non-blocking). In Phase 5, this script
-will be promoted to block CI by exiting with code 1 on violations.
+Reports violations as errors (blocking) by default. Use --warn for
+non-blocking warning-only mode.
 
 Rules checked:
   1. Max source files per folder (default: 15)
@@ -13,8 +13,8 @@ Rules checked:
   3. Specific folder overrides (e.g., components/ui max 12)
 
 Usage:
-  python3 scripts/check-folder-limits.py          # warn mode (default)
-  python3 scripts/check-folder-limits.py --strict  # exit 1 on violations (Phase 5+)
+  python3 scripts/check-folder-limits.py          # strict mode (default, exits 1 on violations)
+  python3 scripts/check-folder-limits.py --warn   # warning-only mode (non-blocking)
 """
 
 import os
@@ -145,7 +145,7 @@ def check_naming_conventions(folders: dict[str, list[str]]) -> list[str]:
 # ---------------------------------------------------------------------------
 
 def main() -> int:
-    strict = "--strict" in sys.argv
+    strict = "--warn" not in sys.argv
     folders = count_files_per_folder(PROJECT_ROOT)
 
     file_limit_violations = check_file_limits(folders)
@@ -178,11 +178,11 @@ def main() -> int:
     print(f"Total: {total_violations} violation(s)")
 
     if strict:
-        print(f"\n✗ Blocking — run with no flags for warning-only mode")
+        print(f"\n✗ Blocking — run with --warn for non-blocking mode")
         return 1
     else:
-        print(f"\n⚠ Non-blocking — these will become errors in Phase 5")
-        print(f"  Run with --strict to simulate enforcement")
+        print(f"\n⚠ Non-blocking (--warn mode)")
+        print(f"  Run without --warn to enforce")
         return 0
 
 

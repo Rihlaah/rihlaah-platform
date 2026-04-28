@@ -211,6 +211,26 @@ function useConfirmationModalState(params: {
   };
 }
 
+function buildStateHandlers(
+  state: ReturnType<typeof useConfirmationModalState>,
+): ConfirmationStateHandlers {
+  return {
+    inputValue: state.inputValue,
+    showInputError: state.showInputError,
+    isConfirmDisabled: state.isConfirmDisabled,
+    onConfirm: state.handleConfirm,
+    onCancel: state.handleCancel,
+    onInputChange: state.handleInputChange,
+  };
+}
+
+function buildModalProps(
+  props: Required<ConfirmationModalProps>,
+  stateHandlers: ConfirmationStateHandlers,
+) {
+  return buildBodyProps(props, stateHandlers);
+}
+
 export default function ConfirmationModal({
   isOpen,
   title,
@@ -245,14 +265,6 @@ export default function ConfirmationModal({
     confirmationText,
     destructive,
   };
-  const stateProps = {
-    inputValue: state.inputValue,
-    showInputError: state.showInputError,
-    isConfirmDisabled: state.isConfirmDisabled,
-    onConfirm: state.handleConfirm,
-    onCancel: state.handleCancel,
-    onInputChange: state.handleInputChange,
-  };
 
   return (
     <StandardModal
@@ -261,7 +273,7 @@ export default function ConfirmationModal({
       onClose={state.handleCancel}
       showCloseButton={false}
     >
-      <ConfirmationModalBody {...buildBodyProps(modal, stateProps)} />
+      <ConfirmationModalBody {...buildModalProps(modal, buildStateHandlers(state))} />
     </StandardModal>
   );
 }

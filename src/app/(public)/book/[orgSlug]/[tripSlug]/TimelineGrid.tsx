@@ -181,6 +181,55 @@ function FlightCard({
   );
 }
 
+interface DailyFlightsParams {
+  flights: FlightItem[];
+  startDate: string;
+  endDate: string;
+  dayStr: string;
+  toYMD: TimelineGridProps['toYMD'];
+}
+
+function getDailyFlights({ flights, startDate, endDate, dayStr, toYMD }: DailyFlightsParams) {
+  const heen = filterFlightsByDateAndType({
+    flights,
+    typeCheck: isHeenFlight,
+    fallbackDate: startDate,
+    dayStr,
+    toYMD,
+  });
+  const terug = filterFlightsByDateAndType({
+    flights,
+    typeCheck: isTerugFlight,
+    fallbackDate: endDate,
+    dayStr,
+    toYMD,
+  });
+  return { heen, terug };
+}
+
+function FlightCardList({
+  flights,
+  dayIndex,
+  direction,
+  buttonColor,
+}: {
+  flights: FlightItem[];
+  dayIndex: number;
+  direction: 'heen' | 'terug';
+  buttonColor?: string | null;
+}) {
+  return flights.map((_flight, i) => (
+    <FlightCard
+      key={`${direction}-${i}`}
+      dayIndex={dayIndex}
+      flightIndex={i}
+      direction={direction}
+      totalFlights={flights.length}
+      buttonColor={buttonColor}
+    />
+  ));
+}
+
 function FlightsRowCell({
   day,
   dayIndex,
@@ -192,20 +241,7 @@ function FlightsRowCell({
   getGridPosition,
 }: FlightCellProps) {
   const dayStr = toYMD(day);
-  const dailyHeenFlights = filterFlightsByDateAndType({
-    flights,
-    typeCheck: isHeenFlight,
-    fallbackDate: startDate,
-    dayStr,
-    toYMD,
-  });
-  const dailyTerugFlights = filterFlightsByDateAndType({
-    flights,
-    typeCheck: isTerugFlight,
-    fallbackDate: endDate,
-    dayStr,
-    toYMD,
-  });
+  const daily = getDailyFlights({ flights, startDate, endDate, dayStr, toYMD });
   const pos = startDate ? getGridPosition(startDate, dayStr) : { colStart: 1, colSpan: 1 };
 
   return (
@@ -215,26 +251,18 @@ function FlightsRowCell({
       style={{ gridColumn: `${pos.colStart} / span 1`, gridRow: '2' }}
     >
       <div className="flex flex-col gap-1">
-        {dailyHeenFlights.map((_flight, i) => (
-          <FlightCard
-            key={`heen-${i}`}
-            dayIndex={dayIndex}
-            flightIndex={i}
-            direction="heen"
-            totalFlights={dailyHeenFlights.length}
-            buttonColor={buttonColor}
-          />
-        ))}
-        {dailyTerugFlights.map((_flight, i) => (
-          <FlightCard
-            key={`terug-${i}`}
-            dayIndex={dayIndex}
-            flightIndex={i}
-            direction="terug"
-            totalFlights={dailyTerugFlights.length}
-            buttonColor={buttonColor}
-          />
-        ))}
+        <FlightCardList
+          flights={daily.heen}
+          dayIndex={dayIndex}
+          direction="heen"
+          buttonColor={buttonColor}
+        />
+        <FlightCardList
+          flights={daily.terug}
+          dayIndex={dayIndex}
+          direction="terug"
+          buttonColor={buttonColor}
+        />
       </div>
     </div>
   );
@@ -568,21 +596,68 @@ function TransportRow(props: TransportRowProps) {
   );
 }
 
+function AccommodationCells({
+  accommodations,
+  startDate,
+  buttonColor,
+  getGridPosition,
+}: {
+  accommodations: AccommodationItem[];
+  startDate: string;
+  buttonColor?: string | null;
+  getGridPosition: TimelineGridProps['getGridPosition'];
+}) {
+  return accommodations.map((acc, i) => (
+    <AccommodationCell
+      key={`acc-${i}`}
+      acc={acc}
+      index={i}
+      startDate={startDate}
+      buttonColor={buttonColor}
+      getGridPosition={getGridPosition}
+    />
+  ));
+}
+
+function UmrahActivityCells({
+  activities,
+  startDate,
+  buttonColor,
+  getGridPosition,
+}: {
+  activities: ActivityItem[];
+  startDate: string;
+  buttonColor?: string | null;
+  getGridPosition: TimelineGridProps['getGridPosition'];
+}) {
+  return activities.map((act, i) => (
+    <UmrahActivityCell
+      key={`umrah-${i}`}
+      act={act}
+      index={i}
+      startDate={startDate}
+      buttonColor={buttonColor}
+      getGridPosition={getGridPosition}
+    />
+  ));
+}
+
 type TimelineGridContentProps = Omit<TimelineGridProps, 'textColor' | 'activities'> & {
   umrahActivities: ActivityItem[];
 };
 
+function buildGridStyle(props: TimelineGridContentProps): React.CSSProperties {
+  return {
+    gridTemplateColumns: props.gridTemplateCols,
+    gridTemplateRows: '40px repeat(4, 80px)',
+    borderLeft: `1px solid ${props.headerBackgroundColor || '#000000'}`,
+  };
+}
+
 function TimelineGridContent(props: TimelineGridContentProps) {
   return (
     <div className="w-full">
-      <div
-        className="grid w-full"
-        style={{
-          gridTemplateColumns: props.gridTemplateCols,
-          gridTemplateRows: '40px repeat(4, 80px)',
-          borderLeft: `1px solid ${props.headerBackgroundColor || '#000000'}`,
-        }}
-      >
+      <div className="grid w-full" style={buildGridStyle(props)}>
         <DateHeaderColumns
           days={props.days}
           importantDates={props.importantDates}
@@ -599,16 +674,12 @@ function TimelineGridContent(props: TimelineGridContentProps) {
           toYMD={props.toYMD}
           getGridPosition={props.getGridPosition}
         />
-        {props.accommodations.map((acc, i) => (
-          <AccommodationCell
-            key={`acc-${i}`}
-            acc={acc}
-            index={i}
-            startDate={props.startDate}
-            buttonColor={props.buttonColor}
-            getGridPosition={props.getGridPosition}
-          />
-        ))}
+        <AccommodationCells
+          accommodations={props.accommodations}
+          startDate={props.startDate}
+          buttonColor={props.buttonColor}
+          getGridPosition={props.getGridPosition}
+        />
         <TransportRow
           days={props.days}
           transport={props.transport}
@@ -620,16 +691,12 @@ function TimelineGridContent(props: TimelineGridContentProps) {
           isIntercityTransport={props.isIntercityTransport}
           resolveAccCity={props.resolveAccCity}
         />
-        {props.umrahActivities.map((act, i) => (
-          <UmrahActivityCell
-            key={`umrah-${i}`}
-            act={act}
-            index={i}
-            startDate={props.startDate}
-            buttonColor={props.buttonColor}
-            getGridPosition={props.getGridPosition}
-          />
-        ))}
+        <UmrahActivityCells
+          activities={props.umrahActivities}
+          startDate={props.startDate}
+          buttonColor={props.buttonColor}
+          getGridPosition={props.getGridPosition}
+        />
       </div>
     </div>
   );

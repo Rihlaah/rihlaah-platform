@@ -704,13 +704,7 @@ function useBookingHandlers(deps: {
     return true;
   }
 
-  async function createBooking() {
-    const { total } = calculateBookingPrices({
-      selectedRooms: deps.selectedRooms,
-      selectedExtras: deps.selectedExtras,
-      roomtypes: deps.roomtypes,
-      extras: deps.extras,
-    });
+  function buildBookingPayload(total: number) {
     const mainBooker = prepareMainBooker({
       aanhef: deps.aanhef,
       voornaam: deps.voornaam,
@@ -723,7 +717,7 @@ function useBookingHandlers(deps: {
       telefoon: deps.telefoon,
       emailadres: deps.emailadres,
     });
-    const bookingData = {
+    return {
       trip_id: deps.tripId,
       organisation_id: deps.organisationId,
       main_booker: mainBooker,
@@ -745,6 +739,16 @@ function useBookingHandlers(deps: {
       discount_code_id: deps.discountCodeId,
       discount_amount: deps.discountAmount || 0,
     };
+  }
+
+  async function createBooking() {
+    const { total } = calculateBookingPrices({
+      selectedRooms: deps.selectedRooms,
+      selectedExtras: deps.selectedExtras,
+      roomtypes: deps.roomtypes,
+      extras: deps.extras,
+    });
+    const bookingData = buildBookingPayload(total);
     const resp = await fetch('/api/booking/create', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1036,20 +1040,12 @@ function computeTimelineData(props: ReturnType<typeof applyTabNavigationDefaults
   return { days, importantDates, gridTemplateCols };
 }
 
-export default function TabNavigation(rawProps: TabNavigationProps) {
-  const props = applyTabNavigationDefaults(rawProps);
-  const bookingState = useBookingFormState({ personsConfig: props.personsConfig });
-  const router = useRouter();
-  const { trackEvent } = useBookingAnalytics(props.tripId || '');
-
-  const handlers = useBookingHandlers(
-    buildHandlerDeps({ bookingState, props, trackEvent, router }),
-  );
-  const timeline = computeTimelineData(props);
-
-  const bookingTabContentProps = buildBookingTabContentProps({
-    bookingState,
-    handlers,
+function collectBookingTabInput(
+  props: ReturnType<typeof applyTabNavigationDefaults>,
+  timeline: ReturnType<typeof computeTimelineData>,
+  trackEvent: ReturnType<typeof useBookingAnalytics>['trackEvent'],
+) {
+  return {
     ...timeline,
     startDate: props.startDate,
     endDate: props.endDate,
@@ -1074,6 +1070,24 @@ export default function TabNavigation(rawProps: TabNavigationProps) {
     tripId: props.tripId,
     organisationId: props.organisationId,
     trackEvent,
+  };
+}
+
+export default function TabNavigation(rawProps: TabNavigationProps) {
+  const props = applyTabNavigationDefaults(rawProps);
+  const bookingState = useBookingFormState({ personsConfig: props.personsConfig });
+  const router = useRouter();
+  const { trackEvent } = useBookingAnalytics(props.tripId || '');
+
+  const handlers = useBookingHandlers(
+    buildHandlerDeps({ bookingState, props, trackEvent, router }),
+  );
+  const timeline = computeTimelineData(props);
+  const tabInput = collectBookingTabInput(props, timeline, trackEvent);
+  const bookingTabContentProps = buildBookingTabContentProps({
+    bookingState,
+    handlers,
+    ...tabInput,
   });
 
   return (
