@@ -9,6 +9,7 @@ on:
 jobs:
   call-edge-function:
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - name: Call Supabase Edge Function
         env:

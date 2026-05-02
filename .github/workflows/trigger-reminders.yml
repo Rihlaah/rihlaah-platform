@@ -9,6 +9,7 @@ on:
 jobs:
   call-reminders-edge-functions:
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - name: Call Profile Completion Reminders (cron-reminders)
         env:
