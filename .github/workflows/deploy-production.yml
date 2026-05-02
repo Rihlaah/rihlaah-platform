@@ -14,15 +14,18 @@ jobs:
         with:
           fetch-depth: 0
       - name: Assert tag is on main
+        env:
+          GITHUB_REF: ${{ github.ref }}
         run: |
-          BRANCH=$(git branch -r --contains ${{ github.ref }} | grep 'origin/main' | head -1)
+          BRANCH=$(git branch -r --contains "$GITHUB_REF" | grep 'origin/main' | head -1)
           if [ -z "$BRANCH" ]; then
             echo "Tag is not on main branch. Aborting."
             exit 1
           fi
       - name: Assert valid semver
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          TAG=${{ github.ref_name }}
           if ! echo "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
             echo "Tag '$TAG' is not valid semver (vMAJOR.MINOR.PATCH). Aborting."
             exit 1
