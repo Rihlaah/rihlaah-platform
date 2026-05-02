@@ -9,11 +9,12 @@ on:
 jobs:
   call-daily-checks:
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - name: Call Daily Checks API
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+          SITE_URL: ${{ secrets.SITE_URL }}
         run: |
           # Build API URL
           API_URL="${SITE_URL}/api/cron/daily-checks"

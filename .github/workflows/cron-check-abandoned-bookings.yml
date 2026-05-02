@@ -9,6 +9,7 @@ on:
 jobs:
   check-abandoned-bookings:
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - name: Call Check Abandoned Bookings Edge Function
         env:
