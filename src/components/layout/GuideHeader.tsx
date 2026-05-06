@@ -5,14 +5,14 @@ import { useRouter } from 'next/navigation';
 
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
-import { setCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
+import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
-import OrganisationSelectModal from '@/components/modals/OrganisationSelectModal';
+import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
 
-import type { UserOrganisation } from '@/lib/types';
+import type { UserOrganization } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 function filterNonAdminRoles(roles: string[]): string[] {
@@ -23,10 +23,10 @@ function getRolesFromUserData(userData: { role: string | string[] }): string[] {
   return Array.isArray(userData.role) ? userData.role : [userData.role];
 }
 
-function useUserOrganisationsAndRoles() {
-  const [userOrganisations, setUserOrganisations] = useState<UserOrganisation[]>([]);
+function useUserOrganizationsAndRoles() {
+  const [userOrganizations, setUserOrganizations] = useState<UserOrganization[]>([]);
   const [userRoles, setUserRoles] = useState<string[]>([]);
-  const [hasMultipleOrganisations, setHasMultipleOrganisations] = useState(false);
+  const [hasMultipleOrganizations, setHasMultipleOrganizations] = useState(false);
   const [hasMultipleRoles, setHasMultipleRoles] = useState(false);
   const [user, setUser] = useState<User | null>(null);
 
@@ -42,10 +42,10 @@ function useUserOrganisationsAndRoles() {
       }
 
       try {
-        const organisations = await userService.getUserOrganisations(authUser.id);
-        setHasMultipleOrganisations(organisations.length > 1);
-        if (organisations.length > 1) {
-          setUserOrganisations(organisations);
+        const organizations = await userService.getUserOrganizations(authUser.id);
+        setHasMultipleOrganizations(organizations.length > 1);
+        if (organizations.length > 1) {
+          setUserOrganizations(organizations);
         }
 
         const userData = await getUserData(authUser.id);
@@ -60,7 +60,7 @@ function useUserOrganisationsAndRoles() {
           setUserRoles(nonAdminRoles);
         }
       } catch (error: unknown) {
-        console.error('Error fetching user organisations/roles:', error);
+        console.error('Error fetching user organizations/roles:', error);
       }
     };
     fetchUserContext();
@@ -68,10 +68,10 @@ function useUserOrganisationsAndRoles() {
 
   return {
     user,
-    userOrganisations,
+    userOrganizations,
     userRoles,
     setUserRoles,
-    hasMultipleOrganisations,
+    hasMultipleOrganizations,
     hasMultipleRoles,
   };
 }
@@ -121,17 +121,17 @@ function DropdownMenuButton({
 function DropdownMenu({
   onToggle,
   onSignOut,
-  onSwitchOrganisation,
+  onSwitchOrganization,
   onSwitchRole,
-  hasMultipleOrganisations,
+  hasMultipleOrganizations,
   hasMultipleRoles,
   router,
 }: {
   onToggle: () => void;
   onSignOut: () => void;
-  onSwitchOrganisation: () => void;
+  onSwitchOrganization: () => void;
   onSwitchRole: () => void;
-  hasMultipleOrganisations: boolean;
+  hasMultipleOrganizations: boolean;
   hasMultipleRoles: boolean;
   router: ReturnType<typeof useRouter>;
 }) {
@@ -146,9 +146,9 @@ function DropdownMenu({
         >
           Profiel
         </DropdownMenuButton>
-        {hasMultipleOrganisations && (
-          <DropdownMenuButton onClick={onSwitchOrganisation}>
-            Organisatie wisselen
+        {hasMultipleOrganizations && (
+          <DropdownMenuButton onClick={onSwitchOrganization}>
+            Organization wisselen
           </DropdownMenuButton>
         )}
         {hasMultipleRoles && (
@@ -164,18 +164,18 @@ function UserDropdown({
   isOpen,
   onToggle,
   onSignOut,
-  onSwitchOrganisation,
+  onSwitchOrganization,
   onSwitchRole,
-  hasMultipleOrganisations,
+  hasMultipleOrganizations,
   hasMultipleRoles,
   router,
 }: {
   isOpen: boolean;
   onToggle: () => void;
   onSignOut: () => void;
-  onSwitchOrganisation: () => void;
+  onSwitchOrganization: () => void;
   onSwitchRole: () => void;
-  hasMultipleOrganisations: boolean;
+  hasMultipleOrganizations: boolean;
   hasMultipleRoles: boolean;
   router: ReturnType<typeof useRouter>;
 }) {
@@ -194,9 +194,9 @@ function UserDropdown({
         <DropdownMenu
           onToggle={onToggle}
           onSignOut={onSignOut}
-          onSwitchOrganisation={onSwitchOrganisation}
+          onSwitchOrganization={onSwitchOrganization}
           onSwitchRole={onSwitchRole}
-          hasMultipleOrganisations={hasMultipleOrganisations}
+          hasMultipleOrganizations={hasMultipleOrganizations}
           hasMultipleRoles={hasMultipleRoles}
           router={router}
         />
@@ -206,26 +206,26 @@ function UserDropdown({
 }
 
 const ROLE_DASHBOARD_MAP: Record<string, string> = {
-  organisator: '/dashboard/organisator',
+  organizer: '/dashboard/organisator',
   guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
 
-async function switchOrganisation({
+async function switchOrganization({
   user,
-  organisatieId,
+  organizationId,
   setUserRoles,
   setShowRoleModal,
 }: {
   user: { id: string } | null;
-  organisatieId: string;
+  organizationId: string;
   setUserRoles: (roles: string[]) => void;
   setShowRoleModal: (show: boolean) => void;
 }) {
   if (!user) {
     return;
   }
-  setCurrentOrganisatieId(organisatieId);
+  setCurrentOrganizationId(organizationId);
   const userData = await getUserData(user.id);
   if (userData) {
     const roles = getRolesFromUserData(userData);
@@ -243,23 +243,23 @@ async function switchOrganisation({
   window.location.reload();
 }
 
-async function selectOrganisation(params: {
+async function selectOrganization(params: {
   user: User | null;
-  organisatieId: string;
-  setShowOrganisationModal: (show: boolean) => void;
+  organizationId: string;
+  setShowOrganizationModal: (show: boolean) => void;
   setUserRoles: (roles: string[]) => void;
   setShowRoleModal: (show: boolean) => void;
 }) {
-  params.setShowOrganisationModal(false);
+  params.setShowOrganizationModal(false);
   try {
-    await switchOrganisation({
+    await switchOrganization({
       user: params.user,
-      organisatieId: params.organisatieId,
+      organizationId: params.organizationId,
       setUserRoles: params.setUserRoles,
       setShowRoleModal: params.setShowRoleModal,
     });
   } catch (err: unknown) {
-    console.error('Error switching organisation:', err);
+    console.error('Error switching organization:', err);
   }
 }
 
@@ -288,39 +288,39 @@ async function selectRole(params: {
 
 function useGuideHeaderActions() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [showOrganisationModal, setShowOrganisationModal] = useState(false);
+  const [showOrganizationModal, setShowOrganizationModal] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
   const router = useRouter();
   const {
     user,
-    userOrganisations,
+    userOrganizations,
     userRoles,
     setUserRoles,
-    hasMultipleOrganisations,
+    hasMultipleOrganizations,
     hasMultipleRoles,
-  } = useUserOrganisationsAndRoles();
+  } = useUserOrganizationsAndRoles();
 
   return {
     router,
     isDropdownOpen,
     setIsDropdownOpen,
-    showOrganisationModal,
-    setShowOrganisationModal,
+    showOrganizationModal,
+    setShowOrganizationModal,
     showRoleModal,
     setShowRoleModal,
-    userOrganisations,
+    userOrganizations,
     userRoles,
-    hasMultipleOrganisations,
+    hasMultipleOrganizations,
     hasMultipleRoles,
     handleSignOut: async () => {
       await supabase.auth.signOut();
       router.push('/login');
     },
-    handleOrganisationSelect: (id: string) =>
-      selectOrganisation({
+    handleOrganizationSelect: (id: string) =>
+      selectOrganization({
         user,
-        organisatieId: id,
-        setShowOrganisationModal,
+        organizationId: id,
+        setShowOrganizationModal,
         setUserRoles,
         setShowRoleModal,
       }),
@@ -330,31 +330,31 @@ function useGuideHeaderActions() {
 }
 
 function HeaderModals({
-  showOrganisationModal,
-  setShowOrganisationModal,
+  showOrganizationModal,
+  setShowOrganizationModal,
   showRoleModal,
   setShowRoleModal,
-  userOrganisations,
+  userOrganizations,
   userRoles,
-  handleOrganisationSelect,
+  handleOrganizationSelect,
   handleRoleSelect,
 }: {
-  showOrganisationModal: boolean;
-  setShowOrganisationModal: (show: boolean) => void;
+  showOrganizationModal: boolean;
+  setShowOrganizationModal: (show: boolean) => void;
   showRoleModal: boolean;
   setShowRoleModal: (show: boolean) => void;
-  userOrganisations: UserOrganisation[];
+  userOrganizations: UserOrganization[];
   userRoles: string[];
-  handleOrganisationSelect: (id: string) => Promise<void>;
+  handleOrganizationSelect: (id: string) => Promise<void>;
   handleRoleSelect: (role: string) => Promise<void>;
 }) {
   return (
     <>
-      <OrganisationSelectModal
-        isOpen={showOrganisationModal}
-        organisations={userOrganisations}
-        onSelect={handleOrganisationSelect}
-        onClose={() => setShowOrganisationModal(false)}
+      <OrganizationSelectModal
+        isOpen={showOrganizationModal}
+        organizations={userOrganizations}
+        onSelect={handleOrganizationSelect}
+        onClose={() => setShowOrganizationModal(false)}
       />
       <RoleSelectModal
         isOpen={showRoleModal}
@@ -387,28 +387,28 @@ export default function GuideHeader() {
             isOpen={actions.isDropdownOpen}
             onToggle={() => actions.setIsDropdownOpen(!actions.isDropdownOpen)}
             onSignOut={actions.handleSignOut}
-            onSwitchOrganisation={() => {
+            onSwitchOrganization={() => {
               actions.setIsDropdownOpen(false);
-              actions.setShowOrganisationModal(true);
+              actions.setShowOrganizationModal(true);
             }}
             onSwitchRole={() => {
               actions.setIsDropdownOpen(false);
               actions.setShowRoleModal(true);
             }}
-            hasMultipleOrganisations={actions.hasMultipleOrganisations}
+            hasMultipleOrganizations={actions.hasMultipleOrganizations}
             hasMultipleRoles={actions.hasMultipleRoles}
             router={actions.router}
           />
         </div>
       </div>
       <HeaderModals
-        showOrganisationModal={actions.showOrganisationModal}
-        setShowOrganisationModal={actions.setShowOrganisationModal}
+        showOrganizationModal={actions.showOrganizationModal}
+        setShowOrganizationModal={actions.setShowOrganizationModal}
         showRoleModal={actions.showRoleModal}
         setShowRoleModal={actions.setShowRoleModal}
-        userOrganisations={actions.userOrganisations}
+        userOrganizations={actions.userOrganizations}
         userRoles={actions.userRoles}
-        handleOrganisationSelect={actions.handleOrganisationSelect}
+        handleOrganizationSelect={actions.handleOrganizationSelect}
         handleRoleSelect={actions.handleRoleSelect}
       />
     </header>

@@ -7,7 +7,7 @@ export interface MedicalCondition {
 }
 
 export interface MobilityNeeds {
-  rolstoel: number;
+  wheelchair: number;
 }
 
 export interface MedicalNeedsResult {
@@ -18,8 +18,8 @@ export interface MedicalNeedsResult {
 
 interface PilgrimMedicalData {
   id: string;
-  medische_aandoeningen: string | null;
-  rolstoel: boolean | null;
+  medical_conditions: string | null;
+  wheelchair: boolean | null;
 }
 
 interface TripPilgrimRow {
@@ -78,12 +78,12 @@ function processPilgrimsData(pilgrims: TripPilgrimRow[]): {
 
     totalPilgrims++;
 
-    if (pilgrim.rolstoel) {
+    if (pilgrim.wheelchair) {
       rolstoelCount++;
     }
 
-    if (pilgrim.medische_aandoeningen?.trim()) {
-      aggregateConditionsFromPilgrim(pilgrim.medische_aandoeningen, conditionsMap);
+    if (pilgrim.medical_conditions?.trim()) {
+      aggregateConditionsFromPilgrim(pilgrim.medical_conditions, conditionsMap);
     }
   }
 
@@ -97,8 +97,8 @@ async function fetchTripPilgrimsWithMedicalData(tripId: string): Promise<TripPil
       `
       pilgrim:pilgrims(
         id,
-        medische_aandoeningen,
-        rolstoel
+        medical_conditions,
+        wheelchair
       )
     `,
     )
@@ -123,7 +123,7 @@ export async function getMedicalNeedsForTrip(tripId: string): Promise<MedicalNee
 
   return {
     medicalConditions,
-    mobilityNeeds: { rolstoel: rolstoelCount },
+    mobilityNeeds: { wheelchair: rolstoelCount },
     totalPilgrims,
   };
 }

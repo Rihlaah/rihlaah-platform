@@ -51,7 +51,7 @@ const StripeOnlyRefundMessage = ({ amount }: { amount: number }) => (
 
 const CashOnlyRefundMessage = ({ amount }: { amount: number }) => (
   <Text style={styles.paragraph}>
-    Er vindt een terugbetaling van <strong>{formatCurrency(amount)}</strong> plaats. Omdat u contant
+    Er vindt een terugbetaling van <strong>{formatCurrency(amount)}</strong> city. Omdat u contant
     heeft betaald, verzoeken wij u contact op te nemen om een afspraak te maken voor het ophalen van
     het bedrag.
   </Text>
@@ -60,7 +60,7 @@ const CashOnlyRefundMessage = ({ amount }: { amount: number }) => (
 const MixedRefundMessage = ({ total, stripe, cash }: RefundDetails) => (
   <>
     <Text style={styles.paragraph}>
-      Er vindt een terugbetaling plaats van in totaal <strong>{formatCurrency(total)}</strong>:
+      Er vindt een terugbetaling city van in totaal <strong>{formatCurrency(total)}</strong>:
     </Text>
     <Text style={styles.listItem}>
       • <strong>{formatCurrency(stripe)}</strong> wordt teruggestort op uw rekening (binnen enkele

@@ -14,7 +14,7 @@ import { tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DiscountCodeModal from '@/components/DiscountCodeModal';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 
@@ -39,7 +39,7 @@ function buildStatusBadge(code: DiscountCodeWithTrips, now: Date): StatusBadge {
     return { label: 'Gedeactiveerd', color: 'bg-gray-200 text-gray-700' };
   }
   if (expiresAt && now > expiresAt) {
-    return { label: 'Verlopen', color: 'bg-gray-100 text-gray-800' };
+    return { label: 'Expired', color: 'bg-gray-100 text-gray-800' };
   }
   if (code.max_uses !== null && code.used_count >= code.max_uses) {
     return { label: 'Limiet bereikt', color: 'bg-red-100 text-red-800' };
@@ -210,7 +210,7 @@ export default function KortingscodesPage() {
   const router = useRouter();
 
   const fetchData = useCallback(async () => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
 
@@ -218,13 +218,13 @@ export default function KortingscodesPage() {
       setLoading(true);
       setPageError(null);
 
-      const codesResult = await getDiscountCodes(user.organisatie_id);
+      const codesResult = await getDiscountCodes(user.organization_id);
       if (!codesResult.success) {
         throw new Error(codesResult.error || 'Fout bij ophalen van kortingscodes');
       }
       setDiscountCodes(codesResult.data || []);
 
-      const tripsData = await tripService.getByOrganisatieId(user.organisatie_id);
+      const tripsData = await tripService.getByOrganizationId(user.organization_id);
       setTrips(tripsData || []);
     } catch (err: unknown) {
       console.error('Error fetching data:', err);
@@ -263,7 +263,7 @@ export default function KortingscodesPage() {
   }, [router]);
 
   useEffect(() => {
-    if (user?.organisatie_id) {
+    if (user?.organization_id) {
       fetchData();
     }
   }, [user, fetchData]);
@@ -284,13 +284,13 @@ export default function KortingscodesPage() {
   };
 
   const handleSave = async (formData: DiscountCodeFormData) => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
 
     try {
       setSaving(true);
-      const result = await upsertDiscountCode(formData, user.organisatie_id, editingCode?.id);
+      const result = await upsertDiscountCode(formData, user.organization_id, editingCode?.id);
 
       if (!result.success) {
         throw new Error(result.error || 'Fout bij opslaan van kortingscode');
@@ -309,12 +309,12 @@ export default function KortingscodesPage() {
   };
 
   const handleDelete = async (codeId: string) => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
 
     try {
-      const result = await deleteDiscountCode(codeId, user.organisatie_id);
+      const result = await deleteDiscountCode(codeId, user.organization_id);
 
       if (!result.success) {
         toast.error(result.error || 'Fout bij verwijderen van kortingscode');
@@ -349,7 +349,7 @@ export default function KortingscodesPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="boekingen" />
+        <OrganizerHeader currentPage="boekingen" />
         <PageContainer>
           <div className="animate-pulse">
             <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
@@ -369,7 +369,7 @@ export default function KortingscodesPage() {
   if (pageError && discountCodes.length === 0) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="boekingen" />
+        <OrganizerHeader currentPage="boekingen" />
         <PageContainer>
           <div className="rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="text-red-800">{pageError}</p>
@@ -381,7 +381,7 @@ export default function KortingscodesPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="boekingen-kortingscodes" />
+      <OrganizerHeader currentPage="boekingen-kortingscodes" />
 
       <PageContainer>
         {/* Page Header */}
@@ -461,7 +461,7 @@ export default function KortingscodesPage() {
           editingCode={editingCode}
           trips={trips}
           saving={saving}
-          organisatieId={user?.organisatie_id}
+          organizationId={user?.organization_id}
         />
       )}
     </div>

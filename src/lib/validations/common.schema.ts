@@ -14,7 +14,7 @@ export const dutchNameSchema = z.string().min(1, 'Naam is verplicht').max(MAX_NA
 
 export const phoneSchema = z.string().max(MAX_PHONE_LENGTH).optional();
 
-export const dutchStatusSchema = z.enum(['actief', 'inactief', 'pending']);
+export const dutchStatusSchema = z.enum(['active', 'inactive', 'pending']);
 
 export const dateStringSchema = z
   .string()

@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { canAccessOrganisation, getAuthenticatedOrganizer } from './organizer-auth';
+import { canAccessOrganization, getAuthenticatedOrganizer } from './organizer-auth';
 
 import type { UpsertDiscountCodeResult } from '@/lib/actions/organizer/discount-code-types';
 import type { DiscountCode, DiscountCodeFormData } from '@/lib/types';
@@ -47,10 +47,10 @@ function isDuplicateCodeError(
 
 function buildDiscountCodeData(params: {
   validatedData: z.infer<typeof DiscountCodeFormSchema>;
-  organisatieId: string;
+  organizationId: string;
 }) {
   return {
-    organisatie_id: params.organisatieId,
+    organization_id: params.organizationId,
     code: params.validatedData.code.trim().toUpperCase(),
     value: params.validatedData.value,
     discount_type: params.validatedData.discount_type,
@@ -72,7 +72,7 @@ async function updateExistingCode(
     .from('discount_codes')
     .update(codeData)
     .eq('id', codeId)
-    .eq('organisatie_id', codeData.organisatie_id)
+    .eq('organization_id', codeData.organization_id)
     .select()
     .single();
 
@@ -140,7 +140,7 @@ async function insertTripRelationships(discountCodeId: string, tripIds: string[]
 
 interface UpsertParams {
   data: DiscountCodeFormData;
-  organisatieId: string;
+  organizationId: string;
   codeId?: string;
 }
 
@@ -150,7 +150,7 @@ async function executeUpsert(
 ): Promise<UpsertDiscountCodeResult> {
   const codeData = buildDiscountCodeData({
     validatedData,
-    organisatieId: params.organisatieId,
+    organizationId: params.organizationId,
   });
 
   const result = params.codeId
@@ -179,7 +179,7 @@ export async function upsertDiscountCode(params: UpsertParams): Promise<UpsertDi
       return { success: false, error: 'Niet geautoriseerd' };
     }
 
-    if (!canAccessOrganisation(organizer, params.organisatieId)) {
+    if (!canAccessOrganization(organizer, params.organizationId)) {
       return {
         success: false,
         error: 'Je kunt alleen kortingscodes van je eigen organisatie beheren',

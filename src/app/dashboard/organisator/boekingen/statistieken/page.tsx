@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 
 import { supabase } from '@/lib/supabase/client';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -394,7 +394,7 @@ export default function StatistiekenPage() {
   if (loading && !statsData) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="boekingen-statistieken" />
+        <OrganizerHeader currentPage="boekingen-statistieken" />
         <PageContainer>
           <div className="text-center">Laden...</div>
         </PageContainer>
@@ -405,7 +405,7 @@ export default function StatistiekenPage() {
   if (pageError && !statsData) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="boekingen-statistieken" />
+        <OrganizerHeader currentPage="boekingen-statistieken" />
         <PageContainer>
           <div className="text-center text-red-600">{pageError}</div>
         </PageContainer>
@@ -415,7 +415,7 @@ export default function StatistiekenPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="boekingen-statistieken" />
+      <OrganizerHeader currentPage="boekingen-statistieken" />
 
       <PageContainer>
         {/* Header */}
@@ -441,7 +441,7 @@ export default function StatistiekenPage() {
               <div className="flex items-center gap-2">
                 <input
                   type="date"
-                  aria-label="Startdatum"
+                  aria-label="StartDate"
                   value={customStartDate}
                   onChange={(e) => setCustomStartDate(e.target.value)}
                   className="rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
@@ -449,7 +449,7 @@ export default function StatistiekenPage() {
                 <span className="text-gray-600">t/m</span>
                 <input
                   type="date"
-                  aria-label="Einddatum"
+                  aria-label="EndDate"
                   value={customEndDate}
                   onChange={(e) => setCustomEndDate(e.target.value)}
                   className="rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
@@ -595,7 +595,7 @@ export default function StatistiekenPage() {
 
                 {/* Gender Distribution */}
                 <div className="mb-4">
-                  <div className="mb-2 text-base text-gray-600">Geslacht</div>
+                  <div className="mb-2 text-base text-gray-600">Gender</div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-base text-gray-700">Man</span>

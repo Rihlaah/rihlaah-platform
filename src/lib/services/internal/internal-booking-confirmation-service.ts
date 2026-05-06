@@ -18,15 +18,15 @@ import type { EmailBranding } from '@/emails/EmailLayout';
 interface BookingConfirmationInput {
   bookingId: string;
   token: string;
-  organisationId: string;
+  organizationId: string;
   branding?: Partial<EmailBranding>;
 }
 
 interface TripRecord {
   id: string;
-  reisnaam: string;
-  startdatum: string;
-  einddatum: string;
+  trip_name: string;
+  start_date: string;
+  end_date: string;
 }
 
 interface PilgrimRecord {
@@ -72,7 +72,7 @@ interface BookingConfirmationResult {
 // Booking data fetching
 // -----------------------------------------------------------
 
-async function fetchBookingWithTrip(params: { bookingId: string; organisationId: string }) {
+async function fetchBookingWithTrip(params: { bookingId: string; organizationId: string }) {
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
     .select(
@@ -81,12 +81,12 @@ async function fetchBookingWithTrip(params: { bookingId: string; organisationId:
       discount_amount, discount_code_id, payment_status,
       payment_method, payment_provider, room_selection,
       extras_selection,
-      trip:trips!left(id, reisnaam, startdatum, einddatum),
+      trip:trips!left(id, trip_name, start_date, end_date),
       discount_code:discount_codes!bookings_discount_code_id_fkey(code)
     `,
     )
     .eq('id', params.bookingId)
-    .eq('organisation_id', params.organisationId)
+    .eq('organization_id', params.organizationId)
     .single();
 
   if (error || !data) {
@@ -312,12 +312,12 @@ function buildBrandingFromProvided(provided: Partial<EmailBranding>): EmailBrand
   };
 }
 
-async function fetchBrandingForOrganisation(organisationId: string): Promise<EmailBranding> {
+async function fetchBrandingForOrganization(organizationId: string): Promise<EmailBranding> {
   try {
     const { data: org } = await getSupabaseAdmin()
-      .from('organisaties')
-      .select('id, bedrijfsnaam, email, telefoon')
-      .eq('id', organisationId)
+      .from('organizations')
+      .select('id, company_name, email, phone')
+      .eq('id', organizationId)
       .single();
 
     if (!org) {
@@ -327,7 +327,7 @@ async function fetchBrandingForOrganisation(organisationId: string): Promise<Ema
     const { data: settings } = await getSupabaseAdmin()
       .from('organization_booking_settings')
       .select('branding_logo_url, branding_header_background_color, branding_button_color')
-      .eq('organisatie_id', organisationId)
+      .eq('organization_id', organizationId)
       .single();
 
     return {
@@ -337,9 +337,9 @@ async function fetchBrandingForOrganisation(organisationId: string): Promise<Ema
         DEFAULT_BRANDING.headerBackgroundColor,
       ),
       buttonColor: normalizeColor(settings?.branding_button_color, DEFAULT_BRANDING.buttonColor),
-      companyName: org.bedrijfsnaam || DEFAULT_BRANDING.companyName,
+      companyName: org.company_name || DEFAULT_BRANDING.companyName,
       companyEmail: org.email || DEFAULT_BRANDING.companyEmail,
-      companyPhone: org.telefoon || DEFAULT_BRANDING.companyPhone,
+      companyPhone: org.phone || DEFAULT_BRANDING.companyPhone,
     };
   } catch {
     return DEFAULT_BRANDING;
@@ -348,12 +348,12 @@ async function fetchBrandingForOrganisation(organisationId: string): Promise<Ema
 
 async function resolveBranding(params: {
   provided?: Partial<EmailBranding>;
-  organisationId: string;
+  organizationId: string;
 }): Promise<EmailBranding> {
   if (params.provided && typeof params.provided === 'object') {
     return buildBrandingFromProvided(params.provided);
   }
-  return fetchBrandingForOrganisation(params.organisationId);
+  return fetchBrandingForOrganization(params.organizationId);
 }
 
 // -----------------------------------------------------------
@@ -436,7 +436,7 @@ function resolvePaymentInfo(booking: Record<string, unknown>) {
 async function prepareConfirmationData(input: BookingConfirmationInput) {
   const booking = await fetchBookingWithTrip({
     bookingId: input.bookingId,
-    organisationId: input.organisationId,
+    organizationId: input.organizationId,
   });
 
   const trip = booking.trip as unknown as TripRecord | null;
@@ -444,7 +444,7 @@ async function prepareConfirmationData(input: BookingConfirmationInput) {
   const mainBooker = findMainBooker(pilgrims);
   const branding = await resolveBranding({
     provided: input.branding,
-    organisationId: input.organisationId,
+    organizationId: input.organizationId,
   });
 
   return { booking, trip, pilgrims, mainBooker, branding };
@@ -455,7 +455,7 @@ export async function sendBookingConfirmation(
 ): Promise<BookingConfirmationResult> {
   const { booking, trip, pilgrims, mainBooker, branding } = await prepareConfirmationData(input);
 
-  const tripName = trip?.reisnaam || 'Reis';
+  const tripName = trip?.trip_name || 'Reis';
   const lines = assembleBookingLines({
     booking: booking as unknown as Record<string, unknown>,
     pilgrims,
@@ -474,8 +474,8 @@ export async function sendBookingConfirmation(
     customerName: buildCustomerName(mainBooker),
     bookingNumber: booking.booking_number,
     tripName,
-    startDate: formatDutchDate(trip?.startdatum),
-    endDate: formatDutchDate(trip?.einddatum),
+    startDate: formatDutchDate(trip?.start_date),
+    endDate: formatDutchDate(trip?.end_date),
     lines,
     totalAmount: paymentInfo.totalAmount,
     totalPaid: paymentAmounts.totalPaid,
@@ -485,8 +485,8 @@ export async function sendBookingConfirmation(
     isCashPayment: paymentInfo.isCashPayment,
     portalLink: buildPortalLink(input.token),
     branding,
-    ccOrganisation: true,
-    organisationId: input.organisationId,
+    ccOrganization: true,
+    organizationId: input.organizationId,
   });
 
   if (!emailResult.success) {

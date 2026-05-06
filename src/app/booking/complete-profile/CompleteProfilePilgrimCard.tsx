@@ -21,19 +21,19 @@ export interface BookingPilgrim {
   country: string | null;
   person_type_label: string | null;
   preferred_roomtype: string | null;
-  noodcontact_naam: string | null;
-  noodcontact_mobiel: string | null;
-  noodcontact_relatie: string | null;
-  paspoort_document_url: string | null;
-  nationaliteit: string | null;
-  paspoortnummer: string | null;
-  paspoort_vervaldatum: string | null;
-  medische_aandoeningen: string | null;
-  rolstoel: boolean | null;
+  emergency_contact_name: string | null;
+  emergency_contact_mobile: string | null;
+  emergency_contact_relationship: string | null;
+  passport_document_url: string | null;
+  nationality: string | null;
+  passport_number: string | null;
+  passport_expiry_date: string | null;
+  medical_conditions: string | null;
+  wheelchair: boolean | null;
 }
 
 export interface PilgrimFormData {
-  gender: 'man' | 'vrouw' | '';
+  gender: 'male' | 'female' | '';
   firstName: string;
   lastName: string;
   birthdate: string;
@@ -376,21 +376,21 @@ function PersonalSection({ pilgrim, pilgrimData, settings, onUpdate }: PersonalS
           onUpdate={onUpdate}
         />
         <TextField
-          label="Voornaam *"
+          label="FirstName *"
           value={pilgrimData.firstName || ''}
           onChange={(val) => onUpdate(pilgrim.id, 'firstName', val)}
           settings={settings}
           required
         />
         <TextField
-          label="Achternaam *"
+          label="LastName *"
           value={pilgrimData.lastName || ''}
           onChange={(val) => onUpdate(pilgrim.id, 'lastName', val)}
           settings={settings}
           required
         />
         <DateField
-          label="Geboortedatum *"
+          label="DateOfBirth *"
           value={pilgrimData.birthdate || ''}
           onChange={(val) => onUpdate(pilgrim.id, 'birthdate', val)}
           settings={settings}
@@ -421,14 +421,14 @@ interface FieldProps {
 function GenderField({ pilgrim, pilgrimData, settings, onUpdate }: FieldProps) {
   return (
     <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-      <label className="text-base font-medium text-gray-700 lg:pt-3">Geslacht *</label>
+      <label className="text-base font-medium text-gray-700 lg:pt-3">Gender *</label>
       <div className="flex gap-12 lg:pt-3">
         <label className="flex items-center">
           <input
             type="radio"
             name={`gender-${pilgrim.id}`}
-            value="man"
-            checked={pilgrimData.gender === 'man'}
+            value="male"
+            checked={pilgrimData.gender === 'male'}
             onChange={(e) => onUpdate(pilgrim.id, 'gender', e.target.value)}
             className="mr-2 h-4 w-4"
             style={{ accentColor: settings.buttonColor }}
@@ -440,8 +440,8 @@ function GenderField({ pilgrim, pilgrimData, settings, onUpdate }: FieldProps) {
           <input
             type="radio"
             name={`gender-${pilgrim.id}`}
-            value="vrouw"
-            checked={pilgrimData.gender === 'vrouw'}
+            value="female"
+            checked={pilgrimData.gender === 'female'}
             onChange={(e) => onUpdate(pilgrim.id, 'gender', e.target.value)}
             className="mr-2 h-4 w-4"
             style={{ accentColor: settings.buttonColor }}
@@ -526,12 +526,12 @@ function DateField({ label, value, onChange, settings, required }: DateFieldProp
 function NationalityField({ pilgrim, pilgrimData, settings, onUpdate }: FieldProps) {
   return (
     <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-      <label className="text-base font-medium text-gray-700 lg:pt-3">Nationaliteit *</label>
+      <label className="text-base font-medium text-gray-700 lg:pt-3">Nationality *</label>
       <SearchableSelect
         value={pilgrimData.nationality || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'nationality', val)}
         options={NATIONALITIES}
-        placeholder="Zoek nationaliteit..."
+        placeholder="Zoek nationality..."
         className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
         style={{ borderColor: settings.buttonColor }}
         required
@@ -591,7 +591,7 @@ function ContactSection({
             required
           />
           <TextField
-            label="Mobiel *"
+            label="Mobile *"
             value={pilgrimData.phone || ''}
             onChange={(val) => onUpdate(pilgrim.id, 'phone', val)}
             settings={settings}
@@ -695,21 +695,21 @@ function AddressFields({ pilgrim, pilgrimData, settings, onUpdate }: AddressSect
   return (
     <>
       <TextField
-        label="Adres *"
+        label="Address *"
         value={pilgrimData.address || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'address', val)}
         settings={settings}
         required
       />
       <TextField
-        label="Postcode *"
+        label="PostalCode *"
         value={pilgrimData.postalCode || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'postalCode', val)}
         settings={settings}
         required
       />
       <TextField
-        label="Woonplaats *"
+        label="City *"
         value={pilgrimData.city || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'city', val)}
         settings={settings}
@@ -725,7 +725,7 @@ function AddressSection({ pilgrim, index, pilgrimData, settings, onUpdate }: Add
   return (
     <div>
       <div className="mb-4 flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-center lg:gap-4">
-        <h3 className="text-lg font-semibold text-gray-900">Adresgegevens</h3>
+        <h3 className="text-lg font-semibold text-gray-900">Addressgegevens</h3>
         {index > 0 && (
           <label className="flex cursor-pointer items-center gap-2">
             <input
@@ -744,7 +744,7 @@ function AddressSection({ pilgrim, index, pilgrimData, settings, onUpdate }: Add
       <div className="space-y-4">
         {showAddressFromMainBooker ? (
           <div className="text-base text-gray-500 italic">
-            Adres wordt overgenomen van hoofdboeker
+            Address wordt overgenomen van hoofdboeker
           </div>
         ) : (
           <AddressFields
@@ -789,7 +789,7 @@ function EmergencyFields({ pilgrim, pilgrimData, settings, onUpdate }: Emergency
         onUpdate={onUpdate}
       />
       <TextField
-        label="Mobiel *"
+        label="Mobile *"
         value={pilgrimData.emergencyContactPhone || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'emergencyContactPhone', val)}
         settings={settings}
@@ -886,7 +886,7 @@ function PassportSection({ pilgrim, pilgrimData, settings, onUpdate }: PassportS
       <h3 className="mb-4 text-lg font-semibold text-gray-900">Paspoort</h3>
       <div className="space-y-4">
         <TextField
-          label="Paspoortnummer *"
+          label="PassportNumber *"
           value={pilgrimData.passportNumber || ''}
           onChange={(val) => onUpdate(pilgrim.id, 'passportNumber', val)}
           settings={settings}

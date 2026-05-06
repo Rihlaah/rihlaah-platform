@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 interface AuthorizedOrganizer {
-  organisatieId: string | null;
+  organizationId: string | null;
   role: string[] | null;
 }
 
@@ -20,26 +20,26 @@ export async function getAuthenticatedOrganizer(): Promise<AuthorizedOrganizer |
 
   const { data: dbUser } = await getSupabaseAdmin()
     .from('users')
-    .select('organisatie_id, role')
+    .select('organization_id, role')
     .eq('auth_user_id', authUser.id)
     .single();
 
-  if (!dbUser || !hasRole(dbUser.role, 'organisator')) {
+  if (!dbUser || !hasRole(dbUser.role, 'organizer')) {
     return null;
   }
 
   return {
-    organisatieId: dbUser.organisatie_id,
+    organizationId: dbUser.organization_id,
     role: dbUser.role,
   };
 }
 
-export function canAccessOrganisation(
+export function canAccessOrganization(
   organizer: AuthorizedOrganizer,
-  organisatieId: string,
+  organizationId: string,
 ): boolean {
   if (hasRole(organizer.role, 'admin')) {
     return true;
   }
-  return organizer.organisatieId === organisatieId;
+  return organizer.organizationId === organizationId;
 }

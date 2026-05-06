@@ -23,22 +23,22 @@ type TrackEventFn = (eventType: EventType, metadata?: Record<string, any>) => Pr
 export interface MobileSummaryStepProps {
   aanhef: AanhefValue;
   setAanhef: (value: AanhefValue) => void;
-  voornaam: string;
-  setVoornaam: (value: string) => void;
-  achternaam: string;
-  setAchternaam: (value: string) => void;
-  adres: string;
-  setAdres: (value: string) => void;
-  postcode: string;
-  handlePostcodeChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  plaats: string;
-  setPlaats: (value: string) => void;
+  first_name: string;
+  setFirstName: (value: string) => void;
+  last_name: string;
+  setLastName: (value: string) => void;
+  address: string;
+  setAddress: (value: string) => void;
+  postal_code: string;
+  handlePostalCodeChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  city: string;
+  setCity: (value: string) => void;
   land: string;
   setLand: (value: string) => void;
-  geboortedatum: string;
+  date_of_birth: string;
   handleBirthdateChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  telefoon: string;
-  setTelefoon: (value: string) => void;
+  phone: string;
+  setPhone: (value: string) => void;
   emailadres: string;
   setEmailadres: (value: string) => void;
   paymentProvider: string;
@@ -781,10 +781,10 @@ function PersonalInfoFields({
   tracked: HandlerFactory;
 }) {
   const {
-    voornaam,
-    setVoornaam,
-    achternaam,
-    setAchternaam,
+    first_name,
+    setFirstName,
+    last_name,
+    setLastName,
     validationErrors,
     headerBackgroundColor,
     buttonColor,
@@ -792,22 +792,22 @@ function PersonalInfoFields({
   return (
     <>
       <TrackedTextField
-        label="Voornaam"
+        label="FirstName"
         type="text"
-        placeholder="Voer uw voornaam in"
-        value={voornaam}
-        onChange={tracked('voornaam', setVoornaam)}
-        error={validationErrors.voornaam}
+        placeholder="Voer uw first_name in"
+        value={first_name}
+        onChange={tracked('first_name', setFirstName)}
+        error={validationErrors.first_name}
         headerBackgroundColor={headerBackgroundColor}
         buttonColor={buttonColor}
       />
       <TrackedTextField
-        label="Achternaam"
+        label="LastName"
         type="text"
-        placeholder="Voer uw achternaam in"
-        value={achternaam}
-        onChange={tracked('achternaam', setAchternaam)}
-        error={validationErrors.achternaam}
+        placeholder="Voer uw last_name in"
+        value={last_name}
+        onChange={tracked('last_name', setLastName)}
+        error={validationErrors.last_name}
         headerBackgroundColor={headerBackgroundColor}
       />
     </>
@@ -823,35 +823,35 @@ function AddressFields({
   tracked: HandlerFactory;
   simple: HandlerFactory;
 }) {
-  const { adres, setAdres, postcode, handlePostcodeChange, plaats, setPlaats } = fieldProps;
+  const { address, setAddress, postal_code, handlePostalCodeChange, city, setCity } = fieldProps;
   const { validationErrors, headerBackgroundColor } = fieldProps;
   return (
     <>
       <TrackedTextField
-        label="Adres"
+        label="Address"
         type="text"
-        placeholder="Voer uw adres in"
-        value={adres}
-        onChange={tracked('adres', setAdres)}
-        error={validationErrors.adres}
+        placeholder="Voer uw address in"
+        value={address}
+        onChange={tracked('address', setAddress)}
+        error={validationErrors.address}
         headerBackgroundColor={headerBackgroundColor}
       />
       <TrackedTextField
-        label="Postcode"
+        label="PostalCode"
         type="text"
-        placeholder="Voer uw postcode in"
-        value={postcode}
-        onChange={handlePostcodeChange}
-        error={validationErrors.postcode}
+        placeholder="Voer uw postal_code in"
+        value={postal_code}
+        onChange={handlePostalCodeChange}
+        error={validationErrors.postal_code}
         headerBackgroundColor={headerBackgroundColor}
       />
       <TrackedTextField
-        label="Plaats"
+        label="City"
         type="text"
-        placeholder="Voer uw plaats in"
-        value={plaats}
-        onChange={simple('plaats', setPlaats)}
-        error={validationErrors.plaats}
+        placeholder="Voer uw city in"
+        value={city}
+        onChange={simple('city', setCity)}
+        error={validationErrors.city}
         headerBackgroundColor={headerBackgroundColor}
       />
     </>
@@ -867,13 +867,13 @@ function BirthdateField({
 }) {
   return (
     <TrackedTextField
-      label="Geboortedatum"
+      label="DateOfBirth"
       type="text"
       placeholder="dd-mm-jjjj"
-      value={fieldProps.geboortedatum}
+      value={fieldProps.date_of_birth}
       onChange={fieldProps.handleBirthdateChange}
       maxLength={10}
-      error={fieldProps.validationErrors.geboortedatum}
+      error={fieldProps.validationErrors.date_of_birth}
       headerBackgroundColor={headerBg}
     />
   );
@@ -888,18 +888,18 @@ function ContactFields({
   tracked: HandlerFactory;
   simple: HandlerFactory;
 }) {
-  const { telefoon, setTelefoon, emailadres, setEmailadres } = fieldProps;
+  const { phone, setPhone, emailadres, setEmailadres } = fieldProps;
   const { validationErrors, headerBackgroundColor } = fieldProps;
   return (
     <>
       <BirthdateField fieldProps={fieldProps} headerBg={headerBackgroundColor} />
       <TrackedTextField
-        label="Telefoon"
+        label="Phone"
         type="tel"
         placeholder="Voer uw telefoonnummer in"
-        value={telefoon}
-        onChange={simple('telefoon', setTelefoon)}
-        error={validationErrors.telefoon}
+        value={phone}
+        onChange={simple('phone', setPhone)}
+        error={validationErrors.phone}
         headerBackgroundColor={headerBackgroundColor}
       />
       <TrackedTextField

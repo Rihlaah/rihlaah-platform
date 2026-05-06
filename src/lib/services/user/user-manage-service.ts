@@ -80,11 +80,11 @@ function buildUserUpdateData(input: UpdateUserInput): Record<string, unknown> {
     updated_at: new Date().toISOString(),
   };
 
-  if (input.voornaam !== undefined) {
-    updateData.voornaam = input.voornaam;
+  if (input.first_name !== undefined) {
+    updateData.first_name = input.first_name;
   }
-  if (input.achternaam !== undefined) {
-    updateData.achternaam = input.achternaam;
+  if (input.last_name !== undefined) {
+    updateData.last_name = input.last_name;
   }
   if (input.status !== undefined) {
     updateData.status = input.status;
@@ -121,11 +121,11 @@ function buildRoleUpdateData(input: UpdateUserInput): Record<string, unknown> {
     updated_at: new Date().toISOString(),
   };
 
-  if (input.voornaam !== undefined) {
-    updateData.voornaam = input.voornaam;
+  if (input.first_name !== undefined) {
+    updateData.first_name = input.first_name;
   }
-  if (input.achternaam !== undefined) {
-    updateData.achternaam = input.achternaam;
+  if (input.last_name !== undefined) {
+    updateData.last_name = input.last_name;
   }
   if (input.email !== undefined) {
     updateData.email = input.email;

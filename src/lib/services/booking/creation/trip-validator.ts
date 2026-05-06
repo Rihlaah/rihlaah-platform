@@ -1,18 +1,18 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface TripInfo {
-  reiscode: string;
+  trip_code: string;
 }
 
 export async function fetchTripForBooking(
   tripId: string,
-  organisationId: string,
+  organizationId: string,
 ): Promise<TripInfo | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
-    .select('reiscode')
+    .select('trip_code')
     .eq('id', tripId)
-    .eq('organisatie_id', organisationId)
+    .eq('organization_id', organizationId)
     .single();
 
   if (error || !data) {

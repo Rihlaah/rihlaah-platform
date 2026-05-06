@@ -1,13 +1,13 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { canAccessOrganisation, getAuthenticatedOrganizer } from './organizer-auth';
+import { canAccessOrganization, getAuthenticatedOrganizer } from './organizer-auth';
 
 import type { GetDiscountCodesResult } from '@/lib/actions/organizer/discount-code-types';
 import type { DiscountCodeWithTrips } from '@/lib/types';
 
 interface TripRelation {
   trip_id: string;
-  trips: { id: string; reisnaam: string; startdatum: string; einddatum: string } | null;
+  trips: { id: string; trip_name: string; start_date: string; end_date: string } | null;
 }
 
 interface DiscountCodeRow {
@@ -26,11 +26,11 @@ function transformDiscountCodes(codes: DiscountCodeRow[]): DiscountCodeWithTrips
   });
 }
 
-async function fetchDiscountCodesFromDb(organisatieId: string): Promise<GetDiscountCodesResult> {
+async function fetchDiscountCodesFromDb(organizationId: string): Promise<GetDiscountCodesResult> {
   const { data, error } = await getSupabaseAdmin()
     .from('discount_codes')
-    .select(`*, discount_code_trips (trip_id, trips (id, reisnaam, startdatum, einddatum))`)
-    .eq('organisatie_id', organisatieId)
+    .select(`*, discount_code_trips (trip_id, trips (id, trip_name, start_date, end_date))`)
+    .eq('organization_id', organizationId)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -41,21 +41,21 @@ async function fetchDiscountCodesFromDb(organisatieId: string): Promise<GetDisco
   return { success: true, data: transformDiscountCodes(data as unknown as DiscountCodeRow[]) };
 }
 
-export async function getDiscountCodes(organisatieId: string): Promise<GetDiscountCodesResult> {
+export async function getDiscountCodes(organizationId: string): Promise<GetDiscountCodesResult> {
   try {
     const organizer = await getAuthenticatedOrganizer();
     if (!organizer) {
       return { success: false, error: 'Niet geautoriseerd' };
     }
 
-    if (!canAccessOrganisation(organizer, organisatieId)) {
+    if (!canAccessOrganization(organizer, organizationId)) {
       return {
         success: false,
         error: 'Je kunt alleen kortingscodes van je eigen organisatie bekijken',
       };
     }
 
-    return fetchDiscountCodesFromDb(organisatieId);
+    return fetchDiscountCodesFromDb(organizationId);
   } catch (error: unknown) {
     console.error('[getDiscountCodes] Unexpected error:', error);
     const message =

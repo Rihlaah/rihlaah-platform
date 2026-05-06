@@ -11,10 +11,10 @@ interface PublicPageLayoutProps {
     branding_background_color?: string | null;
     branding_logo_url?: string | null;
   };
-  organisation: {
-    bedrijfsnaam?: string | null;
+  organization: {
+    company_name?: string | null;
     email?: string | null;
-    telefoon?: string | null;
+    phone?: string | null;
   };
   children: ReactNode;
   maxWidth?: string;
@@ -24,11 +24,11 @@ interface PublicPageLayoutProps {
 
 function MobileHeader({
   logoUrl,
-  organisationName,
+  organizationName,
   headerBackgroundColor,
 }: {
   logoUrl: string | undefined | null;
-  organisationName: string;
+  organizationName: string;
   headerBackgroundColor: string;
 }) {
   return (
@@ -40,14 +40,14 @@ function MobileHeader({
         <div className="relative h-16 w-48">
           <Image
             src={logoUrl}
-            alt={`${organisationName} Logo`}
+            alt={`${organizationName} Logo`}
             fill
             className="object-contain"
             priority
           />
         </div>
       ) : (
-        <h1 className="mt-4 text-xl font-bold text-gray-900">{organisationName}</h1>
+        <h1 className="mt-4 text-xl font-bold text-gray-900">{organizationName}</h1>
       )}
     </header>
   );
@@ -55,11 +55,11 @@ function MobileHeader({
 
 function DesktopHeader({
   logoUrl,
-  organisationName,
+  organizationName,
   headerBackgroundColor,
 }: {
   logoUrl: string | undefined | null;
-  organisationName: string;
+  organizationName: string;
   headerBackgroundColor: string;
 }) {
   return (
@@ -73,14 +73,14 @@ function DesktopHeader({
             <div className="relative h-64 w-[600px]">
               <Image
                 src={logoUrl}
-                alt={`${organisationName} Logo`}
+                alt={`${organizationName} Logo`}
                 fill
                 className="object-contain object-left"
                 priority
               />
             </div>
           ) : (
-            <h1 className="text-2xl font-bold text-gray-900">{organisationName}</h1>
+            <h1 className="text-2xl font-bold text-gray-900">{organizationName}</h1>
           )}
         </div>
       </div>
@@ -90,21 +90,21 @@ function DesktopHeader({
 
 function PageFooter({
   headerBackgroundColor,
-  organisationName,
+  organizationName,
   email,
-  telefoon,
+  phone,
 }: {
   headerBackgroundColor: string;
-  organisationName: string;
+  organizationName: string;
   email?: string | null;
-  telefoon?: string | null;
+  phone?: string | null;
 }) {
   return (
     <footer className="mt-auto w-full px-4 py-8" style={{ backgroundColor: headerBackgroundColor }}>
       <div className="container mx-auto">
         <div className="text-center">
           <p className="mb-4 font-medium text-gray-700">
-            &copy; {new Date().getFullYear()} {organisationName}
+            &copy; {new Date().getFullYear()} {organizationName}
           </p>
           <div className="flex flex-wrap justify-center gap-6 text-sm text-gray-600">
             <a href="#" className="hover:underline">
@@ -122,11 +122,11 @@ function PageFooter({
                 </a>
               </>
             )}
-            {telefoon && (
+            {phone && (
               <>
                 <span className="text-gray-400">&bull;</span>
-                <a href={`tel:${telefoon}`} className="hover:underline">
-                  {telefoon}
+                <a href={`tel:${phone}`} className="hover:underline">
+                  {phone}
                 </a>
               </>
             )}
@@ -139,7 +139,7 @@ function PageFooter({
 
 export default function PublicPageLayout({
   settings,
-  organisation,
+  organization,
   children,
   maxWidth = 'max-w-4xl',
   hideFooter = false,
@@ -148,18 +148,18 @@ export default function PublicPageLayout({
   const backgroundColor = settings.branding_background_color || '#f3f4f6';
   const headerBackgroundColor = settings.branding_header_background_color || '#ffffff';
   const logoUrl = settings.branding_logo_url;
-  const organisationName = organisation.bedrijfsnaam || 'Rihlaah';
+  const organizationName = organization.company_name || 'Rihlaah';
 
   return (
     <div className="flex min-h-screen flex-col" style={{ backgroundColor }}>
       <MobileHeader
         logoUrl={logoUrl}
-        organisationName={organisationName}
+        organizationName={organizationName}
         headerBackgroundColor={headerBackgroundColor}
       />
       <DesktopHeader
         logoUrl={logoUrl}
-        organisationName={organisationName}
+        organizationName={organizationName}
         headerBackgroundColor={headerBackgroundColor}
       />
 
@@ -178,9 +178,9 @@ export default function PublicPageLayout({
       {!hideFooter && (
         <PageFooter
           headerBackgroundColor={headerBackgroundColor}
-          organisationName={organisationName}
-          email={organisation.email}
-          telefoon={organisation.telefoon}
+          organizationName={organizationName}
+          email={organization.email}
+          phone={organization.phone}
         />
       )}
     </div>

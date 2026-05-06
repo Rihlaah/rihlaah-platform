@@ -21,14 +21,14 @@ interface BookingPayment {
 
 interface TripRef {
   id: string;
-  startdatum: string;
+  start_date: string;
 }
 
 interface OverdueBooking {
   id: string;
   booking_number: string;
   total_amount: number | null;
-  organisation_id: string;
+  organization_id: string;
   trip_id: string;
   trip: TripRef | null;
   booking_payments: BookingPayment[];
@@ -59,10 +59,10 @@ function isTripWithinWindow(
   todayString: string,
   futureString: string,
 ): boolean {
-  if (!booking.trip?.startdatum) {
+  if (!booking.trip?.start_date) {
     return false;
   }
-  const start = booking.trip.startdatum.split('T')[0];
+  const start = booking.trip.start_date.split('T')[0];
   return start >= todayString && start <= futureString;
 }
 
@@ -71,7 +71,7 @@ async function hasExistingOverdueAlert(bookingId: string): Promise<boolean> {
     .from('org_alerts')
     .select('id')
     .eq('booking_id', bookingId)
-    .eq('category', 'financieel')
+    .eq('category', 'financial')
     .eq('title', 'Betalingstermijn verstreken')
     .eq('is_resolved', false)
     .maybeSingle();
@@ -85,11 +85,11 @@ async function createOverduePaymentAlert(
   const { error } = await getSupabaseAdmin()
     .from('org_alerts')
     .insert({
-      organisatie_id: booking.organisation_id,
+      organization_id: booking.organization_id,
       trip_id: booking.trip_id,
       booking_id: booking.id,
-      category: 'financieel',
-      urgency: 'hoog',
+      category: 'financial',
+      urgency: 'high',
       title: 'Betalingstermijn verstreken',
       message: `Betaling voor boeking ${booking.booking_number} nog niet volledig. Reis vertrekt over ${daysRemaining} dagen. Neem contact op met hoofdboeker.`,
       action_link: `/dashboard/organisator/boekingen/${booking.id}`,
@@ -117,11 +117,11 @@ async function processOverdueBooking(
     return 'skipped';
   }
 
-  if (!booking.trip?.startdatum) {
+  if (!booking.trip?.start_date) {
     return 'ignored';
   }
 
-  const daysRemaining = calculateDaysBetween(booking.trip.startdatum, todayString);
+  const daysRemaining = calculateDaysBetween(booking.trip.start_date, todayString);
   const created = await createOverduePaymentAlert(booking, daysRemaining);
   return created ? 'created' : 'ignored';
 }
@@ -130,8 +130,8 @@ async function fetchUnpaidConfirmedBookings(): Promise<OverdueBooking[] | null> 
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
     .select(
-      `id, booking_number, total_amount, organisation_id, trip_id,
-       trip:trips!inner(id, startdatum),
+      `id, booking_number, total_amount, organization_id, trip_id,
+       trip:trips!inner(id, start_date),
        booking_payments(id, amount, stripe_status, payment_provider)`,
     )
     .eq('booking_status', 'confirmed')

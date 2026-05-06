@@ -27,8 +27,8 @@ interface PilgrimNote {
   created_at: string;
   updated_at: string;
   user?: {
-    voornaam: string;
-    achternaam: string;
+    first_name: string;
+    last_name: string;
   } | null;
 }
 
@@ -47,15 +47,15 @@ interface RelatedPilgrimBookingRecord {
     booking_status: string;
     trip: {
       id: string;
-      reisnaam: string;
-      startdatum: string;
-      einddatum: string;
+      trip_name: string;
+      start_date: string;
+      end_date: string;
     } | null;
   } | null;
   pilgrim: {
     id: string;
-    voornaam: string;
-    achternaam: string;
+    first_name: string;
+    last_name: string;
   } | null;
 }
 
@@ -78,7 +78,7 @@ interface BookingRecord {
   created_at: string;
   booking_status: string;
   payment_status: string;
-  trip: { id: string; reisnaam: string; startdatum: string; einddatum: string }[] | null;
+  trip: { id: string; trip_name: string; start_date: string; end_date: string }[] | null;
 }
 
 interface CreateNoteParams {
@@ -114,7 +114,7 @@ interface CreateWithUserParams {
   pilgrimData: Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>;
   authUserId: string;
   createdBy?: string;
-  status?: 'actief' | 'inactief';
+  status?: 'active' | 'inactive';
 }
 
 type PilgrimCreateInput = Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'>;
@@ -130,7 +130,7 @@ function normalizeAttachmentUrls(note: PilgrimNote): string[] {
 }
 
 function formatNoteName(note: PilgrimNote): string {
-  return note.user ? `${note.user.voornaam} ${note.user.achternaam}` : 'Onbekende gebruiker';
+  return note.user ? `${note.user.first_name} ${note.user.last_name}` : 'Onbekende gebruiker';
 }
 
 function enrichNoteWithMeta(note: PilgrimNote) {
@@ -151,11 +151,11 @@ async function createUserRecord(
     .insert({
       auth_user_id: authUserId,
       email: pilgrimData.email,
-      voornaam: pilgrimData.voornaam,
-      achternaam: pilgrimData.achternaam,
+      first_name: pilgrimData.first_name,
+      last_name: pilgrimData.last_name,
       role: ['pilgrim'],
-      organisatie_id: pilgrimData.organisatie_id,
-      status: params.status ?? 'actief',
+      organization_id: pilgrimData.organization_id,
+      status: params.status ?? 'active',
       created_by: params.createdBy ?? null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -293,8 +293,8 @@ function buildRelationshipMap(storedRelationships: StoredRelationship[]): Map<st
 function extractPilgrimIdentity(item: RelatedPilgrimBookingRecord) {
   const pilgrim = item.pilgrim;
   return {
-    voornaam: pilgrim?.voornaam ?? item.first_name ?? '-',
-    achternaam: pilgrim?.achternaam ?? item.last_name ?? '-',
+    first_name: pilgrim?.first_name ?? item.first_name ?? '-',
+    last_name: pilgrim?.last_name ?? item.last_name ?? '-',
     relatedPilgrimId: item.pilgrim_id ?? pilgrim?.id ?? null,
   };
 }
@@ -323,13 +323,13 @@ function lookupStoredRelationType(
 function buildTripFields(
   trip: RelatedPilgrimBookingRecord['booking'] extends null
     ? null
-    : { id: string; reisnaam: string; startdatum: string; einddatum: string } | null | undefined,
+    : { id: string; trip_name: string; start_date: string; end_date: string } | null | undefined,
 ) {
   return {
-    reis: trip?.reisnaam ?? 'Onbekende reis',
-    reis_id: trip?.id ?? null,
-    startdatum: trip?.startdatum,
-    einddatum: trip?.einddatum,
+    reis: trip?.trip_name ?? 'Onbekende reis',
+    trip_id: trip?.id ?? null,
+    start_date: trip?.start_date,
+    end_date: trip?.end_date,
   };
 }
 
@@ -337,13 +337,13 @@ function buildRelatedPilgrimPayload(params: RelatedPilgrimPayloadParams) {
   const { item, relatedPilgrimId, storedRelationships, relationType } = params;
   const booking = item.booking;
   const trip = booking?.trip ?? null;
-  const { voornaam, achternaam } = extractPilgrimIdentity(item);
+  const { first_name, last_name } = extractPilgrimIdentity(item);
   const tripId = trip?.id ?? null;
 
   return {
     id: relatedPilgrimId,
-    voornaam,
-    achternaam,
+    first_name,
+    last_name,
     relatie: relationType,
     ...buildTripFields(trip),
     booking_number: booking?.booking_number,
@@ -369,7 +369,7 @@ export const pilgrimService = {
     const { data, error } = await supabase
       .from('pilgrims')
       .select('*')
-      .order('achternaam', { ascending: true });
+      .order('last_name', { ascending: true });
 
     if (error) {
       console.error('Error fetching all pilgrims:', error);
@@ -379,7 +379,7 @@ export const pilgrimService = {
     return (data ?? []) as Pilgrim[];
   },
 
-  async getByOrganisatieId(organisatieId: string) {
+  async getByOrganizationId(organizationId: string) {
     const { data, error } = await supabase
       .from('pilgrims')
       .select(
@@ -389,13 +389,13 @@ export const pilgrimService = {
           trip_id,
           trips(
             id,
-            reisnaam
+            trip_name
           )
         )
       `,
       )
-      .eq('organisatie_id', organisatieId)
-      .order('achternaam', { ascending: true });
+      .eq('organization_id', organizationId)
+      .order('last_name', { ascending: true });
 
     if (error) {
       console.error('Error fetching pilgrims:', error);
@@ -420,11 +420,11 @@ export const pilgrimService = {
     return data as Pilgrim;
   },
 
-  async getByAuthUserId(authUserId: string, organisatieId?: string): Promise<Pilgrim | null> {
+  async getByAuthUserId(authUserId: string, organizationId?: string): Promise<Pilgrim | null> {
     const query = supabase.from('pilgrims').select('*').eq('auth_user_id', authUserId);
 
-    if (organisatieId) {
-      const { data, error } = await query.eq('organisatie_id', organisatieId).single();
+    if (organizationId) {
+      const { data, error } = await query.eq('organization_id', organizationId).single();
 
       if (error) {
         console.error('Error fetching pilgrim:', error);
@@ -439,9 +439,9 @@ export const pilgrimService = {
     if (error) {
       if (error.code === 'PGRST116' || error.message?.includes('multiple')) {
         console.error(
-          'Error: Multiple pilgrim records found for auth_user_id. Please provide organisatie_id.',
+          'Error: Multiple pilgrim records found for auth_user_id. Please provide organization_id.',
         );
-        throw new Error('Multiple pilgrim records found. Please provide organisatie_id.');
+        throw new Error('Multiple pilgrim records found. Please provide organization_id.');
       }
       console.error('Error fetching pilgrim:', error);
       throw new Error(`Database error: ${error.message}`);
@@ -450,11 +450,11 @@ export const pilgrimService = {
     return data as Pilgrim | null;
   },
 
-  async getAvailableForTrip(tripId: string, organisatieId: string): Promise<Pilgrim[]> {
+  async getAvailableForTrip(tripId: string, organizationId: string): Promise<Pilgrim[]> {
     const { data: allPilgrims, error: pilgrimsError } = await supabase
       .from('pilgrims')
       .select('*')
-      .eq('organisatie_id', organisatieId);
+      .eq('organization_id', organizationId);
 
     if (pilgrimsError) {
       console.error('Error fetching pilgrims:', pilgrimsError);
@@ -465,7 +465,7 @@ export const pilgrimService = {
       return [];
     }
 
-    return filterAvailablePilgrims(allPilgrims as Pilgrim[], tripId, organisatieId);
+    return filterAvailablePilgrims(allPilgrims as Pilgrim[], tripId, organizationId);
   },
 
   async create(pilgrimData: PilgrimCreateInput): Promise<Pilgrim> {
@@ -550,13 +550,13 @@ export const pilgrimService = {
     _password: string,
     authUserId: string,
     createdBy?: string,
-    status?: 'actief' | 'inactief',
+    status?: 'active' | 'inactive',
   ): Promise<{ pilgrim: Pilgrim; user: { id: string } }> {
     const { data: existingUser } = await supabase
       .from('users')
       .select('*')
       .eq('auth_user_id', authUserId)
-      .eq('organisatie_id', pilgrimData.organisatie_id)
+      .eq('organization_id', pilgrimData.organization_id)
       .maybeSingle();
 
     let userData: { id: string };
@@ -591,10 +591,10 @@ export const pilgrimService = {
         *,
         trips(
           id,
-          reisnaam,
-          reiscode,
-          startdatum,
-          einddatum,
+          trip_name,
+          trip_code,
+          start_date,
+          end_date,
           status
         )
       `,
@@ -676,9 +676,9 @@ export const pilgrimService = {
           payment_status,
           trip:trips!left(
             id,
-            reisnaam,
-            startdatum,
-            einddatum
+            trip_name,
+            start_date,
+            end_date
           )
         )
       `,
@@ -749,8 +749,8 @@ export const pilgrimService = {
         `
         *,
         user:users(
-          voornaam,
-          achternaam
+          first_name,
+          last_name
         )
       `,
       )
@@ -784,8 +784,8 @@ export const pilgrimService = {
         `
         *,
         user:users(
-          voornaam,
-          achternaam
+          first_name,
+          last_name
         )
       `,
       )
@@ -808,8 +808,8 @@ export const pilgrimService = {
         `
         *,
         user:users(
-          voornaam,
-          achternaam
+          first_name,
+          last_name
         )
       `,
       )
@@ -838,13 +838,13 @@ export const pilgrimService = {
 async function filterAvailablePilgrims(
   allPilgrims: Pilgrim[],
   tripId: string,
-  organisatieId: string,
+  organizationId: string,
 ): Promise<Pilgrim[]> {
   const { data: activeTrips, error: tripsError } = await supabase
     .from('trips')
     .select('id, status')
-    .eq('organisatie_id', organisatieId)
-    .in('status', ['op_reis', 'gepland']);
+    .eq('organization_id', organizationId)
+    .in('status', ['on_trip', 'planned']);
 
   if (tripsError) {
     console.error('Error fetching active trips:', tripsError);
@@ -904,15 +904,15 @@ async function fetchAndMapRelatedPilgrims(pilgrimId: string, bookingIds: string[
         booking_status,
         trip:trips!left(
           id,
-          reisnaam,
-          startdatum,
-          einddatum
+          trip_name,
+          start_date,
+          end_date
         )
       ),
       pilgrim:pilgrims!left(
         id,
-        voornaam,
-        achternaam
+        first_name,
+        last_name
       )
     `,
     )

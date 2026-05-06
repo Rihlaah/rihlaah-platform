@@ -48,17 +48,17 @@ async function fetchPilgrimPhotoUrl(pilgrimId: string): Promise<string | null> {
   const supabaseAdmin = getSupabaseAdmin();
   const { data: pilgrim } = await supabaseAdmin
     .from('pilgrims')
-    .select('profielfoto_url')
+    .select('profile_photo_url')
     .eq('id', pilgrimId)
     .single();
-  return pilgrim?.profielfoto_url ?? null;
+  return pilgrim?.profile_photo_url ?? null;
 }
 
 async function updatePilgrimPhotoUrl(pilgrimId: string, publicUrl: string): Promise<void> {
   const supabaseAdmin = getSupabaseAdmin();
   const { error } = await supabaseAdmin
     .from('pilgrims')
-    .update({ profielfoto_url: publicUrl })
+    .update({ profile_photo_url: publicUrl })
     .eq('id', pilgrimId);
   if (error) {
     throw new Error(error.message);

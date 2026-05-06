@@ -7,8 +7,8 @@ interface DateRange {
 
 interface AdminStatisticsResponse {
   kpis: KpiData;
-  organisations: OrganisationActivity;
-  top_organisations: TopOrganisation[];
+  organizations: OrganizationActivity;
+  top_organizations: TopOrganization[];
   timeline: TimelineEntry[];
   payment_status: PaymentStatusCounts;
   payment_providers: PaymentProvider[];
@@ -20,17 +20,17 @@ interface KpiData {
   extras_revenue: number;
   total_bookings: number;
   active_pilgrims: number;
-  active_organisations: number;
+  active_organizations: number;
   cancellation_rate: number;
 }
 
-interface OrganisationActivity {
+interface OrganizationActivity {
   active_count: number;
   active_list: { name: string; last_login: string }[];
   inactive_list: { name: string; lastLogin: string | null }[];
 }
 
-interface TopOrganisation {
+interface TopOrganization {
   name: string;
   revenue: number;
   bookings: number;
@@ -66,9 +66,9 @@ export async function fetchAdminStatistics(
 
   const bookings = await fetchConfirmedBookings(supabase, range);
   const [orgActivity, activePilgrims, topOrgs, cancellationRate] = await Promise.all([
-    fetchOrganisationActivity(supabase),
+    fetchOrganizationActivity(supabase),
     fetchActivePilgrimsCount(supabase),
-    fetchTopOrganisations(supabase, range),
+    fetchTopOrganizations(supabase, range),
     fetchCancellationRate(supabase, range),
   ]);
 
@@ -77,15 +77,15 @@ export async function fetchAdminStatistics(
       kpis: {
         ...coreStats,
         active_pilgrims: activePilgrims,
-        active_organisations: orgActivity.activeCount,
+        active_organizations: orgActivity.activeCount,
         cancellation_rate: cancellationRate,
       },
-      organisations: {
+      organizations: {
         active_count: orgActivity.activeCount,
         active_list: orgActivity.activeList,
         inactive_list: orgActivity.inactiveList,
       },
-      top_organisations: topOrgs,
+      top_organizations: topOrgs,
       timeline: buildTimeline(bookings),
       payment_status: buildPaymentStatus(bookings),
       payment_providers: buildPaymentProviders(bookings),
@@ -135,7 +135,7 @@ async function fetchConfirmedBookings(
     .select(
       'payment_status, payment_provider, booking_status, created_at, total_amount, pilgrims_count',
     )
-    .not('organisation_id', 'is', null)
+    .not('organization_id', 'is', null)
     .eq('booking_status', 'confirmed')
     .gte('created_at', range.startDate)
     .lte('created_at', range.endDate);
@@ -145,7 +145,7 @@ async function fetchConfirmedBookings(
 
 const ACTIVE_WINDOW_DAYS = 5;
 
-async function fetchOrganisationActivity(supabase: ReturnType<typeof getSupabaseAdmin>): Promise<{
+async function fetchOrganizationActivity(supabase: ReturnType<typeof getSupabaseAdmin>): Promise<{
   activeCount: number;
   activeList: { name: string; last_login: string }[];
   inactiveList: { name: string; lastLogin: string | null }[];
@@ -155,15 +155,15 @@ async function fetchOrganisationActivity(supabase: ReturnType<typeof getSupabase
   cutoff.setHours(0, 0, 0, 0);
   const cutoffISO = cutoff.toISOString();
 
-  const [organisatoren, guides, allOrgs] = await Promise.all([
-    fetchActiveUsersByRole(supabase, 'organisator', cutoffISO),
+  const [organizers, guides, allOrgs] = await Promise.all([
+    fetchActiveUsersByRole(supabase, 'organizer', cutoffISO),
     fetchActiveUsersByRole(supabase, 'guide', cutoffISO),
-    supabase.from('organisaties').select('id, bedrijfsnaam'),
+    supabase.from('organizations').select('id, company_name'),
   ]);
 
-  const activeUsers = [...organisatoren, ...guides];
+  const activeUsers = [...organizers, ...guides];
   const orgActivityMap = buildOrgActivityMap(activeUsers);
-  const activeOrgIds = new Set(activeUsers.map((user) => user.organisatie_id).filter(Boolean));
+  const activeOrgIds = new Set(activeUsers.map((user) => user.organization_id).filter(Boolean));
 
   const inactiveList = await buildInactiveList(supabase, allOrgs.data || [], activeOrgIds);
 
@@ -178,9 +178,9 @@ async function fetchOrganisationActivity(supabase: ReturnType<typeof getSupabase
 }
 
 interface ActiveUser {
-  organisatie_id: string;
+  organization_id: string;
   last_login: string;
-  organisaties: { id: string; bedrijfsnaam: string };
+  organizations: { id: string; company_name: string };
 }
 
 async function fetchActiveUsersByRole(
@@ -190,9 +190,9 @@ async function fetchActiveUsersByRole(
 ): Promise<ActiveUser[]> {
   const { data } = await supabase
     .from('users')
-    .select('organisatie_id, last_login, organisaties!inner(id, bedrijfsnaam)')
+    .select('organization_id, last_login, organizations!inner(id, company_name)')
     .contains('role', [role])
-    .not('organisatie_id', 'is', null)
+    .not('organization_id', 'is', null)
     .gte('last_login', cutoffISO);
 
   return (data || []) as unknown as ActiveUser[];
@@ -204,16 +204,16 @@ function buildOrgActivityMap(
   const map = new Map<string, { name: string; lastLogin: string }>();
 
   for (const user of activeUsers) {
-    if (!user.organisatie_id || !user.organisaties) {
+    if (!user.organization_id || !user.organizations) {
       continue;
     }
 
-    const existing = map.get(user.organisatie_id);
+    const existing = map.get(user.organization_id);
     const isNewer = !existing || new Date(user.last_login) > new Date(existing.lastLogin);
 
     if (isNewer) {
-      map.set(user.organisatie_id, {
-        name: user.organisaties.bedrijfsnaam,
+      map.set(user.organization_id, {
+        name: user.organizations.company_name,
         lastLogin: user.last_login,
       });
     }
@@ -224,14 +224,14 @@ function buildOrgActivityMap(
 
 async function buildInactiveList(
   supabase: ReturnType<typeof getSupabaseAdmin>,
-  allOrgs: { id: string; bedrijfsnaam: string }[],
+  allOrgs: { id: string; company_name: string }[],
   activeOrgIds: Set<string>,
 ): Promise<{ name: string; lastLogin: string | null }[]> {
   const inactiveOrgs = allOrgs.filter((org) => !activeOrgIds.has(org.id));
 
   return Promise.all(
     inactiveOrgs.map(async (org) => ({
-      name: org.bedrijfsnaam,
+      name: org.company_name,
       lastLogin: await fetchLastOrgLogin(supabase, org.id),
     })),
   );
@@ -242,7 +242,7 @@ async function fetchLastOrgLogin(
   orgId: string,
 ): Promise<string | null> {
   const [orgLogin, guideLogin] = await Promise.all([
-    fetchLastLoginByRole(supabase, orgId, 'organisator'),
+    fetchLastLoginByRole(supabase, orgId, 'organizer'),
     fetchLastLoginByRole(supabase, orgId, 'guide'),
   ]);
 
@@ -257,7 +257,7 @@ async function fetchLastLoginByRole(
   const { data } = await supabase
     .from('users')
     .select('last_login')
-    .eq('organisatie_id', orgId)
+    .eq('organization_id', orgId)
     .contains('role', [role])
     .order('last_login', { ascending: false })
     .limit(1)
@@ -282,7 +282,7 @@ async function fetchActivePilgrimsCount(
   const { data: activeTrips } = await supabase
     .from('trips')
     .select('id')
-    .in('status', ['gepland', 'op_reis']);
+    .in('status', ['planned', 'on_trip']);
 
   if (!activeTrips || activeTrips.length === 0) {
     return 0;
@@ -299,29 +299,29 @@ async function fetchActivePilgrimsCount(
   return count || 0;
 }
 
-async function fetchTopOrganisations(
+async function fetchTopOrganizations(
   supabase: ReturnType<typeof getSupabaseAdmin>,
   range: DateRange,
-): Promise<TopOrganisation[]> {
+): Promise<TopOrganization[]> {
   const { data } = await supabase
     .from('bookings')
-    .select('organisation_id, total_amount, organisaties!inner(bedrijfsnaam)')
+    .select('organization_id, total_amount, organizations!inner(company_name)')
     .eq('booking_status', 'confirmed')
-    .not('organisation_id', 'is', null)
+    .not('organization_id', 'is', null)
     .gte('created_at', range.startDate)
     .lte('created_at', range.endDate);
 
-  return aggregateTopOrganisations(data || []);
+  return aggregateTopOrganizations(data || []);
 }
 
 const TOP_ORGANISATIONS_LIMIT = 5;
 
-function aggregateTopOrganisations(bookings: Record<string, unknown>[]): TopOrganisation[] {
-  const map = new Map<string, TopOrganisation>();
+function aggregateTopOrganizations(bookings: Record<string, unknown>[]): TopOrganization[] {
+  const map = new Map<string, TopOrganization>();
 
   for (const booking of bookings) {
-    const orgId = booking.organisation_id as string;
-    const orgData = booking.organisaties as { bedrijfsnaam: string } | undefined;
+    const orgId = booking.organization_id as string;
+    const orgData = booking.organizations as { company_name: string } | undefined;
     if (!orgId || !orgData) {
       continue;
     }
@@ -333,7 +333,7 @@ function aggregateTopOrganisations(bookings: Record<string, unknown>[]): TopOrga
       existing.revenue += revenue;
       existing.bookings += 1;
     } else {
-      map.set(orgId, { name: orgData.bedrijfsnaam, revenue, bookings: 1 });
+      map.set(orgId, { name: orgData.company_name, revenue, bookings: 1 });
     }
   }
 
@@ -349,7 +349,7 @@ async function fetchCancellationRate(
   const { data } = await supabase
     .from('bookings')
     .select('booking_status')
-    .not('organisation_id', 'is', null)
+    .not('organization_id', 'is', null)
     .gte('created_at', range.startDate)
     .lte('created_at', range.endDate);
 

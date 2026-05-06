@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
-  organisatieWithOrganisatorsService,
+  organizationWithOrganizersService,
   subscriptionPlanService,
   userService,
 } from '@/lib/database';
@@ -13,7 +13,7 @@ import AdminHeader from '@/components/layout/AdminHeader';
 import Logo from '@/components/layout/Logo';
 import PageContainer from '@/components/layout/PageContainer';
 
-import type { OrganisatorFormData, SubscriptionPlan } from '@/lib/types';
+import type { OrganizerFormData, SubscriptionPlan } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 interface DatabaseUser {
@@ -21,44 +21,44 @@ interface DatabaseUser {
 }
 
 function validateRequiredFields(formData: {
-  bedrijfsnaam: string;
+  company_name: string;
   email: string;
-  plaats: string;
+  city: string;
 }): boolean {
-  return Boolean(formData.bedrijfsnaam && formData.email && formData.plaats);
+  return Boolean(formData.company_name && formData.email && formData.city);
 }
 
-function validateOrganisators(organisators: OrganisatorFormData[]): boolean {
-  return organisators.every((org) => org.voornaam && org.achternaam && org.email);
+function validateOrganizers(organizers: OrganizerFormData[]): boolean {
+  return organizers.every((org) => org.first_name && org.last_name && org.email);
 }
 
-export default function NewOrganisatiePage() {
+export default function NewOrganizationPage() {
   const [user, setUser] = useState<User | null>(null);
   const [dbUser, setDbUser] = useState<DatabaseUser | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   const [formData, setFormData] = useState({
-    bedrijfsnaam: '',
-    adres: '',
+    company_name: '',
+    address: '',
     email: '',
-    postcode: '',
-    telefoon: '',
-    plaats: '',
-    mobiel: '',
+    postal_code: '',
+    phone: '',
+    city: '',
+    mobile: '',
     status: '',
-    contactVoornaam: '',
-    contactAchternaam: '',
-    contactMobiel: '',
+    contactFirstName: '',
+    contactLastName: '',
+    contactMobile: '',
     contactEmail: '',
     iban: '',
     btwNummer: '',
     facturatieEmail: '',
     kvkNummer: '',
-    abonnementsplan: '',
+    subscription_plan: '',
   });
 
-  const [organisators, setOrganisators] = useState<OrganisatorFormData[]>([]);
+  const [organizers, setOrganizers] = useState<OrganizerFormData[]>([]);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -124,23 +124,23 @@ export default function NewOrganisatiePage() {
     }));
   };
 
-  const addOrganisator = () => {
-    const newOrganisator: OrganisatorFormData = {
-      voornaam: '',
-      achternaam: '',
+  const addOrganizer = () => {
+    const newOrganizer: OrganizerFormData = {
+      first_name: '',
+      last_name: '',
       email: '',
-      mobiel: '',
-      status: 'actief',
+      mobile: '',
+      status: 'active',
     };
-    setOrganisators((prev) => [...prev, newOrganisator]);
+    setOrganizers((prev) => [...prev, newOrganizer]);
   };
 
-  const removeOrganisator = (index: number) => {
-    setOrganisators((prev) => prev.filter((_, idx) => idx !== index));
+  const removeOrganizer = (index: number) => {
+    setOrganizers((prev) => prev.filter((_, idx) => idx !== index));
   };
 
-  const updateOrganisator = (index: number, field: keyof OrganisatorFormData, value: string) => {
-    setOrganisators((prev) =>
+  const updateOrganizer = (index: number, field: keyof OrganizerFormData, value: string) => {
+    setOrganizers((prev) =>
       prev.map((org, idx) => (idx === index ? { ...org, [field]: value } : org)),
     );
   };
@@ -155,24 +155,24 @@ export default function NewOrganisatiePage() {
         return;
       }
 
-      if (!validateOrganisators(organisators)) {
-        setError('Vul alle verplichte velden in voor de organisators');
+      if (!validateOrganizers(organizers)) {
+        setError('Vul alle verplichte velden in voor de organizers');
         return;
       }
 
-      await organisatieWithOrganisatorsService.createOrganisatieWithOrganisatorsAndUsers(
+      await organizationWithOrganizersService.createOrganizationWithOrganizersAndUsers(
         formData,
-        organisators,
+        organizers,
         dbUser?.id ?? undefined,
       );
 
       router.push('/dashboard/admin/organisaties');
     } catch (err: unknown) {
-      console.error('Error saving organisatie:', err);
+      console.error('Error saving organization:', err);
       setError(
         err instanceof Error
           ? `Er is een fout opgetreden bij het opslaan: ${err.message}`
-          : 'Er is een onbekende fout opgetreden bij het opslaan van de organisatie.',
+          : 'Er is een onbekende fout opgetreden bij het opslaan van de organization.',
       );
     } finally {
       setSaving(false);
@@ -192,93 +192,95 @@ export default function NewOrganisatiePage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <AdminHeader currentPage="nieuwe-organisatie" />
+      <AdminHeader currentPage="nieuwe-organization" />
 
       <PageContainer>
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-yellow-400">Organisatie toevoegen</h1>
+          <h1 className="text-3xl font-bold text-yellow-400">Organization toevoegen</h1>
         </div>
 
         <div className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
-          {/* Organisatiegegevens Section */}
+          {/* Organizationgegevens Section */}
           <div className="mb-8">
-            <h2 className="mb-6 text-xl font-bold text-gray-800">Organisatiegegevens</h2>
+            <h2 className="mb-6 text-xl font-bold text-gray-800">Organizationgegevens</h2>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Bedrijfsnaam</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">CompanyName</label>
                 <input
                   type="text"
-                  name="bedrijfsnaam"
-                  value={formData.bedrijfsnaam}
+                  name="company_name"
+                  value={formData.company_name}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Bedrijfsnaam"
+                  placeholder="CompanyName"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Adres</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Address</label>
                 <input
                   type="text"
-                  name="adres"
-                  value={formData.adres}
+                  name="address"
+                  value={formData.address}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Adres"
+                  placeholder="Address"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">E-mail adres</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  E-mail address
+                </label>
                 <input
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="E-mail adres"
+                  placeholder="E-mail address"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Postcode</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">PostalCode</label>
                 <input
                   type="text"
-                  name="postcode"
-                  value={formData.postcode}
+                  name="postal_code"
+                  value={formData.postal_code}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Postcode"
+                  placeholder="PostalCode"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Telefoon</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Phone</label>
                 <input
                   type="tel"
-                  name="telefoon"
-                  value={formData.telefoon}
+                  name="phone"
+                  value={formData.phone}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Telefoon"
+                  placeholder="Phone"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Plaats</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">City</label>
                 <input
                   type="text"
-                  name="plaats"
-                  value={formData.plaats}
+                  name="city"
+                  value={formData.city}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Plaats"
+                  placeholder="City"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Mobile</label>
                 <input
                   type="tel"
-                  name="mobiel"
-                  value={formData.mobiel}
+                  name="mobile"
+                  value={formData.mobile}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Mobiel"
+                  placeholder="Mobile"
                 />
               </div>
               <div>
@@ -290,8 +292,8 @@ export default function NewOrganisatiePage() {
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
                 >
                   <option value="">Selecteer status</option>
-                  <option value="actief">Actief</option>
-                  <option value="inactief">Inactief</option>
+                  <option value="active">Actief</option>
+                  <option value="inactive">Inactief</option>
                   <option value="pending">Pending</option>
                 </select>
               </div>
@@ -303,36 +305,36 @@ export default function NewOrganisatiePage() {
             <h2 className="mb-6 text-xl font-bold text-gray-800">Contactpersoon</h2>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">FirstName</label>
                 <input
                   type="text"
-                  name="contactVoornaam"
-                  value={formData.contactVoornaam}
+                  name="contactFirstName"
+                  value={formData.contactFirstName}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Voornaam"
+                  placeholder="FirstName"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Achternaam</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">LastName</label>
                 <input
                   type="text"
-                  name="contactAchternaam"
-                  value={formData.contactAchternaam}
+                  name="contactLastName"
+                  value={formData.contactLastName}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Achternaam"
+                  placeholder="LastName"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Mobile</label>
                 <input
                   type="tel"
-                  name="contactMobiel"
-                  value={formData.contactMobiel}
+                  name="contactMobile"
+                  value={formData.contactMobile}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Mobiel"
+                  placeholder="Mobile"
                 />
               </div>
               <div>
@@ -343,7 +345,7 @@ export default function NewOrganisatiePage() {
                   value={formData.contactEmail}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="E-mail adres"
+                  placeholder="E-mail address"
                 />
               </div>
             </div>
@@ -376,7 +378,9 @@ export default function NewOrganisatiePage() {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">E-mail adres</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  E-mail address
+                </label>
                 <input
                   type="email"
                   name="facturatieEmail"
@@ -400,20 +404,20 @@ export default function NewOrganisatiePage() {
             </div>
           </div>
 
-          {/* Abonnementsplan Section */}
+          {/* SubscriptionPlan Section */}
           <div className="mb-8">
-            <h2 className="mb-6 text-xl font-bold text-gray-800">Abonnementsplan</h2>
+            <h2 className="mb-6 text-xl font-bold text-gray-800">SubscriptionPlan</h2>
             <div className="max-w-md">
               <label className="mb-2 block text-sm font-medium text-gray-700">
-                Selecteer abonnementsplan
+                Selecteer subscription_plan
               </label>
               <select
-                name="abonnementsplan"
-                value={formData.abonnementsplan}
+                name="subscription_plan"
+                value={formData.subscription_plan}
                 onChange={handleInputChange}
                 className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
               >
-                <option value="">Selecteer abonnementsplan</option>
+                <option value="">Selecteer subscription_plan</option>
                 {subscriptionPlans.map((plan) => (
                   <option key={plan.id} value={plan.id}>
                     {plan.naam} - &euro;{plan.prijs.toFixed(2)}
@@ -428,54 +432,54 @@ export default function NewOrganisatiePage() {
             <div className="mb-6 flex items-center justify-between">
               <h2 className="text-xl font-bold text-gray-800">Administrator</h2>
               <button
-                onClick={addOrganisator}
+                onClick={addOrganizer}
                 className="rounded-md bg-yellow-400 px-4 py-2 font-medium text-white transition-colors hover:bg-yellow-500"
               >
                 Toevoegen
               </button>
             </div>
 
-            {organisators.length > 0 ? (
+            {organizers.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-gray-200">
-                      <th className="px-4 py-3 text-left font-medium text-gray-800">Voornaam</th>
-                      <th className="px-4 py-3 text-left font-medium text-gray-800">Achternaam</th>
+                      <th className="px-4 py-3 text-left font-medium text-gray-800">FirstName</th>
+                      <th className="px-4 py-3 text-left font-medium text-gray-800">LastName</th>
                       <th className="px-4 py-3 text-left font-medium text-gray-800">
-                        E-mail adres
+                        E-mail address
                       </th>
-                      <th className="px-4 py-3 text-left font-medium text-gray-800">Mobiel</th>
+                      <th className="px-4 py-3 text-left font-medium text-gray-800">Mobile</th>
                       <th className="px-4 py-3 text-left font-medium text-gray-800">Status</th>
                       <th className="px-4 py-3 text-left font-medium text-gray-800"></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {organisators.map((organisator, index) => (
+                    {organizers.map((organizer, index) => (
                       <tr key={index} className="border-b border-gray-100">
                         <td className="px-4 py-3">
                           <input
                             type="text"
-                            value={organisator.voornaam}
-                            onChange={(e) => updateOrganisator(index, 'voornaam', e.target.value)}
+                            value={organizer.first_name}
+                            onChange={(e) => updateOrganizer(index, 'first_name', e.target.value)}
                             className="w-full border-b border-gray-300 px-2 py-1 focus:border-yellow-400 focus:outline-none"
-                            placeholder="Voornaam"
+                            placeholder="FirstName"
                           />
                         </td>
                         <td className="px-4 py-3">
                           <input
                             type="text"
-                            value={organisator.achternaam}
-                            onChange={(e) => updateOrganisator(index, 'achternaam', e.target.value)}
+                            value={organizer.last_name}
+                            onChange={(e) => updateOrganizer(index, 'last_name', e.target.value)}
                             className="w-full border-b border-gray-300 px-2 py-1 focus:border-yellow-400 focus:outline-none"
-                            placeholder="Achternaam"
+                            placeholder="LastName"
                           />
                         </td>
                         <td className="px-4 py-3">
                           <input
                             type="email"
-                            value={organisator.email}
-                            onChange={(e) => updateOrganisator(index, 'email', e.target.value)}
+                            value={organizer.email}
+                            onChange={(e) => updateOrganizer(index, 'email', e.target.value)}
                             className="w-full border-b border-gray-300 px-2 py-1 focus:border-yellow-400 focus:outline-none"
                             placeholder="E-mail"
                           />
@@ -483,27 +487,27 @@ export default function NewOrganisatiePage() {
                         <td className="px-4 py-3">
                           <input
                             type="tel"
-                            value={organisator.mobiel}
-                            onChange={(e) => updateOrganisator(index, 'mobiel', e.target.value)}
+                            value={organizer.mobile}
+                            onChange={(e) => updateOrganizer(index, 'mobile', e.target.value)}
                             className="w-full border-b border-gray-300 px-2 py-1 focus:border-yellow-400 focus:outline-none"
-                            placeholder="Mobiel"
+                            placeholder="Mobile"
                           />
                         </td>
                         <td className="px-4 py-3">
                           <select
-                            value={organisator.status}
-                            onChange={(e) => updateOrganisator(index, 'status', e.target.value)}
+                            value={organizer.status}
+                            onChange={(e) => updateOrganizer(index, 'status', e.target.value)}
                             className="w-full border-b border-gray-300 px-2 py-1 focus:border-yellow-400 focus:outline-none"
                           >
                             <option value="">Selecteer status</option>
-                            <option value="actief">Actief</option>
-                            <option value="inactief">Inactief</option>
+                            <option value="active">Actief</option>
+                            <option value="inactive">Inactief</option>
                             <option value="pending">Pending</option>
                           </select>
                         </td>
                         <td className="px-4 py-3">
                           <button
-                            onClick={() => removeOrganisator(index)}
+                            onClick={() => removeOrganizer(index)}
                             className="text-red-500 transition-colors hover:text-red-700"
                           >
                             <svg

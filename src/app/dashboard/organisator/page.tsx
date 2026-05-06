@@ -8,7 +8,7 @@ import { checkUserRole } from '@/lib/auth-utils';
 import { tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -18,11 +18,11 @@ import type { Trip } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'Systeem';
-type AlertUrgency = 'hoog' | 'middel' | 'info';
+type AlertUrgency = 'high' | 'medium' | 'info';
 
 interface Alert {
   id: string;
-  organisatie_id: string;
+  organization_id: string;
   category: AlertCategory;
   urgency: AlertUrgency;
   message: string;
@@ -31,8 +31,8 @@ interface Alert {
   created_at: string;
 }
 
-interface OrganisatorUser {
-  organisatie_id: string;
+interface OrganizerUser {
+  organization_id: string;
 }
 
 interface WeatherItem {
@@ -93,29 +93,29 @@ function buildWeatherFromItems(items: WeatherItem[]): WeatherState {
 
 function filterActiveTrips(allTrips: Trip[], today: Date): Trip[] {
   return allTrips.filter((trip) => {
-    if (trip.status === 'op_reis') {
+    if (trip.status === 'on_trip') {
       return true;
     }
-    const startDate = new Date(trip.startdatum);
-    const endDate = new Date(trip.einddatum);
+    const startDate = new Date(trip.start_date);
+    const endDate = new Date(trip.end_date);
     startDate.setHours(0, 0, 0, 0);
     endDate.setHours(0, 0, 0, 0);
-    return today >= startDate && today <= endDate && trip.status !== 'gearchiveerd';
+    return today >= startDate && today <= endDate && trip.status !== 'archived';
   });
 }
 
 function filterUpcomingTrips(allTrips: Trip[], today: Date): Trip[] {
   return allTrips
     .filter((trip) => {
-      if (trip.status === 'gearchiveerd') {
+      if (trip.status === 'archived') {
         return false;
       }
-      const startDate = new Date(trip.startdatum);
+      const startDate = new Date(trip.start_date);
       startDate.setHours(0, 0, 0, 0);
-      return trip.status === 'gepland' && startDate > today;
+      return trip.status === 'planned' && startDate > today;
     })
     .sort(
-      (tripA, tripB) => new Date(tripA.startdatum).getTime() - new Date(tripB.startdatum).getTime(),
+      (tripA, tripB) => new Date(tripA.start_date).getTime() - new Date(tripB.start_date).getTime(),
     )
     .slice(0, 2);
 }
@@ -473,9 +473,9 @@ export default function DashboardPage() {
     }
   }, []);
 
-  const loadTrips = useCallback(async (organisatieId: string) => {
+  const loadTrips = useCallback(async (organizationId: string) => {
     try {
-      const allTrips = await tripService.getByOrganisatieId(organisatieId);
+      const allTrips = await tripService.getByOrganizationId(organizationId);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       setActiveTrips(filterActiveTrips(allTrips, today));
@@ -485,7 +485,7 @@ export default function DashboardPage() {
     }
   }, []);
 
-  const loadAlerts = useCallback(async (organisatieId: string) => {
+  const loadAlerts = useCallback(async (organizationId: string) => {
     setLoadingAlerts(true);
     try {
       const {
@@ -495,7 +495,7 @@ export default function DashboardPage() {
       } = await supabase
         .from('org_alerts')
         .select('*', { count: 'exact' })
-        .eq('organisatie_id', organisatieId)
+        .eq('organization_id', organizationId)
         .eq('is_resolved', false)
         .order('created_at', { ascending: false });
 
@@ -516,22 +516,22 @@ export default function DashboardPage() {
   }, []);
 
   const handleAccessGranted = useCallback(
-    async (resolvedOrganisatorUser: OrganisatorUser) => {
-      await loadTrips(resolvedOrganisatorUser.organisatie_id);
+    async (resolvedOrganizerUser: OrganizerUser) => {
+      await loadTrips(resolvedOrganizerUser.organization_id);
       await fetchWeatherData();
-      await loadAlerts(resolvedOrganisatorUser.organisatie_id);
+      await loadAlerts(resolvedOrganizerUser.organization_id);
     },
     [loadTrips, fetchWeatherData, loadAlerts],
   );
 
-  const verifyOrganisatorAccess = useCallback(
+  const verifyOrganizerAccess = useCallback(
     async (authenticatedUser: User) => {
-      const resolvedOrganisatorUser = await checkUserRole('organisator');
-      if (!resolvedOrganisatorUser) {
+      const resolvedOrganizerUser = await checkUserRole('organizer');
+      if (!resolvedOrganizerUser) {
         await redirectByRole(authenticatedUser.id, router);
         return;
       }
-      await handleAccessGranted(resolvedOrganisatorUser as OrganisatorUser);
+      await handleAccessGranted(resolvedOrganizerUser as OrganizerUser);
     },
     [router, handleAccessGranted],
   );
@@ -545,7 +545,7 @@ export default function DashboardPage() {
         } = await supabase.auth.getUser();
 
         if (supabaseError) {
-          console.error('Organisator Dashboard: Error getting user:', supabaseError);
+          console.error('Organizer Dashboard: Error getting user:', supabaseError);
         }
 
         setLoading(false);
@@ -555,9 +555,9 @@ export default function DashboardPage() {
           return;
         }
 
-        await verifyOrganisatorAccess(authenticatedUser);
+        await verifyOrganizerAccess(authenticatedUser);
       } catch (err: unknown) {
-        console.error('Organisator Dashboard: Error getting user:', err);
+        console.error('Organizer Dashboard: Error getting user:', err);
         setLoading(false);
         router.push('/login');
       }
@@ -574,7 +574,7 @@ export default function DashboardPage() {
     });
 
     return () => subscription.unsubscribe();
-  }, [router, verifyOrganisatorAccess]);
+  }, [router, verifyOrganizerAccess]);
 
   const { dayName, day, month } = getCurrentDate();
 
@@ -584,7 +584,7 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="dashboard" />
+      <OrganizerHeader currentPage="dashboard" />
 
       <PageContainer as="main">
         <PageTitle title="Dashboard" />

@@ -11,7 +11,7 @@ import { findMainBooker, formatCustomerName } from './main-booker-resolver';
 import type { BookingEmailResult, BookingPilgrim } from './booking-types';
 
 interface AuthorizedUser {
-  organisatie_id: string | null;
+  organization_id: string | null;
   role: string[] | null;
 }
 
@@ -20,15 +20,15 @@ interface BookingForReminder {
   booking_number: string;
   booking_status: string;
   total_amount: number;
-  organisation_id: string;
+  organization_id: string;
   trip: unknown;
   booking_pilgrims: BookingPilgrim[] | null;
 }
 
 interface TripInfo {
   id: string;
-  reisnaam: string;
-  startdatum: string;
+  trip_name: string;
+  start_date: string;
 }
 
 interface SendReminderParams {
@@ -49,7 +49,7 @@ async function getAuthenticatedUser(): Promise<AuthorizedUser | null> {
 
   const { data: dbUser } = await getSupabaseAdmin()
     .from('users')
-    .select('organisatie_id, role')
+    .select('organization_id, role')
     .eq('auth_user_id', authUser.id)
     .single();
 
@@ -57,22 +57,22 @@ async function getAuthenticatedUser(): Promise<AuthorizedUser | null> {
 }
 
 function isAuthorizedForReminder(user: AuthorizedUser): boolean {
-  return hasRole(user.role, 'organisator') || hasRole(user.role, 'admin');
+  return hasRole(user.role, 'organizer') || hasRole(user.role, 'admin');
 }
 
-function canAccessBooking(user: AuthorizedUser, organisationId: string): boolean {
+function canAccessBooking(user: AuthorizedUser, organizationId: string): boolean {
   if (hasRole(user.role, 'admin')) {
     return true;
   }
-  return user.organisatie_id === organisationId;
+  return user.organization_id === organizationId;
 }
 
 async function fetchBookingForReminder(bookingId: string): Promise<BookingForReminder | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
     .select(
-      `id, booking_number, booking_status, total_amount, organisation_id,
-       trip:trips!left(id, reisnaam, startdatum),
+      `id, booking_number, booking_status, total_amount, organization_id,
+       trip:trips!left(id, trip_name, start_date),
        booking_pilgrims(id, first_name, last_name, email, type)`,
     )
     .eq('id', bookingId)
@@ -146,19 +146,19 @@ async function sendReminderEmail(params: {
 }): Promise<boolean> {
   const trip = castTripInfo(params.booking.trip);
   const paymentLink = await fetchLatestPaymentLink(params.booking.id);
-  const { branding } = await getOrganizationBranding(params.booking.organisation_id);
+  const { branding } = await getOrganizationBranding(params.booking.organization_id);
 
   const result = await sendBrandedPaymentReminder({
     to: params.mainBookerEmail,
     customerName: params.customerName,
     bookingNumber: params.booking.booking_number,
-    tripName: trip?.reisnaam || 'Reis',
-    startDate: formatDateNl(trip?.startdatum ?? null),
+    tripName: trip?.trip_name || 'Reis',
+    startDate: formatDateNl(trip?.start_date ?? null),
     outstandingBalance: params.outstandingBalance,
     paymentLink,
     deadline: params.deadline,
     branding,
-    organisationId: params.booking.organisation_id,
+    organizationId: params.booking.organization_id,
   });
 
   if (!result.success) {
@@ -171,7 +171,7 @@ function verifyAuthorization(
   user: AuthorizedUser,
   booking: BookingForReminder,
 ): BookingEmailResult | null {
-  if (!canAccessBooking(user, booking.organisation_id)) {
+  if (!canAccessBooking(user, booking.organization_id)) {
     return { success: false, message: 'Je hebt geen toegang tot deze boeking.' };
   }
   if (booking.booking_status !== 'confirmed') {

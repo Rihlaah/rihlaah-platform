@@ -58,7 +58,7 @@ interface BookingSummaryProps {
   paymentRegulation: 'full' | 'deposit';
   setPaymentRegulation: (method: 'full' | 'deposit') => void;
   tripId: string;
-  organisationId: string;
+  organizationId: string;
   discountCodeId: string | null;
   discountAmount: number;
   setDiscountCodeId: (id: string | null) => void;
@@ -1482,7 +1482,7 @@ function computeBookingTotals(props: BookingSummaryProps) {
 export default function BookingSummary(props: BookingSummaryProps) {
   const {
     tripId,
-    organisationId,
+    organizationId,
     discountCodeId,
     discountAmount,
     setDiscountCodeId,
@@ -1493,7 +1493,7 @@ export default function BookingSummary(props: BookingSummaryProps) {
   const { personsList, paxCount, subTotal, total, depositAmount } = computeBookingTotals(props);
 
   const discount = useDiscountValidation({
-    organisationId,
+    organizationId,
     tripId,
     subTotal,
     paxCount,

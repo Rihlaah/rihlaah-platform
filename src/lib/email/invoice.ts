@@ -13,7 +13,7 @@ interface SendInvoiceEmailParams {
   bookingNumber: string;
   totalAmount: string;
   pdfBuffer: Buffer;
-  organisation: {
+  organization: {
     name: string;
     email: string;
     phone?: string;
@@ -21,8 +21,8 @@ interface SendInvoiceEmailParams {
 }
 
 function buildLegacyInvoiceHtml(params: SendInvoiceEmailParams): string {
-  const { customerName, invoiceNumber, bookingNumber, totalAmount, organisation } = params;
-  const phoneHtml = organisation.phone ? `<br/>${organisation.phone}` : '';
+  const { customerName, invoiceNumber, bookingNumber, totalAmount, organization } = params;
+  const phoneHtml = organization.phone ? `<br/>${organization.phone}` : '';
 
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Ubuntu, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -39,19 +39,19 @@ function buildLegacyInvoiceHtml(params: SendInvoiceEmailParams): string {
       <p style="color: #333; font-size: 16px; line-height: 26px;">De factuur vindt u als PDF-bijlage bij deze e-mail.</p>
       <p style="color: #333; font-size: 16px; line-height: 26px;">Heeft u vragen over deze factuur? Neem gerust contact met ons op.</p>
       <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0;" />
-      <p style="color: #666; font-size: 14px; line-height: 24px;">Met vriendelijke groet,<br/><strong>${organisation.name}</strong><br/>${organisation.email}${phoneHtml}</p>
+      <p style="color: #666; font-size: 14px; line-height: 24px;">Met vriendelijke groet,<br/><strong>${organization.name}</strong><br/>${organization.email}${phoneHtml}</p>
     </div>
   `;
 }
 
 export const sendInvoiceEmail = async (params: SendInvoiceEmailParams) => {
-  const { to, invoiceNumber, pdfBuffer, organisation } = params;
+  const { to, invoiceNumber, pdfBuffer, organization } = params;
 
   try {
     const data = await resend.emails.send({
-      from: `${organisation.name} <bookings@mail.rihlaah.com>`,
+      from: `${organization.name} <bookings@mail.rihlaah.com>`,
       to: [to],
-      replyTo: organisation.email,
+      replyTo: organization.email,
       subject: `Factuur ${invoiceNumber} voor uw boeking`,
       html: buildLegacyInvoiceHtml(params),
       attachments: [{ filename: `factuur-${invoiceNumber}.pdf`, content: pdfBuffer }],
@@ -76,11 +76,11 @@ interface SendBrandedInvoiceEmailParams {
   originalInvoiceNumber?: string;
   pdfBuffer: Buffer;
   branding: EmailBranding;
-  organisationId?: string | null;
+  organizationId?: string | null;
 }
 
 export const sendBrandedInvoiceEmail = async (params: SendBrandedInvoiceEmailParams) => {
-  const { to, invoiceNumber, bookingNumber, pdfBuffer, branding, organisationId } = params;
+  const { to, invoiceNumber, bookingNumber, pdfBuffer, branding, organizationId } = params;
   const isCreditNote = params.isCreditNote ?? false;
   const documentType = isCreditNote ? 'Creditnota' : 'Factuur';
   const subject = `${documentType} ${invoiceNumber} voor uw boeking ${bookingNumber}`;
@@ -103,7 +103,7 @@ export const sendBrandedInvoiceEmail = async (params: SendBrandedInvoiceEmailPar
         email: to,
         subject,
         category: 'invoice',
-        organisationId: organisationId || null,
+        organizationId: organizationId || null,
       });
     }
 

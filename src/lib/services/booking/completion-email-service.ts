@@ -11,7 +11,7 @@ const TOKEN_VALIDITY_DAYS = 14;
 interface BookingWithPilgrims {
   id: string;
   booking_number: string;
-  organisation_id: string;
+  organization_id: string;
   total_amount: number;
   deposit_amount: number;
   payment_status: string;
@@ -23,8 +23,8 @@ async function fetchBookingForCompletion(bookingId: string): Promise<BookingWith
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
     .select(
-      `id, booking_number, organisation_id, total_amount, deposit_amount,
-       payment_status, trip:trips!left(id, reisnaam, startdatum, einddatum),
+      `id, booking_number, organization_id, total_amount, deposit_amount,
+       payment_status, trip:trips!left(id, trip_name, start_date, end_date),
        booking_pilgrims(id, first_name, last_name, email, type)`,
     )
     .eq('id', bookingId)
@@ -78,7 +78,7 @@ function getAdminSecret(): string {
 async function sendCompletionEmailViaApi(params: {
   bookingId: string;
   token: string;
-  organisationId: string;
+  organizationId: string;
 }): Promise<boolean> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
@@ -126,7 +126,7 @@ export async function resendBookingCompletionEmail(bookingId: string): Promise<B
     const sent = await sendCompletionEmailViaApi({
       bookingId: booking.id,
       token,
-      organisationId: booking.organisation_id,
+      organizationId: booking.organization_id,
     });
 
     if (!sent) {

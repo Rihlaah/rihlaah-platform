@@ -2,12 +2,12 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import {
-  checkCanAddOrganisator,
+  checkCanAddOrganizer,
   ForbiddenError,
   LimitReachedError,
   NoSubscriptionError,
   UnauthorizedError,
-} from '@/lib/services/organisation/organisator-manage-service';
+} from '@/lib/services/organization/organizer-manage-service';
 
 import type { NextRequest } from 'next/server';
 
@@ -30,11 +30,11 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const organisatieId = searchParams.get('organisatie_id');
+    const organizationId = searchParams.get('organization_id');
 
-    const result = await checkCanAddOrganisator({
+    const result = await checkCanAddOrganizer({
       accessToken,
-      requestedOrganisatieId: organisatieId,
+      requestedOrganizationId: organizationId,
     });
 
     return NextResponse.json(result);
@@ -53,9 +53,9 @@ export async function GET(request: NextRequest) {
         canAdd: false,
         reason: error.reason,
         currentCount: error.currentCount,
-        maxOrganisatoren: error.maxOrganisatoren,
+        maxOrganizers: error.maxOrganizers,
       });
     }
-    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organisatoren-can-add' });
+    return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'organizers-can-add' });
   }
 }

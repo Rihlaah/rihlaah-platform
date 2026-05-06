@@ -21,17 +21,17 @@ interface PageProps {
   }>;
 }
 
-interface OrganisationRecord {
+interface OrganizationRecord {
   id: string;
 }
 
 interface TripRecord {
   id: string;
-  reisnaam: string;
-  reiscode: string;
-  startdatum: string;
-  einddatum: string;
-  beschrijving: string;
+  trip_name: string;
+  trip_code: string;
+  start_date: string;
+  end_date: string;
+  description: string;
 }
 
 interface AccommodationRecord {
@@ -82,11 +82,11 @@ interface ExtraConfig {
   [key: string]: unknown;
 }
 
-interface OrganisationData {
-  bedrijfsnaam: string | null;
+interface OrganizationData {
+  company_name: string | null;
   website: string | null;
   email: string | null;
-  telefoon: string | null;
+  phone: string | null;
 }
 
 interface OrgSettings {
@@ -163,16 +163,16 @@ interface BookingConfigValues {
   isSoldOut: boolean;
 }
 
-const TRIP_SELECT_FIELDS = 'id, reisnaam, reiscode, startdatum, einddatum, beschrijving';
+const TRIP_SELECT_FIELDS = 'id, trip_name, trip_code, start_date, end_date, description';
 
-async function findOrganisationBySlug(orgSlug: string): Promise<OrganisationRecord | null> {
+async function findOrganizationBySlug(orgSlug: string): Promise<OrganizationRecord | null> {
   const supabase = getSupabaseAdmin();
 
   const { data: orgBySlug, error: slugError } = await supabase
-    .from('organisaties')
+    .from('organizations')
     .select('id')
     .eq('slug', orgSlug)
-    .eq('status', 'actief')
+    .eq('status', 'active')
     .maybeSingle();
 
   if (orgBySlug && !slugError) {
@@ -180,10 +180,10 @@ async function findOrganisationBySlug(orgSlug: string): Promise<OrganisationReco
   }
 
   const { data: orgByName, error: nameError } = await supabase
-    .from('organisaties')
+    .from('organizations')
     .select('id')
-    .ilike('bedrijfsnaam', orgSlug)
-    .eq('status', 'actief')
+    .ilike('company_name', orgSlug)
+    .eq('status', 'active')
     .maybeSingle();
 
   return orgByName && !nameError ? orgByName : null;
@@ -191,7 +191,7 @@ async function findOrganisationBySlug(orgSlug: string): Promise<OrganisationReco
 
 async function findTripBySlug(
   tripSlug: string,
-  organisationId: string,
+  organizationId: string,
 ): Promise<TripRecord | null> {
   const supabase = getSupabaseAdmin();
 
@@ -199,7 +199,7 @@ async function findTripBySlug(
     .from('trips')
     .select(TRIP_SELECT_FIELDS)
     .eq('slug', tripSlug)
-    .eq('organisatie_id', organisationId)
+    .eq('organization_id', organizationId)
     .maybeSingle();
 
   if (tripBySlug && !slugError) {
@@ -209,8 +209,8 @@ async function findTripBySlug(
   const { data: tripByCode, error: codeError } = await supabase
     .from('trips')
     .select(TRIP_SELECT_FIELDS)
-    .eq('reiscode', tripSlug)
-    .eq('organisatie_id', organisationId)
+    .eq('trip_code', tripSlug)
+    .eq('organization_id', organizationId)
     .maybeSingle();
 
   if (tripByCode && !codeError) {
@@ -220,8 +220,8 @@ async function findTripBySlug(
   const { data: tripByName, error: nameError } = await supabase
     .from('trips')
     .select(TRIP_SELECT_FIELDS)
-    .ilike('reisnaam', `%${tripSlug}%`)
-    .eq('organisatie_id', organisationId)
+    .ilike('trip_name', `%${tripSlug}%`)
+    .eq('organization_id', organizationId)
     .maybeSingle();
 
   return tripByName && !nameError ? (tripByName as TripRecord) : null;
@@ -244,9 +244,9 @@ function formatDutchDate(dateString: string | null): string {
   }
 }
 
-function calculateDurationDays(startdatum: string, einddatum: string): number {
-  const startDate = new Date(startdatum);
-  const endDate = new Date(einddatum);
+function calculateDurationDays(start_date: string, end_date: string): number {
+  const startDate = new Date(start_date);
+  const endDate = new Date(end_date);
   const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
   return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
 }
@@ -357,24 +357,24 @@ function formatMinPrice(roomtypes: GroupedRoomType[]): string {
   }).format(minPrice);
 }
 
-async function fetchOrganisationData(organisationId: string): Promise<OrganisationData | null> {
+async function fetchOrganizationData(organizationId: string): Promise<OrganizationData | null> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
-    .from('organisaties')
-    .select('bedrijfsnaam, website, email, telefoon')
-    .eq('id', organisationId)
+    .from('organizations')
+    .select('company_name, website, email, phone')
+    .eq('id', organizationId)
     .single();
-  return data as OrganisationData | null;
+  return data as OrganizationData | null;
 }
 
-async function fetchOrgSettings(organisationId: string): Promise<OrgSettings | null> {
+async function fetchOrgSettings(organizationId: string): Promise<OrgSettings | null> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('organization_booking_settings')
     .select(
       'branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color, branding_header_image_url, branding_text_color, branding_button_color, modal_config, longinfo_default, faq_default, persons_config, deposit_enabled_default, deposit_percentage_default, roomtypes_config, default_room_config, extras_config, payment_providers_default',
     )
-    .eq('organisatie_id', organisationId)
+    .eq('organization_id', organizationId)
     .maybeSingle();
   return data as OrgSettings | null;
 }
@@ -430,9 +430,9 @@ async function fetchTripItinerary(tripId: string) {
       .order('transport_date', { ascending: true })
       .order('transport_time', { ascending: true }),
     supabase
-      .from('activiteiten')
+      .from('activities')
       .select('*')
-      .eq('reis_id', tripId)
+      .eq('trip_id', tripId)
       .order('datum', { ascending: true }),
   ]);
   return {
@@ -546,9 +546,9 @@ function resolveExtrasConfig(
 
 function computeTripDateInfo(trip: TripRecord) {
   return {
-    formattedStartDate: formatDutchDate(trip.startdatum),
-    formattedEndDate: formatDutchDate(trip.einddatum),
-    durationDays: calculateDurationDays(trip.startdatum, trip.einddatum),
+    formattedStartDate: formatDutchDate(trip.start_date),
+    formattedEndDate: formatDutchDate(trip.end_date),
+    durationDays: calculateDurationDays(trip.start_date, trip.end_date),
   };
 }
 
@@ -560,7 +560,7 @@ function computePriceInfo(roomtypes: GroupedRoomType[]) {
 
 function buildBookingViewProps(params: {
   trip: TripRecord;
-  organisation: OrganisationRecord;
+  organization: OrganizationRecord;
   branding: BrandingValues;
   bookingConfig: BookingConfigValues;
   roomtypes: GroupedRoomType[];
@@ -571,7 +571,7 @@ function buildBookingViewProps(params: {
   activities: Record<string, unknown>[];
   resolvedLongInfo: string | null;
 }) {
-  const { trip, organisation, branding, bookingConfig, roomtypes, extrasConfig } = params;
+  const { trip, organization, branding, bookingConfig, roomtypes, extrasConfig } = params;
 
   return {
     trip,
@@ -597,16 +597,16 @@ function buildBookingViewProps(params: {
     roomtypes,
     extras: extrasConfig,
     tripId: trip.id,
-    organisationId: organisation.id,
+    organizationId: organization.id,
     isSoldOut: bookingConfig.isSoldOut,
   };
 }
 
 function buildOrgContext(
-  organisationData: OrganisationData | null,
+  organizationData: OrganizationData | null,
   orgSettings: OrgSettings | null,
 ) {
-  const organisationName = organisationData?.bedrijfsnaam ?? '';
+  const organizationName = organizationData?.company_name ?? '';
   const orgBranding = {
     branding_background_color: orgSettings?.branding_background_color,
     branding_header_background_color: orgSettings?.branding_header_background_color,
@@ -614,10 +614,10 @@ function buildOrgContext(
     branding_button_color: orgSettings?.branding_button_color,
   };
   const orgInfo = {
-    bedrijfsnaam: organisationName,
-    website: organisationData?.website ?? null,
+    company_name: organizationName,
+    website: organizationData?.website ?? null,
   };
-  return { organisationName, orgBranding, orgInfo };
+  return { organizationName, orgBranding, orgInfo };
 }
 
 async function fetchBookingData(
@@ -661,13 +661,13 @@ function resolveLongInfo(params: {
 
 function BookingPageLayout({
   branding,
-  organisationName,
-  organisationData,
+  organizationName,
+  organizationData,
   bookingViewProps,
 }: {
   branding: BrandingValues;
-  organisationName: string;
-  organisationData: OrganisationData | null;
+  organizationName: string;
+  organizationData: OrganizationData | null;
   bookingViewProps: ReturnType<typeof buildBookingViewProps>;
 }) {
   return (
@@ -679,10 +679,10 @@ function BookingPageLayout({
           branding_background_color: branding.backgroundColor,
           branding_logo_url: branding.logoUrl,
         }}
-        organisation={{
-          bedrijfsnaam: organisationName,
-          email: organisationData?.email ?? null,
-          telefoon: organisationData?.telefoon ?? null,
+        organization={{
+          company_name: organizationName,
+          email: organizationData?.email ?? null,
+          phone: organizationData?.phone ?? null,
         }}
         maxWidth="max-w-7xl"
         useWhiteCard={false}
@@ -700,7 +700,7 @@ function BookingPageLayout({
 
 async function resolveBookingPageData(
   trip: NonNullable<Awaited<ReturnType<typeof findTripBySlug>>>,
-  organisation: NonNullable<Awaited<ReturnType<typeof findOrganisationBySlug>>>,
+  organization: NonNullable<Awaited<ReturnType<typeof findOrganizationBySlug>>>,
   orgSettings: Awaited<ReturnType<typeof fetchOrgSettings>>,
 ) {
   const tripSettings = await fetchTripSettings(trip.id);
@@ -720,33 +720,33 @@ async function resolveBookingPageData(
 export default async function PublicBookingPage({ params }: PageProps) {
   const { orgSlug, tripSlug } = await params;
 
-  const organisation = await findOrganisationBySlug(orgSlug);
-  if (!organisation) {
-    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+  const organization = await findOrganizationBySlug(orgSlug);
+  if (!organization) {
+    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const [organisationData, orgSettings] = await Promise.all([
-    fetchOrganisationData(organisation.id),
-    fetchOrgSettings(organisation.id),
+  const [organizationData, orgSettings] = await Promise.all([
+    fetchOrganizationData(organization.id),
+    fetchOrgSettings(organization.id),
   ]);
 
-  const { organisationName, orgBranding, orgInfo } = buildOrgContext(organisationData, orgSettings);
+  const { organizationName, orgBranding, orgInfo } = buildOrgContext(organizationData, orgSettings);
 
-  const trip = await findTripBySlug(tripSlug, organisation.id);
+  const trip = await findTripBySlug(tripSlug, organization.id);
   if (!trip) {
-    return <BookingNotFound organisation={orgInfo} branding={orgBranding} />;
+    return <BookingNotFound organization={orgInfo} branding={orgBranding} />;
   }
 
   const { tripSettings, bookingData, branding, bookingConfig, extrasConfig, resolvedLongInfo } =
-    await resolveBookingPageData(trip, organisation, orgSettings);
+    await resolveBookingPageData(trip, organization, orgSettings);
 
   if (!tripSettings?.enable_booking_url || !tripSettings?.trip_is_bookable || !bookingData) {
-    return <BookingNotFound organisation={orgInfo} branding={orgBranding} />;
+    return <BookingNotFound organization={orgInfo} branding={orgBranding} />;
   }
 
   const bookingViewProps = buildBookingViewProps({
     trip,
-    organisation,
+    organization,
     branding,
     bookingConfig,
     roomtypes: bookingData.roomtypes,
@@ -761,8 +761,8 @@ export default async function PublicBookingPage({ params }: PageProps) {
   return (
     <BookingPageLayout
       branding={branding}
-      organisationName={organisationName}
-      organisationData={organisationData}
+      organizationName={organizationName}
+      organizationData={organizationData}
       bookingViewProps={bookingViewProps}
     />
   );

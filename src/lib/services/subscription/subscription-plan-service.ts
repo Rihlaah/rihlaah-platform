@@ -18,14 +18,14 @@ export class SubscriptionPlanError extends Error {
   }
 }
 
-interface ConflictingOrganisation {
-  organisatieId: string;
-  bedrijfsnaam: string;
+interface ConflictingOrganization {
+  organizationId: string;
+  company_name: string;
   actieveReizen: number;
 }
 
 interface SubscriptionPlanLimits {
-  maxOrganisatoren: number;
+  maxOrganizers: number;
   maxActieveReizen: number;
 }
 
@@ -58,17 +58,17 @@ async function fetchCurrentPlanLimit(planId: string): Promise<number> {
 }
 
 interface ActiveSubscription {
-  organisatie_id: string;
-  organisatie: { id: string; bedrijfsnaam: string } | Array<{ id: string; bedrijfsnaam: string }>;
+  organization_id: string;
+  organization: { id: string; company_name: string } | Array<{ id: string; company_name: string }>;
 }
 
 async function fetchActiveSubscriptions(planId: string): Promise<ActiveSubscription[]> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('organization_subscriptions')
-    .select(`organisatie_id, organisatie:organisaties(id, bedrijfsnaam)`)
+    .select(`organization_id, organization:organizations(id, company_name)`)
     .eq('plan_id', planId)
-    .eq('status', 'actief');
+    .eq('status', 'active');
 
   if (error) {
     throw new SubscriptionPlanError('Internal server error', HTTP_INTERNAL_SERVER_ERROR);
@@ -77,13 +77,13 @@ async function fetchActiveSubscriptions(planId: string): Promise<ActiveSubscript
   return (data ?? []) as unknown as ActiveSubscription[];
 }
 
-async function countActiveTrips(organisatieId: string): Promise<number> {
+async function countActiveTrips(organizationId: string): Promise<number> {
   const supabase = getSupabaseAdmin();
   const { count, error } = await supabase
     .from('trips')
     .select('id', { count: 'exact', head: true })
-    .eq('organisatie_id', organisatieId)
-    .in('status', ['op_reis', 'gepland']);
+    .eq('organization_id', organizationId)
+    .in('status', ['on_trip', 'planned']);
 
   if (error) {
     return 0;
@@ -92,28 +92,28 @@ async function countActiveTrips(organisatieId: string): Promise<number> {
   return count ?? 0;
 }
 
-function extractBedrijfsnaam(organisatie: ActiveSubscription['organisatie']): string {
-  if (Array.isArray(organisatie)) {
-    return organisatie[0]?.bedrijfsnaam ?? 'Onbekend';
+function extractCompanyName(organization: ActiveSubscription['organization']): string {
+  if (Array.isArray(organization)) {
+    return organization[0]?.company_name ?? 'Onbekend';
   }
-  return organisatie?.bedrijfsnaam ?? 'Onbekend';
+  return organization?.company_name ?? 'Onbekend';
 }
 
-async function findConflictingOrganisations(params: {
+async function findConflictingOrganizations(params: {
   planId: string;
   newLimit: number;
-}): Promise<ConflictingOrganisation[]> {
+}): Promise<ConflictingOrganization[]> {
   const subscriptions = await fetchActiveSubscriptions(params.planId);
-  const conflicts: ConflictingOrganisation[] = [];
+  const conflicts: ConflictingOrganization[] = [];
 
   for (const subscription of subscriptions) {
-    const activeCount = await countActiveTrips(subscription.organisatie_id);
-    const bedrijfsnaam = extractBedrijfsnaam(subscription.organisatie);
+    const activeCount = await countActiveTrips(subscription.organization_id);
+    const company_name = extractCompanyName(subscription.organization);
 
     if (activeCount > params.newLimit) {
       conflicts.push({
-        organisatieId: subscription.organisatie_id,
-        bedrijfsnaam,
+        organizationId: subscription.organization_id,
+        company_name,
         actieveReizen: activeCount,
       });
     }
@@ -134,14 +134,14 @@ async function validateTripLimitReduction(params: {
     return;
   }
 
-  const conflicts = await findConflictingOrganisations({
+  const conflicts = await findConflictingOrganizations({
     planId,
     newLimit,
   });
 
   if (conflicts.length > 0) {
     throw new SubscriptionPlanError('TRIP_LIMIT_REDUCTION_BLOCKED', HTTP_FORBIDDEN, {
-      conflictingOrganisations: conflicts,
+      conflictingOrganizations: conflicts,
     });
   }
 }
@@ -183,14 +183,14 @@ export async function updateSubscriptionPlan(params: {
 
 interface UserOrgContext {
   authUserId: string;
-  requestedOrganisatieId: string | null;
+  requestedOrganizationId: string | null;
 }
 
-async function resolveOrganisatieForLimits(context: UserOrgContext): Promise<string> {
+async function resolveOrganizationForLimits(context: UserOrgContext): Promise<string> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('users')
-    .select('role, organisatie_id')
+    .select('role, organization_id')
     .eq('auth_user_id', context.authUserId)
     .single();
 
@@ -198,43 +198,43 @@ async function resolveOrganisatieForLimits(context: UserOrgContext): Promise<str
     throw new SubscriptionPlanError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
   }
 
-  if (!hasAnyRole(data.role, ['organisator', 'admin'])) {
+  if (!hasAnyRole(data.role, ['organizer', 'admin'])) {
     throw new SubscriptionPlanError(
-      'Unauthorized - Organisator or admin access required',
+      'Unauthorized - Organizer or admin access required',
       HTTP_FORBIDDEN,
     );
   }
 
-  const organisatieId = context.requestedOrganisatieId ?? data.organisatie_id;
+  const organizationId = context.requestedOrganizationId ?? data.organization_id;
 
-  if (!organisatieId) {
-    throw new SubscriptionPlanError('organisatie_id is required', HTTP_BAD_REQUEST);
+  if (!organizationId) {
+    throw new SubscriptionPlanError('organization_id is required', HTTP_BAD_REQUEST);
   }
 
-  const isOrganisatorAccessingOtherOrg =
-    hasRole(data.role, 'organisator') && data.organisatie_id !== organisatieId;
+  const isOrganizerAccessingOtherOrg =
+    hasRole(data.role, 'organizer') && data.organization_id !== organizationId;
 
-  if (isOrganisatorAccessingOtherOrg) {
+  if (isOrganizerAccessingOtherOrg) {
     throw new SubscriptionPlanError(
-      'Forbidden - Cannot access limits for other organisations',
+      'Forbidden - Cannot access limits for other organizations',
       HTTP_FORBIDDEN,
     );
   }
 
-  return organisatieId;
+  return organizationId;
 }
 
 interface SubscriptionJoinResult {
   plan_id: string;
   status: string;
   subscription_plans:
-    | { organisatoren: number; actieve_reizen: number }
-    | Array<{ organisatoren: number; actieve_reizen: number }>;
+    | { organizers: number; actieve_reizen: number }
+    | Array<{ organizers: number; actieve_reizen: number }>;
 }
 
 function extractPlanFromJoin(
   subscription: SubscriptionJoinResult,
-): { organisatoren: number; actieve_reizen: number } | null {
+): { organizers: number; actieve_reizen: number } | null {
   if (Array.isArray(subscription.subscription_plans)) {
     return subscription.subscription_plans[0] ?? null;
   }
@@ -247,15 +247,15 @@ function extractPlanFromJoin(
 export async function getSubscriptionLimits(
   context: UserOrgContext,
 ): Promise<SubscriptionPlanLimits | null> {
-  const organisatieId = await resolveOrganisatieForLimits(context);
+  const organizationId = await resolveOrganizationForLimits(context);
 
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('organization_subscriptions')
-    .select(`plan_id, status, subscription_plans!inner(organisatoren, actieve_reizen)`)
-    .eq('organisatie_id', organisatieId)
-    .eq('status', 'actief')
-    .order('start_datum', { ascending: false })
+    .select(`plan_id, status, subscription_plans!inner(organizers, actieve_reizen)`)
+    .eq('organization_id', organizationId)
+    .eq('status', 'active')
+    .order('start_date', { ascending: false })
     .limit(1);
 
   if (error) {
@@ -273,7 +273,7 @@ export async function getSubscriptionLimits(
   }
 
   return {
-    maxOrganisatoren: plan.organisatoren ?? 0,
+    maxOrganizers: plan.organizers ?? 0,
     maxActieveReizen: plan.actieve_reizen ?? 0,
   };
 }

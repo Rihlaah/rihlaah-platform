@@ -6,7 +6,7 @@ import BookingContent from './BookingContent';
 import TabNavigation from './TabNavigation';
 
 interface BookingData {
-  organisation: {
+  organization: {
     id: string;
     name: string;
     slug: string;

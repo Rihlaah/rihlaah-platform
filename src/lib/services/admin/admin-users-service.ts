@@ -6,7 +6,7 @@ export async function fetchAdminUsersList(): Promise<{ data?: unknown[]; error?:
 
   const { data: users, error: usersError } = await supabase
     .from('users')
-    .select('*, organisatie:organisaties(id, bedrijfsnaam)')
+    .select('*, organization:organizations(id, company_name)')
     .order('created_at', { ascending: false });
 
   if (usersError) {
@@ -73,7 +73,7 @@ async function fetchCreatorAndAttach(
 ): Promise<Record<string, unknown>> {
   const { data: creator } = await supabase
     .from('users')
-    .select('id, voornaam, achternaam, role')
+    .select('id, first_name, last_name, role')
     .eq('id', user.created_by)
     .maybeSingle();
 

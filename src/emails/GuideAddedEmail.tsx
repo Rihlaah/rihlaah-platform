@@ -53,8 +53,8 @@ export const GuideAddedEmail = ({
       <Text style={styles.greeting}>Beste {firstName},</Text>
 
       <Text style={styles.paragraph}>
-        De organisatie <strong>{organizationName}</strong> heeft je toegevoegd als begeleider op het
-        Rihlaah platform.
+        De organization <strong>{organizationName}</strong> heeft je toegevoegd als begeleider op
+        het Rihlaah platform.
       </Text>
 
       <Text style={styles.paragraph}>

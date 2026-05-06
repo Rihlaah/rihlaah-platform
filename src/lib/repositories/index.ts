@@ -1,7 +1,7 @@
 export { groupService } from './group-repository';
 export { guideService } from './guide-repository';
-export { organisatieService, organisatieWithOrganisatorsService } from './organization-repository';
-export { organisatorService } from './organizer-repository';
+export { organizationService, organizationWithOrganizersService } from './organization-repository';
+export { organizerService } from './organizer-repository';
 export { pilgrimService } from './pilgrim-repository';
 export {
   roomAssignmentService,

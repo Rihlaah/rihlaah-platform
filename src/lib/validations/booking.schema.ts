@@ -4,33 +4,24 @@ import { uuidSchema } from './common.schema';
 
 export const mainBookerSchema = z
   .object({
-    voornaam: z.string().optional(),
-    achternaam: z.string().optional(),
     first_name: z.string().optional(),
     last_name: z.string().optional(),
-    geboortedatum: z.string().optional(),
+    date_of_birth: z.string().optional(),
     birthdate: z.string().nullable().optional(),
     aanhef: z.enum(['heer', 'mevrouw']).optional(),
     gender: z.string().optional(),
     emailadres: z.string().optional(),
     email: z.string().optional(),
-    telefoon: z.string().optional(),
     phone: z.string().nullable().optional(),
-    adres: z.string().optional(),
     address: z.string().nullable().optional(),
-    postcode: z.string().nullable().optional(),
-    plaats: z.string().optional(),
+    postal_code: z.string().nullable().optional(),
     city: z.string().nullable().optional(),
     land: z.string().optional(),
     country: z.string().nullable().optional(),
   })
-  .refine(
-    (data) =>
-      (data.voornaam || data.first_name) &&
-      (data.achternaam || data.last_name) &&
-      (data.emailadres || data.email),
-    { message: 'Main booker requires name and email' },
-  );
+  .refine((data) => data.first_name && data.last_name && (data.emailadres || data.email), {
+    message: 'Main booker requires name and email',
+  });
 
 export type MainBookerInput = z.infer<typeof mainBookerSchema>;
 
@@ -50,7 +41,7 @@ export const extrasSelectionItemSchema = z.object({
 
 export const createBookingSchema = z.object({
   trip_id: uuidSchema,
-  organisation_id: uuidSchema,
+  organization_id: uuidSchema,
   main_booker: mainBookerSchema,
   travelers: z.record(z.string(), z.number()).optional(),
   room_selection: z.array(roomSelectionItemSchema).min(1, 'Room selection is required'),

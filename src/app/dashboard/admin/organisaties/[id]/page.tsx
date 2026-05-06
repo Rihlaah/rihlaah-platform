@@ -5,9 +5,9 @@ import { useParams, useRouter } from 'next/navigation';
 
 import { createAuthUser } from '@/lib/auth/auth-admin';
 import {
-  organisatieService,
-  organisatorService,
+  organizationService,
   organizationSubscriptionService,
+  organizerService,
   subscriptionPlanService,
   userService,
 } from '@/lib/database';
@@ -22,11 +22,11 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import StandardModal from '@/components/modals/StandardModal';
 
 import type {
-  Organisatie,
-  Organisator,
-  OrganisatorFormData,
+  Organization,
   OrganizationSubscriptionFormData,
   OrganizationSubscriptionWithDetails,
+  Organizer,
+  OrganizerFormData,
   SubscriptionPlan,
 } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
@@ -37,7 +37,7 @@ interface DbUser {
   id: string;
 }
 
-interface OrganisatorLimit {
+interface OrganizerLimit {
   current: number;
   max: number | null;
 }
@@ -99,34 +99,34 @@ function resolveSubscriptionData(
   return null;
 }
 
-function getOrganisatorStatusClass(status: string): string {
-  if (status === 'actief') {
+function getOrganizerStatusClass(status: string): string {
+  if (status === 'active') {
     return 'bg-green-100 text-green-800';
   }
-  if (status === 'inactief') {
+  if (status === 'inactive') {
     return 'bg-red-100 text-red-800';
   }
   return 'bg-yellow-100 text-yellow-800';
 }
 
-function getOrganisatieStatusClass(status: string): string {
-  if (status === 'actief') {
+function getOrganizationStatusClass(status: string): string {
+  if (status === 'active') {
     return 'bg-green-100 text-green-800';
   }
-  if (status === 'inactief') {
+  if (status === 'inactive') {
     return 'bg-red-100 text-red-800';
   }
   return 'bg-yellow-100 text-yellow-800';
 }
 
 function getSubscriptionStatusClass(status: string | undefined): string {
-  if (status === 'actief') {
+  if (status === 'active') {
     return 'bg-green-100 text-green-800';
   }
-  if (status === 'verlopen') {
+  if (status === 'expired') {
     return 'bg-red-100 text-red-800';
   }
-  if (status === 'geannuleerd') {
+  if (status === 'cancelled') {
     return 'bg-gray-100 text-gray-800';
   }
   return 'bg-yellow-100 text-yellow-800';
@@ -142,7 +142,7 @@ function buildEnforcementSuccessMessage(
   return baseMessage;
 }
 
-function isOrganisatorLimitReached(limit: OrganisatorLimit | null): boolean {
+function isOrganizerLimitReached(limit: OrganizerLimit | null): boolean {
   if (!limit) {
     return false;
   }
@@ -152,20 +152,15 @@ function isOrganisatorLimitReached(limit: OrganisatorLimit | null): boolean {
   return limit.current >= limit.max;
 }
 
-function buildOrganisatorLimitLabel(
-  limit: OrganisatorLimit | null,
-  organisators: Organisator[],
-): string {
+function buildOrganizerLimitLabel(limit: OrganizerLimit | null, organizers: Organizer[]): string {
   if (!limit) {
-    const activeCount = organisators.filter(
-      (organisator) => organisator.status === 'actief',
-    ).length;
+    const activeCount = organizers.filter((organizer) => organizer.status === 'active').length;
     return `Actieve organisatoren: ${activeCount} (geen abonnement)`;
   }
   if (limit.max === -1) {
-    return `Actieve organisatoren: ${limit.current} (onbeperkt)`;
+    return `Actieve organizers: ${limit.current} (onbeperkt)`;
   }
-  return `Actieve organisatoren: ${limit.current}/${limit.max}`;
+  return `Actieve organizers: ${limit.current}/${limit.max}`;
 }
 
 // ---- Sub-components ----
@@ -189,12 +184,12 @@ function NotFoundScreen({ onBack }: NotFoundScreenProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50">
       <div className="text-center">
-        <h1 className="mb-4 text-2xl font-bold text-gray-800">Organisatie niet gevonden</h1>
+        <h1 className="mb-4 text-2xl font-bold text-gray-800">Organization niet gevonden</h1>
         <button
           onClick={onBack}
           className="rounded-md bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500"
         >
-          Terug naar organisaties
+          Terug naar organizations
         </button>
       </div>
     </div>
@@ -332,87 +327,87 @@ function PageHeaderButtons({
   );
 }
 
-interface OrganisatieGegevensProps {
-  organisatie: Organisatie;
+interface OrganizationGegevensProps {
+  organization: Organization;
   isEditing: boolean;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
 }
 
-function OrganisatieGegevens({ organisatie, isEditing, onChange }: OrganisatieGegevensProps) {
+function OrganizationGegevens({ organization, isEditing, onChange }: OrganizationGegevensProps) {
   return (
-    <SectionCard title="Organisatiegegevens" isEditing={isEditing}>
+    <SectionCard title="Organizationgegevens" isEditing={isEditing}>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {isEditing ? (
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Bedrijfsnaam</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">CompanyName</label>
             <input
               type="text"
-              name="bedrijfsnaam"
-              value={organisatie.bedrijfsnaam}
+              name="company_name"
+              value={organization.company_name}
               onChange={onChange}
               className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
             />
           </div>
         ) : (
-          <DataField label="Bedrijfsnaam" value={organisatie.bedrijfsnaam} />
+          <DataField label="CompanyName" value={organization.company_name} />
         )}
         {isEditing ? (
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Adres</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Address</label>
             <input
               type="text"
-              name="adres"
-              value={organisatie.adres}
+              name="address"
+              value={organization.address}
               onChange={onChange}
               className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
             />
           </div>
         ) : (
-          <DataField label="Adres" value={organisatie.adres} />
+          <DataField label="Address" value={organization.address} />
         )}
         {isEditing ? (
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">E-mail adres</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">E-mail address</label>
             <input
               type="email"
               name="email"
-              value={organisatie.email}
+              value={organization.email}
               onChange={onChange}
               className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
             />
           </div>
         ) : (
-          <DataField label="E-mail adres" value={organisatie.email} />
+          <DataField label="E-mail address" value={organization.email} />
         )}
         <EditableField
-          label="Postcode"
-          name="postcode"
-          value={organisatie.postcode}
+          label="PostalCode"
+          name="postal_code"
+          value={organization.postal_code}
           isEditing={isEditing}
           onChange={onChange}
         />
         <EditableField
-          label="Telefoon"
-          name="telefoon"
+          label="Phone"
+          name="phone"
           type="tel"
-          value={organisatie.telefoon || ''}
-          displayValue={organisatie.telefoon || '-'}
+          value={organization.phone || ''}
+          displayValue={organization.phone || '-'}
           isEditing={isEditing}
           onChange={onChange}
         />
         <EditableField
-          label="Plaats"
-          name="plaats"
-          value={organisatie.plaats}
+          label="City"
+          name="city"
+          value={organization.city}
           isEditing={isEditing}
           onChange={onChange}
         />
         <EditableField
-          label="Mobiel"
-          name="mobiel"
+          label="Mobile"
+          name="mobile"
           type="tel"
-          value={organisatie.mobiel || ''}
-          displayValue={organisatie.mobiel || '-'}
+          value={organization.mobile || ''}
+          displayValue={organization.mobile || '-'}
           isEditing={isEditing}
           onChange={onChange}
         />
@@ -421,19 +416,19 @@ function OrganisatieGegevens({ organisatie, isEditing, onChange }: OrganisatieGe
           {isEditing ? (
             <select
               name="status"
-              value={organisatie.status}
+              value={organization.status}
               onChange={onChange}
               className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
             >
-              <option value="actief">Actief</option>
-              <option value="inactief">Inactief</option>
+              <option value="active">Actief</option>
+              <option value="inactive">Inactief</option>
               <option value="pending">Pending</option>
             </select>
           ) : (
             <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getOrganisatieStatusClass(organisatie.status)}`}
+              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getOrganizationStatusClass(organization.status)}`}
             >
-              {organisatie.status}
+              {organization.status}
             </span>
           )}
         </div>
@@ -443,12 +438,12 @@ function OrganisatieGegevens({ organisatie, isEditing, onChange }: OrganisatieGe
 }
 
 interface ContactpersoonProps {
-  organisatie: Organisatie;
+  organization: Organization;
   isEditing: boolean;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
 }
 
-function Contactpersoon({ organisatie, isEditing, onChange }: ContactpersoonProps) {
+function Contactpersoon({ organization, isEditing, onChange }: ContactpersoonProps) {
   return (
     <SectionCard title="Contactpersoon" isEditing={isEditing}>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -458,24 +453,24 @@ function Contactpersoon({ organisatie, isEditing, onChange }: ContactpersoonProp
             <div className="space-y-2">
               <input
                 type="text"
-                name="contact_voornaam"
-                value={organisatie.contact_voornaam}
+                name="contact_first_name"
+                value={organization.contact_first_name}
                 onChange={onChange}
-                placeholder="Voornaam"
+                placeholder="FirstName"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
               />
               <input
                 type="text"
-                name="contact_achternaam"
-                value={organisatie.contact_achternaam}
+                name="contact_last_name"
+                value={organization.contact_last_name}
                 onChange={onChange}
-                placeholder="Achternaam"
+                placeholder="LastName"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
               />
             </div>
           ) : (
             <p className="text-gray-800">
-              {organisatie.contact_voornaam} {organisatie.contact_achternaam}
+              {organization.contact_first_name} {organization.contact_last_name}
             </p>
           )}
         </div>
@@ -483,17 +478,17 @@ function Contactpersoon({ organisatie, isEditing, onChange }: ContactpersoonProp
           label="E-mailadres"
           name="contact_email"
           type="email"
-          value={organisatie.contact_email || ''}
-          displayValue={organisatie.contact_email || '-'}
+          value={organization.contact_email || ''}
+          displayValue={organization.contact_email || '-'}
           isEditing={isEditing}
           onChange={onChange}
         />
         <EditableField
-          label="Mobiel"
-          name="contact_mobiel"
+          label="Mobile"
+          name="contact_mobile"
           type="tel"
-          value={organisatie.contact_mobiel || ''}
-          displayValue={organisatie.contact_mobiel || '-'}
+          value={organization.contact_mobile || ''}
+          displayValue={organization.contact_mobile || '-'}
           isEditing={isEditing}
           onChange={onChange}
         />
@@ -503,45 +498,45 @@ function Contactpersoon({ organisatie, isEditing, onChange }: ContactpersoonProp
 }
 
 interface FacturatiegegevensProps {
-  organisatie: Organisatie;
+  organization: Organization;
   isEditing: boolean;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
 }
 
-function Facturatiegegevens({ organisatie, isEditing, onChange }: FacturatiegegevensProps) {
+function Facturatiegegevens({ organization, isEditing, onChange }: FacturatiegegevensProps) {
   return (
     <SectionCard title="Facturatiegegevens" isEditing={isEditing}>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <EditableField
           label="IBAN"
           name="iban"
-          value={organisatie.iban || ''}
-          displayValue={organisatie.iban || '-'}
+          value={organization.iban || ''}
+          displayValue={organization.iban || '-'}
           isEditing={isEditing}
           onChange={onChange}
         />
         <EditableField
           label="BTW-nummer"
-          name="btw_nummer"
-          value={organisatie.btw_nummer || ''}
-          displayValue={organisatie.btw_nummer || '-'}
+          name="vat_number"
+          value={organization.vat_number || ''}
+          displayValue={organization.vat_number || '-'}
           isEditing={isEditing}
           onChange={onChange}
         />
         <EditableField
-          label="E-mail adres"
-          name="facturatie_email"
+          label="E-mail address"
+          name="billing_email"
           type="email"
-          value={organisatie.facturatie_email || ''}
-          displayValue={organisatie.facturatie_email || '-'}
+          value={organization.billing_email || ''}
+          displayValue={organization.billing_email || '-'}
           isEditing={isEditing}
           onChange={onChange}
         />
         <EditableField
           label="KVK-nummer"
-          name="kvk_nummer"
-          value={organisatie.kvk_nummer || ''}
-          displayValue={organisatie.kvk_nummer || '-'}
+          name="coc_number"
+          value={organization.coc_number || ''}
+          displayValue={organization.coc_number || '-'}
           isEditing={isEditing}
           onChange={onChange}
         />
@@ -550,7 +545,7 @@ function Facturatiegegevens({ organisatie, isEditing, onChange }: Facturatiegege
   );
 }
 
-interface AbonnementsplanProps {
+interface SubscriptionPlanProps {
   subscription: OrganizationSubscriptionWithDetails | null;
   subscriptionPlans: SubscriptionPlan[];
   subscriptionFormData: OrganizationSubscriptionFormData;
@@ -631,8 +626,8 @@ function SubscriptionStatusField({
           onChange={onInputChange}
           className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         >
-          <option value="actief">Actief</option>
-          <option value="inactief">Inactief</option>
+          <option value="active">Actief</option>
+          <option value="inactive">Inactief</option>
           <option value="verlopen">Verlopen</option>
           <option value="geannuleerd">Geannuleerd</option>
         </select>
@@ -682,13 +677,13 @@ function SubscriptionDateField({
   );
 }
 
-interface AbonnementsplanActionsProps {
+interface SubscriptionPlanActionsProps {
   isSaving: boolean;
   onCancel: () => void;
   onSave: () => void;
 }
 
-function AbonnementsplanActions({ isSaving, onCancel, onSave }: AbonnementsplanActionsProps) {
+function SubscriptionPlanActions({ isSaving, onCancel, onSave }: SubscriptionPlanActionsProps) {
   return (
     <div className="mt-6 flex justify-end space-x-3">
       <button
@@ -708,12 +703,12 @@ function AbonnementsplanActions({ isSaving, onCancel, onSave }: AbonnementsplanA
   );
 }
 
-interface AbonnementsplanHeaderProps {
+interface SubscriptionPlanHeaderProps {
   isEditing: boolean;
   onEdit: () => void;
 }
 
-function AbonnementsplanHeader({ isEditing, onEdit }: AbonnementsplanHeaderProps) {
+function SubscriptionPlanHeader({ isEditing, onEdit }: SubscriptionPlanHeaderProps) {
   return (
     <div className="mb-4 flex items-center justify-between">
       <SectionTitle title="Abonnementsplan" className="mb-0" />
@@ -734,7 +729,7 @@ function AbonnementsplanHeader({ isEditing, onEdit }: AbonnementsplanHeaderProps
   );
 }
 
-function Abonnementsplan({
+function SubscriptionPlan({
   subscription,
   subscriptionPlans,
   subscriptionFormData,
@@ -747,10 +742,10 @@ function Abonnementsplan({
   onSave,
   onInputChange,
   onStartDateChange,
-}: AbonnementsplanProps) {
+}: SubscriptionPlanProps) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-      <AbonnementsplanHeader isEditing={isEditing} onEdit={onEdit} />
+      <SubscriptionPlanHeader isEditing={isEditing} onEdit={onEdit} />
 
       {subscriptionError && (
         <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
@@ -773,19 +768,19 @@ function Abonnementsplan({
           onInputChange={onInputChange}
         />
         <SubscriptionDateField
-          label="Startdatum"
-          fieldName="start_datum"
+          label="StartDate"
+          fieldName="start_date"
           isEditing={isEditing}
-          formValue={subscriptionFormData.start_datum}
-          displayDate={subscription?.start_datum}
+          formValue={subscriptionFormData.start_date}
+          displayDate={subscription?.start_date}
           onChange={onStartDateChange}
         />
         <SubscriptionDateField
-          label="Einddatum"
-          fieldName="eind_datum"
+          label="EndDate"
+          fieldName="end_date"
           isEditing={isEditing}
-          formValue={subscriptionFormData.eind_datum}
-          displayDate={subscription?.eind_datum}
+          formValue={subscriptionFormData.end_date}
+          displayDate={subscription?.end_date}
           onChange={onInputChange as (e: React.ChangeEvent<HTMLInputElement>) => void}
         />
         <SubscriptionStatusField
@@ -797,57 +792,57 @@ function Abonnementsplan({
       </div>
 
       {isEditing && (
-        <AbonnementsplanActions isSaving={isSaving} onCancel={onCancel} onSave={onSave} />
+        <SubscriptionPlanActions isSaving={isSaving} onCancel={onCancel} onSave={onSave} />
       )}
     </div>
   );
 }
 
-interface OrganisatorsTableProps {
-  organisators: Organisator[];
-  organisatorLimit: OrganisatorLimit | null;
+interface OrganizersTableProps {
+  organizers: Organizer[];
+  organizerLimit: OrganizerLimit | null;
   showAddForm: boolean;
-  newOrganisator: OrganisatorFormData;
+  newOrganizer: OrganizerFormData;
   isSaving: boolean;
   onToggleAddForm: () => void;
   onCancelAdd: () => void;
   onAdd: () => void;
-  onRowClick: (organisator: Organisator) => void;
-  onNewOrganisatorChange: (field: keyof OrganisatorFormData, value: string) => void;
+  onRowClick: (organizer: Organizer) => void;
+  onNewOrganizerChange: (field: keyof OrganizerFormData, value: string) => void;
 }
 
-function OrganisatorsTable({
-  organisators,
-  organisatorLimit,
+function OrganizersTable({
+  organizers,
+  organizerLimit,
   showAddForm,
-  newOrganisator,
+  newOrganizer,
   isSaving,
   onToggleAddForm,
   onCancelAdd,
   onAdd,
   onRowClick,
-  onNewOrganisatorChange,
-}: OrganisatorsTableProps) {
-  const isAtLimit = isOrganisatorLimitReached(organisatorLimit);
-  const limitLabel = buildOrganisatorLimitLabel(organisatorLimit, organisators);
+  onNewOrganizerChange,
+}: OrganizersTableProps) {
+  const isAtLimit = isOrganizerLimitReached(organizerLimit);
+  const limitLabel = buildOrganizerLimitLabel(organizerLimit, organizers);
   const isAddDisabled =
-    isSaving || !newOrganisator.voornaam || !newOrganisator.achternaam || !newOrganisator.email;
+    isSaving || !newOrganizer.first_name || !newOrganizer.last_name || !newOrganizer.email;
 
-  const organisatorColumns: Column<Organisator>[] = [
-    { header: 'Voornaam', accessor: 'voornaam' },
-    { header: 'Achternaam', accessor: 'achternaam' },
+  const organizerColumns: Column<Organizer>[] = [
+    { header: 'FirstName', accessor: 'first_name' },
+    { header: 'LastName', accessor: 'last_name' },
     { header: 'E-mailadres', accessor: 'email' },
     {
-      header: 'Mobiel',
-      render: (item: Organisator) => (
-        <span className="text-base text-gray-900">{item.mobiel || '-'}</span>
+      header: 'Mobile',
+      render: (item: Organizer) => (
+        <span className="text-base text-gray-900">{item.mobile || '-'}</span>
       ),
     },
     {
       header: 'Status',
-      render: (item: Organisator) => (
+      render: (item: Organizer) => (
         <span
-          className={`inline-flex items-center rounded-full px-3 py-1 text-base font-medium ${getOrganisatorStatusClass(item.status)}`}
+          className={`inline-flex items-center rounded-full px-3 py-1 text-base font-medium ${getOrganizerStatusClass(item.status)}`}
         >
           {item.status}
         </span>
@@ -859,7 +854,7 @@ function OrganisatorsTable({
     <div className="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <SectionTitle title="Organisator" className="mb-0" />
+          <SectionTitle title="Organizer" className="mb-0" />
           <p className="mt-1 text-sm text-gray-600">{limitLabel}</p>
         </div>
         <button
@@ -873,43 +868,43 @@ function OrganisatorsTable({
 
       {showAddForm && (
         <div className="mb-6 rounded-lg bg-gray-50 p-4">
-          <h3 className="text-md mb-4 font-medium text-gray-800">Nieuwe organisator toevoegen</h3>
+          <h3 className="text-md mb-4 font-medium text-gray-800">Nieuwe organizer toevoegen</h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
             <input
               type="text"
-              placeholder="Voornaam"
-              value={newOrganisator.voornaam}
-              onChange={(e) => onNewOrganisatorChange('voornaam', e.target.value)}
+              placeholder="FirstName"
+              value={newOrganizer.first_name}
+              onChange={(e) => onNewOrganizerChange('first_name', e.target.value)}
               className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
             />
             <input
               type="text"
-              placeholder="Achternaam"
-              value={newOrganisator.achternaam}
-              onChange={(e) => onNewOrganisatorChange('achternaam', e.target.value)}
+              placeholder="LastName"
+              value={newOrganizer.last_name}
+              onChange={(e) => onNewOrganizerChange('last_name', e.target.value)}
               className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
             />
             <input
               type="email"
               placeholder="E-mail"
-              value={newOrganisator.email}
-              onChange={(e) => onNewOrganisatorChange('email', e.target.value)}
+              value={newOrganizer.email}
+              onChange={(e) => onNewOrganizerChange('email', e.target.value)}
               className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
             />
             <input
               type="tel"
-              placeholder="Mobiel"
-              value={newOrganisator.mobiel}
-              onChange={(e) => onNewOrganisatorChange('mobiel', e.target.value)}
+              placeholder="Mobile"
+              value={newOrganizer.mobile}
+              onChange={(e) => onNewOrganizerChange('mobile', e.target.value)}
               className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
             />
             <select
-              value={newOrganisator.status}
-              onChange={(e) => onNewOrganisatorChange('status', e.target.value)}
+              value={newOrganizer.status}
+              onChange={(e) => onNewOrganizerChange('status', e.target.value)}
               className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
             >
-              <option value="actief">Actief</option>
-              <option value="inactief">Inactief</option>
+              <option value="active">Actief</option>
+              <option value="inactive">Inactief</option>
               <option value="pending">Pending</option>
             </select>
           </div>
@@ -931,12 +926,12 @@ function OrganisatorsTable({
         </div>
       )}
 
-      {organisators.length > 0 ? (
+      {organizers.length > 0 ? (
         <DashboardTable
-          data={organisators}
-          columns={organisatorColumns}
+          data={organizers}
+          columns={organizerColumns}
           onRowClick={onRowClick}
-          getRowId={(item: Organisator) => item.id}
+          getRowId={(item: Organizer) => item.id}
         />
       ) : (
         <div className="py-8 text-center text-gray-500">
@@ -953,9 +948,9 @@ function OrganisatorsTable({
               d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"
             />
           </svg>
-          <p className="mb-2 text-lg font-medium text-gray-700">Geen organisators gevonden</p>
+          <p className="mb-2 text-lg font-medium text-gray-700">Geen organizers gevonden</p>
           <p className="text-sm text-gray-500">
-            Klik op &quot;Toevoegen&quot; om een nieuwe organisator toe te voegen.
+            Klik op &quot;Toevoegen&quot; om een nieuwe organizer toe te voegen.
           </p>
         </div>
       )}
@@ -963,8 +958,8 @@ function OrganisatorsTable({
   );
 }
 
-interface DeleteOrganisatieModalProps {
-  bedrijfsnaam: string;
+interface DeleteOrganizationModalProps {
+  company_name: string;
   deleteConfirmation: string;
   isDeleting: boolean;
   onConfirmationChange: (value: string) => void;
@@ -972,14 +967,14 @@ interface DeleteOrganisatieModalProps {
   onDelete: () => void;
 }
 
-function DeleteOrganisatieModal({
-  bedrijfsnaam,
+function DeleteOrganizationModal({
+  company_name,
   deleteConfirmation,
   isDeleting,
   onConfirmationChange,
   onCancel,
   onDelete,
-}: DeleteOrganisatieModalProps) {
+}: DeleteOrganizationModalProps) {
   return (
     <div className="bg-opacity-50 fixed inset-0 z-50 flex items-center justify-center bg-black">
       <div className="mx-4 w-full max-w-md rounded-lg bg-white p-6">
@@ -1002,14 +997,14 @@ function DeleteOrganisatieModal({
         </div>
 
         <div className="mb-6 text-center">
-          <h3 className="mb-2 text-lg font-medium text-gray-900">Organisatie verwijderen</h3>
+          <h3 className="mb-2 text-lg font-medium text-gray-900">Organization verwijderen</h3>
           <p className="mb-4 text-sm text-gray-500">
-            Weet je zeker dat je de organisatie <strong>&quot;{bedrijfsnaam}&quot;</strong> wilt
+            Weet je zeker dat je de organization <strong>&quot;{company_name}&quot;</strong> wilt
             verwijderen?
           </p>
           <p className="mb-4 text-sm text-red-600">
-            <strong>Waarschuwing:</strong> Dit zal ook alle organisators, gebruikers en abonnementen
-            van deze organisatie verwijderen. Deze actie kan niet ongedaan worden gemaakt.
+            <strong>Waarschuwing:</strong> Dit zal ook alle organizers, gebruikers en abonnementen
+            van deze organization verwijderen. Deze actie kan niet ongedaan worden gemaakt.
           </p>
           <p className="mb-4 text-sm text-gray-700">
             Typ <strong>&quot;verwijder&quot;</strong> om te bevestigen:
@@ -1048,11 +1043,11 @@ function DeleteOrganisatieModal({
 
 // ---- Async data helpers (outside component) ----
 
-async function fetchOrganisatorLimits(
-  organisatieId: string,
+async function fetchOrganizerLimits(
+  organizationId: string,
   accessToken: string,
-): Promise<{ maxOrganisatoren: number | null } | null> {
-  const response = await fetch(`/api/subscription-plans/limits?organisatie_id=${organisatieId}`, {
+): Promise<{ maxOrganizers: number | null } | null> {
+  const response = await fetch(`/api/subscription-plans/limits?organization_id=${organizationId}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
@@ -1062,81 +1057,79 @@ async function fetchOrganisatorLimits(
   return limits;
 }
 
-async function loadOrganisatorLimit(organisatieId: string): Promise<OrganisatorLimit> {
-  const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId);
+async function loadOrganizerLimit(organizationId: string): Promise<OrganizerLimit> {
+  const currentCount = await organizerService.getActiveCountByOrganizationId(organizationId);
   const { data: sessionData } = await supabase.auth.getSession();
 
   if (!sessionData.session?.access_token) {
     throw new Error('No session found');
   }
 
-  const limits = await fetchOrganisatorLimits(organisatieId, sessionData.session.access_token);
+  const limits = await fetchOrganizerLimits(organizationId, sessionData.session.access_token);
   return {
     current: currentCount,
-    max: limits?.maxOrganisatoren ?? null,
+    max: limits?.maxOrganizers ?? null,
   };
 }
 
 async function deactivateExpiredSubscription(
   subscriptionData: OrganizationSubscriptionWithDetails,
-  organisatieData: Organisatie,
-  organisatieId: string,
+  organizationData: Organization,
+  organizationId: string,
 ): Promise<void> {
   const todayString = getTodayString();
-  const endDate = subscriptionData.eind_datum;
+  const endDate = subscriptionData.end_date;
 
-  if (subscriptionData.status !== 'actief' || !endDate || endDate >= todayString) {
+  if (subscriptionData.status !== 'active' || !endDate || endDate >= todayString) {
     return;
   }
 
-  await organizationSubscriptionService.update(subscriptionData.id, { status: 'inactief' });
+  await organizationSubscriptionService.update(subscriptionData.id, { status: 'inactive' });
 
-  if (organisatieData.status === 'actief') {
-    await organisatieService.update(organisatieId, { status: 'inactief' });
+  if (organizationData.status === 'active') {
+    await organizationService.update(organizationId, { status: 'inactive' });
   }
 }
 
-async function fixInactiveOrganisatorsIfNeeded(
-  organisatieData: Organisatie,
-  organisatorsData: Organisator[],
-  organisatieId: string,
+async function fixInactiveOrganizersIfNeeded(
+  organizationData: Organization,
+  organizersData: Organizer[],
+  organizationId: string,
 ): Promise<boolean> {
-  if (organisatieData.status !== 'inactief') {
+  if (organizationData.status !== 'inactive') {
     return false;
   }
-  const activeCount = organisatorsData.filter(
-    (organisator) => organisator.status === 'actief',
-  ).length;
+  const activeCount = organizersData.filter((organizer) => organizer.status === 'active').length;
   if (activeCount === 0) {
     return false;
   }
-  const result = await organisatieService.ensureOrganisatorsInactive(organisatieId);
+  const result = await organizationService.ensureOrganizersInactive(organizationId);
   return result.deactivated > 0;
 }
 
 async function deactivateIfNoActiveSubscription(
-  organisatieData: Organisatie,
-  organisatieId: string,
+  organizationData: Organization,
+  organizationId: string,
 ): Promise<boolean> {
-  if (organisatieData.status !== 'actief') {
+  if (organizationData.status !== 'active') {
     return false;
   }
   const hasActiveSubscription =
-    await organizationSubscriptionService.hasActiveSubscription(organisatieId);
+    await organizationSubscriptionService.hasActiveSubscription(organizationId);
   if (hasActiveSubscription) {
     return false;
   }
-  await organisatieService.update(organisatieId, { status: 'inactief' });
+  await organizationService.update(organizationId, { status: 'inactive' });
   return true;
 }
 
-async function sendOrganisatorActivationEmail(email: string, voornaam: string): Promise<void> {
+async function sendOrganizerActivationEmail(email: string, first_name: string): Promise<void> {
   const emailResponse = await fetch('/api/auth/send-organizer-activation', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       email,
-      firstName: voornaam || 'Beste gebruiker',
+      firstName: first_name || 'Beste gebruiker',
     }),
   });
   if (!emailResponse.ok) {
@@ -1147,22 +1140,22 @@ async function sendOrganisatorActivationEmail(email: string, voornaam: string): 
 
 // ---- Main component ----
 
-export default function OrganisatieProfilePage() {
+export default function OrganizationProfilePage() {
   const [user, setUser] = useState<User | null>(null);
   const [dbUser, setDbUser] = useState<DbUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [organisatie, setOrganisatie] = useState<Organisatie | null>(null);
-  const [organisators, setOrganisators] = useState<Organisator[]>([]);
+  const [organization, setOrganization] = useState<Organization | null>(null);
+  const [organizers, setOrganizers] = useState<Organizer[]>([]);
   const [editing, setEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
-  const [showAddOrganisator, setShowAddOrganisator] = useState(false);
-  const [newOrganisator, setNewOrganisator] = useState<OrganisatorFormData>({
-    voornaam: '',
-    achternaam: '',
+  const [showAddOrganizer, setShowAddOrganizer] = useState(false);
+  const [newOrganizer, setNewOrganizer] = useState<OrganizerFormData>({
+    first_name: '',
+    last_name: '',
     email: '',
-    mobiel: '',
-    status: 'actief',
+    mobile: '',
+    status: 'active',
   });
 
   const [subscription, setSubscription] = useState<OrganizationSubscriptionWithDetails | null>(
@@ -1173,9 +1166,9 @@ export default function OrganisatieProfilePage() {
   const [subscriptionFormData, setSubscriptionFormData] =
     useState<OrganizationSubscriptionFormData>({
       plan_id: '',
-      start_datum: '',
-      eind_datum: '',
-      status: 'actief',
+      start_date: '',
+      end_date: '',
+      status: 'active',
     });
   const [subscriptionSaving, setSubscriptionSaving] = useState(false);
   const [subscriptionError, setSubscriptionError] = useState('');
@@ -1186,11 +1179,11 @@ export default function OrganisatieProfilePage() {
   const [deleting, setDeleting] = useState(false);
 
   const [showSubscriptionErrorModal, setShowSubscriptionErrorModal] = useState(false);
-  const [organisatorLimit, setOrganisatorLimit] = useState<OrganisatorLimit | null>(null);
+  const [organizerLimit, setOrganizerLimit] = useState<OrganizerLimit | null>(null);
 
   const router = useRouter();
   const params = useParams();
-  const organisatieId = params.id as string;
+  const organizationId = params.id as string;
 
   useEffect(() => {
     const getUser = async () => {
@@ -1231,7 +1224,7 @@ export default function OrganisatieProfilePage() {
   }, [router]);
 
   const loadData = useCallback(async () => {
-    if (!organisatieId) {
+    if (!organizationId) {
       return;
     }
 
@@ -1244,63 +1237,63 @@ export default function OrganisatieProfilePage() {
     } finally {
       setLoading(false);
     }
-  }, [organisatieId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [organizationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadCoreData = async () => {
-    const [organisatieData, organisatorsData, plansData] = await Promise.all([
-      organisatieService.getById(organisatieId),
-      organisatorService.getByOrganisatieId(organisatieId),
+    const [organizationData, organizersData, plansData] = await Promise.all([
+      organizationService.getById(organizationId),
+      organizerService.getByOrganizationId(organizationId),
       subscriptionPlanService.getAll(),
     ]);
 
-    setOrganisatie(organisatieData);
-    setOrganisators(organisatorsData);
+    setOrganization(organizationData);
+    setOrganizers(organizersData);
     setSubscriptionPlans(plansData);
 
-    await applyOrganisatieStatusFixes(organisatieData, organisatorsData);
-    await loadAndApplyOrganisatorLimit();
-    await loadAndApplySubscription(organisatieData);
+    await applyOrganizationStatusFixes(organizationData, organizersData);
+    await loadAndApplyOrganizerLimit();
+    await loadAndApplySubscription(organizationData);
   };
 
-  const applyOrganisatieStatusFixes = async (
-    organisatieData: Organisatie,
-    organisatorsData: Organisator[],
+  const applyOrganizationStatusFixes = async (
+    organizationData: Organization,
+    organizersData: Organizer[],
   ) => {
-    const deactivated = await deactivateIfNoActiveSubscription(organisatieData, organisatieId);
+    const deactivated = await deactivateIfNoActiveSubscription(organizationData, organizationId);
     if (deactivated) {
-      const updated = await organisatieService.getById(organisatieId);
-      setOrganisatie(updated);
-      const updatedOrganisators = await organisatorService.getByOrganisatieId(organisatieId);
-      setOrganisators(updatedOrganisators);
+      const updated = await organizationService.getById(organizationId);
+      setOrganization(updated);
+      const updatedOrganizers = await organizerService.getByOrganizationId(organizationId);
+      setOrganizers(updatedOrganizers);
       return;
     }
 
-    const organisatorsFixed = await fixInactiveOrganisatorsIfNeeded(
-      organisatieData,
-      organisatorsData,
-      organisatieId,
+    const organizersFixed = await fixInactiveOrganizersIfNeeded(
+      organizationData,
+      organizersData,
+      organizationId,
     );
-    if (organisatorsFixed) {
-      const updatedOrganisators = await organisatorService.getByOrganisatieId(organisatieId);
-      setOrganisators(updatedOrganisators);
+    if (organizersFixed) {
+      const updatedOrganizers = await organizerService.getByOrganizationId(organizationId);
+      setOrganizers(updatedOrganizers);
     }
   };
 
-  const loadAndApplyOrganisatorLimit = async () => {
+  const loadAndApplyOrganizerLimit = async () => {
     try {
-      const limit = await loadOrganisatorLimit(organisatieId);
-      setOrganisatorLimit(limit);
+      const limit = await loadOrganizerLimit(organizationId);
+      setOrganizerLimit(limit);
     } catch (limitError) {
-      console.error('Error loading organisator limit:', limitError);
-      const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId);
-      setOrganisatorLimit({ current: currentCount, max: null });
+      console.error('Error loading organizer limit:', limitError);
+      const currentCount = await organizerService.getActiveCountByOrganizationId(organizationId);
+      setOrganizerLimit({ current: currentCount, max: null });
     }
   };
 
-  const loadAndApplySubscription = async (organisatieData: Organisatie) => {
+  const loadAndApplySubscription = async (organizationData: Organization) => {
     try {
       const rawSubscription =
-        await organizationSubscriptionService.getByOrganisatieId(organisatieId);
+        await organizationSubscriptionService.getByOrganizationId(organizationId);
       const subscriptionData = resolveSubscriptionData(rawSubscription);
       setSubscription(subscriptionData);
 
@@ -1308,7 +1301,7 @@ export default function OrganisatieProfilePage() {
         return;
       }
 
-      await deactivateExpiredSubscription(subscriptionData, organisatieData, organisatieId);
+      await deactivateExpiredSubscription(subscriptionData, organizationData, organizationId);
       await reloadAfterExpiry(subscriptionData);
     } catch (subError) {
       console.error('Error loading subscription:', subError);
@@ -1318,19 +1311,19 @@ export default function OrganisatieProfilePage() {
   const reloadAfterExpiry = async (subscriptionData: OrganizationSubscriptionWithDetails) => {
     const todayString = getTodayString();
     if (
-      subscriptionData.status !== 'actief' ||
-      !subscriptionData.eind_datum ||
-      subscriptionData.eind_datum >= todayString
+      subscriptionData.status !== 'active' ||
+      !subscriptionData.end_date ||
+      subscriptionData.end_date >= todayString
     ) {
       return;
     }
 
-    const updatedOrg = await organisatieService.getById(organisatieId);
-    setOrganisatie(updatedOrg);
-    const updatedOrganisators = await organisatorService.getByOrganisatieId(organisatieId);
-    setOrganisators(updatedOrganisators);
+    const updatedOrg = await organizationService.getById(organizationId);
+    setOrganization(updatedOrg);
+    const updatedOrganizers = await organizerService.getByOrganizationId(organizationId);
+    setOrganizers(updatedOrganizers);
     const updatedRawSubscription =
-      await organizationSubscriptionService.getByOrganisatieId(organisatieId);
+      await organizationSubscriptionService.getByOrganizationId(organizationId);
     setSubscription(resolveSubscriptionData(updatedRawSubscription));
   };
 
@@ -1338,47 +1331,47 @@ export default function OrganisatieProfilePage() {
     if (user) {
       loadData();
     }
-  }, [user, organisatieId, loadData]);
+  }, [user, organizationId, loadData]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    if (!organisatie) {
+    if (!organization) {
       return;
     }
     const { name, value } = e.target;
-    setOrganisatie((prev) => (prev ? { ...prev, [name]: value } : null));
+    setOrganization((prev) => (prev ? { ...prev, [name]: value } : null));
   };
 
   const handleSave = async () => {
-    if (!organisatie) {
+    if (!organization) {
       return;
     }
 
     try {
       setIsSaving(true);
       setError('');
-      await organisatieService.update(organisatie.id, {
-        bedrijfsnaam: organisatie.bedrijfsnaam,
-        adres: organisatie.adres,
-        email: organisatie.email,
-        postcode: organisatie.postcode,
-        telefoon: organisatie.telefoon,
-        plaats: organisatie.plaats,
-        mobiel: organisatie.mobiel,
-        status: organisatie.status,
-        contactVoornaam: organisatie.contact_voornaam,
-        contactAchternaam: organisatie.contact_achternaam,
-        contactMobiel: organisatie.contact_mobiel,
-        contactEmail: organisatie.contact_email,
-        iban: organisatie.iban,
-        btwNummer: organisatie.btw_nummer,
-        facturatieEmail: organisatie.facturatie_email,
-        kvkNummer: organisatie.kvk_nummer,
-        abonnementsplan: organisatie.abonnementsplan ?? undefined,
+      await organizationService.update(organization.id, {
+        company_name: organization.company_name,
+        address: organization.address,
+        email: organization.email,
+        postal_code: organization.postal_code,
+        phone: organization.phone,
+        city: organization.city,
+        mobile: organization.mobile,
+        status: organization.status,
+        contactFirstName: organization.contact_first_name,
+        contactLastName: organization.contact_last_name,
+        contactMobile: organization.contact_mobile,
+        contactEmail: organization.contact_email,
+        iban: organization.iban,
+        btwNummer: organization.vat_number,
+        facturatieEmail: organization.billing_email,
+        kvkNummer: organization.coc_number,
+        subscription_plan: organization.subscription_plan ?? undefined,
       });
       setEditing(false);
       await loadData();
     } catch (err) {
-      console.error('Error saving organisatie:', err);
+      console.error('Error saving organization:', err);
       handleSaveError(err);
     } finally {
       setIsSaving(false);
@@ -1396,8 +1389,8 @@ export default function OrganisatieProfilePage() {
     }
   };
 
-  const handleAddOrganisator = async () => {
-    if (!organisatie) {
+  const handleAddOrganizer = async () => {
+    if (!organization) {
       return;
     }
 
@@ -1407,29 +1400,29 @@ export default function OrganisatieProfilePage() {
 
       const creatorId = await resolveCreatorId();
       const randomPassword = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '');
-      const authUserId = await createAuthUser(newOrganisator.email, randomPassword);
+      const authUserId = await createAuthUser(newOrganizer.email, randomPassword);
 
-      await organisatorService.createWithUser(
-        organisatie.id,
-        newOrganisator,
+      await organizerService.createWithUser(
+        organization.id,
+        newOrganizer,
         authUserId,
         creatorId,
         true,
       );
 
       try {
-        await sendOrganisatorActivationEmail(newOrganisator.email, newOrganisator.voornaam);
+        await sendOrganizerActivationEmail(newOrganizer.email, newOrganizer.first_name);
       } catch (emailError) {
         console.error('Error sending activation email:', emailError);
       }
 
-      const organisatorsData = await organisatorService.getByOrganisatieId(organisatie.id);
-      setOrganisators(organisatorsData);
-      resetNewOrganisatorForm();
-      setShowAddOrganisator(false);
+      const organizersData = await organizerService.getByOrganizationId(organization.id);
+      setOrganizers(organizersData);
+      resetNewOrganizerForm();
+      setShowAddOrganizer(false);
     } catch (err) {
-      console.error('Error adding organisator:', err);
-      handleAddOrganisatorError(err);
+      console.error('Error adding organizer:', err);
+      handleAddOrganizerError(err);
     } finally {
       setIsSaving(false);
     }
@@ -1452,21 +1445,21 @@ export default function OrganisatieProfilePage() {
     }
   };
 
-  const handleAddOrganisatorError = (err: unknown) => {
-    if (err instanceof Error && err.message.includes('abonnementsplan')) {
+  const handleAddOrganizerError = (err: unknown) => {
+    if (err instanceof Error && err.message.includes('subscription_plan')) {
       setError(err.message);
     } else {
       setError('Er is een fout opgetreden bij het toevoegen van de organisator.');
     }
   };
 
-  const resetNewOrganisatorForm = () => {
-    setNewOrganisator({
-      voornaam: '',
-      achternaam: '',
+  const resetNewOrganizerForm = () => {
+    setNewOrganizer({
+      first_name: '',
+      last_name: '',
       email: '',
-      mobiel: '',
-      status: 'actief',
+      mobile: '',
+      status: 'active',
     });
   };
 
@@ -1474,12 +1467,12 @@ export default function OrganisatieProfilePage() {
     if (subscription) {
       setSubscriptionFormData({
         plan_id: subscription.plan_id,
-        start_datum: subscription.start_datum,
-        eind_datum: subscription.eind_datum,
+        start_date: subscription.start_date,
+        end_date: subscription.end_date,
         status: subscription.status,
       });
     } else {
-      setSubscriptionFormData({ plan_id: '', start_datum: '', eind_datum: '', status: 'actief' });
+      setSubscriptionFormData({ plan_id: '', start_date: '', end_date: '', status: 'active' });
     }
     setEditingSubscription(true);
     setSubscriptionError('');
@@ -1496,7 +1489,7 @@ export default function OrganisatieProfilePage() {
   const handleStartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const startDate = e.target.value;
     if (!startDate) {
-      setSubscriptionFormData((prev) => ({ ...prev, start_datum: startDate }));
+      setSubscriptionFormData((prev) => ({ ...prev, start_date: startDate }));
       return;
     }
     const start = new Date(startDate);
@@ -1504,13 +1497,13 @@ export default function OrganisatieProfilePage() {
     end.setFullYear(end.getFullYear() + 1);
     setSubscriptionFormData((prev) => ({
       ...prev,
-      start_datum: startDate,
-      eind_datum: end.toISOString().split('T')[0],
+      start_date: startDate,
+      end_date: end.toISOString().split('T')[0],
     }));
   };
 
   const handleSubscriptionSave = async () => {
-    if (!organisatie) {
+    if (!organization) {
       return;
     }
 
@@ -1519,10 +1512,10 @@ export default function OrganisatieProfilePage() {
       setSubscriptionError('');
       setSubscriptionSuccess('');
 
-      const enforcementResult = await saveSubscription(organisatie.id);
+      const enforcementResult = await saveSubscription(organization.id);
 
-      const activeSubscription = await organizationSubscriptionService.getByOrganisatieId(
-        organisatie.id,
+      const activeSubscription = await organizationSubscriptionService.getByOrganizationId(
+        organization.id,
       );
       setSubscription(activeSubscription);
       await loadData();
@@ -1563,7 +1556,7 @@ export default function OrganisatieProfilePage() {
       setError('Je moet "verwijder" typen om de organisatie te verwijderen.');
       return;
     }
-    if (!organisatie) {
+    if (!organization) {
       return;
     }
 
@@ -1571,13 +1564,13 @@ export default function OrganisatieProfilePage() {
       setDeleting(true);
       setError('');
 
-      const response = await fetch(`/api/organisaties/${organisatie.id}`, {
+      const response = await fetch(`/api/organisaties/${organization.id}`, {
         method: 'DELETE',
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to delete organisatie');
+        throw new Error(errorData.error || 'Failed to delete organization');
       }
 
       await response.json();
@@ -1592,32 +1585,32 @@ export default function OrganisatieProfilePage() {
     }
   };
 
-  const handleOrganisatorRowClick = (organisator: Organisator) => {
-    if (!organisatie) {
+  const handleOrganizerRowClick = (organizer: Organizer) => {
+    if (!organization) {
       return;
     }
-    router.push(`/dashboard/admin/organisaties/${organisatie.id}/organisator/${organisator.id}`);
+    router.push(`/dashboard/admin/organisaties/${organization.id}/organizer/${organizer.id}`);
   };
 
-  const handleNewOrganisatorChange = (field: keyof OrganisatorFormData, value: string) => {
-    setNewOrganisator((prev) => ({ ...prev, [field]: value }));
+  const handleNewOrganizerChange = (field: keyof OrganizerFormData, value: string) => {
+    setNewOrganizer((prev) => ({ ...prev, [field]: value }));
   };
 
   if (loading) {
     return <LoadingScreen />;
   }
 
-  if (!organisatie) {
+  if (!organization) {
     return <NotFoundScreen onBack={() => router.push('/dashboard/admin/organisaties')} />;
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <AdminHeader currentPage="organisaties" />
+      <AdminHeader currentPage="organizations" />
 
       <PageContainer>
         <div className="mb-8 flex items-center justify-between">
-          <PageTitle title={organisatie.bedrijfsnaam} subtitle="Organisatieprofiel" />
+          <PageTitle title={organization.company_name} subtitle="Organisatieprofiel" />
           <PageHeaderButtons
             isEditing={editing}
             isSaving={isSaving}
@@ -1636,22 +1629,22 @@ export default function OrganisatieProfilePage() {
         )}
 
         <div className="space-y-8">
-          <OrganisatieGegevens
-            organisatie={organisatie}
+          <OrganizationGegevens
+            organization={organization}
             isEditing={editing}
             onChange={handleInputChange}
           />
           <Contactpersoon
-            organisatie={organisatie}
+            organization={organization}
             isEditing={editing}
             onChange={handleInputChange}
           />
           <Facturatiegegevens
-            organisatie={organisatie}
+            organization={organization}
             isEditing={editing}
             onChange={handleInputChange}
           />
-          <Abonnementsplan
+          <SubscriptionPlan
             subscription={subscription}
             subscriptionPlans={subscriptionPlans}
             subscriptionFormData={subscriptionFormData}
@@ -1667,23 +1660,23 @@ export default function OrganisatieProfilePage() {
           />
         </div>
 
-        <OrganisatorsTable
-          organisators={organisators}
-          organisatorLimit={organisatorLimit}
-          showAddForm={showAddOrganisator}
-          newOrganisator={newOrganisator}
+        <OrganizersTable
+          organizers={organizers}
+          organizerLimit={organizerLimit}
+          showAddForm={showAddOrganizer}
+          newOrganizer={newOrganizer}
           isSaving={isSaving}
-          onToggleAddForm={() => setShowAddOrganisator(!showAddOrganisator)}
-          onCancelAdd={() => setShowAddOrganisator(false)}
-          onAdd={handleAddOrganisator}
-          onRowClick={handleOrganisatorRowClick}
-          onNewOrganisatorChange={handleNewOrganisatorChange}
+          onToggleAddForm={() => setShowAddOrganizer(!showAddOrganizer)}
+          onCancelAdd={() => setShowAddOrganizer(false)}
+          onAdd={handleAddOrganizer}
+          onRowClick={handleOrganizerRowClick}
+          onNewOrganizerChange={handleNewOrganizerChange}
         />
       </PageContainer>
 
       {showDeleteModal && (
-        <DeleteOrganisatieModal
-          bedrijfsnaam={organisatie.bedrijfsnaam}
+        <DeleteOrganizationModal
+          company_name={organization.company_name}
           deleteConfirmation={deleteConfirmation}
           isDeleting={deleting}
           onConfirmationChange={setDeleteConfirmation}
@@ -1702,8 +1695,8 @@ export default function OrganisatieProfilePage() {
       >
         <div className="text-center">
           <p className="mb-4 text-lg text-gray-800">
-            Organisatie heeft geen actieve abonnementsplan. Activeer het abonnement voor de
-            organisatie, om de organisatie te kunnen activeren.
+            Organization heeft geen actieve subscription_plan. Activeer het abonnement voor de
+            organization, om de organization te kunnen activeren.
           </p>
         </div>
       </StandardModal>

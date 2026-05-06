@@ -9,7 +9,7 @@ import { fetchTripForBooking } from './trip-validator';
 
 interface BookingCreationInput {
   tripId: string;
-  organisationId: string;
+  organizationId: string;
   mainBooker: Record<string, unknown>;
   travelers: Record<string, number> | null;
   roomSelection: unknown[];
@@ -58,7 +58,7 @@ async function enrichPricingData(input: BookingCreationInput) {
       extrasSelection: input.extrasSelection as Parameters<
         typeof enrichExtrasPricing
       >[0]['extrasSelection'],
-      organisationId: input.organisationId,
+      organizationId: input.organizationId,
       tripId: input.tripId,
     }),
   ]);
@@ -66,9 +66,9 @@ async function enrichPricingData(input: BookingCreationInput) {
 }
 
 export async function createBooking(input: BookingCreationInput): Promise<BookingCreationResult> {
-  const trip = await fetchTripForBooking(input.tripId, input.organisationId);
+  const trip = await fetchTripForBooking(input.tripId, input.organizationId);
   if (!trip) {
-    throw new BookingNotFoundError('Trip not found or does not belong to organisation');
+    throw new BookingNotFoundError('Trip not found or does not belong to organization');
   }
 
   const mainBooker = transformMainBooker(
@@ -87,9 +87,9 @@ export async function createBooking(input: BookingCreationInput): Promise<Bookin
   const { enrichedRooms, enrichedExtras } = await enrichPricingData(input);
 
   const booking = await callCreateBookingRpc({
-    organisationId: input.organisationId,
+    organizationId: input.organizationId,
     tripId: input.tripId,
-    tripReiscode: trip.reiscode || '',
+    tripTripCode: trip.trip_code || '',
     mainBooker,
     roomSelection: enrichedRooms,
     pilgrimsCount,
@@ -104,7 +104,7 @@ export async function createBooking(input: BookingCreationInput): Promise<Bookin
 
   if (isCashPayment(input.paymentProvider)) {
     await createCashBookingAlert({
-      organisationId: input.organisationId,
+      organizationId: input.organizationId,
       tripId: input.tripId,
       bookingId: booking.booking_id,
       bookingNumber: booking.booking_number,

@@ -17,13 +17,13 @@ interface OrgSettingsRecord {
   branding_secondary_color: string | null;
 }
 
-interface OrganisationRecord {
+interface OrganizationRecord {
   id: string;
-  bedrijfsnaam: string;
-  adres: string | null;
-  postcode: string | null;
-  plaats: string | null;
-  telefoon: string | null;
+  company_name: string;
+  address: string | null;
+  postal_code: string | null;
+  city: string | null;
+  phone: string | null;
   email: string | null;
 }
 
@@ -40,7 +40,7 @@ interface BookingPilgrim {
   last_name: string | null;
   email: string | null;
   type: string;
-  paspoortnummer: string | null;
+  passport_number: string | null;
   preferred_roomtype: string | null;
   [key: string]: unknown;
 }
@@ -60,13 +60,13 @@ interface BookingRecord {
   deposit_amount: number | null;
   payment_status: string;
   booking_status: string;
-  organisation_id: string;
+  organization_id: string;
   room_selection: RoomSelectionItem[] | null;
   trip: {
     id: string;
-    reisnaam: string | null;
-    startdatum: string | null;
-    einddatum: string | null;
+    trip_name: string | null;
+    start_date: string | null;
+    end_date: string | null;
   } | null;
   booking_pilgrims: BookingPilgrim[] | null;
 }
@@ -109,48 +109,48 @@ function buildSettingsFromOrgRecord(orgSettings: OrgSettingsRecord | null) {
 }
 
 function buildOrgInfoFromRecord(orgData: {
-  bedrijfsnaam: string;
+  company_name: string;
   email: string | null;
-  telefoon: string | null;
+  phone: string | null;
 }) {
   return {
-    bedrijfsnaam: orgData.bedrijfsnaam || DEFAULT_ORG_INFO.bedrijfsnaam,
+    company_name: orgData.company_name || DEFAULT_ORG_INFO.company_name,
     email: orgData.email || DEFAULT_ORG_INFO.email,
-    telefoon: orgData.telefoon || DEFAULT_ORG_INFO.telefoon,
+    phone: orgData.phone || DEFAULT_ORG_INFO.phone,
   };
 }
 
-async function fetchBrandingForOrganisation(organisationId: string | null) {
-  if (!organisationId) {
-    return { settings: DEFAULT_BRANDING, organisation: DEFAULT_ORG_INFO };
+async function fetchBrandingForOrganization(organizationId: string | null) {
+  if (!organizationId) {
+    return { settings: DEFAULT_BRANDING, organization: DEFAULT_ORG_INFO };
   }
 
   const supabase = getSupabaseAdmin();
 
   const [orgResult, settingsResult] = await Promise.all([
     supabase
-      .from('organisaties')
-      .select('id, bedrijfsnaam, email, telefoon')
-      .eq('id', organisationId)
+      .from('organizations')
+      .select('id, company_name, email, phone')
+      .eq('id', organizationId)
       .maybeSingle(),
     supabase
       .from('organization_booking_settings')
       .select(
         'branding_primary_color, branding_button_color, branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color',
       )
-      .eq('organisatie_id', organisationId)
+      .eq('organization_id', organizationId)
       .maybeSingle(),
   ]);
 
   if (!orgResult.data) {
-    return { settings: DEFAULT_BRANDING, organisation: DEFAULT_ORG_INFO };
+    return { settings: DEFAULT_BRANDING, organization: DEFAULT_ORG_INFO };
   }
 
   const orgSettings = settingsResult.data as OrgSettingsRecord | null;
 
   return {
     settings: buildSettingsFromOrgRecord(orgSettings),
-    organisation: buildOrgInfoFromRecord(orgResult.data),
+    organization: buildOrgInfoFromRecord(orgResult.data),
   };
 }
 
@@ -164,25 +164,25 @@ function ErrorPage({ title, message }: { title: string; message: string }) {
 }
 
 async function renderErrorPage(title: string, message: string, bookingId: string | null = null) {
-  let organisationId: string | null = null;
+  let organizationId: string | null = null;
 
   if (bookingId) {
     const supabase = getSupabaseAdmin();
     const { data: booking } = await supabase
       .from('bookings')
-      .select('organisation_id')
+      .select('organization_id')
       .eq('id', bookingId)
       .maybeSingle();
 
-    if (booking?.organisation_id) {
-      organisationId = booking.organisation_id;
+    if (booking?.organization_id) {
+      organizationId = booking.organization_id;
     }
   }
 
-  const { settings, organisation } = await fetchBrandingForOrganisation(organisationId);
+  const { settings, organization } = await fetchBrandingForOrganization(organizationId);
 
   return (
-    <PublicPageLayout settings={settings} organisation={organisation} maxWidth="max-w-2xl">
+    <PublicPageLayout settings={settings} organization={organization} maxWidth="max-w-2xl">
       <ErrorPage title={title} message={message} />
     </PublicPageLayout>
   );
@@ -212,9 +212,9 @@ async function fetchBookingWithPilgrims(bookingId: string): Promise<BookingRecor
   const { data, error } = await supabase
     .from('bookings')
     .select(
-      `id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organisation_id, room_selection,
-      trip:trips!left(id, reisnaam, startdatum, einddatum),
-      booking_pilgrims(id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, noodcontact_naam, noodcontact_mobiel, noodcontact_relatie, paspoort_document_url, nationaliteit, paspoortnummer, paspoort_vervaldatum, medische_aandoeningen, rolstoel)`,
+      `id, booking_number, total_amount, deposit_amount, payment_status, booking_status, organization_id, room_selection,
+      trip:trips!left(id, trip_name, start_date, end_date),
+      booking_pilgrims(id, first_name, last_name, email, type, birthdate, gender, phone, address, postal_code, city, country, person_type_label, preferred_roomtype, emergency_contact_name, emergency_contact_mobile, emergency_contact_relationship, passport_document_url, nationality, passport_number, passport_expiry_date, medical_conditions, wheelchair)`,
     )
     .eq('id', bookingId)
     .single();
@@ -233,7 +233,7 @@ function applySoftReset(booking: BookingRecord): BookingRecord {
     return booking;
   }
 
-  const isFreshSession = !mainBooker.paspoortnummer || mainBooker.paspoortnummer.trim() === '';
+  const isFreshSession = !mainBooker.passport_number || mainBooker.passport_number.trim() === '';
 
   if (isFreshSession && booking.booking_pilgrims) {
     return {
@@ -252,7 +252,7 @@ function renderMissingTokenPage() {
   return (
     <PublicPageLayout
       settings={DEFAULT_BRANDING}
-      organisation={DEFAULT_ORG_INFO}
+      organization={DEFAULT_ORG_INFO}
       maxWidth="max-w-md"
     >
       <ErrorPage
@@ -267,7 +267,7 @@ async function validateTokenGuards(tokenData: TokenRecord) {
   if (isTokenExpired(tokenData)) {
     return renderErrorPage(
       'Link verlopen',
-      'Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link.',
+      'Deze link is verlopen. Neem contact op met uw reisorganization voor een nieuwe link.',
       tokenData.booking_id,
     );
   }
@@ -344,37 +344,37 @@ export default async function CompleteProfilePage({ searchParams }: PageProps) {
   return renderProfileForm(resetBooking, token);
 }
 
-async function fetchOrgAndSettings(organisationId: string) {
+async function fetchOrgAndSettings(organizationId: string) {
   const supabase = getSupabaseAdmin();
 
   return Promise.all([
     supabase
-      .from('organisaties')
-      .select('id, bedrijfsnaam, adres, postcode, plaats, telefoon, email')
-      .eq('id', organisationId)
+      .from('organizations')
+      .select('id, company_name, address, postal_code, city, phone, email')
+      .eq('id', organizationId)
       .single(),
     supabase
       .from('organization_booking_settings')
       .select(
         'branding_primary_color, branding_button_color, branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color',
       )
-      .eq('organisatie_id', organisationId)
+      .eq('organization_id', organizationId)
       .maybeSingle(),
   ]);
 }
 
 async function renderProfileForm(booking: BookingRecord, token: string) {
-  const [orgResult, settingsResult] = await fetchOrgAndSettings(booking.organisation_id);
+  const [orgResult, settingsResult] = await fetchOrgAndSettings(booking.organization_id);
 
   if (!orgResult.data) {
     return renderErrorPage(
       'Fout opgetreden',
-      'Organisatie gegevens konden niet worden opgehaald.',
+      'Organization gegevens konden niet worden opgehaald.',
       booking.id,
     );
   }
 
-  const organisation = orgResult.data as OrganisationRecord;
+  const organization = orgResult.data as OrganizationRecord;
   const orgSettings = settingsResult.data as OrgSettingsRecord | null;
   const branding = extractBranding(orgSettings);
 
@@ -386,10 +386,10 @@ async function renderProfileForm(booking: BookingRecord, token: string) {
         branding_background_color: branding.backgroundColor,
         branding_logo_url: branding.logoUrl,
       }}
-      organisation={{
-        bedrijfsnaam: organisation.bedrijfsnaam || '',
-        email: organisation.email || null,
-        telefoon: organisation.telefoon || null,
+      organization={{
+        company_name: organization.company_name || '',
+        email: organization.email || null,
+        phone: organization.phone || null,
       }}
       maxWidth="max-w-3xl"
     >
@@ -398,7 +398,7 @@ async function renderProfileForm(booking: BookingRecord, token: string) {
         booking={booking as Parameters<typeof CompleteProfileForm>[0]['booking']}
         token={token}
         settings={branding}
-        organisation={organisation}
+        organization={organization}
       />
     </PublicPageLayout>
   );

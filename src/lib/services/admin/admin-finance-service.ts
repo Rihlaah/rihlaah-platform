@@ -9,7 +9,7 @@ interface FinanceParams {
 
 interface OrganizationFinance {
   organization_id: string;
-  bedrijfsnaam: string;
+  company_name: string;
   logo_url: string | null;
   aantal_boekingen: number;
   aantal_pelgrims: number;
@@ -43,9 +43,9 @@ export async function fetchAdminFinanceData(
   const range = buildDateRange(params);
 
   const { data: organizations, error } = await supabase
-    .from('organisaties')
-    .select('id, bedrijfsnaam, organization_booking_settings!left(branding_logo_url)')
-    .order('bedrijfsnaam', { ascending: true });
+    .from('organizations')
+    .select('id, company_name, organization_booking_settings!left(branding_logo_url)')
+    .order('company_name', { ascending: true });
 
   if (error) {
     return { error: error.message };
@@ -89,7 +89,7 @@ async function calculateOrganizationFinance(
 
   return {
     organization_id: orgId,
-    bedrijfsnaam: context.org.bedrijfsnaam as string,
+    company_name: context.org.company_name as string,
     logo_url: extractLogoUrl(context.org.organization_booking_settings),
     aantal_boekingen: bookingStats.count,
     aantal_pelgrims: bookingStats.pilgrims,
@@ -108,11 +108,11 @@ async function fetchFixedCosts(
   const { data } = await supabase
     .from('organization_subscriptions')
     .select('id, plan_id, subscription_plans!inner(id, prijs, price_per_pax)')
-    .eq('organisatie_id', orgId)
-    .eq('status', 'actief')
-    .lte('start_datum', range.endDate)
-    .gte('eind_datum', range.startDate)
-    .order('start_datum', { ascending: false })
+    .eq('organization_id', orgId)
+    .eq('status', 'active')
+    .lte('start_date', range.endDate)
+    .gte('end_date', range.startDate)
+    .order('start_date', { ascending: false })
     .limit(1)
     .maybeSingle();
 
@@ -132,7 +132,7 @@ async function fetchBookingStats(
   const { data } = await supabase
     .from('bookings')
     .select('id, total_fee, pilgrims_count')
-    .eq('organisation_id', orgId)
+    .eq('organization_id', orgId)
     .eq('booking_status', 'confirmed')
     .gte('created_at', range.startDate)
     .lte('created_at', range.endDate);
@@ -154,7 +154,7 @@ async function fetchInvoiceStatus(
   const { data } = await supabase
     .from('organization_invoice_payments')
     .select('status')
-    .eq('organisation_id', orgId)
+    .eq('organization_id', orgId)
     .eq('month', params.month)
     .eq('year', params.year)
     .maybeSingle();

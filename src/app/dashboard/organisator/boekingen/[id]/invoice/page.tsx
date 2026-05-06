@@ -10,7 +10,7 @@ import { ArrowLeft, Download, Loader2, Mail, Printer } from 'lucide-react';
 
 import { emailInvoiceToCustomer } from '@/lib/actions/invoice';
 import { supabase } from '@/lib/supabase/client';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import SectionTitle from '@/components/layout/SectionTitle';
 
 interface InvoiceData {
@@ -48,16 +48,16 @@ interface InvoiceData {
     postal_code: string | null;
     city: string | null;
   } | null;
-  organisation: {
+  organization: {
     id: string;
-    bedrijfsnaam: string;
-    adres: string | null;
-    postcode: string | null;
-    plaats: string | null;
-    telefoon: string | null;
+    company_name: string;
+    address: string | null;
+    postal_code: string | null;
+    city: string | null;
+    phone: string | null;
     email: string | null;
-    kvk_nummer: string | null;
-    btw_nummer: string | null;
+    coc_number: string | null;
+    vat_number: string | null;
     bankrekening: string | null;
   };
   branding: {
@@ -69,7 +69,7 @@ interface InvoiceData {
   };
   trip: {
     id: string;
-    reisnaam: string;
+    trip_name: string;
   } | null;
   discount_code_name: string | null;
   invoice_date: string;
@@ -331,22 +331,22 @@ async function buildPdfBase64(): Promise<string> {
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-interface OrganisationAddressProps {
-  organisation: InvoiceData['organisation'];
+interface OrganizationAddressProps {
+  organization: InvoiceData['organization'];
 }
 
-function OrganisationAddress({ organisation }: OrganisationAddressProps) {
+function OrganizationAddress({ organization }: OrganizationAddressProps) {
   return (
     <div className="space-y-1 text-base text-gray-600">
-      {organisation.adres && <div>{organisation.adres}</div>}
-      {organisation.postcode && organisation.plaats && (
+      {organization.address && <div>{organization.address}</div>}
+      {organization.postal_code && organization.city && (
         <div>
-          {organisation.postcode} {organisation.plaats}
+          {organization.postal_code} {organization.city}
         </div>
       )}
-      {organisation.kvk_nummer && <div>KvK nr: {organisation.kvk_nummer}</div>}
-      {organisation.btw_nummer && <div>BTW-nr: {organisation.btw_nummer}</div>}
-      {organisation.bankrekening && <div>Bank: {organisation.bankrekening}</div>}
+      {organization.coc_number && <div>KvK nr: {organization.coc_number}</div>}
+      {organization.vat_number && <div>BTW-nr: {organization.vat_number}</div>}
+      {organization.bankrekening && <div>Bank: {organization.bankrekening}</div>}
     </div>
   );
 }
@@ -436,7 +436,7 @@ function PilgrimInvoiceLines({ invoiceData, formatCurrency }: PilgrimInvoiceLine
         const roomTypeLabel = room.room_type_label ?? 'Kamer';
         const quantity = room.quantity ?? 1;
         const unitPrice = room.unit_price_per_person ?? 0;
-        const tripName = invoiceData.trip?.reisnaam;
+        const tripName = invoiceData.trip?.trip_name;
         const productName = tripName ? `${tripName} - ${roomTypeLabel}` : roomTypeLabel;
         return (
           <InvoiceLineRow
@@ -658,15 +658,15 @@ function InvoicePaperHeader({ invoiceData, invoiceTitle, buttonColor }: InvoiceP
           <div className="relative mb-4 h-40 w-96">
             <Image
               src={invoiceData.branding.logo_url}
-              alt={invoiceData.organisation.bedrijfsnaam}
+              alt={invoiceData.organization.company_name}
               fill
               className="object-contain object-left"
             />
           </div>
         ) : (
-          <h2 className="mb-2 text-2xl font-bold">{invoiceData.organisation.bedrijfsnaam}</h2>
+          <h2 className="mb-2 text-2xl font-bold">{invoiceData.organization.company_name}</h2>
         )}
-        <OrganisationAddress organisation={invoiceData.organisation} />
+        <OrganizationAddress organization={invoiceData.organization} />
       </div>
       <div className="text-right">
         <h1 className="mb-4 text-3xl font-bold" style={{ color: buttonColor }}>
@@ -724,10 +724,10 @@ function InvoicePaperFooter({
       <div className="mb-4 text-sm text-gray-500 italic">
         Op deze {documentLabel} is de Btw-regeling reisbureaus van toepassing.
       </div>
-      {invoiceData.organisation.email && (
+      {invoiceData.organization.email && (
         <div>
           Voor vragen over deze {documentLabel} kunt u contact opnemen via{' '}
-          {invoiceData.organisation.email}.
+          {invoiceData.organization.email}.
         </div>
       )}
       {!isCreditNote && (
@@ -873,7 +873,7 @@ export default function InvoicePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader />
+        <OrganizerHeader />
         <div className="container mx-auto px-4 py-8">
           <div className="text-center">Laden...</div>
         </div>
@@ -884,7 +884,7 @@ export default function InvoicePage() {
   if (pageError || !invoiceData) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader />
+        <OrganizerHeader />
         <div className="container mx-auto px-4 py-8">
           <div className="text-center text-red-600">{pageError ?? 'Factuur niet gevonden'}</div>
         </div>
@@ -900,7 +900,7 @@ export default function InvoicePage() {
   return (
     <div className="min-h-screen bg-gray-50 print:bg-white">
       <div className="print:hidden">
-        <OrganisatorHeader />
+        <OrganizerHeader />
       </div>
 
       <div className="container mx-auto px-4 py-8 print:m-0 print:w-full print:max-w-none print:p-0">

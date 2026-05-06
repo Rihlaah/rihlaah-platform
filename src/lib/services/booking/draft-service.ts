@@ -168,7 +168,7 @@ async function updatePilgrimDocumentUrl(
   const supabase = getSupabaseAdmin();
   const { error } = await supabase
     .from('booking_pilgrims')
-    .update({ paspoort_document_url: publicUrl, updated_at: new Date().toISOString() })
+    .update({ passport_document_url: publicUrl, updated_at: new Date().toISOString() })
     .eq('id', bookingPilgrimId);
 
   if (error) {

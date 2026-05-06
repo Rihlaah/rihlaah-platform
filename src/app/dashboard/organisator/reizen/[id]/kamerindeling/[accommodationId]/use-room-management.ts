@@ -441,7 +441,7 @@ export function useRoomManagement(): {
   }, [loadData]);
 
   const handleEditAvailability = () => {
-    if (trip?.status === 'gearchiveerd') {
+    if (trip?.status === 'archived') {
       setError('Kamerbeschikbaarheid van gearchiveerde reizen kan niet worden bewerkt');
       return;
     }
@@ -450,7 +450,7 @@ export function useRoomManagement(): {
   };
 
   const handleSaveAvailability = async () => {
-    if (trip?.status === 'gearchiveerd') {
+    if (trip?.status === 'archived') {
       setError('Kamerbeschikbaarheid van gearchiveerde reizen kan niet worden bewerkt');
       setEditingAvailability(false);
       return;
@@ -511,7 +511,7 @@ export function useRoomManagement(): {
       setError('Gebruiker niet gevonden');
       return;
     }
-    if (trip?.status === 'gearchiveerd') {
+    if (trip?.status === 'archived') {
       setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
       return;
     }

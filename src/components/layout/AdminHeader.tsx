@@ -11,12 +11,12 @@ import Logo from './Logo';
 type AdminPage =
   | 'dashboard'
   | 'finance'
-  | 'organisaties'
+  | 'organizations'
   | 'gebruikers'
   | 'abonnementen'
   | 'berichten'
   | 'organisatie-profiel'
-  | 'nieuwe-organisatie'
+  | 'nieuwe-organization'
   | 'gebruiker-profiel'
   | 'organisator-profiel'
   | 'plan-profiel'
@@ -129,9 +129,9 @@ function AdminNavLinks({
       </Link>
       <Link
         href="/dashboard/admin/organisaties"
-        className={getNavLinkClass(currentPage, 'organisaties')}
+        className={getNavLinkClass(currentPage, 'organizations')}
       >
-        Organisaties
+        Organizations
       </Link>
       <Link
         href="/dashboard/admin/gebruikers"

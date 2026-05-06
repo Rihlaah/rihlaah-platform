@@ -1,57 +1,57 @@
 import { supabase } from '@/lib/supabase/client';
 
-import { organisatorService } from './organizer-repository';
+import { organizerService } from './organizer-repository';
 import {
   organizationSubscriptionService,
   subscriptionPlanService,
 } from './subscription-repository';
 
 import type {
-  Organisatie,
-  OrganisatieFormData,
-  Organisator,
-  OrganisatorFormData,
+  Organization,
+  OrganizationFormData,
   OrganizationSubscription,
+  Organizer,
+  OrganizerFormData,
 } from '@/lib/types';
 
 // ============================================================
 // Organization Repository
-// Extracted from lib/database.ts — organisatieService and
-// organisatieWithOrganisatorsService
+// Extracted from lib/database.ts — organizationService and
+// organizationWithOrganizersService
 // ============================================================
 
-type OrgStatus = 'actief' | 'inactief' | 'pending';
+type OrgStatus = 'active' | 'inactive' | 'pending';
 
-async function deactivateActiveOrganisators(organisatieId: string): Promise<void> {
-  const { data: activeOrganisators, error: fetchError } = await supabase
+async function deactivateActiveOrganizers(organizationId: string): Promise<void> {
+  const { data: activeOrganizers, error: fetchError } = await supabase
     .from('users')
     .select('id')
-    .eq('organisatie_id', organisatieId)
-    .contains('role', ['organisator'])
-    .eq('status', 'actief');
+    .eq('organization_id', organizationId)
+    .contains('role', ['organizer'])
+    .eq('status', 'active');
 
   if (fetchError) {
-    console.error('Error fetching active organisators:', fetchError);
+    console.error('Error fetching active organizers:', fetchError);
     return;
   }
 
-  if (!activeOrganisators || activeOrganisators.length === 0) {
+  if (!activeOrganizers || activeOrganizers.length === 0) {
     return;
   }
 
-  const organisatorIds = activeOrganisators.map((org) => org.id);
+  const organizerIds = activeOrganizers.map((org) => org.id);
   const { error: updateError } = await supabase
     .from('users')
-    .update({ status: 'inactief', updated_at: new Date().toISOString() })
-    .in('id', organisatorIds);
+    .update({ status: 'inactive', updated_at: new Date().toISOString() })
+    .in('id', organizerIds);
 
   if (updateError) {
-    console.error('Error deactivating organisators:', updateError);
+    console.error('Error deactivating organizers:', updateError);
   }
 }
 
-async function activateInactiveOrganisatorsWithinLimit(
-  organisatieId: string,
+async function activateInactiveOrganizersWithinLimit(
+  organizationId: string,
   maxAllowed: number | typeof Infinity,
   currentActiveCount: number,
 ): Promise<void> {
@@ -62,122 +62,122 @@ async function activateInactiveOrganisatorsWithinLimit(
     return;
   }
 
-  const { data: inactiveOrganisators, error: fetchError } = await supabase
+  const { data: inactiveOrganizers, error: fetchError } = await supabase
     .from('users')
     .select('id')
-    .eq('organisatie_id', organisatieId)
-    .contains('role', ['organisator'])
-    .eq('status', 'inactief')
+    .eq('organization_id', organizationId)
+    .contains('role', ['organizer'])
+    .eq('status', 'inactive')
     .order('created_at', { ascending: true });
 
   if (fetchError) {
-    console.error('Error fetching inactive organisators:', fetchError);
+    console.error('Error fetching inactive organizers:', fetchError);
     return;
   }
 
-  if (!inactiveOrganisators || inactiveOrganisators.length === 0) {
+  if (!inactiveOrganizers || inactiveOrganizers.length === 0) {
     return;
   }
 
   const toActivate =
     availableSlots === Infinity
-      ? inactiveOrganisators
-      : inactiveOrganisators.slice(0, availableSlots as number);
+      ? inactiveOrganizers
+      : inactiveOrganizers.slice(0, availableSlots as number);
 
-  const organisatorIds = toActivate.map((org) => org.id);
+  const organizerIds = toActivate.map((org) => org.id);
   const { error: updateError } = await supabase
     .from('users')
-    .update({ status: 'actief', updated_at: new Date().toISOString() })
-    .in('id', organisatorIds);
+    .update({ status: 'active', updated_at: new Date().toISOString() })
+    .in('id', organizerIds);
 
   if (updateError) {
-    console.error('Error activating organisators:', updateError);
+    console.error('Error activating organizers:', updateError);
   }
 }
 
 async function handleActivateToActive(
-  organisatieId: string,
+  organizationId: string,
   currentStatus: OrgStatus,
 ): Promise<void> {
   const hasActiveSubscription =
-    await organizationSubscriptionService.hasActiveSubscription(organisatieId);
+    await organizationSubscriptionService.hasActiveSubscription(organizationId);
 
   if (!hasActiveSubscription) {
     throw new Error('NO_ACTIVE_SUBSCRIPTION');
   }
 
-  if (currentStatus !== 'inactief') {
+  if (currentStatus !== 'inactive') {
     return;
   }
 
-  const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId);
+  const limits = await subscriptionPlanService.getLimitsForOrganization(organizationId);
   if (!limits) {
     return;
   }
 
-  const currentActiveCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId);
-  const maxAllowed = limits.maxOrganisatoren === -1 ? Infinity : limits.maxOrganisatoren;
+  const currentActiveCount = await organizerService.getActiveCountByOrganizationId(organizationId);
+  const maxAllowed = limits.maxOrganizers === -1 ? Infinity : limits.maxOrganizers;
 
-  await activateInactiveOrganisatorsWithinLimit(organisatieId, maxAllowed, currentActiveCount);
+  await activateInactiveOrganizersWithinLimit(organizationId, maxAllowed, currentActiveCount);
 }
 
 async function handleStatusTransition(
-  organisatieId: string,
+  organizationId: string,
   currentStatus: OrgStatus,
   newStatus: string | undefined,
 ): Promise<void> {
-  if (newStatus === 'inactief' && currentStatus !== 'inactief') {
-    await deactivateActiveOrganisators(organisatieId);
+  if (newStatus === 'inactive' && currentStatus !== 'inactive') {
+    await deactivateActiveOrganizers(organizationId);
     return;
   }
 
-  if (newStatus === 'actief') {
-    await handleActivateToActive(organisatieId, currentStatus);
+  if (newStatus === 'active') {
+    await handleActivateToActive(organizationId, currentStatus);
   }
 }
 
-async function fetchCurrentOrganisatieStatus(id: string): Promise<OrgStatus> {
+async function fetchCurrentOrganizationStatus(id: string): Promise<OrgStatus> {
   const { data: currentOrg, error: fetchError } = await supabase
-    .from('organisaties')
+    .from('organizations')
     .select('status')
     .eq('id', id)
     .single();
 
   if (fetchError) {
-    console.error('Error fetching current organisation:', fetchError);
+    console.error('Error fetching current organization:', fetchError);
     throw new Error(`Database error: ${fetchError.message}`);
   }
 
   return currentOrg?.status as OrgStatus;
 }
 
-function buildOrganisatieUpdatePayload(
-  formData: Partial<OrganisatieFormData>,
+function buildOrganizationUpdatePayload(
+  formData: Partial<OrganizationFormData>,
 ): Record<string, unknown> {
   return {
-    bedrijfsnaam: formData.bedrijfsnaam,
-    adres: formData.adres,
+    company_name: formData.company_name,
+    address: formData.address,
     email: formData.email,
-    postcode: formData.postcode,
-    telefoon: formData.telefoon,
-    plaats: formData.plaats,
-    mobiel: formData.mobiel,
+    postal_code: formData.postal_code,
+    phone: formData.phone,
+    city: formData.city,
+    mobile: formData.mobile,
     status: formData.status,
-    contact_voornaam: formData.contactVoornaam,
-    contact_achternaam: formData.contactAchternaam,
-    contact_mobiel: formData.contactMobiel,
+    contact_first_name: formData.contactFirstName,
+    contact_last_name: formData.contactLastName,
+    contact_mobile: formData.contactMobile,
     contact_email: formData.contactEmail,
     iban: formData.iban,
-    btw_nummer: formData.btwNummer,
-    facturatie_email: formData.facturatieEmail,
-    kvk_nummer: formData.kvkNummer,
-    abonnementsplan: formData.abonnementsplan,
+    vat_number: formData.btwNummer,
+    billing_email: formData.facturatieEmail,
+    coc_number: formData.kvkNummer,
+    subscription_plan: formData.subscription_plan,
     updated_at: new Date().toISOString(),
   };
 }
 
-async function createOrganisatieSubscription(
-  organisatieId: string,
+async function createOrganizationSubscription(
+  organizationId: string,
   planId: string,
 ): Promise<OrganizationSubscription | null> {
   try {
@@ -188,11 +188,11 @@ async function createOrganisatieSubscription(
     return await organizationSubscriptionService.create(
       {
         plan_id: planId,
-        start_datum: startDate.toISOString().split('T')[0],
-        eind_datum: endDate.toISOString().split('T')[0],
-        status: 'actief',
+        start_date: startDate.toISOString().split('T')[0],
+        end_date: endDate.toISOString().split('T')[0],
+        status: 'active',
       },
-      organisatieId,
+      organizationId,
     );
   } catch (error) {
     console.error('Error creating subscription:', error);
@@ -200,15 +200,15 @@ async function createOrganisatieSubscription(
   }
 }
 
-async function createOrganisatorWithAuthUser(
-  organisatieId: string,
-  organisatorData: OrganisatorFormData,
+async function createOrganizerWithAuthUser(
+  organizationId: string,
+  organizerData: OrganizerFormData,
   createdBy?: string,
-): Promise<{ organisator: Organisator; user: Organisator }> {
+): Promise<{ organizer: Organizer; user: Organizer }> {
   const response = await fetch('/api/auth/create-user', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: organisatorData.email, password: 'TempPassword123!' }),
+    body: JSON.stringify({ email: organizerData.email, password: 'TempPassword123!' }),
   });
 
   const result = (await response.json()) as { userId?: string; error?: string };
@@ -222,18 +222,13 @@ async function createOrganisatorWithAuthUser(
     throw new Error('No user ID returned from auth user creation');
   }
 
-  return organisatorService.createWithUser(
-    organisatieId,
-    organisatorData,
-    result.userId,
-    createdBy,
-  );
+  return organizerService.createWithUser(organizationId, organizerData, result.userId, createdBy);
 }
 
-export const organisatieService = {
-  async getAll(): Promise<Organisatie[]> {
+export const organizationService = {
+  async getAll(): Promise<Organization[]> {
     const { data, error } = await supabase
-      .from('organisaties')
+      .from('organizations')
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -242,14 +237,14 @@ export const organisatieService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as Organisatie[];
+    return data as Organization[];
   },
 
   async getActiveCount(): Promise<number> {
     const { count, error } = await supabase
-      .from('organisaties')
+      .from('organizations')
       .select('*', { count: 'exact', head: true })
-      .eq('status', 'actief');
+      .eq('status', 'active');
 
     if (error) {
       console.error('Supabase error:', error);
@@ -264,9 +259,9 @@ export const organisatieService = {
     periodType: 'day' | 'week' | 'month' | 'year' = 'week',
   ) {
     const { data, error } = await supabase
-      .from('organisaties')
+      .from('organizations')
       .select('created_at, status')
-      .eq('status', 'actief')
+      .eq('status', 'active')
       .order('created_at', { ascending: true });
 
     if (error) {
@@ -277,62 +272,62 @@ export const organisatieService = {
     return buildActivityPeriodData(data, periods, periodType);
   },
 
-  async getById(id: string): Promise<Organisatie> {
-    const { data, error } = await supabase.from('organisaties').select('*').eq('id', id).single();
+  async getById(id: string): Promise<Organization> {
+    const { data, error } = await supabase.from('organizations').select('*').eq('id', id).single();
 
     if (error) {
       throw error;
     }
 
-    return data as Organisatie;
+    return data as Organization;
   },
 
-  async create(formData: OrganisatieFormData): Promise<Organisatie> {
-    const organisatieData = {
-      bedrijfsnaam: formData.bedrijfsnaam,
-      adres: formData.adres,
+  async create(formData: OrganizationFormData): Promise<Organization> {
+    const organizationData = {
+      company_name: formData.company_name,
+      address: formData.address,
       email: formData.email,
-      postcode: formData.postcode,
-      telefoon: formData.telefoon,
-      plaats: formData.plaats,
-      mobiel: formData.mobiel,
+      postal_code: formData.postal_code,
+      phone: formData.phone,
+      city: formData.city,
+      mobile: formData.mobile,
       status: formData.status as OrgStatus,
-      contact_voornaam: formData.contactVoornaam,
-      contact_achternaam: formData.contactAchternaam,
-      contact_mobiel: formData.contactMobiel,
+      contact_first_name: formData.contactFirstName,
+      contact_last_name: formData.contactLastName,
+      contact_mobile: formData.contactMobile,
       contact_email: formData.contactEmail,
       iban: formData.iban,
-      btw_nummer: formData.btwNummer,
-      facturatie_email: formData.facturatieEmail,
-      kvk_nummer: formData.kvkNummer,
-      abonnementsplan: formData.abonnementsplan || null,
+      vat_number: formData.btwNummer,
+      billing_email: formData.facturatieEmail,
+      coc_number: formData.kvkNummer,
+      subscription_plan: formData.subscription_plan || null,
     };
 
     const { data, error } = await supabase
-      .from('organisaties')
-      .insert(organisatieData)
+      .from('organizations')
+      .insert(organizationData)
       .select()
       .single();
 
     if (error) {
-      console.error('Supabase error creating organisatie:', {
+      console.error('Supabase error creating organization:', {
         message: error.message,
         code: error.code,
       });
       throw new Error(`Database error: ${error.message} (Code: ${error.code})`);
     }
 
-    return data as Organisatie;
+    return data as Organization;
   },
 
-  async update(id: string, formData: Partial<OrganisatieFormData>): Promise<Organisatie> {
-    const currentStatus = await fetchCurrentOrganisatieStatus(id);
+  async update(id: string, formData: Partial<OrganizationFormData>): Promise<Organization> {
+    const currentStatus = await fetchCurrentOrganizationStatus(id);
     await handleStatusTransition(id, currentStatus, formData.status);
 
-    const updateData = buildOrganisatieUpdatePayload(formData);
+    const updateData = buildOrganizationUpdatePayload(formData);
 
     const { data, error } = await supabase
-      .from('organisaties')
+      .from('organizations')
       .update(updateData)
       .eq('id', id)
       .select()
@@ -343,33 +338,33 @@ export const organisatieService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as Organisatie;
+    return data as Organization;
   },
 
-  async ensureOrganisatorsInactive(id: string): Promise<{ deactivated: number; message: string }> {
+  async ensureOrganizersInactive(id: string): Promise<{ deactivated: number; message: string }> {
     const { data: org, error: orgError } = await supabase
-      .from('organisaties')
+      .from('organizations')
       .select('status')
       .eq('id', id)
       .single();
 
     if (orgError || !org) {
-      console.error('Error fetching organisation:', orgError);
+      console.error('Error fetching organization:', orgError);
       return { deactivated: 0, message: 'Organisatie niet gevonden' };
     }
 
-    if (org.status !== 'inactief') {
-      return { deactivated: 0, message: 'Organisatie is niet inactief' };
+    if (org.status !== 'inactive') {
+      return { deactivated: 0, message: 'Organization is niet inactief' };
     }
 
-    return deactivateAndCountOrganisators(id);
+    return deactivateAndCountOrganizers(id);
   },
 
   async delete(id: string): Promise<void> {
-    const { error } = await supabase.from('organisaties').delete().eq('id', id);
+    const { error } = await supabase.from('organizations').delete().eq('id', id);
 
     if (error) {
-      console.error('Supabase error deleting organisatie:', {
+      console.error('Supabase error deleting organization:', {
         message: error.message,
         code: error.code,
       });
@@ -378,40 +373,40 @@ export const organisatieService = {
   },
 };
 
-async function deactivateAndCountOrganisators(
+async function deactivateAndCountOrganizers(
   id: string,
 ): Promise<{ deactivated: number; message: string }> {
-  const { data: allOrganisators, error: fetchError } = await supabase
+  const { data: allOrganizers, error: fetchError } = await supabase
     .from('users')
     .select('id')
-    .eq('organisatie_id', id)
-    .contains('role', ['organisator'])
-    .eq('status', 'actief');
+    .eq('organization_id', id)
+    .contains('role', ['organizer'])
+    .eq('status', 'active');
 
   if (fetchError) {
-    console.error('Error fetching organisators:', fetchError);
-    return { deactivated: 0, message: 'Fout bij ophalen organisatoren' };
+    console.error('Error fetching organizers:', fetchError);
+    return { deactivated: 0, message: 'Fout bij ophalen organizers' };
   }
 
-  if (!allOrganisators || allOrganisators.length === 0) {
+  if (!allOrganizers || allOrganizers.length === 0) {
     return { deactivated: 0, message: 'Geen actieve organisatoren' };
   }
 
   const { error: updateError } = await supabase
     .from('users')
-    .update({ status: 'inactief', updated_at: new Date().toISOString() })
-    .eq('organisatie_id', id)
-    .contains('role', ['organisator'])
-    .eq('status', 'actief');
+    .update({ status: 'inactive', updated_at: new Date().toISOString() })
+    .eq('organization_id', id)
+    .contains('role', ['organizer'])
+    .eq('status', 'active');
 
   if (updateError) {
-    console.error('Error deactivating organisators:', updateError);
+    console.error('Error deactivating organizers:', updateError);
     return { deactivated: 0, message: `Fout bij deactiveren: ${updateError.message}` };
   }
 
   return {
-    deactivated: allOrganisators.length,
-    message: `${allOrganisators.length} organisator(en) gedeactiveerd`,
+    deactivated: allOrganizers.length,
+    message: `${allOrganizers.length} organisator(en) gedeactiveerd`,
   };
 }
 
@@ -525,72 +520,68 @@ function buildActivityPeriodData(
   return periodData;
 }
 
-interface CreateOrganisatieWithOrganisatorsResult {
-  organisatie: Organisatie;
-  organisators: Organisator[];
+interface CreateOrganizationWithOrganizersResult {
+  organization: Organization;
+  organizers: Organizer[];
 }
 
-interface CreateWithUsersResult extends CreateOrganisatieWithOrganisatorsResult {
-  users: Organisator[];
+interface CreateWithUsersResult extends CreateOrganizationWithOrganizersResult {
+  users: Organizer[];
   subscription: OrganizationSubscription | null;
 }
 
-export const organisatieWithOrganisatorsService = {
-  async createOrganisatieWithOrganisators(
-    organisatieData: OrganisatieFormData,
-    organisatorsData: OrganisatorFormData[],
-  ): Promise<CreateOrganisatieWithOrganisatorsResult> {
-    const organisatie = await organisatieService.create(organisatieData);
-    let organisators: Organisator[] = [];
+export const organizationWithOrganizersService = {
+  async createOrganizationWithOrganizers(
+    organizationData: OrganizationFormData,
+    organizersData: OrganizerFormData[],
+  ): Promise<CreateOrganizationWithOrganizersResult> {
+    const organization = await organizationService.create(organizationData);
+    let organizers: Organizer[] = [];
 
-    if (organisatorsData.length > 0) {
-      organisators = await organisatorService.createMultiple(organisatie.id, organisatorsData);
+    if (organizersData.length > 0) {
+      organizers = await organizerService.createMultiple(organization.id, organizersData);
     }
 
-    return { organisatie, organisators };
+    return { organization, organizers };
   },
 
-  async createOrganisatieWithOrganisatorsAndUsers(
-    organisatieData: OrganisatieFormData,
-    organisatorsData: OrganisatorFormData[],
+  async createOrganizationWithOrganizersAndUsers(
+    organizationData: OrganizationFormData,
+    organizersData: OrganizerFormData[],
     createdBy?: string,
   ): Promise<CreateWithUsersResult> {
-    const organisatie = await organisatieService.create(organisatieData);
+    const organization = await organizationService.create(organizationData);
 
-    const subscription = organisatieData.abonnementsplan
-      ? await createOrganisatieSubscription(organisatie.id, organisatieData.abonnementsplan)
+    const subscription = organizationData.subscription_plan
+      ? await createOrganizationSubscription(organization.id, organizationData.subscription_plan)
       : null;
 
-    const results = await createAllOrganisatorsWithUsers(
-      organisatie.id,
-      organisatorsData,
-      createdBy,
-    );
+    const results = await createAllOrganizersWithUsers(organization.id, organizersData, createdBy);
 
     return {
-      organisatie,
-      organisators: results.map((result) => result.organisator),
+      organization,
+      organizers: results.map((result) => result.organizer),
       users: results.map((result) => result.user),
       subscription,
     };
   },
 };
 
-async function createAllOrganisatorsWithUsers(
-  organisatieId: string,
-  organisatorsData: OrganisatorFormData[],
+async function createAllOrganizersWithUsers(
+  organizationId: string,
+  organizersData: OrganizerFormData[],
   createdBy?: string,
-): Promise<Array<{ organisator: Organisator; user: Organisator }>> {
-  const results: Array<{ organisator: Organisator; user: Organisator }> = [];
+): Promise<Array<{ organizer: Organizer; user: Organizer }>> {
+  const results: Array<{ organizer: Organizer; user: Organizer }> = [];
 
-  for (const organisatorData of organisatorsData) {
+  for (const organizerData of organizersData) {
     try {
-      const result = await createOrganisatorWithAuthUser(organisatieId, organisatorData, createdBy);
+      const result = await createOrganizerWithAuthUser(organizationId, organizerData, createdBy);
       results.push(result);
     } catch (error) {
-      console.error('Error creating organisator with user:', error);
-      for (const organisatorResult of results) {
-        await organisatorService.delete(organisatorResult.organisator.id);
+      console.error('Error creating organizer with user:', error);
+      for (const organizerResult of results) {
+        await organizerService.delete(organizerResult.organizer.id);
       }
       throw error;
     }

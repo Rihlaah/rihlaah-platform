@@ -52,7 +52,7 @@ interface SendBrandedPaymentReminderParams {
   paymentLink?: string;
   deadline?: string;
   branding: EmailBranding;
-  organisationId?: string | null;
+  organizationId?: string | null;
 }
 
 export const sendBrandedPaymentReminder = async ({
@@ -65,7 +65,7 @@ export const sendBrandedPaymentReminder = async ({
   paymentLink,
   deadline = '48 uur',
   branding,
-  organisationId,
+  organizationId,
 }: SendBrandedPaymentReminderParams) => {
   try {
     const timeUntilTrip = calculateTimeUntilTrip(startDate);
@@ -94,7 +94,7 @@ export const sendBrandedPaymentReminder = async ({
         email: to,
         subject,
         category: 'payment_reminder',
-        organisationId: organisationId || null,
+        organizationId: organizationId || null,
       });
     }
 

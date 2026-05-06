@@ -12,8 +12,8 @@ interface SendBrandedActivationEmailParams {
   tripName?: string;
   activationLink: string;
   branding: EmailBranding;
-  ccOrganisation?: boolean;
-  organisationId?: string | null;
+  ccOrganization?: boolean;
+  organizationId?: string | null;
 }
 
 export const sendBrandedActivationEmail = async ({
@@ -22,8 +22,8 @@ export const sendBrandedActivationEmail = async ({
   tripName,
   activationLink,
   branding,
-  ccOrganisation: _ccOrganisation = true,
-  organisationId,
+  ccOrganization: _ccOrganization = true,
+  organizationId,
 }: SendBrandedActivationEmailParams) => {
   try {
     const subject = tripName
@@ -48,7 +48,7 @@ export const sendBrandedActivationEmail = async ({
         email: to,
         subject,
         category: 'account_activation',
-        organisationId: organisationId || null,
+        organizationId: organizationId || null,
       });
     }
 
@@ -64,7 +64,7 @@ interface SendActivationEmailParams {
   firstName: string;
   tripName: string;
   activationLink: string;
-  organisation: {
+  organization: {
     name: string;
     email: string;
     phone?: string;
@@ -76,23 +76,23 @@ export const sendActivationEmail = async ({
   firstName,
   tripName,
   activationLink,
-  organisation,
+  organization,
 }: SendActivationEmailParams) => {
   const branding: EmailBranding = {
     logoUrl: '',
     headerBackgroundColor: '#1F2937',
     buttonColor: '#2563EB',
-    companyName: organisation.name,
-    companyEmail: organisation.email,
-    companyPhone: organisation.phone || '',
+    companyName: organization.name,
+    companyEmail: organization.email,
+    companyPhone: organization.phone || '',
   };
 
   try {
     const data = await resend.emails.send({
-      from: `${organisation.name} <bookings@mail.rihlaah.com>`,
+      from: `${organization.name} <bookings@mail.rihlaah.com>`,
       to: [to],
-      cc: [organisation.email],
-      replyTo: organisation.email,
+      cc: [organization.email],
+      replyTo: organization.email,
       subject: `Activeer je account voor ${tripName}`,
       react: AccountActivationEmail({
         firstName,

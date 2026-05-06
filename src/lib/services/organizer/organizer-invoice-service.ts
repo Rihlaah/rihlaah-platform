@@ -41,7 +41,7 @@ interface InvoiceDataResult {
   invoice: Record<string, unknown>;
   booking: Record<string, unknown>;
   customer: Record<string, unknown> | null;
-  organisation: Record<string, unknown>;
+  organization: Record<string, unknown>;
   branding: Record<string, unknown>;
   amounts: Record<string, unknown>;
   trip: Record<string, unknown> | null;
@@ -54,18 +54,18 @@ interface InvoiceDataResult {
 // Booking verification
 // -----------------------------------------------------------
 
-async function verifyBookingAccess(params: { bookingId: string; organisationId: string }) {
+async function verifyBookingAccess(params: { bookingId: string; organizationId: string }) {
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
     .select(
       `
-      id, booking_number, organisation_id, trip_id,
+      id, booking_number, organization_id, trip_id,
       total_amount, room_selection, extras_selection,
       discount_amount, discount_code_id, created_at
     `,
     )
     .eq('id', params.bookingId)
-    .eq('organisation_id', params.organisationId)
+    .eq('organization_id', params.organizationId)
     .single();
 
   if (error || !data) {
@@ -161,29 +161,29 @@ async function enrichWithPersonTypeLabel(
 }
 
 // -----------------------------------------------------------
-// Organisation data
+// Organization data
 // -----------------------------------------------------------
 
-async function fetchOrganisation(organisationId: string) {
+async function fetchOrganization(organizationId: string) {
   const { data, error } = await getSupabaseAdmin()
-    .from('organisaties')
+    .from('organizations')
     .select(
-      'id, bedrijfsnaam, adres, postcode, plaats, telefoon, email, kvk_nummer, btw_nummer, iban',
+      'id, company_name, address, postal_code, city, phone, email, coc_number, vat_number, iban',
     )
-    .eq('id', organisationId)
+    .eq('id', organizationId)
     .maybeSingle();
 
   if (error || !data) {
-    throw new OrganizerNotFoundError('Organisation not found');
+    throw new OrganizerNotFoundError('Organization not found');
   }
   return data;
 }
 
-async function fetchOrgBrandingSettings(organisationId: string) {
+async function fetchOrgBrandingSettings(organizationId: string) {
   const { data } = await getSupabaseAdmin()
     .from('organization_booking_settings')
     .select('branding_logo_url, branding_button_color')
-    .eq('organisatie_id', organisationId)
+    .eq('organization_id', organizationId)
     .maybeSingle();
 
   return data;
@@ -200,7 +200,7 @@ async function fetchTrip(tripId: string | null) {
 
   const { data } = await getSupabaseAdmin()
     .from('trips')
-    .select('id, reisnaam')
+    .select('id, trip_name')
     .eq('id', tripId)
     .maybeSingle();
 
@@ -317,17 +317,17 @@ function buildCustomerResponse(mainPilgrim: PilgrimRecord | undefined) {
   };
 }
 
-function buildOrganisationResponse(org: Record<string, unknown>) {
+function buildOrganizationResponse(org: Record<string, unknown>) {
   return {
     id: org.id,
-    bedrijfsnaam: org.bedrijfsnaam,
-    adres: org.adres,
-    postcode: org.postcode,
-    plaats: org.plaats,
-    telefoon: org.telefoon,
+    company_name: org.company_name,
+    address: org.address,
+    postal_code: org.postal_code,
+    city: org.city,
+    phone: org.phone,
     email: org.email,
-    kvk_nummer: org.kvk_nummer,
-    btw_nummer: org.btw_nummer,
+    coc_number: org.coc_number,
+    vat_number: org.vat_number,
     bankrekening: (org.iban as string) || null,
   };
 }
@@ -374,18 +374,18 @@ function buildBookingResponse(params: {
 async function fetchRelatedData(params: {
   bookingId: string;
   booking: Record<string, unknown>;
-  organisationId: string;
+  organizationId: string;
 }) {
-  const resolvedOrgId = (params.booking.organisation_id as string) || params.organisationId;
-  const [pilgrims, organisation, orgSettings, trip, discountCodeName] = await Promise.all([
+  const resolvedOrgId = (params.booking.organization_id as string) || params.organizationId;
+  const [pilgrims, organization, orgSettings, trip, discountCodeName] = await Promise.all([
     fetchBookingPilgrims(params.bookingId),
-    fetchOrganisation(resolvedOrgId),
+    fetchOrganization(resolvedOrgId),
     fetchOrgBrandingSettings(resolvedOrgId),
     fetchTrip(params.booking.trip_id as string | null),
     fetchDiscountCodeName(params.booking.discount_code_id as string | null),
   ]);
 
-  return { pilgrims, organisation, orgSettings, trip, discountCodeName, resolvedOrgId };
+  return { pilgrims, organization, orgSettings, trip, discountCodeName, resolvedOrgId };
 }
 
 async function resolveCreditNoteNumber(params: {
@@ -408,8 +408,8 @@ export async function getInvoiceData(input: InvoiceGetInput): Promise<InvoiceDat
     throw new OrganizerValidationError('Booking ID is required');
   }
 
-  const { organisationId } = await authenticateOrganizer(input.authHeader);
-  const booking = await verifyBookingAccess({ bookingId: input.bookingId, organisationId });
+  const { organizationId } = await authenticateOrganizer(input.authHeader);
+  const booking = await verifyBookingAccess({ bookingId: input.bookingId, organizationId });
 
   const invoice = input.invoiceId
     ? await fetchSpecificInvoice({ invoiceId: input.invoiceId, bookingId: input.bookingId })
@@ -421,7 +421,7 @@ export async function getInvoiceData(input: InvoiceGetInput): Promise<InvoiceDat
   const related = await fetchRelatedData({
     bookingId: input.bookingId,
     booking: bookingRecord,
-    organisationId,
+    organizationId,
   });
 
   const amounts = calculateInvoiceAmounts({
@@ -440,15 +440,15 @@ export async function getInvoiceData(input: InvoiceGetInput): Promise<InvoiceDat
     invoice: buildInvoiceResponse({ invoice: invoiceRecord, amounts }),
     booking: buildBookingResponse({ booking: bookingRecord, pilgrims: related.pilgrims }),
     customer: buildCustomerResponse(mainPilgrim),
-    organisation: buildOrganisationResponse(
-      related.organisation as unknown as Record<string, unknown>,
+    organization: buildOrganizationResponse(
+      related.organization as unknown as Record<string, unknown>,
     ),
     branding: {
       logo_url: related.orgSettings?.branding_logo_url || null,
       button_color: related.orgSettings?.branding_button_color || null,
     },
     amounts: { total: amounts.displayTotal },
-    trip: related.trip ? { id: related.trip.id, reisnaam: related.trip.reisnaam } : null,
+    trip: related.trip ? { id: related.trip.id, trip_name: related.trip.trip_name } : null,
     discount_code_name: related.discountCodeName,
     invoice_date: formatInvoiceDate(invoiceRecord),
     original_invoice_number: originalInvoiceNumber,
@@ -462,11 +462,11 @@ export async function updateInvoiceNumber(
     throw new OrganizerValidationError('invoice_number is required and must be a string');
   }
 
-  const { organisationId } = await authenticateOrganizer(input.authHeader);
+  const { organizationId } = await authenticateOrganizer(input.authHeader);
 
   await verifyBookingAccess({
     bookingId: input.bookingId,
-    organisationId,
+    organizationId,
   });
 
   const { data, error } = await getSupabaseAdmin()
@@ -500,11 +500,11 @@ export async function listInvoices(input: InvoiceListInput): Promise<InvoiceList
     throw new OrganizerValidationError('Booking ID is required');
   }
 
-  const { organisationId } = await authenticateOrganizer(input.authHeader);
+  const { organizationId } = await authenticateOrganizer(input.authHeader);
 
   await verifyBookingAccess({
     bookingId: input.bookingId,
-    organisationId,
+    organizationId,
   });
 
   const { data, error } = await getSupabaseAdmin()

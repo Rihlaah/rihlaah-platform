@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface CashAlertParams {
-  organisationId: string;
+  organizationId: string;
   tripId: string;
   bookingId: string;
   bookingNumber: string;
@@ -12,11 +12,11 @@ export async function createCashBookingAlert(params: CashAlertParams): Promise<v
     await getSupabaseAdmin()
       .from('org_alerts')
       .insert({
-        organisatie_id: params.organisationId,
+        organization_id: params.organizationId,
         trip_id: params.tripId,
         booking_id: params.bookingId,
-        category: 'financieel',
-        urgency: 'middel',
+        category: 'financial',
+        urgency: 'medium',
         title: 'Contante boeking verificatie',
         message: `Nieuwe boeking #${params.bookingNumber} geplaatst met 'Contant betalen'. Verifieer betaling.`,
         action_link: `/dashboard/organisator/boekingen/${params.bookingId}`,

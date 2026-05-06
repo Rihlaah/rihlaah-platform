@@ -14,7 +14,7 @@ interface ProfileReminderInput {
   bookingNumber: string;
   completionLink: string;
   expiresInHours: number;
-  organisationId: string;
+  organizationId: string;
 }
 
 interface ProfileReminderResult {
@@ -33,11 +33,11 @@ function validateProfileReminderInput(input: ProfileReminderInput): void {
     !input.bookingNumber ||
     !input.completionLink ||
     typeof input.expiresInHours !== 'number' ||
-    !input.organisationId;
+    !input.organizationId;
 
   if (missingFields) {
     throw new InternalValidationError(
-      'customerEmail, customerName, bookingNumber, completionLink, expiresInHours, organisationId are required',
+      'customerEmail, customerName, bookingNumber, completionLink, expiresInHours, organizationId are required',
     );
   }
 }
@@ -51,7 +51,7 @@ export async function sendProfileReminder(
 ): Promise<ProfileReminderResult> {
   validateProfileReminderInput(input);
 
-  const { branding } = await getOrganizationBranding(input.organisationId);
+  const { branding } = await getOrganizationBranding(input.organizationId);
 
   const emailResult = await sendBrandedProfileReminder({
     to: input.customerEmail,
@@ -60,7 +60,7 @@ export async function sendProfileReminder(
     completionLink: input.completionLink,
     expiresInHours: input.expiresInHours,
     branding,
-    organisationId: input.organisationId,
+    organizationId: input.organizationId,
   });
 
   if (!emailResult.success) {

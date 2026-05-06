@@ -117,7 +117,7 @@ async function fetchUpdatedNote(noteId: string): Promise<UpdatedNoteResult> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('pilgrim_notes')
-    .select('*, user:users(voornaam, achternaam)')
+    .select('*, user:users(first_name, last_name)')
     .eq('id', noteId)
     .single();
 
@@ -140,8 +140,8 @@ function resolveUserName(note: Record<string, unknown>): string {
   }
 
   const typedUser = user as Record<string, unknown>;
-  if (typedUser.voornaam && typedUser.achternaam) {
-    return `${typedUser.voornaam} ${typedUser.achternaam}`;
+  if (typedUser.first_name && typedUser.last_name) {
+    return `${typedUser.first_name} ${typedUser.last_name}`;
   }
 
   return defaultName;

@@ -13,14 +13,14 @@ function buildSubmitData(params: {
   formData: SubscriptionPlanFormData;
   prijsInput: string;
   pricePerPaxInput: string;
-  organisatorenInput: string;
+  organizersInput: string;
   actieveReizenInput: string;
 }): SubscriptionPlanFormData {
   return {
     ...params.formData,
     prijs: params.prijsInput === '' ? 0 : parseFloat(params.prijsInput) || 0,
     price_per_pax: params.pricePerPaxInput === '' ? 0 : parseFloat(params.pricePerPaxInput) || 0,
-    organisatoren: params.organisatorenInput === '' ? 1 : parseInt(params.organisatorenInput) || 1,
+    organizers: params.organizersInput === '' ? 1 : parseInt(params.organizersInput) || 1,
     actieve_reizen: params.actieveReizenInput === '' ? 1 : parseInt(params.actieveReizenInput) || 1,
   };
 }
@@ -31,7 +31,7 @@ export default function NieuwPlanPage() {
     naam: '',
     prijs: 0,
     price_per_pax: 0,
-    organisatoren: 1,
+    organizers: 1,
     actieve_reizen: 1,
     email_support: '',
     support_24_7: false,
@@ -39,7 +39,7 @@ export default function NieuwPlanPage() {
   // Use string values for inputs to allow clearing
   const [prijsInput, setPrijsInput] = useState<string>('0');
   const [pricePerPaxInput, setPricePerPaxInput] = useState<string>('0');
-  const [organisatorenInput, setOrganisatorenInput] = useState<string>('1');
+  const [organizersInput, setOrganizersInput] = useState<string>('1');
   const [actieveReizenInput, setActieveReizenInput] = useState<string>('1');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -61,7 +61,7 @@ export default function NieuwPlanPage() {
         formData,
         prijsInput,
         pricePerPaxInput,
-        organisatorenInput,
+        organizersInput,
         actieveReizenInput,
       });
       await subscriptionPlanService.create(submitData);
@@ -84,7 +84,7 @@ export default function NieuwPlanPage() {
 
       <PageContainer>
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Nieuw abonnementsplan</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Nieuw subscription_plan</h1>
         </div>
 
         {error && (
@@ -136,14 +136,12 @@ export default function NieuwPlanPage() {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Organisatoren *
-                </label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Organizers *</label>
                 <input
                   type="number"
                   min="-1"
-                  value={organisatorenInput}
-                  onChange={(e) => setOrganisatorenInput(e.target.value)}
+                  value={organizersInput}
+                  onChange={(e) => setOrganizersInput(e.target.value)}
                   required
                   className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
                   placeholder="1 (of -1 voor onbeperkt)"

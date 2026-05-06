@@ -6,17 +6,17 @@ import { useRouter } from 'next/navigation';
 import { getUserData } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import {
-  getCurrentOrganisatieId,
-  setCurrentOrganisatieId,
-} from '@/lib/storage/organisation-storage';
+  getCurrentOrganizationId,
+  setCurrentOrganizationId,
+} from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
-import OrganisationSelectModal from '@/components/modals/OrganisationSelectModal';
+import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
 
 import Logo from './Logo';
 
-import type { UserOrganisation } from '@/lib/types';
+import type { UserOrganization } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 interface PilgrimHeaderProps {
@@ -26,21 +26,21 @@ interface PilgrimHeaderProps {
 interface HeaderState {
   user: User | null;
   showUserDropdown: boolean;
-  showOrganisationModal: boolean;
+  showOrganizationModal: boolean;
   showRoleModal: boolean;
-  userOrganisations: UserOrganisation[];
+  userOrganizations: UserOrganization[];
   userRoles: string[];
-  hasMultipleOrganisations: boolean;
+  hasMultipleOrganizations: boolean;
   hasMultipleRoles: boolean;
 }
 
 interface HeaderActions {
   setShowUserDropdown: (value: boolean) => void;
-  setShowOrganisationModal: (value: boolean) => void;
+  setShowOrganizationModal: (value: boolean) => void;
   setShowRoleModal: (value: boolean) => void;
   handleSignOut: () => Promise<void>;
-  handleSwitchOrganisation: () => void;
-  handleOrganisationSelect: (organisatieId: string) => Promise<void>;
+  handleSwitchOrganization: () => void;
+  handleOrganizationSelect: (organizationId: string) => Promise<void>;
   handleSwitchRole: () => void;
   handleRoleSelect: (role: string) => Promise<void>;
 }
@@ -72,7 +72,7 @@ async function resolveAndApplySingleRole(userId: string): Promise<boolean> {
 
 function redirectToDashboardForRole(role: string, router: ReturnType<typeof useRouter>): void {
   const dashboardRoutes: Record<string, string> = {
-    organisator: '/dashboard/organisator',
+    organizer: '/dashboard/organisator',
     guide: '/dashboard/guide',
     pilgrim: '/dashboard/pilgrim',
   };
@@ -103,24 +103,24 @@ function useCloseDropdownOnOutsideClick(closeDropdown: () => void): void {
 
 interface UserDataSetters {
   setUser: (user: User | null) => void;
-  setHasMultipleOrganisations: (value: boolean) => void;
-  setUserOrganisations: (orgs: UserOrganisation[]) => void;
+  setHasMultipleOrganizations: (value: boolean) => void;
+  setUserOrganizations: (orgs: UserOrganization[]) => void;
   setHasMultipleRoles: (value: boolean) => void;
   setUserRoles: (roles: string[]) => void;
 }
 
-async function loadUserOrganisations(
+async function loadUserOrganizations(
   userId: string,
-  setters: Pick<UserDataSetters, 'setHasMultipleOrganisations' | 'setUserOrganisations'>,
+  setters: Pick<UserDataSetters, 'setHasMultipleOrganizations' | 'setUserOrganizations'>,
 ): Promise<{ shouldCheckRoles: boolean }> {
-  const organisations = await userService.getUserOrganisations(userId);
-  setters.setHasMultipleOrganisations(organisations.length > 1);
-  if (organisations.length > 1) {
-    setters.setUserOrganisations(organisations);
+  const organizations = await userService.getUserOrganizations(userId);
+  setters.setHasMultipleOrganizations(organizations.length > 1);
+  if (organizations.length > 1) {
+    setters.setUserOrganizations(organizations);
   }
 
-  const currentOrganisatieId = getCurrentOrganisatieId();
-  const shouldCheckRoles = !!(currentOrganisatieId || organisations.length === 1);
+  const currentOrganizationId = getCurrentOrganizationId();
+  const shouldCheckRoles = !!(currentOrganizationId || organizations.length === 1);
   return { shouldCheckRoles };
 }
 
@@ -153,21 +153,21 @@ function useInitialUserData(setters: UserDataSetters): void {
       }
 
       try {
-        const { shouldCheckRoles } = await loadUserOrganisations(user.id, setters);
+        const { shouldCheckRoles } = await loadUserOrganizations(user.id, setters);
         if (!shouldCheckRoles) {
           return;
         }
         await loadUserRoles(user.id, setters);
       } catch (error) {
-        console.error('Error fetching user organisations/roles:', error);
+        console.error('Error fetching user organizations/roles:', error);
       }
     };
     fetchUserData();
   }, [setters]);
 }
 
-interface OrganisationSelectSetters {
-  setShowOrganisationModal: (value: boolean) => void;
+interface OrganizationSelectSetters {
+  setShowOrganizationModal: (value: boolean) => void;
   setUserRoles: (roles: string[]) => void;
   setShowRoleModal: (value: boolean) => void;
 }
@@ -189,13 +189,13 @@ async function applyRoleSelection(context: RoleSelectionContext): Promise<void> 
   redirectToDashboardForRole(context.role, context.router);
 }
 
-async function applyOrganisationSelection(
+async function applyOrganizationSelection(
   userId: string,
-  organisatieId: string,
-  setters: OrganisationSelectSetters,
+  organizationId: string,
+  setters: OrganizationSelectSetters,
 ): Promise<void> {
-  setters.setShowOrganisationModal(false);
-  setCurrentOrganisatieId(organisatieId);
+  setters.setShowOrganizationModal(false);
+  setCurrentOrganizationId(organizationId);
 
   const userData = await getUserData(userId);
   if (!userData) {
@@ -219,17 +219,17 @@ async function applyOrganisationSelection(
 function usePilgrimHeaderStateValues() {
   const [user, setUser] = useState<User | null>(null);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
-  const [showOrganisationModal, setShowOrganisationModal] = useState(false);
+  const [showOrganizationModal, setShowOrganizationModal] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
-  const [userOrganisations, setUserOrganisations] = useState<UserOrganisation[]>([]);
+  const [userOrganizations, setUserOrganizations] = useState<UserOrganization[]>([]);
   const [userRoles, setUserRoles] = useState<string[]>([]);
-  const [hasMultipleOrganisations, setHasMultipleOrganisations] = useState(false);
+  const [hasMultipleOrganizations, setHasMultipleOrganizations] = useState(false);
   const [hasMultipleRoles, setHasMultipleRoles] = useState(false);
 
   useInitialUserData({
     setUser,
-    setHasMultipleOrganisations,
-    setUserOrganisations,
+    setHasMultipleOrganizations,
+    setUserOrganizations,
     setHasMultipleRoles,
     setUserRoles,
   });
@@ -238,37 +238,37 @@ function usePilgrimHeaderStateValues() {
   return {
     user,
     showUserDropdown,
-    showOrganisationModal,
+    showOrganizationModal,
     showRoleModal,
-    userOrganisations,
+    userOrganizations,
     userRoles,
-    hasMultipleOrganisations,
+    hasMultipleOrganizations,
     hasMultipleRoles,
     setShowUserDropdown,
-    setShowOrganisationModal,
+    setShowOrganizationModal,
     setShowRoleModal,
     setUserRoles,
   };
 }
 
-function createPilgrimOrganisationHandler(params: {
+function createPilgrimOrganizationHandler(params: {
   user: User | null;
-  setShowOrganisationModal: (v: boolean) => void;
+  setShowOrganizationModal: (v: boolean) => void;
   setUserRoles: (v: string[]) => void;
   setShowRoleModal: (v: boolean) => void;
 }) {
-  return async (organisatieId: string) => {
+  return async (organizationId: string) => {
     if (!params.user) {
       return;
     }
     try {
-      await applyOrganisationSelection(params.user.id, organisatieId, {
-        setShowOrganisationModal: params.setShowOrganisationModal,
+      await applyOrganizationSelection(params.user.id, organizationId, {
+        setShowOrganizationModal: params.setShowOrganizationModal,
         setUserRoles: params.setUserRoles,
         setShowRoleModal: params.setShowRoleModal,
       });
     } catch (error) {
-      console.error('Error switching organisation:', error);
+      console.error('Error switching organization:', error);
     }
   };
 }
@@ -296,13 +296,13 @@ function usePilgrimHeaderState(router: ReturnType<typeof useRouter>): HeaderStat
   return {
     ...state,
     handleSignOut: () => signOutAndRedirectToLogin(router),
-    handleSwitchOrganisation: () => {
+    handleSwitchOrganization: () => {
       state.setShowUserDropdown(false);
-      state.setShowOrganisationModal(true);
+      state.setShowOrganizationModal(true);
     },
-    handleOrganisationSelect: createPilgrimOrganisationHandler({
+    handleOrganizationSelect: createPilgrimOrganizationHandler({
       user: state.user,
-      setShowOrganisationModal: state.setShowOrganisationModal,
+      setShowOrganizationModal: state.setShowOrganizationModal,
       setUserRoles: state.setUserRoles,
       setShowRoleModal: state.setShowRoleModal,
     }),
@@ -361,19 +361,19 @@ function HeaderNavigationLinks({ currentPage }: HeaderNavigationLinksProps) {
 }
 
 interface UserDropdownMenuProps {
-  hasMultipleOrganisations: boolean;
+  hasMultipleOrganizations: boolean;
   hasMultipleRoles: boolean;
   onNavigateToProfile: () => void;
-  onSwitchOrganisation: () => void;
+  onSwitchOrganization: () => void;
   onSwitchRole: () => void;
   onSignOut: () => void;
 }
 
 function UserDropdownMenu({
-  hasMultipleOrganisations,
+  hasMultipleOrganizations,
   hasMultipleRoles,
   onNavigateToProfile,
-  onSwitchOrganisation,
+  onSwitchOrganization,
   onSwitchRole,
   onSignOut,
 }: UserDropdownMenuProps) {
@@ -385,12 +385,12 @@ function UserDropdownMenu({
       >
         Profiel
       </button>
-      {hasMultipleOrganisations && (
+      {hasMultipleOrganizations && (
         <button
-          onClick={onSwitchOrganisation}
+          onClick={onSwitchOrganization}
           className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
         >
-          Organisatie wisselen
+          Organization wisselen
         </button>
       )}
       {hasMultipleRoles && (
@@ -413,22 +413,22 @@ function UserDropdownMenu({
 
 interface HeaderUserDropdownProps {
   showUserDropdown: boolean;
-  hasMultipleOrganisations: boolean;
+  hasMultipleOrganizations: boolean;
   hasMultipleRoles: boolean;
   onToggleDropdown: () => void;
   onNavigateToProfile: () => void;
-  onSwitchOrganisation: () => void;
+  onSwitchOrganization: () => void;
   onSwitchRole: () => void;
   onSignOut: () => void;
 }
 
 function HeaderUserDropdown({
   showUserDropdown,
-  hasMultipleOrganisations,
+  hasMultipleOrganizations,
   hasMultipleRoles,
   onToggleDropdown,
   onNavigateToProfile,
-  onSwitchOrganisation,
+  onSwitchOrganization,
   onSwitchRole,
   onSignOut,
 }: HeaderUserDropdownProps) {
@@ -448,10 +448,10 @@ function HeaderUserDropdown({
       </button>
       {showUserDropdown && (
         <UserDropdownMenu
-          hasMultipleOrganisations={hasMultipleOrganisations}
+          hasMultipleOrganizations={hasMultipleOrganizations}
           hasMultipleRoles={hasMultipleRoles}
           onNavigateToProfile={onNavigateToProfile}
-          onSwitchOrganisation={onSwitchOrganisation}
+          onSwitchOrganization={onSwitchOrganization}
           onSwitchRole={onSwitchRole}
           onSignOut={onSignOut}
         />
@@ -482,21 +482,21 @@ export default function PilgrimHeader({ currentPage = 'dashboard' }: PilgrimHead
           <HeaderNavigationLinks currentPage={currentPage} />
           <HeaderUserDropdown
             showUserDropdown={state.showUserDropdown}
-            hasMultipleOrganisations={state.hasMultipleOrganisations}
+            hasMultipleOrganizations={state.hasMultipleOrganizations}
             hasMultipleRoles={state.hasMultipleRoles}
             onToggleDropdown={() => state.setShowUserDropdown(!state.showUserDropdown)}
             onNavigateToProfile={handleNavigateToProfile}
-            onSwitchOrganisation={state.handleSwitchOrganisation}
+            onSwitchOrganization={state.handleSwitchOrganization}
             onSwitchRole={state.handleSwitchRole}
             onSignOut={handleSignOutWithDropdownClose}
           />
         </div>
       </div>
-      <OrganisationSelectModal
-        isOpen={state.showOrganisationModal}
-        organisations={state.userOrganisations}
-        onSelect={state.handleOrganisationSelect}
-        onClose={() => state.setShowOrganisationModal(false)}
+      <OrganizationSelectModal
+        isOpen={state.showOrganizationModal}
+        organizations={state.userOrganizations}
+        onSelect={state.handleOrganizationSelect}
+        onClose={() => state.setShowOrganizationModal(false)}
       />
       <RoleSelectModal
         isOpen={state.showRoleModal}

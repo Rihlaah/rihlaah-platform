@@ -12,7 +12,7 @@ interface SendBrandedBookingCancellationEmailParams {
   bookingNumber: string;
   refundDetails: RefundDetails;
   branding: EmailBranding;
-  organisationId?: string | null;
+  organizationId?: string | null;
 }
 
 export const sendBrandedBookingCancellationEmail = async ({
@@ -21,7 +21,7 @@ export const sendBrandedBookingCancellationEmail = async ({
   bookingNumber,
   refundDetails,
   branding,
-  organisationId,
+  organizationId,
 }: SendBrandedBookingCancellationEmailParams) => {
   try {
     const subject = `Boeking ${bookingNumber} geannuleerd`;
@@ -45,7 +45,7 @@ export const sendBrandedBookingCancellationEmail = async ({
         email: to,
         subject,
         category: 'cancellation',
-        organisationId: organisationId || null,
+        organizationId: organizationId || null,
       });
     }
 

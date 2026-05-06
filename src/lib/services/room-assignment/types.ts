@@ -3,7 +3,7 @@ export interface PilgrimForAssignment {
   booking_number: string;
   first_name: string;
   last_name: string;
-  gender: 'man' | 'vrouw';
+  gender: 'male' | 'female';
   room_type_booked: string;
   trip_id: string;
 }
@@ -13,7 +13,7 @@ export interface RoomDefinition {
   room_number: string;
   room_type: string;
   capacity: number;
-  gender_lock: 'man' | 'vrouw' | 'mixed' | null;
+  gender_lock: 'male' | 'female' | 'mixed' | null;
   is_locked: boolean;
   occupants: string[];
 }
@@ -21,7 +21,7 @@ export interface RoomDefinition {
 export interface BookingGroup {
   booking_number: string;
   pilgrims: PilgrimForAssignment[];
-  gender_composition: 'man' | 'vrouw' | 'mixed';
+  gender_composition: 'male' | 'female' | 'mixed';
   original_size: number;
 }
 

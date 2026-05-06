@@ -16,7 +16,7 @@ import type { User } from '@supabase/supabase-js';
 
 interface FinanceData {
   organization_id: string;
-  bedrijfsnaam: string;
+  company_name: string;
   logo_url: string | null;
   aantal_boekingen: number;
   aantal_pelgrims: number;
@@ -84,7 +84,7 @@ function FinanceContent() {
             const primaryRole = getPrimaryRole(dbUser.role);
 
             switch (primaryRole) {
-              case 'organisator':
+              case 'organizer':
                 router.push('/dashboard/organisator');
                 break;
               case 'guide':
@@ -224,7 +224,7 @@ function FinanceContent() {
     {
       header: 'Bedrijf',
       render: (item: FinanceData) => (
-        <span className="font-medium text-gray-900">{item.bedrijfsnaam}</span>
+        <span className="font-medium text-gray-900">{item.company_name}</span>
       ),
       className: 'text-left',
     },

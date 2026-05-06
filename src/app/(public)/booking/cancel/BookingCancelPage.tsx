@@ -20,21 +20,21 @@ interface PageProps {
 
 interface BookingRecord {
   id: string;
-  organisation_id: string;
+  organization_id: string;
   trip_id: string;
 }
 
 interface TripRecord {
   id: string;
   slug: string;
-  organisatie_id: string;
+  organization_id: string;
 }
 
-interface OrganisationRecord {
+interface OrganizationRecord {
   id: string;
-  bedrijfsnaam: string;
+  company_name: string;
   email: string | null;
-  telefoon: string | null;
+  phone: string | null;
   slug: string | null;
 }
 
@@ -46,8 +46,8 @@ interface OrgSettingsRecord {
   branding_button_color: string | null;
 }
 
-function buildReturnLink(organisation: OrganisationRecord, tripSlug: string): string {
-  const orgSlug = organisation.slug || organisation.bedrijfsnaam.toLowerCase().replace(/\s+/g, '-');
+function buildReturnLink(organization: OrganizationRecord, tripSlug: string): string {
+  const orgSlug = organization.slug || organization.company_name.toLowerCase().replace(/\s+/g, '-');
   return `/book/${orgSlug}/${tripSlug || 'trip'}`;
 }
 
@@ -82,7 +82,7 @@ async function fetchBookingData(bookingId: string) {
 
   const { data: booking } = await supabase
     .from('bookings')
-    .select('id, organisation_id, trip_id')
+    .select('id, organization_id, trip_id')
     .eq('id', bookingId)
     .maybeSingle();
 
@@ -93,20 +93,20 @@ async function fetchBookingData(bookingId: string) {
   const [tripResult, orgResult, settingsResult] = await Promise.all([
     supabase
       .from('trips')
-      .select('id, slug, organisatie_id')
+      .select('id, slug, organization_id')
       .eq('id', booking.trip_id)
       .maybeSingle(),
     supabase
-      .from('organisaties')
-      .select('id, bedrijfsnaam, email, telefoon, slug')
-      .eq('id', booking.organisation_id)
+      .from('organizations')
+      .select('id, company_name, email, phone, slug')
+      .eq('id', booking.organization_id)
       .maybeSingle(),
     supabase
       .from('organization_booking_settings')
       .select(
         'branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color',
       )
-      .eq('organisatie_id', booking.organisation_id)
+      .eq('organization_id', booking.organization_id)
       .maybeSingle(),
   ]);
 
@@ -117,7 +117,7 @@ async function fetchBookingData(bookingId: string) {
   return {
     booking: booking as BookingRecord,
     trip: tripResult.data as TripRecord,
-    organisation: orgResult.data as OrganisationRecord,
+    organization: orgResult.data as OrganizationRecord,
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
   };
 }
@@ -127,20 +127,20 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
   const bookingId = params.booking_id;
 
   if (!bookingId) {
-    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
   const data = await fetchBookingData(bookingId);
 
   if (!data) {
-    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const { organisation, trip, orgSettings } = data;
+  const { organization, trip, orgSettings } = data;
   const branding = extractBranding(orgSettings);
-  const returnLink = buildReturnLink(organisation, trip.slug);
-  const organisationEmail = organisation.email || '[organisatie.mail]';
-  const organisationPhone = organisation.telefoon || '[organisatie.telefoon]';
+  const returnLink = buildReturnLink(organization, trip.slug);
+  const organizationEmail = organization.email || '[organization.mail]';
+  const organizationPhone = organization.phone || '[organization.phone]';
 
   return (
     <div className={roboto.className}>
@@ -151,16 +151,16 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
           branding_background_color: branding.backgroundColor,
           branding_logo_url: branding.logoUrl,
         }}
-        organisation={{
-          bedrijfsnaam: organisation.bedrijfsnaam || '',
-          email: organisation.email || null,
-          telefoon: organisation.telefoon || null,
+        organization={{
+          company_name: organization.company_name || '',
+          email: organization.email || null,
+          phone: organization.phone || null,
         }}
         maxWidth="max-w-2xl"
       >
         <CancelContent
-          organisationEmail={organisationEmail}
-          organisationPhone={organisationPhone}
+          organizationEmail={organizationEmail}
+          organizationPhone={organizationPhone}
           returnLink={returnLink}
           secondaryColor={branding.secondaryColor}
           backgroundColor={branding.backgroundColor}
@@ -171,16 +171,16 @@ export default async function BookingCancelPage({ searchParams }: PageProps) {
 }
 
 interface CancelContentProps {
-  organisationEmail: string;
-  organisationPhone: string;
+  organizationEmail: string;
+  organizationPhone: string;
   returnLink: string;
   secondaryColor: string;
   backgroundColor: string;
 }
 
 function CancelContent({
-  organisationEmail,
-  organisationPhone,
+  organizationEmail,
+  organizationPhone,
   returnLink,
   secondaryColor,
   backgroundColor,
@@ -205,12 +205,12 @@ function CancelContent({
       <div className="mb-8 text-gray-600">
         <p>
           Hulp nodig? U kunt ons mailen op{' '}
-          <a href={`mailto:${organisationEmail}`} className="underline">
-            {organisationEmail}
+          <a href={`mailto:${organizationEmail}`} className="underline">
+            {organizationEmail}
           </a>{' '}
           of bellen op{' '}
-          <a href={`tel:${organisationPhone}`} className="underline">
-            {organisationPhone}
+          <a href={`tel:${organizationPhone}`} className="underline">
+            {organizationPhone}
           </a>
           . Wij helpen u graag verder.
         </p>

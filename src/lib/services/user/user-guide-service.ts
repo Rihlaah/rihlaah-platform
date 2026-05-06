@@ -9,7 +9,7 @@ interface UserAuthRecord {
 }
 
 interface TripInfo {
-  reisnaam: string;
+  trip_name: string;
   groups: string[];
 }
 
@@ -23,7 +23,7 @@ interface GroupWithTrip {
   group_name: string;
   trip: {
     id: string;
-    reisnaam: string;
+    trip_name: string;
     status: string;
   };
 }
@@ -32,8 +32,8 @@ interface GroupPilgrimResult {
   group: {
     group_name: string;
     guide: {
-      voornaam: string;
-      achternaam: string;
+      first_name: string;
+      last_name: string;
     } | null;
   } | null;
 }
@@ -83,32 +83,32 @@ async function fetchPilgrimIdByAuthUser(authUserId: string): Promise<string | nu
 
 async function fetchDirectTripsForGuide(
   guideId: string,
-): Promise<Array<{ id: string; reisnaam: string }>> {
+): Promise<Array<{ id: string; trip_name: string }>> {
   const { data } = await getSupabaseAdmin()
     .from('trips')
-    .select('id, reisnaam, status')
-    .eq('begeleider_id', guideId)
-    .in('status', ['op_reis', 'gepland']);
+    .select('id, trip_name, status')
+    .eq('lead_guide_id', guideId)
+    .in('status', ['on_trip', 'planned']);
 
-  return (data as Array<{ id: string; reisnaam: string }>) ?? [];
+  return (data as Array<{ id: string; trip_name: string }>) ?? [];
 }
 
 async function fetchGroupTripsForGuide(guideId: string): Promise<GroupWithTrip[]> {
   const { data } = await getSupabaseAdmin()
     .from('groups')
-    .select(`id, group_name, trip:trips!inner(id, reisnaam, status)`)
+    .select(`id, group_name, trip:trips!inner(id, trip_name, status)`)
     .eq('guide_id', guideId);
 
   return (data as unknown as GroupWithTrip[]) ?? [];
 }
 
 function addDirectTripsToMap(
-  trips: Array<{ id: string; reisnaam: string }>,
+  trips: Array<{ id: string; trip_name: string }>,
   tripMap: Map<string, TripInfo>,
 ): void {
   for (const trip of trips) {
     if (!tripMap.has(trip.id)) {
-      tripMap.set(trip.id, { reisnaam: trip.reisnaam, groups: [] });
+      tripMap.set(trip.id, { trip_name: trip.trip_name, groups: [] });
     }
   }
 }
@@ -118,7 +118,7 @@ function addGroupTripsToMap(groups: GroupWithTrip[], tripMap: Map<string, TripIn
     if (!group.trip) {
       continue;
     }
-    const isActiveTrip = group.trip.status === 'op_reis' || group.trip.status === 'gepland';
+    const isActiveTrip = group.trip.status === 'on_trip' || group.trip.status === 'planned';
     if (!isActiveTrip) {
       continue;
     }
@@ -135,7 +135,7 @@ function addSingleGroupTripToMap(group: GroupWithTrip, tripMap: Map<string, Trip
     }
   } else {
     tripMap.set(group.trip.id, {
-      reisnaam: group.trip.reisnaam,
+      trip_name: group.trip.trip_name,
       groups: group.group_name ? [group.group_name] : [],
     });
   }
@@ -144,9 +144,9 @@ function addSingleGroupTripToMap(group: GroupWithTrip, tripMap: Map<string, Trip
 function formatTripsFromMap(tripMap: Map<string, TripInfo>): string[] {
   return Array.from(tripMap.values()).map((tripData) => {
     if (tripData.groups.length > 0) {
-      return `${tripData.reisnaam} - ${tripData.groups.join(', ')}`;
+      return `${tripData.trip_name} - ${tripData.groups.join(', ')}`;
     }
-    return tripData.reisnaam;
+    return tripData.trip_name;
   });
 }
 
@@ -178,7 +178,7 @@ export async function getGuideTripsForUser(userId: string): Promise<string[]> {
 async function fetchGroupPilgrimData(pilgrimId: string): Promise<GroupPilgrimResult | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('group_pilgrims')
-    .select(`group:groups(id, group_name, guide:guides(id, voornaam, achternaam))`)
+    .select(`group:groups(id, group_name, guide:guides(id, first_name, last_name))`)
     .eq('pilgrim_id', pilgrimId)
     .maybeSingle();
 
@@ -195,7 +195,7 @@ function extractGroupGuideFromData(data: GroupPilgrimResult): GroupGuideResult {
 
   const groupName = data.group.group_name ?? null;
   const guideName = data.group.guide
-    ? `${data.group.guide.voornaam ?? ''} ${data.group.guide.achternaam ?? ''}`.trim() || null
+    ? `${data.group.guide.first_name ?? ''} ${data.group.guide.last_name ?? ''}`.trim() || null
     : null;
 
   return { groupName, guideName };

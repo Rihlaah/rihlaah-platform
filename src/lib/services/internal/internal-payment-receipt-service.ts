@@ -16,7 +16,7 @@ interface PaymentReceiptInput {
   bookingId: string;
   paymentAmount: number;
   paymentMethod: string;
-  organisationId: string;
+  organizationId: string;
 }
 
 interface PaymentReceiptResult {
@@ -40,7 +40,7 @@ async function fetchBookingWithTrip(bookingId: string) {
     .select(
       `
       id, booking_number, total_amount,
-      trip:trips!left(id, reisnaam)
+      trip:trips!left(id, trip_name)
     `,
     )
     .eq('id', bookingId)
@@ -122,9 +122,9 @@ async function logEmailToDatabase(params: {
 // -----------------------------------------------------------
 
 function validatePaymentReceiptInput(input: PaymentReceiptInput): void {
-  if (!input.bookingId || !input.paymentAmount || !input.paymentMethod || !input.organisationId) {
+  if (!input.bookingId || !input.paymentAmount || !input.paymentMethod || !input.organizationId) {
     throw new InternalValidationError(
-      'bookingId, paymentAmount, paymentMethod, and organisationId are required',
+      'bookingId, paymentAmount, paymentMethod, and organizationId are required',
     );
   }
 }
@@ -135,14 +135,14 @@ function validatePaymentReceiptInput(input: PaymentReceiptInput): void {
 
 async function prepareReceiptData(input: PaymentReceiptInput) {
   const booking = await fetchBookingWithTrip(input.bookingId);
-  const trip = booking.trip as unknown as { id: string; reisnaam: string } | null;
+  const trip = booking.trip as unknown as { id: string; trip_name: string } | null;
 
   const paidAmount = await fetchSuccessfulPayments(input.bookingId);
   const totalAmount = Number(booking.total_amount) || 0;
   const outstandingAmount = Math.max(0, totalAmount - paidAmount);
 
   const mainBooker = await fetchMainBooker(input.bookingId);
-  const { branding } = await getOrganizationBranding(input.organisationId);
+  const { branding } = await getOrganizationBranding(input.organizationId);
 
   const paymentLink = outstandingAmount > 0 ? await fetchPaymentLink(input.bookingId) : undefined;
 
@@ -173,7 +173,7 @@ export async function sendPaymentReceipt(
     to: data.mainBooker.email!,
     customerName: buildCustomerName(data.mainBooker),
     bookingNumber: data.booking.booking_number,
-    tripName: data.trip?.reisnaam || 'Reis',
+    tripName: data.trip?.trip_name || 'Reis',
     paymentAmount: Number(input.paymentAmount),
     paymentMethod: input.paymentMethod,
     totalAmount: data.totalAmount,

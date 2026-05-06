@@ -5,11 +5,11 @@ import type { Guide, GuideDocument, GuideFormData, GuideTravel } from '@/lib/typ
 
 interface TripRecord {
   id: string;
-  reisnaam: string;
-  startdatum: string;
-  einddatum: string;
+  trip_name: string;
+  start_date: string;
+  end_date: string;
   status: string;
-  reiscode: string;
+  trip_code: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -21,7 +21,7 @@ interface GroupTripRow {
 interface ExistingGuideRow {
   id: string;
   auth_user_id?: string;
-  documenten_verificatiestatus?: DocumentVerificationStatus;
+  document_verification_status?: DocumentVerificationStatus;
 }
 
 interface ExistingUserRow {
@@ -31,7 +31,7 @@ interface ExistingUserRow {
 }
 
 interface CreateWithUserParams {
-  organisatieId: string;
+  organizationId: string;
   formData: GuideFormData;
   authUserId: string;
   createdBy?: string;
@@ -44,42 +44,42 @@ interface AddDocumentParams {
   documentType?: string;
 }
 
-type DocumentVerificationStatus = 'pending' | 'compleet' | 'afgewezen';
-type GenderValue = 'man' | 'vrouw' | 'anders';
-type UserStatus = 'actief' | 'inactief' | 'pending';
+type DocumentVerificationStatus = 'pending' | 'complete' | 'rejected';
+type GenderValue = 'male' | 'female' | 'other';
+type UserStatus = 'active' | 'inactive' | 'pending';
 
 function buildGuidePersonalFields(formData: Partial<GuideFormData>) {
   return {
-    geboortedatum: formData.geboortedatum || null,
-    nationaliteit: formData.nationaliteit || null,
-    geslacht: (formData.geslacht as GenderValue) || null,
-    voorkeurstaal: formData.voorkeurstaal || null,
-    adres: formData.adres || null,
-    postcode: formData.postcode || null,
-    woonplaats: formData.woonplaats || null,
+    date_of_birth: formData.date_of_birth || null,
+    nationality: formData.nationality || null,
+    gender: (formData.gender as GenderValue) || null,
+    preferred_language: formData.preferred_language || null,
+    address: formData.address || null,
+    postal_code: formData.postal_code || null,
+    city: formData.city || null,
   };
 }
 
 function buildGuideEmergencyAndDocumentFields(formData: Partial<GuideFormData>) {
   return {
-    noodcontact_relatie: formData.noodcontact_relatie || null,
-    noodcontact_naam: formData.noodcontact_naam || null,
-    noodcontact_mobiel: formData.noodcontact_mobiel || null,
-    paspoortnummer: formData.paspoortnummer || null,
-    paspoort_vervaldatum: formData.paspoort_vervaldatum || null,
-    visum_status: formData.visum_status || null,
-    visum_vervaldatum: formData.visum_vervaldatum || null,
-    medische_aandoeningen: formData.medische_aandoeningen || null,
-    rolstoel: formData.rolstoel || false,
+    emergency_contact_relationship: formData.emergency_contact_relationship || null,
+    emergency_contact_name: formData.emergency_contact_name || null,
+    emergency_contact_mobile: formData.emergency_contact_mobile || null,
+    passport_number: formData.passport_number || null,
+    passport_expiry_date: formData.passport_expiry_date || null,
+    visa_status: formData.visa_status || null,
+    visa_expiry_date: formData.visa_expiry_date || null,
+    medical_conditions: formData.medical_conditions || null,
+    wheelchair: formData.wheelchair || false,
   };
 }
 
 function buildGuideFields(formData: Partial<GuideFormData>) {
   return {
-    voornaam: formData.voornaam,
-    achternaam: formData.achternaam,
+    first_name: formData.first_name,
+    last_name: formData.last_name,
     email: formData.email,
-    mobiel: formData.mobiel,
+    mobile: formData.mobile,
     ...buildGuidePersonalFields(formData),
     ...buildGuideEmergencyAndDocumentFields(formData),
   };
@@ -88,7 +88,7 @@ function buildGuideFields(formData: Partial<GuideFormData>) {
 function sortTripsByStartDateDescending(tripRecords: TripRecord[]) {
   return tripRecords.sort(
     (recordA, recordB) =>
-      new Date(recordB.startdatum).getTime() - new Date(recordA.startdatum).getTime(),
+      new Date(recordB.start_date).getTime() - new Date(recordA.start_date).getTime(),
   );
 }
 
@@ -96,8 +96,8 @@ function mapTripRecordToGuideTravel(trip: TripRecord, guideId: string): GuideTra
   return {
     id: trip.id,
     guide_id: guideId,
-    travel_name: trip.reisnaam,
-    travel_date: trip.startdatum,
+    travel_name: trip.trip_name,
+    travel_date: trip.start_date,
     travel_status: trip.status as GuideTravel['travel_status'],
     created_at: trip.created_at ?? new Date().toISOString(),
     updated_at: trip.updated_at ?? new Date().toISOString(),
@@ -107,8 +107,8 @@ function mapTripRecordToGuideTravel(trip: TripRecord, guideId: string): GuideTra
 async function fetchDirectTripsByGuideId(guideId: string): Promise<TripRecord[]> {
   const { data, error } = await supabase
     .from('trips')
-    .select('id, reisnaam, startdatum, einddatum, status, reiscode')
-    .eq('begeleider_id', guideId);
+    .select('id, trip_name, start_date, end_date, status, trip_code')
+    .eq('lead_guide_id', guideId);
 
   if (error) {
     console.error('Error fetching direct trips:', error);
@@ -125,11 +125,11 @@ async function fetchGroupTripsByGuideId(guideId: string): Promise<TripRecord[]> 
       `
       trip:trips!inner(
         id,
-        reisnaam,
-        startdatum,
-        einddatum,
+        trip_name,
+        start_date,
+        end_date,
         status,
-        reiscode
+        trip_code
       )
     `,
     )
@@ -178,20 +178,20 @@ async function updateAuthUserEmail(authUserId: string, newEmail: string): Promis
 }
 
 async function upsertUserRecordForGuide(params: CreateWithUserParams): Promise<ExistingUserRow> {
-  const { organisatieId, formData, authUserId, createdBy } = params;
+  const { organizationId, formData, authUserId, createdBy } = params;
 
   const { data: existingUser } = await supabase
     .from('users')
     .select('*')
     .eq('auth_user_id', authUserId)
-    .eq('organisatie_id', organisatieId)
+    .eq('organization_id', organizationId)
     .maybeSingle();
 
   if (existingUser) {
     return updateExistingUserWithGuideRole(existingUser as ExistingUserRow, formData);
   }
 
-  return createNewUserWithGuideRole({ organisatieId, formData, authUserId, createdBy });
+  return createNewUserWithGuideRole({ organizationId, formData, authUserId, createdBy });
 }
 
 async function updateExistingUserWithGuideRole(
@@ -205,9 +205,9 @@ async function updateExistingUserWithGuideRole(
     .from('users')
     .update({
       role: updatedRoles,
-      voornaam: formData.voornaam,
-      achternaam: formData.achternaam,
-      mobiel: formData.mobiel,
+      first_name: formData.first_name,
+      last_name: formData.last_name,
+      mobile: formData.mobile,
       status: formData.status as UserStatus,
       updated_at: new Date().toISOString(),
     })
@@ -224,18 +224,18 @@ async function updateExistingUserWithGuideRole(
 }
 
 async function createNewUserWithGuideRole(params: CreateWithUserParams): Promise<ExistingUserRow> {
-  const { organisatieId, formData, authUserId, createdBy } = params;
+  const { organizationId, formData, authUserId, createdBy } = params;
 
   const { data: newUser, error: userError } = await supabase
     .from('users')
     .insert({
       auth_user_id: authUserId,
       email: formData.email,
-      voornaam: formData.voornaam,
-      achternaam: formData.achternaam,
-      mobiel: formData.mobiel,
+      first_name: formData.first_name,
+      last_name: formData.last_name,
+      mobile: formData.mobile,
       role: ['guide'] as const,
-      organisatie_id: organisatieId,
+      organization_id: organizationId,
       status: formData.status as UserStatus,
       created_by: createdBy ?? null,
       created_at: new Date().toISOString(),
@@ -272,20 +272,20 @@ function throwDuplicateEmailErrorIfApplicable(
 }
 
 async function upsertGuideRecord(params: CreateWithUserParams): Promise<Guide> {
-  const { organisatieId, formData, authUserId, createdBy } = params;
+  const { organizationId, formData, authUserId, createdBy } = params;
 
   const { data: existingGuide } = await supabase
     .from('guides')
     .select('*')
     .eq('auth_user_id', authUserId)
-    .eq('organisatie_id', organisatieId)
+    .eq('organization_id', organizationId)
     .maybeSingle();
 
   if (existingGuide) {
     return updateExistingGuideRecord(existingGuide as ExistingGuideRow, formData);
   }
 
-  return createNewGuideRecord({ organisatieId, formData, authUserId, createdBy });
+  return createNewGuideRecord({ organizationId, formData, authUserId, createdBy });
 }
 
 async function updateExistingGuideRecord(
@@ -294,9 +294,9 @@ async function updateExistingGuideRecord(
 ): Promise<Guide> {
   const guideUpdateData = {
     ...buildGuideFields(formData),
-    voorkeurstaal: formData.voorkeurstaal || 'Nederlands',
-    documenten_verificatiestatus:
-      existingGuide.documenten_verificatiestatus ?? ('pending' as DocumentVerificationStatus),
+    preferred_language: formData.preferred_language || 'Nederlands',
+    document_verification_status:
+      existingGuide.document_verification_status ?? ('pending' as DocumentVerificationStatus),
     updated_at: new Date().toISOString(),
   };
 
@@ -316,14 +316,14 @@ async function updateExistingGuideRecord(
 }
 
 async function createNewGuideRecord(params: CreateWithUserParams): Promise<Guide> {
-  const { organisatieId, formData, authUserId, createdBy } = params;
+  const { organizationId, formData, authUserId, createdBy } = params;
 
   const guideData = {
     auth_user_id: authUserId,
-    organisatie_id: organisatieId,
+    organization_id: organizationId,
     ...buildGuideFields(formData),
-    voorkeurstaal: formData.voorkeurstaal || 'Nederlands',
-    documenten_verificatiestatus: 'pending' as DocumentVerificationStatus,
+    preferred_language: formData.preferred_language || 'Nederlands',
+    document_verification_status: 'pending' as DocumentVerificationStatus,
     created_by: createdBy,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -381,8 +381,8 @@ async function fetchCurrentGuideEmail(
 async function applyGuideUpdate(id: string, formData: Partial<GuideFormData>): Promise<Guide> {
   const updateData = {
     ...buildGuideFields(formData),
-    profielfoto_url: formData.profielfoto_url ?? null,
-    voorkeurstaal: formData.voorkeurstaal ?? null,
+    profile_photo_url: formData.profile_photo_url ?? null,
+    preferred_language: formData.preferred_language ?? null,
     updated_at: new Date().toISOString(),
   };
 
@@ -402,11 +402,11 @@ async function applyGuideUpdate(id: string, formData: Partial<GuideFormData>): P
 }
 
 export const guideService = {
-  async getByOrganisatieId(organisatieId: string): Promise<Guide[]> {
+  async getByOrganizationId(organizationId: string): Promise<Guide[]> {
     const { data, error } = await supabase
       .from('guides')
       .select('*')
-      .eq('organisatie_id', organisatieId)
+      .eq('organization_id', organizationId)
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -428,12 +428,16 @@ export const guideService = {
     return data as Guide;
   },
 
-  async create(organisatieId: string, formData: GuideFormData, createdBy?: string): Promise<Guide> {
+  async create(
+    organizationId: string,
+    formData: GuideFormData,
+    createdBy?: string,
+  ): Promise<Guide> {
     const guideData = {
-      organisatie_id: organisatieId,
+      organization_id: organizationId,
       ...buildGuideFields(formData),
-      voorkeurstaal: formData.voorkeurstaal || 'Nederlands',
-      documenten_verificatiestatus: 'pending' as DocumentVerificationStatus,
+      preferred_language: formData.preferred_language || 'Nederlands',
+      document_verification_status: 'pending' as DocumentVerificationStatus,
       created_by: createdBy,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -513,10 +517,10 @@ export const guideService = {
     return guideResult as Guide;
   },
 
-  async updateProfilePhoto(id: string, profielfoto_url: string): Promise<Guide> {
+  async updateProfilePhoto(id: string, profile_photo_url: string): Promise<Guide> {
     const { data, error } = await supabase
       .from('guides')
-      .update({ profielfoto_url, updated_at: new Date().toISOString() })
+      .update({ profile_photo_url, updated_at: new Date().toISOString() })
       .eq('id', id)
       .select()
       .single();
@@ -555,12 +559,12 @@ export const guideService = {
     return null;
   },
 
-  async getActiveCountByOrganisatieId(organisatieId: string): Promise<number> {
+  async getActiveCountByOrganizationId(organizationId: string): Promise<number> {
     const { count, error } = await supabase
       .from('guides')
       .select('*', { count: 'exact', head: true })
-      .eq('organisatie_id', organisatieId)
-      .eq('status', 'actief');
+      .eq('organization_id', organizationId)
+      .eq('status', 'active');
 
     if (error) {
       console.error('Supabase error getting guides count:', error);
@@ -570,11 +574,11 @@ export const guideService = {
     return count ?? 0;
   },
 
-  async getByAuthUserId(authUserId: string, organisatieId?: string): Promise<Guide | null> {
+  async getByAuthUserId(authUserId: string, organizationId?: string): Promise<Guide | null> {
     const query = supabase.from('guides').select('*').eq('auth_user_id', authUserId);
 
-    if (organisatieId) {
-      const { data, error } = await query.eq('organisatie_id', organisatieId).single();
+    if (organizationId) {
+      const { data, error } = await query.eq('organization_id', organizationId).single();
 
       if (error) {
         console.error('Error fetching guide by auth user ID:', error);
@@ -592,9 +596,9 @@ export const guideService = {
     if (error) {
       if (error.code === 'PGRST116' || error.message?.includes('multiple')) {
         console.error(
-          'Error: Multiple guide records found for auth_user_id. Please provide organisatie_id.',
+          'Error: Multiple guide records found for auth_user_id. Please provide organization_id.',
         );
-        throw new Error('Multiple guide records found. Please provide organisatie_id.');
+        throw new Error('Multiple guide records found. Please provide organization_id.');
       }
       console.error('Error fetching guide by auth user ID:', error);
       throw new Error(`Database error: ${error.message}`);

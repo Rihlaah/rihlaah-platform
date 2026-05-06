@@ -63,9 +63,9 @@ export interface DesktopBookingViewProps {
   // Trip data
   trip: {
     id: string;
-    reisnaam: string;
-    startdatum: string;
-    einddatum: string;
+    trip_name: string;
+    start_date: string;
+    end_date: string;
   };
   isSoldOut?: boolean;
   formattedStartDate: string;
@@ -103,7 +103,7 @@ export interface DesktopBookingViewProps {
   roomtypes: BookingRoomType[];
   extras: BookingExtra[];
   tripId: string;
-  organisationId: string;
+  organizationId: string;
 }
 
 function CoverImage({ headerImageUrl }: { headerImageUrl: string | null }) {
@@ -233,7 +233,7 @@ function TripDetails({
   return (
     <div className="relative z-10 mt-4 flex w-full shrink-0 flex-col gap-2">
       <h1 className="text-3xl leading-tight font-bold" style={{ color: textColor }}>
-        {trip.reisnaam}
+        {trip.trip_name}
       </h1>
       <p className="text-lg font-medium" style={{ color: textColor }}>
         {formattedStartDate} t/m {formattedEndDate}
@@ -365,8 +365,8 @@ export default function DesktopBookingView(props: DesktopBookingViewProps) {
         longInfo={rest.longInfo}
         faq={rest.faq}
         textColor={rest.textColor}
-        startDate={rest.trip.startdatum}
-        endDate={rest.trip.einddatum}
+        startDate={rest.trip.start_date}
+        endDate={rest.trip.end_date}
         headerBackgroundColor={rest.headerBackgroundColor}
         backgroundColor={rest.backgroundColor}
         secondaryColor={rest.secondaryColor}
@@ -375,7 +375,7 @@ export default function DesktopBookingView(props: DesktopBookingViewProps) {
         transport={rest.transport}
         activities={rest.activities}
         personsConfig={rest.personsConfig}
-        tripName={rest.trip.reisnaam}
+        tripName={rest.trip.trip_name}
         durationDays={rest.durationDays}
         depositEnabled={rest.depositEnabled}
         depositPercentage={rest.depositPercentage}
@@ -383,7 +383,7 @@ export default function DesktopBookingView(props: DesktopBookingViewProps) {
         roomtypes={rest.roomtypes}
         extras={rest.extras}
         tripId={rest.tripId}
-        organisationId={rest.organisationId}
+        organizationId={rest.organizationId}
         isVolgeboekt={isSoldOut}
       />
     </>

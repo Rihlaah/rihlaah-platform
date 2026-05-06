@@ -13,9 +13,9 @@ import type {
 } from './booking-types';
 
 export async function createBooking(params: CreateBookingParams): Promise<BookingCreateResult> {
-  const tripReiscode = await fetchTripReiscode({
+  const tripTripCode = await fetchTripTripCode({
     tripId: params.trip_id,
-    organisationId: params.organisation_id,
+    organizationId: params.organization_id,
   });
 
   const mainBooker = transformMainBooker(params.main_booker);
@@ -31,7 +31,7 @@ export async function createBooking(params: CreateBookingParams): Promise<Bookin
 
   const roomTypeCountsMap = await fetchRoomTypeCounts(params.room_selection);
   const extrasConfigMap = await fetchExtrasConfig({
-    organisationId: params.organisation_id,
+    organizationId: params.organization_id,
     tripId: params.trip_id,
   });
 
@@ -48,7 +48,7 @@ export async function createBooking(params: CreateBookingParams): Promise<Bookin
 
   const booking = await callCreateBookingRpc({
     params,
-    tripReiscode,
+    tripTripCode,
     mainBooker,
     enrichedRooms,
     enrichedExtras,
@@ -58,7 +58,7 @@ export async function createBooking(params: CreateBookingParams): Promise<Bookin
 
   await createCashPaymentAlertIfNeeded({
     paymentProvider: params.payment_provider,
-    organisationId: params.organisation_id,
+    organizationId: params.organization_id,
     tripId: params.trip_id,
     bookingId: booking.booking_id,
     bookingNumber: booking.booking_number,
@@ -67,22 +67,22 @@ export async function createBooking(params: CreateBookingParams): Promise<Bookin
   return buildCreateResult(booking);
 }
 
-async function fetchTripReiscode(input: {
+async function fetchTripTripCode(input: {
   tripId: string;
-  organisationId: string;
+  organizationId: string;
 }): Promise<string> {
   const supabase = getSupabaseAdmin();
   const { data: trip, error } = await supabase
     .from('trips')
-    .select('reiscode')
+    .select('trip_code')
     .eq('id', input.tripId)
-    .eq('organisatie_id', input.organisationId)
+    .eq('organization_id', input.organizationId)
     .single();
 
   if (error || !trip) {
-    throw new BookingNotFoundError('Trip not found or does not belong to organisation');
+    throw new BookingNotFoundError('Trip not found or does not belong to organization');
   }
-  return trip.reiscode || '';
+  return trip.trip_code || '';
 }
 
 function transformMainBooker(input: CreateBookingParams['main_booker']): TransformedMainBooker {
@@ -95,9 +95,9 @@ function transformMainBooker(input: CreateBookingParams['main_booker']): Transfo
 
 function resolveMainBookerIdentity(input: CreateBookingParams['main_booker']) {
   return {
-    first_name: input.voornaam || input.first_name || '',
-    last_name: input.achternaam || input.last_name || '',
-    birthdate: input.geboortedatum || input.birthdate || null,
+    first_name: input.first_name || input.first_name || '',
+    last_name: input.last_name || input.last_name || '',
+    birthdate: input.date_of_birth || input.birthdate || null,
     gender: resolveGender(input),
   };
 }
@@ -105,15 +105,15 @@ function resolveMainBookerIdentity(input: CreateBookingParams['main_booker']) {
 function resolveMainBookerContact(input: CreateBookingParams['main_booker']) {
   return {
     email: input.emailadres || input.email || '',
-    phone: input.telefoon || input.phone || null,
+    phone: input.phone || input.phone || null,
   };
 }
 
 function resolveMainBookerAddress(input: CreateBookingParams['main_booker']) {
   return {
-    address: input.adres || input.address || null,
-    postcode: input.postcode || null,
-    city: input.plaats || input.city || null,
+    address: input.address || input.address || null,
+    postal_code: input.postal_code || null,
+    city: input.city || input.city || null,
     country: input.land || input.country || null,
   };
 }
@@ -123,10 +123,10 @@ function resolveGender(input: CreateBookingParams['main_booker']): string {
     return input.gender;
   }
   if (input.aanhef === 'heer') {
-    return 'man';
+    return 'male';
   }
   if (input.aanhef === 'mevrouw') {
-    return 'vrouw';
+    return 'female';
   }
   return 'unknown';
 }
@@ -213,7 +213,7 @@ function buildRoomTypeCountsMap(data: RoomTypeCount[]): Map<string, RoomTypeCoun
 }
 
 async function fetchExtrasConfig(input: {
-  organisationId: string;
+  organizationId: string;
   tripId: string;
 }): Promise<Map<string, ExtraConfig>> {
   const supabase = getSupabaseAdmin();
@@ -223,7 +223,7 @@ async function fetchExtrasConfig(input: {
     return buildExtrasConfigMap(tripOverride);
   }
 
-  const orgConfig = await fetchOrgExtrasConfig(supabase, input.organisationId);
+  const orgConfig = await fetchOrgExtrasConfig(supabase, input.organizationId);
   return buildExtrasConfigMap(orgConfig);
 }
 
@@ -245,12 +245,12 @@ async function fetchTripExtrasOverride(
 
 async function fetchOrgExtrasConfig(
   supabase: ReturnType<typeof getSupabaseAdmin>,
-  organisationId: string,
+  organizationId: string,
 ): Promise<unknown[]> {
   const { data } = await supabase
     .from('organization_booking_settings')
     .select('extras_config')
-    .eq('organisatie_id', organisationId)
+    .eq('organization_id', organizationId)
     .single();
 
   if (!data?.extras_config) {
@@ -451,7 +451,7 @@ interface RpcBookingResult {
 
 interface CallCreateRpcInput {
   params: CreateBookingParams;
-  tripReiscode: string;
+  tripTripCode: string;
   mainBooker: TransformedMainBooker;
   enrichedRooms: EnrichedRoomSelection[];
   enrichedExtras: EnrichedExtraSelection[] | null;
@@ -462,9 +462,9 @@ interface CallCreateRpcInput {
 async function callCreateBookingRpc(input: CallCreateRpcInput): Promise<RpcBookingResult> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.rpc('rpc_create_booking_with_pilgrims', {
-    p_organisation_id: input.params.organisation_id,
+    p_organization_id: input.params.organization_id,
     p_trip_id: input.params.trip_id,
-    p_trip_reiscode: input.tripReiscode,
+    p_trip_trip_code: input.tripTripCode,
     p_main_booker: input.mainBooker,
     p_room_selection: input.enrichedRooms,
     p_pilgrims_count: input.pilgrimsCount,
@@ -509,7 +509,7 @@ function buildCreateResult(booking: RpcBookingResult): BookingCreateResult {
 
 interface CashAlertInput {
   paymentProvider: string | undefined;
-  organisationId: string;
+  organizationId: string;
   tripId: string;
   bookingId: string;
   bookingNumber: string;
@@ -522,11 +522,11 @@ async function createCashPaymentAlertIfNeeded(input: CashAlertInput): Promise<vo
 
   const supabase = getSupabaseAdmin();
   await supabase.from('org_alerts').insert({
-    organisatie_id: input.organisationId,
+    organization_id: input.organizationId,
     trip_id: input.tripId,
     booking_id: input.bookingId,
-    category: 'financieel',
-    urgency: 'middel',
+    category: 'financial',
+    urgency: 'medium',
     title: 'Contante boeking verificatie',
     message: `Nieuwe boeking #${input.bookingNumber} geplaatst met 'Contant betalen'. Verifieer betaling.`,
     action_link: `/dashboard/organisator/boekingen/${input.bookingId}`,

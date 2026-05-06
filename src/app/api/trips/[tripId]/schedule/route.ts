@@ -40,7 +40,7 @@ export async function POST(
     return NextResponse.json({
       success: true,
       activities,
-      message: 'Systeem-activiteiten succesvol bijgewerkt',
+      message: 'Systeem-activities succesvol bijgewerkt',
     });
   } catch (error) {
     if (error instanceof Error && error.message === 'ACTIVITIES_EXIST') {

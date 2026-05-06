@@ -3,26 +3,26 @@ import type { Pilgrim, PilgrimWithGroup } from './pilgrim';
 
 export interface Trip {
   id: string;
-  organisatie_id: string;
-  reisnaam: string;
-  reiscode: string;
-  aantal_dagen: number;
-  aantal_steden?: number;
-  status: 'gepland' | 'op_reis' | 'gearchiveerd';
-  startdatum: string;
-  einddatum: string;
-  beschrijving?: string;
+  organization_id: string;
+  trip_name: string;
+  trip_code: string;
+  day_count: number;
+  city_count?: number;
+  status: 'planned' | 'on_trip' | 'archived';
+  start_date: string;
+  end_date: string;
+  description?: string;
   groups_count: number;
-  pelgrims_count: number;
-  begeleiders_info?: string;
-  begeleider_id?: string;
+  pilgrim_count: number;
+  guides_info?: string;
+  lead_guide_id?: string;
 
-  max_groepsgrootte?: number;
-  reis_publiceren_op_site?: boolean;
-  pushbericht_reisschema_wijziging?: boolean;
-  toon_reisschema_dagen_voor_vertrek?: number;
-  stuur_survey_dagen_na_reis?: number;
-  auto_deactiveer_pelgrims_dagen_na_reis?: number;
+  max_group_size?: number;
+  publish_trip_on_site?: boolean;
+  notify_on_schedule_change?: boolean;
+  show_schedule_days_before_departure?: number;
+  send_survey_days_after_trip?: number;
+  auto_deactivate_pilgrims_days_after_trip?: number;
 
   slug?: string | null;
 
@@ -31,18 +31,18 @@ export interface Trip {
 }
 
 export interface TripFormData {
-  reisnaam: string;
-  reiscode: string;
-  aantal_dagen: number;
-  status: 'gepland' | 'op_reis' | 'gearchiveerd';
-  startdatum: string;
-  einddatum: string;
-  beschrijving?: string;
+  trip_name: string;
+  trip_code: string;
+  day_count: number;
+  status: 'planned' | 'on_trip' | 'archived';
+  start_date: string;
+  end_date: string;
+  description?: string;
   groups_count?: number;
-  pelgrims_count?: number;
-  begeleiders_info?: string;
-  begeleider_id?: string;
-  aantal_steden?: number;
+  pilgrim_count?: number;
+  guides_info?: string;
+  lead_guide_id?: string;
+  city_count?: number;
 }
 
 export interface TripFlight {
@@ -102,7 +102,7 @@ export interface RoomAvailability {
   room_type: string;
   max_occupancy: number;
   is_available: boolean;
-  gender_type?: 'Man' | 'Vrouw' | 'Gemengd';
+  gender_type?: 'Male' | 'Female' | 'Mixed';
   created_at: string;
   updated_at: string;
   assignments?: RoomAssignment[];
@@ -148,12 +148,12 @@ export interface GroupPilgrim {
 
 export interface TripSettings {
   id: string;
-  organisatie_id: string;
-  max_groepsgrootte: number;
-  pushbericht_reisschema_wijziging: boolean;
-  toon_reisschema_dagen_voor_vertrek: number;
-  stuur_survey_dagen_na_reis: number;
-  auto_deactiveer_pelgrims_dagen_na_reis: number;
+  organization_id: string;
+  max_group_size: number;
+  notify_on_schedule_change: boolean;
+  show_schedule_days_before_departure: number;
+  send_survey_days_after_trip: number;
+  auto_deactivate_pilgrims_days_after_trip: number;
   created_at: string;
   updated_at: string;
 }
@@ -166,7 +166,7 @@ export interface TripWithDetails extends Trip {
   groups?: Group[];
   begeleider?: {
     id: string;
-    voornaam: string;
-    achternaam: string;
+    first_name: string;
+    last_name: string;
   };
 }

@@ -10,42 +10,42 @@ interface LogEmailToDBParams {
   email: string;
   subject: string;
   category: string;
-  organisationId?: string | null;
+  organizationId?: string | null;
 }
 
 async function resolveBookingId(
   bookingNumber: string,
-): Promise<{ bookingId: string | null; organisationId: string | null }> {
+): Promise<{ bookingId: string | null; organizationId: string | null }> {
   const supabaseAdmin = getSupabaseAdmin();
   const { data: booking, error } = await supabaseAdmin
     .from('bookings')
-    .select('id, organisatie_id')
+    .select('id, organization_id')
     .eq('booking_number', bookingNumber)
     .single();
 
   if (error || !booking) {
-    return { bookingId: null, organisationId: null };
+    return { bookingId: null, organizationId: null };
   }
 
   return {
     bookingId: booking.id,
-    organisationId: booking.organisatie_id || null,
+    organizationId: booking.organization_id || null,
   };
 }
 
-async function resolveOrganisationId(bookingId: string): Promise<string | null> {
+async function resolveOrganizationId(bookingId: string): Promise<string | null> {
   const supabaseAdmin = getSupabaseAdmin();
   const { data: booking, error } = await supabaseAdmin
     .from('bookings')
-    .select('organisatie_id')
+    .select('organization_id')
     .eq('id', bookingId)
     .single();
 
-  if (error || !booking?.organisatie_id) {
+  if (error || !booking?.organization_id) {
     return null;
   }
 
-  return booking.organisatie_id;
+  return booking.organization_id;
 }
 
 /**
@@ -58,28 +58,28 @@ export async function logEmailToDB({
   email,
   subject,
   category,
-  organisationId,
+  organizationId,
 }: LogEmailToDBParams): Promise<void> {
   try {
     let finalBookingId: string | null = bookingId || null;
-    let finalOrganisationId: string | null = organisationId || null;
+    let finalOrganizationId: string | null = organizationId || null;
 
     if (!finalBookingId && bookingNumber) {
       const resolved = await resolveBookingId(bookingNumber);
       finalBookingId = resolved.bookingId;
-      if (!finalOrganisationId) {
-        finalOrganisationId = resolved.organisationId;
+      if (!finalOrganizationId) {
+        finalOrganizationId = resolved.organizationId;
       }
     }
 
-    if (!finalOrganisationId && finalBookingId) {
-      finalOrganisationId = await resolveOrganisationId(finalBookingId);
+    if (!finalOrganizationId && finalBookingId) {
+      finalOrganizationId = await resolveOrganizationId(finalBookingId);
     }
 
     const supabaseAdmin = getSupabaseAdmin();
     const { error: insertError } = await supabaseAdmin.from('mail_logs').insert({
       booking_id: finalBookingId,
-      organisation_id: finalOrganisationId,
+      organization_id: finalOrganizationId,
       recipient_email: email,
       subject,
       category,

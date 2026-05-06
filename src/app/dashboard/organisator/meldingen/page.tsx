@@ -8,19 +8,19 @@ import { Check } from 'lucide-react';
 import { checkUserRole } from '@/lib/auth-utils';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 
 import type { User } from '@supabase/supabase-js';
 
 type AlertCategory = 'Financieel' | 'Operationeel' | 'Documentatie' | 'PaymentFailed';
-type AlertUrgency = 'hoog' | 'middel' | 'info';
+type AlertUrgency = 'high' | 'medium' | 'info';
 type AlertTab = 'actueel' | 'historie';
 
 interface Alert {
   id: string;
-  organisatie_id: string;
+  organization_id: string;
   category: AlertCategory;
   urgency: AlertUrgency;
   message: string;
@@ -29,13 +29,13 @@ interface Alert {
   resolved_at: string | null;
   resolved_by: string | null;
   resolved_by_user: {
-    voornaam: string | null;
+    first_name: string | null;
   } | null;
   created_at: string;
 }
 
-interface OrganisatorUser {
-  organisatie_id: string;
+interface OrganizerUser {
+  organization_id: string;
 }
 
 interface RawAlertRow {
@@ -46,7 +46,7 @@ interface RawAlertRow {
 
 interface RawUserRow {
   auth_user_id: string;
-  voornaam: string | null;
+  first_name: string | null;
 }
 
 const VALID_CATEGORIES: AlertCategory[] = [
@@ -57,9 +57,9 @@ const VALID_CATEGORIES: AlertCategory[] = [
 ];
 
 const CATEGORY_DB_MAP: Record<string, string> = {
-  Financieel: 'financieel',
-  Operationeel: 'operationeel',
-  Documentatie: 'documentatie',
+  Financieel: 'financial',
+  Operationeel: 'operational',
+  Documentatie: 'documentation',
   PaymentFailed: 'payment_failed',
 };
 
@@ -95,7 +95,7 @@ function sortByDate(
 }
 
 function sortByUrgencyThenDate(alerts: Alert[]): Alert[] {
-  const urgencyOrder: Record<AlertUrgency, number> = { hoog: 1, middel: 2, info: 3 };
+  const urgencyOrder: Record<AlertUrgency, number> = { high: 1, medium: 2, info: 3 };
   return [...alerts].sort((alertA, alertB) => {
     const urgencyDiff = urgencyOrder[alertA.urgency] - urgencyOrder[alertB.urgency];
     if (urgencyDiff !== 0) {
@@ -124,7 +124,7 @@ function applyClientSideSort(alerts: Alert[], options: SortOptions): Alert[] {
 
 async function fetchResolvedByUserMap(
   rawAlerts: RawAlertRow[],
-): Promise<Record<string, { voornaam: string | null }>> {
+): Promise<Record<string, { first_name: string | null }>> {
   const resolvedByUserIds = [
     ...new Set(rawAlerts.filter((alert) => alert.resolved_by).map((alert) => alert.resolved_by)),
   ] as string[];
@@ -135,16 +135,16 @@ async function fetchResolvedByUserMap(
 
   const { data: usersData } = await supabase
     .from('users')
-    .select('auth_user_id, voornaam')
+    .select('auth_user_id, first_name')
     .in('auth_user_id', resolvedByUserIds);
 
   if (!usersData) {
     return {};
   }
 
-  return (usersData as RawUserRow[]).reduce<Record<string, { voornaam: string | null }>>(
+  return (usersData as RawUserRow[]).reduce<Record<string, { first_name: string | null }>>(
     (accumulator, userData) => {
-      accumulator[userData.auth_user_id] = { voornaam: userData.voornaam };
+      accumulator[userData.auth_user_id] = { first_name: userData.first_name };
       return accumulator;
     },
     {},
@@ -153,7 +153,7 @@ async function fetchResolvedByUserMap(
 
 function transformRawAlert(
   rawAlert: RawAlertRow,
-  userDataMap: Record<string, { voornaam: string | null }>,
+  userDataMap: Record<string, { first_name: string | null }>,
 ): Alert {
   return {
     ...(rawAlert as unknown as Alert),
@@ -214,7 +214,7 @@ function AlertsTable({
 function MeldingenContent() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [organisatorUser, setOrganisatorUser] = useState<OrganisatorUser | null>(null);
+  const [organizerUser, setOrganizerUser] = useState<OrganizerUser | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [loadingAlerts, setLoadingAlerts] = useState(false);
   const [activeTab, setActiveTab] = useState<AlertTab>('actueel');
@@ -255,12 +255,12 @@ function MeldingenContent() {
 
   const totalOpen = alerts.filter((alert) => !alert.is_resolved).length;
   const highUrgency = alerts.filter(
-    (alert) => !alert.is_resolved && alert.urgency === 'hoog',
+    (alert) => !alert.is_resolved && alert.urgency === 'high',
   ).length;
 
   const buildBaseQuery = useCallback(
-    (organisatieId: string) => {
-      let query = supabase.from('org_alerts').select('*').eq('organisatie_id', organisatieId);
+    (organizationId: string) => {
+      let query = supabase.from('org_alerts').select('*').eq('organization_id', organizationId);
 
       if (activeTab === 'actueel') {
         query = query.eq('is_resolved', false);
@@ -293,10 +293,10 @@ function MeldingenContent() {
   );
 
   const loadAlerts = useCallback(
-    async (organisatieId: string) => {
+    async (organizationId: string) => {
       setLoadingAlerts(true);
       try {
-        const baseQuery = buildBaseQuery(organisatieId);
+        const baseQuery = buildBaseQuery(organizationId);
         const sortedQuery = applyQuerySort(baseQuery);
         const { data, error: supabaseError } = await sortedQuery;
 
@@ -346,15 +346,15 @@ function MeldingenContent() {
         return;
       }
 
-      const resolvedOrganisatorUser = await checkUserRole('organisator');
+      const resolvedOrganizerUser = await checkUserRole('organizer');
 
-      if (!resolvedOrganisatorUser) {
+      if (!resolvedOrganizerUser) {
         router.push('/login');
         return;
       }
 
-      setOrganisatorUser(resolvedOrganisatorUser as OrganisatorUser);
-      await loadAlerts((resolvedOrganisatorUser as OrganisatorUser).organisatie_id);
+      setOrganizerUser(resolvedOrganizerUser as OrganizerUser);
+      await loadAlerts((resolvedOrganizerUser as OrganizerUser).organization_id);
     } catch (err: unknown) {
       console.error('Error getting user:', err);
       setLoading(false);
@@ -367,10 +367,10 @@ function MeldingenContent() {
   }, [initializeUser]);
 
   useEffect(() => {
-    if (organisatorUser) {
-      loadAlerts(organisatorUser.organisatie_id);
+    if (organizerUser) {
+      loadAlerts(organizerUser.organization_id);
     }
-  }, [activeTab, selectedCategories, sortField, sortDirection, organisatorUser, loadAlerts]);
+  }, [activeTab, selectedCategories, sortField, sortDirection, organizerUser, loadAlerts]);
 
   const toggleAlertStatus = async (alertId: string, currentStatus: boolean) => {
     if (!user) {
@@ -392,8 +392,8 @@ function MeldingenContent() {
         return;
       }
 
-      if (organisatorUser) {
-        await loadAlerts(organisatorUser.organisatie_id);
+      if (organizerUser) {
+        await loadAlerts(organizerUser.organization_id);
       }
     } catch (err: unknown) {
       console.error('Error toggling alert status:', err);
@@ -402,8 +402,8 @@ function MeldingenContent() {
 
   const getUrgencyBadge = (urgency: AlertUrgency) => {
     const styles = {
-      hoog: { bg: 'bg-red-100', text: 'text-red-700', label: 'Hoog' },
-      middel: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Middel' },
+      high: { bg: 'bg-red-100', text: 'text-red-700', label: 'Hoog' },
+      medium: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Middel' },
       info: { bg: 'bg-blue-100', text: 'text-blue-700', label: 'Info' },
     };
     const style = styles[urgency] ?? styles.info;
@@ -515,7 +515,7 @@ function MeldingenContent() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="dashboard" />
+      <OrganizerHeader currentPage="dashboard" />
 
       <PageContainer as="main">
         <PageTitle title="Meldingen" />

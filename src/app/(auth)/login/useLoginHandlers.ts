@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
-import { setCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
+import { setCurrentOrganizationId } from '@/lib/storage/organization-storage';
 import { setCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 
@@ -34,7 +34,7 @@ async function validateWebAccess(userId: string): Promise<{ allowed: boolean; er
   const { data: userRows } = await supabase.from('users').select('role').eq('auth_user_id', userId);
   const roles = extractUserRoles(userRows);
 
-  if (!roles.has('admin') && !roles.has('organisator')) {
+  if (!roles.has('admin') && !roles.has('organizer')) {
     await supabase.auth.signOut();
     return {
       allowed: false,
@@ -46,11 +46,11 @@ async function validateWebAccess(userId: string): Promise<{ allowed: boolean; er
   return { allowed: true };
 }
 
-function setRlsOrganisatie(): void {
+function setRlsOrganization(): void {
   Promise.race([
-    supabase.rpc('set_current_organisatie').then(({ error: rpcError }) => {
+    supabase.rpc('set_current_organization').then(({ error: rpcError }) => {
       if (rpcError) {
-        console.error('Error setting current organisatie:', rpcError);
+        console.error('Error setting current organization:', rpcError);
       }
     }),
     new Promise((resolve) => setTimeout(resolve, 2000)),
@@ -59,18 +59,18 @@ function setRlsOrganisatie(): void {
   });
 }
 
-async function fetchUserForOrganisation(
+async function fetchUserForOrganization(
   authUserId: string,
-  organisatieId: string,
+  organizationId: string,
 ): Promise<{ user: { status: string; role: string | string[] } | null; error?: string }> {
-  const dbUser = await userService.getUserByAuthIdAndOrganisatie(authUserId, organisatieId);
+  const dbUser = await userService.getUserByAuthIdAndOrganization(authUserId, organizationId);
   if (!dbUser) {
     return {
       user: null,
       error: 'Gebruiker niet gevonden in het systeem. Neem contact op met de beheerder.',
     };
   }
-  if (dbUser.status !== 'actief') {
+  if (dbUser.status !== 'active') {
     return { user: null, error: 'Uw account is niet actief. Neem contact op met de beheerder.' };
   }
   return { user: dbUser };
@@ -90,21 +90,21 @@ function checkUserRoles(dbUserRole: string | string[]): {
   return { shouldShowRoleModal: false, roleToUse, nonAdminRoles };
 }
 
-interface ResolveOrganisationOptions {
+interface ResolveOrganizationOptions {
   userId: string;
-  organisatieId: string;
+  organizationId: string;
   setState: StateUpdater;
   completeLogin: CompleteLoginFn;
 }
 
-async function resolveUserForOrganisation({
+async function resolveUserForOrganization({
   userId,
-  organisatieId,
+  organizationId,
   setState,
   completeLogin,
-}: ResolveOrganisationOptions) {
-  setCurrentOrganisatieId(organisatieId);
-  const result = await fetchUserForOrganisation(userId, organisatieId);
+}: ResolveOrganizationOptions) {
+  setCurrentOrganizationId(organizationId);
+  const result = await fetchUserForOrganization(userId, organizationId);
 
   if (!result.user) {
     setState((prev) => ({ ...prev, error: result.error || '' }));
@@ -117,7 +117,7 @@ async function resolveUserForOrganisation({
     setState((prev) => ({
       ...prev,
       authUserId: userId,
-      selectedOrganisatieId: organisatieId,
+      selectedOrganizationId: organizationId,
       userRoles: roleCheck.nonAdminRoles,
       showRoleModal: true,
       loading: false,
@@ -128,14 +128,14 @@ async function resolveUserForOrganisation({
   await completeLogin(roleCheck.roleToUse);
 }
 
-async function resolveNoOrganisationUser(
+async function resolveNoOrganizationUser(
   userId: string,
   setState: StateUpdater,
   completeLogin: CompleteLoginFn,
 ) {
   try {
     const dbUser = await userService.getById(userId);
-    if (!dbUser || dbUser.status !== 'actief') {
+    if (!dbUser || dbUser.status !== 'active') {
       const message = !dbUser
         ? 'Gebruiker niet gevonden in het systeem. Neem contact op met de beheerder.'
         : 'Uw account is niet actief. Neem contact op met de beheerder.';
@@ -155,40 +155,40 @@ async function resolveNoOrganisationUser(
   }
 }
 
-async function processUserOrganisations(
+async function processUserOrganizations(
   userId: string,
   setState: StateUpdater,
   completeLogin: CompleteLoginFn,
 ) {
-  const organisations = await userService.getUserOrganisations(userId);
+  const organizations = await userService.getUserOrganizations(userId);
 
-  if (organisations.length === 0) {
-    await resolveNoOrganisationUser(userId, setState, completeLogin);
+  if (organizations.length === 0) {
+    await resolveNoOrganizationUser(userId, setState, completeLogin);
     return;
   }
 
-  if (organisations.length > 1) {
+  if (organizations.length > 1) {
     setState((prev) => ({
       ...prev,
       authUserId: userId,
-      userOrganisations: organisations,
-      showOrganisationModal: true,
+      userOrganizations: organizations,
+      showOrganizationModal: true,
       loading: false,
     }));
     return;
   }
 
-  await resolveUserForOrganisation({
+  await resolveUserForOrganization({
     userId,
-    organisatieId: organisations[0].organisatie_id,
+    organizationId: organizations[0].organization_id,
     setState,
     completeLogin,
   });
 }
 
-async function applyOrganisationSelection(options: ResolveOrganisationOptions) {
-  const { userId, organisatieId, setState, completeLogin } = options;
-  const result = await fetchUserForOrganisation(userId, organisatieId);
+async function applyOrganizationSelection(options: ResolveOrganizationOptions) {
+  const { userId, organizationId, setState, completeLogin } = options;
+  const result = await fetchUserForOrganization(userId, organizationId);
   if (!result.user) {
     setState((prev) => ({ ...prev, error: result.error || '' }));
     await supabase.auth.signOut();
@@ -198,22 +198,22 @@ async function applyOrganisationSelection(options: ResolveOrganisationOptions) {
   if (roleCheck.shouldShowRoleModal) {
     setState((prev) => ({
       ...prev,
-      selectedOrganisatieId: organisatieId,
+      selectedOrganizationId: organizationId,
       userRoles: roleCheck.nonAdminRoles,
       showRoleModal: true,
       loading: false,
     }));
     return;
   }
-  setCurrentOrganisatieId(organisatieId);
+  setCurrentOrganizationId(organizationId);
   await completeLogin(roleCheck.roleToUse);
 }
 
 export interface LoginHandlers {
   handleLogin: (event: React.FormEvent) => Promise<void>;
-  handleOrganisationSelect: (organisatieId: string) => Promise<void>;
+  handleOrganizationSelect: (organizationId: string) => Promise<void>;
   handleRoleSelect: (role: string) => Promise<void>;
-  handleOrganisationClose: () => void;
+  handleOrganizationClose: () => void;
   handleRoleClose: () => void;
 }
 
@@ -233,27 +233,27 @@ function useModalHandlers(
   setState: StateUpdater,
   completeLogin: CompleteLoginFn,
 ) {
-  const handleOrganisationSelect = async (organisatieId: string) => {
+  const handleOrganizationSelect = async (organizationId: string) => {
     if (!state.authUserId) {
       return;
     }
-    setState((prev) => ({ ...prev, showOrganisationModal: false, loading: true }));
+    setState((prev) => ({ ...prev, showOrganizationModal: false, loading: true }));
     try {
-      await applyOrganisationSelection({
+      await applyOrganizationSelection({
         userId: state.authUserId,
-        organisatieId,
+        organizationId,
         setState,
         completeLogin,
       });
     } catch (_error) {
-      setState((prev) => ({ ...prev, error: GENERIC_ERROR, showOrganisationModal: true }));
+      setState((prev) => ({ ...prev, error: GENERIC_ERROR, showOrganizationModal: true }));
     } finally {
       setState((prev) => ({ ...prev, loading: false }));
     }
   };
 
   const handleRoleSelect = async (role: string) => {
-    if (!state.authUserId || !state.selectedOrganisatieId) {
+    if (!state.authUserId || !state.selectedOrganizationId) {
       return;
     }
     setState((prev) => ({ ...prev, showRoleModal: false, loading: true }));
@@ -266,20 +266,20 @@ function useModalHandlers(
     }
   };
 
-  const handleOrganisationClose = () => {
-    setState((prev) => ({ ...prev, showOrganisationModal: false }));
+  const handleOrganizationClose = () => {
+    setState((prev) => ({ ...prev, showOrganizationModal: false }));
     supabase.auth.signOut();
   };
 
   const handleRoleClose = () => {
-    const showOrg = state.userOrganisations.length > 1;
-    setState((prev) => ({ ...prev, showRoleModal: false, showOrganisationModal: showOrg }));
+    const showOrg = state.userOrganizations.length > 1;
+    setState((prev) => ({ ...prev, showRoleModal: false, showOrganizationModal: showOrg }));
     if (!showOrg) {
       supabase.auth.signOut();
     }
   };
 
-  return { handleOrganisationSelect, handleRoleSelect, handleOrganisationClose, handleRoleClose };
+  return { handleOrganizationSelect, handleRoleSelect, handleOrganizationClose, handleRoleClose };
 }
 
 export function useLoginHandlers(state: LoginState, setState: StateUpdater): LoginHandlers {
@@ -305,8 +305,8 @@ export function useLoginHandlers(state: LoginState, setState: StateUpdater): Log
         setState((prev) => ({ ...prev, error: accessResult.error || '' }));
         return;
       }
-      setRlsOrganisatie();
-      await processUserOrganisations(data.user.id, setState, completeLogin);
+      setRlsOrganization();
+      await processUserOrganizations(data.user.id, setState, completeLogin);
     } catch (_err) {
       setState((prev) => ({ ...prev, error: GENERIC_ERROR }));
     } finally {

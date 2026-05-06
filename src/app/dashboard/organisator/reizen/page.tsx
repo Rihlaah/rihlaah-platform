@@ -7,7 +7,7 @@ import { tripService, userService } from '@/lib/database';
 import { getTripStatusColor, getTripStatusText } from '@/lib/helpers/trip-utils';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import StandardModal from '@/components/modals/StandardModal';
 import TripSettingsModal from '@/components/modals/TripSettingsModal';
@@ -15,13 +15,13 @@ import TripSettingsModal from '@/components/modals/TripSettingsModal';
 import type { Trip, User } from '@/lib/types';
 
 interface NewTripNavigationContext {
-  organisatieId: string;
+  organizationId: string;
   router: ReturnType<typeof useRouter>;
   onLimitReached: (maxTrips: number) => void;
 }
 
 async function navigateToNewTrip(context: NewTripNavigationContext): Promise<void> {
-  const { organisatieId, router, onLimitReached } = context;
+  const { organizationId, router, onLimitReached } = context;
   try {
     const {
       data: { session },
@@ -30,7 +30,7 @@ async function navigateToNewTrip(context: NewTripNavigationContext): Promise<voi
       router.push('/dashboard/organisator/reizen/nieuw');
       return;
     }
-    const result = await checkTripLimit(organisatieId, session.access_token);
+    const result = await checkTripLimit(organizationId, session.access_token);
     if ('error' in result || result.allowed) {
       router.push('/dashboard/organisator/reizen/nieuw');
       return;
@@ -46,7 +46,7 @@ function getLimitModalMessage(maxActieveReizen: number | null): string {
   if (maxActieveReizen !== null && maxActieveReizen > 0) {
     return `Het maximum van ${maxActieveReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`;
   }
-  return 'Geen actief abonnementsplan gevonden. Neem contact op met uw accountmanager.';
+  return 'Geen actief subscription_plan gevonden. Neem contact op met uw accountmanager.';
 }
 
 interface EmptyStateFlags {
@@ -72,7 +72,7 @@ function TripsEmptyState({
     <div className="py-12 text-center">
       {showSearchEmpty && (
         <p className="text-base text-gray-500">
-          Geen reizen gevonden met &quot;{searchTerm}&quot; in de reisnaam
+          Geen reizen gevonden met &quot;{searchTerm}&quot; in de trip_name
         </p>
       )}
       {showNoTrips && <p className="text-base text-gray-500">Geen reizen gevonden</p>}
@@ -109,14 +109,14 @@ async function resolveAuthUser(router: ReturnType<typeof useRouter>): Promise<Us
   return userData;
 }
 
-const STATUS_SORT_ORDER = { gepland: 0, op_reis: 1, gearchiveerd: 2 };
+const STATUS_SORT_ORDER = { planned: 0, on_trip: 1, archived: 2 };
 
 function getTripSortValue(trip: Trip, field: string): Date | number {
-  if (field === 'startdatum') {
-    return new Date(trip.startdatum);
+  if (field === 'start_date') {
+    return new Date(trip.start_date);
   }
-  if (field === 'einddatum') {
-    return new Date(trip.einddatum);
+  if (field === 'end_date') {
+    return new Date(trip.end_date);
   }
   if (field === 'status') {
     return STATUS_SORT_ORDER[trip.status as keyof typeof STATUS_SORT_ORDER] ?? 3;
@@ -150,7 +150,7 @@ function filterTripsBySearch(trips: Trip[], searchTerm: string): Trip[] {
     return trips;
   }
   const search = trimmed.toLowerCase();
-  return trips.filter((trip) => (trip.reisnaam || '').toLowerCase().includes(search));
+  return trips.filter((trip) => (trip.trip_name || '').toLowerCase().includes(search));
 }
 
 function formatDate(dateString: string): string {
@@ -167,11 +167,11 @@ type TripLimitCheckResult =
   | { error: true };
 
 async function checkTripLimit(
-  organisatieId: string,
+  organizationId: string,
   accessToken: string,
 ): Promise<TripLimitCheckResult> {
-  const activeTripsCount = await tripService.getActiveTripsCount(organisatieId);
-  const response = await fetch(`/api/subscription-plans/limits?organisatie_id=${organisatieId}`, {
+  const activeTripsCount = await tripService.getActiveTripsCount(organizationId);
+  const response = await fetch(`/api/subscription-plans/limits?organization_id=${organizationId}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
@@ -209,7 +209,7 @@ export default function ReizenPage() {
   }, [router]);
 
   const loadTrips = useCallback(async () => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
 
@@ -217,7 +217,7 @@ export default function ReizenPage() {
       setLoading(true);
       setError(null);
 
-      const tripsData = await tripService.getByOrganisatieId(user.organisatie_id);
+      const tripsData = await tripService.getByOrganizationId(user.organization_id);
       setTrips(tripsData);
     } catch (err: unknown) {
       console.error('Error loading trips:', err);
@@ -225,7 +225,7 @@ export default function ReizenPage() {
     } finally {
       setLoading(false);
     }
-  }, [user?.organisatie_id]);
+  }, [user?.organization_id]);
 
   useEffect(() => {
     if (user) {
@@ -237,7 +237,7 @@ export default function ReizenPage() {
   const sortedTrips = [...filteredTrips].sort(buildTripComparator(sortField, sortDirection));
   const emptyState = resolveEmptyStateFlags(sortedTrips, trips, searchTerm);
   const limitModalMessage = getLimitModalMessage(maxActieveReizen);
-  const organisatieId = user?.organisatie_id ?? '';
+  const organizationId = user?.organization_id ?? '';
 
   const handleSort = (field: string) => {
     if (sortField === field) {
@@ -251,20 +251,20 @@ export default function ReizenPage() {
   // Define columns for DashboardTable
   const columns: Column<Trip>[] = [
     {
-      header: 'Reisnaam',
-      render: (trip) => <span className="font-medium">{trip.reisnaam}</span>,
+      header: 'TripName',
+      render: (trip) => <span className="font-medium">{trip.trip_name}</span>,
     },
     {
-      header: 'Startdatum',
-      render: (trip) => formatDate(trip.startdatum),
+      header: 'StartDate',
+      render: (trip) => formatDate(trip.start_date),
       sortable: true,
-      field: 'startdatum',
+      field: 'start_date',
     },
     {
-      header: 'Einddatum',
-      render: (trip) => formatDate(trip.einddatum),
+      header: 'EndDate',
+      render: (trip) => formatDate(trip.end_date),
       sortable: true,
-      field: 'einddatum',
+      field: 'end_date',
     },
     {
       header: 'Groepen',
@@ -272,16 +272,16 @@ export default function ReizenPage() {
     },
     {
       header: 'Pelgrims',
-      render: (trip) => trip.pelgrims_count || 0,
+      render: (trip) => trip.pilgrim_count || 0,
     },
     {
       header: 'Begeleiders',
-      render: (trip) => trip.begeleiders_info || '-',
+      render: (trip) => trip.guides_info || '-',
     },
     {
       header: 'Status',
       render: (trip) => {
-        const status = trip.status as 'gepland' | 'op_reis' | 'gearchiveerd';
+        const status = trip.status as 'planned' | 'on_trip' | 'archived';
         return (
           <span
             className={`inline-flex rounded-full px-3 py-1 text-base font-semibold ${getTripStatusColor(status)}`}
@@ -301,23 +301,23 @@ export default function ReizenPage() {
   };
 
   const handleNewTripClick = useCallback(async () => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
     await navigateToNewTrip({
-      organisatieId: user.organisatie_id,
+      organizationId: user.organization_id,
       router,
       onLimitReached: (maxTrips) => {
         setMaxActieveReizen(maxTrips);
         setShowLimitModal(true);
       },
     });
-  }, [user?.organisatie_id, router]);
+  }, [user?.organization_id, router]);
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="reizen" />
+        <OrganizerHeader currentPage="reizen" />
         <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="animate-pulse">
             <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
@@ -337,7 +337,7 @@ export default function ReizenPage() {
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="reizen" />
+        <OrganizerHeader currentPage="reizen" />
         <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="text-red-800">{error}</p>
@@ -349,7 +349,7 @@ export default function ReizenPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="reizen" />
+      <OrganizerHeader currentPage="reizen" />
 
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Page Header */}
@@ -437,7 +437,7 @@ export default function ReizenPage() {
       <TripSettingsModal
         isOpen={showSettingsModal}
         onClose={() => setShowSettingsModal(false)}
-        organisatieId={organisatieId}
+        organizationId={organizationId}
         onSettingsUpdated={() => {
           // Settings updated — no action needed currently
         }}

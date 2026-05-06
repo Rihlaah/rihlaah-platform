@@ -9,19 +9,19 @@ const PASSPORT_VALIDITY_MONTHS_AFTER_TRIP = 6;
 
 interface TripRecord {
   id: string;
-  reisnaam: string;
-  startdatum: string;
-  einddatum: string;
-  organisatie_id: string;
+  trip_name: string;
+  start_date: string;
+  end_date: string;
+  organization_id: string;
   status: string;
 }
 
 interface PilgrimRecord {
   id: string;
-  voornaam: string;
-  achternaam: string;
-  paspoort_vervaldatum: string | null;
-  organisatie_id: string;
+  first_name: string;
+  last_name: string;
+  passport_expiry_date: string | null;
+  organization_id: string;
 }
 
 interface TripPilgrimRow {
@@ -35,10 +35,10 @@ async function fetchUpcomingTrips(
 ): Promise<TripRecord[] | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
-    .select('id, reisnaam, startdatum, einddatum, organisatie_id, status')
-    .gte('startdatum', todayString)
-    .lte('startdatum', futureString)
-    .neq('status', 'geannuleerd');
+    .select('id, trip_name, start_date, end_date, organization_id, status')
+    .gte('start_date', todayString)
+    .lte('start_date', futureString)
+    .neq('status', 'cancelled');
 
   if (error) {
     console.error('[PassportValidity] Error fetching trips:', error);
@@ -51,7 +51,7 @@ async function fetchTripPilgrims(tripId: string): Promise<TripPilgrimRow[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('trip_pilgrims')
     .select(
-      `pilgrim_id, pilgrim:pilgrims(id, voornaam, achternaam, paspoort_vervaldatum, organisatie_id)`,
+      `pilgrim_id, pilgrim:pilgrims(id, first_name, last_name, passport_expiry_date, organization_id)`,
     )
     .eq('trip_id', tripId);
 
@@ -62,8 +62,8 @@ async function fetchTripPilgrims(tripId: string): Promise<TripPilgrimRow[]> {
   return (data as unknown as TripPilgrimRow[]) ?? [];
 }
 
-function buildRequiredPassportExpiry(tripEinddatum: string): Date {
-  const tripEnd = new Date(tripEinddatum);
+function buildRequiredPassportExpiry(tripEndDate: string): Date {
+  const tripEnd = new Date(tripEndDate);
   tripEnd.setHours(0, 0, 0, 0);
   const required = new Date(tripEnd);
   required.setMonth(required.getMonth() + PASSPORT_VALIDITY_MONTHS_AFTER_TRIP);
@@ -73,17 +73,17 @@ function buildRequiredPassportExpiry(tripEinddatum: string): Date {
 function collectPassportIssues(pilgrim: PilgrimRecord, requiredPassportExpiry: Date): string[] {
   const issues: string[] = [];
 
-  if (!pilgrim.paspoort_vervaldatum) {
+  if (!pilgrim.passport_expiry_date) {
     issues.push('Paspoort vervaldatum ontbreekt');
     return issues;
   }
 
-  const passportExpiry = new Date(pilgrim.paspoort_vervaldatum);
+  const passportExpiry = new Date(pilgrim.passport_expiry_date);
   passportExpiry.setHours(0, 0, 0, 0);
 
   if (passportExpiry <= requiredPassportExpiry) {
     issues.push(
-      `Paspoort vervalt op ${pilgrim.paspoort_vervaldatum}, maar moet minimaal 6 maanden na reis einde (${requiredPassportExpiry.toISOString().split('T')[0]}) geldig zijn`,
+      `Paspoort vervalt op ${pilgrim.passport_expiry_date}, maar moet minimaal 6 maanden na reis einde (${requiredPassportExpiry.toISOString().split('T')[0]}) geldig zijn`,
     );
   }
 
@@ -111,7 +111,7 @@ async function hasExistingPassportAlert(tripId: string, pilgrimId: string): Prom
     .select('id')
     .eq('trip_id', tripId)
     .eq('pilgrim_id', pilgrimId)
-    .eq('category', 'documentatie')
+    .eq('category', 'documentation')
     .eq('title', 'Paspoort probleem')
     .eq('is_resolved', false)
     .maybeSingle();
@@ -120,16 +120,16 @@ async function hasExistingPassportAlert(tripId: string, pilgrimId: string): Prom
 }
 
 async function createPassportAlert(trip: TripRecord, pilgrim: PilgrimRecord): Promise<boolean> {
-  const pilgrimName = `${pilgrim.voornaam} ${pilgrim.achternaam}`.trim();
+  const pilgrimName = `${pilgrim.first_name} ${pilgrim.last_name}`.trim();
 
   const { error } = await getSupabaseAdmin()
     .from('org_alerts')
     .insert({
-      organisatie_id: trip.organisatie_id,
+      organization_id: trip.organization_id,
       trip_id: trip.id,
       pilgrim_id: pilgrim.id,
-      category: 'documentatie',
-      urgency: 'hoog',
+      category: 'documentation',
+      urgency: 'high',
       title: 'Paspoort probleem',
       message: `Voor pelgrim ${pilgrimName} verloopt het paspoort binnen 6 maanden na reis of het document ontbreekt.`,
       action_link: `/dashboard/organisator/pelgrims/${pilgrim.id}`,
@@ -179,7 +179,7 @@ async function processTripPassportChecks(
     return { created: 0, skipped: 0, checked: 0 };
   }
 
-  const requiredPassportExpiry = buildRequiredPassportExpiry(trip.einddatum);
+  const requiredPassportExpiry = buildRequiredPassportExpiry(trip.end_date);
 
   let created = 0;
   let skipped = 0;

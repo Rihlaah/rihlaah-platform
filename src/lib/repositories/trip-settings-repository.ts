@@ -7,23 +7,23 @@ const DEFAULT_SHOW_SCHEDULE_DAYS_BEFORE_DEPARTURE = 7;
 const DEFAULT_SEND_SURVEY_DAYS_AFTER_TRIP = 1;
 const DEFAULT_AUTO_DEACTIVATE_PILGRIMS_DAYS_AFTER_TRIP = 14;
 
-function buildDefaultSettings(organisatieId: string) {
+function buildDefaultSettings(organizationId: string) {
   return {
-    organisatie_id: organisatieId,
-    max_groepsgrootte: DEFAULT_MAX_GROUP_SIZE,
-    pushbericht_reisschema_wijziging: true,
-    toon_reisschema_dagen_voor_vertrek: DEFAULT_SHOW_SCHEDULE_DAYS_BEFORE_DEPARTURE,
-    stuur_survey_dagen_na_reis: DEFAULT_SEND_SURVEY_DAYS_AFTER_TRIP,
-    auto_deactiveer_pelgrims_dagen_na_reis: DEFAULT_AUTO_DEACTIVATE_PILGRIMS_DAYS_AFTER_TRIP,
+    organization_id: organizationId,
+    max_group_size: DEFAULT_MAX_GROUP_SIZE,
+    notify_on_schedule_change: true,
+    show_schedule_days_before_departure: DEFAULT_SHOW_SCHEDULE_DAYS_BEFORE_DEPARTURE,
+    send_survey_days_after_trip: DEFAULT_SEND_SURVEY_DAYS_AFTER_TRIP,
+    auto_deactivate_pilgrims_days_after_trip: DEFAULT_AUTO_DEACTIVATE_PILGRIMS_DAYS_AFTER_TRIP,
   };
 }
 
 export const tripSettingsService = {
-  async getByOrganisatieId(organisatieId: string): Promise<TripSettings> {
+  async getByOrganizationId(organizationId: string): Promise<TripSettings> {
     const { data, error } = await supabase
       .from('trip_settings')
       .select('*')
-      .eq('organisatie_id', organisatieId)
+      .eq('organization_id', organizationId)
       .single();
 
     if (error) {
@@ -33,10 +33,10 @@ export const tripSettingsService = {
     return data as TripSettings;
   },
 
-  async createDefault(organisatieId: string): Promise<TripSettings> {
+  async createDefault(organizationId: string): Promise<TripSettings> {
     const { data, error } = await supabase
       .from('trip_settings')
-      .insert(buildDefaultSettings(organisatieId))
+      .insert(buildDefaultSettings(organizationId))
       .select()
       .single();
 
@@ -47,18 +47,18 @@ export const tripSettingsService = {
     return data as TripSettings;
   },
 
-  async getOrCreate(organisatieId: string): Promise<TripSettings> {
+  async getOrCreate(organizationId: string): Promise<TripSettings> {
     try {
-      return await this.getByOrganisatieId(organisatieId);
+      return await this.getByOrganizationId(organizationId);
     } catch {
-      return await this.createDefault(organisatieId);
+      return await this.createDefault(organizationId);
     }
   },
 
   async update(
     settingsId: string,
     settingsData: Partial<
-      Omit<TripSettings, 'id' | 'organisatie_id' | 'created_at' | 'updated_at'>
+      Omit<TripSettings, 'id' | 'organization_id' | 'created_at' | 'updated_at'>
     >,
   ): Promise<TripSettings> {
     const { data, error } = await supabase
@@ -78,10 +78,10 @@ export const tripSettingsService = {
     return data as TripSettings;
   },
 
-  async getMaxGroepsgrootte(organisatieId: string): Promise<number> {
+  async getMaxGroepsgrootte(organizationId: string): Promise<number> {
     try {
-      const settings = await this.getOrCreate(organisatieId);
-      return settings.max_groepsgrootte;
+      const settings = await this.getOrCreate(organizationId);
+      return settings.max_group_size;
     } catch {
       return DEFAULT_MAX_GROUP_SIZE;
     }

@@ -67,14 +67,14 @@ function buildExtraConfig(raw: RawExtraConfig): ExtraConfig | null {
 }
 
 async function fetchExtrasConfig(
-  organisationId: string,
+  organizationId: string,
   tripId: string,
 ): Promise<Map<string, ExtraConfig>> {
   const [orgResult, tripResult] = await Promise.all([
     getSupabaseAdmin()
       .from('organization_booking_settings')
       .select('extras_config')
-      .eq('organisatie_id', organisationId)
+      .eq('organization_id', organizationId)
       .single(),
     getSupabaseAdmin()
       .from('trip_booking_settings')
@@ -133,14 +133,14 @@ function enrichSingleExtra(extra: ExtrasSelectionInput, config: ExtraConfig): En
 
 export async function enrichExtrasPricing(params: {
   extrasSelection: ExtrasSelectionInput[] | null | undefined;
-  organisationId: string;
+  organizationId: string;
   tripId: string;
 }): Promise<EnrichedExtra[] | null> {
   if (!params.extrasSelection?.length) {
     return null;
   }
 
-  const configMap = await fetchExtrasConfig(params.organisationId, params.tripId);
+  const configMap = await fetchExtrasConfig(params.organizationId, params.tripId);
 
   return params.extrasSelection.map((extra) => {
     const config = findExtraConfig(extra, configMap);

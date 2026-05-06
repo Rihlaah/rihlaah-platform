@@ -16,7 +16,7 @@ import type {
   SubscriptionPlan,
 } from '@/lib/types';
 
-type SubscriptionStatus = 'actief' | 'inactief' | 'verlopen' | 'geannuleerd';
+type SubscriptionStatus = 'active' | 'inactive' | 'expired' | 'cancelled';
 
 interface SubscriptionUpdateResult {
   enforcementResult?: {
@@ -74,9 +74,9 @@ const planColumns = [
     ),
   },
   {
-    header: 'Organisatoren',
+    header: 'Organizers',
     render: (item: SubscriptionPlan) => (
-      <span className="text-gray-900">{formatUnlimitedCount(item.organisatoren)}</span>
+      <span className="text-gray-900">{formatUnlimitedCount(item.organizers)}</span>
     ),
   },
   {
@@ -131,9 +131,9 @@ function renderSubscriptionPrice(item: OrganizationWithSubscription) {
 
 const orgColumns = [
   {
-    header: 'Organisatie',
+    header: 'Organization',
     render: (item: OrganizationWithSubscription) => (
-      <span className="font-medium text-gray-900">{item.organisatie.bedrijfsnaam}</span>
+      <span className="font-medium text-gray-900">{item.organization.company_name}</span>
     ),
     className: 'text-left',
   },
@@ -154,7 +154,7 @@ const orgColumns = [
     render: (item: OrganizationWithSubscription) =>
       item.subscription ? (
         <span className="text-gray-900">
-          {formatDate(item.subscription.start_datum)} - {formatDate(item.subscription.eind_datum)}
+          {formatDate(item.subscription.start_date)} - {formatDate(item.subscription.end_date)}
         </span>
       ) : (
         <span className="text-gray-400">-</span>
@@ -174,17 +174,17 @@ function buildModalFormData(
   if (!organization.subscription) {
     return {
       plan_id: '',
-      start_datum: '',
-      eind_datum: '',
-      status: 'actief',
+      start_date: '',
+      end_date: '',
+      status: 'active',
       custom_price_per_pax: null,
     };
   }
   const sub = organization.subscription;
   return {
     plan_id: sub.plan_id,
-    start_datum: sub.start_datum,
-    eind_datum: sub.eind_datum,
+    start_date: sub.start_date,
+    end_date: sub.end_date,
     status: sub.status,
     custom_price_per_pax: sub.custom_price_per_pax,
   };
@@ -225,16 +225,16 @@ async function createOrUpdateSubscription(
     return updateExistingSubscription(org.subscription.id, data);
   }
 
-  const existing = await organizationSubscriptionService.getByOrganisatieId(org.organisatie.id);
+  const existing = await organizationSubscriptionService.getByOrganizationId(org.organization.id);
 
   const isDuplicate =
-    existing && existing.plan_id === data.plan_id && existing.start_datum === data.start_datum;
+    existing && existing.plan_id === data.plan_id && existing.start_date === data.start_date;
 
   if (isDuplicate) {
     return updateExistingSubscription(existing.id, data);
   }
 
-  await organizationSubscriptionService.create(data, org.organisatie.id);
+  await organizationSubscriptionService.create(data, org.organization.id);
   return undefined;
 }
 
@@ -336,7 +336,7 @@ function OrganizationsSection({
           columns={orgColumns}
           onRowClick={onRowClick}
           loading={loading}
-          getRowId={(item) => item.organisatie.id}
+          getRowId={(item) => item.organization.id}
         />
       )}
     </div>
@@ -368,7 +368,7 @@ function SubscriptionModalContent({
 }) {
   const handleStartDateChange = (startDate: string) => {
     if (!startDate) {
-      setModalFormData({ ...modalFormData, start_datum: startDate });
+      setModalFormData({ ...modalFormData, start_date: startDate });
       return;
     }
     const start = new Date(startDate);
@@ -376,8 +376,8 @@ function SubscriptionModalContent({
     end.setFullYear(end.getFullYear() + 1);
     setModalFormData({
       ...modalFormData,
-      start_datum: startDate,
-      eind_datum: end.toISOString().split('T')[0],
+      start_date: startDate,
+      end_date: end.toISOString().split('T')[0],
     });
   };
 
@@ -416,21 +416,21 @@ function SubscriptionModalContent({
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">Startdatum</label>
+          <label className="mb-2 block text-sm font-medium text-gray-700">StartDate</label>
           <input
             type="date"
-            value={modalFormData.start_datum ? formatDateForInput(modalFormData.start_datum) : ''}
+            value={modalFormData.start_date ? formatDateForInput(modalFormData.start_date) : ''}
             onChange={(e) => handleStartDateChange(e.target.value)}
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">Einddatum</label>
+          <label className="mb-2 block text-sm font-medium text-gray-700">EndDate</label>
           <input
             type="date"
-            value={modalFormData.eind_datum ? formatDateForInput(modalFormData.eind_datum) : ''}
-            onChange={(e) => setModalFormData({ ...modalFormData, eind_datum: e.target.value })}
+            value={modalFormData.end_date ? formatDateForInput(modalFormData.end_date) : ''}
+            onChange={(e) => setModalFormData({ ...modalFormData, end_date: e.target.value })}
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
         </div>
@@ -447,8 +447,8 @@ function SubscriptionModalContent({
             }
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           >
-            <option value="actief">Actief</option>
-            <option value="inactief">Inactief</option>
+            <option value="active">Actief</option>
+            <option value="inactive">Inactief</option>
             <option value="verlopen">Verlopen</option>
             <option value="geannuleerd">Geannuleerd</option>
           </select>
@@ -526,9 +526,9 @@ export default function AbonnementenPage() {
     useState<OrganizationWithSubscription | null>(null);
   const [modalFormData, setModalFormData] = useState<OrganizationSubscriptionFormData>({
     plan_id: '',
-    start_datum: '',
-    eind_datum: '',
-    status: 'actief',
+    start_date: '',
+    end_date: '',
+    status: 'active',
     custom_price_per_pax: null,
   });
   // Use string value for custom_price_per_pax input to allow clearing
@@ -649,7 +649,7 @@ export default function AbonnementenPage() {
 
       <StandardModal
         isOpen={showModal && selectedOrganization !== null}
-        title={selectedOrganization?.organisatie.bedrijfsnaam || ''}
+        title={selectedOrganization?.organization.company_name || ''}
         onClose={closeModal}
         showCloseButton={false}
         maxWidth="md"

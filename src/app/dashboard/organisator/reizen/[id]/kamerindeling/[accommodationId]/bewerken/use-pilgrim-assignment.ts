@@ -34,7 +34,7 @@ type RoomAvailabilitySnapshot = {
 const ARCHIVED_ERROR = 'Kamerindeling van gearchiveerde reizen kan niet worden bewerkt';
 
 function isArchived(trip: TripWithDetails | null): boolean {
-  return trip?.status === 'gearchiveerd';
+  return trip?.status === 'archived';
 }
 
 function takeSnapshot(read: AssignmentReadState): RoomAvailabilitySnapshot {

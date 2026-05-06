@@ -15,12 +15,12 @@ dayjs.locale('nl');
 
 interface Activity {
   id: string;
-  reis_id: string;
+  trip_id: string;
   datum: string;
   tijd: string;
   naam: string;
-  omschrijving: string;
-  opmerkingen?: string;
+  description: string;
+  remarks?: string;
   is_manual?: boolean;
 }
 
@@ -55,7 +55,7 @@ async function createActivity(
   const response = await fetch(`/api/trips/${tripId}/schedule`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...newActivity, reis_id: tripId }),
+    body: JSON.stringify({ ...newActivity, trip_id: tripId }),
   });
   if (!response.ok) {
     throw new Error('Failed to create activity');
@@ -133,7 +133,7 @@ function DayHeader({
         Dag {day.dayNumber} - {day.dayName} {day.formattedDate}
       </h3>
       <div className="flex items-center space-x-3">
-        {isExpanded && tripStatus !== 'gearchiveerd' && (
+        {isExpanded && tripStatus !== 'archived' && (
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -178,10 +178,10 @@ function ActivityRow({
       </div>
       <div className="w-[10px]"></div>
       <div className="flex w-[500px] items-center justify-center text-center text-lg text-gray-900">
-        {activity.omschrijving}
+        {activity.description}
       </div>
       <div className="flex w-[475px] items-center justify-center text-center text-lg text-gray-900">
-        {activity.opmerkingen || '-'}
+        {activity.remarks || '-'}
       </div>
       <div className="flex w-[80px] items-center justify-center">
         <button onClick={onEdit} className="text-yellow-400 hover:text-yellow-500">

@@ -7,18 +7,18 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 dayjs.locale('nl');
 
 export interface ActivityData {
-  reis_id: string;
+  trip_id: string;
   datum: string;
   tijd: string;
   naam: string;
-  omschrijving: string;
-  opmerkingen: string | null;
+  description: string;
+  remarks: string | null;
   activity_type?: string | null;
-  deadline_tijd?: string | null;
-  verzend_notificatie?: boolean;
-  toon_in_schema?: boolean;
-  type_reactie?: string | null;
-  doelgroep?: string | null;
+  deadline_time?: string | null;
+  send_notification?: boolean;
+  show_in_schedule?: boolean;
+  response_type?: string | null;
+  target_group?: string | null;
   is_manual?: boolean;
 }
 
@@ -26,21 +26,21 @@ export interface CreateSingleActivityInput {
   datum: string;
   tijd: string;
   naam: string;
-  omschrijving?: string;
-  opmerkingen?: string | null;
+  description?: string;
+  remarks?: string | null;
   activity_type?: string | null;
-  deadline_tijd?: string | null;
-  verzend_notificatie?: boolean;
-  toon_in_schema?: boolean;
-  type_reactie?: string | null;
-  doelgroep?: string | null;
+  deadline_time?: string | null;
+  send_notification?: boolean;
+  show_in_schedule?: boolean;
+  response_type?: string | null;
+  target_group?: string | null;
   is_manual?: boolean;
 }
 
 interface TripWithDetails {
   id: string;
-  startdatum: string;
-  einddatum: string;
+  start_date: string;
+  end_date: string;
   flights: FlightSegment[];
   accommodations: AccommodationRecord[];
   transport: TransportRecord[];
@@ -72,8 +72,8 @@ interface TransportRecord {
   transport_time: string;
 }
 
-function determineActivityType(naam: string, omschrijving: string): string {
-  const combinedText = (naam + ' ' + omschrijving).toLowerCase();
+function determineActivityType(naam: string, description: string): string {
+  const combinedText = (naam + ' ' + description).toLowerCase();
 
   if (combinedText.includes('vlucht')) {
     return 'Vlucht';
@@ -104,7 +104,7 @@ function buildActivityWithType(
 ): ActivityData {
   return {
     ...activityData,
-    activity_type: determineActivityType(activityData.naam, activityData.omschrijving),
+    activity_type: determineActivityType(activityData.naam, activityData.description),
     is_manual: false,
   };
 }
@@ -146,12 +146,12 @@ function generateHeenvluchtActivities(
 ): ActivityData[] {
   return segments.map((segment, index) =>
     buildActivityWithType({
-      reis_id: tripId,
+      trip_id: tripId,
       datum: startDate.format('YYYY-MM-DD'),
       tijd: segment.departure_time,
       naam: buildHeenvluchtName(segment, index, segments.length),
-      omschrijving: buildFlightDescription(segment),
-      opmerkingen: null,
+      description: buildFlightDescription(segment),
+      remarks: null,
     }),
   );
 }
@@ -163,12 +163,12 @@ function generateTerugvluchtActivities(
 ): ActivityData[] {
   return segments.map((segment, index) =>
     buildActivityWithType({
-      reis_id: tripId,
+      trip_id: tripId,
       datum: endDate.format('YYYY-MM-DD'),
       tijd: segment.departure_time,
       naam: buildTerugvluchtName(segment, index, segments.length),
-      omschrijving: buildFlightDescription(segment),
-      opmerkingen: null,
+      description: buildFlightDescription(segment),
+      remarks: null,
     }),
   );
 }
@@ -188,12 +188,12 @@ function generateTransportActivities(
 
   return sorted.map((transport) =>
     buildActivityWithType({
-      reis_id: tripId,
+      trip_id: tripId,
       datum: transport.transport_date,
       tijd: transport.transport_time,
       naam: transport.route_name ?? 'Transport',
-      omschrijving: buildTransportDescription(transport),
-      opmerkingen: null,
+      description: buildTransportDescription(transport),
+      remarks: null,
     }),
   );
 }
@@ -218,12 +218,12 @@ function generateFirstAccommodationActivities(
 
   activities.push(
     buildActivityWithType({
-      reis_id: tripId,
+      trip_id: tripId,
       datum: accommodation.check_in_date,
       tijd: accommodation.check_in_time ?? '14:00',
       naam: `Inchecken hotel ${accommodation.city}`,
-      omschrijving: `Inchecken in ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-      opmerkingen: null,
+      description: `Inchecken in ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
+      remarks: null,
     }),
   );
 
@@ -239,12 +239,12 @@ function generateCheckoutWithTransport(
 
   activities.push(
     buildActivityWithType({
-      reis_id: tripId,
+      trip_id: tripId,
       datum: accommodation.check_out_date,
       tijd: accommodation.check_out_time ?? '13:00',
       naam: `Uitchecken hotel ${accommodation.city}`,
-      omschrijving: `Uitchecken uit ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-      opmerkingen: null,
+      description: `Uitchecken uit ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
+      remarks: null,
     }),
   );
 
@@ -273,12 +273,12 @@ function generateSecondAccommodationActivities(params: TwoAccommodationParams): 
 
   activities.push(
     buildActivityWithType({
-      reis_id: tripId,
+      trip_id: tripId,
       datum: secondAccommodation.check_in_date,
       tijd: secondAccommodation.check_in_time ?? DEFAULT_SECOND_CHECKIN_TIME,
       naam: `Inchecken hotel ${secondAccommodation.city}`,
-      omschrijving: `Inchecken in ${secondAccommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
-      opmerkingen: null,
+      description: `Inchecken in ${secondAccommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
+      remarks: null,
     }),
   );
 
@@ -359,8 +359,8 @@ function generateActivitiesFromTripData(trip: TripWithDetails): ActivityData[] {
   const { sortedAccommodations, heenvluchtSegments, terugvluchtSegments, sortedTransport } =
     sortTripData(trip);
 
-  const startDate = dayjs(trip.startdatum);
-  const endDate = dayjs(trip.einddatum);
+  const startDate = dayjs(trip.start_date);
+  const endDate = dayjs(trip.end_date);
 
   return [
     ...generateHeenvluchtActivities(trip.id, heenvluchtSegments, startDate),
@@ -392,16 +392,16 @@ async function fetchTripWithDetails(tripId: string): Promise<TripWithDetails> {
 
 async function fetchExistingSystemActivities(tripId: string): Promise<ActivityData[]> {
   const { data, error } = await getSupabaseAdmin()
-    .from('activiteiten')
+    .from('activities')
     .select('*')
-    .eq('reis_id', tripId)
+    .eq('trip_id', tripId)
     .eq('is_manual', false);
 
   if (error) {
     const { data: fallbackData } = await getSupabaseAdmin()
-      .from('activiteiten')
+      .from('activities')
       .select('*')
-      .eq('reis_id', tripId);
+      .eq('trip_id', tripId);
     return (fallbackData ?? []) as ActivityData[];
   }
 
@@ -434,7 +434,7 @@ function buildExistingActivityMaps(existingActivities: ActivityData[]): {
 
     const datumNaamKey = buildDatumNaamKey(activity.datum, activity.naam);
     const existing = byDatumNaam.get(datumNaamKey);
-    const hasOpmerkingen = activity.opmerkingen && activity.opmerkingen !== '';
+    const hasOpmerkingen = activity.remarks && activity.remarks !== '';
     if (!existing || hasOpmerkingen) {
       byDatumNaam.set(datumNaamKey, activity);
     }
@@ -453,8 +453,8 @@ function preserveOpmerkingen(
     const datumNaamKey = buildDatumNaamKey(activity.datum, activity.naam);
     const matched = byKey.get(key) ?? byDatumNaam.get(datumNaamKey);
 
-    if (matched?.opmerkingen && matched.opmerkingen !== '') {
-      return { ...activity, opmerkingen: matched.opmerkingen };
+    if (matched?.remarks && matched.remarks !== '') {
+      return { ...activity, remarks: matched.remarks };
     }
 
     return activity;
@@ -462,7 +462,7 @@ function preserveOpmerkingen(
 }
 
 async function insertActivities(activities: ActivityData[]): Promise<ActivityData[]> {
-  const { data, error } = await getSupabaseAdmin().from('activiteiten').insert(activities).select();
+  const { data, error } = await getSupabaseAdmin().from('activities').insert(activities).select();
 
   if (error) {
     throw new Error(`Failed to create activities: ${error.message}`);
@@ -476,7 +476,7 @@ async function deleteActivitiesById(ids: string[]): Promise<void> {
     return;
   }
 
-  await getSupabaseAdmin().from('activiteiten').delete().in('id', ids);
+  await getSupabaseAdmin().from('activities').delete().in('id', ids);
 }
 
 type ActivityWithId = ActivityData & { id: string };
@@ -500,8 +500,8 @@ function classifyActivityForUpsert(
   const matchedWithId = matched as (ActivityData & { id?: string }) | undefined;
 
   if (matchedWithId?.id) {
-    const opmerkingen = resolvePreservedOpmerkingen(newActivity.opmerkingen, matched?.opmerkingen);
-    return { toUpdate: { ...newActivity, id: matchedWithId.id, opmerkingen }, toInsert: null };
+    const remarks = resolvePreservedOpmerkingen(newActivity.remarks, matched?.remarks);
+    return { toUpdate: { ...newActivity, id: matchedWithId.id, remarks }, toInsert: null };
   }
 
   return { toUpdate: null, toInsert: newActivity };
@@ -510,7 +510,7 @@ function classifyActivityForUpsert(
 async function persistUpdatedActivities(toUpdate: ActivityWithId[]): Promise<void> {
   for (const activity of toUpdate) {
     const { id, ...updateData } = activity;
-    await getSupabaseAdmin().from('activiteiten').update(updateData).eq('id', id);
+    await getSupabaseAdmin().from('activities').update(updateData).eq('id', id);
   }
 }
 
@@ -519,9 +519,9 @@ async function fetchAllUpsertedActivities(
   updatedIds: string[],
 ): Promise<ActivityData[]> {
   const { data } = await getSupabaseAdmin()
-    .from('activiteiten')
+    .from('activities')
     .select('*')
-    .eq('reis_id', tripId)
+    .eq('trip_id', tripId)
     .in('id', updatedIds);
   return (data ?? []) as ActivityData[];
 }
@@ -570,25 +570,25 @@ function buildSingleActivityInsertData(
   input: CreateSingleActivityInput,
 ): ActivityData {
   return {
-    reis_id: tripId,
+    trip_id: tripId,
     datum: input.datum,
     tijd: input.tijd,
     naam: input.naam,
-    omschrijving: input.omschrijving ?? '',
-    opmerkingen: input.opmerkingen ?? null,
+    description: input.description ?? '',
+    remarks: input.remarks ?? null,
     activity_type: input.activity_type ?? null,
-    deadline_tijd: input.deadline_tijd ?? null,
-    verzend_notificatie: input.verzend_notificatie ?? false,
-    toon_in_schema: input.toon_in_schema ?? true,
-    type_reactie: input.type_reactie ?? null,
-    doelgroep: input.doelgroep ?? null,
+    deadline_time: input.deadline_time ?? null,
+    send_notification: input.send_notification ?? false,
+    show_in_schedule: input.show_in_schedule ?? true,
+    response_type: input.response_type ?? null,
+    target_group: input.target_group ?? null,
     is_manual: input.is_manual !== undefined ? input.is_manual : true,
   };
 }
 
 async function persistSingleActivity(insertData: ActivityData): Promise<ActivityData> {
   const { data, error } = await getSupabaseAdmin()
-    .from('activiteiten')
+    .from('activities')
     .insert(insertData)
     .select()
     .single();
@@ -632,9 +632,9 @@ export async function generateBulkActivities(
 
 export async function fetchTripActivities(tripId: string): Promise<ActivityData[]> {
   const { data, error } = await getSupabaseAdmin()
-    .from('activiteiten')
+    .from('activities')
     .select('*')
-    .eq('reis_id', tripId)
+    .eq('trip_id', tripId)
     .order('datum', { ascending: true })
     .order('tijd', { ascending: true });
 

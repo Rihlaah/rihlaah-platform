@@ -9,7 +9,7 @@ import type { TripSettings } from '@/lib/types';
 interface TripSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  organisatieId: string;
+  organizationId: string;
   onSettingsUpdated?: () => void;
 }
 
@@ -28,14 +28,14 @@ interface TripSettingsStateResult {
 
 interface UseTripSettingsStateParams {
   isOpen: boolean;
-  organisatieId: string;
+  organizationId: string;
   onClose: () => void;
   onSettingsUpdated?: () => void;
 }
 
 interface SettingsLoaderParams {
   isOpen: boolean;
-  organisatieId: string;
+  organizationId: string;
   setSettings: (s: TripSettings) => void;
   setLoading: (v: boolean) => void;
   setError: (msg: string | null) => void;
@@ -43,13 +43,13 @@ interface SettingsLoaderParams {
 
 function useSettingsLoader({
   isOpen,
-  organisatieId,
+  organizationId,
   setSettings,
   setLoading,
   setError,
 }: SettingsLoaderParams) {
   useEffect(() => {
-    if (!isOpen || !organisatieId) {
+    if (!isOpen || !organizationId) {
       return;
     }
 
@@ -57,7 +57,7 @@ function useSettingsLoader({
     setError(null);
 
     tripSettingsService
-      .getOrCreate(organisatieId)
+      .getOrCreate(organizationId)
       .then(setSettings)
       .catch((loadError) => {
         console.error('Error loading trip settings:', loadError);
@@ -65,7 +65,7 @@ function useSettingsLoader({
       })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, organisatieId]);
+  }, [isOpen, organizationId]);
 }
 
 interface SaveHandlerParams {
@@ -91,11 +91,11 @@ function buildSaveHandler({
     setError(null);
     try {
       await tripSettingsService.update(settings.id, {
-        max_groepsgrootte: settings.max_groepsgrootte,
-        pushbericht_reisschema_wijziging: settings.pushbericht_reisschema_wijziging,
-        toon_reisschema_dagen_voor_vertrek: settings.toon_reisschema_dagen_voor_vertrek,
-        stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis,
-        auto_deactiveer_pelgrims_dagen_na_reis: settings.auto_deactiveer_pelgrims_dagen_na_reis,
+        max_group_size: settings.max_group_size,
+        notify_on_schedule_change: settings.notify_on_schedule_change,
+        show_schedule_days_before_departure: settings.show_schedule_days_before_departure,
+        send_survey_days_after_trip: settings.send_survey_days_after_trip,
+        auto_deactivate_pilgrims_days_after_trip: settings.auto_deactivate_pilgrims_days_after_trip,
       });
       onSettingsUpdated?.();
       onClose();
@@ -110,7 +110,7 @@ function buildSaveHandler({
 
 function useTripSettingsState({
   isOpen,
-  organisatieId,
+  organizationId,
   onClose,
   onSettingsUpdated,
 }: UseTripSettingsStateParams): TripSettingsStateResult {
@@ -119,7 +119,7 @@ function useTripSettingsState({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useSettingsLoader({ isOpen, organisatieId, setSettings, setLoading, setError });
+  useSettingsLoader({ isOpen, organizationId, setSettings, setLoading, setError });
 
   const handleSave = buildSaveHandler({
     settings,
@@ -133,8 +133,8 @@ function useTripSettingsState({
     if (!settings) {
       return;
     }
-    const newValue = Math.max(1, Math.min(100, settings.max_groepsgrootte + delta));
-    setSettings({ ...settings, max_groepsgrootte: newValue });
+    const newValue = Math.max(1, Math.min(100, settings.max_group_size + delta));
+    setSettings({ ...settings, max_group_size: newValue });
   };
 
   const handleToggleChange = (field: keyof TripSettings) => {
@@ -270,27 +270,27 @@ function DaysSettingRows({ settings, saving, onDaysChange }: DaysSettingRowsProp
     <>
       <SettingRow label="Toon reisschema vanaf (dagen voor vertrek)" hasBorder>
         <NumberStepper
-          value={settings.toon_reisschema_dagen_voor_vertrek}
-          onDecrement={() => onDaysChange('toon_reisschema_dagen_voor_vertrek', -1)}
-          onIncrement={() => onDaysChange('toon_reisschema_dagen_voor_vertrek', 1)}
+          value={settings.show_schedule_days_before_departure}
+          onDecrement={() => onDaysChange('show_schedule_days_before_departure', -1)}
+          onIncrement={() => onDaysChange('show_schedule_days_before_departure', 1)}
           disabled={saving}
         />
       </SettingRow>
 
       <SettingRow label="Stuur survey aantal dagen na reis" hasBorder>
         <NumberStepper
-          value={settings.stuur_survey_dagen_na_reis}
-          onDecrement={() => onDaysChange('stuur_survey_dagen_na_reis', -1)}
-          onIncrement={() => onDaysChange('stuur_survey_dagen_na_reis', 1)}
+          value={settings.send_survey_days_after_trip}
+          onDecrement={() => onDaysChange('send_survey_days_after_trip', -1)}
+          onIncrement={() => onDaysChange('send_survey_days_after_trip', 1)}
           disabled={saving}
         />
       </SettingRow>
 
       <SettingRow label="Auto deactiveer pelgrims (dagen na reis)" hasBorder={false}>
         <NumberStepper
-          value={settings.auto_deactiveer_pelgrims_dagen_na_reis ?? 14}
-          onDecrement={() => onDaysChange('auto_deactiveer_pelgrims_dagen_na_reis', -1)}
-          onIncrement={() => onDaysChange('auto_deactiveer_pelgrims_dagen_na_reis', 1)}
+          value={settings.auto_deactivate_pilgrims_days_after_trip ?? 14}
+          onDecrement={() => onDaysChange('auto_deactivate_pilgrims_days_after_trip', -1)}
+          onIncrement={() => onDaysChange('auto_deactivate_pilgrims_days_after_trip', 1)}
           disabled={saving}
         />
       </SettingRow>
@@ -317,7 +317,7 @@ function SettingsForm({
     <div className="space-y-6">
       <SettingRow label="Maximale groepsgrootte" hasBorder>
         <NumberStepper
-          value={settings.max_groepsgrootte}
+          value={settings.max_group_size}
           onDecrement={() => onMaxGroepsgrootteChange(-1)}
           onIncrement={() => onMaxGroepsgrootteChange(1)}
           disabled={saving}
@@ -326,8 +326,8 @@ function SettingsForm({
 
       <SettingRow label="Pushbericht bij wijziging in reisschema" hasBorder>
         <ToggleButton
-          isActive={settings.pushbericht_reisschema_wijziging}
-          onToggle={() => onToggleChange('pushbericht_reisschema_wijziging')}
+          isActive={settings.notify_on_schedule_change}
+          onToggle={() => onToggleChange('notify_on_schedule_change')}
           disabled={saving}
         />
       </SettingRow>
@@ -448,7 +448,7 @@ function ModalBody({
 export default function TripSettingsModal({
   isOpen,
   onClose,
-  organisatieId,
+  organizationId,
   onSettingsUpdated,
 }: TripSettingsModalProps) {
   const {
@@ -460,7 +460,7 @@ export default function TripSettingsModal({
     handleMaxGroepsgrootteChange,
     handleToggleChange,
     handleDaysChange,
-  } = useTripSettingsState({ isOpen, organisatieId, onClose, onSettingsUpdated });
+  } = useTripSettingsState({ isOpen, organizationId, onClose, onSettingsUpdated });
 
   if (!isOpen) {
     return null;

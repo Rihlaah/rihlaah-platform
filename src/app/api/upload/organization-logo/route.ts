@@ -9,17 +9,17 @@ export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;
-    const organisationId = formData.get('organisationId') as string;
+    const organizationId = formData.get('organizationId') as string;
 
     if (!file) {
       return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 });
     }
 
-    if (!organisationId) {
-      return NextResponse.json({ error: 'Organisatie ID is vereist' }, { status: 400 });
+    if (!organizationId) {
+      return NextResponse.json({ error: 'Organization ID is vereist' }, { status: 400 });
     }
 
-    const result = await uploadOrganizationLogo({ organisationId, file });
+    const result = await uploadOrganizationLogo({ organizationId, file });
 
     return NextResponse.json({ success: true, url: result.publicUrl, fileName: result.fileName });
   } catch (error) {

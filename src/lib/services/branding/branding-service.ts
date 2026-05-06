@@ -11,9 +11,9 @@ export interface GetOrganizationBrandingResult {
 
 interface OrganizationRecord {
   id: string;
-  bedrijfsnaam: string;
+  company_name: string;
   email: string;
-  telefoon: string;
+  phone: string;
 }
 
 interface BrandingSettings {
@@ -24,13 +24,13 @@ interface BrandingSettings {
 
 async function fetchOrganizationRecord(organizationId: string): Promise<OrganizationRecord | null> {
   const { data, error } = await getSupabaseAdmin()
-    .from('organisaties')
-    .select('id, bedrijfsnaam, email, telefoon')
+    .from('organizations')
+    .select('id, company_name, email, phone')
     .eq('id', organizationId)
     .single();
 
   if (error || !data) {
-    console.error('[branding] Error fetching organisation:', error);
+    console.error('[branding] Error fetching organization:', error);
     return null;
   }
   return data as OrganizationRecord;
@@ -40,7 +40,7 @@ async function fetchBrandingSettings(organizationId: string): Promise<BrandingSe
   const { data, error } = await getSupabaseAdmin()
     .from('organization_booking_settings')
     .select('branding_logo_url, branding_header_background_color, branding_button_color')
-    .eq('organisatie_id', organizationId)
+    .eq('organization_id', organizationId)
     .single();
 
   if (error) {
@@ -64,9 +64,9 @@ function mergeBrandingWithDefaults(
       settings?.branding_button_color ?? null,
       DEFAULT_BRANDING.buttonColor,
     ),
-    companyName: organization.bedrijfsnaam || DEFAULT_BRANDING.companyName,
+    companyName: organization.company_name || DEFAULT_BRANDING.companyName,
     companyEmail: organization.email || DEFAULT_BRANDING.companyEmail,
-    companyPhone: organization.telefoon || '',
+    companyPhone: organization.phone || '',
   };
 }
 

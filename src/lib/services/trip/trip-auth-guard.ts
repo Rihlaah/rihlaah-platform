@@ -8,7 +8,7 @@ export interface AuthenticatedUser {
   authUserId: string;
   dbUserId: string;
   role: string[];
-  organisatieId: string;
+  organizationId: string;
 }
 
 export interface AuthGuardResult {
@@ -48,7 +48,7 @@ async function verifyBearerToken(token: string): Promise<string | null> {
 async function fetchDbUser(authUserId: string) {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('id, role, organisatie_id')
+    .select('id, role, organization_id')
     .eq('auth_user_id', authUserId)
     .single();
   if (error || !data) {
@@ -57,7 +57,7 @@ async function fetchDbUser(authUserId: string) {
   return data;
 }
 
-export async function guardOrganisatorOrAdmin(authHeader: string | null): Promise<AuthGuardResult> {
+export async function guardOrganizerOrAdmin(authHeader: string | null): Promise<AuthGuardResult> {
   const token = extractBearerToken(authHeader);
   if (!token) {
     return { user: null, error: 'Unauthorized - No authorization token found', status: 401 };
@@ -73,10 +73,10 @@ export async function guardOrganisatorOrAdmin(authHeader: string | null): Promis
     return { user: null, error: 'Unauthorized - User not found in database', status: 401 };
   }
 
-  if (!hasAnyRole(dbUser.role, ['organisator', 'admin'])) {
+  if (!hasAnyRole(dbUser.role, ['organizer', 'admin'])) {
     return {
       user: null,
-      error: 'Unauthorized - Organisator or admin access required',
+      error: 'Unauthorized - Organizer or admin access required',
       status: 403,
     };
   }
@@ -86,17 +86,17 @@ export async function guardOrganisatorOrAdmin(authHeader: string | null): Promis
       authUserId,
       dbUserId: dbUser.id,
       role: dbUser.role,
-      organisatieId: dbUser.organisatie_id,
+      organizationId: dbUser.organization_id,
     },
     error: null,
     status: 200,
   };
 }
 
-export function isOrganisatorFromDifferentOrg(
+export function isOrganizerFromDifferentOrg(
   userRole: string[],
-  userOrganisatieId: string,
-  targetOrganisatieId: string,
+  userOrganizationId: string,
+  targetOrganizationId: string,
 ): boolean {
-  return hasRole(userRole, 'organisator') && userOrganisatieId !== targetOrganisatieId;
+  return hasRole(userRole, 'organizer') && userOrganizationId !== targetOrganizationId;
 }

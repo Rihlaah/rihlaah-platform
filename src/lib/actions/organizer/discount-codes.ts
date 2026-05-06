@@ -7,22 +7,22 @@ import { upsertDiscountCode as upsertCode } from '@/lib/services/discount/discou
 
 import type { DiscountCodeFormData } from '@/lib/types';
 
-export async function getDiscountCodes(organisatieId: string) {
-  return getCodes(organisatieId);
+export async function getDiscountCodes(organizationId: string) {
+  return getCodes(organizationId);
 }
 
 export async function upsertDiscountCode(
   data: DiscountCodeFormData,
-  organisatieId: string,
+  organizationId: string,
   codeId?: string,
 ) {
-  return upsertCode({ data, organisatieId, codeId });
+  return upsertCode({ data, organizationId, codeId });
 }
 
-export async function getBookingsByDiscountCode(discountCodeId: string, organisatieId: string) {
-  return getBookings(discountCodeId, organisatieId);
+export async function getBookingsByDiscountCode(discountCodeId: string, organizationId: string) {
+  return getBookings(discountCodeId, organizationId);
 }
 
-export async function deleteDiscountCode(codeId: string, organisatieId: string) {
-  return deleteCode(codeId, organisatieId);
+export async function deleteDiscountCode(codeId: string, organizationId: string) {
+  return deleteCode(codeId, organizationId);
 }

@@ -10,14 +10,14 @@ import { resendBookingCompletionEmail, sendManualPaymentReminder } from '@/lib/a
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import CancelBookingModal from '@/components/modals/CancelBookingModal';
 import StandardModal from '@/components/modals/StandardModal';
 import BookingNotesSection from '@/components/ui/BookingNotesSection';
 
-import type { UserWithOrganisatie } from '@/lib/types';
+import type { UserWithOrganization } from '@/lib/types';
 
 interface RoomSelectionItem {
   room_type_label: string;
@@ -51,9 +51,9 @@ interface BookingDetail {
     } | null;
     trip: {
       id: string;
-      reisnaam: string;
-      startdatum: string;
-      einddatum: string;
+      trip_name: string;
+      start_date: string;
+      end_date: string;
       guide_name: string | null;
     } | null;
     pilgrims: Array<{
@@ -69,8 +69,8 @@ interface BookingDetail {
       pilgrim: {
         id: string;
         email: string | null;
-        voornaam: string | null;
-        achternaam: string | null;
+        first_name: string | null;
+        last_name: string | null;
       } | null;
     }>;
     notes: Array<{
@@ -339,7 +339,7 @@ function buildProductLinesFromRoomSelection(
 }
 
 function buildProductLines(booking: BookingDetail['booking']): ProductLine[] {
-  const tripName = booking.trip?.reisnaam ?? null;
+  const tripName = booking.trip?.trip_name ?? null;
   const lines =
     booking.pilgrims.length > 0
       ? buildProductLinesFromPilgrims(booking.pilgrims, booking.room_selection)
@@ -418,14 +418,14 @@ function TripCard({ trip }: TripCardProps) {
       <div className="space-y-3">
         <div>
           <a href={`/dashboard/organisator/reizen/${trip.id}`} className="text-gray-900 underline">
-            {trip.reisnaam}
+            {trip.trip_name}
           </a>
         </div>
         <div className="flex items-center gap-24 text-gray-900">
           <div className="flex items-center gap-2">
             <Image src="/icons/Calendar_icon.png" alt="Calendar" width={40} height={40} />
             <span>
-              {formatDate(trip.startdatum)} t/m {formatDate(trip.einddatum)}
+              {formatDate(trip.start_date)} t/m {formatDate(trip.end_date)}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -639,17 +639,17 @@ function PilgrimsCard({ pilgrims, onPilgrimClick }: PilgrimsCardProps) {
 
   const columns: Column<Pilgrim>[] = [
     {
-      header: 'Voornaam',
+      header: 'FirstName',
       render: (pilgrim) => pilgrim.first_name ?? '-',
       className: 'text-left',
     },
     {
-      header: 'Achternaam',
+      header: 'LastName',
       render: (pilgrim) => pilgrim.last_name ?? '-',
       className: 'text-left',
     },
     {
-      header: 'E-mail adres',
+      header: 'E-mail address',
       render: (pilgrim) => pilgrim.pilgrim?.email ?? pilgrim.email ?? '-',
       className: 'text-left',
     },
@@ -1553,7 +1553,7 @@ function MainBookerCard({ booking }: MainBookerCardProps) {
               }
             />
           )}
-          {mainBooker?.phone && <DataField label="Telefoon" value={mainBooker.phone} />}
+          {mainBooker?.phone && <DataField label="Phone" value={mainBooker.phone} />}
         </div>
 
         <div className="space-y-3">
@@ -1645,7 +1645,7 @@ function BeheerCard({
 function LoadingScreen() {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader />
+      <OrganizerHeader />
       <div className="container mx-auto px-4 py-8">
         <div className="text-center">Laden...</div>
       </div>
@@ -1660,7 +1660,7 @@ interface ErrorScreenProps {
 function ErrorScreen({ message }: ErrorScreenProps) {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader />
+      <OrganizerHeader />
       <div className="container mx-auto px-4 py-8">
         <div className="text-center text-red-600">{message ?? 'Boeking niet gevonden'}</div>
       </div>
@@ -1673,7 +1673,7 @@ function ErrorScreen({ message }: ErrorScreenProps) {
 export default function BookingDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const [user, setUser] = useState<UserWithOrganisatie | null>(null);
+  const [user, setUser] = useState<UserWithOrganization | null>(null);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
 
   const bookingId = params.id as string;
@@ -1709,7 +1709,7 @@ export default function BookingDetailPage() {
     loadInvoices,
     loadCompletionToken,
     setPageError,
-  } = useBookingLoader(bookingId, user?.organisatie_id);
+  } = useBookingLoader(bookingId, user?.organization_id);
 
   const paymentModal = usePaymentModal({ bookingDetail, loadBookingDetail, setPageError });
 
@@ -1728,7 +1728,7 @@ export default function BookingDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader />
+      <OrganizerHeader />
 
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8 flex items-center justify-between">

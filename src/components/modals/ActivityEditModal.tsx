@@ -13,19 +13,19 @@ dayjs.locale('nl');
 
 interface Activity {
   id: string;
-  reis_id: string;
+  trip_id: string;
   datum: string;
   tijd: string;
   naam: string;
-  omschrijving: string;
-  opmerkingen?: string;
+  description: string;
+  remarks?: string;
   is_manual?: boolean;
   activity_type?: string;
-  deadline_tijd?: string | null;
-  verzend_notificatie?: boolean;
-  toon_in_schema?: boolean;
-  type_reactie?: string | null;
-  doelgroep?: string | null;
+  deadline_time?: string | null;
+  send_notification?: boolean;
+  show_in_schedule?: boolean;
+  response_type?: string | null;
+  target_group?: string | null;
 }
 
 interface ActivityEditModalProps {
@@ -54,7 +54,7 @@ const REACTIE_TYPES = [
 ];
 
 const DOELGROEP_OPTIONS = [
-  { value: 'all', label: 'Alle pelgrims' },
+  { value: 'all', label: 'All pilgrims' },
   { value: 'group_1', label: 'Groep 1' },
   { value: 'group_2', label: 'Groep 2' },
   { value: 'men', label: 'Mannen' },
@@ -66,13 +66,13 @@ const DEFAULT_FORM_DATA = {
   datum: '',
   starttijd: '',
   titel: '',
-  omschrijving: '',
-  opmerkingen: '',
+  description: '',
+  remarks: '',
   deadline: '',
   verzendNotificatie: false,
   toonInSchema: true,
   typeReactie: 'no_response',
-  doelgroep: 'all',
+  target_group: 'all',
 };
 
 type FormData = typeof DEFAULT_FORM_DATA;
@@ -92,13 +92,13 @@ function buildFormDataFromActivity(activity: Activity): FormData {
     datum: activity.datum,
     starttijd: activity.tijd.substring(0, 5),
     titel: activity.naam,
-    omschrijving: activity.omschrijving,
-    opmerkingen: activity.opmerkingen || '',
-    deadline: activity.deadline_tijd || '',
-    verzendNotificatie: activity.verzend_notificatie || false,
-    toonInSchema: activity.toon_in_schema !== false,
-    typeReactie: activity.type_reactie || 'no_response',
-    doelgroep: activity.doelgroep || 'all',
+    description: activity.description,
+    remarks: activity.remarks || '',
+    deadline: activity.deadline_time || '',
+    verzendNotificatie: activity.send_notification || false,
+    toonInSchema: activity.show_in_schedule !== false,
+    typeReactie: activity.response_type || 'no_response',
+    target_group: activity.target_group || 'all',
   };
 }
 
@@ -107,18 +107,18 @@ function buildCreateActivityPayload(
   existingActivity: Activity | null,
 ): Omit<Activity, 'id'> {
   return {
-    reis_id: existingActivity?.reis_id || '',
+    trip_id: existingActivity?.trip_id || '',
     datum: formData.datum,
     tijd: formData.starttijd,
     naam: formData.titel,
-    omschrijving: formData.omschrijving,
-    opmerkingen: formData.opmerkingen || undefined,
+    description: formData.description,
+    remarks: formData.remarks || undefined,
     activity_type: formData.activiteitstype,
-    deadline_tijd: formData.deadline || null,
-    verzend_notificatie: formData.verzendNotificatie,
-    toon_in_schema: formData.toonInSchema,
-    type_reactie: formData.typeReactie,
-    doelgroep: formData.doelgroep,
+    deadline_time: formData.deadline || null,
+    send_notification: formData.verzendNotificatie,
+    show_in_schedule: formData.toonInSchema,
+    response_type: formData.typeReactie,
+    target_group: formData.target_group,
     is_manual: true,
   };
 }
@@ -129,14 +129,14 @@ function buildUpdatedActivityPayload(formData: FormData, activity: Activity): Ac
     datum: formData.datum,
     tijd: formData.starttijd,
     naam: formData.titel,
-    omschrijving: formData.omschrijving,
-    opmerkingen: formData.opmerkingen || undefined,
+    description: formData.description,
+    remarks: formData.remarks || undefined,
     activity_type: formData.activiteitstype,
-    deadline_tijd: formData.deadline || null,
-    verzend_notificatie: formData.verzendNotificatie,
-    toon_in_schema: formData.toonInSchema,
-    type_reactie: formData.typeReactie,
-    doelgroep: formData.doelgroep,
+    deadline_time: formData.deadline || null,
+    send_notification: formData.verzendNotificatie,
+    show_in_schedule: formData.toonInSchema,
+    response_type: formData.typeReactie,
+    target_group: formData.target_group,
     is_manual: activity.is_manual !== undefined ? activity.is_manual : true,
   };
 }
@@ -432,13 +432,13 @@ function ActivitySendMethodRow({
 
 interface ReactieAndDoelgroepRowProps {
   typeReactie: string;
-  doelgroep: string;
+  target_group: string;
   onInputChange: FieldChangeHandler;
 }
 
 function ActivityReactieAndDoelgroepRow({
   typeReactie,
-  doelgroep,
+  target_group,
   onInputChange,
 }: ReactieAndDoelgroepRowProps) {
   return (
@@ -461,8 +461,8 @@ function ActivityReactieAndDoelgroepRow({
       <div>
         <label className="mb-2 block text-sm font-medium text-gray-700">Doelgroep</label>
         <select
-          value={doelgroep}
-          onChange={(e) => onInputChange('doelgroep', e.target.value)}
+          value={target_group}
+          onChange={(e) => onInputChange('target_group', e.target.value)}
           className={INPUT_CLASS}
           title="Doelgroep"
         >
@@ -478,19 +478,19 @@ function ActivityReactieAndDoelgroepRow({
 }
 
 interface DescriptionRowProps {
-  omschrijving: string;
-  opmerkingen: string;
+  description: string;
+  remarks: string;
   onInputChange: FieldChangeHandler;
 }
 
-function ActivityDescriptionRow({ omschrijving, opmerkingen, onInputChange }: DescriptionRowProps) {
+function ActivityDescriptionRow({ description, remarks, onInputChange }: DescriptionRowProps) {
   return (
     <div className="grid grid-cols-2 items-start gap-6">
       <div>
         <label className="mb-2 block text-sm font-medium text-gray-700">Omschrijving</label>
         <textarea
-          value={omschrijving}
-          onChange={(e) => onInputChange('omschrijving', e.target.value)}
+          value={description}
+          onChange={(e) => onInputChange('description', e.target.value)}
           rows={4}
           className={TEXTAREA_CLASS}
           title="Omschrijving"
@@ -499,10 +499,10 @@ function ActivityDescriptionRow({ omschrijving, opmerkingen, onInputChange }: De
       <div>
         <label className="mb-2 block text-sm font-medium text-gray-700">Opmerkingen</label>
         <textarea
-          value={opmerkingen}
-          onChange={(e) => onInputChange('opmerkingen', e.target.value)}
+          value={remarks}
+          onChange={(e) => onInputChange('remarks', e.target.value)}
           rows={4}
-          placeholder="Extra informatie / opmerkingen voor de pelgrims"
+          placeholder="Extra informatie / remarks voor de pelgrims"
           className={TEXTAREA_CLASS}
         />
       </div>
@@ -536,12 +536,12 @@ function ActivityFormFields({ formData, onInputChange }: ActivityFormFieldsProps
       />
       <ActivityReactieAndDoelgroepRow
         typeReactie={formData.typeReactie}
-        doelgroep={formData.doelgroep}
+        target_group={formData.target_group}
         onInputChange={onInputChange}
       />
       <ActivityDescriptionRow
-        omschrijving={formData.omschrijving}
-        opmerkingen={formData.opmerkingen}
+        description={formData.description}
+        remarks={formData.remarks}
         onInputChange={onInputChange}
       />
     </div>

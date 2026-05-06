@@ -40,7 +40,7 @@ interface AuthorizeResult {
   stripeAccountId: string;
 }
 
-async function resolveOrganisationId(params: {
+async function resolveOrganizationId(params: {
   state: string | null;
   connectedAccountId: string;
   stripe: Stripe;
@@ -50,40 +50,40 @@ async function resolveOrganisationId(params: {
   }
 
   const account = await params.stripe.accounts.retrieve(params.connectedAccountId);
-  const organisationId = account.metadata?.organisation_id;
+  const organizationId = account.metadata?.organization_id;
 
-  if (!organisationId) {
+  if (!organizationId) {
     throw new StripeConnectError(
-      'Could not determine organisation_id. Please provide state parameter.',
+      'Could not determine organization_id. Please provide state parameter.',
       HTTP_BAD_REQUEST,
     );
   }
 
-  return organisationId;
+  return organizationId;
 }
 
-async function verifyOrganisationExists(organisationId: string): Promise<void> {
+async function verifyOrganizationExists(organizationId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
   const { error } = await supabase
-    .from('organisaties')
+    .from('organizations')
     .select('id')
-    .eq('id', organisationId)
+    .eq('id', organizationId)
     .single();
 
   if (error) {
-    throw new StripeConnectError('Organisation not found', HTTP_NOT_FOUND);
+    throw new StripeConnectError('Organization not found', HTTP_NOT_FOUND);
   }
 }
 
 async function saveStripeAccountId(params: {
-  organisationId: string;
+  organizationId: string;
   stripeAccountId: string;
 }): Promise<void> {
   const supabase = getSupabaseAdmin();
   const { error } = await supabase
-    .from('organisaties')
+    .from('organizations')
     .update({ stripe_account_id: params.stripeAccountId })
-    .eq('id', params.organisationId);
+    .eq('id', params.organizationId);
 
   if (error) {
     throw new StripeConnectError('Failed to save Stripe account ID', HTTP_INTERNAL_SERVER_ERROR);
@@ -111,15 +111,15 @@ export async function authorizeStripeConnect(params: AuthorizeParams): Promise<A
 
   const connectedAccountId = tokenResponse.stripe_user_id;
 
-  const organisationId = await resolveOrganisationId({
+  const organizationId = await resolveOrganizationId({
     state: params.state,
     connectedAccountId,
     stripe,
   });
 
-  await verifyOrganisationExists(organisationId);
+  await verifyOrganizationExists(organizationId);
   await saveStripeAccountId({
-    organisationId,
+    organizationId,
     stripeAccountId: connectedAccountId,
   });
 
@@ -136,13 +136,13 @@ interface OnboardUrlResult {
   expiresAt: number;
 }
 
-async function fetchUserOrganisation(authUserId: string): Promise<{
-  organisatieId: string;
+async function fetchUserOrganization(authUserId: string): Promise<{
+  organizationId: string;
 }> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('users')
-    .select('role, organisatie_id')
+    .select('role, organization_id')
     .eq('auth_user_id', authUserId)
     .single();
 
@@ -150,38 +150,38 @@ async function fetchUserOrganisation(authUserId: string): Promise<{
     throw new StripeConnectError('Unauthorized - User not found in database', HTTP_UNAUTHORIZED);
   }
 
-  if (!hasAnyRole(data.role, ['organisator', 'admin'])) {
+  if (!hasAnyRole(data.role, ['organizer', 'admin'])) {
     throw new StripeConnectError(
-      'Unauthorized - Organisator or admin access required',
+      'Unauthorized - Organizer or admin access required',
       HTTP_FORBIDDEN,
     );
   }
 
-  if (!data.organisatie_id) {
-    throw new StripeConnectError('No organisation found for this user', HTTP_BAD_REQUEST);
+  if (!data.organization_id) {
+    throw new StripeConnectError('No organization found for this user', HTTP_BAD_REQUEST);
   }
 
-  return { organisatieId: data.organisatie_id };
+  return { organizationId: data.organization_id };
 }
 
 async function getOrCreateStripeAccount(params: {
-  organisatieId: string;
+  organizationId: string;
   userContext: OnboardUserContext;
   stripe: Stripe;
 }): Promise<string> {
   const supabase = getSupabaseAdmin();
-  const { data: organisation, error } = await supabase
-    .from('organisaties')
+  const { data: organization, error } = await supabase
+    .from('organizations')
     .select('stripe_account_id')
-    .eq('id', params.organisatieId)
+    .eq('id', params.organizationId)
     .single();
 
   if (error) {
-    throw new StripeConnectError('Failed to fetch organisation', HTTP_INTERNAL_SERVER_ERROR);
+    throw new StripeConnectError('Failed to fetch organization', HTTP_INTERNAL_SERVER_ERROR);
   }
 
-  if (organisation?.stripe_account_id) {
-    return organisation.stripe_account_id;
+  if (organization?.stripe_account_id) {
+    return organization.stripe_account_id;
   }
 
   const account = await params.stripe.accounts.create({
@@ -189,27 +189,27 @@ async function getOrCreateStripeAccount(params: {
     country: 'NL',
     email: params.userContext.email ?? undefined,
     metadata: {
-      organisation_id: params.organisatieId,
+      organization_id: params.organizationId,
       user_id: params.userContext.authUserId,
     },
   });
 
   await saveStripeAccountId({
-    organisationId: params.organisatieId,
+    organizationId: params.organizationId,
     stripeAccountId: account.id,
   });
 
   return account.id;
 }
 
-function buildOnboardingUrls(params: { baseUrl: string; organisatieId: string }): {
+function buildOnboardingUrls(params: { baseUrl: string; organizationId: string }): {
   returnUrl: string;
   refreshUrl: string;
 } {
   const base = `${params.baseUrl}/dashboard/organisator/mijn-organisatie`;
   return {
-    returnUrl: `${base}?stripe_connect=success&state=${params.organisatieId}`,
-    refreshUrl: `${base}?stripe_connect=refresh&state=${params.organisatieId}`,
+    returnUrl: `${base}?stripe_connect=success&state=${params.organizationId}`,
+    refreshUrl: `${base}?stripe_connect=refresh&state=${params.organizationId}`,
   };
 }
 
@@ -219,17 +219,17 @@ export async function generateOnboardUrl(params: {
 }): Promise<OnboardUrlResult> {
   const stripe = createStripeClient();
 
-  const { organisatieId } = await fetchUserOrganisation(params.userContext.authUserId);
+  const { organizationId } = await fetchUserOrganization(params.userContext.authUserId);
 
   const connectedAccountId = await getOrCreateStripeAccount({
-    organisatieId,
+    organizationId,
     userContext: params.userContext,
     stripe,
   });
 
   const { returnUrl, refreshUrl } = buildOnboardingUrls({
     baseUrl: params.baseUrl,
-    organisatieId,
+    organizationId,
   });
 
   const accountLink = await stripe.accountLinks.create({

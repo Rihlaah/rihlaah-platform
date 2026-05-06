@@ -43,13 +43,13 @@ interface NoteWithAuthor {
 
 async function verifyBookingBelongsToOrg(params: {
   bookingId: string;
-  organisationId: string;
+  organizationId: string;
 }): Promise<void> {
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
-    .select('id, organisation_id')
+    .select('id, organization_id')
     .eq('id', params.bookingId)
-    .eq('organisation_id', params.organisationId)
+    .eq('organization_id', params.organizationId)
     .single();
 
   if (error || !data) {
@@ -164,13 +164,13 @@ async function fetchNoteWithBookingId(noteId: string) {
 
 function extractAuthorName(noteUser: unknown): string {
   const userData = Array.isArray(noteUser)
-    ? (noteUser as Array<{ voornaam?: string; achternaam?: string }>)[0]
-    : (noteUser as { voornaam?: string; achternaam?: string } | null);
+    ? (noteUser as Array<{ first_name?: string; last_name?: string }>)[0]
+    : (noteUser as { first_name?: string; last_name?: string } | null);
 
   if (!userData) {
     return 'Onbekende gebruiker';
   }
-  return `${userData.voornaam || ''} ${userData.achternaam || ''}`.trim() || 'Onbekende gebruiker';
+  return `${userData.first_name || ''} ${userData.last_name || ''}`.trim() || 'Onbekende gebruiker';
 }
 
 async function fetchNoteWithUser(noteId: string) {
@@ -179,7 +179,7 @@ async function fetchNoteWithUser(noteId: string) {
     .select(
       `
       *,
-      user:users!booking_notes_user_id_fkey(voornaam, achternaam)
+      user:users!booking_notes_user_id_fkey(first_name, last_name)
     `,
     )
     .eq('id', noteId)
@@ -200,11 +200,11 @@ export async function createNote(input: CreateNoteInput): Promise<NoteWithAuthor
     throw new OrganizerValidationError('Booking ID is required');
   }
 
-  const { dbUserId, organisationId } = await authenticateOrganizer(input.authHeader);
+  const { dbUserId, organizationId } = await authenticateOrganizer(input.authHeader);
 
   await verifyBookingBelongsToOrg({
     bookingId: input.bookingId,
-    organisationId,
+    organizationId,
   });
 
   const { data, error } = await getSupabaseAdmin()
@@ -218,7 +218,7 @@ export async function createNote(input: CreateNoteInput): Promise<NoteWithAuthor
     .select(
       `
       *,
-      user:users!booking_notes_user_id_fkey(voornaam, achternaam)
+      user:users!booking_notes_user_id_fkey(first_name, last_name)
     `,
     )
     .single();
@@ -239,13 +239,13 @@ export async function updateNote(input: UpdateNoteInput): Promise<NoteWithAuthor
     throw new OrganizerValidationError('Note ID is required');
   }
 
-  const { dbUserId, organisationId } = await authenticateOrganizer(input.authHeader);
+  const { dbUserId, organizationId } = await authenticateOrganizer(input.authHeader);
 
   const currentNote = await fetchNoteWithBookingId(input.noteId);
 
   await verifyBookingBelongsToOrg({
     bookingId: currentNote.booking_id,
-    organisationId,
+    organizationId,
   });
 
   await cleanupRemovedAttachments((currentNote.attachments as string[]) || [], input.attachments);
@@ -291,12 +291,12 @@ export async function deleteNote(input: DeleteNoteInput): Promise<void> {
     throw new OrganizerValidationError('Note ID is required');
   }
 
-  const { organisationId } = await authenticateOrganizer(input.authHeader);
+  const { organizationId } = await authenticateOrganizer(input.authHeader);
   const note = await fetchNoteWithBookingId(input.noteId);
 
   await verifyBookingBelongsToOrg({
     bookingId: note.booking_id,
-    organisationId,
+    organizationId,
   });
 
   const attachmentUrls = Array.isArray(note.attachments) ? (note.attachments as string[]) : [];

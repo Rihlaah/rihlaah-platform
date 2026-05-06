@@ -20,7 +20,7 @@ interface TripPilgrimRow {
   pilgrim_id: string;
   booking_number: string;
   room_type_booked: string;
-  pilgrims: { id: string; voornaam: string; achternaam: string; geslacht: string };
+  pilgrims: { id: string; first_name: string; last_name: string; gender: string };
 }
 
 interface ExistingAssignmentRow {
@@ -55,7 +55,7 @@ async function fetchPilgrims(tripId: string): Promise<PilgrimForAssignment[]> {
     .from('trip_pilgrims')
     .select(
       `pilgrim_id, booking_number, room_type_booked,
-       pilgrims!inner (id, voornaam, achternaam, geslacht)`,
+       pilgrims!inner (id, first_name, last_name, gender)`,
     )
     .eq('trip_id', tripId);
 
@@ -69,9 +69,9 @@ function mapToPilgrimAssignments(rows: TripPilgrimRow[], tripId: string): Pilgri
   return rows.map((tp) => ({
     id: tp.pilgrim_id,
     booking_number: tp.booking_number,
-    first_name: tp.pilgrims.voornaam,
-    last_name: tp.pilgrims.achternaam,
-    gender: (tp.pilgrims.geslacht || 'man').toLowerCase() as 'man' | 'vrouw',
+    first_name: tp.pilgrims.first_name,
+    last_name: tp.pilgrims.last_name,
+    gender: (tp.pilgrims.gender || 'male').toLowerCase() as 'male' | 'female',
     room_type_booked: tp.room_type_booked,
     trip_id: tripId,
   }));
@@ -111,19 +111,19 @@ async function saveAssignments(assignments: AssignmentResult[], assignedBy: stri
 function determineRoomGenderLock(
   occupantIds: string[],
   pilgrimMap: Map<string, PilgrimForAssignment>,
-): { genderLock: 'man' | 'vrouw' | 'mixed' | null; isLocked: boolean } {
+): { genderLock: 'male' | 'female' | 'mixed' | null; isLocked: boolean } {
   if (occupantIds.length === 0) {
     return { genderLock: null, isLocked: false };
   }
 
   const genders = occupantIds.map((id) => pilgrimMap.get(id)?.gender).filter(Boolean);
-  const hasMan = genders.includes('man');
-  const hasWoman = genders.includes('vrouw');
+  const hasMan = genders.includes('male');
+  const hasWoman = genders.includes('female');
 
   if (hasMan && hasWoman) {
     return { genderLock: 'mixed', isLocked: true };
   }
-  return { genderLock: hasWoman ? 'vrouw' : 'man', isLocked: false };
+  return { genderLock: hasWoman ? 'female' : 'male', isLocked: false };
 }
 
 function buildRoomState(

@@ -22,7 +22,7 @@ import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolba
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -78,7 +78,7 @@ interface MedicalConditionCount {
 }
 
 interface MobilityNeeds {
-  rolstoel: number;
+  wheelchair: number;
 }
 
 interface MedicalNeedsData {
@@ -280,8 +280,8 @@ export default function TripDetailPage() {
   const [scheduleRefreshKey, setScheduleRefreshKey] = useState(0);
 
   // Sorting state for pilgrims table
-  const [sortField, setSortField] = useState<'voornaam' | 'achternaam' | 'group_name'>(
-    'achternaam',
+  const [sortField, setSortField] = useState<'first_name' | 'last_name' | 'group_name'>(
+    'last_name',
   );
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
@@ -305,7 +305,7 @@ export default function TripDetailPage() {
     {},
   );
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({});
-  const [organisationSlug, setOrganisationSlug] = useState<string | null>(null);
+  const [organizationSlug, setOrganizationSlug] = useState<string | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const reisinformatieEditorRef = useRef<RichTextEditorRef>(null);
 
@@ -340,11 +340,11 @@ export default function TripDetailPage() {
       }
 
       const search = searchQuery.toLowerCase().trim();
-      const voornaam = (pilgrim.voornaam || '').toLowerCase().trim();
-      const achternaam = (pilgrim.achternaam || '').toLowerCase().trim();
+      const first_name = (pilgrim.first_name || '').toLowerCase().trim();
+      const last_name = (pilgrim.last_name || '').toLowerCase().trim();
 
-      // Search only in voornaam and achternaam - must start with search term
-      return voornaam.startsWith(search) || achternaam.startsWith(search);
+      // Search only in first_name and last_name - must start with search term
+      return first_name.startsWith(search) || last_name.startsWith(search);
     });
   };
 
@@ -361,11 +361,11 @@ export default function TripDetailPage() {
     // Then sort the filtered pilgrims
     const getSortFieldValue = (pilgrim: Pilgrim): string => {
       const fieldMap: Record<string, string> = {
-        voornaam: pilgrim.voornaam || '',
-        achternaam: pilgrim.achternaam || '',
+        first_name: pilgrim.first_name || '',
+        last_name: pilgrim.last_name || '',
         group_name: (pilgrim as Pilgrim & { group_name?: string }).group_name || '',
       };
-      return fieldMap[sortField] ?? (pilgrim.achternaam || '');
+      return fieldMap[sortField] ?? (pilgrim.last_name || '');
     };
 
     const sortedPilgrims = [...filteredPilgrims].sort((pilgrimA, pilgrimB) => {
@@ -400,7 +400,7 @@ export default function TripDetailPage() {
   };
 
   // Reset to first page when sorting changes
-  const handleSort = (field: 'voornaam' | 'achternaam' | 'group_name') => {
+  const handleSort = (field: 'first_name' | 'last_name' | 'group_name') => {
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
@@ -429,16 +429,16 @@ export default function TripDetailPage() {
 
         setUser(userData);
 
-        // Load organisation slug
-        if (userData.organisatie_id) {
+        // Load organization slug
+        if (userData.organization_id) {
           const { data: orgData } = await supabase
-            .from('organisaties')
+            .from('organizations')
             .select('slug')
-            .eq('id', userData.organisatie_id)
+            .eq('id', userData.organization_id)
             .single();
 
           if (orgData?.slug) {
-            setOrganisationSlug(orgData.slug);
+            setOrganizationSlug(orgData.slug);
           }
         }
       } catch (error) {
@@ -614,7 +614,7 @@ export default function TripDetailPage() {
   // Load bookings and calculate statistics
   // eslint-disable-next-line complexity -- booking stats calculation with multiple data transforms
   const loadBookingStats = useCallback(async () => {
-    if (!tripId || !user?.organisatie_id) {
+    if (!tripId || !user?.organization_id) {
       return;
     }
 
@@ -630,7 +630,7 @@ export default function TripDetailPage() {
         `,
         )
         .eq('trip_id', tripId)
-        .eq('organisation_id', user.organisatie_id)
+        .eq('organization_id', user.organization_id)
         .order('created_at', { ascending: false });
       const allBookings = rawBookings as BookingWithPilgrims[] | null;
 
@@ -652,7 +652,7 @@ export default function TripDetailPage() {
       const nonCancelledBookings = allBookings.filter(
         (booking) =>
           (booking.booking_status as string) !== 'cancelled' &&
-          (booking.booking_status as string) !== 'geannuleerd',
+          (booking.booking_status as string) !== 'cancelled',
       );
 
       // Calculate statistics
@@ -682,7 +682,7 @@ export default function TripDetailPage() {
         .filter(
           (booking) =>
             (booking.booking_status as string) === 'cancelled' ||
-            (booking.booking_status as string) === 'geannuleerd',
+            (booking.booking_status as string) === 'cancelled',
         )
         .map((booking) => booking.id);
 
@@ -727,14 +727,14 @@ export default function TripDetailPage() {
     } finally {
       setLoadingBookings(false);
     }
-  }, [tripId, user?.organisatie_id]);
+  }, [tripId, user?.organization_id]);
 
   const handleCreateSchedule = async () => {
     if (!tripId) {
       return;
     }
 
-    if (trip?.status === 'gearchiveerd') {
+    if (trip?.status === 'archived') {
       setError('Reisschema van gearchiveerde reizen kan niet worden aangemaakt of bewerkt');
       return;
     }
@@ -774,7 +774,7 @@ export default function TripDetailPage() {
       return;
     }
 
-    if (trip?.status === 'gearchiveerd') {
+    if (trip?.status === 'archived') {
       setError('Reisschema van gearchiveerde reizen kan niet worden aangemaakt of bewerkt');
       setShowScheduleOverwriteModal(false);
       return;
@@ -869,7 +869,7 @@ export default function TripDetailPage() {
       const { data: orgSettings } = await supabase
         .from('organization_booking_settings')
         .select('*')
-        .eq('organisatie_id', user.organisatie_id)
+        .eq('organization_id', user.organization_id)
         .maybeSingle();
 
       // Fetch and group room types for this trip
@@ -1278,8 +1278,8 @@ export default function TripDetailPage() {
     if (!tripId) {
       return 'Reis ID ontbreekt';
     }
-    if (!user?.organisatie_id) {
-      return 'Organisatie ID ontbreekt';
+    if (!user?.organization_id) {
+      return 'Organization ID ontbreekt';
     }
     return null;
   };
@@ -1336,7 +1336,7 @@ export default function TripDetailPage() {
 
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('organisationId', user!.organisatie_id!);
+      formData.append('organizationId', user!.organization_id!);
       formData.append('roomTypeName', roomTypeName);
       formData.append('tripId', tripId!);
 
@@ -1400,7 +1400,7 @@ export default function TripDetailPage() {
 
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('organisationId', user!.organisatie_id!);
+      formData.append('organizationId', user!.organization_id!);
       const currentExtra = bookingEditData.extras_config_override?.[index];
       const finalExtraName = currentExtra?.name || extra.name || `extra_${index}_${Date.now()}`;
       formData.append('extraName', finalExtraName);
@@ -1629,7 +1629,7 @@ export default function TripDetailPage() {
       return;
     }
 
-    if (trip?.status === 'gearchiveerd') {
+    if (trip?.status === 'archived') {
       setError('Reisschema van gearchiveerde reizen kan niet worden aangemaakt of bewerkt');
       return;
     }
@@ -1697,10 +1697,10 @@ export default function TripDetailPage() {
       return;
     }
     setEditData({
-      reisnaam: trip.reisnaam,
-      startdatum: trip.startdatum,
-      einddatum: trip.einddatum,
-      aantal_steden: trip.aantal_steden,
+      trip_name: trip.trip_name,
+      start_date: trip.start_date,
+      end_date: trip.end_date,
+      city_count: trip.city_count,
       accommodations: trip.accommodations.map((acc) => ({
         id: acc.id,
         city: acc.city,
@@ -1774,7 +1774,7 @@ export default function TripDetailPage() {
   };
 
   const handleEditClick = (section: string) => {
-    if (trip?.status === 'gearchiveerd' && section !== 'trip-basic') {
+    if (trip?.status === 'archived' && section !== 'trip-basic') {
       setError('Deze reis is gearchiveerd en kan niet meer worden bewerkt');
       return;
     }
@@ -1866,15 +1866,15 @@ export default function TripDetailPage() {
     }
     const updateData: Record<string, unknown> = {};
 
-    if (editData.startdatum !== trip.startdatum) {
-      updateData.startdatum = editData.startdatum;
+    if (editData.start_date !== trip.start_date) {
+      updateData.start_date = editData.start_date;
     }
-    if (editData.einddatum !== trip.einddatum) {
-      updateData.einddatum = editData.einddatum;
+    if (editData.end_date !== trip.end_date) {
+      updateData.end_date = editData.end_date;
     }
 
-    if (editData.reisnaam !== trip.reisnaam || editData.aantal_steden !== trip.aantal_steden) {
-      setError('Voor gearchiveerde reizen kunnen alleen startdatum en einddatum worden gewijzigd');
+    if (editData.trip_name !== trip.trip_name || editData.city_count !== trip.city_count) {
+      setError('Voor gearchiveerde reizen kunnen alleen start_date en end_date worden gewijzigd');
       return;
     }
 
@@ -1897,8 +1897,8 @@ export default function TripDetailPage() {
       await saveAccommodationChanges({
         tripId: trip.id,
         accommodations: editData.accommodations,
-        startDate: editData.startdatum || trip.startdatum,
-        endDate: editData.einddatum || trip.einddatum,
+        startDate: editData.start_date || trip.start_date,
+        endDate: editData.end_date || trip.end_date,
       });
     }
   };
@@ -1907,7 +1907,7 @@ export default function TripDetailPage() {
     if (!trip) {
       return;
     }
-    if (trip.status === 'gearchiveerd') {
+    if (trip.status === 'archived') {
       await saveArchivedTripBasicInfo();
     } else {
       await saveActiveTripBasicInfo();
@@ -1955,16 +1955,16 @@ export default function TripDetailPage() {
       return;
     }
     try {
-      await loadTrip(editingSection === 'trip-basic' && trip.status === 'gearchiveerd');
+      await loadTrip(editingSection === 'trip-basic' && trip.status === 'archived');
     } catch (reloadError) {
       console.error('Error reloading trip after update:', reloadError);
-      if (editingSection === 'trip-basic' && trip.status === 'gearchiveerd') {
+      if (editingSection === 'trip-basic' && trip.status === 'archived') {
         const updatedTrip = { ...trip };
-        if (editData.startdatum !== trip.startdatum) {
-          updatedTrip.startdatum = editData.startdatum;
+        if (editData.start_date !== trip.start_date) {
+          updatedTrip.start_date = editData.start_date;
         }
-        if (editData.einddatum !== trip.einddatum) {
-          updatedTrip.einddatum = editData.einddatum;
+        if (editData.end_date !== trip.end_date) {
+          updatedTrip.end_date = editData.end_date;
         }
         setTrip(updatedTrip);
       } else {
@@ -2084,7 +2084,7 @@ export default function TripDetailPage() {
   };
 
   const handleRemovePilgrimClick = (pilgrimId: string, pilgrimName: string) => {
-    if (trip?.status === 'gearchiveerd') {
+    if (trip?.status === 'archived') {
       setError('Pelgrims kunnen niet worden verwijderd uit een gearchiveerde reis');
       return;
     }
@@ -2137,7 +2137,7 @@ export default function TripDetailPage() {
         trip_id: trip.id,
         group_name: groupName,
         guide_id: null,
-        max_pilgrims: trip.max_groepsgrootte || 15,
+        max_pilgrims: trip.max_group_size || 15,
       });
 
       // Reload trip data to show new group
@@ -2152,7 +2152,7 @@ export default function TripDetailPage() {
 
   // Pilgrim management functions
   const handleAddPilgrimClick = () => {
-    if (trip?.status === 'gearchiveerd') {
+    if (trip?.status === 'archived') {
       setError('Pelgrims kunnen niet worden toegevoegd aan een gearchiveerde reis');
       return;
     }
@@ -2164,15 +2164,15 @@ export default function TripDetailPage() {
     setShowManualAddModal(true);
 
     try {
-      if (!trip || !user?.organisatie_id) {
-        setError('Reis of organisatie informatie ontbreekt');
+      if (!trip || !user?.organization_id) {
+        setError('Reis of organization informatie ontbreekt');
         return;
       }
 
       // Get pilgrims available for this trip (not linked to any active trip)
       const availablePilgrims = await pilgrimService.getAvailableForTrip(
         trip.id,
-        user.organisatie_id,
+        user.organization_id,
       );
       setAvailablePilgrims(availablePilgrims);
     } catch (error) {
@@ -2369,7 +2369,7 @@ export default function TripDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="reizen" />
+        <OrganizerHeader currentPage="reizen" />
         <PageContainer>
           <div className="animate-pulse">
             <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
@@ -2385,7 +2385,7 @@ export default function TripDetailPage() {
   if (error || !trip) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="reizen" />
+        <OrganizerHeader currentPage="reizen" />
         <PageContainer>
           <div className="text-center">
             <h1 className="text-2xl font-bold text-gray-900">Reis niet gevonden</h1>
@@ -2568,7 +2568,7 @@ export default function TripDetailPage() {
 
   const resolveAccommodationsShouldShow = (accommodationsToDisplay: AccommodationDisplay[]) => {
     const isEditMode = editingSection === 'trip-basic' || editingSection === 'verblijf';
-    const steden = editData.aantal_steden || trip?.aantal_steden || 0;
+    const steden = editData.city_count || trip?.city_count || 0;
     return accommodationsToDisplay.length > 0 || (isEditMode && steden > 0);
   };
 
@@ -3210,7 +3210,7 @@ export default function TripDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="reizen" />
+      <OrganizerHeader currentPage="reizen" />
 
       <PageContainer>
         {/* Page Header */}
@@ -3262,11 +3262,11 @@ export default function TripDetailPage() {
                   <div className="flex items-center justify-between">
                     <input
                       type="text"
-                      value={editData.reisnaam || ''}
-                      onChange={(e) => setEditData({ ...editData, reisnaam: e.target.value })}
-                      disabled={trip?.status === 'gearchiveerd'}
+                      value={editData.trip_name || ''}
+                      onChange={(e) => setEditData({ ...editData, trip_name: e.target.value })}
+                      disabled={trip?.status === 'archived'}
                       className={`w-[460px] rounded border border-gray-300 px-2 py-1 text-2xl font-bold text-gray-800 ${
-                        trip?.status === 'gearchiveerd'
+                        trip?.status === 'archived'
                           ? 'cursor-not-allowed bg-gray-100 text-gray-500'
                           : 'bg-white'
                       }`}
@@ -3287,16 +3287,16 @@ export default function TripDetailPage() {
                       <button
                         onClick={handleSaveEdit}
                         className={`rounded px-4 py-2 ${
-                          trip?.status === 'gearchiveerd' &&
-                          editData.startdatum === trip.startdatum &&
-                          editData.einddatum === trip.einddatum
+                          trip?.status === 'archived' &&
+                          editData.start_date === trip.start_date &&
+                          editData.end_date === trip.end_date
                             ? 'cursor-not-allowed bg-gray-300 text-gray-500'
                             : 'bg-yellow-400 text-white hover:bg-yellow-500'
                         }`}
                         disabled={
-                          trip?.status === 'gearchiveerd' &&
-                          editData.startdatum === trip.startdatum &&
-                          editData.einddatum === trip.einddatum
+                          trip?.status === 'archived' &&
+                          editData.start_date === trip.start_date &&
+                          editData.end_date === trip.end_date
                         }
                       >
                         Opslaan
@@ -3305,7 +3305,7 @@ export default function TripDetailPage() {
                   </div>
                 ) : (
                   <div className="flex items-center gap-3">
-                    <PageTitle title={trip.reisnaam} className="mb-0" />
+                    <PageTitle title={trip.trip_name} className="mb-0" />
                     <EditButton onClick={() => handleEditClick('trip-basic')} />
                   </div>
                 )}
@@ -3317,34 +3317,34 @@ export default function TripDetailPage() {
                   {editingSection === 'trip-basic' ? (
                     <>
                       <label className="mb-1 block text-sm font-medium text-gray-700">
-                        Startdatum
+                        StartDate
                       </label>
                       <input
                         type="date"
-                        value={editData.startdatum || ''}
-                        onChange={(e) => setEditData({ ...editData, startdatum: e.target.value })}
+                        value={editData.start_date || ''}
+                        onChange={(e) => setEditData({ ...editData, start_date: e.target.value })}
                         className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
                       />
                     </>
                   ) : (
-                    <DataField label="Startdatum" value={formatDate(trip.startdatum)} />
+                    <DataField label="StartDate" value={formatDate(trip.start_date)} />
                   )}
                 </div>
                 <div>
                   {editingSection === 'trip-basic' ? (
                     <>
                       <label className="mb-1 block text-sm font-medium text-gray-700">
-                        Einddatum
+                        EndDate
                       </label>
                       <input
                         type="date"
-                        value={editData.einddatum || ''}
-                        onChange={(e) => setEditData({ ...editData, einddatum: e.target.value })}
+                        value={editData.end_date || ''}
+                        onChange={(e) => setEditData({ ...editData, end_date: e.target.value })}
                         className="h-9 w-full rounded border border-gray-300 bg-white px-2 py-1 text-lg text-gray-900"
                       />
                     </>
                   ) : (
-                    <DataField label="Einddatum" value={formatDate(trip.einddatum)} />
+                    <DataField label="EndDate" value={formatDate(trip.end_date)} />
                   )}
                 </div>
                 <div>
@@ -3354,14 +3354,14 @@ export default function TripDetailPage() {
                         Aantal steden
                       </label>
                       <select
-                        value={editData.aantal_steden || 2}
+                        value={editData.city_count || 2}
                         onChange={(e) => {
                           const newAantalSteden = parseInt(e.target.value);
                           const currentAccommodations =
                             editData.accommodations || trip?.accommodations || [];
                           const currentAccommodationsCount = currentAccommodations.length;
 
-                          // If increasing aantal_steden
+                          // If increasing city_count
                           if (newAantalSteden > currentAccommodationsCount) {
                             // Automatically add new empty accommodation sections
                             const newAccommodations = [...currentAccommodations];
@@ -3383,33 +3383,33 @@ export default function TripDetailPage() {
 
                             setEditData({
                               ...editData,
-                              aantal_steden: newAantalSteden,
+                              city_count: newAantalSteden,
                               accommodations: newAccommodations,
                             });
                           }
-                          // If decreasing aantal_steden
+                          // If decreasing city_count
                           else if (newAantalSteden < currentAccommodationsCount) {
                             // Show modal to let user select which accommodations to delete
                             const excessCount = currentAccommodationsCount - newAantalSteden;
                             setAccommodationsToDelete([]); // Start with no accommodations selected
                             setShowDeleteAccommodationModal(true);
 
-                            // Store the new aantal_steden temporarily (will be applied after modal confirmation)
+                            // Store the new city_count temporarily (will be applied after modal confirmation)
                             setEditData({
                               ...editData,
-                              aantal_steden: newAantalSteden,
+                              city_count: newAantalSteden,
                               _pendingAantalSteden: newAantalSteden,
                               _excessAccommodations: excessCount,
                             });
                           }
-                          // If aantal_steden stays the same
+                          // If city_count stays the same
                           else {
-                            setEditData({ ...editData, aantal_steden: newAantalSteden });
+                            setEditData({ ...editData, city_count: newAantalSteden });
                           }
                         }}
-                        disabled={trip?.status === 'gearchiveerd'}
+                        disabled={trip?.status === 'archived'}
                         className={`h-9 w-full rounded border border-gray-300 px-2 py-1 text-center text-lg text-gray-900 ${
-                          trip?.status === 'gearchiveerd'
+                          trip?.status === 'archived'
                             ? 'cursor-not-allowed bg-gray-100 text-gray-500'
                             : 'bg-white'
                         }`}
@@ -3431,7 +3431,7 @@ export default function TripDetailPage() {
                                 .map((acc: AccommodationDisplay) => acc.city)
                                 .filter((city: string) => city && city.trim() !== ''),
                             ).size
-                          : trip.aantal_steden || '2';
+                          : trip.city_count || '2';
                       return <DataField label="Aantal steden" value={uniqueCities} />;
                     })()
                   )}
@@ -3441,9 +3441,9 @@ export default function TripDetailPage() {
                     label="Status"
                     value={
                       <span
-                        className={`inline-flex rounded-full px-2 py-1 text-base font-semibold ${getTripStatusColor(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}`}
+                        className={`inline-flex rounded-full px-2 py-1 text-base font-semibold ${getTripStatusColor(trip.status as 'planned' | 'on_trip' | 'archived')}`}
                       >
-                        {getTripStatusText(trip.status as 'gepland' | 'op_reis' | 'gearchiveerd')}
+                        {getTripStatusText(trip.status as 'planned' | 'on_trip' | 'archived')}
                       </span>
                     }
                   />
@@ -3676,7 +3676,7 @@ export default function TripDetailPage() {
                   />
                   {editingSection !== 'verblijf' &&
                     editingSection !== 'trip-basic' &&
-                    trip?.status !== 'gearchiveerd' && (
+                    trip?.status !== 'archived' && (
                       <EditButton onClick={() => handleEditClick('verblijf')} />
                     )}
                 </div>
@@ -3723,7 +3723,7 @@ export default function TripDetailPage() {
                     title="Transport"
                     className="mb-0 border-b-2 border-yellow-400 pb-2"
                   />
-                  {editingSection !== 'transport' && trip?.status !== 'gearchiveerd' && (
+                  {editingSection !== 'transport' && trip?.status !== 'archived' && (
                     <EditButton onClick={() => handleEditClick('transport')} />
                   )}
                 </div>
@@ -3793,7 +3793,7 @@ export default function TripDetailPage() {
                       />
                     </svg>
                   </div>
-                  {trip?.status !== 'gearchiveerd' && (
+                  {trip?.status !== 'archived' && (
                     <button
                       onClick={handleAddPilgrimClick}
                       className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
@@ -3811,16 +3811,16 @@ export default function TripDetailPage() {
                       {(() => {
                         const columns: Column<Pilgrim>[] = [
                           {
-                            header: 'Voornaam',
-                            accessor: 'voornaam',
+                            header: 'FirstName',
+                            accessor: 'first_name',
                             sortable: true,
-                            field: 'voornaam',
+                            field: 'first_name',
                           },
                           {
-                            header: 'Achternaam',
-                            accessor: 'achternaam',
+                            header: 'LastName',
+                            accessor: 'last_name',
                             sortable: true,
-                            field: 'achternaam',
+                            field: 'last_name',
                           },
                           {
                             header: 'Groep',
@@ -3835,14 +3835,14 @@ export default function TripDetailPage() {
                           {
                             header: '',
                             render: (pilgrim) =>
-                              trip?.status !== 'gearchiveerd' ? (
+                              trip?.status !== 'archived' ? (
                                 <div className="flex items-center justify-center">
                                   <button
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       handleRemovePilgrimClick(
                                         pilgrim.id,
-                                        `${pilgrim.voornaam} ${pilgrim.achternaam}`,
+                                        `${pilgrim.first_name} ${pilgrim.last_name}`,
                                       );
                                     }}
                                     disabled={removingPilgrim === pilgrim.id}
@@ -3867,11 +3867,11 @@ export default function TripDetailPage() {
                               }}
                               onSort={(field) => {
                                 if (
-                                  field === 'voornaam' ||
-                                  field === 'achternaam' ||
+                                  field === 'first_name' ||
+                                  field === 'last_name' ||
                                   field === 'group_name'
                                 ) {
-                                  handleSort(field as 'voornaam' | 'achternaam' | 'group_name');
+                                  handleSort(field as 'first_name' | 'last_name' | 'group_name');
                                 }
                               }}
                               sortField={sortField}
@@ -3942,7 +3942,7 @@ export default function TripDetailPage() {
                 <div className="flex items-center">
                   <SectionTitle title="Groepen" className="mb-0" />
                 </div>
-                {trip?.status !== 'gearchiveerd' && (
+                {trip?.status !== 'archived' && (
                   <div className="flex items-center space-x-4">
                     <button
                       onClick={handleCreateGroup}
@@ -3987,7 +3987,7 @@ export default function TripDetailPage() {
                         <div className="mb-4 space-y-1 text-lg text-gray-600">
                           <p>
                             {group.guide
-                              ? `${group.guide.voornaam} ${group.guide.achternaam}`
+                              ? `${group.guide.first_name} ${group.guide.last_name}`
                               : 'Geen begeleider toegewezen'}
                           </p>
                           <p>{group.pilgrim_count || 0} pelgrims</p>
@@ -4082,7 +4082,7 @@ export default function TripDetailPage() {
                 <div className="flex items-center space-x-3">
                   {scheduleData &&
                     scheduleData.entries?.length > 0 &&
-                    trip?.status !== 'gearchiveerd' && (
+                    trip?.status !== 'archived' && (
                       <button
                         onClick={handleRefreshSchedule}
                         disabled={loadingSchedule}
@@ -4109,7 +4109,7 @@ export default function TripDetailPage() {
                       </button>
                     )}
                   {(!scheduleData || scheduleData.entries?.length === 0) &&
-                    trip?.status !== 'gearchiveerd' && (
+                    trip?.status !== 'archived' && (
                       <button
                         onClick={handleCreateSchedule}
                         disabled={loadingSchedule}
@@ -4131,8 +4131,8 @@ export default function TripDetailPage() {
                 <TripSchedule
                   key={scheduleRefreshKey}
                   tripId={tripId}
-                  startDate={trip?.startdatum || ''}
-                  endDate={trip?.einddatum || ''}
+                  startDate={trip?.start_date || ''}
+                  endDate={trip?.end_date || ''}
                   tripStatus={trip?.status}
                 />
               ) : (
@@ -4216,7 +4216,7 @@ export default function TripDetailPage() {
                                 const status = booking.booking_status as string;
                                 if (status === 'confirmed') {
                                   return <span className="text-base text-gray-900">Bevestigd</span>;
-                                } else if (status === 'cancelled' || status === 'geannuleerd') {
+                                } else if (status === 'cancelled' || status === 'cancelled') {
                                   return (
                                     <span className="text-base text-gray-900">Geannuleerd</span>
                                   );
@@ -4318,7 +4318,7 @@ export default function TripDetailPage() {
                                         sum + condition.count,
                                       0,
                                     ),
-                                  color: '#e5e7eb', // Gray-200 - grijs zoals "Geen rolstoel"
+                                  color: '#e5e7eb', // Gray-200 - grijs zoals "Geen wheelchair"
                                 },
                               ]}
                               size={150}
@@ -4334,30 +4334,30 @@ export default function TripDetailPage() {
                       {/* Mobiliteitsbehoeften */}
                       <div className="flex flex-col items-center border-l border-gray-200 pl-8">
                         <div className="mb-2 text-2xl font-bold text-yellow-400">
-                          {medicalNeedsData.mobilityNeeds.rolstoel}
+                          {medicalNeedsData.mobilityNeeds.wheelchair}
                         </div>
                         <div className="mb-4 text-lg text-gray-600">Rolstoelgebruikers</div>
 
-                        {medicalNeedsData.mobilityNeeds.rolstoel > 0 ? (
+                        {medicalNeedsData.mobilityNeeds.wheelchair > 0 ? (
                           <div className="w-full">
                             <PieChart
                               data={[
                                 {
                                   label: 'Rolstoel',
-                                  value: medicalNeedsData.mobilityNeeds.rolstoel,
+                                  value: medicalNeedsData.mobilityNeeds.wheelchair,
                                   color: '#f59e0b',
                                 },
                                 {
-                                  label: 'Geen rolstoel',
+                                  label: 'Geen wheelchair',
                                   value:
                                     medicalNeedsData.totalPilgrims -
-                                    medicalNeedsData.mobilityNeeds.rolstoel,
+                                    medicalNeedsData.mobilityNeeds.wheelchair,
                                   color: '#e5e7eb',
                                 },
                               ]}
                               size={150}
                               showLegend={true}
-                              hideFromLegend={['Geen rolstoel']}
+                              hideFromLegend={['Geen wheelchair']}
                             />
                           </div>
                         ) : (
@@ -4533,7 +4533,7 @@ export default function TripDetailPage() {
                       style={{ borderBottom: '1px solid #c2c2c2' }}
                     >
                       <label className="text-lg font-medium text-gray-700">Reis-ID</label>
-                      <span className="font-mono text-lg text-gray-900">{trip.reiscode}</span>
+                      <span className="font-mono text-lg text-gray-900">{trip.trip_code}</span>
                     </div>
 
                     {/* Maximale groepsgrootte */}
@@ -4546,7 +4546,7 @@ export default function TripDetailPage() {
                       </label>
                       <div className="flex items-center space-x-3">
                         <button
-                          onClick={() => handleTripSettingChange('max_groepsgrootte', -1)}
+                          onClick={() => handleTripSettingChange('max_group_size', -1)}
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
                           disabled={saving}
                           style={{ pointerEvents: 'auto' }}
@@ -4566,10 +4566,10 @@ export default function TripDetailPage() {
                           </svg>
                         </button>
                         <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
-                          {trip.max_groepsgrootte || 15}
+                          {trip.max_group_size || 15}
                         </span>
                         <button
-                          onClick={() => handleTripSettingChange('max_groepsgrootte', 1)}
+                          onClick={() => handleTripSettingChange('max_group_size', 1)}
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
                           disabled={saving}
                           style={{ pointerEvents: 'auto' }}
@@ -4600,17 +4600,15 @@ export default function TripDetailPage() {
                         Reis publiceren op site
                       </label>
                       <button
-                        onClick={() => handleTripToggleChange('reis_publiceren_op_site')}
+                        onClick={() => handleTripToggleChange('publish_trip_on_site')}
                         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          trip.reis_publiceren_op_site !== false ? 'bg-yellow-400' : 'bg-gray-200'
+                          trip.publish_trip_on_site !== false ? 'bg-yellow-400' : 'bg-gray-200'
                         }`}
                         disabled={saving}
                       >
                         <span
                           className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                            trip.reis_publiceren_op_site !== false
-                              ? 'translate-x-6'
-                              : 'translate-x-1'
+                            trip.publish_trip_on_site !== false ? 'translate-x-6' : 'translate-x-1'
                           }`}
                         />
                       </button>
@@ -4625,17 +4623,15 @@ export default function TripDetailPage() {
                         Pushbericht bij wijziging in reisschema
                       </label>
                       <button
-                        onClick={() => handleTripToggleChange('pushbericht_reisschema_wijziging')}
+                        onClick={() => handleTripToggleChange('notify_on_schedule_change')}
                         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          trip.pushbericht_reisschema_wijziging !== false
-                            ? 'bg-yellow-400'
-                            : 'bg-gray-200'
+                          trip.notify_on_schedule_change !== false ? 'bg-yellow-400' : 'bg-gray-200'
                         }`}
                         disabled={saving}
                       >
                         <span
                           className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                            trip.pushbericht_reisschema_wijziging !== false
+                            trip.notify_on_schedule_change !== false
                               ? 'translate-x-6'
                               : 'translate-x-1'
                           }`}
@@ -4654,7 +4650,7 @@ export default function TripDetailPage() {
                       <div className="flex items-center space-x-3">
                         <button
                           onClick={() =>
-                            handleTripSettingChange('toon_reisschema_dagen_voor_vertrek', -1)
+                            handleTripSettingChange('show_schedule_days_before_departure', -1)
                           }
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
                           disabled={saving}
@@ -4674,11 +4670,11 @@ export default function TripDetailPage() {
                           </svg>
                         </button>
                         <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
-                          {trip.toon_reisschema_dagen_voor_vertrek || 7}
+                          {trip.show_schedule_days_before_departure || 7}
                         </span>
                         <button
                           onClick={() =>
-                            handleTripSettingChange('toon_reisschema_dagen_voor_vertrek', 1)
+                            handleTripSettingChange('show_schedule_days_before_departure', 1)
                           }
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
                           disabled={saving}
@@ -4710,7 +4706,7 @@ export default function TripDetailPage() {
                       </label>
                       <div className="flex items-center space-x-3">
                         <button
-                          onClick={() => handleTripSettingChange('stuur_survey_dagen_na_reis', -1)}
+                          onClick={() => handleTripSettingChange('send_survey_days_after_trip', -1)}
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
                           disabled={saving}
                         >
@@ -4729,10 +4725,10 @@ export default function TripDetailPage() {
                           </svg>
                         </button>
                         <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
-                          {trip.stuur_survey_dagen_na_reis || 1}
+                          {trip.send_survey_days_after_trip || 1}
                         </span>
                         <button
-                          onClick={() => handleTripSettingChange('stuur_survey_dagen_na_reis', 1)}
+                          onClick={() => handleTripSettingChange('send_survey_days_after_trip', 1)}
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
                           disabled={saving}
                         >
@@ -4761,7 +4757,7 @@ export default function TripDetailPage() {
                       <div className="flex items-center space-x-3">
                         <button
                           onClick={() =>
-                            handleTripSettingChange('auto_deactiveer_pelgrims_dagen_na_reis', -1)
+                            handleTripSettingChange('auto_deactivate_pilgrims_days_after_trip', -1)
                           }
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
                           disabled={saving}
@@ -4781,11 +4777,11 @@ export default function TripDetailPage() {
                           </svg>
                         </button>
                         <span className="min-w-[2rem] text-center text-lg font-semibold text-gray-800">
-                          {trip.auto_deactiveer_pelgrims_dagen_na_reis ?? 14}
+                          {trip.auto_deactivate_pilgrims_days_after_trip ?? 14}
                         </span>
                         <button
                           onClick={() =>
-                            handleTripSettingChange('auto_deactiveer_pelgrims_dagen_na_reis', 1)
+                            handleTripSettingChange('auto_deactivate_pilgrims_days_after_trip', 1)
                           }
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300"
                           disabled={saving}
@@ -4949,19 +4945,19 @@ export default function TripDetailPage() {
                     </div>
 
                     {/* Boekings-URL */}
-                    {organisationSlug && trip?.slug && (
+                    {organizationSlug && trip?.slug && (
                       <div className="flex items-center justify-between border-t border-gray-200 pt-2">
                         <p className="font-bold text-gray-800">Boekings-url</p>
                         <div className="flex items-center gap-2">
                           <input
                             type="text"
-                            value={`${typeof window !== 'undefined' ? window.location.origin : ''}/book/${organisationSlug}/${trip.slug}`}
+                            value={`${typeof window !== 'undefined' ? window.location.origin : ''}/book/${organizationSlug}/${trip.slug}`}
                             readOnly
                             className="max-w-[1500px] min-w-[900px] rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700"
                           />
                           <button
                             onClick={async () => {
-                              const url = `${window.location.origin}/book/${organisationSlug}/${trip.slug}`;
+                              const url = `${window.location.origin}/book/${organizationSlug}/${trip.slug}`;
                               try {
                                 await navigator.clipboard.writeText(url);
                                 setCopiedUrl(true);
@@ -6435,7 +6431,7 @@ export default function TripDetailPage() {
           isOpen={showImportModal}
           onClose={() => setShowImportModal(false)}
           tripId={trip.id}
-          organisatieId={user.organisatie_id!}
+          organizationId={user.organization_id!}
           onImportComplete={loadTrip}
         />
       )}
@@ -6494,14 +6490,14 @@ export default function TripDetailPage() {
                 .filter(
                   (pilgrim) =>
                     searchQuery === '' ||
-                    `${pilgrim.voornaam} ${pilgrim.achternaam}`
+                    `${pilgrim.first_name} ${pilgrim.last_name}`
                       .toLowerCase()
                       .includes(searchQuery.toLowerCase()),
                 )
                 .sort((pilgrimA, pilgrimB) => {
-                  // Sort by voornaam (first name) A-Z
-                  const nameA = (pilgrimA.voornaam || '').toLowerCase();
-                  const nameB = (pilgrimB.voornaam || '').toLowerCase();
+                  // Sort by first_name (first name) A-Z
+                  const nameA = (pilgrimA.first_name || '').toLowerCase();
+                  const nameB = (pilgrimB.first_name || '').toLowerCase();
                   return nameA.localeCompare(nameB);
                 })
                 .map((pilgrim) => (
@@ -6512,12 +6508,12 @@ export default function TripDetailPage() {
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400">
                         <span className="text-lg font-semibold text-gray-800">
-                          {pilgrim.voornaam.charAt(0).toUpperCase()}
+                          {pilgrim.first_name.charAt(0).toUpperCase()}
                         </span>
                       </div>
                       <div>
                         <p className="font-medium text-gray-800">
-                          {pilgrim.voornaam} {pilgrim.achternaam}
+                          {pilgrim.first_name} {pilgrim.last_name}
                         </p>
                         <p className="text-lg text-gray-500">{pilgrim.email}</p>
                       </div>
@@ -6624,11 +6620,11 @@ export default function TripDetailPage() {
         onClose={() => {
           setShowDeleteAccommodationModal(false);
           setAccommodationsToDelete([]);
-          // Revert aantal_steden if user cancels
+          // Revert city_count if user cancels
           if (editData._pendingAantalSteden) {
             setEditData({
               ...editData,
-              aantal_steden: trip?.aantal_steden || 2,
+              city_count: trip?.city_count || 2,
               _pendingAantalSteden: undefined,
               _excessAccommodations: undefined,
             });
@@ -6701,11 +6697,11 @@ export default function TripDetailPage() {
               onClick={() => {
                 setShowDeleteAccommodationModal(false);
                 setAccommodationsToDelete([]);
-                // Revert aantal_steden if user cancels
+                // Revert city_count if user cancels
                 if (editData._pendingAantalSteden) {
                   setEditData({
                     ...editData,
-                    aantal_steden: trip?.aantal_steden || 2,
+                    city_count: trip?.city_count || 2,
                     _pendingAantalSteden: undefined,
                     _excessAccommodations: undefined,
                   });
@@ -6738,11 +6734,11 @@ export default function TripDetailPage() {
                 );
                 setDeletedAccommodationIds(realIdsToDelete);
 
-                // Update editData with remaining accommodations and final aantal_steden
+                // Update editData with remaining accommodations and final city_count
                 setEditData({
                   ...editData,
                   accommodations: remainingAccommodations,
-                  aantal_steden: editData._pendingAantalSteden || editData.aantal_steden,
+                  city_count: editData._pendingAantalSteden || editData.city_count,
                   _pendingAantalSteden: undefined,
                   _excessAccommodations: undefined,
                 });

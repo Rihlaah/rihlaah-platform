@@ -5,27 +5,27 @@ import { useRouter } from 'next/navigation';
 
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import { type UserWithOrganisatie } from '@/lib/types/user';
+import { type UserWithOrganization } from '@/lib/types/user';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 
 interface Guide {
   id: string;
-  voornaam: string;
-  achternaam: string;
+  first_name: string;
+  last_name: string;
   email: string;
-  mobiel: string;
-  profielfoto_url: string | null;
+  mobile: string;
+  profile_photo_url: string | null;
   groep_id: string | null;
   activeGroupInfo?: {
-    reisnaam: string;
+    trip_name: string;
     group_name: string;
   } | null;
 }
 
 interface TripRecord {
-  reisnaam: string;
+  trip_name: string;
   status: string;
 }
 
@@ -51,7 +51,7 @@ function resolveTrip(trip: TripRecord | TripRecord[] | null): TripRecord | null 
 }
 
 function isActiveTrip(trip: TripRecord | null): boolean {
-  return trip !== null && (trip.status === 'op_reis' || trip.status === 'gepland');
+  return trip !== null && (trip.status === 'on_trip' || trip.status === 'planned');
 }
 
 async function fetchGroupsForGuide(guideId: string): Promise<GroupRecord[] | null> {
@@ -62,7 +62,7 @@ async function fetchGroupsForGuide(guideId: string): Promise<GroupRecord[] | nul
       group_name,
       trip_id,
       trip:trips(
-        reisnaam,
+        trip_name,
         status
       )
     `,
@@ -79,7 +79,7 @@ async function fetchGroupsForGuide(guideId: string): Promise<GroupRecord[] | nul
 
 function extractActiveGroupInfo(
   groups: GroupRecord[] | null,
-): { reisnaam: string; group_name: string } | null {
+): { trip_name: string; group_name: string } | null {
   if (!groups || groups.length === 0) {
     return null;
   }
@@ -98,7 +98,7 @@ function extractActiveGroupInfo(
     return null;
   }
 
-  return { reisnaam: trip.reisnaam, group_name: activeGroup.group_name };
+  return { trip_name: trip.trip_name, group_name: activeGroup.group_name };
 }
 
 async function enrichGuideWithGroupInfo(guide: Guide): Promise<Guide> {
@@ -107,11 +107,11 @@ async function enrichGuideWithGroupInfo(guide: Guide): Promise<Guide> {
 }
 
 function getGuideSortValue(guide: Guide, field: string): string | null {
-  if (field === 'voornaam') {
-    return guide.voornaam || null;
+  if (field === 'first_name') {
+    return guide.first_name || null;
   }
-  if (field === 'achternaam') {
-    return guide.achternaam || null;
+  if (field === 'last_name') {
+    return guide.last_name || null;
   }
   if (field === 'email') {
     return guide.email || null;
@@ -160,16 +160,16 @@ function filterGuidesBySearch(guides: Guide[], searchTerm: string): Guide[] {
   const search = searchTerm.toLowerCase().trim();
 
   return guides.filter((guide) => {
-    const voornaam = (guide.voornaam || '').toLowerCase().trim();
-    const achternaam = (guide.achternaam || '').toLowerCase().trim();
+    const first_name = (guide.first_name || '').toLowerCase().trim();
+    const last_name = (guide.last_name || '').toLowerCase().trim();
     const email = (guide.email || '').toLowerCase().trim();
-    const mobiel = (guide.mobiel || '').toLowerCase().trim();
+    const mobile = (guide.mobile || '').toLowerCase().trim();
 
     return (
-      voornaam.startsWith(search) ||
-      achternaam.startsWith(search) ||
+      first_name.startsWith(search) ||
+      last_name.startsWith(search) ||
       email.startsWith(search) ||
-      mobiel.startsWith(search)
+      mobile.startsWith(search)
     );
   });
 }
@@ -177,11 +177,11 @@ function filterGuidesBySearch(guides: Guide[], searchTerm: string): Guide[] {
 function renderAvatarFallback(guide: Guide): React.ReactNode {
   return (
     <div
-      className={`flex h-full w-full items-center justify-center bg-gray-300 ${guide.profielfoto_url ? 'hidden' : ''}`}
-      style={{ display: guide.profielfoto_url ? 'none' : 'flex' }}
+      className={`flex h-full w-full items-center justify-center bg-gray-300 ${guide.profile_photo_url ? 'hidden' : ''}`}
+      style={{ display: guide.profile_photo_url ? 'none' : 'flex' }}
     >
       <span className="text-xs font-medium text-gray-600">
-        {guide.voornaam.charAt(0).toUpperCase()}
+        {guide.first_name.charAt(0).toUpperCase()}
       </span>
     </div>
   );
@@ -198,11 +198,11 @@ function handleImageError(event: React.SyntheticEvent<HTMLImageElement>): void {
 function renderAvatarCell(guide: Guide): React.ReactNode {
   return (
     <div className="mx-auto flex h-8 w-8 items-center justify-center overflow-hidden rounded-full">
-      {guide.profielfoto_url ? (
+      {guide.profile_photo_url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={guide.profielfoto_url}
-          alt={`${guide.voornaam} ${guide.achternaam}`}
+          src={guide.profile_photo_url}
+          alt={`${guide.first_name} ${guide.last_name}`}
           className="h-full w-full object-cover"
           onError={handleImageError}
         />
@@ -216,7 +216,7 @@ function renderGroepCell(guide: Guide): React.ReactNode {
   if (guide.activeGroupInfo) {
     return (
       <span className="text-gray-900">
-        {`${guide.activeGroupInfo.reisnaam} - ${guide.activeGroupInfo.group_name}`}
+        {`${guide.activeGroupInfo.trip_name} - ${guide.activeGroupInfo.group_name}`}
       </span>
     );
   }
@@ -227,19 +227,19 @@ function buildGuideColumns(): Column<Guide>[] {
   return [
     { header: '', render: renderAvatarCell },
     {
-      header: 'Voornaam',
-      render: (guide) => <span className="font-medium">{guide.voornaam}</span>,
+      header: 'FirstName',
+      render: (guide) => <span className="font-medium">{guide.first_name}</span>,
       sortable: true,
-      field: 'voornaam',
+      field: 'first_name',
     },
     {
-      header: 'Achternaam',
-      render: (guide) => guide.achternaam,
+      header: 'LastName',
+      render: (guide) => guide.last_name,
       sortable: true,
-      field: 'achternaam',
+      field: 'last_name',
     },
-    { header: 'E-mail adres', render: (guide) => guide.email, sortable: true, field: 'email' },
-    { header: 'Mobiel', render: (guide) => guide.mobiel || '-' },
+    { header: 'E-mail address', render: (guide) => guide.email, sortable: true, field: 'email' },
+    { header: 'Mobile', render: (guide) => guide.mobile || '-' },
     { header: 'Groep', render: renderGroepCell },
   ];
 }
@@ -247,7 +247,7 @@ function buildGuideColumns(): Column<Guide>[] {
 function LoadingView(): React.ReactNode {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="begeleiders" />
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="animate-pulse">
           <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
@@ -267,7 +267,7 @@ function LoadingView(): React.ReactNode {
 function ErrorView({ message }: { message: string }): React.ReactNode {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="begeleiders" />
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="text-red-800">{message}</p>
@@ -278,7 +278,7 @@ function ErrorView({ message }: { message: string }): React.ReactNode {
 }
 
 export default function BegeleidersPage() {
-  const [user, setUser] = useState<UserWithOrganisatie | null>(null);
+  const [user, setUser] = useState<UserWithOrganization | null>(null);
   const [guides, setGuides] = useState<Guide[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -326,15 +326,15 @@ export default function BegeleidersPage() {
         .select(
           `
           id,
-          voornaam,
-          achternaam,
+          first_name,
+          last_name,
           email,
-          mobiel,
-          profielfoto_url,
+          mobile,
+          profile_photo_url,
           groep_id
         `,
         )
-        .eq('organisatie_id', user.organisatie_id);
+        .eq('organization_id', user.organization_id);
 
       if (supabaseError) {
         throw supabaseError;
@@ -391,7 +391,7 @@ export default function BegeleidersPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="begeleiders" />
 
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-8 flex items-center justify-between">

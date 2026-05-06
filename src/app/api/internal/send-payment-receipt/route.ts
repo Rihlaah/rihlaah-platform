@@ -40,13 +40,13 @@ export async function POST(request: NextRequest) {
     verifyAdminSecret(request.headers.get('x-admin-secret'));
 
     const body = await request.json();
-    const { bookingId, paymentAmount, paymentMethod, organisationId } = body;
+    const { bookingId, paymentAmount, paymentMethod, organizationId } = body;
 
-    if (!bookingId || !paymentAmount || !paymentMethod || !organisationId) {
+    if (!bookingId || !paymentAmount || !paymentMethod || !organizationId) {
       return NextResponse.json(
         {
           error:
-            'Missing required fields: bookingId, paymentAmount, paymentMethod, and organisationId are required',
+            'Missing required fields: bookingId, paymentAmount, paymentMethod, and organizationId are required',
         },
         { status: 400 },
       );
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
       bookingId,
       paymentAmount,
       paymentMethod,
-      organisationId,
+      organizationId,
     });
 
     return NextResponse.json({

@@ -11,7 +11,7 @@ interface SendBrandedPasswordResetEmailParams {
   userName?: string;
   resetLink: string;
   branding: EmailBranding;
-  organisationId?: string | null;
+  organizationId?: string | null;
 }
 
 export const sendBrandedPasswordResetEmail = async ({
@@ -19,7 +19,7 @@ export const sendBrandedPasswordResetEmail = async ({
   userName,
   resetLink,
   branding,
-  organisationId,
+  organizationId,
 }: SendBrandedPasswordResetEmailParams) => {
   try {
     const data = await resend.emails.send({
@@ -39,7 +39,7 @@ export const sendBrandedPasswordResetEmail = async ({
         email: to,
         subject: 'Stel je wachtwoord opnieuw in',
         category: 'password_reset',
-        organisationId: organisationId || null,
+        organizationId: organizationId || null,
       });
     }
 
@@ -54,7 +54,7 @@ interface SendPasswordResetEmailParams {
   to: string;
   firstName: string;
   resetLink: string;
-  organisation: {
+  organization: {
     name: string;
     email: string;
     phone?: string;
@@ -65,22 +65,22 @@ export const sendPasswordResetEmail = async ({
   to,
   firstName,
   resetLink,
-  organisation,
+  organization,
 }: SendPasswordResetEmailParams) => {
   const branding: EmailBranding = {
     logoUrl: '',
     headerBackgroundColor: '#1F2937',
     buttonColor: '#2563EB',
-    companyName: organisation.name,
-    companyEmail: organisation.email,
-    companyPhone: organisation.phone || '',
+    companyName: organization.name,
+    companyEmail: organization.email,
+    companyPhone: organization.phone || '',
   };
 
   try {
     const data = await resend.emails.send({
-      from: `${organisation.name} <bookings@mail.rihlaah.com>`,
+      from: `${organization.name} <bookings@mail.rihlaah.com>`,
       to: [to],
-      replyTo: organisation.email,
+      replyTo: organization.email,
       subject: `Stel je wachtwoord opnieuw in`,
       react: PasswordResetEmail({
         userName: firstName,

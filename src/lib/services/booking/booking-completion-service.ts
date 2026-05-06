@@ -26,7 +26,7 @@ export async function processCompletion(
   const context = await fetchTokenContext(params.token);
   const enrichedPilgrims = await enrichPilgrimsWithAuth({
     pilgrims: params.pilgrims,
-    organisationId: context.organisationId,
+    organizationId: context.organizationId,
   });
 
   const rpcResult = await callCompletionRpc({
@@ -37,7 +37,7 @@ export async function processCompletion(
 
   await runPostCompletionTasks({
     enrichedPilgrims,
-    organisationId: context.organisationId,
+    organizationId: context.organizationId,
     tripId: context.tripId,
     bookingId: rpcResult.booking_id,
   });
@@ -60,7 +60,7 @@ function validateCompletionInput(params: ProcessCompletionParams): void {
 
 interface TokenContext {
   bookingId: string;
-  organisationId: string;
+  organizationId: string;
   bookingVersion: number | null;
   tripId: string;
 }
@@ -72,7 +72,7 @@ async function fetchTokenContext(token: string): Promise<TokenContext> {
     .select(
       `
       booking_id, expires_at, used_at,
-      bookings!inner(organisation_id, version, trip_id)
+      bookings!inner(organization_id, version, trip_id)
     `,
     )
     .eq('token', token)
@@ -106,15 +106,15 @@ interface RawTokenData {
 
 function extractTokenContext(data: RawTokenData): TokenContext {
   const bookings = data.bookings as Record<string, unknown>;
-  const organisationId = bookings?.organisation_id as string;
+  const organizationId = bookings?.organization_id as string;
 
-  if (!organisationId) {
-    throw new BookingNotFoundError('Booking organisation not found');
+  if (!organizationId) {
+    throw new BookingNotFoundError('Booking organization not found');
   }
 
   return {
     bookingId: data.booking_id,
-    organisationId,
+    organizationId,
     bookingVersion: (bookings?.version as number) || null,
     tripId: (bookings?.trip_id as string) || '',
   };
@@ -124,18 +124,18 @@ function extractTokenContext(data: RawTokenData): TokenContext {
 
 async function enrichPilgrimsWithAuth(input: {
   pilgrims: PilgrimCompletionData[];
-  organisationId: string;
+  organizationId: string;
 }): Promise<PilgrimCompletionData[]> {
   return Promise.all(
     input.pilgrims.map((pilgrim) =>
-      enrichSinglePilgrim({ pilgrim, organisationId: input.organisationId }),
+      enrichSinglePilgrim({ pilgrim, organizationId: input.organizationId }),
     ),
   );
 }
 
 async function enrichSinglePilgrim(input: {
   pilgrim: PilgrimCompletionData;
-  organisationId: string;
+  organizationId: string;
 }): Promise<PilgrimCompletionData> {
   const enriched = { ...input.pilgrim };
   const email = input.pilgrim.email?.trim() || null;
@@ -144,7 +144,7 @@ async function enrichSinglePilgrim(input: {
     await enrichPilgrimWithAuthUser({
       enriched,
       email,
-      organisationId: input.organisationId,
+      organizationId: input.organizationId,
     });
   } else {
     enriched.auth_user_id = null;
@@ -171,14 +171,14 @@ function normalizeMedicalConditions(
 async function enrichPilgrimWithAuthUser(input: {
   enriched: PilgrimCompletionData;
   email: string;
-  organisationId: string;
+  organizationId: string;
 }): Promise<void> {
   const authUserId = await findOrCreateAuthUser(input.email);
   input.enriched.auth_user_id = authUserId;
   await ensurePublicUser({
     authUserId,
     email: input.email,
-    organisationId: input.organisationId,
+    organizationId: input.organizationId,
     firstName: input.enriched.first_name,
     lastName: input.enriched.last_name,
   });
@@ -261,7 +261,7 @@ async function handleAuthUserCreationError(
 interface EnsurePublicUserInput {
   authUserId: string;
   email: string;
-  organisationId: string;
+  organizationId: string;
   firstName: string;
   lastName: string;
 }
@@ -269,7 +269,7 @@ interface EnsurePublicUserInput {
 async function ensurePublicUser(input: EnsurePublicUserInput): Promise<void> {
   const supabase = getSupabaseAdmin();
   const existing = await findExistingPublicUser({
-    organisationId: input.organisationId,
+    organizationId: input.organizationId,
     email: input.email,
   });
 
@@ -291,14 +291,14 @@ interface ExistingUser {
 }
 
 async function findExistingPublicUser(input: {
-  organisationId: string;
+  organizationId: string;
   email: string;
 }): Promise<ExistingUser | null> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('users')
     .select('id, auth_user_id')
-    .eq('organisatie_id', input.organisationId)
+    .eq('organization_id', input.organizationId)
     .eq('email', input.email)
     .maybeSingle();
 
@@ -359,12 +359,12 @@ async function insertPublicUser(input: EnsurePublicUserInput): Promise<void> {
     .from('users')
     .insert({
       auth_user_id: input.authUserId,
-      organisatie_id: input.organisationId,
+      organization_id: input.organizationId,
       email: input.email,
-      voornaam: input.firstName?.trim() || null,
-      achternaam: input.lastName?.trim() || null,
+      first_name: input.firstName?.trim() || null,
+      last_name: input.lastName?.trim() || null,
       role: ['pilgrim'],
-      status: 'actief',
+      status: 'active',
     })
     .select()
     .single();
@@ -385,7 +385,7 @@ async function handlePublicUserInsertError(
 
   if (isDuplicate) {
     const found = await findExistingPublicUser({
-      organisationId: input.organisationId,
+      organizationId: input.organizationId,
       email: input.email,
     });
     if (found) {
@@ -449,7 +449,7 @@ function throwCompletionRpcError(message: string | undefined): never {
 
 interface PostCompletionInput {
   enrichedPilgrims: PilgrimCompletionData[];
-  organisationId: string;
+  organizationId: string;
   tripId: string;
   bookingId: string;
 }
@@ -475,11 +475,11 @@ async function createWheelchairAlertIfNeeded(input: PostCompletionInput): Promis
 
   const supabase = getSupabaseAdmin();
   await supabase.from('org_alerts').insert({
-    organisatie_id: input.organisationId,
+    organization_id: input.organizationId,
     trip_id: input.tripId,
     booking_id: input.bookingId,
-    category: 'operationeel',
-    urgency: 'middel',
+    category: 'operational',
+    urgency: 'medium',
     title: 'Speciale zorg: Rolstoel',
     message: `Rolstoel nodig voor: ${names}. Regel assistentie op locatie.`,
     action_link: `/dashboard/organisator/boekingen/${input.bookingId}`,
@@ -504,7 +504,7 @@ async function migrateDraftDocuments(bookingId: string): Promise<void> {
 interface PilgrimWithDraftDoc {
   id: string;
   pilgrim_id: string;
-  paspoort_document_url: string;
+  passport_document_url: string;
 }
 
 async function fetchPilgrimsWithDraftDocuments(
@@ -513,15 +513,15 @@ async function fetchPilgrimsWithDraftDocuments(
 ): Promise<PilgrimWithDraftDoc[]> {
   const { data, error } = await supabase
     .from('booking_pilgrims')
-    .select('id, pilgrim_id, paspoort_document_url')
+    .select('id, pilgrim_id, passport_document_url')
     .eq('booking_id', bookingId)
-    .not('paspoort_document_url', 'is', null);
+    .not('passport_document_url', 'is', null);
 
   if (error) {
     return [];
   }
   return (data || []).filter((bp): bp is PilgrimWithDraftDoc =>
-    Boolean(bp.paspoort_document_url && bp.pilgrim_id),
+    Boolean(bp.passport_document_url && bp.pilgrim_id),
   );
 }
 
@@ -529,7 +529,7 @@ async function migrateSingleDraftDocument(
   supabase: ReturnType<typeof getSupabaseAdmin>,
   pilgrim: PilgrimWithDraftDoc,
 ): Promise<void> {
-  const draftPath = extractDraftPath(pilgrim.paspoort_document_url);
+  const draftPath = extractDraftPath(pilgrim.passport_document_url);
   if (!draftPath) {
     return;
   }
@@ -655,7 +655,7 @@ async function clearPilgrimDraftUrl(
 ): Promise<void> {
   await supabase
     .from('booking_pilgrims')
-    .update({ paspoort_document_url: null })
+    .update({ passport_document_url: null })
     .eq('id', bookingPilgrimId);
 }
 
@@ -668,14 +668,15 @@ async function activatePilgrims(input: PostCompletionInput): Promise<void> {
     return;
   }
 
-  const orgData = await fetchOrganisationData(supabase, input.organisationId);
-  const tripName = ((bookingData.trip as Record<string, unknown>)?.reisnaam as string) || 'uw reis';
+  const orgData = await fetchOrganizationData(supabase, input.organizationId);
+  const tripName =
+    ((bookingData.trip as Record<string, unknown>)?.trip_name as string) || 'uw reis';
   const allPilgrims = (bookingData.booking_pilgrims as BookingPilgrimRecord[]) || [];
 
   for (const pilgrim of allPilgrims) {
     await processSinglePilgrimActivation({
       pilgrim,
-      organisationId: input.organisationId,
+      organizationId: input.organizationId,
       bookingId: input.bookingId,
       tripName,
       bookingData,
@@ -691,7 +692,7 @@ interface BookingPilgrimRecord {
   last_name: string;
   email: string | null;
   pilgrim_id: string | null;
-  pilgrims: { email: string | null; paspoort_vervaldatum: string | null } | null;
+  pilgrims: { email: string | null; passport_expiry_date: string | null } | null;
 }
 
 async function fetchBookingWithPilgrims(
@@ -703,10 +704,10 @@ async function fetchBookingWithPilgrims(
     .select(
       `
       id, trip_id,
-      trip:trips!left(id, reisnaam, startdatum, einddatum),
+      trip:trips!left(id, trip_name, start_date, end_date),
       booking_pilgrims!inner(
         id, type, first_name, last_name, email, pilgrim_id,
-        pilgrims!left(email, paspoort_vervaldatum)
+        pilgrims!left(email, passport_expiry_date)
       )
     `,
     )
@@ -719,32 +720,32 @@ async function fetchBookingWithPilgrims(
   return data as Record<string, unknown>;
 }
 
-interface OrganisationData {
-  bedrijfsnaam: string;
+interface OrganizationData {
+  company_name: string;
   email: string;
-  telefoon: string;
+  phone: string;
 }
 
-async function fetchOrganisationData(
+async function fetchOrganizationData(
   supabase: ReturnType<typeof getSupabaseAdmin>,
-  organisationId: string,
-): Promise<OrganisationData | null> {
+  organizationId: string,
+): Promise<OrganizationData | null> {
   const { data } = await supabase
-    .from('organisaties')
-    .select('bedrijfsnaam, email, telefoon')
-    .eq('id', organisationId)
+    .from('organizations')
+    .select('company_name, email, phone')
+    .eq('id', organizationId)
     .single();
 
-  return data as OrganisationData | null;
+  return data as OrganizationData | null;
 }
 
 interface PilgrimActivationInput {
   pilgrim: BookingPilgrimRecord;
-  organisationId: string;
+  organizationId: string;
   bookingId: string;
   tripName: string;
   bookingData: Record<string, unknown>;
-  orgData: OrganisationData | null;
+  orgData: OrganizationData | null;
 }
 
 async function processSinglePilgrimActivation(input: PilgrimActivationInput): Promise<void> {
@@ -759,13 +760,13 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
 
   const userRecord = await findPilgrimUserRecord({
     pilgrimId: input.pilgrim.pilgrim_id,
-    organisationId: input.organisationId,
+    organizationId: input.organizationId,
   });
   if (!userRecord) {
     return;
   }
 
-  await updatePilgrimStatus(userRecord.id, input.organisationId);
+  await updatePilgrimStatus(userRecord.id, input.organizationId);
   const isActive = await checkUserIsActive(userRecord.id);
 
   if (isActive) {
@@ -773,7 +774,7 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
       email,
       firstName: input.pilgrim.first_name,
       tripName: input.tripName,
-      organisationId: input.organisationId,
+      organizationId: input.organizationId,
     });
   }
 
@@ -782,7 +783,7 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
     pilgrimFirstName: input.pilgrim.first_name,
     pilgrimLastName: input.pilgrim.last_name,
     bookingData: input.bookingData,
-    organisationId: input.organisationId,
+    organizationId: input.organizationId,
     bookingId: input.bookingId,
   });
 
@@ -791,7 +792,7 @@ async function processSinglePilgrimActivation(input: PilgrimActivationInput): Pr
     pilgrimFirstName: input.pilgrim.first_name,
     pilgrimLastName: input.pilgrim.last_name,
     bookingData: input.bookingData,
-    organisationId: input.organisationId,
+    organizationId: input.organizationId,
     bookingId: input.bookingId,
   });
 }
@@ -808,7 +809,7 @@ interface UserRecord {
 
 async function findPilgrimUserRecord(input: {
   pilgrimId: string;
-  organisationId: string;
+  organizationId: string;
 }): Promise<UserRecord | null> {
   const supabase = getSupabaseAdmin();
   const { data: pilgrimRecord } = await supabase
@@ -825,24 +826,24 @@ async function findPilgrimUserRecord(input: {
     .from('users')
     .select('id, status')
     .eq('auth_user_id', pilgrimRecord.auth_user_id)
-    .eq('organisatie_id', input.organisationId)
+    .eq('organization_id', input.organizationId)
     .single();
 
   return userRecord as UserRecord | null;
 }
 
-async function updatePilgrimStatus(userId: string, organisationId: string): Promise<void> {
+async function updatePilgrimStatus(userId: string, organizationId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
   await supabase.rpc('update_pilgrim_status_for_user', {
     p_user_id: userId,
-    p_organisatie_id: organisationId,
+    p_organization_id: organizationId,
   });
 }
 
 async function checkUserIsActive(userId: string): Promise<boolean> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase.from('users').select('status').eq('id', userId).single();
-  return data?.status === 'actief';
+  return data?.status === 'active';
 }
 
 // --- Activation email ---
@@ -851,14 +852,14 @@ async function sendActivationEmail(input: {
   email: string;
   firstName: string;
   tripName: string;
-  organisationId: string;
+  organizationId: string;
 }): Promise<void> {
   const activationLink = await generateActivationLink(input.email);
   if (!activationLink) {
     return;
   }
 
-  const { branding } = await getOrganizationBranding(input.organisationId);
+  const { branding } = await getOrganizationBranding(input.organizationId);
 
   await sendBrandedActivationEmail({
     to: input.email,
@@ -866,8 +867,8 @@ async function sendActivationEmail(input: {
     tripName: input.tripName,
     activationLink,
     branding,
-    ccOrganisation: true,
-    organisationId: input.organisationId,
+    ccOrganization: true,
+    organizationId: input.organizationId,
   });
 }
 
@@ -897,30 +898,30 @@ interface PassportCheckInput {
   pilgrimFirstName: string;
   pilgrimLastName: string;
   bookingData: Record<string, unknown>;
-  organisationId: string;
+  organizationId: string;
   bookingId: string;
 }
 
 async function checkPassportExpiry(input: PassportCheckInput): Promise<void> {
   const trip = input.bookingData.trip as Record<string, unknown> | null;
-  if (!trip?.einddatum) {
+  if (!trip?.end_date) {
     return;
   }
 
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('pilgrims')
-    .select('paspoort_vervaldatum, voornaam, achternaam')
+    .select('passport_expiry_date, first_name, last_name')
     .eq('id', input.pilgrimId)
     .single();
 
-  if (!data?.paspoort_vervaldatum) {
+  if (!data?.passport_expiry_date) {
     return;
   }
 
   const isExpiringSoon = isPassportExpiringSoon({
-    expiryDate: data.paspoort_vervaldatum as string,
-    tripEndDate: trip.einddatum as string,
+    expiryDate: data.passport_expiry_date as string,
+    tripEndDate: trip.end_date as string,
   });
 
   if (!isExpiringSoon) {
@@ -928,20 +929,20 @@ async function checkPassportExpiry(input: PassportCheckInput): Promise<void> {
   }
 
   const pilgrimName = buildPilgrimName({
-    dbFirst: data.voornaam as string,
-    dbLast: data.achternaam as string,
+    dbFirst: data.first_name as string,
+    dbLast: data.last_name as string,
     fallbackFirst: input.pilgrimFirstName,
     fallbackLast: input.pilgrimLastName,
   });
 
   await createPassportExpiryAlert({
     supabase,
-    organisationId: input.organisationId,
+    organizationId: input.organizationId,
     tripId: trip.id as string,
     bookingId: input.bookingId,
     pilgrimId: input.pilgrimId,
     pilgrimName,
-    tripName: (trip.reisnaam as string) || 'uw reis',
+    tripName: (trip.trip_name as string) || 'uw reis',
   });
 }
 
@@ -970,7 +971,7 @@ function buildPilgrimName(input: {
 
 async function createPassportExpiryAlert(input: {
   supabase: ReturnType<typeof getSupabaseAdmin>;
-  organisationId: string;
+  organizationId: string;
   tripId: string;
   bookingId: string;
   pilgrimId: string;
@@ -978,12 +979,12 @@ async function createPassportExpiryAlert(input: {
   tripName: string;
 }): Promise<void> {
   await input.supabase.from('org_alerts').insert({
-    organisatie_id: input.organisationId,
+    organization_id: input.organizationId,
     trip_id: input.tripId,
     booking_id: input.bookingId,
     pilgrim_id: input.pilgrimId,
-    category: 'documentatie',
-    urgency: 'hoog',
+    category: 'documentation',
+    urgency: 'high',
     title: 'Paspoort risico (Early Warning)',
     message: `Pelgrim ${input.pilgrimName} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: ${input.tripName}.`,
     action_link: `/dashboard/organisator/pelgrims/${input.pilgrimId}`,
@@ -998,7 +999,7 @@ interface VisaAlertInput {
   pilgrimFirstName: string;
   pilgrimLastName: string;
   bookingData: Record<string, unknown>;
-  organisationId: string;
+  organizationId: string;
   bookingId: string;
 }
 
@@ -1016,12 +1017,12 @@ async function createVisaApplicationAlert(input: VisaAlertInput): Promise<void> 
   }
 
   await supabase.from('org_alerts').insert({
-    organisatie_id: input.organisationId,
+    organization_id: input.organizationId,
     trip_id: (trip?.id as string) || null,
     booking_id: input.bookingId,
     pilgrim_id: input.pilgrimId,
-    category: 'operationeel',
-    urgency: 'middel',
+    category: 'operational',
+    urgency: 'medium',
     title: 'Visum aanvraag starten',
     message: `Gegevens compleet voor pelgrim ${fullName}. Start de visumprocedure.`,
     action_link: `/dashboard/organisator/pelgrims/${input.pilgrimId}`,
@@ -1037,12 +1038,12 @@ async function resolvePilgrimFullName(input: {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('pilgrims')
-    .select('voornaam, achternaam')
+    .select('first_name, last_name')
     .eq('id', input.pilgrimId)
     .single();
 
-  const first = data?.voornaam || input.fallbackFirst || '';
-  const last = data?.achternaam || input.fallbackLast || '';
+  const first = data?.first_name || input.fallbackFirst || '';
+  const last = data?.last_name || input.fallbackLast || '';
   const full = `${first} ${last}`.trim();
   return full || null;
 }
@@ -1059,7 +1060,7 @@ async function updateDocumentVerificationStatus(bookingId: string): Promise<void
   await supabase
     .from('pilgrims')
     .update({
-      verificatiestatus_documenten: 'Compleet',
+      document_verification_status: 'Complete',
       updated_at: new Date().toISOString(),
     })
     .in('id', pilgrimIds);

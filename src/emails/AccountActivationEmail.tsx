@@ -63,13 +63,13 @@ const FeaturesSection = ({ tripName }: { tripName?: string }) => (
         <Text style={styles.listItem}>• Je reisschema bekijken</Text>
         <Text style={styles.listItem}>• Belangrijke documenten downloaden</Text>
         <Text style={styles.listItem}>• Reisinformatie en updates ontvangen</Text>
-        <Text style={styles.listItem}>• Contact opnemen met je reisorganisatie</Text>
+        <Text style={styles.listItem}>• Contact opnemen met je reisorganization</Text>
       </>
     ) : (
       <>
         <Text style={styles.listItem}>• Rihlaah platform gebruiken</Text>
         <Text style={styles.listItem}>• Reizen en boekingen beheren</Text>
-        <Text style={styles.listItem}>• Pelgrims en organisatoren beheren</Text>
+        <Text style={styles.listItem}>• Pelgrims en organizers beheren</Text>
         <Text style={styles.listItem}>• Rapportages en statistieken bekijken</Text>
       </>
     )}

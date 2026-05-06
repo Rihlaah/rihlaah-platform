@@ -24,24 +24,24 @@ interface Booking {
   deposit_amount: number | null;
   payment_status: string;
   booking_status: string;
-  organisation_id: string;
+  organization_id: string;
   room_selection: RoomSelection[] | null;
   trip: {
     id: string;
-    reisnaam: string | null;
-    startdatum: string | null;
-    einddatum: string | null;
+    trip_name: string | null;
+    start_date: string | null;
+    end_date: string | null;
   } | null;
   booking_pilgrims: BookingPilgrim[] | null;
 }
 
-interface Organisation {
+interface Organization {
   id: string;
-  bedrijfsnaam: string;
-  adres: string | null;
-  postcode: string | null;
-  plaats: string | null;
-  telefoon: string | null;
+  company_name: string;
+  address: string | null;
+  postal_code: string | null;
+  city: string | null;
+  phone: string | null;
   email: string | null;
 }
 
@@ -49,7 +49,7 @@ interface CompleteProfileFormProps {
   booking: Booking;
   token: string;
   settings: Settings;
-  organisation: Organisation;
+  organization: Organization;
 }
 
 const PILGRIM_TYPE_ORDER: Record<string, number> = {
@@ -124,11 +124,11 @@ function formatDateForInput(dateString: string | null): string {
 
 function initializePilgrimPersonalData(pilgrim: BookingPilgrim) {
   return {
-    gender: (pilgrim.gender as 'man' | 'vrouw') || '',
+    gender: (pilgrim.gender as 'male' | 'female') || '',
     firstName: filterPlaceholderName(pilgrim.first_name),
     lastName: filterPlaceholderName(pilgrim.last_name),
     birthdate: pilgrim.birthdate || '',
-    nationality: pilgrim.nationaliteit || '',
+    nationality: pilgrim.nationality || '',
     email: pilgrim.email || '',
     phone: pilgrim.phone || '',
     address: pilgrim.address || '',
@@ -139,17 +139,17 @@ function initializePilgrimPersonalData(pilgrim: BookingPilgrim) {
 
 function initializePilgrimDocumentData(pilgrim: BookingPilgrim) {
   return {
-    passportNumber: pilgrim.paspoortnummer || '',
-    passportExpiry: formatDateForInput(pilgrim.paspoort_vervaldatum),
+    passportNumber: pilgrim.passport_number || '',
+    passportExpiry: formatDateForInput(pilgrim.passport_expiry_date),
     passportFile: null as File | null,
-    passportDocumentUrl: pilgrim.paspoort_document_url || null,
+    passportDocumentUrl: pilgrim.passport_document_url || null,
     diet: '',
-    medicalCondition: parseMedicalConditions(pilgrim.medische_aandoeningen),
-    wheelchair: pilgrim.rolstoel ?? false,
+    medicalCondition: parseMedicalConditions(pilgrim.medical_conditions),
+    wheelchair: pilgrim.wheelchair ?? false,
     assignedRoom: pilgrim.preferred_roomtype || '',
-    emergencyContactName: pilgrim.noodcontact_naam || '',
-    emergencyContactPhone: pilgrim.noodcontact_mobiel || '',
-    emergencyContactRelation: pilgrim.noodcontact_relatie || '',
+    emergencyContactName: pilgrim.emergency_contact_name || '',
+    emergencyContactPhone: pilgrim.emergency_contact_mobile || '',
+    emergencyContactRelation: pilgrim.emergency_contact_relationship || '',
   };
 }
 
@@ -236,23 +236,23 @@ function cleanPilgrimForSubmit(bookingPilgrim: BookingPilgrim, pilgrimFormData: 
     last_name: cleanString(pilgrimFormData.lastName),
     birthdate: cleanString(pilgrimFormData.birthdate),
     gender: cleanString(pilgrimFormData.gender),
-    nationaliteit: cleanString(pilgrimFormData.nationality),
+    nationality: cleanString(pilgrimFormData.nationality),
     email: cleanString(pilgrimFormData.email),
     phone: cleanString(pilgrimFormData.phone),
     address: cleanString(pilgrimFormData.address),
     postal_code: cleanString(pilgrimFormData.postalCode),
     city: cleanString(pilgrimFormData.city),
-    paspoortnummer: cleanString(pilgrimFormData.passportNumber),
-    paspoort_vervaldatum: cleanString(pilgrimFormData.passportExpiry),
-    visum_status: null,
+    passport_number: cleanString(pilgrimFormData.passportNumber),
+    passport_expiry_date: cleanString(pilgrimFormData.passportExpiry),
+    visa_status: null,
     medical_conditions: cleanArray(pilgrimFormData.medicalCondition),
     wheelchair_usage: pilgrimFormData.wheelchair,
     preferred_roomtype: cleanString(pilgrimFormData.assignedRoom),
     auth_user_id: null,
-    noodcontact_naam: cleanString(pilgrimFormData.emergencyContactName),
-    noodcontact_mobiel: cleanString(pilgrimFormData.emergencyContactPhone),
-    noodcontact_relatie: cleanString(pilgrimFormData.emergencyContactRelation),
-    voorkeursmethode_contact: null,
+    emergency_contact_name: cleanString(pilgrimFormData.emergencyContactName),
+    emergency_contact_mobile: cleanString(pilgrimFormData.emergencyContactPhone),
+    emergency_contact_relationship: cleanString(pilgrimFormData.emergencyContactRelation),
+    preferred_contact_method: null,
   };
 }
 
@@ -282,14 +282,14 @@ function cleanPilgrimForDraft(bookingPilgrim: BookingPilgrim, pilgrimFormData: P
     postal_code: cleanString(pilgrimFormData.postalCode),
     city: cleanString(pilgrimFormData.city),
     country: null,
-    nationaliteit: cleanString(pilgrimFormData.nationality),
-    paspoortnummer: cleanString(pilgrimFormData.passportNumber),
-    paspoort_vervaldatum: cleanString(pilgrimFormData.passportExpiry),
+    nationality: cleanString(pilgrimFormData.nationality),
+    passport_number: cleanString(pilgrimFormData.passportNumber),
+    passport_expiry_date: cleanString(pilgrimFormData.passportExpiry),
     medical_conditions: cleanArray(pilgrimFormData.medicalCondition),
     wheelchair_usage: pilgrimFormData.wheelchair,
-    noodcontact_naam: cleanString(pilgrimFormData.emergencyContactName),
-    noodcontact_mobiel: cleanString(pilgrimFormData.emergencyContactPhone),
-    noodcontact_relatie: cleanString(pilgrimFormData.emergencyContactRelation),
+    emergency_contact_name: cleanString(pilgrimFormData.emergencyContactName),
+    emergency_contact_mobile: cleanString(pilgrimFormData.emergencyContactPhone),
+    emergency_contact_relationship: cleanString(pilgrimFormData.emergencyContactRelation),
     paspoort_afbeelding_url: pilgrimFormData.passportDocumentUrl,
   };
 }
@@ -811,7 +811,7 @@ interface EmergencySyncDeps {
 
 interface EmergencyContactSource {
   naam: string;
-  mobiel: string;
+  mobile: string;
   relatie: string;
 }
 
@@ -842,7 +842,7 @@ function applyEmergencyContactToFormData({
     }
     const alreadySynced =
       pilgrimData.emergencyContactName === source.naam &&
-      pilgrimData.emergencyContactPhone === source.mobiel &&
+      pilgrimData.emergencyContactPhone === source.mobile &&
       pilgrimData.emergencyContactRelation === source.relatie;
     if (alreadySynced) {
       return;
@@ -851,7 +851,7 @@ function applyEmergencyContactToFormData({
     updated[pilgrim.id] = {
       ...pilgrimData,
       emergencyContactName: source.naam,
-      emergencyContactPhone: source.mobiel,
+      emergencyContactPhone: source.mobile,
       emergencyContactRelation: source.relatie,
     };
   });
@@ -873,7 +873,7 @@ function useEmergencyContactSync({
     }
     const source: EmergencyContactSource = {
       naam: mainBookerEmergencyName || '',
-      mobiel: mainBookerEmergencyPhone || '',
+      mobile: mainBookerEmergencyPhone || '',
       relatie: mainBookerEmergencyRelation || '',
     };
     const checkboxStates = JSON.parse(pilgrImEmergencyCheckboxStates) as boolean[];
@@ -1170,7 +1170,7 @@ function ProfileForm({
       <form onSubmit={onSubmit}>
         <WelcomeCard
           customerName={resolveCustomerName(booking)}
-          tripName={booking.trip?.reisnaam || 'Reis'}
+          tripName={booking.trip?.trip_name || 'Reis'}
         />
         <PilgrimCardList
           sortedPilgrims={sortedPilgrims}
@@ -1198,7 +1198,7 @@ export default function CompleteProfileForm({
   booking,
   token,
   settings,
-  organisation: _organisation,
+  organization: _organization,
 }: CompleteProfileFormProps) {
   const {
     isSubmitted,

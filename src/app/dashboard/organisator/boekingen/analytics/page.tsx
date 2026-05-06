@@ -30,15 +30,15 @@ import {
 
 import { supabase } from '@/lib/supabase/client';
 import MultiSelect from '@/components/forms/MultiSelect';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
 interface Trip {
   id: string;
-  reisnaam: string;
-  startdatum?: string | null;
+  trip_name: string;
+  start_date?: string | null;
 }
 
 interface FunnelStep {
@@ -107,7 +107,7 @@ interface RoomStatItem {
 
 interface AuthUser {
   id: string;
-  organisatie_id: string;
+  organization_id: string;
 }
 
 type DateRange = 'today' | '7days' | '30days' | 'year' | 'custom';
@@ -863,7 +863,7 @@ export default function BookingAnalyticsPage() {
 
         const { data: userData } = await supabase
           .from('users')
-          .select('*, organisaties(*)')
+          .select('*, organizations(*)')
           .eq('auth_user_id', authUser.id)
           .single();
 
@@ -885,16 +885,16 @@ export default function BookingAnalyticsPage() {
   }, [router]);
 
   const loadTrips = useCallback(async () => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
 
     try {
       const { data: tripsData, error: supabaseError } = await supabase
         .from('trips')
-        .select('id, reisnaam, startdatum')
-        .eq('organisatie_id', user.organisatie_id)
-        .order('startdatum', { ascending: false });
+        .select('id, trip_name, start_date')
+        .eq('organization_id', user.organization_id)
+        .order('start_date', { ascending: false });
 
       if (supabaseError) {
         console.error('Error loading trips:', supabaseError);
@@ -903,8 +903,8 @@ export default function BookingAnalyticsPage() {
 
       if (tripsData) {
         const sortedTrips = [...tripsData].sort((tripA, tripB) => {
-          const dateA = tripA.startdatum ? new Date(tripA.startdatum).getTime() : 0;
-          const dateB = tripB.startdatum ? new Date(tripB.startdatum).getTime() : 0;
+          const dateA = tripA.start_date ? new Date(tripA.start_date).getTime() : 0;
+          const dateB = tripB.start_date ? new Date(tripB.start_date).getTime() : 0;
           return dateB - dateA;
         });
         setTrips(sortedTrips);
@@ -997,7 +997,7 @@ export default function BookingAnalyticsPage() {
     async (
       activeTripIds: string[],
       bounds: DateBounds,
-      organisatieId: string,
+      organizationId: string,
     ): Promise<BookingRecord[]> => {
       const { data: roomInterestData, error: roomInterestError } = await supabase.rpc(
         'get_room_interest_stats',
@@ -1031,7 +1031,7 @@ export default function BookingAnalyticsPage() {
         .select(
           'id, created_at, trip_id, booking_status, extras_selection, payment_method, payment_provider, room_selection',
         )
-        .eq('organisation_id', organisatieId)
+        .eq('organization_id', organizationId)
         .in('trip_id', activeTripIds)
         .in('booking_status', ['confirmed', 'cancelled'])
         .order('created_at', { ascending: false });
@@ -1048,7 +1048,7 @@ export default function BookingAnalyticsPage() {
   );
 
   const fetchRoomAndSettings = useCallback(
-    async (tripIdsToFetch: string[], organisatieId: string): Promise<void> => {
+    async (tripIdsToFetch: string[], organizationId: string): Promise<void> => {
       let roomData: { id: string; room_type: string }[] | null = null;
 
       if (tripIdsToFetch.length > 0) {
@@ -1062,7 +1062,7 @@ export default function BookingAnalyticsPage() {
       const { data: settingsData } = await supabase
         .from('organization_booking_settings')
         .select('payment_providers_default, default_room_config')
-        .eq('organisatie_id', organisatieId)
+        .eq('organization_id', organizationId)
         .single();
 
       const knownRoomsSet = new Set<string>();
@@ -1087,11 +1087,11 @@ export default function BookingAnalyticsPage() {
   );
 
   const runAnalyticsPipeline = useCallback(
-    async (organisatieId: string): Promise<void> => {
+    async (organizationId: string): Promise<void> => {
       const { data: orgTrips } = await supabase
         .from('trips')
         .select('id')
-        .eq('organisatie_id', organisatieId);
+        .eq('organization_id', organizationId);
 
       if (!orgTrips || orgTrips.length === 0) {
         setAllBookings([]);
@@ -1108,9 +1108,9 @@ export default function BookingAnalyticsPage() {
         return;
       }
 
-      const safeBookings = await fetchSideData(activeTripIds, bounds, organisatieId);
+      const safeBookings = await fetchSideData(activeTripIds, bounds, organizationId);
       const tripIdsToFetch = selectedTripIds.length > 0 ? selectedTripIds : tripIds;
-      await fetchRoomAndSettings(tripIdsToFetch, organisatieId);
+      await fetchRoomAndSettings(tripIdsToFetch, organizationId);
 
       calculateAnalyticsFromRPC(
         eventResult.funnelData || [],
@@ -1129,13 +1129,13 @@ export default function BookingAnalyticsPage() {
   );
 
   const loadAnalytics = useCallback(async () => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
     try {
       setLoading(true);
       setPageError(null);
-      await runAnalyticsPipeline(user.organisatie_id);
+      await runAnalyticsPipeline(user.organization_id);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Onbekende fout';
       console.error('Error loading analytics:', err);
@@ -1146,13 +1146,13 @@ export default function BookingAnalyticsPage() {
   }, [user, runAnalyticsPipeline]);
 
   useEffect(() => {
-    if (user?.organisatie_id) {
+    if (user?.organization_id) {
       void loadTrips();
     }
   }, [user, loadTrips]);
 
   useEffect(() => {
-    if (user?.organisatie_id) {
+    if (user?.organization_id) {
       void loadAnalytics();
     }
   }, [user, dateRange, customStartDate, customEndDate, selectedTripIds, loadAnalytics]);
@@ -1197,7 +1197,7 @@ export default function BookingAnalyticsPage() {
         icon: <Monitor className="h-5 w-5" />,
       },
       {
-        label: 'Mobiel',
+        label: 'Mobile',
         count: mobile,
         percentage: parseFloat(((mobile / total) * 100).toFixed(2)),
         icon: <Smartphone className="h-5 w-5" />,
@@ -1404,7 +1404,7 @@ export default function BookingAnalyticsPage() {
   if (loading && !analyticsData) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="boekingen-analytics" />
+        <OrganizerHeader currentPage="boekingen-analytics" />
         <PageContainer>
           <div className="text-center">Laden...</div>
         </PageContainer>
@@ -1415,7 +1415,7 @@ export default function BookingAnalyticsPage() {
   if (pageError && !analyticsData) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="boekingen-analytics" />
+        <OrganizerHeader currentPage="boekingen-analytics" />
         <PageContainer>
           <div className="text-center text-red-600">{pageError}</div>
         </PageContainer>
@@ -1425,7 +1425,7 @@ export default function BookingAnalyticsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="boekingen-analytics" />
+      <OrganizerHeader currentPage="boekingen-analytics" />
 
       <PageContainer>
         <div className="mb-8 flex items-center justify-between">
@@ -1436,7 +1436,7 @@ export default function BookingAnalyticsPage() {
               <MultiSelect
                 options={trips.map((trip) => ({
                   value: trip.id,
-                  label: trip.reisnaam,
+                  label: trip.trip_name,
                 }))}
                 selectedValues={selectedTripIds}
                 onChange={setSelectedTripIds}

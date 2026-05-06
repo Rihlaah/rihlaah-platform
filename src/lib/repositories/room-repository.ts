@@ -8,7 +8,7 @@ import type { RoomAvailability, RoomTypeCount } from '@/lib/types';
 
 const ROOM_NUMBER_PADDING = 3;
 const ROOM_NUMBER_RADIX = 10;
-const ARCHIVED_TRIP_STATUS = 'gearchiveerd';
+const ARCHIVED_TRIP_STATUS = 'archived';
 
 // ============================================
 // Types
@@ -596,11 +596,11 @@ export const roomAvailabilityService = {
           assigned_by,
           pilgrim:pilgrims(
             id,
-            voornaam,
-            achternaam,
+            first_name,
+            last_name,
             email,
-            mobiel,
-            profielfoto_url
+            mobile,
+            profile_photo_url
           )
         )
       `,
@@ -807,11 +807,11 @@ export const roomAssignmentService = {
         *,
         pilgrim:pilgrims(
           id,
-          voornaam,
-          achternaam,
+          first_name,
+          last_name,
           email,
-          mobiel,
-          profielfoto_url
+          mobile,
+          profile_photo_url
         )
       `,
       )
@@ -834,11 +834,11 @@ export const roomAssignmentService = {
         *,
         pilgrim:pilgrims(
           id,
-          voornaam,
-          achternaam,
+          first_name,
+          last_name,
           email,
-          mobiel,
-          profielfoto_url
+          mobile,
+          profile_photo_url
         )
       `,
       )
@@ -868,11 +868,11 @@ export const roomAssignmentService = {
         *,
         pilgrim:pilgrims(
           id,
-          voornaam,
-          achternaam,
+          first_name,
+          last_name,
           email,
-          mobiel,
-          profielfoto_url
+          mobile,
+          profile_photo_url
         )
       `,
       )
@@ -1017,11 +1017,11 @@ export const roomAssignmentService = {
         `
         pilgrim:pilgrims(
           id,
-          voornaam,
-          achternaam,
+          first_name,
+          last_name,
           email,
-          mobiel,
-          profielfoto_url
+          mobile,
+          profile_photo_url
         )
       `,
       )

@@ -1,7 +1,7 @@
 import { subscriptionPlanService } from '@/lib/repositories/subscription-repository';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { guardOrganisatorOrAdmin, isOrganisatorFromDifferentOrg } from './trip-auth-guard';
+import { guardOrganizerOrAdmin, isOrganizerFromDifferentOrg } from './trip-auth-guard';
 
 import type { Trip } from '@/lib/types';
 import type { TripFormDataInput } from '@/lib/validations/trip.schema';
@@ -21,69 +21,70 @@ export interface CreateTripResult {
 }
 
 interface TripDefaultSettings {
-  max_groepsgrootte: number;
-  reis_publiceren_op_site: boolean;
-  pushbericht_reisschema_wijziging: boolean;
-  toon_reisschema_dagen_voor_vertrek: number;
-  stuur_survey_dagen_na_reis: number;
-  auto_deactiveer_pelgrims_dagen_na_reis: number;
+  max_group_size: number;
+  publish_trip_on_site: boolean;
+  notify_on_schedule_change: boolean;
+  show_schedule_days_before_departure: number;
+  send_survey_days_after_trip: number;
+  auto_deactivate_pilgrims_days_after_trip: number;
 }
 
 const DEFAULT_TRIP_SETTINGS: TripDefaultSettings = {
-  max_groepsgrootte: 15,
-  reis_publiceren_op_site: true,
-  pushbericht_reisschema_wijziging: true,
-  toon_reisschema_dagen_voor_vertrek: 7,
-  stuur_survey_dagen_na_reis: 1,
-  auto_deactiveer_pelgrims_dagen_na_reis: 14,
+  max_group_size: 15,
+  publish_trip_on_site: true,
+  notify_on_schedule_change: true,
+  show_schedule_days_before_departure: 7,
+  send_survey_days_after_trip: 1,
+  auto_deactivate_pilgrims_days_after_trip: 14,
 };
 
 const REISCODE_PREFIX = 'UMR';
 const MAX_REISCODE_ATTEMPTS = 3;
 const DUPLICATE_REISCODE_ERROR =
-  'duplicate key value violates unique constraint "trips_reiscode_key"';
+  'duplicate key value violates unique constraint "trips_trip_code_key"';
 const DEFAULT_AUTO_DEACTIVATE_DAYS = 14;
 const REISCODE_RANDOM_BASE = 36;
 const REISCODE_RANDOM_START = 2;
 const REISCODE_RANDOM_END = 8;
 
-async function fetchOrCreateTripSettings(organisatieId: string): Promise<TripDefaultSettings> {
+async function fetchOrCreateTripSettings(organizationId: string): Promise<TripDefaultSettings> {
   const { data: settings, error } = await getSupabaseAdmin()
     .from('trip_settings')
     .select('*')
-    .eq('organisatie_id', organisatieId)
+    .eq('organization_id', organizationId)
     .single();
 
   if (!error && settings) {
     return {
-      max_groepsgrootte: settings.max_groepsgrootte,
-      reis_publiceren_op_site: true,
-      pushbericht_reisschema_wijziging: settings.pushbericht_reisschema_wijziging,
-      toon_reisschema_dagen_voor_vertrek: settings.toon_reisschema_dagen_voor_vertrek,
-      stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis,
-      auto_deactiveer_pelgrims_dagen_na_reis:
-        settings.auto_deactiveer_pelgrims_dagen_na_reis ?? DEFAULT_AUTO_DEACTIVATE_DAYS,
+      max_group_size: settings.max_group_size,
+      publish_trip_on_site: true,
+      notify_on_schedule_change: settings.notify_on_schedule_change,
+      show_schedule_days_before_departure: settings.show_schedule_days_before_departure,
+      send_survey_days_after_trip: settings.send_survey_days_after_trip,
+      auto_deactivate_pilgrims_days_after_trip:
+        settings.auto_deactivate_pilgrims_days_after_trip ?? DEFAULT_AUTO_DEACTIVATE_DAYS,
     };
   }
 
   if (error?.code === 'PGRST116') {
-    return createDefaultTripSettings(organisatieId);
+    return createDefaultTripSettings(organizationId);
   }
 
   return DEFAULT_TRIP_SETTINGS;
 }
 
-async function createDefaultTripSettings(organisatieId: string): Promise<TripDefaultSettings> {
+async function createDefaultTripSettings(organizationId: string): Promise<TripDefaultSettings> {
   const { data: newSettings } = await getSupabaseAdmin()
     .from('trip_settings')
     .insert({
-      organisatie_id: organisatieId,
-      max_groepsgrootte: DEFAULT_TRIP_SETTINGS.max_groepsgrootte,
-      pushbericht_reisschema_wijziging: DEFAULT_TRIP_SETTINGS.pushbericht_reisschema_wijziging,
-      toon_reisschema_dagen_voor_vertrek: DEFAULT_TRIP_SETTINGS.toon_reisschema_dagen_voor_vertrek,
-      stuur_survey_dagen_na_reis: DEFAULT_TRIP_SETTINGS.stuur_survey_dagen_na_reis,
-      auto_deactiveer_pelgrims_dagen_na_reis:
-        DEFAULT_TRIP_SETTINGS.auto_deactiveer_pelgrims_dagen_na_reis,
+      organization_id: organizationId,
+      max_group_size: DEFAULT_TRIP_SETTINGS.max_group_size,
+      notify_on_schedule_change: DEFAULT_TRIP_SETTINGS.notify_on_schedule_change,
+      show_schedule_days_before_departure:
+        DEFAULT_TRIP_SETTINGS.show_schedule_days_before_departure,
+      send_survey_days_after_trip: DEFAULT_TRIP_SETTINGS.send_survey_days_after_trip,
+      auto_deactivate_pilgrims_days_after_trip:
+        DEFAULT_TRIP_SETTINGS.auto_deactivate_pilgrims_days_after_trip,
     })
     .select()
     .single();
@@ -93,22 +94,24 @@ async function createDefaultTripSettings(organisatieId: string): Promise<TripDef
   }
 
   return {
-    max_groepsgrootte: newSettings.max_groepsgrootte,
-    reis_publiceren_op_site: true,
-    pushbericht_reisschema_wijziging: newSettings.pushbericht_reisschema_wijziging,
-    toon_reisschema_dagen_voor_vertrek: newSettings.toon_reisschema_dagen_voor_vertrek,
-    stuur_survey_dagen_na_reis: newSettings.stuur_survey_dagen_na_reis,
-    auto_deactiveer_pelgrims_dagen_na_reis:
-      newSettings.auto_deactiveer_pelgrims_dagen_na_reis ?? DEFAULT_AUTO_DEACTIVATE_DAYS,
+    max_group_size: newSettings.max_group_size,
+    publish_trip_on_site: true,
+    notify_on_schedule_change: newSettings.notify_on_schedule_change,
+    show_schedule_days_before_departure: newSettings.show_schedule_days_before_departure,
+    send_survey_days_after_trip: newSettings.send_survey_days_after_trip,
+    auto_deactivate_pilgrims_days_after_trip:
+      newSettings.auto_deactivate_pilgrims_days_after_trip ?? DEFAULT_AUTO_DEACTIVATE_DAYS,
   };
 }
 
-async function checkTripLimitForOrganisatie(organisatieId: string): Promise<TripLimitError | null> {
+async function checkTripLimitForOrganization(
+  organizationId: string,
+): Promise<TripLimitError | null> {
   const { count, error: countError } = await getSupabaseAdmin()
     .from('trips')
     .select('id', { count: 'exact', head: true })
-    .eq('organisatie_id', organisatieId)
-    .in('status', ['op_reis', 'gepland']);
+    .eq('organization_id', organizationId)
+    .in('status', ['on_trip', 'planned']);
 
   if (countError) {
     return null;
@@ -117,13 +120,13 @@ async function checkTripLimitForOrganisatie(organisatieId: string): Promise<Trip
   const activeTripsCount = count ?? 0;
 
   try {
-    const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId);
+    const limits = await subscriptionPlanService.getLimitsForOrganization(organizationId);
 
     if (!limits) {
       return {
         code: 'TRIP_LIMIT_REACHED',
         maxActieveReizen: 0,
-        message: 'Geen actief abonnementsplan gevonden. Neem contact op met uw accountmanager.',
+        message: 'Geen actief subscription_plan gevonden. Neem contact op met uw accountmanager.',
       };
     }
 
@@ -141,7 +144,7 @@ async function checkTripLimitForOrganisatie(organisatieId: string): Promise<Trip
   return null;
 }
 
-function generateUniqueReiscode(): string {
+function generateUniqueTripCode(): string {
   const now = new Date();
   const randomSuffix = Math.random()
     .toString(REISCODE_RANDOM_BASE)
@@ -154,15 +157,15 @@ function generateUniqueReiscode(): string {
 
 async function insertTripWithRetry(
   tripData: Record<string, unknown>,
-  initialReiscode: string,
+  initialTripCode: string,
 ): Promise<Trip> {
-  let reiscode = initialReiscode;
+  let trip_code = initialTripCode;
   let attempts = 0;
 
   while (attempts < MAX_REISCODE_ATTEMPTS) {
     const { data, error } = await getSupabaseAdmin()
       .from('trips')
-      .insert({ ...tripData, reiscode })
+      .insert({ ...tripData, trip_code })
       .select()
       .single();
 
@@ -170,11 +173,11 @@ async function insertTripWithRetry(
       return data as Trip;
     }
 
-    const isDuplicateReiscode = error.message?.includes(DUPLICATE_REISCODE_ERROR);
+    const isDuplicateTripCode = error.message?.includes(DUPLICATE_REISCODE_ERROR);
 
-    if (isDuplicateReiscode && attempts + 1 < MAX_REISCODE_ATTEMPTS) {
+    if (isDuplicateTripCode && attempts + 1 < MAX_REISCODE_ATTEMPTS) {
       attempts++;
-      reiscode = generateUniqueReiscode();
+      trip_code = generateUniqueTripCode();
       continue;
     }
 
@@ -186,51 +189,51 @@ async function insertTripWithRetry(
 
 export async function createTrip(params: {
   authHeader: string | null;
-  organisatieId: string;
+  organizationId: string;
   formData: TripFormDataInput;
 }): Promise<CreateTripResult> {
-  const { authHeader, organisatieId, formData } = params;
+  const { authHeader, organizationId, formData } = params;
 
-  const authResult = await guardOrganisatorOrAdmin(authHeader);
+  const authResult = await guardOrganizerOrAdmin(authHeader);
   if (!authResult.user) {
     return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
   }
 
   if (
-    isOrganisatorFromDifferentOrg(
+    isOrganizerFromDifferentOrg(
       authResult.user.role,
-      authResult.user.organisatieId,
-      organisatieId,
+      authResult.user.organizationId,
+      organizationId,
     )
   ) {
     return {
-      authError: 'Forbidden - Cannot create trips for other organisations',
+      authError: 'Forbidden - Cannot create trips for other organizations',
       authStatus: 403,
     };
   }
 
-  const limitError = await checkTripLimitForOrganisatie(organisatieId);
+  const limitError = await checkTripLimitForOrganization(organizationId);
   if (limitError) {
     return { limitError };
   }
 
-  const defaultSettings = await fetchOrCreateTripSettings(organisatieId);
+  const defaultSettings = await fetchOrCreateTripSettings(organizationId);
 
   const tripData = {
-    organisatie_id: organisatieId,
-    reisnaam: formData.reisnaam,
-    reiscode: formData.reiscode,
-    aantal_dagen: formData.aantal_dagen,
-    status: formData.status || 'gepland',
-    startdatum: formData.startdatum,
-    einddatum: formData.einddatum,
-    beschrijving: formData.beschrijving || null,
-    begeleider_id: formData.begeleider_id || null,
+    organization_id: organizationId,
+    trip_name: formData.trip_name,
+    trip_code: formData.trip_code,
+    day_count: formData.day_count,
+    status: formData.status || 'planned',
+    start_date: formData.start_date,
+    end_date: formData.end_date,
+    description: formData.description || null,
+    lead_guide_id: formData.lead_guide_id || null,
     ...defaultSettings,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
 
-  const trip = await insertTripWithRetry(tripData, formData.reiscode);
+  const trip = await insertTripWithRetry(tripData, formData.trip_code);
   return { trip };
 }

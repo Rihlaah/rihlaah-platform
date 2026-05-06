@@ -1,6 +1,6 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { guardOrganisatorOrAdmin, isOrganisatorFromDifferentOrg } from './trip-auth-guard';
+import { guardOrganizerOrAdmin, isOrganizerFromDifferentOrg } from './trip-auth-guard';
 
 export interface AddPilgrimResult {
   linkData?: Record<string, unknown>;
@@ -11,10 +11,10 @@ export interface AddPilgrimResult {
   dbError?: string;
 }
 
-async function fetchTripOrganisatie(tripId: string): Promise<string | null> {
+async function fetchTripOrganization(tripId: string): Promise<string | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
-    .select('organisatie_id')
+    .select('organization_id')
     .eq('id', tripId)
     .single();
 
@@ -22,7 +22,7 @@ async function fetchTripOrganisatie(tripId: string): Promise<string | null> {
     return null;
   }
 
-  return data.organisatie_id;
+  return data.organization_id;
 }
 
 async function insertTripPilgrimLink(tripId: string, pilgrimId: string) {
@@ -55,13 +55,13 @@ async function fetchPilgrimAuthUserId(pilgrimId: string): Promise<string | null>
 
 async function fetchUserIdByAuthUser(
   authUserId: string,
-  organisatieId: string,
+  organizationId: string,
 ): Promise<string | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
     .select('id')
     .eq('auth_user_id', authUserId)
-    .eq('organisatie_id', organisatieId)
+    .eq('organization_id', organizationId)
     .single();
 
   if (error || !data?.id) {
@@ -71,16 +71,16 @@ async function fetchUserIdByAuthUser(
   return data.id;
 }
 
-async function callUpdatePilgrimStatusRpc(userId: string, organisatieId: string): Promise<void> {
+async function callUpdatePilgrimStatusRpc(userId: string, organizationId: string): Promise<void> {
   await getSupabaseAdmin().rpc('update_pilgrim_status_for_user', {
     p_user_id: userId,
-    p_organisatie_id: organisatieId,
+    p_organization_id: organizationId,
   });
 }
 
 async function updatePilgrimStatusAfterLink(
   pilgrimId: string,
-  organisatieId: string,
+  organizationId: string,
 ): Promise<void> {
   try {
     const authUserId = await fetchPilgrimAuthUserId(pilgrimId);
@@ -88,12 +88,12 @@ async function updatePilgrimStatusAfterLink(
       return;
     }
 
-    const userId = await fetchUserIdByAuthUser(authUserId, organisatieId);
+    const userId = await fetchUserIdByAuthUser(authUserId, organizationId);
     if (!userId) {
       return;
     }
 
-    await callUpdatePilgrimStatusRpc(userId, organisatieId);
+    await callUpdatePilgrimStatusRpc(userId, organizationId);
   } catch {
     // Status update is non-critical; do not fail the request
   }
@@ -106,32 +106,32 @@ export async function addPilgrimToTrip(params: {
 }): Promise<AddPilgrimResult> {
   const { authHeader, tripId, pilgrimId } = params;
 
-  const authResult = await guardOrganisatorOrAdmin(authHeader);
+  const authResult = await guardOrganizerOrAdmin(authHeader);
   if (!authResult.user) {
     return { authError: authResult.error ?? 'Unauthorized', authStatus: authResult.status };
   }
 
-  const tripOrganisatieId = await fetchTripOrganisatie(tripId);
-  if (!tripOrganisatieId) {
+  const tripOrganizationId = await fetchTripOrganization(tripId);
+  if (!tripOrganizationId) {
     return { notFoundError: 'Trip not found' };
   }
 
   if (
-    isOrganisatorFromDifferentOrg(
+    isOrganizerFromDifferentOrg(
       authResult.user.role,
-      authResult.user.organisatieId,
-      tripOrganisatieId,
+      authResult.user.organizationId,
+      tripOrganizationId,
     )
   ) {
     return {
-      authError: 'Forbidden - Cannot add pilgrims to trips from other organisations',
+      authError: 'Forbidden - Cannot add pilgrims to trips from other organizations',
       authStatus: 403,
     };
   }
 
   const linkData = await insertTripPilgrimLink(tripId, pilgrimId);
 
-  await updatePilgrimStatusAfterLink(pilgrimId, tripOrganisatieId);
+  await updatePilgrimStatusAfterLink(pilgrimId, tripOrganizationId);
 
   return { linkData: linkData as Record<string, unknown> };
 }

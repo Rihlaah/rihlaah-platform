@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       tripName: body.tripName,
       startDate: body.startDate,
       outstandingBalance: body.outstandingBalance,
-      organisationId: body.organisationId,
+      organizationId: body.organizationId,
     });
 
     return NextResponse.json({

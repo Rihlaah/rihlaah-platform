@@ -12,19 +12,19 @@ import type {
 
 // ─── Subscription plan helpers ────────────────────────────────────────────────
 
-type PlanLimits = { maxOrganisatoren: number; maxActieveReizen: number };
+type PlanLimits = { maxOrganizers: number; maxActieveReizen: number };
 
-type PlanLimitsRow = { organisatoren: number; actieve_reizen: number };
+type PlanLimitsRow = { organizers: number; actieve_reizen: number };
 
-type ConflictingOrganisation = {
-  organisatieId: string;
-  bedrijfsnaam: string;
+type ConflictingOrganization = {
+  organizationId: string;
+  company_name: string;
   actieveReizen: number;
 };
 
 type SubscriptionForConflict = {
-  organisatie_id: string;
-  organisatie: { bedrijfsnaam: string } | { bedrijfsnaam: string }[] | null;
+  organization_id: string;
+  organization: { company_name: string } | { company_name: string }[] | null;
 };
 
 function extractPlanFromJoinResult(
@@ -41,7 +41,7 @@ function extractPlanFromJoinResult(
 
 function buildPlanLimits(plan: PlanLimitsRow | null): PlanLimits {
   return {
-    maxOrganisatoren: plan?.organisatoren ?? 0,
+    maxOrganizers: plan?.organizers ?? 0,
     maxActieveReizen: plan?.actieve_reizen ?? 0,
   };
 }
@@ -51,12 +51,12 @@ async function fetchActiveSubscriptionsForPlan(planId: string): Promise<Subscrip
     .from('organization_subscriptions')
     .select(
       `
-      organisatie_id,
-      organisatie:organisaties(id, bedrijfsnaam)
+      organization_id,
+      organization:organizations(id, company_name)
     `,
     )
     .eq('plan_id', planId)
-    .eq('status', 'actief');
+    .eq('status', 'active');
 
   if (error) {
     console.error('Error fetching active subscriptions:', error);
@@ -66,58 +66,58 @@ async function fetchActiveSubscriptionsForPlan(planId: string): Promise<Subscrip
   return (data ?? []) as SubscriptionForConflict[];
 }
 
-function extractBedrijfsnaam(
-  organisatie: SubscriptionForConflict['organisatie'],
+function extractCompanyName(
+  organization: SubscriptionForConflict['organization'],
   fallback: string,
 ): string {
-  if (!organisatie) {
+  if (!organization) {
     return fallback;
   }
-  if (Array.isArray(organisatie)) {
-    return organisatie[0]?.bedrijfsnaam ?? fallback;
+  if (Array.isArray(organization)) {
+    return organization[0]?.company_name ?? fallback;
   }
-  return organisatie.bedrijfsnaam ?? fallback;
+  return organization.company_name ?? fallback;
 }
 
-async function buildConflictingOrganisationEntry(
+async function buildConflictingOrganizationEntry(
   subscription: SubscriptionForConflict,
   newValue: number,
-): Promise<ConflictingOrganisation | null> {
+): Promise<ConflictingOrganization | null> {
   const { tripService } = await import('@/lib/database');
-  const activeTripsCount = await tripService.getActiveTripsCount(subscription.organisatie_id);
+  const activeTripsCount = await tripService.getActiveTripsCount(subscription.organization_id);
 
   if (activeTripsCount <= newValue) {
     return null;
   }
 
   return {
-    organisatieId: subscription.organisatie_id,
-    bedrijfsnaam: extractBedrijfsnaam(subscription.organisatie, 'Onbekend'),
+    organizationId: subscription.organization_id,
+    company_name: extractCompanyName(subscription.organization, 'Onbekend'),
     actieveReizen: activeTripsCount,
   };
 }
 
-async function findConflictingOrganisations(
+async function findConflictingOrganizations(
   planId: string,
   newValue: number,
-): Promise<ConflictingOrganisation[]> {
+): Promise<ConflictingOrganization[]> {
   const activeSubscriptions = await fetchActiveSubscriptionsForPlan(planId);
 
   if (activeSubscriptions.length === 0) {
     return [];
   }
 
-  const results: ConflictingOrganisation[] = [];
+  const results: ConflictingOrganization[] = [];
 
   for (const subscription of activeSubscriptions) {
     try {
-      const conflict = await buildConflictingOrganisationEntry(subscription, newValue);
+      const conflict = await buildConflictingOrganizationEntry(subscription, newValue);
       if (conflict) {
         results.push(conflict);
       }
     } catch (error) {
       console.error(
-        `Error checking active trips for organisatie ${subscription.organisatie_id}:`,
+        `Error checking active trips for organization ${subscription.organization_id}:`,
         error,
       );
     }
@@ -127,12 +127,12 @@ async function findConflictingOrganisations(
 }
 
 function throwTripLimitReductionBlocked(
-  conflictingOrganisations: ConflictingOrganisation[],
+  conflictingOrganizations: ConflictingOrganization[],
 ): never {
   const error = new Error('TRIP_LIMIT_REDUCTION_BLOCKED');
   (
-    error as Error & { conflictingOrganisations: ConflictingOrganisation[] }
-  ).conflictingOrganisations = conflictingOrganisations;
+    error as Error & { conflictingOrganizations: ConflictingOrganization[] }
+  ).conflictingOrganizations = conflictingOrganizations;
   throw error;
 }
 
@@ -148,7 +148,7 @@ async function enforceActieveReizenReduction(
     return;
   }
 
-  const conflicting = await findConflictingOrganisations(planId, newValue);
+  const conflicting = await findConflictingOrganizations(planId, newValue);
 
   if (conflicting.length > 0) {
     throwTripLimitReductionBlocked(conflicting);
@@ -207,7 +207,7 @@ async function deactivateExpiredSubscriptions(expiredIds: string[]): Promise<voi
   try {
     const { error } = await supabase
       .from('organization_subscriptions')
-      .update({ status: 'inactief', updated_at: new Date().toISOString() })
+      .update({ status: 'inactive', updated_at: new Date().toISOString() })
       .in('id', expiredIds);
 
     if (error) {
@@ -219,17 +219,17 @@ async function deactivateExpiredSubscriptions(expiredIds: string[]): Promise<voi
 }
 
 function classifySubscriptionsByExpiry(
-  subscriptions: { id: string; eind_datum: string | null }[],
+  subscriptions: { id: string; end_date: string | null }[],
   todayString: string,
 ): { validIds: string[]; expiredIds: string[] } {
   const validIds: string[] = [];
   const expiredIds: string[] = [];
 
   for (const sub of subscriptions) {
-    if (!sub.eind_datum) {
+    if (!sub.end_date) {
       continue;
     }
-    if (sub.eind_datum >= todayString) {
+    if (sub.end_date >= todayString) {
       validIds.push(sub.id);
     } else {
       expiredIds.push(sub.id);
@@ -240,14 +240,14 @@ function classifySubscriptionsByExpiry(
 }
 
 async function fetchActiveSubscriptionRecords(
-  organisatieId: string,
-): Promise<{ id: string; eind_datum: string | null }[]> {
+  organizationId: string,
+): Promise<{ id: string; end_date: string | null }[]> {
   const { data, error } = await supabase
     .from('organization_subscriptions')
-    .select('id, status, eind_datum, start_datum')
-    .eq('organisatie_id', organisatieId)
-    .eq('status', 'actief')
-    .order('start_datum', { ascending: false });
+    .select('id, status, end_date, start_date')
+    .eq('organization_id', organizationId)
+    .eq('status', 'active')
+    .order('start_date', { ascending: false });
 
   if (error) {
     console.error('Error fetching subscriptions:', error);
@@ -257,46 +257,46 @@ async function fetchActiveSubscriptionRecords(
   return data ?? [];
 }
 
-async function deactivateOrganisatieIfActive(organisatieId: string): Promise<void> {
+async function deactivateOrganizationIfActive(organizationId: string): Promise<void> {
   try {
     const { data: orgData } = await supabase
-      .from('organisaties')
+      .from('organizations')
       .select('status')
-      .eq('id', organisatieId)
+      .eq('id', organizationId)
       .single();
 
-    if ((orgData as OrgStatus | null)?.status === 'actief') {
-      const { organisatieService } = await import('@/lib/database');
-      await organisatieService.update(organisatieId, { status: 'inactief' });
+    if ((orgData as OrgStatus | null)?.status === 'active') {
+      const { organizationService } = await import('@/lib/database');
+      await organizationService.update(organizationId, { status: 'inactive' });
     }
   } catch (deactivateError) {
-    console.error('Error deactivating organisation:', deactivateError);
+    console.error('Error deactivating organization:', deactivateError);
   }
 }
 
-async function enforceOrganisatorLimitsOnPlanChange(
-  organisatieId: string,
+async function enforceOrganizerLimitsOnPlanChange(
+  organizationId: string,
 ): Promise<{ enforcementResult: unknown } | Record<string, never>> {
   try {
-    const { organisatorService } = await import('@/lib/database');
-    const enforcementResult = await organisatorService.enforceOrganisatorLimits(organisatieId);
+    const { organizerService } = await import('@/lib/database');
+    const enforcementResult = await organizerService.enforceOrganizerLimits(organizationId);
     return { enforcementResult };
   } catch (enforcementError) {
-    console.error('Error enforcing organisator limits:', enforcementError);
-    console.warn('Warning: Subscription updated but organisator limit enforcement failed');
+    console.error('Error enforcing organizer limits:', enforcementError);
+    console.warn('Warning: Subscription updated but organizer limit enforcement failed');
     return {};
   }
 }
 
 async function fetchCurrentSubscriptionMeta(id: string): Promise<{
-  organisatie_id: string;
+  organization_id: string;
   plan_id: string;
-  eind_datum: string;
+  end_date: string;
   status: string;
 } | null> {
   const { data, error } = await supabase
     .from('organization_subscriptions')
-    .select('organisatie_id, plan_id, eind_datum, status')
+    .select('organization_id, plan_id, end_date, status')
     .eq('id', id)
     .single();
 
@@ -306,9 +306,9 @@ async function fetchCurrentSubscriptionMeta(id: string): Promise<{
   }
 
   return data as {
-    organisatie_id: string;
+    organization_id: string;
     plan_id: string;
-    eind_datum: string;
+    end_date: string;
     status: string;
   } | null;
 }
@@ -316,20 +316,20 @@ async function fetchCurrentSubscriptionMeta(id: string): Promise<{
 function buildUpdatePayloadWithAutoStatus(
   formData: Partial<OrganizationSubscriptionFormData>,
   currentMeta: {
-    eind_datum: string;
+    end_date: string;
     status: string;
   },
   todayString: string,
 ): Partial<OrganizationSubscriptionFormData> {
-  const finalEndDate = formData.eind_datum ?? currentMeta.eind_datum;
+  const finalEndDate = formData.end_date ?? currentMeta.end_date;
   const finalStatus = formData.status ?? currentMeta.status;
   const updateData = { ...formData };
 
   const isExpired = finalEndDate && finalEndDate < todayString;
-  const wouldBeActive = finalStatus === 'actief';
+  const wouldBeActive = finalStatus === 'active';
 
   if (isExpired && wouldBeActive) {
-    updateData.status = 'inactief';
+    updateData.status = 'inactive';
   }
 
   return updateData;
@@ -389,7 +389,7 @@ export const subscriptionPlanService = {
     return data as SubscriptionPlan;
   },
 
-  async getLimitsForOrganisatie(organisatieId: string): Promise<PlanLimits | null> {
+  async getLimitsForOrganization(organizationId: string): Promise<PlanLimits | null> {
     const supabaseAdmin = getSupabaseAdmin();
 
     const { data, error } = await supabaseAdmin
@@ -399,14 +399,14 @@ export const subscriptionPlanService = {
         plan_id,
         status,
         subscription_plans!inner(
-          organisatoren,
+          organizers,
           actieve_reizen
         )
       `,
       )
-      .eq('organisatie_id', organisatieId)
-      .eq('status', 'actief')
-      .order('start_datum', { ascending: false })
+      .eq('organization_id', organizationId)
+      .eq('status', 'active')
+      .order('start_date', { ascending: false })
       .limit(1);
 
     if (error) {
@@ -432,7 +432,7 @@ export const subscriptionPlanService = {
       .insert({
         naam: formData.naam,
         prijs: formData.prijs,
-        organisatoren: formData.organisatoren,
+        organizers: formData.organizers,
         actieve_reizen: formData.actieve_reizen,
         email_support: formData.email_support,
         support_24_7: formData.support_24_7,
@@ -475,7 +475,7 @@ export const organizationSubscriptionService = {
       .select(
         `
         *,
-        organisatie:organisaties(id, bedrijfsnaam),
+        organization:organizations(id, company_name),
         plan:subscription_plans(id, naam, prijs)
       `,
       )
@@ -491,9 +491,9 @@ export const organizationSubscriptionService = {
 
   async getAllOrganizationsWithSubscriptions(): Promise<OrganizationWithSubscription[]> {
     const { data: organizations, error: orgError } = await supabase
-      .from('organisaties')
-      .select('id, bedrijfsnaam, status')
-      .order('bedrijfsnaam', { ascending: true });
+      .from('organizations')
+      .select('id, company_name, status')
+      .order('company_name', { ascending: true });
 
     if (orgError) {
       console.error('Supabase error fetching organizations:', orgError);
@@ -508,7 +508,7 @@ export const organizationSubscriptionService = {
         plan:subscription_plans(id, naam, prijs, price_per_pax)
       `,
       )
-      .order('start_datum', { ascending: false });
+      .order('start_date', { ascending: false });
 
     if (subError) {
       console.error('Supabase error fetching subscriptions:', subError);
@@ -516,11 +516,11 @@ export const organizationSubscriptionService = {
     }
 
     return organizations.map((org) => {
-      const subscription = subscriptions.find((sub) => sub.organisatie_id === org.id);
+      const subscription = subscriptions.find((sub) => sub.organization_id === org.id);
       return {
-        organisatie: org,
+        organization: org,
         subscription: subscription
-          ? ({ ...subscription, organisatie: org } as OrganizationSubscriptionWithDetails)
+          ? ({ ...subscription, organization: org } as OrganizationSubscriptionWithDetails)
           : null,
       };
     });
@@ -532,7 +532,7 @@ export const organizationSubscriptionService = {
       .select(
         `
         *,
-        organisatie:organisaties(id, bedrijfsnaam),
+        organization:organizations(id, company_name),
         plan:subscription_plans(id, naam, prijs)
       `,
       )
@@ -547,9 +547,9 @@ export const organizationSubscriptionService = {
     return data as OrganizationSubscriptionWithDetails;
   },
 
-  async hasActiveSubscription(organisatieId: string): Promise<boolean> {
+  async hasActiveSubscription(organizationId: string): Promise<boolean> {
     const todayString = buildTodayString();
-    const subscriptions = await fetchActiveSubscriptionRecords(organisatieId);
+    const subscriptions = await fetchActiveSubscriptionRecords(organizationId);
 
     if (subscriptions.length === 0) {
       return false;
@@ -562,24 +562,24 @@ export const organizationSubscriptionService = {
     return validIds.length > 0;
   },
 
-  async getByOrganisatieId(
-    organisatieId: string,
+  async getByOrganizationId(
+    organizationId: string,
   ): Promise<OrganizationSubscriptionWithDetails | null> {
     const { data, error } = await supabase
       .from('organization_subscriptions')
       .select(
         `
         *,
-        organisatie:organisaties(id, bedrijfsnaam),
+        organization:organizations(id, company_name),
         plan:subscription_plans(id, naam, prijs)
       `,
       )
-      .eq('organisatie_id', organisatieId)
-      .order('start_datum', { ascending: false })
+      .eq('organization_id', organizationId)
+      .order('start_date', { ascending: false })
       .limit(1);
 
     if (error) {
-      console.error('Supabase error getting subscription by organisation ID:', {
+      console.error('Supabase error getting subscription by organization ID:', {
         message: error.message,
         details: error.details,
         hint: error.hint,
@@ -595,15 +595,15 @@ export const organizationSubscriptionService = {
 
   async create(
     formData: OrganizationSubscriptionFormData,
-    organisatieId: string,
+    organizationId: string,
   ): Promise<OrganizationSubscription> {
     const { data, error } = await supabase
       .from('organization_subscriptions')
       .insert({
-        organisatie_id: organisatieId,
+        organization_id: organizationId,
         plan_id: formData.plan_id,
-        start_datum: formData.start_datum,
-        eind_datum: formData.eind_datum,
+        start_date: formData.start_date,
+        end_date: formData.end_date,
         status: formData.status,
       })
       .select()
@@ -619,10 +619,10 @@ export const organizationSubscriptionService = {
       throw new Error(`Database error: ${error.message} (Code: ${error.code})`);
     }
 
-    const hasActiveSubscription = await this.hasActiveSubscription(organisatieId);
+    const hasActiveSubscription = await this.hasActiveSubscription(organizationId);
 
     if (!hasActiveSubscription) {
-      await deactivateOrganisatieIfActive(organisatieId);
+      await deactivateOrganizationIfActive(organizationId);
     }
 
     return data as OrganizationSubscription;
@@ -643,17 +643,17 @@ export const organizationSubscriptionService = {
 
     const data = await persistOrganizationSubscriptionUpdate(id, updateData);
 
-    const hasActive = await this.hasActiveSubscription(currentMeta.organisatie_id);
+    const hasActive = await this.hasActiveSubscription(currentMeta.organization_id);
 
     if (!hasActive) {
-      await deactivateOrganisatieIfActive(currentMeta.organisatie_id);
+      await deactivateOrganizationIfActive(currentMeta.organization_id);
     }
 
     const planChanged =
       formData.plan_id && currentMeta.plan_id && formData.plan_id !== currentMeta.plan_id;
 
     if (planChanged) {
-      const extra = await enforceOrganisatorLimitsOnPlanChange(currentMeta.organisatie_id);
+      const extra = await enforceOrganizerLimitsOnPlanChange(currentMeta.organization_id);
       if ('enforcementResult' in extra) {
         return { ...data, enforcementResult: extra.enforcementResult };
       }
@@ -662,8 +662,8 @@ export const organizationSubscriptionService = {
     return data;
   },
 
-  async getSubscriptionsByOrganisatieId(
-    organisatieId: string,
+  async getSubscriptionsByOrganizationId(
+    organizationId: string,
   ): Promise<OrganizationSubscriptionWithDetails[]> {
     const { data, error } = await supabase
       .from('organization_subscriptions')
@@ -673,8 +673,8 @@ export const organizationSubscriptionService = {
         plan:subscription_plans(id, naam, prijs)
       `,
       )
-      .eq('organisatie_id', organisatieId)
-      .order('start_datum', { ascending: false });
+      .eq('organization_id', organizationId)
+      .order('start_date', { ascending: false });
 
     if (error) {
       console.error('Supabase error:', error);

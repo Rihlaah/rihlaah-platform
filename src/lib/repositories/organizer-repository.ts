@@ -2,50 +2,50 @@ import { supabase } from '@/lib/supabase/client';
 
 import { subscriptionPlanService } from './subscription-repository';
 
-import type { Organisator, OrganisatorFormData } from '@/lib/types';
+import type { Organizer, OrganizerFormData } from '@/lib/types';
 
 // ============================================================
 // Organizer Repository
-// Extracted from lib/database.ts — organisatorService
+// Extracted from lib/database.ts — organizerService
 // ============================================================
 
-async function fetchActiveOrganisatorCount(organisatieId: string): Promise<number> {
+async function fetchActiveOrganizerCount(organizationId: string): Promise<number> {
   const { count, error } = await supabase
     .from('users')
     .select('*', { count: 'exact', head: true })
-    .eq('organisatie_id', organisatieId)
-    .contains('role', ['organisator'])
-    .eq('status', 'actief');
+    .eq('organization_id', organizationId)
+    .contains('role', ['organizer'])
+    .eq('status', 'active');
 
   if (error) {
-    console.error('Supabase error getting organisators count from users table:', error);
+    console.error('Supabase error getting organizers count from users table:', error);
     throw new Error(`Database error: ${error.message}`);
   }
 
   return count || 0;
 }
 
-async function checkOrganisatorLimit(
-  organisatieId: string,
+async function checkOrganizerLimit(
+  organizationId: string,
 ): Promise<{ canAdd: boolean; reason: string | null }> {
-  const currentCount = await organisatorService.getActiveCountByOrganisatieId(organisatieId);
-  const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId);
+  const currentCount = await organizerService.getActiveCountByOrganizationId(organizationId);
+  const limits = await subscriptionPlanService.getLimitsForOrganization(organizationId);
 
   if (!limits) {
     return {
       canAdd: false,
-      reason: 'Geen actief abonnementsplan gevonden. Neem contact op met uw accountmanager.',
+      reason: 'Geen actief subscription_plan gevonden. Neem contact op met uw accountmanager.',
     };
   }
 
-  if (limits.maxOrganisatoren === -1) {
+  if (limits.maxOrganizers === -1) {
     return { canAdd: true, reason: null };
   }
 
-  if (currentCount >= limits.maxOrganisatoren) {
+  if (currentCount >= limits.maxOrganizers) {
     return {
       canAdd: false,
-      reason: `Uw huidige abonnementsplan staat maximaal ${limits.maxOrganisatoren} organisator(en) toe. U heeft momenteel ${currentCount} actieve organisator(en). Neem contact op met uw accountmanager om uw abonnement te upgraden.`,
+      reason: `Uw huidige abonnement staat maximaal ${limits.maxOrganizers} organisator(en) toe. U heeft momenteel ${currentCount} actieve organisator(en). Neem contact op met uw accountmanager om uw abonnement te upgraden.`,
     };
   }
 
@@ -53,27 +53,27 @@ async function checkOrganisatorLimit(
 }
 
 interface CreateWithUserResult {
-  organisator: Organisator;
-  user: Organisator;
+  organizer: Organizer;
+  user: Organizer;
 }
 
-async function updateExistingUserWithOrganisatorRole(
+async function updateExistingUserWithOrganizerRole(
   existingUser: { id: string; role: string | string[] },
-  formData: OrganisatorFormData,
-): Promise<Organisator> {
+  formData: OrganizerFormData,
+): Promise<Organizer> {
   const currentRoles = Array.isArray(existingUser.role) ? existingUser.role : [existingUser.role];
-  const updatedRoles = currentRoles.includes('organisator')
+  const updatedRoles = currentRoles.includes('organizer')
     ? currentRoles
-    : [...currentRoles, 'organisator'];
+    : [...currentRoles, 'organizer'];
 
   const { data: updatedUser, error: updateError } = await supabase
     .from('users')
     .update({
       role: updatedRoles,
-      voornaam: formData.voornaam,
-      achternaam: formData.achternaam,
-      mobiel: formData.mobiel,
-      status: formData.status as 'actief' | 'inactief' | 'pending',
+      first_name: formData.first_name,
+      last_name: formData.last_name,
+      mobile: formData.mobile,
+      status: formData.status as 'active' | 'inactive' | 'pending',
       updated_at: new Date().toISOString(),
     })
     .eq('id', existingUser.id)
@@ -85,34 +85,34 @@ async function updateExistingUserWithOrganisatorRole(
     throw new Error(`Failed to update user account: ${updateError.message}`);
   }
 
-  return updatedUser as Organisator;
+  return updatedUser as Organizer;
 }
 
 interface NewUserOptions {
-  organisatieId: string;
-  formData: OrganisatorFormData;
+  organizationId: string;
+  formData: OrganizerFormData;
   authUserId: string;
   createdBy?: string;
 }
 
 export interface CreateWithUserParams {
-  organisatieId: string;
-  formData: OrganisatorFormData;
+  organizationId: string;
+  formData: OrganizerFormData;
   authUserId: string;
   createdBy?: string;
 }
 
-async function createNewUserWithOrganisatorRole(options: NewUserOptions): Promise<Organisator> {
-  const { organisatieId, formData, authUserId, createdBy } = options;
+async function createNewUserWithOrganizerRole(options: NewUserOptions): Promise<Organizer> {
+  const { organizationId, formData, authUserId, createdBy } = options;
   const userData = {
     auth_user_id: authUserId,
     email: formData.email,
-    voornaam: formData.voornaam,
-    achternaam: formData.achternaam,
-    mobiel: formData.mobiel,
-    role: ['organisator'] as const,
-    organisatie_id: organisatieId,
-    status: formData.status as 'actief' | 'inactief' | 'pending',
+    first_name: formData.first_name,
+    last_name: formData.last_name,
+    mobile: formData.mobile,
+    role: ['organizer'] as const,
+    organization_id: organizationId,
+    status: formData.status as 'active' | 'inactive' | 'pending',
     created_by: createdBy || null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -141,27 +141,27 @@ async function createNewUserWithOrganisatorRole(options: NewUserOptions): Promis
     throw new Error(`Failed to create user account: ${userError.message}`);
   }
 
-  return newUser as Organisator;
+  return newUser as Organizer;
 }
 
 async function enforceExcessDeactivations(
-  organisatieId: string,
+  organizationId: string,
   excessCount: number,
 ): Promise<{ deactivated: number; message: string; deactivatedEmails: string[] }> {
-  const { data: activeOrganisators, error: fetchError } = await supabase
+  const { data: activeOrganizers, error: fetchError } = await supabase
     .from('users')
-    .select('id, voornaam, achternaam, email, created_at')
-    .eq('organisatie_id', organisatieId)
-    .contains('role', ['organisator'])
-    .eq('status', 'actief')
+    .select('id, first_name, last_name, email, created_at')
+    .eq('organization_id', organizationId)
+    .contains('role', ['organizer'])
+    .eq('status', 'active')
     .order('created_at', { ascending: false });
 
   if (fetchError) {
-    console.error('Error fetching active organisators:', fetchError);
+    console.error('Error fetching active organizers:', fetchError);
     throw new Error(`Database error: ${fetchError.message}`);
   }
 
-  if (!activeOrganisators || activeOrganisators.length === 0) {
+  if (!activeOrganizers || activeOrganizers.length === 0) {
     return {
       deactivated: 0,
       message: 'Geen actieve organisatoren gevonden',
@@ -169,35 +169,35 @@ async function enforceExcessDeactivations(
     };
   }
 
-  const organisatorsToDeactivate = activeOrganisators.slice(0, excessCount);
+  const organizersToDeactivate = activeOrganizers.slice(0, excessCount);
   let deactivatedCount = 0;
   const deactivatedEmails: string[] = [];
 
-  for (const organisator of organisatorsToDeactivate) {
+  for (const organizer of organizersToDeactivate) {
     const { error: userError } = await supabase
       .from('users')
-      .update({ status: 'inactief', updated_at: new Date().toISOString() })
-      .eq('id', organisator.id)
-      .contains('role', ['organisator']);
+      .update({ status: 'inactive', updated_at: new Date().toISOString() })
+      .eq('id', organizer.id)
+      .contains('role', ['organizer']);
 
     if (userError) {
-      console.error(`Error deactivating user for ${organisator.email}:`, userError);
+      console.error(`Error deactivating user for ${organizer.email}:`, userError);
     } else {
       deactivatedCount++;
-      deactivatedEmails.push(organisator.email);
+      deactivatedEmails.push(organizer.email);
     }
   }
 
   const message =
     deactivatedCount > 0
-      ? `${deactivatedCount} organisator(en) automatisch op inactief gezet vanwege abonnementsplan limiet: ${deactivatedEmails.join(', ')}`
+      ? `${deactivatedCount} organizer(en) automatisch op inactief gezet vanwege subscription_plan limiet: ${deactivatedEmails.join(', ')}`
       : 'Geen organisatoren gedeactiveerd';
 
   return { deactivated: deactivatedCount, message, deactivatedEmails };
 }
 
-async function removeOrganisatorRole(userId: string, currentRoles: string[]): Promise<void> {
-  const updatedRoles = currentRoles.filter((role) => role !== 'organisator');
+async function removeOrganizerRole(userId: string, currentRoles: string[]): Promise<void> {
+  const updatedRoles = currentRoles.filter((role) => role !== 'organizer');
 
   const { error: updateError } = await supabase
     .from('users')
@@ -210,59 +210,59 @@ async function removeOrganisatorRole(userId: string, currentRoles: string[]): Pr
   }
 }
 
-async function deleteOrganisatorUserRecord(userId: string): Promise<void> {
+async function deleteOrganizerUserRecord(userId: string): Promise<void> {
   const { error: deleteError } = await supabase.from('users').delete().eq('id', userId);
 
   if (deleteError) {
-    console.error('Error deleting organisator from users table:', deleteError);
+    console.error('Error deleting organizer from users table:', deleteError);
     throw new Error(`Database error: ${deleteError.message}`);
   }
 }
 
-export const organisatorService = {
-  async getByOrganisatieId(organisatieId: string): Promise<Organisator[]> {
+export const organizerService = {
+  async getByOrganizationId(organizationId: string): Promise<Organizer[]> {
     const { data: usersData, error: usersError } = await supabase
       .from('users')
       .select('*')
-      .eq('organisatie_id', organisatieId)
-      .contains('role', ['organisator'])
+      .eq('organization_id', organizationId)
+      .contains('role', ['organizer'])
       .order('created_at', { ascending: false });
 
     if (usersError) {
-      console.error('Error fetching organisators from users table:', usersError);
+      console.error('Error fetching organizers from users table:', usersError);
       throw usersError;
     }
 
-    return (usersData || []) as Organisator[];
+    return (usersData || []) as Organizer[];
   },
 
-  async getById(id: string): Promise<Organisator> {
+  async getById(id: string): Promise<Organizer> {
     const { data, error } = await supabase
       .from('users')
       .select('*')
       .eq('id', id)
-      .contains('role', ['organisator'])
+      .contains('role', ['organizer'])
       .single();
 
     if (error) {
-      console.error('Supabase error getting organisator from users table:', error);
+      console.error('Supabase error getting organizer from users table:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as Organisator;
+    return data as Organizer;
   },
 
-  async getActiveCountByOrganisatieId(organisatieId: string): Promise<number> {
-    return fetchActiveOrganisatorCount(organisatieId);
+  async getActiveCountByOrganizationId(organizationId: string): Promise<number> {
+    return fetchActiveOrganizerCount(organizationId);
   },
 
-  async canAddOrganisator(
-    organisatieId: string,
+  async canAddOrganizer(
+    organizationId: string,
   ): Promise<{ canAdd: boolean; reason: string | null }> {
     try {
-      return await checkOrganisatorLimit(organisatieId);
+      return await checkOrganizerLimit(organizationId);
     } catch (error) {
-      console.error('Error checking organisator limit:', error);
+      console.error('Error checking organizer limit:', error);
       return {
         canAdd: false,
         reason: 'Er is een fout opgetreden bij het controleren van de limiet. Probeer het opnieuw.',
@@ -270,29 +270,29 @@ export const organisatorService = {
     }
   },
 
-  async enforceOrganisatorLimits(
-    organisatieId: string,
+  async enforceOrganizerLimits(
+    organizationId: string,
   ): Promise<{ deactivated: number; message: string; deactivatedEmails?: string[] }> {
     try {
-      const currentCount = await this.getActiveCountByOrganisatieId(organisatieId);
-      const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId);
+      const currentCount = await this.getActiveCountByOrganizationId(organizationId);
+      const limits = await subscriptionPlanService.getLimitsForOrganization(organizationId);
 
       if (!limits) {
-        return { deactivated: 0, message: 'Geen actief abonnementsplan gevonden' };
+        return { deactivated: 0, message: 'Geen actief subscription_plan gevonden' };
       }
 
-      if (limits.maxOrganisatoren === -1) {
+      if (limits.maxOrganizers === -1) {
         return { deactivated: 0, message: 'Onbeperkt aantal organisatoren toegestaan' };
       }
 
-      if (currentCount <= limits.maxOrganisatoren) {
+      if (currentCount <= limits.maxOrganizers) {
         return { deactivated: 0, message: 'Binnen de limiet' };
       }
 
-      const excessCount = currentCount - limits.maxOrganisatoren;
-      return enforceExcessDeactivations(organisatieId, excessCount);
+      const excessCount = currentCount - limits.maxOrganizers;
+      return enforceExcessDeactivations(organizationId, excessCount);
     } catch (error) {
-      console.error('Error enforcing organisator limits:', error);
+      console.error('Error enforcing organizer limits:', error);
       throw new Error(
         `Database error: ${error instanceof Error ? error.message : 'Unknown error'}`,
         { cause: error },
@@ -300,43 +300,43 @@ export const organisatorService = {
     }
   },
 
-  async create(organisatieId: string, formData: OrganisatorFormData): Promise<Organisator> {
-    const organisatorData = {
-      organisatie_id: organisatieId,
-      voornaam: formData.voornaam,
-      achternaam: formData.achternaam,
+  async create(organizationId: string, formData: OrganizerFormData): Promise<Organizer> {
+    const organizerData = {
+      organization_id: organizationId,
+      first_name: formData.first_name,
+      last_name: formData.last_name,
       email: formData.email,
-      mobiel: formData.mobiel,
-      status: formData.status as 'actief' | 'inactief' | 'pending',
+      mobile: formData.mobile,
+      status: formData.status as 'active' | 'inactive' | 'pending',
     };
 
     const { data, error } = await supabase
-      .from('organisators')
-      .insert(organisatorData)
+      .from('organizers')
+      .insert(organizerData)
       .select()
       .single();
 
     if (error) {
-      console.error('Supabase error creating organisator:', error);
+      console.error('Supabase error creating organizer:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as Organisator;
+    return data as Organizer;
   },
 
   // eslint-disable-next-line max-params -- backward-compatible public API
   async createWithUser(
-    organisatieId: string,
-    formData: OrganisatorFormData,
+    organizationId: string,
+    formData: OrganizerFormData,
     authUserId: string,
     createdBy?: string | null,
     skipLimitCheck?: boolean,
   ): Promise<CreateWithUserResult> {
     if (!skipLimitCheck) {
       try {
-        const limitCheck = await this.canAddOrganisator(organisatieId);
+        const limitCheck = await this.canAddOrganizer(organizationId);
         if (!limitCheck.canAdd) {
-          throw new Error(limitCheck.reason || 'Organisator limiet bereikt');
+          throw new Error(limitCheck.reason || 'Organizer limiet bereikt');
         }
       } catch (error) {
         console.warn(
@@ -350,65 +350,65 @@ export const organisatorService = {
       .from('users')
       .select('*')
       .eq('auth_user_id', authUserId)
-      .eq('organisatie_id', organisatieId)
+      .eq('organization_id', organizationId)
       .maybeSingle();
 
     const user = existingUser
-      ? await updateExistingUserWithOrganisatorRole(existingUser, formData)
-      : await createNewUserWithOrganisatorRole({
-          organisatieId,
+      ? await updateExistingUserWithOrganizerRole(existingUser, formData)
+      : await createNewUserWithOrganizerRole({
+          organizationId,
           formData,
           authUserId,
           createdBy: createdBy ?? undefined,
         });
 
-    return { organisator: user, user };
+    return { organizer: user, user };
   },
 
   async createMultiple(
-    organisatieId: string,
-    organisators: OrganisatorFormData[],
-  ): Promise<Organisator[]> {
-    const organisatorData = organisators.map((org) => ({
-      organisatie_id: organisatieId,
-      voornaam: org.voornaam,
-      achternaam: org.achternaam,
+    organizationId: string,
+    organizers: OrganizerFormData[],
+  ): Promise<Organizer[]> {
+    const organizerData = organizers.map((org) => ({
+      organization_id: organizationId,
+      first_name: org.first_name,
+      last_name: org.last_name,
       email: org.email,
-      mobiel: org.mobiel,
-      status: org.status as 'actief' | 'inactief' | 'pending',
+      mobile: org.mobile,
+      status: org.status as 'active' | 'inactive' | 'pending',
     }));
 
-    const { data, error } = await supabase.from('organisators').insert(organisatorData).select();
+    const { data, error } = await supabase.from('organizers').insert(organizerData).select();
 
     if (error) {
       throw error;
     }
 
-    return data as Organisator[];
+    return data as Organizer[];
   },
 
   async createMultipleWithUsers(
-    organisatieId: string,
-    organisators: OrganisatorFormData[],
+    organizationId: string,
+    organizers: OrganizerFormData[],
     authUserIds: string[],
   ): Promise<CreateWithUserResult[]> {
-    if (organisators.length !== authUserIds.length) {
-      throw new Error('Number of organisators must match number of auth user IDs');
+    if (organizers.length !== authUserIds.length) {
+      throw new Error('Number of organizers must match number of auth user IDs');
     }
 
     const results: CreateWithUserResult[] = [];
 
-    for (let i = 0; i < organisators.length; i++) {
-      const organisator = organisators[i];
+    for (let i = 0; i < organizers.length; i++) {
+      const organizer = organizers[i];
       const authUserId = authUserIds[i];
 
       try {
-        const result = await this.createWithUser(organisatieId, organisator, authUserId);
+        const result = await this.createWithUser(organizationId, organizer, authUserId);
         results.push(result);
       } catch (error) {
-        console.error(`Error creating organisator ${i + 1}:`, error);
+        console.error(`Error creating organizer ${i + 1}:`, error);
         for (const result of results) {
-          await this.delete(result.organisator.id);
+          await this.delete(result.organizer.id);
         }
         throw error;
       }
@@ -418,36 +418,33 @@ export const organisatorService = {
   },
 
   async enforceActivationLimit(id: string): Promise<void> {
-    const { data: currentOrganisator, error: fetchError } = await supabase
+    const { data: currentOrganizer, error: fetchError } = await supabase
       .from('users')
-      .select('organisatie_id, status')
+      .select('organization_id, status')
       .eq('id', id)
-      .contains('role', ['organisator'])
+      .contains('role', ['organizer'])
       .single();
 
     if (fetchError) {
-      console.error('Error fetching current organisator from users table:', fetchError);
+      console.error('Error fetching current organizer from users table:', fetchError);
       throw new Error(`Database error: ${fetchError.message}`);
     }
 
-    if (currentOrganisator.status !== 'actief') {
-      const limitCheck = await this.canAddOrganisator(currentOrganisator.organisatie_id);
+    if (currentOrganizer.status !== 'active') {
+      const limitCheck = await this.canAddOrganizer(currentOrganizer.organization_id);
       if (!limitCheck.canAdd) {
-        throw new Error(limitCheck.reason || 'Organisator limiet bereikt');
+        throw new Error(limitCheck.reason || 'Organizer limiet bereikt');
       }
     }
   },
 
-  async propagateStatusToUser(
-    email: string,
-    formData: Partial<OrganisatorFormData>,
-  ): Promise<void> {
+  async propagateStatusToUser(email: string, formData: Partial<OrganizerFormData>): Promise<void> {
     const { error: userUpdateError } = await supabase
       .from('users')
       .update({
         status: formData.status,
-        voornaam: formData.voornaam,
-        achternaam: formData.achternaam,
+        first_name: formData.first_name,
+        last_name: formData.last_name,
         updated_at: new Date().toISOString(),
       })
       .eq('email', email);
@@ -457,23 +454,23 @@ export const organisatorService = {
     }
   },
 
-  async update(id: string, formData: Partial<OrganisatorFormData>): Promise<Organisator> {
-    if (formData.status === 'actief') {
+  async update(id: string, formData: Partial<OrganizerFormData>): Promise<Organizer> {
+    if (formData.status === 'active') {
       await this.enforceActivationLimit(id);
     }
 
     const { data, error } = await supabase
       .from('users')
       .update({
-        voornaam: formData.voornaam,
-        achternaam: formData.achternaam,
+        first_name: formData.first_name,
+        last_name: formData.last_name,
         email: formData.email,
-        mobiel: formData.mobiel,
+        mobile: formData.mobile,
         status: formData.status,
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
-      .contains('role', ['organisator'])
+      .contains('role', ['organizer'])
       .select()
       .single();
 
@@ -486,33 +483,33 @@ export const organisatorService = {
       await this.propagateStatusToUser(data.email, formData);
     }
 
-    return data as Organisator;
+    return data as Organizer;
   },
 
   async delete(id: string): Promise<void> {
     const { data: user, error: fetchError } = await supabase
       .from('users')
-      .select('id, email, auth_user_id, role, organisatie_id')
+      .select('id, email, auth_user_id, role, organization_id')
       .eq('id', id)
-      .contains('role', ['organisator'])
+      .contains('role', ['organizer'])
       .single();
 
     if (fetchError) {
-      console.error('Error fetching organisator for deletion from users table:', fetchError);
+      console.error('Error fetching organizer for deletion from users table:', fetchError);
       throw new Error(`Database error: ${fetchError.message}`);
     }
 
     if (!user) {
-      throw new Error('Organisator not found');
+      throw new Error('Organizer not found');
     }
 
     const currentRoles = Array.isArray(user.role) ? user.role : [user.role];
     const hasMultipleRoles = currentRoles.length > 1;
 
     if (hasMultipleRoles) {
-      await removeOrganisatorRole(id, currentRoles);
+      await removeOrganizerRole(id, currentRoles);
     } else {
-      await deleteOrganisatorUserRecord(id);
+      await deleteOrganizerUserRecord(id);
     }
   },
 };

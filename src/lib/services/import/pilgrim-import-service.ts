@@ -28,7 +28,7 @@ export class PilgrimImportError extends Error {
 interface ImportFormData {
   file: File;
   tripId: string;
-  organisatieId: string;
+  organizationId: string;
   createdByUserId: string | null;
 }
 
@@ -60,7 +60,7 @@ interface ExistingDataMaps {
 
 interface ImportContext {
   tripId: string;
-  organisatieId: string;
+  organizationId: string;
   createdBy: string | null;
   validatedRows: ValidatedRow[];
   existingData: ExistingDataMaps;
@@ -74,26 +74,26 @@ const DEFAULT_MAX_GROUP_SIZE = 15;
 // --- Template Generation ---
 
 const TEMPLATE_COLUMNS: Array<{ key: string; header: string; width: number }> = [
-  { key: 'voornaam', header: 'Voornaam', width: 12 },
-  { key: 'achternaam', header: 'Achternaam', width: 15 },
-  { key: 'geboortedatum', header: 'Geboortedatum', width: 12 },
-  { key: 'nationaliteit', header: 'Nationaliteit', width: 12 },
-  { key: 'geslacht', header: 'Geslacht', width: 8 },
-  { key: 'voorkeurstaal', header: 'Voorkeurstaal', width: 15 },
+  { key: 'first_name', header: 'FirstName', width: 12 },
+  { key: 'last_name', header: 'LastName', width: 15 },
+  { key: 'date_of_birth', header: 'DateOfBirth', width: 12 },
+  { key: 'nationality', header: 'Nationality', width: 12 },
+  { key: 'gender', header: 'Gender', width: 8 },
+  { key: 'preferred_language', header: 'PreferredLanguage', width: 15 },
   { key: 'email', header: 'Email', width: 20 },
-  { key: 'mobiel', header: 'Mobiel', width: 12 },
-  { key: 'adres', header: 'Adres', width: 20 },
-  { key: 'postcode', header: 'Postcode', width: 10 },
-  { key: 'woonplaats', header: 'Woonplaats', width: 15 },
-  { key: 'noodcontact_relatie', header: 'Noodcontact Relatie', width: 15 },
-  { key: 'noodcontact_naam', header: 'Noodcontact Naam', width: 15 },
-  { key: 'noodcontact_mobiel', header: 'Noodcontact Mobiel', width: 15 },
-  { key: 'paspoortnummer', header: 'Paspoortnummer', width: 12 },
-  { key: 'paspoort_vervaldatum', header: 'Paspoort Vervaldatum', width: 15 },
-  { key: 'visum_status', header: 'Visum Status', width: 12 },
-  { key: 'visum_vervaldatum', header: 'Visum Vervaldatum', width: 15 },
-  { key: 'medische_aandoeningen', header: 'Medische Aandoeningen', width: 20 },
-  { key: 'rolstoel', header: 'Rolstoel', width: 8 },
+  { key: 'mobile', header: 'Mobile', width: 12 },
+  { key: 'address', header: 'Address', width: 20 },
+  { key: 'postal_code', header: 'PostalCode', width: 10 },
+  { key: 'city', header: 'City', width: 15 },
+  { key: 'emergency_contact_relationship', header: 'Noodcontact Relatie', width: 15 },
+  { key: 'emergency_contact_name', header: 'Noodcontact Naam', width: 15 },
+  { key: 'emergency_contact_mobile', header: 'Noodcontact Mobile', width: 15 },
+  { key: 'passport_number', header: 'PassportNumber', width: 12 },
+  { key: 'passport_expiry_date', header: 'Paspoort Vervaldatum', width: 15 },
+  { key: 'visa_status', header: 'Visum Status', width: 12 },
+  { key: 'visa_expiry_date', header: 'Visum Vervaldatum', width: 15 },
+  { key: 'medical_conditions', header: 'Medische Aandoeningen', width: 20 },
+  { key: 'wheelchair', header: 'Rolstoel', width: 8 },
   { key: 'booking_number', header: 'Booking Number', width: 15 },
   { key: 'co_bookers_together', header: 'Co-bookers Together', width: 18 },
   { key: 'room_type_booked', header: 'Room Type Booked', width: 15 },
@@ -103,101 +103,101 @@ const TEMPLATE_HEADERS = Object.fromEntries(TEMPLATE_COLUMNS.map((col) => [col.k
 
 const TEMPLATE_EXAMPLE_ROWS = [
   {
-    voornaam: 'Mohamed',
-    achternaam: 'Ahmed',
-    geboortedatum: '1985-03-15',
-    nationaliteit: 'Nederlandse',
-    geslacht: 'man',
-    voorkeurstaal: 'Nederlands',
+    first_name: 'Mohamed',
+    last_name: 'Ahmed',
+    date_of_birth: '1985-03-15',
+    nationality: 'Nederlandse',
+    gender: 'male',
+    preferred_language: 'Nederlands',
     email: 'mohamed.ahmed@email.com',
-    mobiel: '0612345678',
-    adres: 'Hoofdstraat 123',
-    postcode: '1234AB',
-    woonplaats: 'Amsterdam',
-    noodcontact_relatie: 'Partner',
-    noodcontact_naam: 'Fatima Ahmed',
-    noodcontact_mobiel: '0687654321',
-    paspoortnummer: 'NL1234567',
-    paspoort_vervaldatum: '2028-12-31',
-    visum_status: 'Geldig',
-    visum_vervaldatum: '2026-06-30',
-    medische_aandoeningen: 'Geen',
-    rolstoel: 'nee',
+    mobile: '0612345678',
+    address: 'Hoofdstraat 123',
+    postal_code: '1234AB',
+    city: 'Amsterdam',
+    emergency_contact_relationship: 'Partner',
+    emergency_contact_name: 'Fatima Ahmed',
+    emergency_contact_mobile: '0687654321',
+    passport_number: 'NL1234567',
+    passport_expiry_date: '2028-12-31',
+    visa_status: 'Valid',
+    visa_expiry_date: '2026-06-30',
+    medical_conditions: 'Geen',
+    wheelchair: 'nee',
     booking_number: 'BOOK001',
     co_bookers_together: 'ja',
     room_type_booked: '2-persoons',
   },
   {
-    voornaam: 'Aisha',
-    achternaam: 'Hassan',
-    geboortedatum: '1990-07-22',
-    nationaliteit: 'Nederlandse',
-    geslacht: 'vrouw',
-    voorkeurstaal: 'Arabisch (darija)',
+    first_name: 'Aisha',
+    last_name: 'Hassan',
+    date_of_birth: '1990-07-22',
+    nationality: 'Nederlandse',
+    gender: 'female',
+    preferred_language: 'Arabisch (darija)',
     email: 'aisha.hassan@email.com',
-    mobiel: '0698765432',
-    adres: 'Kerkstraat 45',
-    postcode: '5678CD',
-    woonplaats: 'Rotterdam',
-    noodcontact_relatie: 'Ouder',
-    noodcontact_naam: 'Hassan Al-Mahmoud',
-    noodcontact_mobiel: '0611122233',
-    paspoortnummer: 'NL7654321',
-    paspoort_vervaldatum: '2029-05-15',
-    visum_status: 'Aangevraagd',
-    visum_vervaldatum: '',
-    medische_aandoeningen: 'Diabetes type 2',
-    rolstoel: 'nee',
+    mobile: '0698765432',
+    address: 'Kerkstraat 45',
+    postal_code: '5678CD',
+    city: 'Rotterdam',
+    emergency_contact_relationship: 'Ouder',
+    emergency_contact_name: 'Hassan Al-Mahmoud',
+    emergency_contact_mobile: '0611122233',
+    passport_number: 'NL7654321',
+    passport_expiry_date: '2029-05-15',
+    visa_status: 'Requested',
+    visa_expiry_date: '',
+    medical_conditions: 'Diabetes type 2',
+    wheelchair: 'nee',
     booking_number: 'BOOK001',
     co_bookers_together: 'ja',
     room_type_booked: '2-persoons',
   },
   {
-    voornaam: 'Omar',
-    achternaam: 'El-Karim',
-    geboortedatum: '1988-11-08',
-    nationaliteit: 'Nederlandse',
-    geslacht: 'man',
-    voorkeurstaal: 'Engels',
+    first_name: 'Omar',
+    last_name: 'El-Karim',
+    date_of_birth: '1988-11-08',
+    nationality: 'Nederlandse',
+    gender: 'male',
+    preferred_language: 'Engels',
     email: 'omar.elkarim@email.com',
-    mobiel: '0644556677',
-    adres: 'Marktplein 12',
-    postcode: '9012EF',
-    woonplaats: 'Utrecht',
-    noodcontact_relatie: 'Broer/Zus',
-    noodcontact_naam: 'Yusuf El-Karim',
-    noodcontact_mobiel: '0688899900',
-    paspoortnummer: 'NL9876543',
-    paspoort_vervaldatum: '2027-09-20',
-    visum_status: 'Geldig',
-    visum_vervaldatum: '2025-12-31',
-    medische_aandoeningen: 'Geen',
-    rolstoel: 'nee',
+    mobile: '0644556677',
+    address: 'Marktplein 12',
+    postal_code: '9012EF',
+    city: 'Utrecht',
+    emergency_contact_relationship: 'Broer/Zus',
+    emergency_contact_name: 'Yusuf El-Karim',
+    emergency_contact_mobile: '0688899900',
+    passport_number: 'NL9876543',
+    passport_expiry_date: '2027-09-20',
+    visa_status: 'Valid',
+    visa_expiry_date: '2025-12-31',
+    medical_conditions: 'Geen',
+    wheelchair: 'nee',
     booking_number: 'BOOK002',
     co_bookers_together: 'nee',
     room_type_booked: '3-persoons',
   },
   {
-    voornaam: 'Fatima',
-    achternaam: 'Al-Rashid',
-    geboortedatum: '1995-03-15',
-    nationaliteit: 'Nederlandse',
-    geslacht: 'vrouw',
-    voorkeurstaal: 'Nederlands',
+    first_name: 'Fatima',
+    last_name: 'Al-Rashid',
+    date_of_birth: '1995-03-15',
+    nationality: 'Nederlandse',
+    gender: 'female',
+    preferred_language: 'Nederlands',
     email: 'fatima.alrashid@email.com',
-    mobiel: '0611223344',
-    adres: 'Hoofdstraat 78',
-    postcode: '1234AB',
-    woonplaats: 'Amsterdam',
-    noodcontact_relatie: 'Partner',
-    noodcontact_naam: 'Ahmed Al-Rashid',
-    noodcontact_mobiel: '0655667788',
-    paspoortnummer: 'NL1112223',
-    paspoort_vervaldatum: '2028-08-10',
-    visum_status: 'Geldig',
-    visum_vervaldatum: '2026-06-30',
-    medische_aandoeningen: 'Geen',
-    rolstoel: 'nee',
+    mobile: '0611223344',
+    address: 'Hoofdstraat 78',
+    postal_code: '1234AB',
+    city: 'Amsterdam',
+    emergency_contact_relationship: 'Partner',
+    emergency_contact_name: 'Ahmed Al-Rashid',
+    emergency_contact_mobile: '0655667788',
+    passport_number: 'NL1112223',
+    passport_expiry_date: '2028-08-10',
+    visa_status: 'Valid',
+    visa_expiry_date: '2026-06-30',
+    medical_conditions: 'Geen',
+    wheelchair: 'nee',
     booking_number: 'BOOK003',
     co_bookers_together: 'nee',
     room_type_booked: '1-persoons',
@@ -445,17 +445,17 @@ async function createAuthUsersInBatches(params: {
 function buildUserRecord(params: {
   authUserId: string;
   row: PilgrimRowData;
-  organisatieId: string;
+  organizationId: string;
   createdBy: string | null;
 }): Record<string, unknown> {
   return {
     auth_user_id: params.authUserId,
     email: params.row.email,
-    voornaam: params.row.voornaam,
-    achternaam: params.row.achternaam,
+    first_name: params.row.first_name,
+    last_name: params.row.last_name,
     role: ['pilgrim'],
-    organisatie_id: params.organisatieId,
-    status: 'actief',
+    organization_id: params.organizationId,
+    status: 'active',
     created_by: params.createdBy,
   };
 }
@@ -472,7 +472,7 @@ async function batchCreateUserRecords(
     buildUserRecord({
       authUserId: entry.authUserId,
       row: entry.row,
-      organisatieId: context.organisatieId,
+      organizationId: context.organizationId,
       createdBy: context.createdBy,
     }),
   );
@@ -507,44 +507,44 @@ async function batchCreateUserRecords(
 
 function buildPilgrimContactFields(row: PilgrimRowData): Record<string, unknown> {
   return {
-    mobiel: row.mobiel ?? null,
-    adres: row.adres ?? null,
-    postcode: row.postcode ?? null,
-    woonplaats: row.woonplaats ?? null,
-    noodcontact_relatie: row.noodcontact_relatie ?? null,
-    noodcontact_naam: row.noodcontact_naam ?? null,
-    noodcontact_mobiel: row.noodcontact_mobiel ?? null,
+    mobile: row.mobile ?? null,
+    address: row.address ?? null,
+    postal_code: row.postal_code ?? null,
+    city: row.city ?? null,
+    emergency_contact_relationship: row.emergency_contact_relationship ?? null,
+    emergency_contact_name: row.emergency_contact_name ?? null,
+    emergency_contact_mobile: row.emergency_contact_mobile ?? null,
   };
 }
 
 function buildPilgrimDocumentFields(row: PilgrimRowData): Record<string, unknown> {
   return {
-    paspoortnummer: row.paspoortnummer ?? null,
-    paspoort_vervaldatum: excelDateToJSDate(row.paspoort_vervaldatum),
-    visum_status: row.visum_status ?? null,
-    visum_vervaldatum: excelDateToJSDate(row.visum_vervaldatum),
-    medische_aandoeningen: row.medische_aandoeningen ?? null,
-    rolstoel: normalizeBoolean(row.rolstoel),
+    passport_number: row.passport_number ?? null,
+    passport_expiry_date: excelDateToJSDate(row.passport_expiry_date),
+    visa_status: row.visa_status ?? null,
+    visa_expiry_date: excelDateToJSDate(row.visa_expiry_date),
+    medical_conditions: row.medical_conditions ?? null,
+    wheelchair: normalizeBoolean(row.wheelchair),
   };
 }
 
 function buildPilgrimRecord(params: {
   authUserId: string;
   row: PilgrimRowData;
-  organisatieId: string;
+  organizationId: string;
 }): Record<string, unknown> {
   return {
     auth_user_id: params.authUserId,
-    voornaam: params.row.voornaam,
-    achternaam: params.row.achternaam,
-    geboortedatum: excelDateToJSDate(params.row.geboortedatum),
-    nationaliteit: params.row.nationaliteit ?? null,
-    geslacht: params.row.geslacht?.toLowerCase() ?? null,
-    voorkeurstaal: params.row.voorkeurstaal ?? null,
+    first_name: params.row.first_name,
+    last_name: params.row.last_name,
+    date_of_birth: excelDateToJSDate(params.row.date_of_birth),
+    nationality: params.row.nationality ?? null,
+    gender: params.row.gender?.toLowerCase() ?? null,
+    preferred_language: params.row.preferred_language ?? null,
     email: params.row.email,
     ...buildPilgrimContactFields(params.row),
     ...buildPilgrimDocumentFields(params.row),
-    organisatie_id: params.organisatieId,
+    organization_id: params.organizationId,
   };
 }
 
@@ -591,7 +591,7 @@ async function batchCreatePilgrimRecords(
     buildPilgrimRecord({
       authUserId: entry.authUserId,
       row: entry.row,
-      organisatieId: context.organisatieId,
+      organizationId: context.organizationId,
     }),
   );
 
@@ -670,7 +670,7 @@ async function batchCreateTripLinks(
 
 async function updatePilgrimStatusForLink(params: {
   pilgrimId: string;
-  organisatieId: string;
+  organizationId: string;
 }): Promise<void> {
   const supabase = getSupabaseAdmin();
 
@@ -688,7 +688,7 @@ async function updatePilgrimStatusForLink(params: {
     .from('users')
     .select('id')
     .eq('auth_user_id', pilgrimData.auth_user_id)
-    .eq('organisatie_id', params.organisatieId)
+    .eq('organization_id', params.organizationId)
     .single();
 
   if (!userRecord?.id) {
@@ -697,19 +697,19 @@ async function updatePilgrimStatusForLink(params: {
 
   await supabase.rpc('update_pilgrim_status_for_user', {
     p_user_id: userRecord.id,
-    p_organisatie_id: params.organisatieId,
+    p_organization_id: params.organizationId,
   });
 }
 
 async function updateStatusForNewLinks(params: {
   links: Array<{ id: string; pilgrim_id: string }>;
-  organisatieId: string;
+  organizationId: string;
 }): Promise<void> {
   for (const link of params.links) {
     try {
       await updatePilgrimStatusForLink({
         pilgrimId: link.pilgrim_id,
-        organisatieId: params.organisatieId,
+        organizationId: params.organizationId,
       });
     } catch {
       // Status update failures are non-critical
@@ -954,22 +954,22 @@ function collectPilgrimIdsForNewLinks(
 
 async function fetchMaxGroupSize(params: {
   tripId: string;
-  organisatieId: string;
+  organizationId: string;
 }): Promise<number> {
   const supabase = getSupabaseAdmin();
   const { data: tripData } = await supabase
     .from('trips')
-    .select('begeleider_id, organisatie_id, max_groepsgrootte')
+    .select('lead_guide_id, organization_id, max_group_size')
     .eq('id', params.tripId)
     .single();
 
-  if (tripData?.max_groepsgrootte) {
-    return tripData.max_groepsgrootte;
+  if (tripData?.max_group_size) {
+    return tripData.max_group_size;
   }
 
-  if (tripData?.organisatie_id) {
+  if (tripData?.organization_id) {
     try {
-      return await tripSettingsService.getMaxGroepsgrootte(tripData.organisatie_id);
+      return await tripSettingsService.getMaxGroepsgrootte(tripData.organization_id);
     } catch {
       // Fall through to default
     }
@@ -980,7 +980,7 @@ async function fetchMaxGroupSize(params: {
 
 async function autoAssignPilgrimsToGroups(params: {
   tripId: string;
-  organisatieId: string;
+  organizationId: string;
 }): Promise<void> {
   const maxGroupSize = await fetchMaxGroupSize(params);
 
@@ -1008,17 +1008,17 @@ async function assignGuideToFirstGroup(tripId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
   const { data: tripData } = await supabase
     .from('trips')
-    .select('begeleider_id')
+    .select('lead_guide_id')
     .eq('id', tripId)
     .single();
 
-  if (!tripData?.begeleider_id) {
+  if (!tripData?.lead_guide_id) {
     return;
   }
 
   const groups = await groupService.getByTripId(tripId, true);
   if (groups.length > 0) {
-    await groupService.update(groups[0].id, { guide_id: tripData.begeleider_id }, true);
+    await groupService.update(groups[0].id, { guide_id: tripData.lead_guide_id }, true);
   }
 }
 
@@ -1082,7 +1082,7 @@ function buildSuccessResults(validatedRows: ValidatedRow[]): ImportResult {
   return {
     success: validatedRows.map(({ row, rowNumber }) => ({
       row: rowNumber,
-      name: `${row.voornaam} ${row.achternaam}`,
+      name: `${row.first_name} ${row.last_name}`,
       email: row.email,
     })),
     errors: [],
@@ -1113,7 +1113,7 @@ async function executeImportPipeline(context: ImportContext): Promise<ImportResu
 
   await updateStatusForNewLinks({
     links: newLinks,
-    organisatieId: context.organisatieId,
+    organizationId: context.organizationId,
   });
 
   await updateExistingTripLinks(actions.needingUpdates);
@@ -1126,8 +1126,8 @@ function validateImportFormData(formData: ImportFormData): void {
     throw new PilgrimImportValidationError('Geen bestand geupload');
   }
 
-  if (!formData.tripId || !formData.organisatieId) {
-    throw new PilgrimImportValidationError('Trip ID en Organisatie ID zijn verplicht');
+  if (!formData.tripId || !formData.organizationId) {
+    throw new PilgrimImportValidationError('Trip ID en Organization ID zijn verplicht');
   }
 
   validateFileType(formData.file.name);
@@ -1147,7 +1147,7 @@ function buildImportContext(params: {
 }): ImportContext {
   return {
     tripId: params.formData.tripId,
-    organisatieId: params.formData.organisatieId,
+    organizationId: params.formData.organizationId,
     createdBy: params.createdBy,
     validatedRows: params.validatedRows,
     existingData: params.existingData,
@@ -1202,8 +1202,8 @@ export async function importPilgrims(params: {
   const importTime = Date.now() - startTime;
   const groupAssignmentStart = Date.now();
 
-  const { tripId, organisatieId } = params.formData;
-  await autoAssignPilgrimsToGroups({ tripId, organisatieId });
+  const { tripId, organizationId } = params.formData;
+  await autoAssignPilgrimsToGroups({ tripId, organizationId });
   await assignGuideToFirstGroup(tripId);
 
   const groupAssignmentTime = Date.now() - groupAssignmentStart;

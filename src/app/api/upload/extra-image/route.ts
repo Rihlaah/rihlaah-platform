@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;
-    const organisationId = formData.get('organisationId') as string;
+    const organizationId = formData.get('organizationId') as string;
     const extraName = formData.get('extraName') as string;
     const tripId = formData.get('tripId') as string | null;
 
@@ -17,15 +17,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 });
     }
 
-    if (!organisationId) {
-      return NextResponse.json({ error: 'Organisatie ID is vereist' }, { status: 400 });
+    if (!organizationId) {
+      return NextResponse.json({ error: 'Organization ID is vereist' }, { status: 400 });
     }
 
     if (!extraName) {
       return NextResponse.json({ error: 'Extra naam is vereist' }, { status: 400 });
     }
 
-    const result = await uploadExtraImage({ organisationId, extraName, tripId, file });
+    const result = await uploadExtraImage({ organizationId, extraName, tripId, file });
 
     return NextResponse.json({ success: true, url: result.publicUrl, fileName: result.fileName });
   } catch (error) {

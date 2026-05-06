@@ -9,7 +9,7 @@ import { pilgrimService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -25,15 +25,15 @@ import type { Pilgrim, User } from '@/lib/types';
 interface PilgrimUser {
   id: string;
   auth_user_id: string;
-  status: 'actief' | 'inactief' | 'pending';
+  status: 'active' | 'inactive' | 'pending';
   last_login?: string;
 }
 
 interface TravelRecord {
   id: string;
-  reisnaam: string;
-  startdatum: string;
-  einddatum: string;
+  trip_name: string;
+  start_date: string;
+  end_date: string;
   status: string;
 }
 
@@ -45,7 +45,7 @@ interface BookingRecord {
   payment_status: string;
   trip?: {
     id: string;
-    reisnaam: string;
+    trip_name: string;
   } | null;
 }
 
@@ -58,11 +58,11 @@ interface DocumentRecord {
 
 interface RelatedPilgrimRecord {
   id: string;
-  voornaam: string;
-  achternaam: string;
+  first_name: string;
+  last_name: string;
   relatie: string;
   reis: string;
-  reis_id: string;
+  trip_id: string;
 }
 
 interface NoteRecord {
@@ -82,13 +82,13 @@ interface CreateNoteData {
   attachment_url?: string;
 }
 
-type TravelStatus = 'op_reis' | 'gepland' | 'gearchiveerd';
+type TravelStatus = 'on_trip' | 'planned' | 'archived';
 
 function getTravelStatusClass(status: string): string {
-  if (status === 'op_reis') {
+  if (status === 'on_trip') {
     return 'bg-green-100 text-green-800';
   }
-  if (status === 'gepland') {
+  if (status === 'planned') {
     return 'bg-blue-100 text-blue-800';
   }
   return 'bg-gray-100 text-gray-800';
@@ -96,9 +96,9 @@ function getTravelStatusClass(status: string): string {
 
 function getTravelStatusLabel(status: string): string {
   const labels: Record<TravelStatus, string> = {
-    op_reis: 'Op reis',
-    gepland: 'Gepland',
-    gearchiveerd: 'Gearchiveerd',
+    on_trip: 'Op reis',
+    planned: 'Gepland',
+    archived: 'Gearchiveerd',
   };
   return labels[status as TravelStatus] ?? status;
 }
@@ -153,7 +153,7 @@ function getActivateDeactivateLabel(pilgrimUser: PilgrimUser | null, saving: boo
   if (saving) {
     return 'Bezig...';
   }
-  return pilgrimUser?.status === 'actief' ? 'Account deactiveren' : 'Account activeren';
+  return pilgrimUser?.status === 'active' ? 'Account deactiveren' : 'Account activeren';
 }
 
 interface SectionEditProps {
@@ -259,13 +259,13 @@ function SectionSaveControls({ onSave, onCancel }: { onSave: () => void; onCance
 }
 
 const GESLACHT_OPTIONS: SelectOption[] = [
-  { value: '', label: 'Selecteer geslacht' },
-  { value: 'man', label: 'Man' },
-  { value: 'vrouw', label: 'Vrouw' },
+  { value: '', label: 'Selecteer gender' },
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
 ];
 
 const VOORKEURSTAAL_OPTIONS: SelectOption[] = [
-  { value: '', label: 'Selecteer voorkeurstaal' },
+  { value: '', label: 'Selecteer preferred_language' },
   { value: 'Nederlands', label: 'Nederlands' },
   { value: 'Arabisch (darija)', label: 'Arabisch (darija)' },
   { value: 'Arabisch(فصحى)', label: 'Arabisch(فصحى)' },
@@ -290,10 +290,10 @@ function ProfilePhoto({
   return (
     <div className="flex-shrink-0">
       <div className="mb-3 flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-gray-200">
-        {pilgrim.profielfoto_url ? (
+        {pilgrim.profile_photo_url ? (
           <Image
-            src={pilgrim.profielfoto_url}
-            alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
+            src={pilgrim.profile_photo_url}
+            alt={`${pilgrim.first_name} ${pilgrim.last_name}`}
             width={128}
             height={128}
             className="h-full w-full object-cover"
@@ -341,56 +341,56 @@ interface PersonalFieldsProps {
 }
 
 function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalFieldsProps) {
-  const gebDatum = pilgrim.geboortedatum
-    ? new Date(pilgrim.geboortedatum).toLocaleDateString('nl-NL')
+  const gebDatum = pilgrim.date_of_birth
+    ? new Date(pilgrim.date_of_birth).toLocaleDateString('nl-NL')
     : '-';
 
   return (
     <div className="grid grid-cols-2 gap-4">
       <EditableTextField
         isEditing={isEditing}
-        label="Voornaam"
-        value={pilgrim.voornaam}
-        editValue={editData.voornaam || ''}
-        onChange={(val) => setEditData({ ...editData, voornaam: val })}
+        label="FirstName"
+        value={pilgrim.first_name}
+        editValue={editData.first_name || ''}
+        onChange={(val) => setEditData({ ...editData, first_name: val })}
       />
       <EditableTextField
         isEditing={isEditing}
-        label="Achternaam"
-        value={pilgrim.achternaam}
-        editValue={editData.achternaam || ''}
-        onChange={(val) => setEditData({ ...editData, achternaam: val })}
+        label="LastName"
+        value={pilgrim.last_name}
+        editValue={editData.last_name || ''}
+        onChange={(val) => setEditData({ ...editData, last_name: val })}
       />
       <EditableSelectField
         isEditing={isEditing}
-        label="Geslacht"
-        value={formatGender(pilgrim.geslacht)}
-        editValue={editData.geslacht || ''}
+        label="Gender"
+        value={formatGender(pilgrim.gender)}
+        editValue={editData.gender || ''}
         options={GESLACHT_OPTIONS}
-        onChange={(val) => setEditData({ ...editData, geslacht: val as 'man' | 'vrouw' })}
+        onChange={(val) => setEditData({ ...editData, gender: val as 'male' | 'female' })}
       />
       <EditableTextField
         isEditing={isEditing}
-        label="Geboortedatum"
+        label="DateOfBirth"
         value={gebDatum}
-        editValue={editData.geboortedatum || ''}
+        editValue={editData.date_of_birth || ''}
         inputType="date"
-        onChange={(val) => setEditData({ ...editData, geboortedatum: val })}
+        onChange={(val) => setEditData({ ...editData, date_of_birth: val })}
       />
       <EditableTextField
         isEditing={isEditing}
-        label="Nationaliteit"
-        value={pilgrim.nationaliteit || '-'}
-        editValue={editData.nationaliteit || ''}
-        onChange={(val) => setEditData({ ...editData, nationaliteit: val })}
+        label="Nationality"
+        value={pilgrim.nationality || '-'}
+        editValue={editData.nationality || ''}
+        onChange={(val) => setEditData({ ...editData, nationality: val })}
       />
       <EditableSelectField
         isEditing={isEditing}
-        label="Voorkeurstaal"
-        value={pilgrim.voorkeurstaal || 'Nederlands'}
-        editValue={editData.voorkeurstaal || ''}
+        label="PreferredLanguage"
+        value={pilgrim.preferred_language || 'Nederlands'}
+        editValue={editData.preferred_language || ''}
         options={VOORKEURSTAAL_OPTIONS}
-        onChange={(val) => setEditData({ ...editData, voorkeurstaal: val })}
+        onChange={(val) => setEditData({ ...editData, preferred_language: val })}
       />
     </div>
   );
@@ -457,17 +457,17 @@ function EmailField({
   isEditing: boolean;
 }) {
   if (!isEditing) {
-    return <DataField label="E-mail adres" value={email} />;
+    return <DataField label="E-mail address" value={email} />;
   }
   return (
     <>
-      <label className="mb-1 block text-sm font-medium text-gray-700">E-mail adres</label>
+      <label className="mb-1 block text-sm font-medium text-gray-700">E-mail address</label>
       <input
         type="email"
         value={email || ''}
         disabled
         className="w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-gray-500"
-        title="E-mail adres kan niet gewijzigd worden"
+        title="E-mail address kan niet gewijzigd worden"
       />
     </>
   );
@@ -480,34 +480,34 @@ function ContactFields({ pilgrim, isEditing, editData, setEditData }: ContactFie
         <EmailField email={pilgrim.email} isEditing={isEditing} />
         <EditableTextField
           isEditing={isEditing}
-          label="Adres"
-          value={pilgrim.adres || '-'}
-          editValue={editData.adres || ''}
-          onChange={(val) => setEditData({ ...editData, adres: val })}
+          label="Address"
+          value={pilgrim.address || '-'}
+          editValue={editData.address || ''}
+          onChange={(val) => setEditData({ ...editData, address: val })}
         />
         <EditableTextField
           isEditing={isEditing}
-          label="Woonplaats"
-          value={pilgrim.woonplaats || '-'}
-          editValue={editData.woonplaats || ''}
-          onChange={(val) => setEditData({ ...editData, woonplaats: val })}
+          label="City"
+          value={pilgrim.city || '-'}
+          editValue={editData.city || ''}
+          onChange={(val) => setEditData({ ...editData, city: val })}
         />
       </div>
       <div className="space-y-4">
         <EditableTextField
           isEditing={isEditing}
-          label="Mobiel"
-          value={pilgrim.mobiel || '-'}
-          editValue={editData.mobiel || ''}
+          label="Mobile"
+          value={pilgrim.mobile || '-'}
+          editValue={editData.mobile || ''}
           inputType="tel"
-          onChange={(val) => setEditData({ ...editData, mobiel: val })}
+          onChange={(val) => setEditData({ ...editData, mobile: val })}
         />
         <EditableTextField
           isEditing={isEditing}
-          label="Postcode"
-          value={pilgrim.postcode || '-'}
-          editValue={editData.postcode || ''}
-          onChange={(val) => setEditData({ ...editData, postcode: val })}
+          label="PostalCode"
+          value={pilgrim.postal_code || '-'}
+          editValue={editData.postal_code || ''}
+          onChange={(val) => setEditData({ ...editData, postal_code: val })}
         />
       </div>
     </div>
@@ -575,25 +575,25 @@ function NoodcontactSection({
         <EditableSelectField
           isEditing={isEditing}
           label="Relatie"
-          value={pilgrim.noodcontact_relatie || '-'}
-          editValue={editData.noodcontact_relatie || ''}
+          value={pilgrim.emergency_contact_relationship || '-'}
+          editValue={editData.emergency_contact_relationship || ''}
           options={NOODCONTACT_RELATIE_OPTIONS}
-          onChange={(val) => setEditData({ ...editData, noodcontact_relatie: val })}
+          onChange={(val) => setEditData({ ...editData, emergency_contact_relationship: val })}
         />
         <EditableTextField
           isEditing={isEditing}
           label="Volledige naam"
-          value={pilgrim.noodcontact_naam || '-'}
-          editValue={editData.noodcontact_naam || ''}
-          onChange={(val) => setEditData({ ...editData, noodcontact_naam: val })}
+          value={pilgrim.emergency_contact_name || '-'}
+          editValue={editData.emergency_contact_name || ''}
+          onChange={(val) => setEditData({ ...editData, emergency_contact_name: val })}
         />
         <EditableTextField
           isEditing={isEditing}
-          label="Mobiel"
-          value={pilgrim.noodcontact_mobiel || '-'}
-          editValue={editData.noodcontact_mobiel || ''}
+          label="Mobile"
+          value={pilgrim.emergency_contact_mobile || '-'}
+          editValue={editData.emergency_contact_mobile || ''}
           inputType="tel"
-          onChange={(val) => setEditData({ ...editData, noodcontact_mobiel: val })}
+          onChange={(val) => setEditData({ ...editData, emergency_contact_mobile: val })}
         />
       </div>
     </div>
@@ -602,10 +602,10 @@ function NoodcontactSection({
 
 const VISUM_STATUS_OPTIONS: SelectOption[] = [
   { value: '', label: 'Selecteer status' },
-  { value: 'Geldig', label: 'Geldig' },
-  { value: 'Verlopen', label: 'Verlopen' },
-  { value: 'Aangevraagd', label: 'Aangevraagd' },
-  { value: 'Nog aanvragen', label: 'Nog aanvragen' },
+  { value: 'Valid', label: 'Valid' },
+  { value: 'Expired', label: 'Expired' },
+  { value: 'Requested', label: 'Requested' },
+  { value: 'To request', label: 'To request' },
 ];
 
 interface ReisDocFieldsProps {
@@ -616,40 +616,40 @@ interface ReisDocFieldsProps {
 }
 
 function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFieldsProps) {
-  const paspoortVervaldatum = pilgrim.paspoort_vervaldatum
-    ? new Date(pilgrim.paspoort_vervaldatum).toLocaleDateString('nl-NL')
+  const paspoortVervaldatum = pilgrim.passport_expiry_date
+    ? new Date(pilgrim.passport_expiry_date).toLocaleDateString('nl-NL')
     : '-';
-  const visumVervaldatum = pilgrim.visum_vervaldatum
-    ? new Date(pilgrim.visum_vervaldatum).toLocaleDateString('nl-NL')
+  const visumVervaldatum = pilgrim.visa_expiry_date
+    ? new Date(pilgrim.visa_expiry_date).toLocaleDateString('nl-NL')
     : '-';
 
   return (
     <div className="grid grid-cols-2 gap-4">
       <EditableTextField
         isEditing={isEditing}
-        label="Paspoortnummer"
-        value={pilgrim.paspoortnummer || '-'}
-        editValue={editData.paspoortnummer || ''}
-        onChange={(val) => setEditData({ ...editData, paspoortnummer: val })}
+        label="PassportNumber"
+        value={pilgrim.passport_number || '-'}
+        editValue={editData.passport_number || ''}
+        onChange={(val) => setEditData({ ...editData, passport_number: val })}
       />
       <EditableTextField
         isEditing={isEditing}
         label="Vervaldatum paspoort"
         value={paspoortVervaldatum}
-        editValue={editData.paspoort_vervaldatum || ''}
+        editValue={editData.passport_expiry_date || ''}
         inputType="date"
-        onChange={(val) => setEditData({ ...editData, paspoort_vervaldatum: val })}
+        onChange={(val) => setEditData({ ...editData, passport_expiry_date: val })}
       />
       <EditableSelectField
         isEditing={isEditing}
         label="Visum status"
-        value={pilgrim.visum_status || '-'}
-        editValue={editData.visum_status || ''}
+        value={pilgrim.visa_status || '-'}
+        editValue={editData.visa_status || ''}
         options={VISUM_STATUS_OPTIONS}
         onChange={(val) =>
           setEditData({
             ...editData,
-            visum_status: val as 'Geldig' | 'Verlopen' | 'Aangevraagd' | 'Nog aanvragen',
+            visa_status: val as 'Valid' | 'Expired' | 'Requested' | 'To request',
           })
         }
       />
@@ -657,9 +657,9 @@ function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFie
         isEditing={isEditing}
         label="Vervaldatum visum"
         value={visumVervaldatum}
-        editValue={editData.visum_vervaldatum || ''}
+        editValue={editData.visa_expiry_date || ''}
         inputType="date"
-        onChange={(val) => setEditData({ ...editData, visum_vervaldatum: val })}
+        onChange={(val) => setEditData({ ...editData, visa_expiry_date: val })}
       />
     </div>
   );
@@ -722,8 +722,8 @@ function MedischSection({
               Medische aandoeningen
             </label>
             <textarea
-              value={editData.medische_aandoeningen || ''}
-              onChange={(e) => setEditData({ ...editData, medische_aandoeningen: e.target.value })}
+              value={editData.medical_conditions || ''}
+              onChange={(e) => setEditData({ ...editData, medical_conditions: e.target.value })}
               rows={3}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             />
@@ -732,8 +732,8 @@ function MedischSection({
             <label className="flex items-center">
               <input
                 type="checkbox"
-                checked={editData.rolstoel || false}
-                onChange={(e) => setEditData({ ...editData, rolstoel: e.target.checked })}
+                checked={editData.wheelchair || false}
+                onChange={(e) => setEditData({ ...editData, wheelchair: e.target.checked })}
                 className="h-4 w-4 rounded border-gray-300 text-yellow-400 focus:ring-yellow-400"
               />
               <span className="ml-2 text-sm font-medium text-gray-700">Rolstoelgebruik</span>
@@ -744,9 +744,9 @@ function MedischSection({
         <div className="space-y-4">
           <DataField
             label="Medische aandoeningen"
-            value={formatMedicalConditions(pilgrim.medische_aandoeningen)}
+            value={formatMedicalConditions(pilgrim.medical_conditions)}
           />
-          <DataField label="Rolstoelgebruik" value={pilgrim.rolstoel ? 'Ja' : 'Nee'} />
+          <DataField label="Rolstoelgebruik" value={pilgrim.wheelchair ? 'Ja' : 'Nee'} />
         </div>
       )}
     </div>
@@ -801,7 +801,7 @@ function formatDateTime(dateString: string): string {
 }
 
 function getStatusColor(status: string): string {
-  return status?.toLowerCase() === 'actief'
+  return status?.toLowerCase() === 'active'
     ? 'text-green-600 bg-green-100'
     : 'text-red-600 bg-red-100';
 }
@@ -811,10 +811,10 @@ function getStatusDisplayText(status: string | undefined): string {
     return '-';
   }
   const normalized = status.toLowerCase();
-  if (normalized === 'actief') {
+  if (normalized === 'active') {
     return 'Actief';
   }
-  if (normalized === 'inactief') {
+  if (normalized === 'inactive') {
     return 'Inactief';
   }
   if (normalized === 'pending') {
@@ -920,7 +920,7 @@ function BoekingenSection({
                     {booking.booking_number}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    <span className="underline">{booking.trip?.reisnaam || 'Onbekend'}</span>
+                    <span className="underline">{booking.trip?.trip_name || 'Onbekend'}</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                     {getBookingStatusText(booking.booking_status)}
@@ -993,9 +993,9 @@ function ReizenSection({
                   onClick={() => onNavigate(travel.id)}
                 >
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    {formatDate(travel.startdatum)} - {formatDate(travel.einddatum)}
+                    {formatDate(travel.start_date)} - {formatDate(travel.end_date)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-gray-900">{travel.reisnaam}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-gray-900">{travel.trip_name}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                     <span
                       className={`inline-flex rounded-full px-2 text-xs leading-5 font-semibold ${getTravelStatusClass(travel.status)}`}
@@ -1050,13 +1050,13 @@ function RelatedPilgrimsSection({
                 scope="col"
                 className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Voornaam
+                FirstName
               </th>
               <th
                 scope="col"
                 className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                Achternaam
+                LastName
               </th>
               <th
                 scope="col"
@@ -1083,17 +1083,17 @@ function RelatedPilgrimsSection({
             ) : (
               relatedPilgrims.map((relatedPilgrim, index) => (
                 <tr
-                  key={`${relatedPilgrim.id}-${relatedPilgrim.reis_id}`}
+                  key={`${relatedPilgrim.id}-${relatedPilgrim.trip_id}`}
                   className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}
                 >
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    {relatedPilgrim.voornaam}
+                    {relatedPilgrim.first_name}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    {relatedPilgrim.achternaam}
+                    {relatedPilgrim.last_name}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                    {editingRelationship === `${relatedPilgrim.id}-${relatedPilgrim.reis_id}` ? (
+                    {editingRelationship === `${relatedPilgrim.id}-${relatedPilgrim.trip_id}` ? (
                       <div className="flex items-center space-x-2">
                         <input
                           type="text"
@@ -1628,7 +1628,7 @@ function KlantcontactSection({
   onEditNote,
   onDeleteNote,
 }: KlantcontactSectionProps) {
-  const registratiedatum = pilgrim.created_at
+  const registration_date = pilgrim.created_at
     ? new Date(pilgrim.created_at).toLocaleDateString('nl-NL')
     : '-';
   const lastInteraction =
@@ -1650,7 +1650,7 @@ function KlantcontactSection({
       </div>
       <KlantcontactFields
         pilgrim={pilgrim}
-        registratiedatum={registratiedatum}
+        registration_date={registration_date}
         lastInteraction={lastInteraction}
         editingSection={editingSection}
         editData={editData}
@@ -1674,7 +1674,7 @@ function KlantcontactSection({
 
 function KlantcontactFields({
   pilgrim,
-  registratiedatum,
+  registration_date,
   lastInteraction,
   editingSection,
   editData,
@@ -1682,7 +1682,7 @@ function KlantcontactFields({
   onEdit,
 }: {
   pilgrim: Pilgrim;
-  registratiedatum: string;
+  registration_date: string;
   lastInteraction: string;
   editingSection: string | null;
   editData: Partial<Pilgrim>;
@@ -1691,7 +1691,7 @@ function KlantcontactFields({
 }) {
   return (
     <div className="mb-6 grid grid-cols-3 gap-6">
-      <DataField label="Registratiedatum" value={registratiedatum} />
+      <DataField label="Registratiedatum" value={registration_date} />
       <DataField label="Laatste interactie" value={lastInteraction} />
       <div>
         <label className="mb-1 block text-sm font-medium text-gray-700">
@@ -1699,19 +1699,19 @@ function KlantcontactFields({
         </label>
         {editingSection === 'klantcontact' ? (
           <select
-            value={editData.voorkeursmethode_contact ?? ''}
-            onChange={(e) => setEditData({ ...editData, voorkeursmethode_contact: e.target.value })}
+            value={editData.preferred_contact_method ?? ''}
+            onChange={(e) => setEditData({ ...editData, preferred_contact_method: e.target.value })}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           >
             <option value="">Selecteer voorkeur</option>
-            <option value="Telefoon">Telefoon</option>
+            <option value="Phone">Phone</option>
             <option value="E-mail">E-mail</option>
             <option value="Whatsapp">Whatsapp</option>
             <option value="In persoon">In persoon</option>
           </select>
         ) : (
           <div className="flex items-center space-x-2">
-            <DataField label="" value={pilgrim.voorkeursmethode_contact ?? 'Geen'} />
+            <DataField label="" value={pilgrim.preferred_contact_method ?? 'Geen'} />
             <EditButton onClick={() => onEdit('klantcontact')} />
           </div>
         )}
@@ -1821,11 +1821,11 @@ function AccountSection({ pilgrim, pilgrimUser }: AccountSectionProps) {
           <div className="block text-base font-medium break-words text-gray-900">
             <DocumentStatusSelect
               pilgrimId={pilgrim.id}
-              currentStatus={pilgrim.verificatiestatus_documenten}
+              currentStatus={pilgrim.document_verification_status}
             />
           </div>
         </div>
-        <DataField label="Appversie" value={pilgrim.appversie} />
+        <DataField label="Appversie" value={pilgrim.app_version} />
       </div>
     </div>
   );
@@ -2036,7 +2036,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   }, [router]);
 
   const loadPilgrimUserData = useCallback(async (pilgrimData: Pilgrim) => {
-    if (!pilgrimData.auth_user_id || !pilgrimData.organisatie_id) {
+    if (!pilgrimData.auth_user_id || !pilgrimData.organization_id) {
       return;
     }
 
@@ -2045,7 +2045,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         .from('users')
         .select('*')
         .eq('auth_user_id', pilgrimData.auth_user_id)
-        .eq('organisatie_id', pilgrimData.organisatie_id)
+        .eq('organization_id', pilgrimData.organization_id)
         .maybeSingle();
 
       if (supabaseError) {
@@ -2150,7 +2150,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   };
 
   const handleEditRelationship = (relatedPilgrim: RelatedPilgrimRecord) => {
-    setEditingRelationship(`${relatedPilgrim.id}-${relatedPilgrim.reis_id}`);
+    setEditingRelationship(`${relatedPilgrim.id}-${relatedPilgrim.trip_id}`);
     setRelationshipValue(relatedPilgrim.relatie);
   };
 
@@ -2163,13 +2163,13 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       await pilgrimService.updatePilgrimRelationship(
         pilgrimId,
         relatedPilgrim.id,
-        relatedPilgrim.reis_id,
+        relatedPilgrim.trip_id,
         relationshipValue,
       );
 
       setRelatedPilgrims((prev) =>
         prev.map((pilgrimEntry) =>
-          pilgrimEntry.id === relatedPilgrim.id && pilgrimEntry.reis_id === relatedPilgrim.reis_id
+          pilgrimEntry.id === relatedPilgrim.id && pilgrimEntry.trip_id === relatedPilgrim.trip_id
             ? { ...pilgrimEntry, relatie: relationshipValue }
             : pilgrimEntry,
         ),
@@ -2304,8 +2304,8 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       setSaving(true);
       setError(null);
 
-      const currentStatus = pilgrimUser.status || 'actief';
-      const newStatus = currentStatus === 'actief' ? 'inactief' : 'actief';
+      const currentStatus = pilgrimUser.status || 'active';
+      const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
 
       const updatedUser = await userService.updateStatus(pilgrimUser.id, newStatus);
       setPilgrimUser(updatedUser as PilgrimUser);
@@ -2389,8 +2389,8 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
       const { url: photoUrl } = (await response.json()) as { url: string };
 
-      setPilgrim((prev) => (prev ? { ...prev, profielfoto_url: photoUrl } : null));
-      setEditData((prev) => ({ ...prev, profielfoto_url: photoUrl }));
+      setPilgrim((prev) => (prev ? { ...prev, profile_photo_url: photoUrl } : null));
+      setEditData((prev) => ({ ...prev, profile_photo_url: photoUrl }));
 
       await loadPilgrim();
     } catch (err: unknown) {
@@ -2568,7 +2568,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="pelgrims" />
+        <OrganizerHeader currentPage="pelgrims" />
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex h-64 items-center justify-center">
             <div className="text-lg text-gray-600">Laden...</div>
@@ -2581,7 +2581,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   if (!pilgrim) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="pelgrims" />
+        <OrganizerHeader currentPage="pelgrims" />
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="text-center">
             <h1 className="text-2xl font-bold text-gray-900">Pelgrim niet gevonden</h1>
@@ -2601,12 +2601,12 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="pelgrims" />
+      <OrganizerHeader currentPage="pelgrims" />
 
       <PageContainer>
         {/* Page Header */}
         <div className="mb-8">
-          <PageTitle title={`${pilgrim.voornaam} ${pilgrim.achternaam}`} />
+          <PageTitle title={`${pilgrim.first_name} ${pilgrim.last_name}`} />
         </div>
 
         {error && (
@@ -2729,8 +2729,8 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           />
 
           {/* Mail Log Section */}
-          {pilgrim?.email && user?.organisatie_id && (
-            <MailLogSection email={pilgrim.email} organisationId={user.organisatie_id} />
+          {pilgrim?.email && user?.organization_id && (
+            <MailLogSection email={pilgrim.email} organizationId={user.organization_id} />
           )}
 
           {/* Account Information */}
@@ -2756,7 +2756,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         onCancel={() => setShowDeleteModal(false)}
         onConfirm={() => void handleDeleteConfirm()}
         title="Pelgrim verwijderen"
-        message={`Weet je zeker dat je ${pilgrim.voornaam} ${pilgrim.achternaam} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ &apos;verwijder&apos; om te bevestigen.`}
+        message={`Weet je zeker dat je ${pilgrim.first_name} ${pilgrim.last_name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ &apos;verwijder&apos; om te bevestigen.`}
         confirmButtonText="Verwijderen"
         cancelButtonText="Annuleren"
         requireTextInput={true}

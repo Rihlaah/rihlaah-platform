@@ -11,7 +11,7 @@ interface PilgrimImportModalProps {
   isOpen: boolean;
   onClose: () => void;
   tripId: string;
-  organisatieId: string;
+  organizationId: string;
   onImportComplete: () => void;
 }
 
@@ -31,11 +31,11 @@ async function downloadImportTemplate() {
   window.URL.revokeObjectURL(url);
 }
 
-async function postImportFile(file: File, tripId: string, organisatieId: string) {
+async function postImportFile(file: File, tripId: string, organizationId: string) {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('tripId', tripId);
-  formData.append('organisatieId', organisatieId);
+  formData.append('organizationId', organizationId);
   return fetch('/api/import/pilgrims', { method: 'POST', body: formData });
 }
 
@@ -171,7 +171,7 @@ function ModalCloseButton({ onClose }: { onClose: () => void }) {
 
 interface ImportConfig {
   tripId: string;
-  organisatieId: string;
+  organizationId: string;
   onImportComplete: () => void;
   onClose: () => void;
 }
@@ -181,7 +181,7 @@ async function runImport(
   config: ImportConfig,
   setResult: (result: ImportResult) => void,
 ) {
-  const response = await postImportFile(file, config.tripId, config.organisatieId);
+  const response = await postImportFile(file, config.tripId, config.organizationId);
   const data = await response.json();
   if (!response.ok) {
     throw new Error(data.error || 'Import mislukt');
@@ -303,11 +303,11 @@ export default function PilgrimImportModal({
   isOpen,
   onClose,
   tripId,
-  organisatieId,
+  organizationId,
   onImportComplete,
 }: PilgrimImportModalProps) {
   const { file, uploading, result, error, handleFileChange, handleImport, handleClose } =
-    usePilgrimImport({ tripId, organisatieId, onImportComplete, onClose });
+    usePilgrimImport({ tripId, organizationId, onImportComplete, onClose });
 
   if (!isOpen) {
     return null;

@@ -35,13 +35,13 @@ interface BookingRecord {
   payment_status: string;
   total_amount: number;
   deposit_amount: number | null;
-  organisation_id: string;
+  organization_id: string;
   payment_provider: string | null;
 }
 
-interface OrganisationRecord {
+interface OrganizationRecord {
   stripe_account_id: string | null;
-  bedrijfsnaam: string;
+  company_name: string;
 }
 
 export async function processCheckout(params: CheckoutParams): Promise<CheckoutResult> {
@@ -51,8 +51,8 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
   validateBookingStatus(booking);
   validatePaymentStatus(booking);
 
-  const organisation = await fetchOrganisation(booking.organisation_id);
-  validateStripeAccount(organisation);
+  const organization = await fetchOrganization(booking.organization_id);
+  validateStripeAccount(organization);
 
   const paymentAmount = resolvePaymentAmount({
     paymentMethod: params.paymentMethod,
@@ -68,7 +68,7 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
   const session = await createStripeSession({
     stripe,
     booking,
-    organisation,
+    organization,
     paymentAmount,
     paymentMethodTypes,
     customerEmail,
@@ -105,23 +105,23 @@ function validatePaymentStatus(booking: BookingRecord): void {
   }
 }
 
-async function fetchOrganisation(organisationId: string): Promise<OrganisationRecord> {
+async function fetchOrganization(organizationId: string): Promise<OrganizationRecord> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
-    .from('organisaties')
-    .select('stripe_account_id, bedrijfsnaam')
-    .eq('id', organisationId)
+    .from('organizations')
+    .select('stripe_account_id, company_name')
+    .eq('id', organizationId)
     .single();
 
   if (error || !data) {
-    throw new BookingNotFoundError('Organisation not found');
+    throw new BookingNotFoundError('Organization not found');
   }
-  return data as OrganisationRecord;
+  return data as OrganizationRecord;
 }
 
-function validateStripeAccount(organisation: OrganisationRecord): void {
-  if (!organisation.stripe_account_id) {
-    throw new BookingValidationError('Organisation does not have a Stripe account configured');
+function validateStripeAccount(organization: OrganizationRecord): void {
+  if (!organization.stripe_account_id) {
+    throw new BookingValidationError('Organization does not have a Stripe account configured');
   }
 }
 
@@ -181,7 +181,7 @@ function resolvePaymentMethodTypes(paymentProvider: string | null): StripePaymen
 interface CreateStripeSessionInput {
   stripe: Stripe;
   booking: BookingRecord;
-  organisation: OrganisationRecord;
+  organization: OrganizationRecord;
   paymentAmount: number;
   paymentMethodTypes: StripePaymentMethodType[];
   customerEmail: string | null;
@@ -193,7 +193,7 @@ async function createStripeSession(
   input: CreateStripeSessionInput,
 ): Promise<Stripe.Checkout.Session> {
   return input.stripe.checkout.sessions.create(buildStripeSessionParams(input), {
-    stripeAccount: input.organisation.stripe_account_id!,
+    stripeAccount: input.organization.stripe_account_id!,
   });
 }
 
@@ -222,7 +222,7 @@ function buildLineItem(
       currency: 'eur',
       product_data: {
         name: `Boeking ${input.booking.booking_number}`,
-        description: `Boeking voor ${input.organisation.bedrijfsnaam || 'organisatie'}`,
+        description: `Boeking voor ${input.organization.company_name || 'organization'}`,
       },
       unit_amount: Math.round(input.paymentAmount * 100),
     },
@@ -234,7 +234,7 @@ function buildSessionMetadata(input: CreateStripeSessionInput): Record<string, s
   return {
     booking_id: input.booking.id,
     booking_number: input.booking.booking_number,
-    organisation_id: input.booking.organisation_id,
+    organization_id: input.booking.organization_id,
     payment_method: input.paymentMethod || 'full',
   };
 }

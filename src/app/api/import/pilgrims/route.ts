@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
       formData: {
         file: formData.get('file') as File,
         tripId: formData.get('tripId') as string,
-        organisatieId: formData.get('organisatieId') as string,
+        organizationId: formData.get('organizationId') as string,
         createdByUserId: formData.get('createdByUserId') as string | null,
       },
       accessToken,

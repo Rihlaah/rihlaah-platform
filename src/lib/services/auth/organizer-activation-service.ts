@@ -57,7 +57,7 @@ async function sendActivationEmail(
     tripName: undefined,
     activationLink,
     branding: DEFAULT_BRANDING,
-    organisationId: null,
+    organizationId: null,
   });
 
   if (!result.success) {

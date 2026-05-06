@@ -13,7 +13,7 @@ interface ModalConfig {
 }
 
 interface MobileBookingHeaderProps {
-  trip: { reisnaam: string };
+  trip: { trip_name: string };
   formattedStartDate: string;
   formattedEndDate: string;
   headerImageUrl: string | null;
@@ -162,7 +162,7 @@ export default function MobileBookingHeader({
 
         <div className="flex h-full flex-col justify-between overflow-hidden rounded-[22px] bg-white p-3 shadow-md">
           <div>
-            <h1 className="mb-1 text-lg leading-tight font-bold">{trip.reisnaam}</h1>
+            <h1 className="mb-1 text-lg leading-tight font-bold">{trip.trip_name}</h1>
             <p className="mb-2 text-xs text-gray-500">
               {formattedStartDate} t/m {formattedEndDate}
             </p>
