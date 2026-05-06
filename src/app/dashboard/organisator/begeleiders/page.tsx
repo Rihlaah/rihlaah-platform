@@ -17,7 +17,7 @@ interface Guide {
   email: string;
   mobile: string;
   profile_photo_url: string | null;
-  groep_id: string | null;
+  group_id: string | null;
   activeGroupInfo?: {
     trip_name: string;
     group_name: string;
@@ -331,7 +331,7 @@ export default function BegeleidersPage() {
           email,
           mobile,
           profile_photo_url,
-          groep_id
+          group_id
         `,
         )
         .eq('organization_id', user.organization_id);

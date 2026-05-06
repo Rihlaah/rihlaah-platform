@@ -1285,7 +1285,7 @@ function ToegangSection({ guide, guideUser }: ToegangSectionProps) {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">Appversie</label>
-              <p className="text-gray-900">{guide.app_versie || '1.0.1'}</p>
+              <p className="text-gray-900">{guide.app_version || '1.0.1'}</p>
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
@@ -1468,7 +1468,7 @@ export default function GuideProfilePage() {
       profile_photo_url: undefined,
       organization_id: organizationId,
       auth_user_id: undefined,
-      groep_id: undefined,
+      group_id: undefined,
       status: 'active',
       date_of_birth: '',
       nationality: '',
