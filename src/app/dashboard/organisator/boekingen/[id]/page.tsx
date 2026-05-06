@@ -649,7 +649,7 @@ function PilgrimsCard({ pilgrims, onPilgrimClick }: PilgrimsCardProps) {
       className: 'text-left',
     },
     {
-      header: 'E-mail address',
+      header: 'E-mailadres',
       render: (pilgrim) => pilgrim.pilgrim?.email ?? pilgrim.email ?? '-',
       className: 'text-left',
     },

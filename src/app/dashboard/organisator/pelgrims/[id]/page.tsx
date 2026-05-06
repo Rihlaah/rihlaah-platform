@@ -379,7 +379,7 @@ function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalF
       />
       <EditableTextField
         isEditing={isEditing}
-        label="Nationality"
+        label="Nationaliteit"
         value={pilgrim.nationality || '-'}
         editValue={editData.nationality || ''}
         onChange={(val) => setEditData({ ...editData, nationality: val })}
@@ -457,17 +457,17 @@ function EmailField({
   isEditing: boolean;
 }) {
   if (!isEditing) {
-    return <DataField label="E-mail address" value={email} />;
+    return <DataField label="E-mailadres" value={email} />;
   }
   return (
     <>
-      <label className="mb-1 block text-sm font-medium text-gray-700">E-mail address</label>
+      <label className="mb-1 block text-sm font-medium text-gray-700">E-mailadres</label>
       <input
         type="email"
         value={email || ''}
         disabled
         className="w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-gray-500"
-        title="E-mail address kan niet gewijzigd worden"
+        title="E-mailadres kan niet gewijzigd worden"
       />
     </>
   );
@@ -496,7 +496,7 @@ function ContactFields({ pilgrim, isEditing, editData, setEditData }: ContactFie
       <div className="space-y-4">
         <EditableTextField
           isEditing={isEditing}
-          label="Mobile"
+          label="Mobiel"
           value={pilgrim.mobile || '-'}
           editValue={editData.mobile || ''}
           inputType="tel"
@@ -589,7 +589,7 @@ function NoodcontactSection({
         />
         <EditableTextField
           isEditing={isEditing}
-          label="Mobile"
+          label="Mobiel"
           value={pilgrim.emergency_contact_mobile || '-'}
           editValue={editData.emergency_contact_mobile || ''}
           inputType="tel"
@@ -627,7 +627,7 @@ function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFie
     <div className="grid grid-cols-2 gap-4">
       <EditableTextField
         isEditing={isEditing}
-        label="PassportNumber"
+        label="Paspoortnummer"
         value={pilgrim.passport_number || '-'}
         editValue={editData.passport_number || ''}
         onChange={(val) => setEditData({ ...editData, passport_number: val })}

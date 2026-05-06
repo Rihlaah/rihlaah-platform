@@ -467,11 +467,13 @@ function ContactInfo({ organization }: { organization: OrganizationRecord }) {
       <p className="mb-4 leading-relaxed text-gray-600">
         <span className="font-semibold text-gray-900">Hulp nodig?</span>
       </p>
-      <p className="mb-4 leading-relaxed text-gray-600">Neem contact op met uw reisorganization.</p>
+      <p className="mb-4 leading-relaxed text-gray-600">Neem contact op met uw reisorganisatie.</p>
       <p className="mb-4 leading-relaxed text-gray-600">
         E-mail: {organization.email || 'info@umrahtravell.nl'}
       </p>
-      <p className="leading-relaxed text-gray-600">Phone: {organization.phone || '02355667785'}</p>
+      <p className="leading-relaxed text-gray-600">
+        Telefoon: {organization.phone || '02355667785'}
+      </p>
     </div>
   );
 }

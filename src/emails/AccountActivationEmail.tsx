@@ -63,7 +63,7 @@ const FeaturesSection = ({ tripName }: { tripName?: string }) => (
         <Text style={styles.listItem}>• Je reisschema bekijken</Text>
         <Text style={styles.listItem}>• Belangrijke documenten downloaden</Text>
         <Text style={styles.listItem}>• Reisinformatie en updates ontvangen</Text>
-        <Text style={styles.listItem}>• Contact opnemen met je reisorganization</Text>
+        <Text style={styles.listItem}>• Contact opnemen met je reisorganisatie</Text>
       </>
     ) : (
       <>

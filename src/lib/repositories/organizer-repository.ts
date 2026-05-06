@@ -34,7 +34,7 @@ async function checkOrganizerLimit(
   if (!limits) {
     return {
       canAdd: false,
-      reason: 'Geen actief subscription_plan gevonden. Neem contact op met uw accountmanager.',
+      reason: 'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.',
     };
   }
 
@@ -278,7 +278,7 @@ export const organizerService = {
       const limits = await subscriptionPlanService.getLimitsForOrganization(organizationId);
 
       if (!limits) {
-        return { deactivated: 0, message: 'Geen actief subscription_plan gevonden' };
+        return { deactivated: 0, message: 'Geen actief abonnement gevonden' };
       }
 
       if (limits.maxOrganizers === -1) {

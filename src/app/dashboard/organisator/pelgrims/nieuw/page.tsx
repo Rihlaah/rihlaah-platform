@@ -408,7 +408,7 @@ export default function NieuwePelgrimPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Nationality *
+                    Nationaliteit *
                   </label>
                   <input
                     type="text"
@@ -468,7 +468,7 @@ export default function NieuwePelgrimPage() {
               <div className="grid grid-cols-2 gap-6">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    E-mail address *
+                    E-mailadres *
                   </label>
                   <input
                     type="email"
@@ -479,7 +479,7 @@ export default function NieuwePelgrimPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Mobile *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel *</label>
                   <input
                     type="tel"
                     required
@@ -559,7 +559,7 @@ export default function NieuwePelgrimPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Mobile *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel *</label>
                   <input
                     type="tel"
                     required
@@ -577,7 +577,7 @@ export default function NieuwePelgrimPage() {
               <div className="grid grid-cols-2 gap-6">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    PassportNumber *
+                    Paspoortnummer *
                   </label>
                   <input
                     type="text"

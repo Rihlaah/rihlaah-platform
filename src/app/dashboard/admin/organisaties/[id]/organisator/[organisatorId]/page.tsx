@@ -249,25 +249,25 @@ export default function EditOrganizerPage() {
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">E-mail address</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">E-mailadres</label>
               <input
                 type="email"
                 name="email"
                 value={formData.email}
                 onChange={handleInputChange}
                 className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                placeholder="E-mail address"
+                placeholder="E-mailadres"
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">Mobile</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel</label>
               <input
                 type="tel"
                 name="mobile"
                 value={formData.mobile}
                 onChange={handleInputChange}
                 className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                placeholder="Mobile"
+                placeholder="Mobiel"
               />
             </div>
             <div className="md:col-span-2">

@@ -152,10 +152,10 @@ function validateRequiredFields(fields: FormFields): Record<string, string> {
 
 function validateBirthdate(date_of_birth: string): string | null {
   if (!date_of_birth) {
-    return 'DateOfBirth is verplicht';
+    return 'Geboortedatum is verplicht';
   }
   if (!isValidDate(date_of_birth)) {
-    return 'Voer een geldige date_of_birth in (dd-mm-jjjj)';
+    return 'Voer een geldige geboortedatum in (dd-mm-jjjj)';
   }
   return null;
 }
@@ -166,7 +166,7 @@ function validateDutchPostalCode(postal_code: string, land: string): string | nu
   }
   const cleanPostalCode = postal_code.replace(/\s/g, '');
   if (!/^[0-9]{4}[A-Z]{2}$/.test(cleanPostalCode)) {
-    return 'Voer een geldige Nederlandse postal_code in (1234AB)';
+    return 'Voer een geldige Nederlandse postcode in (1234AB)';
   }
   return null;
 }

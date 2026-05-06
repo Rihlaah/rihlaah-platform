@@ -47,7 +47,7 @@ export default function BookingNotFound({ organization, branding }: BookingNotFo
 
         <p className="mx-auto mb-8 max-w-xl text-lg leading-relaxed text-gray-600">
           Er is iets misgegaan. De pagina die je probeert te bezoeken bestaat niet (meer). Ga terug
-          naar de pagina waar je vandaan kwam, of neem contact op met je reisorganization.
+          naar de pagina waar je vandaan kwam, of neem contact op met je reisorganisatie.
         </p>
 
         {organization.website && (

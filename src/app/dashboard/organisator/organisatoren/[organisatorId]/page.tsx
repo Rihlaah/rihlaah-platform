@@ -260,7 +260,7 @@ export default function EditOrganizerPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">E-mail address</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">E-mailadres</label>
               <input
                 type="email"
                 value={formData.email}
@@ -271,7 +271,7 @@ export default function EditOrganizerPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">Mobile</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel</label>
               <input
                 type="tel"
                 value={formData.mobile}

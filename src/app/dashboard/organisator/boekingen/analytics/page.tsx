@@ -1197,7 +1197,7 @@ export default function BookingAnalyticsPage() {
         icon: <Monitor className="h-5 w-5" />,
       },
       {
-        label: 'Mobile',
+        label: 'Mobiel',
         count: mobile,
         percentage: parseFloat(((mobile / total) * 100).toFixed(2)),
         icon: <Smartphone className="h-5 w-5" />,

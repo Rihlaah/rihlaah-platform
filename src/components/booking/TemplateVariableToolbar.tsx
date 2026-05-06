@@ -11,7 +11,7 @@ interface TemplateVariable {
 const TEMPLATE_VARIABLES: TemplateVariable[] = [
   {
     placeholder: '{{trip_name}}',
-    label: 'TripName',
+    label: 'Reisnaam',
     description: 'Voegt de naam van de reis in',
   },
   {

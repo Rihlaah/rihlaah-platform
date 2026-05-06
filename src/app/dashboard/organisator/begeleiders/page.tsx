@@ -238,8 +238,8 @@ function buildGuideColumns(): Column<Guide>[] {
       sortable: true,
       field: 'last_name',
     },
-    { header: 'E-mail address', render: (guide) => guide.email, sortable: true, field: 'email' },
-    { header: 'Mobile', render: (guide) => guide.mobile || '-' },
+    { header: 'E-mailadres', render: (guide) => guide.email, sortable: true, field: 'email' },
+    { header: 'Mobiel', render: (guide) => guide.mobile || '-' },
     { header: 'Groep', render: renderGroepCell },
   ];
 }

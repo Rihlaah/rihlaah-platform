@@ -1503,7 +1503,7 @@ export default function NieuweReisPage() {
     return (
       <div className="space-y-6">
         <div>
-          <label className="mb-2 block text-lg text-gray-700">TripName</label>
+          <label className="mb-2 block text-lg text-gray-700">Reisnaam</label>
           <input
             type="text"
             value={formData.trip_name}

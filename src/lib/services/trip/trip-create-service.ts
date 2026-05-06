@@ -126,7 +126,7 @@ async function checkTripLimitForOrganization(
       return {
         code: 'TRIP_LIMIT_REACHED',
         maxActieveReizen: 0,
-        message: 'Geen actief subscription_plan gevonden. Neem contact op met uw accountmanager.',
+        message: 'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.',
       };
     }
 

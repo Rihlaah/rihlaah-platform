@@ -526,7 +526,7 @@ function DateField({ label, value, onChange, settings, required }: DateFieldProp
 function NationalityField({ pilgrim, pilgrimData, settings, onUpdate }: FieldProps) {
   return (
     <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-      <label className="text-base font-medium text-gray-700 lg:pt-3">Nationality *</label>
+      <label className="text-base font-medium text-gray-700 lg:pt-3">Nationaliteit *</label>
       <SearchableSelect
         value={pilgrimData.nationality || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'nationality', val)}
@@ -591,7 +591,7 @@ function ContactSection({
             required
           />
           <TextField
-            label="Mobile *"
+            label="Mobiel *"
             value={pilgrimData.phone || ''}
             onChange={(val) => onUpdate(pilgrim.id, 'phone', val)}
             settings={settings}
@@ -789,7 +789,7 @@ function EmergencyFields({ pilgrim, pilgrimData, settings, onUpdate }: Emergency
         onUpdate={onUpdate}
       />
       <TextField
-        label="Mobile *"
+        label="Mobiel *"
         value={pilgrimData.emergencyContactPhone || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'emergencyContactPhone', val)}
         settings={settings}
@@ -886,7 +886,7 @@ function PassportSection({ pilgrim, pilgrimData, settings, onUpdate }: PassportS
       <h3 className="mb-4 text-lg font-semibold text-gray-900">Paspoort</h3>
       <div className="space-y-4">
         <TextField
-          label="PassportNumber *"
+          label="Paspoortnummer *"
           value={pilgrimData.passportNumber || ''}
           onChange={(val) => onUpdate(pilgrim.id, 'passportNumber', val)}
           settings={settings}

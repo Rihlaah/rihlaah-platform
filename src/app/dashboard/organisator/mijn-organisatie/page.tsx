@@ -279,7 +279,7 @@ function OrganizationgegevensSection({
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
       <EditableSectionHeader
-        title="Organizationgegevens"
+        title="Organisatiegegevens"
         sectionKey="organizationgegevens"
         editingSection={editingSection}
         saving={saving}
@@ -297,7 +297,7 @@ function OrganizationgegevensSection({
             onInputChange={(fieldValue) => onInputChange('company_name', fieldValue)}
           />
           <EditableField
-            label="E-mail address"
+            label="E-mailadres"
             isEditing={isEditing}
             value={editFormData.email || ''}
             displayValue={organization.email}
@@ -313,7 +313,7 @@ function OrganizationgegevensSection({
             onInputChange={(fieldValue) => onInputChange('phone', fieldValue)}
           />
           <EditableField
-            label="Mobile"
+            label="Mobiel"
             isEditing={isEditing}
             value={editFormData.mobile || ''}
             displayValue={organization.mobile || '-'}
@@ -389,7 +389,7 @@ function ContactpersoonSection({
             onInputChange={(fieldValue) => onInputChange('contact_last_name', fieldValue)}
           />
           <EditableField
-            label="Mobile"
+            label="Mobiel"
             isEditing={isEditing}
             value={editFormData.contact_mobile || ''}
             displayValue={organization.contact_mobile || '-'}
@@ -445,7 +445,7 @@ function FacturatiegegevensSection({
             onInputChange={(fieldValue) => onInputChange('iban', fieldValue)}
           />
           <EditableField
-            label="E-mail address"
+            label="E-mailadres"
             isEditing={isEditing}
             value={editFormData.billing_email || ''}
             displayValue={organization.billing_email || '-'}
@@ -678,7 +678,7 @@ function AddOrganizerForm({
         />
         <input
           type="tel"
-          placeholder="Mobile"
+          placeholder="Mobiel"
           value={newOrganizerData.mobile}
           onChange={(e) => onInputChange('mobile', e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
@@ -752,9 +752,9 @@ function OrganizersSection({
   const columns: Column<Organizer>[] = [
     { header: 'FirstName', accessor: 'first_name' },
     { header: 'LastName', accessor: 'last_name' },
-    { header: 'E-mail address', accessor: 'email' },
+    { header: 'E-mailadres', accessor: 'email' },
     {
-      header: 'Mobile',
+      header: 'Mobiel',
       render: (organizer) => organizer.mobile || '-',
     },
     {

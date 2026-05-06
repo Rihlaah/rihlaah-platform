@@ -84,7 +84,7 @@ export default function NieuwPlanPage() {
 
       <PageContainer>
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Nieuw subscription_plan</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Nieuw abonnement</h1>
         </div>
 
         {error && (

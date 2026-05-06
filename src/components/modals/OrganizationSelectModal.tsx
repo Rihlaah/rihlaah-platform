@@ -136,7 +136,7 @@ export default function OrganizationSelectModal({
   return (
     <StandardModal
       isOpen={isOpen}
-      title="Bij welke organization wil je inloggen?"
+      title="Bij welke organisatie wil je inloggen?"
       onClose={onClose || (() => {})}
       showCloseButton={false}
       maxWidth="md"

@@ -335,11 +335,11 @@ interface OrganizationGegevensProps {
 
 function OrganizationGegevens({ organization, isEditing, onChange }: OrganizationGegevensProps) {
   return (
-    <SectionCard title="Organizationgegevens" isEditing={isEditing}>
+    <SectionCard title="Organisatiegegevens" isEditing={isEditing}>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {isEditing ? (
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">CompanyName</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Bedrijfsnaam</label>
             <input
               type="text"
               name="company_name"
@@ -367,7 +367,7 @@ function OrganizationGegevens({ organization, isEditing, onChange }: Organizatio
         )}
         {isEditing ? (
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">E-mail address</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">E-mailadres</label>
             <input
               type="email"
               name="email"
@@ -377,7 +377,7 @@ function OrganizationGegevens({ organization, isEditing, onChange }: Organizatio
             />
           </div>
         ) : (
-          <DataField label="E-mail address" value={organization.email} />
+          <DataField label="E-mailadres" value={organization.email} />
         )}
         <EditableField
           label="Postcode"
@@ -403,7 +403,7 @@ function OrganizationGegevens({ organization, isEditing, onChange }: Organizatio
           onChange={onChange}
         />
         <EditableField
-          label="Mobile"
+          label="Mobiel"
           name="mobile"
           type="tel"
           value={organization.mobile || ''}
@@ -484,7 +484,7 @@ function Contactpersoon({ organization, isEditing, onChange }: ContactpersoonPro
           onChange={onChange}
         />
         <EditableField
-          label="Mobile"
+          label="Mobiel"
           name="contact_mobile"
           type="tel"
           value={organization.contact_mobile || ''}
@@ -524,7 +524,7 @@ function Facturatiegegevens({ organization, isEditing, onChange }: Facturatiegeg
           onChange={onChange}
         />
         <EditableField
-          label="E-mail address"
+          label="E-mailadres"
           name="billing_email"
           type="email"
           value={organization.billing_email || ''}
@@ -833,7 +833,7 @@ function OrganizersTable({
     { header: 'LastName', accessor: 'last_name' },
     { header: 'E-mailadres', accessor: 'email' },
     {
-      header: 'Mobile',
+      header: 'Mobiel',
       render: (item: Organizer) => (
         <span className="text-base text-gray-900">{item.mobile || '-'}</span>
       ),
@@ -893,7 +893,7 @@ function OrganizersTable({
             />
             <input
               type="tel"
-              placeholder="Mobile"
+              placeholder="Mobiel"
               value={newOrganizer.mobile}
               onChange={(e) => onNewOrganizerChange('mobile', e.target.value)}
               className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"

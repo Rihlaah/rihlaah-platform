@@ -251,7 +251,7 @@ export default function ReizenPage() {
   // Define columns for DashboardTable
   const columns: Column<Trip>[] = [
     {
-      header: 'TripName',
+      header: 'Reisnaam',
       render: (trip) => <span className="font-medium">{trip.trip_name}</span>,
     },
     {

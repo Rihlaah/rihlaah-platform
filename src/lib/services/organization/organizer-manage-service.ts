@@ -185,7 +185,7 @@ async function countActiveOrganizers(organizationId: string): Promise<number> {
 
 async function fetchSubscriptionPlan(organizationId: string): Promise<SubscriptionPlan> {
   const noSubscriptionReason =
-    'Geen actief subscription_plan gevonden. Neem contact op met uw accountmanager.';
+    'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.';
 
   const { data, error } = await getSupabaseAdmin()
     .from('organization_subscriptions')

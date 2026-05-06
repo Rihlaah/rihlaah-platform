@@ -202,10 +202,10 @@ export default function NewOrganizationPage() {
         <div className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
           {/* Organizationgegevens Section */}
           <div className="mb-8">
-            <h2 className="mb-6 text-xl font-bold text-gray-800">Organizationgegevens</h2>
+            <h2 className="mb-6 text-xl font-bold text-gray-800">Organisatiegegevens</h2>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">CompanyName</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Bedrijfsnaam</label>
                 <input
                   type="text"
                   name="company_name"
@@ -227,16 +227,14 @@ export default function NewOrganizationPage() {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  E-mail address
-                </label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">E-mailadres</label>
                 <input
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="E-mail address"
+                  placeholder="E-mailadres"
                 />
               </div>
               <div>
@@ -273,14 +271,14 @@ export default function NewOrganizationPage() {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Mobile</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel</label>
                 <input
                   type="tel"
                   name="mobile"
                   value={formData.mobile}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Mobile"
+                  placeholder="Mobiel"
                 />
               </div>
               <div>
@@ -327,14 +325,14 @@ export default function NewOrganizationPage() {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Mobile</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel</label>
                 <input
                   type="tel"
                   name="contactMobile"
                   value={formData.contactMobile}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Mobile"
+                  placeholder="Mobiel"
                 />
               </div>
               <div>
@@ -345,7 +343,7 @@ export default function NewOrganizationPage() {
                   value={formData.contactEmail}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="E-mail address"
+                  placeholder="E-mailadres"
                 />
               </div>
             </div>
@@ -378,9 +376,7 @@ export default function NewOrganizationPage() {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  E-mail address
-                </label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">E-mailadres</label>
                 <input
                   type="email"
                   name="billingEmail"
@@ -406,10 +402,10 @@ export default function NewOrganizationPage() {
 
           {/* SubscriptionPlan Section */}
           <div className="mb-8">
-            <h2 className="mb-6 text-xl font-bold text-gray-800">SubscriptionPlan</h2>
+            <h2 className="mb-6 text-xl font-bold text-gray-800">Abonnement</h2>
             <div className="max-w-md">
               <label className="mb-2 block text-sm font-medium text-gray-700">
-                Selecteer subscription_plan
+                Selecteer abonnement
               </label>
               <select
                 name="subscription_plan"
@@ -417,7 +413,7 @@ export default function NewOrganizationPage() {
                 onChange={handleInputChange}
                 className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
               >
-                <option value="">Selecteer subscription_plan</option>
+                <option value="">Selecteer abonnement</option>
                 {subscriptionPlans.map((plan) => (
                   <option key={plan.id} value={plan.id}>
                     {plan.name} - &euro;{plan.price.toFixed(2)}
@@ -446,10 +442,8 @@ export default function NewOrganizationPage() {
                     <tr className="border-b border-gray-200">
                       <th className="px-4 py-3 text-left font-medium text-gray-800">Voornaam</th>
                       <th className="px-4 py-3 text-left font-medium text-gray-800">Achternaam</th>
-                      <th className="px-4 py-3 text-left font-medium text-gray-800">
-                        E-mail address
-                      </th>
-                      <th className="px-4 py-3 text-left font-medium text-gray-800">Mobile</th>
+                      <th className="px-4 py-3 text-left font-medium text-gray-800">E-mailadres</th>
+                      <th className="px-4 py-3 text-left font-medium text-gray-800">Mobiel</th>
                       <th className="px-4 py-3 text-left font-medium text-gray-800">Status</th>
                       <th className="px-4 py-3 text-left font-medium text-gray-800"></th>
                     </tr>
@@ -490,7 +484,7 @@ export default function NewOrganizationPage() {
                             value={organizer.mobile}
                             onChange={(e) => updateOrganizer(index, 'mobile', e.target.value)}
                             className="w-full border-b border-gray-300 px-2 py-1 focus:border-yellow-400 focus:outline-none"
-                            placeholder="Mobile"
+                            placeholder="Mobiel"
                           />
                         </td>
                         <td className="px-4 py-3">

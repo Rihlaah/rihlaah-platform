@@ -267,7 +267,7 @@ async function validateTokenGuards(tokenData: TokenRecord) {
   if (isTokenExpired(tokenData)) {
     return renderErrorPage(
       'Link verlopen',
-      'Deze link is verlopen. Neem contact op met uw reisorganization voor een nieuwe link.',
+      'Deze link is verlopen. Neem contact op met uw reisorganisatie voor een nieuwe link.',
       tokenData.booking_id,
     );
   }

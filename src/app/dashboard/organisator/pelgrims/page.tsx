@@ -300,13 +300,13 @@ export default function PelgrimsPage() {
       field: 'last_name',
     },
     {
-      header: 'E-mail address',
+      header: 'E-mailadres',
       render: (pilgrim) => pilgrim.email,
       sortable: true,
       field: 'email',
     },
     {
-      header: 'Mobile',
+      header: 'Mobiel',
       render: (pilgrim) => pilgrim.mobile || '-',
     },
     {

@@ -221,7 +221,7 @@ export default function GebruikersPage() {
       field: 'first_name',
     },
     {
-      header: 'E-mail address',
+      header: 'E-mailadres',
       render: (item: UserWithOrganization) => <span className="text-gray-900">{item.email}</span>,
       className: 'text-left',
     },

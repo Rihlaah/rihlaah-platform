@@ -148,7 +148,7 @@ function PersonalInfoEditForm({
         </div>
       </div>
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">E-mail address</label>
+        <label className="mb-1 block text-sm font-medium text-gray-700">E-mailadres</label>
         <input
           type="email"
           value={formData.email}

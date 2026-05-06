@@ -390,7 +390,7 @@ function PersoonsgegevensFields({
       </div>
       <div>
         <EditableTextField
-          label="Nationality"
+          label="Nationaliteit"
           isEditing={isEditing}
           value={formData.nationality ?? ''}
           displayValue={guide.nationality || '-'}
@@ -523,7 +523,7 @@ function ContactgegevensSection({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <EditableTextField
-                label="E-mail address"
+                label="E-mailadres"
                 isEditing={isEditing}
                 value={formData.email}
                 displayValue={guide.email}
@@ -533,7 +533,7 @@ function ContactgegevensSection({
             </div>
             <div>
               <EditableTextField
-                label="Mobile"
+                label="Mobiel"
                 isEditing={isEditing}
                 value={formData.mobile}
                 displayValue={guide.mobile || '-'}
@@ -633,7 +633,7 @@ function NoodcontactSection({
               )}
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Mobile</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">Mobiel</label>
               {isEditing ? (
                 <input
                   type="tel"
@@ -694,7 +694,7 @@ function PaspoortFields({
   return (
     <>
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">PassportNumber</label>
+        <label className="mb-1 block text-sm font-medium text-gray-700">Paspoortnummer</label>
         {isEditing ? (
           <input
             type="text"
