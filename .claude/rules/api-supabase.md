@@ -45,6 +45,7 @@ return NextResponse.json({ error: 'Er is een fout opgetreden' }, { status: 500 }
 
 ## Naming Conventions
 
-- Database columns and types: Dutch (`organisatie`, `pelgrim`, `reis`, `boeking`)
-- Code variables and functions: English
-- UI text: Dutch
+- Database columns and types: American English with a 'z' (`organization`, `pilgrim`, `trip`, `booking`); never Dutch, never British (`organisation`).
+- Code variables and functions: English (matching the column names).
+- UI text: Dutch.
+- URL slugs (`/dashboard/organisator/...`, `/api/organisaties/...`, `/mijn-organisatie`): stay Dutch — they are user-facing routes.
