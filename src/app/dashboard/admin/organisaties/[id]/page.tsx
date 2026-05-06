@@ -184,12 +184,12 @@ function NotFoundScreen({ onBack }: NotFoundScreenProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50">
       <div className="text-center">
-        <h1 className="mb-4 text-2xl font-bold text-gray-800">Organization niet gevonden</h1>
+        <h1 className="mb-4 text-2xl font-bold text-gray-800">Organisatie niet gevonden</h1>
         <button
           onClick={onBack}
           className="rounded-md bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500"
         >
-          Terug naar organizations
+          Terug naar organisaties
         </button>
       </div>
     </div>
@@ -353,7 +353,7 @@ function OrganizationGegevens({ organization, isEditing, onChange }: Organizatio
         )}
         {isEditing ? (
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Address</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Adres</label>
             <input
               type="text"
               name="address"
@@ -363,7 +363,7 @@ function OrganizationGegevens({ organization, isEditing, onChange }: Organizatio
             />
           </div>
         ) : (
-          <DataField label="Address" value={organization.address} />
+          <DataField label="Adres" value={organization.address} />
         )}
         {isEditing ? (
           <div>
@@ -380,14 +380,14 @@ function OrganizationGegevens({ organization, isEditing, onChange }: Organizatio
           <DataField label="E-mail address" value={organization.email} />
         )}
         <EditableField
-          label="PostalCode"
+          label="Postcode"
           name="postal_code"
           value={organization.postal_code}
           isEditing={isEditing}
           onChange={onChange}
         />
         <EditableField
-          label="Phone"
+          label="Telefoon"
           name="phone"
           type="tel"
           value={organization.phone || ''}
@@ -396,7 +396,7 @@ function OrganizationGegevens({ organization, isEditing, onChange }: Organizatio
           onChange={onChange}
         />
         <EditableField
-          label="City"
+          label="Stad"
           name="city"
           value={organization.city}
           isEditing={isEditing}
@@ -456,7 +456,7 @@ function Contactpersoon({ organization, isEditing, onChange }: ContactpersoonPro
                 name="contact_first_name"
                 value={organization.contact_first_name}
                 onChange={onChange}
-                placeholder="FirstName"
+                placeholder="Voornaam"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
               />
               <input
@@ -464,7 +464,7 @@ function Contactpersoon({ organization, isEditing, onChange }: ContactpersoonPro
                 name="contact_last_name"
                 value={organization.contact_last_name}
                 onChange={onChange}
-                placeholder="LastName"
+                placeholder="Achternaam"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
               />
             </div>
@@ -768,7 +768,7 @@ function SubscriptionPlan({
           onInputChange={onInputChange}
         />
         <SubscriptionDateField
-          label="StartDate"
+          label="Startdatum"
           fieldName="start_date"
           isEditing={isEditing}
           formValue={subscriptionFormData.start_date}
@@ -776,7 +776,7 @@ function SubscriptionPlan({
           onChange={onStartDateChange}
         />
         <SubscriptionDateField
-          label="EndDate"
+          label="Einddatum"
           fieldName="end_date"
           isEditing={isEditing}
           formValue={subscriptionFormData.end_date}
@@ -854,7 +854,7 @@ function OrganizersTable({
     <div className="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <SectionTitle title="Organizer" className="mb-0" />
+          <SectionTitle title="Organisator" className="mb-0" />
           <p className="mt-1 text-sm text-gray-600">{limitLabel}</p>
         </div>
         <button
@@ -868,18 +868,18 @@ function OrganizersTable({
 
       {showAddForm && (
         <div className="mb-6 rounded-lg bg-gray-50 p-4">
-          <h3 className="text-md mb-4 font-medium text-gray-800">Nieuwe organizer toevoegen</h3>
+          <h3 className="text-md mb-4 font-medium text-gray-800">Nieuwe organisator toevoegen</h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
             <input
               type="text"
-              placeholder="FirstName"
+              placeholder="Voornaam"
               value={newOrganizer.first_name}
               onChange={(e) => onNewOrganizerChange('first_name', e.target.value)}
               className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
             />
             <input
               type="text"
-              placeholder="LastName"
+              placeholder="Achternaam"
               value={newOrganizer.last_name}
               onChange={(e) => onNewOrganizerChange('last_name', e.target.value)}
               className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
@@ -948,9 +948,9 @@ function OrganizersTable({
               d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"
             />
           </svg>
-          <p className="mb-2 text-lg font-medium text-gray-700">Geen organizers gevonden</p>
+          <p className="mb-2 text-lg font-medium text-gray-700">Geen organisatoren gevonden</p>
           <p className="text-sm text-gray-500">
-            Klik op &quot;Toevoegen&quot; om een nieuwe organizer toe te voegen.
+            Klik op &quot;Toevoegen&quot; om een nieuwe organisator toe te voegen.
           </p>
         </div>
       )}
@@ -997,14 +997,15 @@ function DeleteOrganizationModal({
         </div>
 
         <div className="mb-6 text-center">
-          <h3 className="mb-2 text-lg font-medium text-gray-900">Organization verwijderen</h3>
+          <h3 className="mb-2 text-lg font-medium text-gray-900">Organisatie verwijderen</h3>
           <p className="mb-4 text-sm text-gray-500">
-            Weet je zeker dat je de organization <strong>&quot;{company_name}&quot;</strong> wilt
+            Weet je zeker dat je de organisatie <strong>&quot;{company_name}&quot;</strong> wilt
             verwijderen?
           </p>
           <p className="mb-4 text-sm text-red-600">
-            <strong>Waarschuwing:</strong> Dit zal ook alle organizers, gebruikers en abonnementen
-            van deze organization verwijderen. Deze actie kan niet ongedaan worden gemaakt.
+            <strong>Waarschuwing:</strong> Dit zal ook alle organisatoren, gebruikers en
+            abonnementen van deze organisatie verwijderen. Deze actie kan niet ongedaan worden
+            gemaakt.
           </p>
           <p className="mb-4 text-sm text-gray-700">
             Typ <strong>&quot;verwijder&quot;</strong> om te bevestigen:
@@ -1695,8 +1696,8 @@ export default function OrganizationProfilePage() {
       >
         <div className="text-center">
           <p className="mb-4 text-lg text-gray-800">
-            Organization heeft geen actieve subscription_plan. Activeer het abonnement voor de
-            organization, om de organization te kunnen activeren.
+            Organisatie heeft geen actief abonnement. Activeer het abonnement voor de organisatie,
+            om de organisatie te kunnen activeren.
           </p>
         </div>
       </StandardModal>

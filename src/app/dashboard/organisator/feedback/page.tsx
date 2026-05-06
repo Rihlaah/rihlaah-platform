@@ -30,7 +30,7 @@ const CATEGORY_KEYS = [
 ] as const;
 
 const CATEGORY_LABELS: Record<string, string> = {
-  organization: 'Organization',
+  organization: 'Organisatie',
   communicatie: 'Communicatie',
   begeleiding: 'Begeleiding',
   reisschema: 'Reisschema',
@@ -560,7 +560,7 @@ export default function FeedbackPage() {
                   type="date"
                   value={customStartDate}
                   onChange={(e) => setCustomStartDate(e.target.value)}
-                  aria-label="StartDate"
+                  aria-label="Startdatum"
                   className="rounded-lg border border-gray-300 bg-white px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
                 <span className="text-gray-600">t/m</span>
@@ -568,7 +568,7 @@ export default function FeedbackPage() {
                   type="date"
                   value={customEndDate}
                   onChange={(e) => setCustomEndDate(e.target.value)}
-                  aria-label="EndDate"
+                  aria-label="Einddatum"
                   className="rounded-lg border border-gray-300 bg-white px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
               </div>

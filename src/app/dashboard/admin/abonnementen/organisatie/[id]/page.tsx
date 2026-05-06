@@ -74,12 +74,12 @@ function SubscriptionViewFields({
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
       <DataField
-        label="Organization"
+        label="Organisatie"
         value={subscription.organization?.company_name || 'Onbekend'}
       />
       <DataField label="Huidig plan" value={subscription.plan?.naam || 'Onbekend'} />
-      <DataField label="StartDate" value={formatDate(subscription.start_date)} />
-      <DataField label="EndDate" value={formatDate(subscription.end_date)} />
+      <DataField label="Startdatum" value={formatDate(subscription.start_date)} />
+      <DataField label="Einddatum" value={formatDate(subscription.end_date)} />
       <DataField
         label="Status"
         value={
@@ -153,7 +153,7 @@ function SubscriptionEditForm({
           </select>
         </div>
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">StartDate</label>
+          <label className="mb-2 block text-sm font-medium text-gray-700">Startdatum</label>
           <input
             type="date"
             value={formatDateForInput(formData.start_date)}
@@ -162,7 +162,7 @@ function SubscriptionEditForm({
           />
         </div>
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">EndDate</label>
+          <label className="mb-2 block text-sm font-medium text-gray-700">Einddatum</label>
           <input
             type="date"
             value={formatDateForInput(formData.end_date)}
@@ -361,7 +361,7 @@ export default function AbonnementProfielPage() {
           >
             ← Terug naar abonnementen
           </button>
-          <PageTitle title={subscription.organization?.company_name || 'Onbekende organization'} />
+          <PageTitle title={subscription.organization?.company_name || 'Onbekende organisatie'} />
         </div>
 
         {error && (

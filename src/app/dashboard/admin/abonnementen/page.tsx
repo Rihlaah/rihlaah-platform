@@ -131,7 +131,7 @@ function renderSubscriptionPrice(item: OrganizationWithSubscription) {
 
 const orgColumns = [
   {
-    header: 'Organization',
+    header: 'Organisatie',
     render: (item: OrganizationWithSubscription) => (
       <span className="font-medium text-gray-900">{item.organization.company_name}</span>
     ),
@@ -416,7 +416,7 @@ function SubscriptionModalContent({
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">StartDate</label>
+          <label className="mb-2 block text-sm font-medium text-gray-700">Startdatum</label>
           <input
             type="date"
             value={modalFormData.start_date ? formatDateForInput(modalFormData.start_date) : ''}
@@ -426,7 +426,7 @@ function SubscriptionModalContent({
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">EndDate</label>
+          <label className="mb-2 block text-sm font-medium text-gray-700">Einddatum</label>
           <input
             type="date"
             value={modalFormData.end_date ? formatDateForInput(modalFormData.end_date) : ''}

@@ -2046,7 +2046,7 @@ export default function BoekingenInstellingenPage() {
 
   const reportGuardError = (file: File | undefined): boolean => {
     if (!user?.organization_id) {
-      setPageError('Organization ID ontbreekt');
+      setPageError('Organisatie ID ontbreekt');
       return true;
     }
     if (!file) {

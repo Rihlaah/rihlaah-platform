@@ -125,19 +125,19 @@ export default function TripCard({
         <div className="mr-8 grid grid-cols-3 gap-12">
           <TripMetric
             iconSrc="/icons/Guide_icon.png"
-            iconAlt="Guide"
+            iconAlt="Begeleider"
             iconClass="h-14 w-[66px]"
             label={getGuideLabel(trip)}
           />
           <TripMetric
             iconSrc="/icons/Pilgrims_icon.png"
-            iconAlt="Pilgrims"
+            iconAlt="Pelgrims"
             iconClass="h-[63px] w-[67px]"
             label={String(trip.trip_pilgrims ? trip.trip_pilgrims.length : 0)}
           />
           <TripMetric
             iconSrc="/icons/Location_icon.png"
-            iconAlt="Location"
+            iconAlt="Locatie"
             iconClass="h-[50px] w-[50px]"
             label={locationText || getCurrentLocation(trip)}
           />

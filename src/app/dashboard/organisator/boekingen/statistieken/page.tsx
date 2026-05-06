@@ -441,7 +441,7 @@ export default function StatistiekenPage() {
               <div className="flex items-center gap-2">
                 <input
                   type="date"
-                  aria-label="StartDate"
+                  aria-label="Startdatum"
                   value={customStartDate}
                   onChange={(e) => setCustomStartDate(e.target.value)}
                   className="rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
@@ -449,7 +449,7 @@ export default function StatistiekenPage() {
                 <span className="text-gray-600">t/m</span>
                 <input
                   type="date"
-                  aria-label="EndDate"
+                  aria-label="Einddatum"
                   value={customEndDate}
                   onChange={(e) => setCustomEndDate(e.target.value)}
                   className="rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"

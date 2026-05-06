@@ -305,7 +305,7 @@ function OrganizationgegevensSection({
             onInputChange={(fieldValue) => onInputChange('email', fieldValue)}
           />
           <EditableField
-            label="Phone"
+            label="Telefoon"
             isEditing={isEditing}
             value={editFormData.phone || ''}
             displayValue={organization.phone || '-'}
@@ -323,21 +323,21 @@ function OrganizationgegevensSection({
         </div>
         <div className="space-y-6">
           <EditableField
-            label="Address"
+            label="Adres"
             isEditing={isEditing}
             value={editFormData.address || ''}
             displayValue={organization.address}
             onInputChange={(fieldValue) => onInputChange('address', fieldValue)}
           />
           <EditableField
-            label="PostalCode"
+            label="Postcode"
             isEditing={isEditing}
             value={editFormData.postal_code || ''}
             displayValue={organization.postal_code}
             onInputChange={(fieldValue) => onInputChange('postal_code', fieldValue)}
           />
           <EditableField
-            label="City"
+            label="Stad"
             isEditing={isEditing}
             value={editFormData.city || ''}
             displayValue={organization.city}
@@ -375,14 +375,14 @@ function ContactpersoonSection({
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="space-y-6">
           <EditableField
-            label="FirstName"
+            label="Voornaam"
             isEditing={isEditing}
             value={editFormData.contact_first_name || ''}
             displayValue={organization.contact_first_name}
             onInputChange={(fieldValue) => onInputChange('contact_first_name', fieldValue)}
           />
           <EditableField
-            label="LastName"
+            label="Achternaam"
             isEditing={isEditing}
             value={editFormData.contact_last_name || ''}
             displayValue={organization.contact_last_name}
@@ -541,7 +541,7 @@ function PlanDetails({ subscriptionPlan }: PlanDetailsProps) {
       <SectionTitle title="Plan details" />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div>
-          <p className="mb-1 font-bold text-gray-800">Maximum organizers</p>
+          <p className="mb-1 font-bold text-gray-800">Maximum organisatoren</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
             {subscriptionPlan.organizers === -1 ? 'Onbeperkt' : subscriptionPlan.organizers}
           </p>
@@ -600,13 +600,13 @@ function SubscriptionPlanSection({
           </p>
         </div>
         <div>
-          <p className="mb-1 font-bold text-gray-800">StartDate</p>
+          <p className="mb-1 font-bold text-gray-800">Startdatum</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
             {resolveSubscriptionDate(organizationSubscription?.start_date, subscriptionPlan)}
           </p>
         </div>
         <div>
-          <p className="mb-1 font-bold text-gray-800">EndDate</p>
+          <p className="mb-1 font-bold text-gray-800">Einddatum</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
             {resolveSubscriptionDate(organizationSubscription?.end_date, subscriptionPlan)}
           </p>
@@ -653,18 +653,18 @@ function AddOrganizerForm({
 }: AddOrganizerFormProps) {
   return (
     <div className="mb-6 rounded-lg bg-gray-50 p-4">
-      <h3 className="text-md mb-4 font-medium text-gray-800">Nieuwe organizer toevoegen</h3>
+      <h3 className="text-md mb-4 font-medium text-gray-800">Nieuwe organisator toevoegen</h3>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
         <input
           type="text"
-          placeholder="FirstName"
+          placeholder="Voornaam"
           value={newOrganizerData.first_name}
           onChange={(e) => onInputChange('first_name', e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         />
         <input
           type="text"
-          placeholder="LastName"
+          placeholder="Achternaam"
           value={newOrganizerData.last_name}
           onChange={(e) => onInputChange('last_name', e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
@@ -686,7 +686,7 @@ function AddOrganizerForm({
         <select
           value={newOrganizerData.status}
           onChange={(e) => onInputChange('status', e.target.value)}
-          aria-label="Status organizer"
+          aria-label="Status organisator"
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         >
           <option value="active">Actief</option>
@@ -773,12 +773,12 @@ function OrganizersSection({
     <div className="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <SectionTitle title="Organizers" />
+          <SectionTitle title="Organisatoren" />
           {organizerLimit && (
             <p className="mt-1 text-sm text-gray-600">
               {organizerLimit.max === -1
-                ? `Actieve organizers: ${organizerLimit.current} (onbeperkt)`
-                : `Actieve organizers: ${organizerLimit.current}/${organizerLimit.max}`}
+                ? `Actieve organisatoren: ${organizerLimit.current} (onbeperkt)`
+                : `Actieve organisatoren: ${organizerLimit.current}/${organizerLimit.max}`}
             </p>
           )}
         </div>
@@ -815,7 +815,7 @@ function OrganizersSection({
           onRowClick={(organizer) => onEditOrganizer(organizer.id)}
         />
       ) : (
-        <div className="py-8 text-center text-gray-500">Geen organizers gevonden</div>
+        <div className="py-8 text-center text-gray-500">Geen organisatoren gevonden</div>
       )}
     </div>
   );
@@ -877,7 +877,7 @@ function NoOrganizationState() {
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
           <div className="rounded-md border border-yellow-200 bg-yellow-50 p-4">
-            <div className="text-yellow-700">Geen organization gekoppeld aan uw account.</div>
+            <div className="text-yellow-700">Geen organisatie gekoppeld aan uw account.</div>
           </div>
         </div>
       </PageContainer>

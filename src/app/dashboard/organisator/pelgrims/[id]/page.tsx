@@ -349,14 +349,14 @@ function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalF
     <div className="grid grid-cols-2 gap-4">
       <EditableTextField
         isEditing={isEditing}
-        label="FirstName"
+        label="Voornaam"
         value={pilgrim.first_name}
         editValue={editData.first_name || ''}
         onChange={(val) => setEditData({ ...editData, first_name: val })}
       />
       <EditableTextField
         isEditing={isEditing}
-        label="LastName"
+        label="Achternaam"
         value={pilgrim.last_name}
         editValue={editData.last_name || ''}
         onChange={(val) => setEditData({ ...editData, last_name: val })}
@@ -371,7 +371,7 @@ function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalF
       />
       <EditableTextField
         isEditing={isEditing}
-        label="DateOfBirth"
+        label="Geboortedatum"
         value={gebDatum}
         editValue={editData.date_of_birth || ''}
         inputType="date"
@@ -480,14 +480,14 @@ function ContactFields({ pilgrim, isEditing, editData, setEditData }: ContactFie
         <EmailField email={pilgrim.email} isEditing={isEditing} />
         <EditableTextField
           isEditing={isEditing}
-          label="Address"
+          label="Adres"
           value={pilgrim.address || '-'}
           editValue={editData.address || ''}
           onChange={(val) => setEditData({ ...editData, address: val })}
         />
         <EditableTextField
           isEditing={isEditing}
-          label="City"
+          label="Stad"
           value={pilgrim.city || '-'}
           editValue={editData.city || ''}
           onChange={(val) => setEditData({ ...editData, city: val })}
@@ -504,7 +504,7 @@ function ContactFields({ pilgrim, isEditing, editData, setEditData }: ContactFie
         />
         <EditableTextField
           isEditing={isEditing}
-          label="PostalCode"
+          label="Postcode"
           value={pilgrim.postal_code || '-'}
           editValue={editData.postal_code || ''}
           onChange={(val) => setEditData({ ...editData, postal_code: val })}
@@ -1704,7 +1704,7 @@ function KlantcontactFields({
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           >
             <option value="">Selecteer voorkeur</option>
-            <option value="Phone">Phone</option>
+            <option value="Telefoon">Telefoon</option>
             <option value="E-mail">E-mail</option>
             <option value="Whatsapp">Whatsapp</option>
             <option value="In persoon">In persoon</option>

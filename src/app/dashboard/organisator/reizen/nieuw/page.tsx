@@ -1514,7 +1514,7 @@ export default function NieuweReisPage() {
         </div>
         <div className="grid grid-cols-2 gap-6">
           <div>
-            <label className="mb-2 block text-lg text-gray-700">StartDate</label>
+            <label className="mb-2 block text-lg text-gray-700">Startdatum</label>
             <input
               type="date"
               value={formData.start_date}
@@ -1523,7 +1523,7 @@ export default function NieuweReisPage() {
             />
           </div>
           <div>
-            <label className="mb-2 block text-lg text-gray-700">EndDate</label>
+            <label className="mb-2 block text-lg text-gray-700">Einddatum</label>
             <input
               type="date"
               value={formData.end_date}

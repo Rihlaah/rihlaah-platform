@@ -286,20 +286,20 @@ function PersonalDetailsFields({
   return (
     <>
       <FormTextField
-        label="FirstName"
+        label="Voornaam"
         value={first_name}
         onChange={makeFieldChangeHandler(helpers, setFirstName, 'first_name')}
         onFocus={makeFieldTracker(helpers, 'first_name')}
-        placeholder="Voer uw first_name in"
+        placeholder="Voer uw voornaam in"
         error={validationErrors.first_name}
         headerBackgroundColor={headerBackgroundColor}
       />
       <FormTextField
-        label="LastName"
+        label="Achternaam"
         value={last_name}
         onChange={makeFieldChangeHandler(helpers, setLastName, 'last_name')}
         onFocus={makeFieldTracker(helpers, 'last_name')}
-        placeholder="Voer uw last_name in"
+        placeholder="Voer uw achternaam in"
         error={validationErrors.last_name}
         headerBackgroundColor={headerBackgroundColor}
       />
@@ -324,11 +324,11 @@ function StreetAddressField({
 }: StreetAddressFieldProps) {
   return (
     <FormTextField
-      label="Address"
+      label="Adres"
       value={address}
       onChange={makeFieldChangeHandler(helpers, setAddress, 'address')}
       onFocus={makeFieldTracker(helpers, 'address')}
-      placeholder="Voer uw address in"
+      placeholder="Voer uw adres in"
       error={validationErrors.address}
       headerBackgroundColor={headerBackgroundColor}
     />
@@ -361,18 +361,18 @@ function PostalLocationFields({
   return (
     <>
       <FormTextField
-        label="PostalCode"
+        label="Postcode"
         value={postal_code}
         onChange={makeSimpleChangeHandler(setValidationErrors, setPostalCode, 'postal_code')}
-        placeholder="Voer uw postal_code in"
+        placeholder="Voer uw postcode in"
         error={validationErrors.postal_code}
         headerBackgroundColor={headerBackgroundColor}
       />
       <FormTextField
-        label="City"
+        label="Stad"
         value={city}
         onChange={makeSimpleChangeHandler(setValidationErrors, setCity, 'city')}
-        placeholder="Voer uw city in"
+        placeholder="Voer uw stad in"
         error={validationErrors.city}
         headerBackgroundColor={headerBackgroundColor}
       />
@@ -413,7 +413,7 @@ function ContactFields({
   return (
     <>
       <FormTextField
-        label="DateOfBirth"
+        label="Geboortedatum"
         value={date_of_birth}
         onChange={makeSimpleChangeHandler(setValidationErrors, setDateOfBirth, 'date_of_birth')}
         placeholder=""
@@ -422,7 +422,7 @@ function ContactFields({
         headerBackgroundColor={headerBackgroundColor}
       />
       <FormTextField
-        label="Phone"
+        label="Telefoon"
         value={phone}
         onChange={makeSimpleChangeHandler(setValidationErrors, setPhone, 'phone')}
         placeholder="Voer uw telefoonnummer in"

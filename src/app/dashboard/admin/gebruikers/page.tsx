@@ -22,7 +22,7 @@ function getRoleDisplayName(role: string[] | string): string {
 
   const roleLabels: Record<string, string> = {
     admin: 'Admin',
-    organizer: 'Organizer',
+    organizer: 'Organisator',
     guide: 'Begeleider',
     pilgrim: 'Pelgrim',
   };
@@ -239,7 +239,7 @@ export default function GebruikersPage() {
       field: 'role',
     },
     {
-      header: 'Organization',
+      header: 'Organisatie',
       render: (item: UserWithOrganization) => (
         <span className="text-gray-900">
           {hasRole(item.role, 'admin') ? (

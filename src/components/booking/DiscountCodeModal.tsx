@@ -470,7 +470,7 @@ function ValidityPeriodFields({
   return (
     <div className="grid grid-cols-2 gap-4">
       <div>
-        <label className="mb-2 block text-base font-medium text-gray-700">StartDate</label>
+        <label className="mb-2 block text-base font-medium text-gray-700">Startdatum</label>
         <input
           type="date"
           value={formatDateForInput(formData.starts_at)}
@@ -479,7 +479,7 @@ function ValidityPeriodFields({
         />
       </div>
       <div>
-        <label className="mb-2 block text-base font-medium text-gray-700">EndDate</label>
+        <label className="mb-2 block text-base font-medium text-gray-700">Einddatum</label>
         <input
           type="date"
           value={formatDateForInput(formData.expires_at)}

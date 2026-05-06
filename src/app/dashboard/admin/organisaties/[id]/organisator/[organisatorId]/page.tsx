@@ -200,7 +200,7 @@ export default function EditOrganizerPage() {
             onClick={() => router.push(`/dashboard/admin/organisaties/${organizationId}`)}
             className="rounded-md bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500"
           >
-            Terug naar organization
+            Terug naar organisatie
           </button>
         </div>
       </div>
@@ -227,25 +227,25 @@ export default function EditOrganizerPage() {
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">FirstName</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam</label>
               <input
                 type="text"
                 name="first_name"
                 value={formData.first_name}
                 onChange={handleInputChange}
                 className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                placeholder="FirstName"
+                placeholder="Voornaam"
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">LastName</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">Achternaam</label>
               <input
                 type="text"
                 name="last_name"
                 value={formData.last_name}
                 onChange={handleInputChange}
                 className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                placeholder="LastName"
+                placeholder="Achternaam"
               />
             </div>
             <div>

@@ -369,7 +369,7 @@ async function renderProfileForm(booking: BookingRecord, token: string) {
   if (!orgResult.data) {
     return renderErrorPage(
       'Fout opgetreden',
-      'Organization gegevens konden niet worden opgehaald.',
+      'Organisatiegegevens konden niet worden opgehaald.',
       booking.id,
     );
   }

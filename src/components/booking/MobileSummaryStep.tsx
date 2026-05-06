@@ -792,9 +792,9 @@ function PersonalInfoFields({
   return (
     <>
       <TrackedTextField
-        label="FirstName"
+        label="Voornaam"
         type="text"
-        placeholder="Voer uw first_name in"
+        placeholder="Voer uw voornaam in"
         value={first_name}
         onChange={tracked('first_name', setFirstName)}
         error={validationErrors.first_name}
@@ -802,9 +802,9 @@ function PersonalInfoFields({
         buttonColor={buttonColor}
       />
       <TrackedTextField
-        label="LastName"
+        label="Achternaam"
         type="text"
-        placeholder="Voer uw last_name in"
+        placeholder="Voer uw achternaam in"
         value={last_name}
         onChange={tracked('last_name', setLastName)}
         error={validationErrors.last_name}
@@ -828,27 +828,27 @@ function AddressFields({
   return (
     <>
       <TrackedTextField
-        label="Address"
+        label="Adres"
         type="text"
-        placeholder="Voer uw address in"
+        placeholder="Voer uw adres in"
         value={address}
         onChange={tracked('address', setAddress)}
         error={validationErrors.address}
         headerBackgroundColor={headerBackgroundColor}
       />
       <TrackedTextField
-        label="PostalCode"
+        label="Postcode"
         type="text"
-        placeholder="Voer uw postal_code in"
+        placeholder="Voer uw postcode in"
         value={postal_code}
         onChange={handlePostalCodeChange}
         error={validationErrors.postal_code}
         headerBackgroundColor={headerBackgroundColor}
       />
       <TrackedTextField
-        label="City"
+        label="Stad"
         type="text"
-        placeholder="Voer uw city in"
+        placeholder="Voer uw stad in"
         value={city}
         onChange={simple('city', setCity)}
         error={validationErrors.city}
@@ -867,7 +867,7 @@ function BirthdateField({
 }) {
   return (
     <TrackedTextField
-      label="DateOfBirth"
+      label="Geboortedatum"
       type="text"
       placeholder="dd-mm-jjjj"
       value={fieldProps.date_of_birth}
@@ -894,7 +894,7 @@ function ContactFields({
     <>
       <BirthdateField fieldProps={fieldProps} headerBg={headerBackgroundColor} />
       <TrackedTextField
-        label="Phone"
+        label="Telefoon"
         type="tel"
         placeholder="Voer uw telefoonnummer in"
         value={phone}

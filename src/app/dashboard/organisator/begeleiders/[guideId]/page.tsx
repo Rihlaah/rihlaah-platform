@@ -353,7 +353,7 @@ function PersoonsgegevensFields({
     <div className="grid grid-cols-2 gap-4">
       <div>
         <EditableTextField
-          label="FirstName"
+          label="Voornaam"
           isEditing={isEditing}
           value={formData.first_name}
           displayValue={guide.first_name}
@@ -362,7 +362,7 @@ function PersoonsgegevensFields({
       </div>
       <div>
         <EditableTextField
-          label="LastName"
+          label="Achternaam"
           isEditing={isEditing}
           value={formData.last_name}
           displayValue={guide.last_name}
@@ -380,7 +380,7 @@ function PersoonsgegevensFields({
       </div>
       <div>
         <EditableTextField
-          label="DateOfBirth"
+          label="Geboortedatum"
           isEditing={isEditing}
           value={formData.date_of_birth ?? ''}
           displayValue={formatDate(guide.date_of_birth || '')}
@@ -543,7 +543,7 @@ function ContactgegevensSection({
             </div>
             <div>
               <EditableTextField
-                label="Address"
+                label="Adres"
                 isEditing={isEditing}
                 value={formData.address ?? ''}
                 displayValue={guide.address || '-'}
@@ -552,7 +552,7 @@ function ContactgegevensSection({
             </div>
             <div>
               <EditableTextField
-                label="PostalCode"
+                label="Postcode"
                 isEditing={isEditing}
                 value={formData.postal_code ?? ''}
                 displayValue={guide.postal_code || '-'}
@@ -561,7 +561,7 @@ function ContactgegevensSection({
             </div>
             <div>
               <EditableTextField
-                label="City"
+                label="Stad"
                 isEditing={isEditing}
                 value={formData.city ?? ''}
                 displayValue={guide.city || '-'}

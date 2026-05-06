@@ -243,7 +243,7 @@ export default function NieuweBegeleiderPage() {
         <div className="mb-8">
           <PageTitle
             title="Nieuwe begeleider"
-            subtitle="Voeg een nieuwe begeleider toe aan jouw organization"
+            subtitle="Voeg een nieuwe begeleider toe aan jouw organisatie"
           />
         </div>
 
@@ -317,7 +317,9 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">LastName *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Achternaam *
+                  </label>
                   <input
                     type="text"
                     required
@@ -421,7 +423,7 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Address *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Adres *</label>
                   <input
                     type="text"
                     required

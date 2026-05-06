@@ -156,7 +156,7 @@ export default function NewOrganizationPage() {
       }
 
       if (!validateOrganizers(organizers)) {
-        setError('Vul alle verplichte velden in voor de organizers');
+        setError('Vul alle verplichte velden in voor de organisatoren');
         return;
       }
 
@@ -172,7 +172,7 @@ export default function NewOrganizationPage() {
       setError(
         err instanceof Error
           ? `Er is een fout opgetreden bij het opslaan: ${err.message}`
-          : 'Er is een onbekende fout opgetreden bij het opslaan van de organization.',
+          : 'Er is een onbekende fout opgetreden bij het opslaan van de organisatie.',
       );
     } finally {
       setSaving(false);
@@ -196,7 +196,7 @@ export default function NewOrganizationPage() {
 
       <PageContainer>
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-yellow-400">Organization toevoegen</h1>
+          <h1 className="text-3xl font-bold text-yellow-400">Organisatie toevoegen</h1>
         </div>
 
         <div className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
@@ -216,14 +216,14 @@ export default function NewOrganizationPage() {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Address</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Adres</label>
                 <input
                   type="text"
                   name="address"
                   value={formData.address}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Address"
+                  placeholder="Adres"
                 />
               </div>
               <div>
@@ -240,25 +240,25 @@ export default function NewOrganizationPage() {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">PostalCode</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Postcode</label>
                 <input
                   type="text"
                   name="postal_code"
                   value={formData.postal_code}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="PostalCode"
+                  placeholder="Postcode"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Phone</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Telefoon</label>
                 <input
                   type="tel"
                   name="phone"
                   value={formData.phone}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="Phone"
+                  placeholder="Telefoon"
                 />
               </div>
               <div>
@@ -269,7 +269,7 @@ export default function NewOrganizationPage() {
                   value={formData.city}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="City"
+                  placeholder="Stad"
                 />
               </div>
               <div>
@@ -305,25 +305,25 @@ export default function NewOrganizationPage() {
             <h2 className="mb-6 text-xl font-bold text-gray-800">Contactpersoon</h2>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">FirstName</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam</label>
                 <input
                   type="text"
                   name="contactFirstName"
                   value={formData.contactFirstName}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="FirstName"
+                  placeholder="Voornaam"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">LastName</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Achternaam</label>
                 <input
                   type="text"
                   name="contactLastName"
                   value={formData.contactLastName}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="LastName"
+                  placeholder="Achternaam"
                 />
               </div>
               <div>
@@ -444,8 +444,8 @@ export default function NewOrganizationPage() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-gray-200">
-                      <th className="px-4 py-3 text-left font-medium text-gray-800">FirstName</th>
-                      <th className="px-4 py-3 text-left font-medium text-gray-800">LastName</th>
+                      <th className="px-4 py-3 text-left font-medium text-gray-800">Voornaam</th>
+                      <th className="px-4 py-3 text-left font-medium text-gray-800">Achternaam</th>
                       <th className="px-4 py-3 text-left font-medium text-gray-800">
                         E-mail address
                       </th>
@@ -463,7 +463,7 @@ export default function NewOrganizationPage() {
                             value={organizer.first_name}
                             onChange={(e) => updateOrganizer(index, 'first_name', e.target.value)}
                             className="w-full border-b border-gray-300 px-2 py-1 focus:border-yellow-400 focus:outline-none"
-                            placeholder="FirstName"
+                            placeholder="Voornaam"
                           />
                         </td>
                         <td className="px-4 py-3">
@@ -472,7 +472,7 @@ export default function NewOrganizationPage() {
                             value={organizer.last_name}
                             onChange={(e) => updateOrganizer(index, 'last_name', e.target.value)}
                             className="w-full border-b border-gray-300 px-2 py-1 focus:border-yellow-400 focus:outline-none"
-                            placeholder="LastName"
+                            placeholder="Achternaam"
                           />
                         </td>
                         <td className="px-4 py-3">

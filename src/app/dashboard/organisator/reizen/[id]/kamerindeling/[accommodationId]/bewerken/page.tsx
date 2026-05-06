@@ -427,7 +427,7 @@ function RoomListTable({
                 <td className="w-16 px-4 py-3 text-center">
                   <Image
                     src="/icons/Arrow_icon.png"
-                    alt="Select"
+                    alt="Selecteren"
                     width={28}
                     height={28}
                     className="mx-auto"

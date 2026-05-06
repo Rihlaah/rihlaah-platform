@@ -46,7 +46,7 @@ function getLimitModalMessage(maxActieveReizen: number | null): string {
   if (maxActieveReizen !== null && maxActieveReizen > 0) {
     return `Het maximum van ${maxActieveReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`;
   }
-  return 'Geen actief subscription_plan gevonden. Neem contact op met uw accountmanager.';
+  return 'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.';
 }
 
 interface EmptyStateFlags {
@@ -255,13 +255,13 @@ export default function ReizenPage() {
       render: (trip) => <span className="font-medium">{trip.trip_name}</span>,
     },
     {
-      header: 'StartDate',
+      header: 'Startdatum',
       render: (trip) => formatDate(trip.start_date),
       sortable: true,
       field: 'start_date',
     },
     {
-      header: 'EndDate',
+      header: 'Einddatum',
       render: (trip) => formatDate(trip.end_date),
       sortable: true,
       field: 'end_date',

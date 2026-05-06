@@ -423,13 +423,13 @@ function TripCard({ trip }: TripCardProps) {
         </div>
         <div className="flex items-center gap-24 text-gray-900">
           <div className="flex items-center gap-2">
-            <Image src="/icons/Calendar_icon.png" alt="Calendar" width={40} height={40} />
+            <Image src="/icons/Calendar_icon.png" alt="Kalender" width={40} height={40} />
             <span>
               {formatDate(trip.start_date)} t/m {formatDate(trip.end_date)}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <Image src="/icons/Guide_icon.png" alt="Guide" width={40} height={40} />
+            <Image src="/icons/Guide_icon.png" alt="Begeleider" width={40} height={40} />
             <span>{trip.guide_name ?? 'Geen begeleider'}</span>
           </div>
         </div>
@@ -1553,7 +1553,7 @@ function MainBookerCard({ booking }: MainBookerCardProps) {
               }
             />
           )}
-          {mainBooker?.phone && <DataField label="Phone" value={mainBooker.phone} />}
+          {mainBooker?.phone && <DataField label="Telefoon" value={mainBooker.phone} />}
         </div>
 
         <div className="space-y-3">

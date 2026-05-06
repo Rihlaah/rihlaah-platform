@@ -376,21 +376,21 @@ function PersonalSection({ pilgrim, pilgrimData, settings, onUpdate }: PersonalS
           onUpdate={onUpdate}
         />
         <TextField
-          label="FirstName *"
+          label="Voornaam *"
           value={pilgrimData.firstName || ''}
           onChange={(val) => onUpdate(pilgrim.id, 'firstName', val)}
           settings={settings}
           required
         />
         <TextField
-          label="LastName *"
+          label="Achternaam *"
           value={pilgrimData.lastName || ''}
           onChange={(val) => onUpdate(pilgrim.id, 'lastName', val)}
           settings={settings}
           required
         />
         <DateField
-          label="DateOfBirth *"
+          label="Geboortedatum *"
           value={pilgrimData.birthdate || ''}
           onChange={(val) => onUpdate(pilgrim.id, 'birthdate', val)}
           settings={settings}
@@ -695,21 +695,21 @@ function AddressFields({ pilgrim, pilgrimData, settings, onUpdate }: AddressSect
   return (
     <>
       <TextField
-        label="Address *"
+        label="Adres *"
         value={pilgrimData.address || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'address', val)}
         settings={settings}
         required
       />
       <TextField
-        label="PostalCode *"
+        label="Postcode *"
         value={pilgrimData.postalCode || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'postalCode', val)}
         settings={settings}
         required
       />
       <TextField
-        label="City *"
+        label="Stad *"
         value={pilgrimData.city || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'city', val)}
         settings={settings}

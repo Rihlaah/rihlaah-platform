@@ -94,7 +94,7 @@ function PlanViewFields({ plan }: { plan: SubscriptionPlan }) {
       <DataField label="Naam" value={plan.naam} />
       <DataField label="Prijs" value={`€${plan.price.toFixed(0)}`} />
       <DataField label="Prijs per pelgrim" value={`€${plan.price_per_pax?.toFixed(2) || '0.00'}`} />
-      <DataField label="Organizers" value={formatUnlimitedCount(plan.organizers)} />
+      <DataField label="Organisatoren" value={formatUnlimitedCount(plan.organizers)} />
       <DataField label="Actieve reizen" value={formatUnlimitedCount(plan.active_trips)} />
       <DataField label="E-mail support" value={plan.email_support} />
       <DataField label="24/7 Support" value={plan.support_24_7 ? 'Ja' : 'Nee'} />
@@ -159,7 +159,7 @@ function PlanEditForm({
         </div>
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700">
-            Organizers (-1 voor onbeperkt)
+            Organisatoren (-1 voor onbeperkt)
           </label>
           <input
             type="number"

@@ -1279,7 +1279,7 @@ export default function TripDetailPage() {
       return 'Reis ID ontbreekt';
     }
     if (!user?.organization_id) {
-      return 'Organization ID ontbreekt';
+      return 'Organisatie ID ontbreekt';
     }
     return null;
   };
@@ -3327,7 +3327,7 @@ export default function TripDetailPage() {
                       />
                     </>
                   ) : (
-                    <DataField label="StartDate" value={formatDate(trip.start_date)} />
+                    <DataField label="Startdatum" value={formatDate(trip.start_date)} />
                   )}
                 </div>
                 <div>
@@ -3344,7 +3344,7 @@ export default function TripDetailPage() {
                       />
                     </>
                   ) : (
-                    <DataField label="EndDate" value={formatDate(trip.end_date)} />
+                    <DataField label="Einddatum" value={formatDate(trip.end_date)} />
                   )}
                 </div>
                 <div>
@@ -4087,7 +4087,7 @@ export default function TripDetailPage() {
                         onClick={handleRefreshSchedule}
                         disabled={loadingSchedule}
                         className="p-2 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
-                        title="Reisschema bijwerken met laatste trip gegevens"
+                        title="Reisschema bijwerken met laatste reisgegevens"
                       >
                         {loadingSchedule ? (
                           <div className="h-[25px] w-[25px] animate-spin rounded-full border-b-2 border-gray-400"></div>

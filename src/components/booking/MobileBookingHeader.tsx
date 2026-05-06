@@ -53,7 +53,7 @@ function TripImage({ headerImageUrl }: TripImageProps) {
     return (
       <Image
         src={headerImageUrl}
-        alt="Trip"
+        alt="Reis"
         fill
         className="rounded-[22px] object-cover"
         priority

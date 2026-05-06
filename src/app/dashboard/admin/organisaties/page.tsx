@@ -34,7 +34,7 @@ function OrganizationsLoadingSpinner() {
     <div className="rounded-lg border border-gray-200 bg-white p-12 text-center text-gray-500 shadow-sm">
       <div className="flex flex-col items-center space-y-2">
         <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-yellow-400"></div>
-        <p>Organizations laden...</p>
+        <p>Organisaties laden...</p>
       </div>
     </div>
   );
@@ -57,9 +57,9 @@ function OrganizationsEmptyState() {
             d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
           />
         </svg>
-        <p className="text-lg font-medium">Geen organizations gevonden</p>
+        <p className="text-lg font-medium">Geen organisaties gevonden</p>
         <p className="text-sm">
-          Klik op &quot;Toevoegen&quot; om je eerste organization aan te maken
+          Klik op &quot;Toevoegen&quot; om je eerste organisatie aan te maken
         </p>
       </div>
     </div>
@@ -69,7 +69,7 @@ function OrganizationsEmptyState() {
 function NoSearchResults({ searchTerm }: { searchTerm: string }) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-12 text-center text-gray-500 shadow-sm">
-      <p>Geen organizations gevonden die beginnen met &quot;{searchTerm}&quot;</p>
+      <p>Geen organisaties gevonden die beginnen met &quot;{searchTerm}&quot;</p>
     </div>
   );
 }
@@ -301,7 +301,7 @@ export default function OrganizationsPage() {
 
       <PageContainer>
         <div className="mb-8 flex items-center justify-between">
-          <PageTitle title="Organizations" subtitle={`${organizations.length} organizations`} />
+          <PageTitle title="Organisaties" subtitle={`${organizations.length} organisaties`} />
           <div className="flex items-center space-x-4">
             <div className="relative">
               <input

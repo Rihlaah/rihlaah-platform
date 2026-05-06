@@ -319,7 +319,7 @@ function DashboardStats({
           <div className="text-sm text-gray-500">Nu op reis/gepland</div>
         </div>
         <div className="rounded-xl bg-white p-6 text-center shadow-sm">
-          <SectionTitle title="Actieve organizations" className="mb-2" />
+          <SectionTitle title="Actieve organisaties" className="mb-2" />
           <div className="mb-1 text-4xl font-bold text-yellow-400">
             {statsData.kpis.active_organizations}
           </div>
@@ -366,7 +366,7 @@ function DashboardStats({
               ))}
             </div>
           ) : (
-            <p className="text-base text-gray-500">Alle organizations zijn actief</p>
+            <p className="text-base text-gray-500">Alle organisaties zijn actief</p>
           )}
         </div>
       </div>
@@ -456,7 +456,7 @@ function DashboardStats({
       {/* Details & Financien - Rij 4 */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="rounded-xl bg-white p-6 shadow-sm">
-          <SectionTitle title="Top 5 organizations" />
+          <SectionTitle title="Top 5 organisaties" />
           {statsData.top_organizations.length > 0 ? (
             <div>
               {statsData.top_organizations.map((org, index) => (

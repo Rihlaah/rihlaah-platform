@@ -207,7 +207,7 @@ function getInactiveLoginText(lastLoginDate: string | null) {
 function ActieveOrganizationsList({ list }: { list: StatsData['organizations']['active_list'] }) {
   return (
     <div className="rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Actieve Organizations" className="mb-4" />
+      <SectionTitle title="Actieve organisaties" className="mb-4" />
       {list.length > 0 ? (
         <div className="max-h-96 space-y-3 overflow-y-auto">
           {list.map((org, index) => (
@@ -226,9 +226,7 @@ function ActieveOrganizationsList({ list }: { list: StatsData['organizations']['
           ))}
         </div>
       ) : (
-        <p className="text-base text-gray-500">
-          Geen actieve organizations in de afgelopen 5 dagen
-        </p>
+        <p className="text-base text-gray-500">Geen actieve organisaties in de afgelopen 5 dagen</p>
       )}
     </div>
   );
@@ -241,7 +239,7 @@ function InactieveOrganizationsList({
 }) {
   return (
     <div className="rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Inactieve Organizations" className="mb-4" />
+      <SectionTitle title="Inactieve organisaties" className="mb-4" />
       {list.length > 0 ? (
         <div className="max-h-96 space-y-3 overflow-y-auto">
           {list.map((org, index) => (
@@ -260,7 +258,7 @@ function InactieveOrganizationsList({
           ))}
         </div>
       ) : (
-        <p className="text-base text-gray-500">Alle organizations zijn actief</p>
+        <p className="text-base text-gray-500">Alle organisaties zijn actief</p>
       )}
     </div>
   );
@@ -323,7 +321,7 @@ function TopOrganizationsCard({
 }) {
   return (
     <div className="rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Top 5 Organizations" className="mb-4" />
+      <SectionTitle title="Top 5 organisaties" className="mb-4" />
       {organizations.length > 0 ? (
         <div className="space-y-2">
           {organizations.map((org, index) => (
@@ -601,7 +599,7 @@ export default function AdminStatistiekenPage() {
                 <div className="text-base text-gray-500">Nu op reis/gepland</div>
               </div>
               <div className="rounded-xl bg-white p-6 shadow-sm">
-                <div className="mb-2 text-base text-gray-600">Actieve Organizations</div>
+                <div className="mb-2 text-base text-gray-600">Actieve organisaties</div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
                   {statsData.kpis.active_organizations}
                 </div>

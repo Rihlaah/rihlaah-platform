@@ -129,7 +129,7 @@ function PersonalInfoEditForm({
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">FirstName</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Voornaam</label>
           <input
             type="text"
             value={formData.first_name}
@@ -138,7 +138,7 @@ function PersonalInfoEditForm({
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">LastName</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Achternaam</label>
           <input
             type="text"
             value={formData.last_name}
@@ -196,10 +196,10 @@ function PersonalInfoViewFields({ user }: { user: UserWithOrganization }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <DataField label="FirstName" value={user.first_name || '-'} />
-        <DataField label="LastName" value={user.last_name || '-'} />
+        <DataField label="Voornaam" value={user.first_name || '-'} />
+        <DataField label="Achternaam" value={user.last_name || '-'} />
       </div>
-      <DataField label="E-mail address" value={user.email} />
+      <DataField label="E-mailadres" value={user.email} />
       <div>
         <label className="mb-1 block text-sm font-medium text-gray-500">Status</label>
         <span
@@ -241,10 +241,10 @@ function OrganizationSection({
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-      <SectionTitle title="Organizationgegevens" />
+      <SectionTitle title="Organisatiegegevens" />
       <div className="space-y-4">
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-500">Organization</label>
+          <label className="mb-1 block text-sm font-medium text-gray-500">Organisatie</label>
           {user.organization?.company_name ? (
             <button
               onClick={() => onNavigate(`/dashboard/admin/organisaties/${user.organization?.id}`)}

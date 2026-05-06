@@ -30,7 +30,7 @@ function extractErrorMessage(err: unknown): string {
   if (err && typeof err === 'object' && 'message' in err) {
     return String((err as Record<string, unknown>).message);
   }
-  return 'Er is een fout opgetreden bij het opslaan van de organizer';
+  return 'Er is een fout opgetreden bij het opslaan van de organisator';
 }
 
 export default function EditOrganizerPage() {
@@ -205,7 +205,7 @@ export default function EditOrganizerPage() {
                 onClick={() => router.push('/dashboard/organisator/mijn-organisatie')}
                 className="rounded-lg bg-yellow-400 px-6 py-2 text-gray-800 transition-colors hover:bg-yellow-500"
               >
-                Terug naar Mijn Organization
+                Terug naar Mijn Organisatie
               </button>
             </div>
           </div>
@@ -238,7 +238,7 @@ export default function EditOrganizerPage() {
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">FirstName</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam</label>
               <input
                 type="text"
                 value={formData.first_name}
@@ -249,7 +249,7 @@ export default function EditOrganizerPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">LastName</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">Achternaam</label>
               <input
                 type="text"
                 value={formData.last_name}

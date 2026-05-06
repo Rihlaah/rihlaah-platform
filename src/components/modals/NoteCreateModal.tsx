@@ -56,7 +56,7 @@ function ContactMethodSelect({
         className="w-full rounded-lg border-2 border-yellow-400 px-4 py-3 text-gray-800 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
       >
         <option value="">Contactmethode</option>
-        <option value="Phone">Phone</option>
+        <option value="Telefoon">Telefoon</option>
         <option value="E-mail">E-mail</option>
         <option value="Whatsapp">Whatsapp</option>
         <option value="In persoon">In persoon</option>

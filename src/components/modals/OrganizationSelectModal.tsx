@@ -143,7 +143,7 @@ export default function OrganizationSelectModal({
     >
       <div className="space-y-4">
         {organizations.length === 0 ? (
-          <p className="py-4 text-center text-gray-600">Geen organizations gevonden.</p>
+          <p className="py-4 text-center text-gray-600">Geen organisaties gevonden.</p>
         ) : (
           organizations.map((org) => (
             <OrganizationOption

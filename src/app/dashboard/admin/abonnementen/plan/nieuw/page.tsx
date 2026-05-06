@@ -136,7 +136,9 @@ export default function NieuwPlanPage() {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Organizers *</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Organisatoren *
+                </label>
                 <input
                   type="number"
                   min="-1"
