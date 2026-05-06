@@ -16,7 +16,7 @@ interface Activity {
   trip_id: string;
   datum: string;
   tijd: string;
-  naam: string;
+  name: string;
   description: string;
   remarks?: string;
   is_manual?: boolean;
@@ -91,7 +91,7 @@ function buildFormDataFromActivity(activity: Activity): FormData {
     activiteitstype: activity.activity_type || 'Actie',
     datum: activity.datum,
     starttijd: activity.tijd.substring(0, 5),
-    titel: activity.naam,
+    titel: activity.name,
     description: activity.description,
     remarks: activity.remarks || '',
     deadline: activity.deadline_time || '',
@@ -110,7 +110,7 @@ function buildCreateActivityPayload(
     trip_id: existingActivity?.trip_id || '',
     datum: formData.datum,
     tijd: formData.starttijd,
-    naam: formData.titel,
+    name: formData.titel,
     description: formData.description,
     remarks: formData.remarks || undefined,
     activity_type: formData.activiteitstype,
@@ -128,7 +128,7 @@ function buildUpdatedActivityPayload(formData: FormData, activity: Activity): Ac
     ...activity,
     datum: formData.datum,
     tijd: formData.starttijd,
-    naam: formData.titel,
+    name: formData.titel,
     description: formData.description,
     remarks: formData.remarks || undefined,
     activity_type: formData.activiteitstype,

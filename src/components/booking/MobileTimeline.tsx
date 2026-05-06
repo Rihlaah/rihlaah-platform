@@ -161,7 +161,7 @@ function formatDateRange(start_date: string, end_date: string): string {
 }
 
 function isUmrahActivity(activity: Record<string, unknown>): boolean {
-  const name = String(activity.naam || activity.activiteit_naam || '').toLowerCase();
+  const name = String(activity.name || activity.activiteit_naam || '').toLowerCase();
   return name.includes('umrah');
 }
 

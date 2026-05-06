@@ -21,7 +21,7 @@ interface TransportItem {
 }
 
 interface ActivityItem {
-  naam?: string;
+  name?: string;
   datum?: string;
 }
 
@@ -705,7 +705,7 @@ function TimelineGridContent(props: TimelineGridContentProps) {
 export default function TimelineGrid(props: TimelineGridProps) {
   const { days, activities, startDate, endDate, textColor, ...gridContentProps } = props;
   const umrahActivities = activities.filter(
-    (activity) => activity.naam && activity.naam.toLowerCase().includes('umrah'),
+    (activity) => activity.name && activity.name.toLowerCase().includes('umrah'),
   );
 
   return (

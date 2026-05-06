@@ -12,7 +12,7 @@ export async function PUT(
     const { tripId, activityId } = await params;
     const input = await request.json();
 
-    if (!input.tijd || !input.naam || !input.datum) {
+    if (!input.tijd || !input.name || !input.datum) {
       return NextResponse.json({ error: 'Tijd, naam en datum zijn verplicht' }, { status: 400 });
     }
 

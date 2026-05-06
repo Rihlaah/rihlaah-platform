@@ -18,7 +18,7 @@ interface Activity {
   trip_id: string;
   datum: string;
   tijd: string;
-  naam: string;
+  name: string;
   description: string;
   remarks?: string;
   is_manual?: boolean;
@@ -174,7 +174,7 @@ function ActivityRow({
         {activity.tijd.substring(0, 5)}
       </div>
       <div className="flex w-[200px] items-center justify-center text-center text-lg text-gray-900">
-        {activity.naam}
+        {activity.name}
       </div>
       <div className="w-[10px]"></div>
       <div className="flex w-[500px] items-center justify-center text-center text-lg text-gray-900">

@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 export interface UpdateActivityInput {
   datum: string;
   tijd: string;
-  naam: string;
+  name: string;
   description?: string;
   remarks?: string | null;
   activity_type?: string | null;
@@ -21,7 +21,7 @@ export interface ActivityRecord {
   trip_id: string;
   datum: string;
   tijd: string;
-  naam: string;
+  name: string;
   [key: string]: unknown;
 }
 
@@ -73,7 +73,7 @@ function buildActivityUpdateData(
   return {
     datum: input.datum,
     tijd: input.tijd,
-    naam: input.naam,
+    name: input.name,
     description: input.description,
     remarks: input.remarks,
     activity_type: input.activity_type ?? null,

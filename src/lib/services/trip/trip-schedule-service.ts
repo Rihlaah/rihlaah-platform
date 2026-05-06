@@ -10,7 +10,7 @@ export interface ActivityData {
   trip_id: string;
   datum: string;
   tijd: string;
-  naam: string;
+  name: string;
   description: string;
   remarks: string | null;
   activity_type?: string | null;
@@ -25,7 +25,7 @@ export interface ActivityData {
 export interface CreateSingleActivityInput {
   datum: string;
   tijd: string;
-  naam: string;
+  name: string;
   description?: string;
   remarks?: string | null;
   activity_type?: string | null;
@@ -72,8 +72,8 @@ interface TransportRecord {
   transport_time: string;
 }
 
-function determineActivityType(naam: string, description: string): string {
-  const combinedText = (naam + ' ' + description).toLowerCase();
+function determineActivityType(name: string, description: string): string {
+  const combinedText = (name + ' ' + description).toLowerCase();
 
   if (combinedText.includes('vlucht')) {
     return 'Vlucht';
@@ -104,7 +104,7 @@ function buildActivityWithType(
 ): ActivityData {
   return {
     ...activityData,
-    activity_type: determineActivityType(activityData.naam, activityData.description),
+    activity_type: determineActivityType(activityData.name, activityData.description),
     is_manual: false,
   };
 }
@@ -149,7 +149,7 @@ function generateHeenvluchtActivities(
       trip_id: tripId,
       datum: startDate.format('YYYY-MM-DD'),
       tijd: segment.departure_time,
-      naam: buildHeenvluchtName(segment, index, segments.length),
+      name: buildHeenvluchtName(segment, index, segments.length),
       description: buildFlightDescription(segment),
       remarks: null,
     }),
@@ -166,7 +166,7 @@ function generateTerugvluchtActivities(
       trip_id: tripId,
       datum: endDate.format('YYYY-MM-DD'),
       tijd: segment.departure_time,
-      naam: buildTerugvluchtName(segment, index, segments.length),
+      name: buildTerugvluchtName(segment, index, segments.length),
       description: buildFlightDescription(segment),
       remarks: null,
     }),
@@ -191,7 +191,7 @@ function generateTransportActivities(
       trip_id: tripId,
       datum: transport.transport_date,
       tijd: transport.transport_time,
-      naam: transport.route_name ?? 'Transport',
+      name: transport.route_name ?? 'Transport',
       description: buildTransportDescription(transport),
       remarks: null,
     }),
@@ -221,7 +221,7 @@ function generateFirstAccommodationActivities(
       trip_id: tripId,
       datum: accommodation.check_in_date,
       tijd: accommodation.check_in_time ?? '14:00',
-      naam: `Inchecken hotel ${accommodation.city}`,
+      name: `Inchecken hotel ${accommodation.city}`,
       description: `Inchecken in ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       remarks: null,
     }),
@@ -242,7 +242,7 @@ function generateCheckoutWithTransport(
       trip_id: tripId,
       datum: accommodation.check_out_date,
       tijd: accommodation.check_out_time ?? '13:00',
-      naam: `Uitchecken hotel ${accommodation.city}`,
+      name: `Uitchecken hotel ${accommodation.city}`,
       description: `Uitchecken uit ${accommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       remarks: null,
     }),
@@ -276,7 +276,7 @@ function generateSecondAccommodationActivities(params: TwoAccommodationParams): 
       trip_id: tripId,
       datum: secondAccommodation.check_in_date,
       tijd: secondAccommodation.check_in_time ?? DEFAULT_SECOND_CHECKIN_TIME,
-      naam: `Inchecken hotel ${secondAccommodation.city}`,
+      name: `Inchecken hotel ${secondAccommodation.city}`,
       description: `Inchecken in ${secondAccommodation.hotel_name}. Houd de app in de gaten voor verdere instructies van je begeleider.`,
       remarks: null,
     }),
@@ -410,15 +410,15 @@ async function fetchExistingSystemActivities(tripId: string): Promise<ActivityDa
 
 const TIME_FORMAT_LENGTH = 5;
 
-function buildActivityKey(datum: string, tijd: string, naam: string): string {
+function buildActivityKey(datum: string, tijd: string, name: string): string {
   const normalizedTijd = tijd ? tijd.substring(0, TIME_FORMAT_LENGTH) : '';
-  const normalizedNaam = naam ? naam.trim() : '';
-  return `${datum}_${normalizedTijd}_${normalizedNaam}`;
+  const normalizedName = name ? name.trim() : '';
+  return `${datum}_${normalizedTijd}_${normalizedName}`;
 }
 
-function buildDatumNaamKey(datum: string, naam: string): string {
-  const normalizedNaam = naam ? naam.trim() : '';
-  return `${datum}_${normalizedNaam}`;
+function buildDatumNaamKey(datum: string, name: string): string {
+  const normalizedName = name ? name.trim() : '';
+  return `${datum}_${normalizedName}`;
 }
 
 function buildExistingActivityMaps(existingActivities: ActivityData[]): {
@@ -429,10 +429,10 @@ function buildExistingActivityMaps(existingActivities: ActivityData[]): {
   const byDatumNaam = new Map<string, ActivityData>();
 
   for (const activity of existingActivities) {
-    const key = buildActivityKey(activity.datum, activity.tijd, activity.naam);
+    const key = buildActivityKey(activity.datum, activity.tijd, activity.name);
     byKey.set(key, activity);
 
-    const datumNaamKey = buildDatumNaamKey(activity.datum, activity.naam);
+    const datumNaamKey = buildDatumNaamKey(activity.datum, activity.name);
     const existing = byDatumNaam.get(datumNaamKey);
     const hasOpmerkingen = activity.remarks && activity.remarks !== '';
     if (!existing || hasOpmerkingen) {
@@ -449,8 +449,8 @@ function preserveOpmerkingen(
   byDatumNaam: Map<string, ActivityData>,
 ): ActivityData[] {
   return activities.map((activity) => {
-    const key = buildActivityKey(activity.datum, activity.tijd, activity.naam);
-    const datumNaamKey = buildDatumNaamKey(activity.datum, activity.naam);
+    const key = buildActivityKey(activity.datum, activity.tijd, activity.name);
+    const datumNaamKey = buildDatumNaamKey(activity.datum, activity.name);
     const matched = byKey.get(key) ?? byDatumNaam.get(datumNaamKey);
 
     if (matched?.remarks && matched.remarks !== '') {
@@ -494,8 +494,8 @@ function classifyActivityForUpsert(
   byKey: Map<string, ActivityData>,
   byDatumNaam: Map<string, ActivityData>,
 ): { toUpdate: ActivityWithId | null; toInsert: ActivityData | null } {
-  const key = buildActivityKey(newActivity.datum, newActivity.tijd, newActivity.naam);
-  const datumNaamKey = buildDatumNaamKey(newActivity.datum, newActivity.naam);
+  const key = buildActivityKey(newActivity.datum, newActivity.tijd, newActivity.name);
+  const datumNaamKey = buildDatumNaamKey(newActivity.datum, newActivity.name);
   const matched = byKey.get(key) ?? byDatumNaam.get(datumNaamKey);
   const matchedWithId = matched as (ActivityData & { id?: string }) | undefined;
 
@@ -573,7 +573,7 @@ function buildSingleActivityInsertData(
     trip_id: tripId,
     datum: input.datum,
     tijd: input.tijd,
-    naam: input.naam,
+    name: input.name,
     description: input.description ?? '',
     remarks: input.remarks ?? null,
     activity_type: input.activity_type ?? null,

@@ -26,7 +26,7 @@ export async function POST(
 
     const body = await request.json();
 
-    if (body.datum && body.tijd && body.naam) {
+    if (body.datum && body.tijd && body.name) {
       const activity = await createSingleActivity(tripId, body);
       return NextResponse.json({
         success: true,
