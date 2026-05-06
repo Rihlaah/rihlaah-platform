@@ -41,18 +41,26 @@ function resolveGender(booker: RawMainBooker): string {
   return 'unknown';
 }
 
+function firstNonEmpty(...values: (string | undefined)[]): string {
+  return values.find((value) => value) ?? '';
+}
+
+function firstNonEmptyOrNull(...values: (string | undefined)[]): string | null {
+  return values.find((value) => value) ?? null;
+}
+
 export function transformMainBooker(raw: RawMainBooker): TransformedMainBooker {
   return {
-    first_name: raw.first_name || '',
-    last_name: raw.last_name || '',
-    birthdate: raw.date_of_birth || raw.birthdate || null,
+    first_name: firstNonEmpty(raw.first_name),
+    last_name: firstNonEmpty(raw.last_name),
+    birthdate: firstNonEmptyOrNull(raw.date_of_birth, raw.birthdate),
     gender: resolveGender(raw),
-    email: raw.emailadres || raw.email || '',
-    phone: raw.phone || null,
-    address: raw.address || null,
-    postal_code: raw.postal_code || null,
-    city: raw.city || null,
-    country: raw.land || raw.country || null,
+    email: firstNonEmpty(raw.emailadres, raw.email),
+    phone: firstNonEmptyOrNull(raw.phone),
+    address: firstNonEmptyOrNull(raw.address),
+    postal_code: firstNonEmptyOrNull(raw.postal_code),
+    city: firstNonEmptyOrNull(raw.city),
+    country: firstNonEmptyOrNull(raw.land, raw.country),
   };
 }
 
