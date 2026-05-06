@@ -430,7 +430,7 @@ export const subscriptionPlanService = {
     const { data, error } = await supabase
       .from('subscription_plans')
       .insert({
-        naam: formData.naam,
+        name: formData.name,
         price: formData.price,
         organizers: formData.organizers,
         active_trips: formData.active_trips,
@@ -476,7 +476,7 @@ export const organizationSubscriptionService = {
         `
         *,
         organization:organizations(id, company_name),
-        plan:subscription_plans(id, naam, price)
+        plan:subscription_plans(id, name, price)
       `,
       )
       .order('created_at', { ascending: false });
@@ -505,7 +505,7 @@ export const organizationSubscriptionService = {
       .select(
         `
         *,
-        plan:subscription_plans(id, naam, price, price_per_pax)
+        plan:subscription_plans(id, name, price, price_per_pax)
       `,
       )
       .order('start_date', { ascending: false });
@@ -533,7 +533,7 @@ export const organizationSubscriptionService = {
         `
         *,
         organization:organizations(id, company_name),
-        plan:subscription_plans(id, naam, price)
+        plan:subscription_plans(id, name, price)
       `,
       )
       .eq('id', id)
@@ -571,7 +571,7 @@ export const organizationSubscriptionService = {
         `
         *,
         organization:organizations(id, company_name),
-        plan:subscription_plans(id, naam, price)
+        plan:subscription_plans(id, name, price)
       `,
       )
       .eq('organization_id', organizationId)
@@ -670,7 +670,7 @@ export const organizationSubscriptionService = {
       .select(
         `
         *,
-        plan:subscription_plans(id, naam, price)
+        plan:subscription_plans(id, name, price)
       `,
       )
       .eq('organization_id', organizationId)

@@ -58,7 +58,7 @@ const planColumns = [
   {
     header: 'Naam',
     render: (item: SubscriptionPlan) => (
-      <span className="font-medium text-gray-900">{item.naam}</span>
+      <span className="font-medium text-gray-900">{item.name}</span>
     ),
   },
   {
@@ -140,7 +140,7 @@ const orgColumns = [
   {
     header: 'Plan',
     render: (item: OrganizationWithSubscription) => (
-      <span className="text-gray-900">{item.subscription?.plan?.naam || 'Geen abonnement'}</span>
+      <span className="text-gray-900">{item.subscription?.plan?.name || 'Geen abonnement'}</span>
     ),
     className: 'text-left',
   },
@@ -409,7 +409,7 @@ function SubscriptionModalContent({
                   onChange={(e) => setModalFormData({ ...modalFormData, plan_id: e.target.value })}
                   className="mr-2"
                 />
-                <span className="text-sm">{plan.naam}</span>
+                <span className="text-sm">{plan.name}</span>
               </label>
             ))}
           </div>

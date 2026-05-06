@@ -100,7 +100,7 @@ function resolveSubscriptionPlanName(
   organization: Organization | null,
 ): string {
   if (subscriptionPlan) {
-    return subscriptionPlan.naam;
+    return subscriptionPlan.name;
   }
   if (organization?.subscription_plan) {
     return 'Plan wordt geladen...';

@@ -563,7 +563,7 @@ interface SubscriptionPlanProps {
 interface SubscriptionPlanFieldProps {
   isEditing: boolean;
   planId: string;
-  planNaam: string | undefined;
+  planName: string | undefined;
   subscriptionPlans: SubscriptionPlan[];
   onInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
 }
@@ -571,7 +571,7 @@ interface SubscriptionPlanFieldProps {
 function SubscriptionPlanField({
   isEditing,
   planId,
-  planNaam,
+  planName,
   subscriptionPlans,
   onInputChange,
 }: SubscriptionPlanFieldProps) {
@@ -588,12 +588,12 @@ function SubscriptionPlanField({
           <option value="">Selecteer een plan</option>
           {subscriptionPlans.map((plan) => (
             <option key={plan.id} value={plan.id}>
-              {plan.naam}
+              {plan.name}
             </option>
           ))}
         </select>
       ) : (
-        <p className="font-medium text-gray-800">{planNaam || 'Geen abonnement'}</p>
+        <p className="font-medium text-gray-800">{planName || 'Geen abonnement'}</p>
       )}
     </div>
   );
@@ -763,7 +763,7 @@ function SubscriptionPlan({
         <SubscriptionPlanField
           isEditing={isEditing}
           planId={subscriptionFormData.plan_id}
-          planNaam={subscription?.plan?.naam}
+          planName={subscription?.plan?.name}
           subscriptionPlans={subscriptionPlans}
           onInputChange={onInputChange}
         />

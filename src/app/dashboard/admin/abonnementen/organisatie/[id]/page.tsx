@@ -77,7 +77,7 @@ function SubscriptionViewFields({
         label="Organisatie"
         value={subscription.organization?.company_name || 'Onbekend'}
       />
-      <DataField label="Huidig plan" value={subscription.plan?.naam || 'Onbekend'} />
+      <DataField label="Huidig plan" value={subscription.plan?.name || 'Onbekend'} />
       <DataField label="Startdatum" value={formatDate(subscription.start_date)} />
       <DataField label="Einddatum" value={formatDate(subscription.end_date)} />
       <DataField
@@ -129,7 +129,7 @@ function SubscriptionEditForm({
             <option value="">Selecteer een plan</option>
             {plans.map((plan) => (
               <option key={plan.id} value={plan.id}>
-                {plan.naam} - €{plan.price.toFixed(0)}
+                {plan.name} - €{plan.price.toFixed(0)}
               </option>
             ))}
           </select>

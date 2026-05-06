@@ -91,7 +91,7 @@ function formatUnlimitedCount(count: number) {
 function PlanViewFields({ plan }: { plan: SubscriptionPlan }) {
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <DataField label="Naam" value={plan.naam} />
+      <DataField label="Naam" value={plan.name} />
       <DataField label="Prijs" value={`€${plan.price.toFixed(0)}`} />
       <DataField label="Prijs per pelgrim" value={`€${plan.price_per_pax?.toFixed(2) || '0.00'}`} />
       <DataField label="Organisatoren" value={formatUnlimitedCount(plan.organizers)} />
@@ -122,8 +122,8 @@ function PlanEditForm({
           <label className="mb-2 block text-sm font-medium text-gray-700">Naam</label>
           <input
             type="text"
-            value={formData.naam}
-            onChange={(e) => setFormData({ ...formData, naam: e.target.value })}
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
         </div>
@@ -248,7 +248,7 @@ export default function PlanProfielPage() {
 
   const [plan, setPlan] = useState<SubscriptionPlan | null>(null);
   const [formData, setFormData] = useState<SubscriptionPlanFormData>({
-    naam: '',
+    name: '',
     price: 0,
     price_per_pax: 0,
     organizers: 1,
@@ -279,7 +279,7 @@ export default function PlanProfielPage() {
         const data = await subscriptionPlanService.getById(planId);
         setPlan(data);
         setFormData({
-          naam: data.naam,
+          name: data.name,
           price: data.price,
           price_per_pax: data.price_per_pax || 0,
           organizers: data.organizers,
@@ -356,7 +356,7 @@ export default function PlanProfielPage() {
   const handleCancel = () => {
     if (plan) {
       setFormData({
-        naam: plan.naam,
+        name: plan.name,
         price: plan.price,
         price_per_pax: plan.price_per_pax || 0,
         organizers: plan.organizers,
@@ -414,7 +414,7 @@ export default function PlanProfielPage() {
       <AdminHeader currentPage="plan-profiel" />
 
       <PageContainer>
-        <PageTitle title={plan.naam} />
+        <PageTitle title={plan.name} />
 
         {error && (
           <div className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-600">

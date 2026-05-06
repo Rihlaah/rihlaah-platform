@@ -1,6 +1,6 @@
 export interface SubscriptionPlan {
   id: string;
-  naam: string;
+  name: string;
   price: number;
   price_per_pax: number;
   organizers: number;
@@ -30,14 +30,14 @@ export interface OrganizationSubscriptionWithDetails extends OrganizationSubscri
   };
   plan: {
     id: string;
-    naam: string;
+    name: string;
     price: number;
     price_per_pax: number;
   };
 }
 
 export interface SubscriptionPlanFormData {
-  naam: string;
+  name: string;
   price: number;
   price_per_pax: number;
   organizers: number;
