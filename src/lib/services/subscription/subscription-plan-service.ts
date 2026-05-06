@@ -46,7 +46,7 @@ async function fetchCurrentPlanLimit(planId: string): Promise<number> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('subscription_plans')
-    .select('actieve_reizen')
+    .select('active_trips')
     .eq('id', planId)
     .single();
 
@@ -54,7 +54,7 @@ async function fetchCurrentPlanLimit(planId: string): Promise<number> {
     throw new SubscriptionPlanError('Plan not found', HTTP_NOT_FOUND);
   }
 
-  return Number(data.actieve_reizen);
+  return Number(data.active_trips);
 }
 
 interface ActiveSubscription {
@@ -155,11 +155,11 @@ export async function updateSubscriptionPlan(params: {
 
   const currentLimit = await fetchCurrentPlanLimit(params.planId);
 
-  if (params.updateData.actieve_reizen !== undefined && params.updateData.actieve_reizen !== null) {
+  if (params.updateData.active_trips !== undefined && params.updateData.active_trips !== null) {
     await validateTripLimitReduction({
       planId: params.planId,
       currentLimit,
-      newLimit: Number(params.updateData.actieve_reizen),
+      newLimit: Number(params.updateData.active_trips),
     });
   }
 
@@ -228,13 +228,13 @@ interface SubscriptionJoinResult {
   plan_id: string;
   status: string;
   subscription_plans:
-    | { organizers: number; actieve_reizen: number }
-    | Array<{ organizers: number; actieve_reizen: number }>;
+    | { organizers: number; active_trips: number }
+    | Array<{ organizers: number; active_trips: number }>;
 }
 
 function extractPlanFromJoin(
   subscription: SubscriptionJoinResult,
-): { organizers: number; actieve_reizen: number } | null {
+): { organizers: number; active_trips: number } | null {
   if (Array.isArray(subscription.subscription_plans)) {
     return subscription.subscription_plans[0] ?? null;
   }
@@ -252,7 +252,7 @@ export async function getSubscriptionLimits(
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('organization_subscriptions')
-    .select(`plan_id, status, subscription_plans!inner(organizers, actieve_reizen)`)
+    .select(`plan_id, status, subscription_plans!inner(organizers, active_trips)`)
     .eq('organization_id', organizationId)
     .eq('status', 'active')
     .order('start_date', { ascending: false })
@@ -274,6 +274,6 @@ export async function getSubscriptionLimits(
 
   return {
     maxOrganizers: plan.organizers ?? 0,
-    maxActieveReizen: plan.actieve_reizen ?? 0,
+    maxActieveReizen: plan.active_trips ?? 0,
   };
 }

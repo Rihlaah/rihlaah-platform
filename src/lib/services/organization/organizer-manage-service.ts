@@ -77,7 +77,7 @@ interface AuthenticatedUser {
 
 interface SubscriptionPlan {
   organizers: number | null;
-  actieve_reizen: number | null;
+  active_trips: number | null;
 }
 
 // --- Delete organizer ---
@@ -189,7 +189,7 @@ async function fetchSubscriptionPlan(organizationId: string): Promise<Subscripti
 
   const { data, error } = await getSupabaseAdmin()
     .from('organization_subscriptions')
-    .select(`plan_id, status, subscription_plans!inner(organizers, actieve_reizen)`)
+    .select(`plan_id, status, subscription_plans!inner(organizers, active_trips)`)
     .eq('organization_id', organizationId)
     .eq('status', 'active')
     .order('start_date', { ascending: false })

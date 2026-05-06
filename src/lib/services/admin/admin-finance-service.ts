@@ -107,7 +107,7 @@ async function fetchFixedCosts(
 ): Promise<number> {
   const { data } = await supabase
     .from('organization_subscriptions')
-    .select('id, plan_id, subscription_plans!inner(id, prijs, price_per_pax)')
+    .select('id, plan_id, subscription_plans!inner(id, price, price_per_pax)')
     .eq('organization_id', orgId)
     .eq('status', 'active')
     .lte('start_date', range.endDate)
@@ -120,8 +120,8 @@ async function fetchFixedCosts(
     return 0;
   }
 
-  const plan = data.subscription_plans as unknown as { prijs?: number } | { prijs?: number }[];
-  return Array.isArray(plan) ? plan[0]?.prijs || 0 : plan?.prijs || 0;
+  const plan = data.subscription_plans as unknown as { price?: number } | { price?: number }[];
+  return Array.isArray(plan) ? plan[0]?.price || 0 : plan?.price || 0;
 }
 
 async function fetchBookingStats(
