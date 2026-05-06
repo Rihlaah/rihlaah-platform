@@ -1,10 +1,10 @@
 export interface SubscriptionPlan {
   id: string;
   naam: string;
-  prijs: number;
+  price: number;
   price_per_pax: number;
   organizers: number;
-  actieve_reizen: number;
+  active_trips: number;
   email_support: string;
   support_24_7: boolean;
   created_at: string;
@@ -31,17 +31,17 @@ export interface OrganizationSubscriptionWithDetails extends OrganizationSubscri
   plan: {
     id: string;
     naam: string;
-    prijs: number;
+    price: number;
     price_per_pax: number;
   };
 }
 
 export interface SubscriptionPlanFormData {
   naam: string;
-  prijs: number;
+  price: number;
   price_per_pax: number;
   organizers: number;
-  actieve_reizen: number;
+  active_trips: number;
   email_support: string;
   support_24_7: boolean;
 }

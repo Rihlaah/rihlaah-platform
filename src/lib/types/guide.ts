@@ -5,7 +5,7 @@ export interface Guide {
   last_name: string;
   email: string;
   mobile: string;
-  groep_id?: string;
+  group_id?: string;
 
   date_of_birth?: string;
   nationality?: string;
@@ -30,7 +30,7 @@ export interface Guide {
 
   profile_photo_url?: string;
 
-  app_versie?: string;
+  app_version?: string;
   document_verification_status?: 'pending' | 'complete' | 'rejected';
 
   created_at: string;
