@@ -549,7 +549,7 @@ function PlanDetails({ subscriptionPlan }: PlanDetailsProps) {
         <div>
           <p className="mb-1 font-bold text-gray-800">Maximum actieve reizen</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {subscriptionPlan.actieve_reizen === -1 ? 'Onbeperkt' : subscriptionPlan.actieve_reizen}
+            {subscriptionPlan.active_trips === -1 ? 'Onbeperkt' : subscriptionPlan.active_trips}
           </p>
         </div>
         <div>

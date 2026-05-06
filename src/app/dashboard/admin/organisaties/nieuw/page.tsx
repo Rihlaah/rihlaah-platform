@@ -420,7 +420,7 @@ export default function NewOrganizationPage() {
                 <option value="">Selecteer subscription_plan</option>
                 {subscriptionPlans.map((plan) => (
                   <option key={plan.id} value={plan.id}>
-                    {plan.naam} - &euro;{plan.prijs.toFixed(2)}
+                    {plan.naam} - &euro;{plan.price.toFixed(2)}
                   </option>
                 ))}
               </select>

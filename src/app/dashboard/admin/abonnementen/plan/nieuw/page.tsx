@@ -18,10 +18,10 @@ function buildSubmitData(params: {
 }): SubscriptionPlanFormData {
   return {
     ...params.formData,
-    prijs: params.prijsInput === '' ? 0 : parseFloat(params.prijsInput) || 0,
+    price: params.prijsInput === '' ? 0 : parseFloat(params.prijsInput) || 0,
     price_per_pax: params.pricePerPaxInput === '' ? 0 : parseFloat(params.pricePerPaxInput) || 0,
     organizers: params.organizersInput === '' ? 1 : parseInt(params.organizersInput) || 1,
-    actieve_reizen: params.actieveReizenInput === '' ? 1 : parseInt(params.actieveReizenInput) || 1,
+    active_trips: params.actieveReizenInput === '' ? 1 : parseInt(params.actieveReizenInput) || 1,
   };
 }
 
@@ -29,10 +29,10 @@ export default function NieuwPlanPage() {
   const router = useRouter();
   const [formData, setFormData] = useState<SubscriptionPlanFormData>({
     naam: '',
-    prijs: 0,
+    price: 0,
     price_per_pax: 0,
     organizers: 1,
-    actieve_reizen: 1,
+    active_trips: 1,
     email_support: '',
     support_24_7: false,
   });

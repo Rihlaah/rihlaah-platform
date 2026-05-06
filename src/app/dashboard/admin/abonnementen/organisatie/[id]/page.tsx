@@ -129,7 +129,7 @@ function SubscriptionEditForm({
             <option value="">Selecteer een plan</option>
             {plans.map((plan) => (
               <option key={plan.id} value={plan.id}>
-                {plan.naam} - €{plan.prijs.toFixed(0)}
+                {plan.naam} - €{plan.price.toFixed(0)}
               </option>
             ))}
           </select>

@@ -92,10 +92,10 @@ function PlanViewFields({ plan }: { plan: SubscriptionPlan }) {
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
       <DataField label="Naam" value={plan.naam} />
-      <DataField label="Prijs" value={`€${plan.prijs.toFixed(0)}`} />
+      <DataField label="Prijs" value={`€${plan.price.toFixed(0)}`} />
       <DataField label="Prijs per pelgrim" value={`€${plan.price_per_pax?.toFixed(2) || '0.00'}`} />
       <DataField label="Organizers" value={formatUnlimitedCount(plan.organizers)} />
-      <DataField label="Actieve reizen" value={formatUnlimitedCount(plan.actieve_reizen)} />
+      <DataField label="Actieve reizen" value={formatUnlimitedCount(plan.active_trips)} />
       <DataField label="E-mail support" value={plan.email_support} />
       <DataField label="24/7 Support" value={plan.support_24_7 ? 'Ja' : 'Nee'} />
     </div>
@@ -132,8 +132,8 @@ function PlanEditForm({
           <input
             type="number"
             step="0.01"
-            value={formData.prijs}
-            onChange={(e) => setFormData({ ...formData, prijs: parseFloat(e.target.value) || 0 })}
+            value={formData.price}
+            onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
         </div>
@@ -179,10 +179,10 @@ function PlanEditForm({
           <input
             type="number"
             min="-1"
-            value={formData.actieve_reizen}
+            value={formData.active_trips}
             onChange={(e) => {
               const value = parseInt(e.target.value);
-              setFormData({ ...formData, actieve_reizen: isNaN(value) ? -1 : value });
+              setFormData({ ...formData, active_trips: isNaN(value) ? -1 : value });
             }}
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
@@ -249,10 +249,10 @@ export default function PlanProfielPage() {
   const [plan, setPlan] = useState<SubscriptionPlan | null>(null);
   const [formData, setFormData] = useState<SubscriptionPlanFormData>({
     naam: '',
-    prijs: 0,
+    price: 0,
     price_per_pax: 0,
     organizers: 1,
-    actieve_reizen: 1,
+    active_trips: 1,
     email_support: '',
     support_24_7: false,
   });
@@ -280,10 +280,10 @@ export default function PlanProfielPage() {
         setPlan(data);
         setFormData({
           naam: data.naam,
-          prijs: data.prijs,
+          price: data.price,
           price_per_pax: data.price_per_pax || 0,
           organizers: data.organizers,
-          actieve_reizen: data.actieve_reizen,
+          active_trips: data.active_trips,
           email_support: data.email_support,
           support_24_7: data.support_24_7,
         });
@@ -357,10 +357,10 @@ export default function PlanProfielPage() {
     if (plan) {
       setFormData({
         naam: plan.naam,
-        prijs: plan.prijs,
+        price: plan.price,
         price_per_pax: plan.price_per_pax || 0,
         organizers: plan.organizers,
-        actieve_reizen: plan.actieve_reizen,
+        active_trips: plan.active_trips,
         email_support: plan.email_support,
         support_24_7: plan.support_24_7,
       });

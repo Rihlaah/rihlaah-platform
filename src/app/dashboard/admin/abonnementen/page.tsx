@@ -64,7 +64,7 @@ const planColumns = [
   {
     header: 'Prijs',
     render: (item: SubscriptionPlan) => (
-      <span className="text-gray-900">{formatPrice(item.prijs)}</span>
+      <span className="text-gray-900">{formatPrice(item.price)}</span>
     ),
   },
   {
@@ -82,7 +82,7 @@ const planColumns = [
   {
     header: 'Actieve reizen',
     render: (item: SubscriptionPlan) => (
-      <span className="text-gray-900">{formatUnlimitedCount(item.actieve_reizen)}</span>
+      <span className="text-gray-900">{formatUnlimitedCount(item.active_trips)}</span>
     ),
   },
   {
