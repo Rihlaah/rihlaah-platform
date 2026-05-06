@@ -18,8 +18,8 @@ export interface PilgrimStatusUpdateResult {
 interface StatusUpdateRecord {
   user_id: string;
   organization_id: string;
-  oude_status: string;
-  nieuwe_status: string;
+  old_status: string;
+  new_status: string;
 }
 
 interface ErrorRecord {
@@ -127,9 +127,9 @@ async function logStatusUpdate(params: StatusLogParams): Promise<void> {
     .insert({
       user_id: userId,
       organization_id: organizationId,
-      oude_status: oldStatus,
-      nieuwe_status: newStatus,
-      reden: `Cronjob update voor datum ${currentDateString}`,
+      old_status: oldStatus,
+      new_status: newStatus,
+      reason: `Cronjob update voor datum ${currentDateString}`,
       update_type: 'cronjob',
     });
 
@@ -284,8 +284,8 @@ async function processPilgrimStatusUpdate(
   return {
     user_id: pilgrim.user_id,
     organization_id: organizationId,
-    oude_status: pilgrim.current_status,
-    nieuwe_status: pilgrim.should_be_active_status,
+    old_status: pilgrim.current_status,
+    new_status: pilgrim.should_be_active_status,
   };
 }
 
