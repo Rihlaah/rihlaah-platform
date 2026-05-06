@@ -14,7 +14,7 @@ import type {
 
 type PlanLimits = { maxOrganizers: number; maxActieveReizen: number };
 
-type PlanLimitsRow = { organizers: number; actieve_reizen: number };
+type PlanLimitsRow = { organizers: number; active_trips: number };
 
 type ConflictingOrganization = {
   organizationId: string;
@@ -42,7 +42,7 @@ function extractPlanFromJoinResult(
 function buildPlanLimits(plan: PlanLimitsRow | null): PlanLimits {
   return {
     maxOrganizers: plan?.organizers ?? 0,
-    maxActieveReizen: plan?.actieve_reizen ?? 0,
+    maxActieveReizen: plan?.active_trips ?? 0,
   };
 }
 
@@ -160,7 +160,7 @@ async function validateActieveReizenUpdate(
   newActieveReizen: number,
 ): Promise<void> {
   const currentPlan = await subscriptionPlanService.getById(planId);
-  const currentValue = Number(currentPlan.actieve_reizen);
+  const currentValue = Number(currentPlan.active_trips);
   const newValue = Number(newActieveReizen);
 
   await enforceActieveReizenReduction(planId, currentValue, newValue);
@@ -364,7 +364,7 @@ export const subscriptionPlanService = {
     const { data, error } = await supabase
       .from('subscription_plans')
       .select('*')
-      .order('prijs', { ascending: true });
+      .order('price', { ascending: true });
 
     if (error) {
       console.error('Supabase error:', error);
@@ -400,7 +400,7 @@ export const subscriptionPlanService = {
         status,
         subscription_plans!inner(
           organizers,
-          actieve_reizen
+          active_trips
         )
       `,
       )
@@ -431,9 +431,9 @@ export const subscriptionPlanService = {
       .from('subscription_plans')
       .insert({
         naam: formData.naam,
-        prijs: formData.prijs,
+        price: formData.price,
         organizers: formData.organizers,
-        actieve_reizen: formData.actieve_reizen,
+        active_trips: formData.active_trips,
         email_support: formData.email_support,
         support_24_7: formData.support_24_7,
       })
@@ -449,8 +449,8 @@ export const subscriptionPlanService = {
   },
 
   async update(id: string, formData: Partial<SubscriptionPlanFormData>): Promise<SubscriptionPlan> {
-    if (formData.actieve_reizen !== undefined && formData.actieve_reizen !== null) {
-      await validateActieveReizenUpdate(id, formData.actieve_reizen);
+    if (formData.active_trips !== undefined && formData.active_trips !== null) {
+      await validateActieveReizenUpdate(id, formData.active_trips);
     }
 
     return persistSubscriptionPlanUpdate(id, formData);
@@ -476,7 +476,7 @@ export const organizationSubscriptionService = {
         `
         *,
         organization:organizations(id, company_name),
-        plan:subscription_plans(id, naam, prijs)
+        plan:subscription_plans(id, naam, price)
       `,
       )
       .order('created_at', { ascending: false });
@@ -505,7 +505,7 @@ export const organizationSubscriptionService = {
       .select(
         `
         *,
-        plan:subscription_plans(id, naam, prijs, price_per_pax)
+        plan:subscription_plans(id, naam, price, price_per_pax)
       `,
       )
       .order('start_date', { ascending: false });
@@ -533,7 +533,7 @@ export const organizationSubscriptionService = {
         `
         *,
         organization:organizations(id, company_name),
-        plan:subscription_plans(id, naam, prijs)
+        plan:subscription_plans(id, naam, price)
       `,
       )
       .eq('id', id)
@@ -571,7 +571,7 @@ export const organizationSubscriptionService = {
         `
         *,
         organization:organizations(id, company_name),
-        plan:subscription_plans(id, naam, prijs)
+        plan:subscription_plans(id, naam, price)
       `,
       )
       .eq('organization_id', organizationId)
@@ -670,7 +670,7 @@ export const organizationSubscriptionService = {
       .select(
         `
         *,
-        plan:subscription_plans(id, naam, prijs)
+        plan:subscription_plans(id, naam, price)
       `,
       )
       .eq('organization_id', organizationId)

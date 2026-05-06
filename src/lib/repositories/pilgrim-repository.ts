@@ -609,7 +609,7 @@ export const pilgrimService = {
 
     return (data ?? []).map((item) => ({
       ...(item.trips as object),
-      groep_naam: (item as { groep_naam?: string }).groep_naam,
+      group_name: (item as { group_name?: string }).group_name,
     }));
   },
 
