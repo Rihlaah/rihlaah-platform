@@ -212,7 +212,7 @@ export default function NewOrganizationPage() {
                   value={formData.company_name}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                  placeholder="CompanyName"
+                  placeholder="Bedrijfsnaam"
                 />
               </div>
               <div>

@@ -349,7 +349,7 @@ function OrganizationGegevens({ organization, isEditing, onChange }: Organizatio
             />
           </div>
         ) : (
-          <DataField label="CompanyName" value={organization.company_name} />
+          <DataField label="Bedrijfsnaam" value={organization.company_name} />
         )}
         {isEditing ? (
           <div>
