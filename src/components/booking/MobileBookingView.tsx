@@ -179,9 +179,9 @@ function validateBookingForm(fields: FormFields): Record<string, string> {
     errors.date_of_birth = birthdateError;
   }
 
-  const postcodeError = validateDutchPostalCode(fields.postal_code, fields.land);
-  if (postcodeError) {
-    errors.postal_code = postcodeError;
+  const postalCodeError = validateDutchPostalCode(fields.postal_code, fields.land);
+  if (postalCodeError) {
+    errors.postal_code = postalCodeError;
   }
 
   if (!fields.termsAccepted) {

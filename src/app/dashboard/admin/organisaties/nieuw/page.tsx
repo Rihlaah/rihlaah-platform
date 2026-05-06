@@ -52,9 +52,9 @@ export default function NewOrganizationPage() {
     contactMobile: '',
     contactEmail: '',
     iban: '',
-    btwNummer: '',
-    facturatieEmail: '',
-    kvkNummer: '',
+    vatNumber: '',
+    billingEmail: '',
+    cocNumber: '',
     subscription_plan: '',
   });
 
@@ -370,8 +370,8 @@ export default function NewOrganizationPage() {
                 <label className="mb-2 block text-sm font-medium text-gray-700">BTW-nummer</label>
                 <input
                   type="text"
-                  name="btwNummer"
-                  value={formData.btwNummer}
+                  name="vatNumber"
+                  value={formData.vatNumber}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
                   placeholder="BTW-nummer"
@@ -383,8 +383,8 @@ export default function NewOrganizationPage() {
                 </label>
                 <input
                   type="email"
-                  name="facturatieEmail"
-                  value={formData.facturatieEmail}
+                  name="billingEmail"
+                  value={formData.billingEmail}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
                   placeholder="Facturatie e-mail"
@@ -394,8 +394,8 @@ export default function NewOrganizationPage() {
                 <label className="mb-2 block text-sm font-medium text-gray-700">KVK-nummer</label>
                 <input
                   type="text"
-                  name="kvkNummer"
-                  value={formData.kvkNummer}
+                  name="cocNumber"
+                  value={formData.cocNumber}
                   onChange={handleInputChange}
                   className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
                   placeholder="KVK-nummer"

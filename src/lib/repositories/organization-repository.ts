@@ -168,9 +168,9 @@ function buildOrganizationUpdatePayload(
     contact_mobile: formData.contactMobile,
     contact_email: formData.contactEmail,
     iban: formData.iban,
-    vat_number: formData.btwNummer,
-    billing_email: formData.facturatieEmail,
-    coc_number: formData.kvkNummer,
+    vat_number: formData.vatNumber,
+    billing_email: formData.billingEmail,
+    coc_number: formData.cocNumber,
     subscription_plan: formData.subscription_plan,
     updated_at: new Date().toISOString(),
   };
@@ -297,9 +297,9 @@ export const organizationService = {
       contact_mobile: formData.contactMobile,
       contact_email: formData.contactEmail,
       iban: formData.iban,
-      vat_number: formData.btwNummer,
-      billing_email: formData.facturatieEmail,
-      coc_number: formData.kvkNummer,
+      vat_number: formData.vatNumber,
+      billing_email: formData.billingEmail,
+      coc_number: formData.cocNumber,
       subscription_plan: formData.subscription_plan || null,
     };
 

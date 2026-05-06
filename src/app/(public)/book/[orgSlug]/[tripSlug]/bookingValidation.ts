@@ -50,11 +50,11 @@ function validateRequiredFields(fields: ValidationFields): Record<string, string
 
 export function validatePostalCode(postal_code: string, land: string): string | null {
   const landUpper = land.trim().toUpperCase();
-  const postcodeTrimmed = postal_code.trim().toUpperCase();
+  const postalCodeTrimmed = postal_code.trim().toUpperCase();
 
   if (landUpper === 'NEDERLAND' || landUpper === 'NL') {
     const dutchPostalCodeRegex = /^\d{4}\s?[A-Z]{2}$/;
-    if (!dutchPostalCodeRegex.test(postcodeTrimmed)) {
+    if (!dutchPostalCodeRegex.test(postalCodeTrimmed)) {
       return 'PostalCode moet het formaat 1234 AB hebben (Nederland)';
     }
     return null;
@@ -62,7 +62,7 @@ export function validatePostalCode(postal_code: string, land: string): string | 
 
   if (landUpper === 'BELGIË' || landUpper === 'BELGIE' || landUpper === 'BE') {
     const belgianPostalCodeRegex = /^\d{4}$/;
-    if (!belgianPostalCodeRegex.test(postcodeTrimmed)) {
+    if (!belgianPostalCodeRegex.test(postalCodeTrimmed)) {
       return 'PostalCode moet het formaat 1234 hebben (België)';
     }
     return null;
@@ -72,11 +72,11 @@ export function validatePostalCode(postal_code: string, land: string): string | 
 }
 
 export function normalizePostalCode(postal_code: string): string {
-  const postcodeTrimmed = postal_code.trim().toUpperCase();
+  const postalCodeTrimmed = postal_code.trim().toUpperCase();
   const dutchPostalCodeRegex = /^\d{4}\s?[A-Z]{2}$/;
 
-  if (dutchPostalCodeRegex.test(postcodeTrimmed)) {
-    return postcodeTrimmed.replace(/(\d{4})([A-Z]{2})/, '$1 $2');
+  if (dutchPostalCodeRegex.test(postalCodeTrimmed)) {
+    return postalCodeTrimmed.replace(/(\d{4})([A-Z]{2})/, '$1 $2');
   }
 
   return postal_code;
@@ -97,9 +97,9 @@ export function validateBookingForm(fields: ValidationFields): Record<string, st
   const errors = validateRequiredFields(fields);
 
   if (fields.postal_code.trim() && fields.land.trim()) {
-    const postcodeError = validatePostalCode(fields.postal_code, fields.land);
-    if (postcodeError) {
-      errors.postal_code = postcodeError;
+    const postalCodeError = validatePostalCode(fields.postal_code, fields.land);
+    if (postalCodeError) {
+      errors.postal_code = postalCodeError;
     }
   }
 

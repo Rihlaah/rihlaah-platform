@@ -1358,7 +1358,7 @@ export default function NieuweReisPage() {
     }
   };
 
-  const buildTripPayload = (begeleiderNaam: string | null): TripFormData => ({
+  const buildTripPayload = (leadGuideName: string | null): TripFormData => ({
     trip_name: formData.trip_name,
     trip_code: generateTripCode(),
     day_count: calculateTripDays(formData.start_date, formData.end_date),
@@ -1366,7 +1366,7 @@ export default function NieuweReisPage() {
     start_date: formData.start_date,
     end_date: formData.end_date ?? undefined,
     lead_guide_id: formData.lead_guide_id ?? undefined,
-    guides_info: begeleiderNaam ?? undefined,
+    guides_info: leadGuideName ?? undefined,
     city_count: formData.city_count,
     groups_count: 0,
     pilgrim_count: 0,
@@ -1392,7 +1392,7 @@ export default function NieuweReisPage() {
       setError(null);
 
       const selectedGuide = guides.find((guide) => guide.id === formData.lead_guide_id);
-      const begeleiderNaam = selectedGuide
+      const leadGuideName = selectedGuide
         ? `${selectedGuide.first_name} ${selectedGuide.last_name}`
         : null;
 
@@ -1411,7 +1411,7 @@ export default function NieuweReisPage() {
         },
         body: JSON.stringify({
           organizationId: user.organization_id,
-          formData: buildTripPayload(begeleiderNaam),
+          formData: buildTripPayload(leadGuideName),
         }),
       });
 

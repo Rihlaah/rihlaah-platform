@@ -57,9 +57,9 @@ export interface OrganizationFormData {
   contactEmail: string;
 
   iban: string;
-  btwNummer: string;
-  facturatieEmail: string;
-  kvkNummer: string;
+  vatNumber: string;
+  billingEmail: string;
+  cocNumber: string;
 
   subscription_plan: string;
 }

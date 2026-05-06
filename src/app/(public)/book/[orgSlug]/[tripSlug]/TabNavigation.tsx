@@ -463,9 +463,9 @@ function usePostalCodeValidationEffect(
     if (!postal_code.trim() || !land.trim()) {
       return;
     }
-    const postcodeError = validatePostalCode(postal_code, land);
-    if (postcodeError) {
-      setValidationErrors((prev) => ({ ...prev, postal_code: postcodeError }));
+    const postalCodeError = validatePostalCode(postal_code, land);
+    if (postalCodeError) {
+      setValidationErrors((prev) => ({ ...prev, postal_code: postalCodeError }));
     } else {
       setValidationErrors((prev) => {
         const newErrors = { ...prev };

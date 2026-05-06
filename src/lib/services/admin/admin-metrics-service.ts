@@ -3,9 +3,9 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 interface AdminMetrics {
   activeOrganizations: number;
   activeOrganizers: number;
-  activePelgrims: number;
+  activePilgrims: number;
   activeReizen: number;
-  activeBegeleiders: number;
+  activeGuides: number;
 }
 
 export async function fetchAdminMetrics(): Promise<{ data?: AdminMetrics; error?: string }> {
@@ -49,9 +49,9 @@ export async function fetchAdminMetrics(): Promise<{ data?: AdminMetrics; error?
     data: {
       activeOrganizations: organizations.count || 0,
       activeOrganizers: organizers.count || 0,
-      activePelgrims: pelgrims.count || 0,
+      activePilgrims: pelgrims.count || 0,
       activeReizen: trips.count || 0,
-      activeBegeleiders: guides.count || 0,
+      activeGuides: guides.count || 0,
     },
   };
 }

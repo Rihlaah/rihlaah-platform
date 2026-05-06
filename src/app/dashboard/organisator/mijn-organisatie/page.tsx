@@ -88,9 +88,9 @@ function buildMappedFormData(editFormData: EditFormData) {
     contactMobile: editFormData.contact_mobile,
     contactEmail: editFormData.contact_email,
     iban: editFormData.iban,
-    btwNummer: editFormData.vat_number,
-    facturatieEmail: editFormData.billing_email,
-    kvkNummer: editFormData.coc_number,
+    vatNumber: editFormData.vat_number,
+    billingEmail: editFormData.billing_email,
+    cocNumber: editFormData.coc_number,
     subscription_plan: editFormData.subscription_plan,
   };
 }

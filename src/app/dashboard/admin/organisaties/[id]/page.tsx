@@ -1363,9 +1363,9 @@ export default function OrganizationProfilePage() {
         contactMobile: organization.contact_mobile,
         contactEmail: organization.contact_email,
         iban: organization.iban,
-        btwNummer: organization.vat_number,
-        facturatieEmail: organization.billing_email,
-        kvkNummer: organization.coc_number,
+        vatNumber: organization.vat_number,
+        billingEmail: organization.billing_email,
+        cocNumber: organization.coc_number,
         subscription_plan: organization.subscription_plan ?? undefined,
       });
       setEditing(false);
