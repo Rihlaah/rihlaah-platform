@@ -364,6 +364,18 @@ function mapRelatedPilgrimRecord(
   return buildRelatedPilgrimPayload({ item, relatedPilgrimId, storedRelationships, relationType });
 }
 
+const NON_UPDATABLE_PILGRIM_FIELDS = ['id', 'created_at', 'search_text'] as const;
+
+function stripNonUpdatablePilgrimFields(
+  data: Partial<PilgrimCreateInput>,
+): Partial<PilgrimCreateInput> {
+  const sanitized: Record<string, unknown> = { ...data };
+  for (const field of NON_UPDATABLE_PILGRIM_FIELDS) {
+    delete sanitized[field];
+  }
+  return sanitized as Partial<PilgrimCreateInput>;
+}
+
 export const pilgrimService = {
   async getAll(): Promise<Pilgrim[]> {
     const { data, error } = await supabase
@@ -488,9 +500,10 @@ export const pilgrimService = {
   },
 
   async update(pilgrimId: string, pilgrimData: Partial<PilgrimCreateInput>): Promise<Pilgrim> {
+    const updatePayload = stripNonUpdatablePilgrimFields(pilgrimData);
     const { data, error } = await supabase
       .from('pilgrims')
-      .update({ ...pilgrimData, updated_at: new Date().toISOString() })
+      .update({ ...updatePayload, updated_at: new Date().toISOString() })
       .eq('id', pilgrimId)
       .select()
       .single();
