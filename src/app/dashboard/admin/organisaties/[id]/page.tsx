@@ -99,6 +99,19 @@ function resolveSubscriptionData(
   return null;
 }
 
+function formatUserStatusLabel(status: string): string {
+  if (status === 'active') {
+    return 'Actief';
+  }
+  if (status === 'inactive') {
+    return 'Inactief';
+  }
+  if (status === 'pending') {
+    return 'In behandeling';
+  }
+  return status;
+}
+
 function getOrganizerStatusClass(status: string): string {
   if (status === 'active') {
     return 'bg-green-100 text-green-800';
@@ -428,7 +441,7 @@ function OrganizationGegevens({ organization, isEditing, onChange }: Organizatio
             <span
               className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getOrganizationStatusClass(organization.status)}`}
             >
-              {organization.status}
+              {formatUserStatusLabel(organization.status)}
             </span>
           )}
         </div>
@@ -844,7 +857,7 @@ function OrganizersTable({
         <span
           className={`inline-flex items-center rounded-full px-3 py-1 text-base font-medium ${getOrganizerStatusClass(item.status)}`}
         >
-          {item.status}
+          {formatUserStatusLabel(item.status)}
         </span>
       ),
     },

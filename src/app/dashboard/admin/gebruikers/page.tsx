@@ -51,6 +51,19 @@ function getStatusColor(status: string): string {
   return statusClasses[status] || 'bg-gray-100 text-gray-800';
 }
 
+function formatUserStatusLabel(status: string): string {
+  if (status === 'active') {
+    return 'Actief';
+  }
+  if (status === 'inactive') {
+    return 'Inactief';
+  }
+  if (status === 'pending') {
+    return 'In behandeling';
+  }
+  return status;
+}
+
 function getSortValue(user: UserWithOrganization, field: SortableField): string {
   switch (field) {
     case 'first_name':
@@ -257,7 +270,7 @@ export default function GebruikersPage() {
         <span
           className={`inline-flex items-center rounded-full px-3 py-1 text-base font-medium ${getStatusColor(item.status)}`}
         >
-          {item.status}
+          {formatUserStatusLabel(item.status)}
         </span>
       ),
       className: 'text-left',
