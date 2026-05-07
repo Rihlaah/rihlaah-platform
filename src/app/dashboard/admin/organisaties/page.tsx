@@ -121,7 +121,7 @@ function OrganizationsTableSection({
 
 const columns = [
   {
-    header: 'CompanyName',
+    header: 'Bedrijfsnaam',
     render: (item: Organization) => (
       <div className="flex items-center justify-center gap-3">
         {item.logo_url && (
