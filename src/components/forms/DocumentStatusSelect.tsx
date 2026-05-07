@@ -94,8 +94,8 @@ export default function DocumentStatusSelect({
           aria-label="Documentstatus"
           className={resolveStatusSelectClassName(status, isPending)}
         >
-          <option value="Incompleet">Incompleet</option>
-          <option value="Compleet">Compleet</option>
+          <option value="Incomplete">Incompleet</option>
+          <option value="Complete">Compleet</option>
         </select>
 
         {isPending && <LoadingSpinner />}
