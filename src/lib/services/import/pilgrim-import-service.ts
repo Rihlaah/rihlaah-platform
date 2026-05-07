@@ -74,17 +74,17 @@ const DEFAULT_MAX_GROUP_SIZE = 15;
 // --- Template Generation ---
 
 const TEMPLATE_COLUMNS: Array<{ key: string; header: string; width: number }> = [
-  { key: 'first_name', header: 'FirstName', width: 12 },
-  { key: 'last_name', header: 'LastName', width: 15 },
-  { key: 'date_of_birth', header: 'DateOfBirth', width: 12 },
-  { key: 'nationality', header: 'Nationality', width: 12 },
-  { key: 'gender', header: 'Gender', width: 8 },
-  { key: 'preferred_language', header: 'PreferredLanguage', width: 15 },
+  { key: 'first_name', header: 'Voornaam', width: 12 },
+  { key: 'last_name', header: 'Achternaam', width: 15 },
+  { key: 'date_of_birth', header: 'Geboortedatum', width: 12 },
+  { key: 'nationality', header: 'Nationaliteit', width: 12 },
+  { key: 'gender', header: 'Geslacht', width: 8 },
+  { key: 'preferred_language', header: 'Voorkeurstaal', width: 15 },
   { key: 'email', header: 'Email', width: 20 },
-  { key: 'mobile', header: 'Mobile', width: 12 },
-  { key: 'address', header: 'Address', width: 20 },
-  { key: 'postal_code', header: 'PostalCode', width: 10 },
-  { key: 'city', header: 'City', width: 15 },
+  { key: 'mobile', header: 'Mobiel', width: 12 },
+  { key: 'address', header: 'Adres', width: 20 },
+  { key: 'postal_code', header: 'Postcode', width: 10 },
+  { key: 'city', header: 'Stad', width: 15 },
   { key: 'emergency_contact_relationship', header: 'Noodcontact Relatie', width: 15 },
   { key: 'emergency_contact_name', header: 'Noodcontact Naam', width: 15 },
   { key: 'emergency_contact_mobile', header: 'Noodcontact Mobile', width: 15 },
@@ -94,9 +94,9 @@ const TEMPLATE_COLUMNS: Array<{ key: string; header: string; width: number }> = 
   { key: 'visa_expiry_date', header: 'Visum Vervaldatum', width: 15 },
   { key: 'medical_conditions', header: 'Medische Aandoeningen', width: 20 },
   { key: 'wheelchair', header: 'Rolstoel', width: 8 },
-  { key: 'booking_number', header: 'Booking Number', width: 15 },
-  { key: 'co_bookers_together', header: 'Co-bookers Together', width: 18 },
-  { key: 'room_type_booked', header: 'Room Type Booked', width: 15 },
+  { key: 'booking_number', header: 'Booking Nummer', width: 15 },
+  { key: 'co_bookers_together', header: 'Co-bookers Samen', width: 18 },
+  { key: 'room_type_booked', header: 'Room Type Geboekt', width: 15 },
 ];
 
 const TEMPLATE_HEADERS = Object.fromEntries(TEMPLATE_COLUMNS.map((col) => [col.key, col.header]));
