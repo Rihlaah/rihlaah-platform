@@ -63,6 +63,16 @@ function capitalizeFirst(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
+function formatGuideGender(gender: string | undefined | null): string {
+  if (gender === 'male') {
+    return 'Man';
+  }
+  if (gender === 'female') {
+    return 'Vrouw';
+  }
+  return '-';
+}
+
 function formatDate(dateString: string): string {
   if (!dateString) {
     return '-';
@@ -371,10 +381,10 @@ function PersoonsgegevensFields({
       </div>
       <div>
         <GenderField
-          label="Gender"
+          label="Geslacht"
           isEditing={isEditing}
           value={formData.gender ?? ''}
-          displayValue={guide.gender ? capitalizeFirst(guide.gender) : '-'}
+          displayValue={formatGuideGender(guide.gender)}
           onChange={(value) => onInputChange('gender', value)}
         />
       </div>
@@ -399,7 +409,7 @@ function PersoonsgegevensFields({
       </div>
       <div>
         <PreferredLanguageField
-          label="PreferredLanguage"
+          label="Voorkeurstaal"
           isEditing={isEditing}
           value={formData.preferred_language ?? ''}
           displayValue={guide.preferred_language || 'Nederlands'}
@@ -455,13 +465,13 @@ interface SimpleFieldProps {
 function GenderField({ isEditing, value, displayValue, onChange }: SimpleFieldProps) {
   return (
     <SelectField
-      label="Gender"
+      label="Geslacht"
       isEditing={isEditing}
       value={value}
       displayValue={displayValue}
       onChange={onChange}
     >
-      <option value="">Selecteer gender</option>
+      <option value="">Selecteer geslacht</option>
       <option value="male">Man</option>
       <option value="female">Vrouw</option>
     </SelectField>
@@ -471,13 +481,13 @@ function GenderField({ isEditing, value, displayValue, onChange }: SimpleFieldPr
 function PreferredLanguageField({ isEditing, value, displayValue, onChange }: SimpleFieldProps) {
   return (
     <SelectField
-      label="PreferredLanguage"
+      label="Voorkeurstaal"
       isEditing={isEditing}
       value={value}
       displayValue={displayValue}
       onChange={onChange}
     >
-      <option value="">Selecteer preferred_language</option>
+      <option value="">Selecteer voorkeurstaal</option>
       <option value="Nederlands">Nederlands</option>
       <option value="Arabisch (darija)">Arabisch (darija)</option>
       <option value="Arabisch(فصحى)">Arabisch(&#x0641;&#x0635;&#x062D;&#x0649;)</option>
