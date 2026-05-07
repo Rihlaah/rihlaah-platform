@@ -36,8 +36,8 @@ function formatDate(dateString: string): string {
 
 function getStatusColor(status: string): string {
   const statusClasses: Record<string, string> = {
-    actief: 'bg-green-100 text-green-800',
-    inactief: 'bg-red-100 text-red-800',
+    active: 'bg-green-100 text-green-800',
+    inactive: 'bg-red-100 text-red-800',
     pending: 'bg-yellow-100 text-yellow-800',
   };
 
