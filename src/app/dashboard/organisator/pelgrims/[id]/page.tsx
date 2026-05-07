@@ -258,13 +258,13 @@ function SectionSaveControls({ onSave, onCancel }: { onSave: () => void; onCance
   );
 }
 
-const GESLACHT_OPTIONS: SelectOption[] = [
+const GENDER_OPTIONS: SelectOption[] = [
   { value: '', label: 'Selecteer geslacht' },
   { value: 'male', label: 'Man' },
   { value: 'female', label: 'Vrouw' },
 ];
 
-const VOORKEURSTAAL_OPTIONS: SelectOption[] = [
+const PREFERRED_LANGUAGE_OPTIONS: SelectOption[] = [
   { value: '', label: 'Selecteer voorkeurstaal' },
   { value: 'Nederlands', label: 'Nederlands' },
   { value: 'Arabisch (darija)', label: 'Arabisch (darija)' },
@@ -372,7 +372,7 @@ function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalF
         label="Geslacht"
         value={formatGender(pilgrim.gender)}
         editValue={editData.gender || ''}
-        options={GESLACHT_OPTIONS}
+        options={GENDER_OPTIONS}
         onChange={(val) => setEditData({ ...editData, gender: val as 'male' | 'female' })}
       />
       <EditableTextField
@@ -395,7 +395,7 @@ function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalF
         label="Voorkeurstaal"
         value={pilgrim.preferred_language || 'Nederlands'}
         editValue={editData.preferred_language || ''}
-        options={VOORKEURSTAAL_OPTIONS}
+        options={PREFERRED_LANGUAGE_OPTIONS}
         onChange={(val) => setEditData({ ...editData, preferred_language: val })}
       />
     </div>
