@@ -606,10 +606,10 @@ export default function NieuwePelgrimPage() {
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
                     <option value="">Selecteer status</option>
-                    <option value="Geldig">Geldig</option>
-                    <option value="Verlopen">Verlopen</option>
-                    <option value="Aangevraagd">Aangevraagd</option>
-                    <option value="Nog aanvragen">Nog aanvragen</option>
+                    <option value="Valid">Geldig</option>
+                    <option value="Expired">Verlopen</option>
+                    <option value="Requested">Aangevraagd</option>
+                    <option value="To request">Nog aanvragen</option>
                   </select>
                 </div>
                 <div>
