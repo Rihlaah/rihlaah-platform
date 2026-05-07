@@ -1072,13 +1072,13 @@ function RelatedPilgrimsSection({
                 scope="col"
                 className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                FirstName
+                Voornaam
               </th>
               <th
                 scope="col"
                 className="px-6 py-3 text-left text-base font-medium tracking-wider text-gray-500 uppercase"
               >
-                LastName
+                Achternaam
               </th>
               <th
                 scope="col"

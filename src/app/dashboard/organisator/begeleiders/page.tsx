@@ -227,13 +227,13 @@ function buildGuideColumns(): Column<Guide>[] {
   return [
     { header: '', render: renderAvatarCell },
     {
-      header: 'FirstName',
+      header: 'Voornaam',
       render: (guide) => <span className="font-medium">{guide.first_name}</span>,
       sortable: true,
       field: 'first_name',
     },
     {
-      header: 'LastName',
+      header: 'Achternaam',
       render: (guide) => guide.last_name,
       sortable: true,
       field: 'last_name',

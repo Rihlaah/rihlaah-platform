@@ -829,8 +829,8 @@ function OrganizersTable({
     isSaving || !newOrganizer.first_name || !newOrganizer.last_name || !newOrganizer.email;
 
   const organizerColumns: Column<Organizer>[] = [
-    { header: 'FirstName', accessor: 'first_name' },
-    { header: 'LastName', accessor: 'last_name' },
+    { header: 'Voornaam', accessor: 'first_name' },
+    { header: 'Achternaam', accessor: 'last_name' },
     { header: 'E-mailadres', accessor: 'email' },
     {
       header: 'Mobiel',

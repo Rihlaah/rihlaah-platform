@@ -288,13 +288,13 @@ export default function PelgrimsPage() {
       render: (pilgrim) => <PilgrimAvatar pilgrim={pilgrim} />,
     },
     {
-      header: 'FirstName',
+      header: 'Voornaam',
       render: (pilgrim) => <span className="font-medium">{pilgrim.first_name}</span>,
       sortable: true,
       field: 'first_name',
     },
     {
-      header: 'LastName',
+      header: 'Achternaam',
       render: (pilgrim) => pilgrim.last_name,
       sortable: true,
       field: 'last_name',

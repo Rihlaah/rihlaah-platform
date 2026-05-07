@@ -3811,13 +3811,13 @@ export default function TripDetailPage() {
                       {(() => {
                         const columns: Column<Pilgrim>[] = [
                           {
-                            header: 'FirstName',
+                            header: 'Voornaam',
                             accessor: 'first_name',
                             sortable: true,
                             field: 'first_name',
                           },
                           {
-                            header: 'LastName',
+                            header: 'Achternaam',
                             accessor: 'last_name',
                             sortable: true,
                             field: 'last_name',

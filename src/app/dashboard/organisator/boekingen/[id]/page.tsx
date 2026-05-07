@@ -639,12 +639,12 @@ function PilgrimsCard({ pilgrims, onPilgrimClick }: PilgrimsCardProps) {
 
   const columns: Column<Pilgrim>[] = [
     {
-      header: 'FirstName',
+      header: 'Voornaam',
       render: (pilgrim) => pilgrim.first_name ?? '-',
       className: 'text-left',
     },
     {
-      header: 'LastName',
+      header: 'Achternaam',
       render: (pilgrim) => pilgrim.last_name ?? '-',
       className: 'text-left',
     },

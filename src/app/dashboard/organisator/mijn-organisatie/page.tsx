@@ -750,8 +750,8 @@ function OrganizersSection({
   onEditOrganizer,
 }: OrganizersSectionProps) {
   const columns: Column<Organizer>[] = [
-    { header: 'FirstName', accessor: 'first_name' },
-    { header: 'LastName', accessor: 'last_name' },
+    { header: 'Voornaam', accessor: 'first_name' },
+    { header: 'Achternaam', accessor: 'last_name' },
     { header: 'E-mailadres', accessor: 'email' },
     {
       header: 'Mobiel',

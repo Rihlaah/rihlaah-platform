@@ -274,8 +274,8 @@ function buildPilgrimColumns({
   onRemovePilgrimClick,
 }: PilgrimColumnsConfig): Column<Pilgrim>[] {
   return [
-    { header: 'FirstName', accessor: 'first_name', sortable: true, field: 'first_name' },
-    { header: 'LastName', accessor: 'last_name', sortable: true, field: 'last_name' },
+    { header: 'Voornaam', accessor: 'first_name', sortable: true, field: 'first_name' },
+    { header: 'Achternaam', accessor: 'last_name', sortable: true, field: 'last_name' },
     {
       header: 'Groep',
       render: (pilgrim) =>
