@@ -18,6 +18,22 @@ import type {
 
 type SubscriptionStatus = 'active' | 'inactive' | 'expired' | 'cancelled';
 
+function formatSubscriptionStatusLabel(status: string): string {
+  if (status === 'active') {
+    return 'Actief';
+  }
+  if (status === 'inactive') {
+    return 'Inactief';
+  }
+  if (status === 'expired') {
+    return 'Verlopen';
+  }
+  if (status === 'cancelled') {
+    return 'Geannuleerd';
+  }
+  return status;
+}
+
 interface SubscriptionUpdateResult {
   enforcementResult?: {
     deactivated: number;
@@ -109,7 +125,7 @@ function renderSubscriptionStatus(item: OrganizationWithSubscription) {
     <span
       className={`inline-flex rounded-full px-3 py-1 text-base font-medium ${getStatusBadgeClass(item.subscription.status)}`}
     >
-      {item.subscription.status.charAt(0).toUpperCase() + item.subscription.status.slice(1)}
+      {formatSubscriptionStatusLabel(item.subscription.status)}
     </span>
   );
 }
