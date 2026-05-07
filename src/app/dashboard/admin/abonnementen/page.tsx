@@ -74,7 +74,7 @@ const planColumns = [
     ),
   },
   {
-    header: 'Organizers',
+    header: 'Organisators',
     render: (item: SubscriptionPlan) => (
       <span className="text-gray-900">{formatUnlimitedCount(item.organizers)}</span>
     ),
