@@ -1716,9 +1716,10 @@ function KlantcontactFields({
       <DataField label="Registratiedatum" value={registration_date} />
       <DataField label="Laatste interactie" value={lastInteraction} />
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">
+        <label className="mb-1 block text-lg font-bold text-gray-900">
           Voorkeursmethode contact
         </label>
+
         {editingSection === 'klantcontact' ? (
           <select
             value={editData.preferred_contact_method ?? ''}
@@ -1733,10 +1734,7 @@ function KlantcontactFields({
           </select>
         ) : (
           <div className="flex items-center space-x-2">
-            <DataField
-              label="Voorkeursmethode contact"
-              value={pilgrim.preferred_contact_method ?? 'Geen'}
-            />
+            <DataField label="" value={pilgrim.preferred_contact_method ?? 'Geen'} />
             <EditButton onClick={() => onEdit('klantcontact')} />
           </div>
         )}
