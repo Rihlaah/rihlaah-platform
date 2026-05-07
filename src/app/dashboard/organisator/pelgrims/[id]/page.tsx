@@ -608,11 +608,27 @@ function NoodcontactSection({
 
 const VISUM_STATUS_OPTIONS: SelectOption[] = [
   { value: '', label: 'Selecteer status' },
-  { value: 'Valid', label: 'Valid' },
-  { value: 'Expired', label: 'Expired' },
-  { value: 'Requested', label: 'Requested' },
-  { value: 'To request', label: 'To request' },
+  { value: 'Valid', label: 'Geldig' },
+  { value: 'Expired', label: 'Verlopen' },
+  { value: 'Requested', label: 'Aangevraagd' },
+  { value: 'To request', label: 'Aan te vragen' },
 ];
+
+function formatVisaStatus(status: string | undefined): string {
+  if (status === 'Valid') {
+    return 'Geldig';
+  }
+  if (status === 'Expired') {
+    return 'Verlopen';
+  }
+  if (status === 'Requested') {
+    return 'Aangevraagd';
+  }
+  if (status === 'To request') {
+    return 'Aan te vragen';
+  }
+  return '-';
+}
 
 interface ReisDocFieldsProps {
   pilgrim: Pilgrim;
@@ -649,7 +665,7 @@ function ReisDocFields({ pilgrim, isEditing, editData, setEditData }: ReisDocFie
       <EditableSelectField
         isEditing={isEditing}
         label="Visum status"
-        value={pilgrim.visa_status || '-'}
+        value={formatVisaStatus(pilgrim.visa_status)}
         editValue={editData.visa_status || ''}
         options={VISUM_STATUS_OPTIONS}
         onChange={(val) =>
