@@ -27,9 +27,9 @@ interface SubscriptionUpdateResult {
 
 function getStatusBadgeClass(status: string): string {
   const statusClasses: Record<string, string> = {
-    actief: 'bg-green-100 text-green-800',
-    verlopen: 'bg-red-100 text-red-800',
-    geannuleerd: 'bg-gray-100 text-gray-800',
+    active: 'bg-green-100 text-green-800',
+    expired: 'bg-red-100 text-red-800',
+    cancelled: 'bg-gray-100 text-gray-800',
   };
   return statusClasses[status] || 'bg-yellow-100 text-yellow-800';
 }
