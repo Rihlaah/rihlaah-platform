@@ -89,7 +89,7 @@ export async function createBooking(input: BookingCreationInput): Promise<Bookin
   const booking = await callCreateBookingRpc({
     organizationId: input.organizationId,
     tripId: input.tripId,
-    tripTripCode: trip.trip_code || '',
+    tripCode: trip.trip_code || '',
     mainBooker,
     roomSelection: enrichedRooms,
     pilgrimsCount,

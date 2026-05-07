@@ -13,7 +13,7 @@ import type {
 } from './booking-types';
 
 export async function createBooking(params: CreateBookingParams): Promise<BookingCreateResult> {
-  const tripTripCode = await fetchTripTripCode({
+  const tripCode = await fetchTripCode({
     tripId: params.trip_id,
     organizationId: params.organization_id,
   });
@@ -48,7 +48,7 @@ export async function createBooking(params: CreateBookingParams): Promise<Bookin
 
   const booking = await callCreateBookingRpc({
     params,
-    tripTripCode,
+    tripCode,
     mainBooker,
     enrichedRooms,
     enrichedExtras,
@@ -67,10 +67,7 @@ export async function createBooking(params: CreateBookingParams): Promise<Bookin
   return buildCreateResult(booking);
 }
 
-async function fetchTripTripCode(input: {
-  tripId: string;
-  organizationId: string;
-}): Promise<string> {
+async function fetchTripCode(input: { tripId: string; organizationId: string }): Promise<string> {
   const supabase = getSupabaseAdmin();
   const { data: trip, error } = await supabase
     .from('trips')
@@ -451,7 +448,7 @@ interface RpcBookingResult {
 
 interface CallCreateRpcInput {
   params: CreateBookingParams;
-  tripTripCode: string;
+  tripCode: string;
   mainBooker: TransformedMainBooker;
   enrichedRooms: EnrichedRoomSelection[];
   enrichedExtras: EnrichedExtraSelection[] | null;
@@ -464,7 +461,7 @@ async function callCreateBookingRpc(input: CallCreateRpcInput): Promise<RpcBooki
   const { data, error } = await supabase.rpc('rpc_create_booking_with_pilgrims', {
     p_organization_id: input.params.organization_id,
     p_trip_id: input.params.trip_id,
-    p_trip_trip_code: input.tripTripCode,
+    p_trip_code: input.tripCode,
     p_main_booker: input.mainBooker,
     p_room_selection: input.enrichedRooms,
     p_pilgrims_count: input.pilgrimsCount,

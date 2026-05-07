@@ -14,7 +14,7 @@ interface BookingRpcResult {
 interface BookingRpcParams {
   organizationId: string;
   tripId: string;
-  tripTripCode: string;
+  tripCode: string;
   mainBooker: TransformedMainBooker;
   roomSelection: unknown[];
   pilgrimsCount: number;
@@ -38,7 +38,7 @@ export async function callCreateBookingRpc(params: BookingRpcParams): Promise<Bo
   const { data, error } = await getSupabaseAdmin().rpc('rpc_create_booking_with_pilgrims', {
     p_organization_id: params.organizationId,
     p_trip_id: params.tripId,
-    p_trip_trip_code: params.tripTripCode,
+    p_trip_code: params.tripCode,
     p_main_booker: params.mainBooker,
     p_room_selection: params.roomSelection,
     p_pilgrims_count: params.pilgrimsCount,
