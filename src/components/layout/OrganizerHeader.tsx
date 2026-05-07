@@ -727,7 +727,7 @@ function OrganizerNavigation({
         href="/dashboard/organisator/mijn-organisatie"
         className={resolveNavLinkClass('mijn-organization', currentPage)}
       >
-        Mijn organization
+        Mijn organisatie
       </Link>
       <Link
         href="/dashboard/organisator/feedback"
