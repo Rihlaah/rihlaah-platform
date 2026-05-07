@@ -131,7 +131,7 @@ function AdminNavLinks({
         href="/dashboard/admin/organisaties"
         className={getNavLinkClass(currentPage, 'organizations')}
       >
-        Organizations
+        Organisaties
       </Link>
       <Link
         href="/dashboard/admin/gebruikers"
