@@ -1733,7 +1733,10 @@ function KlantcontactFields({
           </select>
         ) : (
           <div className="flex items-center space-x-2">
-            <DataField label="" value={pilgrim.preferred_contact_method ?? 'Geen'} />
+            <DataField
+              label="Voorkeursmethode contact"
+              value={pilgrim.preferred_contact_method ?? 'Geen'}
+            />
             <EditButton onClick={() => onEdit('klantcontact')} />
           </div>
         )}
