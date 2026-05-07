@@ -305,9 +305,7 @@ export default function NieuweBegeleiderPage() {
               <SectionTitle title="Persoonsgegevens" />
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    FirstName *
-                  </label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam *</label>
                   <input
                     type="text"
                     required
@@ -330,7 +328,7 @@ export default function NieuweBegeleiderPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    DateOfBirth *
+                    Geboortedatum *
                   </label>
                   <input
                     type="date"
@@ -353,21 +351,21 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Gender *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Geslacht *</label>
                   <select
                     required
                     value={formData.gender}
                     onChange={(e) => handleInputChange('gender', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">Selecteer gender</option>
+                    <option value="">Selecteer geslacht</option>
                     <option value="male">Man</option>
                     <option value="female">Vrouw</option>
                   </select>
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    PreferredLanguage *
+                    Voorkeurstaal *
                   </label>
                   <select
                     required
@@ -375,7 +373,7 @@ export default function NieuweBegeleiderPage() {
                     onChange={(e) => handleInputChange('preferred_language', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="">Selecteer preferred_language</option>
+                    <option value="">Selecteer voorkeurstaal</option>
                     <option value="Nederlands">Nederlands</option>
                     <option value="Arabisch (darija)">Arabisch (darija)</option>
                     <option value="Arabisch(فصحى)">Arabisch(فصحى)</option>
@@ -433,9 +431,7 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    PostalCode *
-                  </label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Postcode *</label>
                   <input
                     type="text"
                     required
@@ -445,7 +441,7 @@ export default function NieuweBegeleiderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">City *</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Stad *</label>
                   <input
                     type="text"
                     required
