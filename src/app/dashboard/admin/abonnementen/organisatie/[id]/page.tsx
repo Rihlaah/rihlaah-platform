@@ -148,8 +148,8 @@ function SubscriptionEditForm({
           >
             <option value="active">Actief</option>
             <option value="inactive">Inactief</option>
-            <option value="verlopen">Verlopen</option>
-            <option value="geannuleerd">Geannuleerd</option>
+            <option value="expired">Verlopen</option>
+            <option value="cancelled">Geannuleerd</option>
           </select>
         </div>
         <div>
