@@ -170,7 +170,7 @@ function PersonalInfoEditForm({
         >
           <option value="active">Actief</option>
           <option value="inactive">Inactief</option>
-          <option value="pending">Pending</option>
+          <option value="pending">In behandeling</option>
         </select>
       </div>
       <div className="flex space-x-3">

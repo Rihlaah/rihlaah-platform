@@ -292,7 +292,7 @@ export default function NewOrganizationPage() {
                   <option value="">Selecteer status</option>
                   <option value="active">Actief</option>
                   <option value="inactive">Inactief</option>
-                  <option value="pending">Pending</option>
+                  <option value="pending">In behandeling</option>
                 </select>
               </div>
             </div>
@@ -496,7 +496,7 @@ export default function NewOrganizationPage() {
                             <option value="">Selecteer status</option>
                             <option value="active">Actief</option>
                             <option value="inactive">Inactief</option>
-                            <option value="pending">Pending</option>
+                            <option value="pending">In behandeling</option>
                           </select>
                         </td>
                         <td className="px-4 py-3">

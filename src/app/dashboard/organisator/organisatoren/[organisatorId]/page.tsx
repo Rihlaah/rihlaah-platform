@@ -291,7 +291,7 @@ export default function EditOrganizerPage() {
               >
                 <option value="active">Actief</option>
                 <option value="inactive">Inactief</option>
-                <option value="pending">Pending</option>
+                <option value="pending">In behandeling</option>
               </select>
             </div>
           </div>

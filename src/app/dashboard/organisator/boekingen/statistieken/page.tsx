@@ -595,7 +595,7 @@ export default function StatistiekenPage() {
 
                 {/* Gender Distribution */}
                 <div className="mb-4">
-                  <div className="mb-2 text-base text-gray-600">Gender</div>
+                  <div className="mb-2 text-base text-gray-600">Geslacht</div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-base text-gray-700">Man</span>

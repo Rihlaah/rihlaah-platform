@@ -422,7 +422,7 @@ function OrganizationGegevens({ organization, isEditing, onChange }: Organizatio
             >
               <option value="active">Actief</option>
               <option value="inactive">Inactief</option>
-              <option value="pending">Pending</option>
+              <option value="pending">In behandeling</option>
             </select>
           ) : (
             <span
@@ -905,7 +905,7 @@ function OrganizersTable({
             >
               <option value="active">Actief</option>
               <option value="inactive">Inactief</option>
-              <option value="pending">Pending</option>
+              <option value="pending">In behandeling</option>
             </select>
           </div>
           <div className="mt-4 flex justify-end space-x-2">
