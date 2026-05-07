@@ -128,9 +128,9 @@ function buildCategoryCountsFromAlerts(data: Alert[]): CategoryCounts {
     PaymentFailed: 0,
   };
   const categoryMap: Record<string, keyof CategoryCounts> = {
-    financieel: 'Financieel',
-    operationeel: 'Operationeel',
-    documentatie: 'Documentatie',
+    financial: 'Financieel',
+    operational: 'Operationeel',
+    documentation: 'Documentatie',
     payment_failed: 'PaymentFailed',
   };
   data.forEach((alert) => {
