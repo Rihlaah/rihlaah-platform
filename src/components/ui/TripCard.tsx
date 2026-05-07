@@ -145,7 +145,7 @@ export default function TripCard({
 
         <Image
           src="/icons/Arrow_icon.png"
-          alt="Navigate"
+          alt="Navigeer"
           width={40}
           height={40}
           className="h-10 w-10"
