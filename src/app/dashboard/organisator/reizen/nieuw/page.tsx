@@ -1225,33 +1225,35 @@ export default function NieuweReisPage() {
     });
   };
 
-  // Main logistics calculator
+  // Main logistics calculator. Reads everything from the prev state inside
+  // setFormData so the callback has no closure over formData; this keeps its
+  // reference stable and prevents an infinite render loop with the effect
+  // below that depends on calculateLogistics.
   const calculateLogistics = useCallback(() => {
-    // Veiligheid: Check of er vluchten zijn
-    if (!formData.heenvlucht || formData.heenvlucht.length === 0) {
-      return; // Not enough data yet
-    }
-    if (!formData.terugvlucht || formData.terugvlucht.length === 0) {
-      return; // Not enough data yet
-    }
-    if (!formData.start_date) {
-      return; // Not enough data yet
-    }
+    setFormData((prev) => {
+      if (!prev.heenvlucht || prev.heenvlucht.length === 0) {
+        return prev;
+      }
+      if (!prev.terugvlucht || prev.terugvlucht.length === 0) {
+        return prev;
+      }
+      if (!prev.start_date) {
+        return prev;
+      }
 
-    // Selecteer laatste segment voor aankomst (heenvlucht)
-    const lastHeenvlucht = formData.heenvlucht[formData.heenvlucht.length - 1];
-    if (!lastHeenvlucht?.arrival_time) {
-      return; // Not enough data yet
-    }
+      const lastHeenvlucht = prev.heenvlucht[prev.heenvlucht.length - 1];
+      if (!lastHeenvlucht?.arrival_time) {
+        return prev;
+      }
 
-    // Selecteer eerste segment voor vertrek (terugvlucht)
-    const firstTerugvlucht = formData.terugvlucht[0];
-    if (!firstTerugvlucht?.departure_time) {
-      return; // Not enough data yet
-    }
+      const firstTerugvlucht = prev.terugvlucht[0];
+      if (!firstTerugvlucht?.departure_time) {
+        return prev;
+      }
 
-    setFormData((prev) => applyLogisticsToFormData(prev));
-  }, [formData]);
+      return applyLogisticsToFormData(prev);
+    });
+  }, []);
 
   // Auto-calculate logistics when relevant data changes (only in Step 5)
   const lastHeenvluchtSegment = formData.heenvlucht[formData.heenvlucht.length - 1];
