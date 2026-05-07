@@ -56,8 +56,8 @@ interface StatsData {
   };
   pilgrims: {
     gender_counts: {
-      man: number;
-      vrouw: number;
+      male: number;
+      female: number;
     };
     average_age: number;
     medical_count: number;
@@ -600,13 +600,13 @@ export default function StatistiekenPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-base text-gray-700">Man</span>
                       <span className="text-base font-semibold text-gray-900">
-                        {statsData.pilgrims.gender_counts.man}
+                        {statsData.pilgrims.gender_counts.male}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-base text-gray-700">Vrouw</span>
                       <span className="text-base font-semibold text-gray-900">
-                        {statsData.pilgrims.gender_counts.vrouw}
+                        {statsData.pilgrims.gender_counts.female}
                       </span>
                     </div>
                   </div>
