@@ -4,12 +4,26 @@ on:
   schedule:
     # Dagelijks om 23:01 UTC (= 00:01 CET winter, 01:01 CEST zomer)
     - cron: '1 23 * * *'
-  workflow_dispatch: # Optioneel: handmatig triggeren
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: 'Environment to run against'
+        required: true
+        type: choice
+        options:
+          - production
+          - staging
+          - develop
+        default: production
 
 jobs:
   call-edge-function:
     runs-on: ubuntu-latest
-    environment: production
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: ${{ fromJSON(github.event_name == 'schedule' && '["production","staging","develop"]' || format('["{0}"]', inputs.target_environment)) }}
+    environment: ${{ matrix.environment }}
     steps:
       - name: Call Supabase Edge Function
         env:

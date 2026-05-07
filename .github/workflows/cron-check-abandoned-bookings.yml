@@ -4,12 +4,26 @@ on:
   schedule:
     # Elke 10 minuten
     - cron: '*/10 * * * *'
-  workflow_dispatch: # Optioneel: handmatig triggeren
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: 'Environment to run against'
+        required: true
+        type: choice
+        options:
+          - production
+          - staging
+          - develop
+        default: production
 
 jobs:
   check-abandoned-bookings:
     runs-on: ubuntu-latest
-    environment: production
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: ${{ fromJSON(github.event_name == 'schedule' && '["production","staging","develop"]' || format('["{0}"]', inputs.target_environment)) }}
+    environment: ${{ matrix.environment }}
     steps:
       - name: Call Check Abandoned Bookings Edge Function
         env:

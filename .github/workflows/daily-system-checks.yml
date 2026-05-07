@@ -4,12 +4,26 @@ on:
   schedule:
     # Dagelijks om 02:00 UTC (03:00 NL tijd)
     - cron: '0 2 * * *'
-  workflow_dispatch: # Optioneel: handmatig triggeren
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: 'Environment to run against'
+        required: true
+        type: choice
+        options:
+          - production
+          - staging
+          - develop
+        default: production
 
 jobs:
   call-daily-checks:
     runs-on: ubuntu-latest
-    environment: production
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: ${{ fromJSON(github.event_name == 'schedule' && '["production","staging","develop"]' || format('["{0}"]', inputs.target_environment)) }}
+    environment: ${{ matrix.environment }}
     steps:
       - name: Call Daily Checks API
         env:
