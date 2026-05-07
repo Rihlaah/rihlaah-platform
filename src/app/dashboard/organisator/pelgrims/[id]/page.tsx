@@ -259,13 +259,13 @@ function SectionSaveControls({ onSave, onCancel }: { onSave: () => void; onCance
 }
 
 const GESLACHT_OPTIONS: SelectOption[] = [
-  { value: '', label: 'Selecteer gender' },
-  { value: 'male', label: 'Male' },
-  { value: 'female', label: 'Female' },
+  { value: '', label: 'Selecteer geslacht' },
+  { value: 'male', label: 'Man' },
+  { value: 'female', label: 'Vrouw' },
 ];
 
 const VOORKEURSTAAL_OPTIONS: SelectOption[] = [
-  { value: '', label: 'Selecteer preferred_language' },
+  { value: '', label: 'Selecteer voorkeurstaal' },
   { value: 'Nederlands', label: 'Nederlands' },
   { value: 'Arabisch (darija)', label: 'Arabisch (darija)' },
   { value: 'Arabisch(فصحى)', label: 'Arabisch(فصحى)' },
@@ -273,7 +273,13 @@ const VOORKEURSTAAL_OPTIONS: SelectOption[] = [
 ];
 
 function formatGender(gender: string | undefined): string {
-  return gender ? gender.charAt(0).toUpperCase() + gender.slice(1) : '-';
+  if (gender === 'male') {
+    return 'Man';
+  }
+  if (gender === 'female') {
+    return 'Vrouw';
+  }
+  return '-';
 }
 
 function ProfilePhoto({
@@ -363,7 +369,7 @@ function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalF
       />
       <EditableSelectField
         isEditing={isEditing}
-        label="Gender"
+        label="Geslacht"
         value={formatGender(pilgrim.gender)}
         editValue={editData.gender || ''}
         options={GESLACHT_OPTIONS}
@@ -386,7 +392,7 @@ function PersonalFields({ pilgrim, isEditing, editData, setEditData }: PersonalF
       />
       <EditableSelectField
         isEditing={isEditing}
-        label="PreferredLanguage"
+        label="Voorkeurstaal"
         value={pilgrim.preferred_language || 'Nederlands'}
         editValue={editData.preferred_language || ''}
         options={VOORKEURSTAAL_OPTIONS}
