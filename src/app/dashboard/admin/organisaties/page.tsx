@@ -140,7 +140,7 @@ const columns = [
     field: 'company_name',
   },
   {
-    header: 'City',
+    header: 'Stad',
     render: (item: Organization) => (
       <span className="text-base text-gray-900">{item.city || '-'}</span>
     ),
@@ -148,13 +148,13 @@ const columns = [
     field: 'city',
   },
   {
-    header: 'Mail',
+    header: 'E-mailadres',
     render: (item: Organization) => (
       <span className="text-base text-gray-900">{item.email || '-'}</span>
     ),
   },
   {
-    header: 'Phone',
+    header: 'Telefoon',
     render: (item: Organization) => (
       <span className="text-base text-gray-900">{item.phone || '-'}</span>
     ),
