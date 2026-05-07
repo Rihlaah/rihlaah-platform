@@ -1429,7 +1429,7 @@ export default function BookingAnalyticsPage() {
 
       <PageContainer>
         <div className="mb-8 flex items-center justify-between">
-          <PageTitle title="Boeking Analytics" />
+          <PageTitle title="Boekinganalyse" />
 
           <div className="flex items-center gap-4">
             <div className="w-[300px]">

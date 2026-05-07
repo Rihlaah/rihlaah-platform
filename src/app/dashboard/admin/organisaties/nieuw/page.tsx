@@ -260,7 +260,7 @@ export default function NewOrganizationPage() {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">City</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">Stad</label>
                 <input
                   type="text"
                   name="city"

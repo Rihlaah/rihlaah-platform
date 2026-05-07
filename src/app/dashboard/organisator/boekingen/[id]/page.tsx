@@ -1545,7 +1545,7 @@ function MainBookerCard({ booking }: MainBookerCardProps) {
           />
           {mainBooker?.email && (
             <DataField
-              label="Email"
+              label="E-mailadres"
               value={
                 <a href={`mailto:${mainBooker.email}`} className="text-gray-900 underline">
                   {mainBooker.email}
