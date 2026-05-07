@@ -134,13 +134,13 @@ interface FormFields {
 function validateRequiredFields(fields: FormFields): Record<string, string> {
   const errors: Record<string, string> = {};
   const requiredChecks: [string, string, string][] = [
-    ['first_name', fields.first_name, 'FirstName is verplicht'],
-    ['last_name', fields.last_name, 'LastName is verplicht'],
+    ['first_name', fields.first_name, 'Voornaam is verplicht'],
+    ['last_name', fields.last_name, 'Achternaam is verplicht'],
     ['emailadres', fields.emailadres, 'E-mailadres is verplicht'],
-    ['phone', fields.phone, 'Phonenummer is verplicht'],
-    ['address', fields.address, 'Address is verplicht'],
-    ['postal_code', fields.postal_code, 'PostalCode is verplicht'],
-    ['city', fields.city, 'City is verplicht'],
+    ['phone', fields.phone, 'Mobiel is verplicht'],
+    ['address', fields.address, 'Adres is verplicht'],
+    ['postal_code', fields.postal_code, 'Postcode is verplicht'],
+    ['city', fields.city, 'Stad is verplicht'],
   ];
   for (const [field, value, message] of requiredChecks) {
     if (!value) {
