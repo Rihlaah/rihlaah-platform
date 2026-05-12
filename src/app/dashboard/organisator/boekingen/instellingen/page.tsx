@@ -10,7 +10,7 @@ import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import TemplateVariableToolbar from '@/components/booking/TemplateVariableToolbar';
 import InputField from '@/components/forms/InputField';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -67,7 +67,7 @@ interface PaymentProvidersConfig {
 
 interface OrganizationBookingSettings {
   id?: string;
-  organisatie_id?: string;
+  organization_id?: string;
   branding_logo_url?: string | null;
   branding_header_image_url?: string | null;
   branding_primary_color?: string | null;
@@ -93,7 +93,7 @@ interface OrganizationBookingSettings {
 
 interface AuthenticatedUser {
   id: string;
-  organisatie_id?: string;
+  organization_id?: string;
   [key: string]: unknown;
 }
 
@@ -693,7 +693,7 @@ function RoomsEditTable({
                         type="text"
                         value={room.description_1 ?? ''}
                         onChange={(value: string) => updateRoom(index, { description_1: value })}
-                        placeholder="Beschrijving 1"
+                        placeholder="Description 1"
                       />
                     </td>
                     <td className="px-4 py-2">
@@ -701,7 +701,7 @@ function RoomsEditTable({
                         type="text"
                         value={room.description_2 ?? ''}
                         onChange={(value: string) => updateRoom(index, { description_2: value })}
-                        placeholder="Beschrijving 2"
+                        placeholder="Description 2"
                       />
                     </td>
                     <td className="px-4 py-2">
@@ -709,7 +709,7 @@ function RoomsEditTable({
                         type="text"
                         value={room.description_3 ?? ''}
                         onChange={(value: string) => updateRoom(index, { description_3: value })}
-                        placeholder="Beschrijving 3"
+                        placeholder="Description 3"
                       />
                     </td>
                     <td className="px-4 py-2">
@@ -1185,7 +1185,7 @@ function FaqReadTable({ faqs }: FaqReadTableProps) {
 function LoadingSkeleton() {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="boekingen-instellingen" />
+      <OrganizerHeader currentPage="boekingen-instellingen" />
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
           <div className="animate-pulse">
@@ -1842,7 +1842,7 @@ export default function BoekingenInstellingenPage() {
   const [uploadingExtraImages, setUploadingExtraImages] = useState<Record<string, boolean>>({});
   const reisinformatieEditorRef = useRef<RichTextEditorRef>(null);
 
-  const loadSettings = useCallback(async (_organisatieId: string) => {
+  const loadSettings = useCallback(async (_organizationId: string) => {
     try {
       setLoading(true);
       setPageError(null);
@@ -1886,8 +1886,8 @@ export default function BoekingenInstellingenPage() {
           return;
         }
         setUser(userData as unknown as AuthenticatedUser);
-        if (userData?.organisatie_id) {
-          await loadSettings(userData.organisatie_id as string);
+        if (userData?.organization_id) {
+          await loadSettings(userData.organization_id as string);
         }
       } catch (err: unknown) {
         console.error('Error getting user:', err);
@@ -1901,7 +1901,7 @@ export default function BoekingenInstellingenPage() {
   }, [router, loadSettings]);
 
   const handleSaveSettings = async () => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
     try {
@@ -1982,7 +1982,7 @@ export default function BoekingenInstellingenPage() {
 
   const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !user?.organisatie_id) {
+    if (!file || !user?.organization_id) {
       return;
     }
     const validationError = validateImageFile(file);
@@ -1995,11 +1995,11 @@ export default function BoekingenInstellingenPage() {
       setPageError(null);
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('organisationId', user.organisatie_id as string);
+      formData.append('organizationId', user.organization_id as string);
       const logoUrl = await uploadImageToApi('/api/upload/organization-logo', formData);
       setSettings((prev) => (prev ? { ...prev, branding_logo_url: logoUrl } : null));
       setEditFormData((prev) => ({ ...prev, branding_logo_url: logoUrl }));
-      await loadSettings(user.organisatie_id as string);
+      await loadSettings(user.organization_id as string);
     } catch (err: unknown) {
       console.error('Error uploading logo:', err);
       setPageError(
@@ -2014,7 +2014,7 @@ export default function BoekingenInstellingenPage() {
 
   const handleHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !user?.organisatie_id) {
+    if (!file || !user?.organization_id) {
       return;
     }
     const validationError = validateImageFile(file);
@@ -2027,11 +2027,11 @@ export default function BoekingenInstellingenPage() {
       setPageError(null);
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('organisationId', user.organisatie_id as string);
+      formData.append('organizationId', user.organization_id as string);
       const headerUrl = await uploadImageToApi('/api/upload/organization-header-image', formData);
       setSettings((prev) => (prev ? { ...prev, branding_header_image_url: headerUrl } : null));
       setEditFormData((prev) => ({ ...prev, branding_header_image_url: headerUrl }));
-      await loadSettings(user.organisatie_id as string);
+      await loadSettings(user.organization_id as string);
     } catch (err: unknown) {
       console.error('Error uploading header image:', err);
       setPageError(
@@ -2045,7 +2045,7 @@ export default function BoekingenInstellingenPage() {
   };
 
   const reportGuardError = (file: File | undefined): boolean => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       setPageError('Organisatie ID ontbreekt');
       return true;
     }
@@ -2096,7 +2096,7 @@ export default function BoekingenInstellingenPage() {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('organisationId', user!.organisatie_id as string);
+      formData.append('organizationId', user!.organization_id as string);
       formData.append('roomTypeName', roomName);
       const imageUrl = await uploadImageToApi('/api/upload/room-type-image', formData);
       const updated = [...rooms];
@@ -2150,7 +2150,7 @@ export default function BoekingenInstellingenPage() {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('organisationId', user!.organisatie_id as string);
+      formData.append('organizationId', user!.organization_id as string);
       formData.append('extraName', extraName);
       const imageUrl = await uploadImageToApi('/api/upload/extra-image', formData);
       const updated = [...extras];
@@ -2189,7 +2189,7 @@ export default function BoekingenInstellingenPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="boekingen-instellingen" />
+      <OrganizerHeader currentPage="boekingen-instellingen" />
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
           <PageTitle title="Boeking-instellingen" className="mb-8" />

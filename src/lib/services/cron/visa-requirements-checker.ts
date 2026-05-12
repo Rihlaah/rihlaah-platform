@@ -8,20 +8,20 @@ const VISA_CHECK_WINDOW_DAYS = 14;
 
 interface TripRecord {
   id: string;
-  reisnaam: string;
-  startdatum: string;
-  einddatum: string;
-  organisatie_id: string;
+  trip_name: string;
+  start_date: string;
+  end_date: string;
+  organization_id: string;
   status: string;
 }
 
 interface PilgrimRecord {
   id: string;
-  voornaam: string;
-  achternaam: string;
-  visum_status: string | null;
-  visum_vervaldatum: string | null;
-  organisatie_id: string;
+  first_name: string;
+  last_name: string;
+  visa_status: string | null;
+  visa_expiry_date: string | null;
+  organization_id: string;
 }
 
 interface TripPilgrimRow {
@@ -35,10 +35,10 @@ async function fetchUpcomingTrips(
 ): Promise<TripRecord[] | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
-    .select('id, reisnaam, startdatum, einddatum, organisatie_id, status')
-    .gte('startdatum', todayString)
-    .lte('startdatum', futureString)
-    .neq('status', 'geannuleerd');
+    .select('id, trip_name, start_date, end_date, organization_id, status')
+    .gte('start_date', todayString)
+    .lte('start_date', futureString)
+    .neq('status', 'cancelled');
 
   if (error) {
     console.error('[VisaRequirements] Error fetching trips:', error);
@@ -51,7 +51,7 @@ async function fetchTripPilgrims(tripId: string): Promise<TripPilgrimRow[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('trip_pilgrims')
     .select(
-      `pilgrim_id, pilgrim:pilgrims(id, voornaam, achternaam, visum_status, visum_vervaldatum, organisatie_id)`,
+      `pilgrim_id, pilgrim:pilgrims(id, first_name, last_name, visa_status, visa_expiry_date, organization_id)`,
     )
     .eq('trip_id', tripId);
 
@@ -62,26 +62,26 @@ async function fetchTripPilgrims(tripId: string): Promise<TripPilgrimRow[]> {
   return (data as unknown as TripPilgrimRow[]) ?? [];
 }
 
-function collectVisaIssues(pilgrim: PilgrimRecord, tripEinddatum: string): string[] {
+function collectVisaIssues(pilgrim: PilgrimRecord, tripEndDate: string): string[] {
   const issues: string[] = [];
 
-  if (pilgrim.visum_status !== 'Geldig') {
-    issues.push(`Visumstatus is '${pilgrim.visum_status}' in plaats van 'Geldig'`);
+  if (pilgrim.visa_status !== 'Valid') {
+    issues.push(`VisaStatus is '${pilgrim.visa_status}' in city van 'Valid'`);
   }
 
-  if (!pilgrim.visum_vervaldatum) {
+  if (!pilgrim.visa_expiry_date) {
     issues.push('Visum vervaldatum ontbreekt');
     return issues;
   }
 
-  const visaExpiry = new Date(pilgrim.visum_vervaldatum);
+  const visaExpiry = new Date(pilgrim.visa_expiry_date);
   visaExpiry.setHours(0, 0, 0, 0);
-  const tripEnd = new Date(tripEinddatum);
+  const tripEnd = new Date(tripEndDate);
   tripEnd.setHours(0, 0, 0, 0);
 
   if (visaExpiry <= tripEnd) {
     issues.push(
-      `Visum vervalt op ${pilgrim.visum_vervaldatum}, maar reis eindigt op ${tripEinddatum}`,
+      `Visum vervalt op ${pilgrim.visa_expiry_date}, maar reis eindigt op ${tripEndDate}`,
     );
   }
 
@@ -109,7 +109,7 @@ async function hasExistingVisaAlert(tripId: string, pilgrimId: string): Promise<
     .select('id')
     .eq('trip_id', tripId)
     .eq('pilgrim_id', pilgrimId)
-    .eq('category', 'documentatie')
+    .eq('category', 'documentation')
     .eq('title', 'Visum ontbreekt of ongeldig')
     .eq('is_resolved', false)
     .maybeSingle();
@@ -122,19 +122,19 @@ async function createVisaAlert(
   pilgrim: PilgrimRecord,
   issues: string[],
 ): Promise<boolean> {
-  const pilgrimName = `${pilgrim.voornaam} ${pilgrim.achternaam}`.trim();
+  const pilgrimName = `${pilgrim.first_name} ${pilgrim.last_name}`.trim();
   const issuesText = issues.join('; ');
 
   const { error } = await getSupabaseAdmin()
     .from('org_alerts')
     .insert({
-      organisatie_id: trip.organisatie_id,
+      organization_id: trip.organization_id,
       trip_id: trip.id,
       pilgrim_id: pilgrim.id,
-      category: 'documentatie',
-      urgency: 'hoog',
+      category: 'documentation',
+      urgency: 'high',
       title: 'Visum ontbreekt of ongeldig',
-      message: `Voor pelgrim ${pilgrimName} is de visumstatus niet in orde voor reis: ${trip.reisnaam}. ${issuesText}`,
+      message: `Voor pelgrim ${pilgrimName} is de visumstatus niet in orde voor reis: ${trip.trip_name}. ${issuesText}`,
       action_link: `/dashboard/organisator/pelgrims/${pilgrim.id}`,
       is_resolved: false,
     });
@@ -153,7 +153,7 @@ async function processPilgrimVisaCheck(
   trip: TripRecord,
   pilgrim: PilgrimRecord,
 ): Promise<'created' | 'skipped' | 'ignored'> {
-  const issues = collectVisaIssues(pilgrim, trip.einddatum);
+  const issues = collectVisaIssues(pilgrim, trip.end_date);
 
   const hasDocument = await pilgrimHasVisaDocument(pilgrim.id);
   if (!hasDocument) {

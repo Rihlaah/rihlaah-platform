@@ -22,7 +22,7 @@ const BASE_ITEM_CLASS =
 /* ── Interfaces ───────────────────────────────────────────────── */
 
 interface MobileTimelineProps {
-  trip: { startdatum: string; einddatum: string };
+  trip: { start_date: string; end_date: string };
   days: Date[];
   flights: Record<string, unknown>[];
   accommodations: BookingAccommodation[];
@@ -39,8 +39,8 @@ interface FlightItemsProps {
   day: Date;
   dayIndex: number;
   flights: Record<string, unknown>[];
-  tripStartdatum: string;
-  tripEinddatum: string;
+  tripStartDate: string;
+  tripEndDate: string;
   getPosition: (dateStr: string | null) => number;
   itemStyle: React.CSSProperties;
 }
@@ -74,7 +74,7 @@ interface TimelineIconProps {
 
 /* ── Helpers ──────────────────────────────────────────────────── */
 
-function createPositionCalculator(startdatum: string) {
+function createPositionCalculator(start_date: string) {
   return (dateStr: string | null): number => {
     if (!dateStr) {
       return 0;
@@ -88,7 +88,7 @@ function createPositionCalculator(startdatum: string) {
       0,
       0,
     ).getTime();
-    const startDate = new Date(startdatum);
+    const startDate = new Date(start_date);
     const startNoon = new Date(
       startDate.getFullYear(),
       startDate.getMonth(),
@@ -149,19 +149,19 @@ function buildLabelFromRouteName(
   return `${origin} \u2192 ${destination}`;
 }
 
-function formatDateRange(startdatum: string, einddatum: string): string {
+function formatDateRange(start_date: string, end_date: string): string {
   const options: Intl.DateTimeFormatOptions = {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   };
-  const start = new Date(startdatum).toLocaleDateString('nl-NL', options);
-  const end = new Date(einddatum).toLocaleDateString('nl-NL', options);
+  const start = new Date(start_date).toLocaleDateString('nl-NL', options);
+  const end = new Date(end_date).toLocaleDateString('nl-NL', options);
   return `${start} t/m ${end}`;
 }
 
 function isUmrahActivity(activity: Record<string, unknown>): boolean {
-  const name = String(activity.naam || activity.activiteit_naam || '').toLowerCase();
+  const name = String(activity.name || activity.activiteit_naam || '').toLowerCase();
   return name.includes('umrah');
 }
 
@@ -241,8 +241,8 @@ function FlightItems({
   day,
   dayIndex,
   flights,
-  tripStartdatum,
-  tripEinddatum,
+  tripStartDate,
+  tripEndDate,
   getPosition,
   itemStyle,
 }: FlightItemsProps) {
@@ -250,13 +250,13 @@ function FlightItems({
   const heenFlights = filterFlightsForDay({
     flights,
     dayStr,
-    fallbackDate: tripStartdatum,
+    fallbackDate: tripStartDate,
     typeFilter: isHeenFlight,
   });
   const terugFlights = filterFlightsForDay({
     flights,
     dayStr,
-    fallbackDate: tripEinddatum,
+    fallbackDate: tripEndDate,
     typeFilter: isTerugFlight,
   });
   const position = getPosition(dayStr);
@@ -571,8 +571,8 @@ function TimelineItemsGroup({
           day={day}
           dayIndex={dayIndex}
           flights={flights}
-          tripStartdatum={trip.startdatum}
-          tripEinddatum={trip.einddatum}
+          tripStartDate={trip.start_date}
+          tripEndDate={trip.end_date}
           getPosition={getPosition}
           itemStyle={itemStyle}
         />
@@ -645,11 +645,11 @@ export default function MobileTimeline({
   activities,
   buttonColor,
 }: MobileTimelineProps) {
-  const getPosition = createPositionCalculator(trip.startdatum);
+  const getPosition = createPositionCalculator(trip.start_date);
   const itemStyle = { backgroundColor: buttonColor || '#b8860b' };
   const timelineWidth = Math.max(days.length * COLUMN_WIDTH, 350);
   const dateRange =
-    trip.startdatum && trip.einddatum ? formatDateRange(trip.startdatum, trip.einddatum) : '';
+    trip.start_date && trip.end_date ? formatDateRange(trip.start_date, trip.end_date) : '';
 
   return (
     <div className="mx-4 mb-8 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">

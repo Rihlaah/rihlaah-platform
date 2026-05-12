@@ -137,10 +137,10 @@ export function resolveOccupancyButtonTitle(
 }
 
 export function buildUserName(user: User | null): string {
-  if (user?.voornaam && user?.achternaam) {
-    return `${user.voornaam} ${user.achternaam}`;
+  if (user?.first_name && user?.last_name) {
+    return `${user.first_name} ${user.last_name}`;
   }
-  return 'organisator';
+  return 'organizer';
 }
 
 // ─── Async Operations ────────────────────────────────────────────────────────
@@ -308,7 +308,7 @@ function useTripLoader({
       try {
         const tripData = await tripService.getWithDetails(tripId);
         setTrip(tripData);
-        if (tripData.status === 'gearchiveerd') {
+        if (tripData.status === 'archived') {
           onError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
           setTimeout(() => {
             router.push(`/dashboard/organisator/reizen/${tripId}/kamerindeling/${accommodationId}`);
@@ -515,7 +515,7 @@ async function saveRoomNameWhenValid({
   if (!selectedRoom || !newRoomName.trim()) {
     return;
   }
-  if (deps.trip?.status === 'gearchiveerd') {
+  if (deps.trip?.status === 'archived') {
     deps.setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
     return;
   }
@@ -638,7 +638,7 @@ function useConfirmDeleteRoom(deps: DeleteRoomHandlerDeps) {
     if (!selectedRoom) {
       return;
     }
-    if (trip?.status === 'gearchiveerd') {
+    if (trip?.status === 'archived') {
       setError('Kamerindeling van gearchiveerde reizen kan niet worden bewerkt');
       return;
     }

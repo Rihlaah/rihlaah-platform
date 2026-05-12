@@ -8,14 +8,14 @@ interface DiscountCodeWithTrips extends DiscountCode {
 
 export async function fetchDiscountCode(
   code: string,
-  organisatieId: string,
+  organizationId: string,
 ): Promise<DiscountCodeWithTrips | null> {
   const supabase = getSupabaseAdmin();
 
   const { data, error } = await supabase
     .from('discount_codes')
     .select('*, discount_code_trips (trip_id)')
-    .eq('organisatie_id', organisatieId)
+    .eq('organization_id', organizationId)
     .ilike('code', code)
     .single();
 

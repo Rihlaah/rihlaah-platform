@@ -8,7 +8,7 @@ import { ChevronLeft, ChevronRight, Star, StarHalf } from 'lucide-react';
 
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 
 interface AnswerRow {
@@ -22,7 +22,7 @@ interface AnswerRow {
   submission?: {
     user_id: string | null;
     trip_id?: string | null;
-    trip?: { reisnaam?: string | null } | null;
+    trip?: { trip_name?: string | null } | null;
   } | null;
 }
 
@@ -99,21 +99,21 @@ function AnswerCard({ row, index, currentId }: AnswerCardProps) {
 
 interface PilgrimRecord {
   id: string;
-  voornaam: string | null;
-  achternaam: string | null;
+  first_name: string | null;
+  last_name: string | null;
 }
 
 async function fetchPilgrimByUserId(userId: string): Promise<{ name: string; id: string } | null> {
   const { data: pilgrim } = await supabase
     .from('pilgrims')
-    .select('id, voornaam, achternaam')
+    .select('id, first_name, last_name')
     .eq('auth_user_id', userId)
     .single();
   if (!pilgrim) {
     return null;
   }
   const record = pilgrim as PilgrimRecord;
-  const name = [record.voornaam, record.achternaam].filter(Boolean).join(' ').trim();
+  const name = [record.first_name, record.last_name].filter(Boolean).join(' ').trim();
   return { name: name || 'Onbekend', id: record.id };
 }
 
@@ -129,7 +129,7 @@ async function fetchAnswersBySubmission(submissionId: string): Promise<{
       `
       rating_value, text_value,
       question:survey_questions!inner(question_text, question_type, sort_order),
-      submission:survey_submissions!inner(user_id, trip_id, trip:trips(reisnaam))
+      submission:survey_submissions!inner(user_id, trip_id, trip:trips(trip_name))
     `,
     )
     .eq('submission_id', submissionId);
@@ -146,7 +146,7 @@ async function fetchAnswersBySubmission(submissionId: string): Promise<{
 function extractSubmissionMeta(firstAnswer: AnswerRow | undefined) {
   const submission = firstAnswer?.submission;
   return {
-    tripName: submission?.trip?.reisnaam ?? 'Onbekende reis',
+    tripName: submission?.trip?.trip_name ?? 'Onbekende reis',
     tripId: submission?.trip_id ?? null,
     userId: submission?.user_id ?? null,
   };
@@ -260,7 +260,7 @@ function FeedbackDetailContent() {
   if (loading && answers.length === 0) {
     return (
       <div className="min-h-screen bg-gray-100">
-        <OrganisatorHeader currentPage="feedback" />
+        <OrganizerHeader currentPage="feedback" />
         <PageContainer>
           <div className="animate-pulse">
             <div className="mb-6 h-14 rounded-xl bg-gray-200" />
@@ -273,7 +273,7 @@ function FeedbackDetailContent() {
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <OrganisatorHeader currentPage="feedback" />
+      <OrganizerHeader currentPage="feedback" />
       <PageContainer>
         {/* Navigation bar */}
         <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">

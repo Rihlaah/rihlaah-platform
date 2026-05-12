@@ -8,7 +8,7 @@ import { OrganizerAuthError, OrganizerForbiddenError } from './organizer-service
 interface AuthenticatedOrganizer {
   userId: string;
   dbUserId: string;
-  organisationId: string;
+  organizationId: string;
 }
 
 const BEARER_PREFIX_LENGTH = 'Bearer '.length;
@@ -36,19 +36,19 @@ async function verifySupabaseUser(accessToken: string): Promise<string> {
   return user.id;
 }
 
-async function fetchUserOrganisation(
+async function fetchUserOrganization(
   authUserId: string,
-): Promise<{ dbUserId: string; organisationId: string }> {
+): Promise<{ dbUserId: string; organizationId: string }> {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('id, organisatie_id')
+    .select('id, organization_id')
     .eq('auth_user_id', authUserId)
     .single();
 
-  if (error || !data || !data.organisatie_id) {
-    throw new OrganizerForbiddenError('User organisation not found');
+  if (error || !data || !data.organization_id) {
+    throw new OrganizerForbiddenError('User organization not found');
   }
-  return { dbUserId: data.id, organisationId: data.organisatie_id };
+  return { dbUserId: data.id, organizationId: data.organization_id };
 }
 
 export async function authenticateOrganizer(
@@ -56,7 +56,7 @@ export async function authenticateOrganizer(
 ): Promise<AuthenticatedOrganizer> {
   const accessToken = extractBearerToken(authHeader);
   const userId = await verifySupabaseUser(accessToken);
-  const { dbUserId, organisationId } = await fetchUserOrganisation(userId);
+  const { dbUserId, organizationId } = await fetchUserOrganization(userId);
 
-  return { userId, dbUserId, organisationId };
+  return { userId, dbUserId, organizationId };
 }

@@ -6,17 +6,17 @@ import { useRouter } from 'next/navigation';
 interface TripCardProps {
   trip: {
     id: string;
-    reisnaam: string;
-    startdatum: string;
-    einddatum: string;
+    trip_name: string;
+    start_date: string;
+    end_date: string;
     guide_naam?: string;
     aantal_pelgrims?: number;
     hoofdstad?: string;
     status?: string;
     begeleider?: {
       id: string;
-      voornaam: string;
-      achternaam: string;
+      first_name: string;
+      last_name: string;
     };
     trip_pilgrims?: Array<{ id: string }>;
     trip_accommodations?: Array<{
@@ -37,14 +37,14 @@ function formatDate(dateString: string) {
 function isTripCurrentlyActive(trip: TripCardProps['trip']) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const startDate = new Date(trip.startdatum);
-  const endDate = new Date(trip.einddatum);
+  const startDate = new Date(trip.start_date);
+  const endDate = new Date(trip.end_date);
   startDate.setHours(0, 0, 0, 0);
   endDate.setHours(0, 0, 0, 0);
 
   return (
-    trip.status === 'op_reis' ||
-    (today >= startDate && today <= endDate && trip.status !== 'gearchiveerd')
+    trip.status === 'on_trip' ||
+    (today >= startDate && today <= endDate && trip.status !== 'archived')
   );
 }
 
@@ -98,7 +98,7 @@ function TripMetric({
 
 function getGuideLabel(trip: TripCardProps['trip']) {
   return trip.begeleider
-    ? `${trip.begeleider.voornaam} ${trip.begeleider.achternaam}`
+    ? `${trip.begeleider.first_name} ${trip.begeleider.last_name}`
     : 'Geen begeleider';
 }
 
@@ -116,28 +116,28 @@ export default function TripCard({
     >
       <div className="flex items-center justify-between">
         <div className="flex-1">
-          <h3 className="mb-1 text-base font-semibold text-gray-800">{trip.reisnaam}</h3>
+          <h3 className="mb-1 text-base font-semibold text-gray-800">{trip.trip_name}</h3>
           <p className="text-base text-gray-600">
-            {formatDate(trip.startdatum)} t/m {formatDate(trip.einddatum)}
+            {formatDate(trip.start_date)} t/m {formatDate(trip.end_date)}
           </p>
         </div>
 
         <div className="mr-8 grid grid-cols-3 gap-12">
           <TripMetric
             iconSrc="/icons/Guide_icon.png"
-            iconAlt="Guide"
+            iconAlt="Begeleider"
             iconClass="h-14 w-[66px]"
             label={getGuideLabel(trip)}
           />
           <TripMetric
             iconSrc="/icons/Pilgrims_icon.png"
-            iconAlt="Pilgrims"
+            iconAlt="Pelgrims"
             iconClass="h-[63px] w-[67px]"
             label={String(trip.trip_pilgrims ? trip.trip_pilgrims.length : 0)}
           />
           <TripMetric
             iconSrc="/icons/Location_icon.png"
-            iconAlt="Location"
+            iconAlt="Locatie"
             iconClass="h-[50px] w-[50px]"
             label={locationText || getCurrentLocation(trip)}
           />
@@ -145,7 +145,7 @@ export default function TripCard({
 
         <Image
           src="/icons/Arrow_icon.png"
-          alt="Navigate"
+          alt="Navigeer"
           width={40}
           height={40}
           className="h-10 w-10"

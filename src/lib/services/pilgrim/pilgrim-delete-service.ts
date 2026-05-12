@@ -5,8 +5,8 @@ import { deleteStorageFiles, extractStoragePath } from '../storage/storage-path-
 interface PilgrimRecord {
   id: string;
   auth_user_id: string | null;
-  organisatie_id: string;
-  profielfoto_url: string | null;
+  organization_id: string;
+  profile_photo_url: string | null;
 }
 
 export async function deletePilgrim(pilgrimId: string): Promise<PilgrimRecord> {
@@ -30,7 +30,7 @@ async function fetchPilgrimForDeletion(pilgrimId: string): Promise<PilgrimRecord
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('pilgrims')
-    .select('id, auth_user_id, organisatie_id, profielfoto_url')
+    .select('id, auth_user_id, organization_id, profile_photo_url')
     .eq('id', pilgrimId)
     .single();
 
@@ -54,10 +54,10 @@ async function cleanupPilgrimStorage(pilgrim: PilgrimRecord): Promise<void> {
 }
 
 function collectPhotoPaths(pilgrim: PilgrimRecord): string[] {
-  if (!pilgrim.profielfoto_url) {
+  if (!pilgrim.profile_photo_url) {
     return [];
   }
-  const path = extractStoragePath(pilgrim.profielfoto_url, 'pilgrim-photos');
+  const path = extractStoragePath(pilgrim.profile_photo_url, 'pilgrim-photos');
   return path ? [path] : [];
 }
 
@@ -136,7 +136,7 @@ async function deletePublicUserRecord(pilgrim: PilgrimRecord): Promise<void> {
     .from('users')
     .delete()
     .eq('auth_user_id', pilgrim.auth_user_id!)
-    .eq('organisatie_id', pilgrim.organisatie_id);
+    .eq('organization_id', pilgrim.organization_id);
 }
 
 export class PilgrimNotFoundError extends Error {

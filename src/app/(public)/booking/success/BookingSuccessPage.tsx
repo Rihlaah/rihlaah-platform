@@ -27,7 +27,7 @@ interface PageProps {
 interface BookingRecord {
   id: string;
   booking_number: string;
-  organisation_id: string;
+  organization_id: string;
   trip_id: string;
   pilgrims_count: number;
   total_amount: number | null;
@@ -39,17 +39,17 @@ interface BookingRecord {
 
 interface TripRecord {
   id: string;
-  reisnaam: string;
-  startdatum: string | null;
-  einddatum: string | null;
+  trip_name: string;
+  start_date: string | null;
+  end_date: string | null;
   slug: string | null;
 }
 
-interface OrganisationRecord {
+interface OrganizationRecord {
   id: string;
-  bedrijfsnaam: string;
+  company_name: string;
   email: string | null;
-  telefoon: string | null;
+  phone: string | null;
   slug: string | null;
 }
 
@@ -186,15 +186,15 @@ function extractBranding(orgSettings: OrgSettingsRecord | null) {
   };
 }
 
-function buildReturnLink(organisation: OrganisationRecord, tripSlug: string | null): string {
-  const orgSlug = organisation.slug || organisation.bedrijfsnaam.toLowerCase().replace(/\s+/g, '-');
+function buildReturnLink(organization: OrganizationRecord, tripSlug: string | null): string {
+  const orgSlug = organization.slug || organization.company_name.toLowerCase().replace(/\s+/g, '-');
   return `/book/${orgSlug}/${tripSlug || 'trip'}`;
 }
 
 interface BookingData {
   booking: BookingRecord;
   trip: TripRecord;
-  organisation: OrganisationRecord;
+  organization: OrganizationRecord;
   orgSettings: OrgSettingsRecord | null;
 }
 
@@ -204,7 +204,7 @@ async function fetchBookingData(bookingId: string): Promise<BookingData | null> 
   const { data: booking } = await supabase
     .from('bookings')
     .select(
-      'id, booking_number, organisation_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider, payment_status',
+      'id, booking_number, organization_id, trip_id, pilgrims_count, total_amount, deposit_amount, payment_method, payment_provider, payment_status',
     )
     .eq('id', bookingId)
     .maybeSingle();
@@ -216,20 +216,20 @@ async function fetchBookingData(bookingId: string): Promise<BookingData | null> 
   const [tripResult, orgResult, settingsResult] = await Promise.all([
     supabase
       .from('trips')
-      .select('id, reisnaam, startdatum, einddatum, slug')
+      .select('id, trip_name, start_date, end_date, slug')
       .eq('id', booking.trip_id)
       .maybeSingle(),
     supabase
-      .from('organisaties')
-      .select('id, bedrijfsnaam, email, telefoon, slug')
-      .eq('id', booking.organisation_id)
+      .from('organizations')
+      .select('id, company_name, email, phone, slug')
+      .eq('id', booking.organization_id)
       .maybeSingle(),
     supabase
       .from('organization_booking_settings')
       .select(
         'branding_header_background_color, branding_logo_url, branding_secondary_color, branding_background_color, branding_button_color',
       )
-      .eq('organisatie_id', booking.organisation_id)
+      .eq('organization_id', booking.organization_id)
       .maybeSingle(),
   ]);
 
@@ -240,12 +240,12 @@ async function fetchBookingData(bookingId: string): Promise<BookingData | null> 
   return {
     booking: booking as BookingRecord,
     trip: tripResult.data as TripRecord,
-    organisation: orgResult.data as OrganisationRecord,
+    organization: orgResult.data as OrganizationRecord,
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
   };
 }
 
-async function handleCashPaymentEmail(bookingId: string, organisationId: string): Promise<void> {
+async function handleCashPaymentEmail(bookingId: string, organizationId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
 
   const { data: existingToken } = await supabase
@@ -275,13 +275,13 @@ async function handleCashPaymentEmail(bookingId: string, organisationId: string)
     return;
   }
 
-  await sendConfirmationEmail(bookingId, completionToken, organisationId);
+  await sendConfirmationEmail(bookingId, completionToken, organizationId);
 }
 
 async function sendConfirmationEmail(
   bookingId: string,
   token: string,
-  organisationId: string,
+  organizationId: string,
 ): Promise<void> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
   const adminSecret = process.env.ADMIN_SECRET;
@@ -295,35 +295,35 @@ async function sendConfirmationEmail(
       'Content-Type': 'application/json',
       'x-admin-secret': adminSecret,
     },
-    body: JSON.stringify({ bookingId, token, organisationId }),
+    body: JSON.stringify({ bookingId, token, organizationId }),
   });
 }
 
-async function processCashPayment(bookingId: string, organisationId: string): Promise<void> {
+async function processCashPayment(bookingId: string, organizationId: string): Promise<void> {
   try {
-    await handleCashPaymentEmail(bookingId, organisationId);
+    await handleCashPaymentEmail(bookingId, organizationId);
   } catch {
     // Non-critical: continue showing success page
   }
 }
 
 function buildSuccessViewProps(data: BookingData, method?: string) {
-  const { booking, trip, organisation, orgSettings } = data;
+  const { booking, trip, organization, orgSettings } = data;
   const branding = extractBranding(orgSettings);
   const paidAmount = calculatePaidAmount(booking);
 
   return {
     booking,
     branding,
-    returnLink: buildReturnLink(organisation, trip.slug),
-    tripName: trip.reisnaam,
-    dateRange: buildDateRange(trip.startdatum, trip.einddatum),
+    returnLink: buildReturnLink(organization, trip.slug),
+    tripName: trip.trip_name,
+    dateRange: buildDateRange(trip.start_date, trip.end_date),
     displayPaymentMethod: resolveDisplayPaymentMethod(booking, method),
     paidAmount,
     outstandingAmount: (booking.total_amount || 0) - paidAmount,
-    organisationEmail: organisation.email || '[organisatie.email]',
-    organisationPhone: organisation.telefoon || '[organisatie.telefoon]',
-    organisation,
+    organizationEmail: organization.email || '[organization.email]',
+    organizationPhone: organization.phone || '[organization.phone]',
+    organization,
   };
 }
 
@@ -332,17 +332,17 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
   const bookingId = params.booking_id || params.booking;
 
   if (!bookingId) {
-    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
   const data = await fetchBookingData(bookingId);
 
   if (!data) {
-    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
   if (params.method === 'cash') {
-    await processCashPayment(bookingId, data.booking.organisation_id);
+    await processCashPayment(bookingId, data.booking.organization_id);
   }
 
   const props = buildSuccessViewProps(data, params.method);
@@ -356,10 +356,10 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
           branding_background_color: props.branding.backgroundColor,
           branding_logo_url: props.branding.logoUrl,
         }}
-        organisation={{
-          bedrijfsnaam: props.organisation.bedrijfsnaam || '',
-          email: props.organisation.email || null,
-          telefoon: props.organisation.telefoon || null,
+        organization={{
+          company_name: props.organization.company_name || '',
+          email: props.organization.email || null,
+          phone: props.organization.phone || null,
         }}
         maxWidth="max-w-2xl"
       >
@@ -372,8 +372,8 @@ export default async function BookingSuccessPage({ searchParams }: PageProps) {
           displayPaymentMethod={props.displayPaymentMethod}
           paidAmount={props.paidAmount}
           outstandingAmount={props.outstandingAmount}
-          organisationEmail={props.organisationEmail}
-          organisationPhone={props.organisationPhone}
+          organizationEmail={props.organizationEmail}
+          organizationPhone={props.organizationPhone}
           returnLink={props.returnLink}
           secondaryColor={props.branding.secondaryColor}
           backgroundColor={props.branding.backgroundColor}
@@ -390,8 +390,8 @@ interface SuccessContentProps {
   displayPaymentMethod: string;
   paidAmount: number;
   outstandingAmount: number;
-  organisationEmail: string;
-  organisationPhone: string;
+  organizationEmail: string;
+  organizationPhone: string;
   returnLink: string;
   secondaryColor: string;
   backgroundColor: string;
@@ -404,15 +404,15 @@ function SuccessContent({
   displayPaymentMethod,
   paidAmount,
   outstandingAmount,
-  organisationEmail,
-  organisationPhone,
+  organizationEmail,
+  organizationPhone,
   returnLink,
   secondaryColor,
   backgroundColor,
 }: SuccessContentProps) {
   return (
     <div className="p-12 text-center" style={{ backgroundColor: secondaryColor }}>
-      <SuccessHeader organisationEmail={organisationEmail} />
+      <SuccessHeader organizationEmail={organizationEmail} />
 
       <BookingOverview
         bookingNumber={booking.booking_number}
@@ -428,7 +428,7 @@ function SuccessContent({
 
       <SuccessInstructions />
 
-      <ContactSection organisationEmail={organisationEmail} organisationPhone={organisationPhone} />
+      <ContactSection organizationEmail={organizationEmail} organizationPhone={organizationPhone} />
 
       <Link
         href={returnLink}
@@ -442,10 +442,10 @@ function SuccessContent({
 }
 
 interface SuccessHeaderProps {
-  organisationEmail: string;
+  organizationEmail: string;
 }
 
-function SuccessHeader({ organisationEmail }: SuccessHeaderProps) {
+function SuccessHeader({ organizationEmail }: SuccessHeaderProps) {
   return (
     <div className="mb-8">
       <h1 className="mb-4 text-3xl font-bold text-gray-900">
@@ -457,8 +457,8 @@ function SuccessHeader({ organisationEmail }: SuccessHeaderProps) {
       </p>
       <p className="mb-8 text-xs text-gray-400">
         Geen e-mail ontvangen? Controleer uw spamfolder of neem contact op met{' '}
-        <a href={`mailto:${organisationEmail}`} className="underline">
-          {organisationEmail}
+        <a href={`mailto:${organizationEmail}`} className="underline">
+          {organizationEmail}
         </a>
       </p>
     </div>
@@ -528,21 +528,21 @@ function SuccessInstructions() {
 }
 
 interface ContactSectionProps {
-  organisationEmail: string;
-  organisationPhone: string;
+  organizationEmail: string;
+  organizationPhone: string;
 }
 
-function ContactSection({ organisationEmail, organisationPhone }: ContactSectionProps) {
+function ContactSection({ organizationEmail, organizationPhone }: ContactSectionProps) {
   return (
     <div className="mb-12 text-gray-600">
       <p>
         Voor vragen kunt u ons mailen op{' '}
-        <a href={`mailto:${organisationEmail}`} className="underline">
-          {organisationEmail}
+        <a href={`mailto:${organizationEmail}`} className="underline">
+          {organizationEmail}
         </a>{' '}
         of bellen op{' '}
-        <a href={`tel:${organisationPhone}`} className="underline">
-          {organisationPhone}
+        <a href={`tel:${organizationPhone}`} className="underline">
+          {organizationPhone}
         </a>
       </p>
     </div>

@@ -24,20 +24,20 @@ interface PageProps {
 interface BookingRecord {
   id: string;
   booking_number: string;
-  organisation_id: string;
+  organization_id: string;
   booking_status: string;
   payment_status: string;
   total_amount: number;
-  trip: { id: string; reisnaam: string } | null;
+  trip: { id: string; trip_name: string } | null;
 }
 
-interface OrganisationRecord {
+interface OrganizationRecord {
   id: string;
-  bedrijfsnaam: string;
-  adres: string | null;
-  postcode: string | null;
-  plaats: string | null;
-  telefoon: string | null;
+  company_name: string;
+  address: string | null;
+  postal_code: string | null;
+  city: string | null;
+  phone: string | null;
   email: string | null;
 }
 
@@ -63,7 +63,7 @@ interface PaymentRecord {
 interface PaymentPageData {
   payment: PaymentRecord;
   booking: BookingRecord;
-  organisation: OrganisationRecord;
+  organization: OrganizationRecord;
   orgSettings: OrgSettingsRecord | null;
   totalPaid: number;
 }
@@ -136,8 +136,8 @@ async function fetchPaymentData(paymentId: string): Promise<PaymentPageData | nu
     .select(
       `id, amount, currency, payment_type, stripe_status, description, booking_id,
       booking:bookings!inner(
-        id, booking_number, organisation_id, booking_status, payment_status, total_amount,
-        trip:trips!inner(id, reisnaam)
+        id, booking_number, organization_id, booking_status, payment_status, total_amount,
+        trip:trips!inner(id, trip_name)
       )`,
     )
     .eq('id', paymentId)
@@ -159,16 +159,16 @@ async function fetchRelatedData(
 
   const [orgResult, settingsResult, paymentsResult] = await Promise.all([
     supabase
-      .from('organisaties')
-      .select('id, bedrijfsnaam, adres, postcode, plaats, telefoon, email')
-      .eq('id', booking.organisation_id)
+      .from('organizations')
+      .select('id, company_name, address, postal_code, city, phone, email')
+      .eq('id', booking.organization_id)
       .single(),
     supabase
       .from('organization_booking_settings')
       .select(
         'branding_primary_color, branding_button_color, branding_background_color, branding_header_background_color, branding_logo_url, branding_secondary_color',
       )
-      .eq('organisatie_id', booking.organisation_id)
+      .eq('organization_id', booking.organization_id)
       .maybeSingle(),
     supabase
       .from('booking_payments')
@@ -189,7 +189,7 @@ async function fetchRelatedData(
   return {
     payment: paymentData as unknown as PaymentRecord,
     booking,
-    organisation: orgResult.data as OrganisationRecord,
+    organization: orgResult.data as OrganizationRecord,
     orgSettings: (settingsResult.data as OrgSettingsRecord) || null,
     totalPaid,
   };
@@ -203,16 +203,16 @@ export default async function PublicPaymentPage({ params, searchParams }: PagePr
   const data = await fetchPaymentData(paymentId);
 
   if (!data) {
-    return <BookingNotFound organisation={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
+    return <BookingNotFound organization={DEFAULT_ORG_INFO} branding={DEFAULT_BRANDING} />;
   }
 
-  const { payment, booking, organisation, orgSettings, totalPaid } = data;
+  const { payment, booking, organization, orgSettings, totalPaid } = data;
   const branding = extractBranding(orgSettings);
   const outstandingBalance = Math.max(0, (booking.total_amount || 0) - totalPaid);
 
   const blockingView = resolveBlockingView({
     booking,
-    organisation,
+    organization,
     branding,
     isSuccessRedirect,
     outstandingBalance,
@@ -225,11 +225,11 @@ export default async function PublicPaymentPage({ params, searchParams }: PagePr
   }
 
   return (
-    <PageWrapper organisation={organisation} branding={branding}>
+    <PageWrapper organization={organization} branding={branding}>
       <PaymentFormContent
         payment={payment}
         booking={booking}
-        organisation={organisation}
+        organization={organization}
         buttonColor={branding.buttonColor}
       />
     </PageWrapper>
@@ -237,12 +237,12 @@ export default async function PublicPaymentPage({ params, searchParams }: PagePr
 }
 
 interface PageWrapperProps {
-  organisation: OrganisationRecord;
+  organization: OrganizationRecord;
   branding: BrandingValues;
   children: React.ReactNode;
 }
 
-function PageWrapper({ organisation, branding, children }: PageWrapperProps) {
+function PageWrapper({ organization, branding, children }: PageWrapperProps) {
   return (
     <div className={roboto.className}>
       <PublicPageLayout
@@ -252,10 +252,10 @@ function PageWrapper({ organisation, branding, children }: PageWrapperProps) {
           branding_background_color: branding.backgroundColor,
           branding_logo_url: branding.logoUrl,
         }}
-        organisation={{
-          bedrijfsnaam: organisation.bedrijfsnaam || '',
-          email: organisation.email || null,
-          telefoon: organisation.telefoon || null,
+        organization={{
+          company_name: organization.company_name || '',
+          email: organization.email || null,
+          phone: organization.phone || null,
         }}
         maxWidth="max-w-lg"
       >
@@ -267,7 +267,7 @@ function PageWrapper({ organisation, branding, children }: PageWrapperProps) {
 
 interface BlockingViewParams {
   booking: BookingRecord;
-  organisation: OrganisationRecord;
+  organization: OrganizationRecord;
   branding: BrandingValues;
   isSuccessRedirect: boolean;
   outstandingBalance: number;
@@ -294,17 +294,17 @@ function resolveBlockingView(params: BlockingViewParams): React.ReactElement | n
   return checkSuccessRedirect(params);
 }
 
-function checkCancelledBooking({ booking, organisation, branding }: BlockingViewParams) {
+function checkCancelledBooking({ booking, organization, branding }: BlockingViewParams) {
   if (booking.booking_status !== 'cancelled') {
     return null;
   }
 
   return (
-    <PageWrapper organisation={organisation} branding={branding}>
+    <PageWrapper organization={organization} branding={branding}>
       <BlockingContent
         title="Betaling niet mogelijk"
         message="Deze boeking is geannuleerd. U kunt hier geen betaling meer voor verrichten."
-        organisation={organisation}
+        organization={organization}
       />
     </PageWrapper>
   );
@@ -312,7 +312,7 @@ function checkCancelledBooking({ booking, organisation, branding }: BlockingView
 
 function checkAlreadyPaid({
   booking,
-  organisation,
+  organization,
   branding,
   isSuccessRedirect,
   outstandingBalance,
@@ -322,18 +322,18 @@ function checkAlreadyPaid({
   }
 
   return (
-    <PageWrapper organisation={organisation} branding={branding}>
+    <PageWrapper organization={organization} branding={branding}>
       <BlockingContent
         title="Betaling reeds voldaan"
         message="Deze boeking is reeds volledig betaald. Er is geen openstaand saldo meer."
-        organisation={organisation}
+        organization={organization}
       />
     </PageWrapper>
   );
 }
 
 function checkOverpayment({
-  organisation,
+  organization,
   branding,
   outstandingBalance,
   paymentAmount,
@@ -343,20 +343,20 @@ function checkOverpayment({
   }
 
   return (
-    <PageWrapper organisation={organisation} branding={branding}>
+    <PageWrapper organization={organization} branding={branding}>
       <BlockingContent
         title="Openstaand saldo gewijzigd"
         message={`Het bedrag van deze betaallink (${formatCurrency(paymentAmount)}) is hoger dan het huidige openstaande saldo (${formatCurrency(outstandingBalance)}).`}
         extraInfo="Vraag een nieuwe betaallink aan voor het correcte restbedrag."
         showWarning
-        organisation={organisation}
+        organization={organization}
       />
     </PageWrapper>
   );
 }
 
 function checkSuccessRedirect({
-  organisation,
+  organization,
   branding,
   isSuccessRedirect,
   stripeStatus,
@@ -366,7 +366,7 @@ function checkSuccessRedirect({
   }
 
   return (
-    <PageWrapper organisation={organisation} branding={branding}>
+    <PageWrapper organization={organization} branding={branding}>
       <SuccessContent />
     </PageWrapper>
   );
@@ -377,7 +377,7 @@ interface BlockingContentProps {
   message: string;
   extraInfo?: string;
   showWarning?: boolean;
-  organisation: OrganisationRecord;
+  organization: OrganizationRecord;
 }
 
 function BlockingContent({
@@ -385,7 +385,7 @@ function BlockingContent({
   message,
   extraInfo,
   showWarning = false,
-  organisation,
+  organization,
 }: BlockingContentProps) {
   return (
     <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
@@ -395,7 +395,7 @@ function BlockingContent({
       <h1 className="mb-4 text-2xl font-bold text-gray-900">{title}</h1>
       <p className="mb-4 leading-relaxed text-gray-600">{message}</p>
       {extraInfo && <p className="mb-4 leading-relaxed text-gray-600">{extraInfo}</p>}
-      <ContactInfo organisation={organisation} />
+      <ContactInfo organization={organization} />
     </div>
   );
 }
@@ -419,20 +419,20 @@ function SuccessContent() {
 interface PaymentFormContentProps {
   payment: PaymentRecord;
   booking: BookingRecord;
-  organisation: OrganisationRecord;
+  organization: OrganizationRecord;
   buttonColor: string;
 }
 
 function PaymentFormContent({
   payment,
   booking,
-  organisation,
+  organization,
   buttonColor,
 }: PaymentFormContentProps) {
   return (
     <div className="flex min-h-[500px] flex-col justify-center p-12 text-center">
       <h1 className="mb-8 text-3xl font-bold text-gray-900">
-        Betaalverzoek van {organisation.bedrijfsnaam}
+        Betaalverzoek van {organization.company_name}
       </h1>
 
       <div className="mb-8 space-y-6">
@@ -440,7 +440,7 @@ function PaymentFormContent({
           <DetailRow label="Boekingsnummer" value={`#${booking.booking_number}`} />
         )}
         {payment.description && <DetailRow label="Omschrijving" value={payment.description} />}
-        {booking.trip && <DetailRow label="Reis" value={booking.trip.reisnaam} />}
+        {booking.trip && <DetailRow label="Reis" value={booking.trip.trip_name} />}
         <div>
           <p className="mb-2 text-lg text-gray-600">Te betalen</p>
           <p className="text-5xl font-bold text-gray-900">{formatAmount(payment.amount)}</p>
@@ -461,7 +461,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ContactInfo({ organisation }: { organisation: OrganisationRecord }) {
+function ContactInfo({ organization }: { organization: OrganizationRecord }) {
   return (
     <div className="mt-8">
       <p className="mb-4 leading-relaxed text-gray-600">
@@ -469,10 +469,10 @@ function ContactInfo({ organisation }: { organisation: OrganisationRecord }) {
       </p>
       <p className="mb-4 leading-relaxed text-gray-600">Neem contact op met uw reisorganisatie.</p>
       <p className="mb-4 leading-relaxed text-gray-600">
-        E-mail: {organisation.email || 'info@umrahtravell.nl'}
+        E-mail: {organization.email || 'info@umrahtravell.nl'}
       </p>
       <p className="leading-relaxed text-gray-600">
-        Telefoon: {organisation.telefoon || '02355667785'}
+        Telefoon: {organization.phone || '02355667785'}
       </p>
     </div>
   );

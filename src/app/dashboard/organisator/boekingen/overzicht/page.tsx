@@ -7,7 +7,7 @@ import { tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import SelectField from '@/components/forms/SelectField';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 
 import type { User } from '@/lib/types';
@@ -22,7 +22,7 @@ interface Booking {
   deposit_amount: number | null;
   trip: {
     id: string;
-    reisnaam: string;
+    trip_name: string;
   } | null;
   main_booker: {
     first_name: string;
@@ -32,7 +32,7 @@ interface Booking {
 
 interface Trip {
   id: string;
-  reisnaam: string;
+  trip_name: string;
 }
 
 interface BookingsApiResponse {
@@ -160,7 +160,7 @@ function BoekingenOverzichtContent() {
   const [selectedTripId, setSelectedTripId] = useState<string>('');
 
   const loadBookings = useCallback(async () => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
 
@@ -238,12 +238,12 @@ function BoekingenOverzichtContent() {
   // Load trips when user is available
   useEffect(() => {
     const loadTrips = async () => {
-      if (!user?.organisatie_id) {
+      if (!user?.organization_id) {
         return;
       }
 
       try {
-        const allTrips = await tripService.getByOrganisatieId(user.organisatie_id);
+        const allTrips = await tripService.getByOrganizationId(user.organization_id);
         setTrips(allTrips);
       } catch (err: unknown) {
         console.error('Error loading trips:', err);
@@ -293,7 +293,7 @@ function BoekingenOverzichtContent() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="boekingen" />
+      <OrganizerHeader currentPage="boekingen" />
 
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Page Header */}
@@ -310,7 +310,7 @@ function BoekingenOverzichtContent() {
                 { value: 'all', label: 'Alle reizen' },
                 ...trips.map((trip) => ({
                   value: trip.id,
-                  label: trip.reisnaam,
+                  label: trip.trip_name,
                 })),
               ]}
               className="min-w-[200px]"

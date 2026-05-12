@@ -28,9 +28,9 @@ export interface GroupRefreshResult {
 }
 
 interface TripData {
-  begeleider_id: string | null;
-  organisatie_id: string;
-  max_groepsgrootte: number | null;
+  lead_guide_id: string | null;
+  organization_id: string;
+  max_group_size: number | null;
   status: string;
 }
 
@@ -40,7 +40,7 @@ const BATCH_INSERT_SIZE = 1000;
 async function fetchTripForGroupRefresh(tripId: string): Promise<TripData | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
-    .select('begeleider_id, organisatie_id, max_groepsgrootte, status')
+    .select('lead_guide_id, organization_id, max_group_size, status')
     .eq('id', tripId)
     .single();
 
@@ -51,22 +51,22 @@ async function fetchTripForGroupRefresh(tripId: string): Promise<TripData | null
   return data as TripData;
 }
 
-async function fetchMaxGroupSizeFromSettings(organisatieId: string): Promise<number | null> {
+async function fetchMaxGroupSizeFromSettings(organizationId: string): Promise<number | null> {
   const { data } = await getSupabaseAdmin()
     .from('trip_settings')
-    .select('max_groepsgrootte')
-    .eq('organisatie_id', organisatieId)
+    .select('max_group_size')
+    .eq('organization_id', organizationId)
     .single();
 
-  return data?.max_groepsgrootte ?? null;
+  return data?.max_group_size ?? null;
 }
 
 async function resolveMaxGroupSize(tripData: TripData): Promise<number> {
-  if (tripData.max_groepsgrootte) {
-    return tripData.max_groepsgrootte;
+  if (tripData.max_group_size) {
+    return tripData.max_group_size;
   }
 
-  const settingsSize = await fetchMaxGroupSizeFromSettings(tripData.organisatie_id);
+  const settingsSize = await fetchMaxGroupSizeFromSettings(tripData.organization_id);
   return settingsSize ?? DEFAULT_MAX_GROUP_SIZE;
 }
 
@@ -368,7 +368,7 @@ export async function refreshGroups(tripId: string): Promise<GroupRefreshResult 
     return null;
   }
 
-  if (tripData.status === 'gearchiveerd') {
+  if (tripData.status === 'archived') {
     throw new Error('TRIP_ARCHIVED');
   }
 
@@ -394,7 +394,7 @@ export async function refreshGroups(tripId: string): Promise<GroupRefreshResult 
       assignments,
       forcedSplits,
       tripId,
-      guideId: tripData.begeleider_id,
+      guideId: tripData.lead_guide_id,
       maxGroupSize,
     });
   }

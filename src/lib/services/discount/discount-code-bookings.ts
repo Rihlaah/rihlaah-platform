@@ -1,6 +1,6 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-import { canAccessOrganisation, getAuthenticatedOrganizer } from './organizer-auth';
+import { canAccessOrganization, getAuthenticatedOrganizer } from './organizer-auth';
 
 import type {
   BookingWithMainBooker,
@@ -25,13 +25,13 @@ interface BookingRow {
 
 async function verifyDiscountCodeOwnership(
   discountCodeId: string,
-  organisatieId: string,
+  organizationId: string,
 ): Promise<boolean> {
   const { data, error } = await getSupabaseAdmin()
     .from('discount_codes')
     .select('id')
     .eq('id', discountCodeId)
-    .eq('organisatie_id', organisatieId)
+    .eq('organization_id', organizationId)
     .single();
 
   return !error && data !== null;
@@ -59,7 +59,7 @@ function transformBookings(bookings: BookingRow[]): BookingWithMainBooker[] {
 
 async function fetchBookingsForCode(params: {
   discountCodeId: string;
-  organisatieId: string;
+  organizationId: string;
 }): Promise<GetBookingsByDiscountCodeResult> {
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
@@ -68,7 +68,7 @@ async function fetchBookingsForCode(params: {
        booking_pilgrims (first_name, last_name, type)`,
     )
     .eq('discount_code_id', params.discountCodeId)
-    .eq('organisation_id', params.organisatieId)
+    .eq('organization_id', params.organizationId)
     .eq('booking_status', 'confirmed')
     .order('created_at', { ascending: false });
 
@@ -82,7 +82,7 @@ async function fetchBookingsForCode(params: {
 
 export async function getBookingsByDiscountCode(
   discountCodeId: string,
-  organisatieId: string,
+  organizationId: string,
 ): Promise<GetBookingsByDiscountCodeResult> {
   try {
     const organizer = await getAuthenticatedOrganizer();
@@ -90,19 +90,19 @@ export async function getBookingsByDiscountCode(
       return { success: false, error: 'Niet geautoriseerd' };
     }
 
-    if (!canAccessOrganisation(organizer, organisatieId)) {
+    if (!canAccessOrganization(organizer, organizationId)) {
       return {
         success: false,
         error: 'Je kunt alleen boekingen van je eigen organisatie bekijken',
       };
     }
 
-    const codeExists = await verifyDiscountCodeOwnership(discountCodeId, organisatieId);
+    const codeExists = await verifyDiscountCodeOwnership(discountCodeId, organizationId);
     if (!codeExists) {
       return { success: false, error: 'Kortingscode niet gevonden' };
     }
 
-    return fetchBookingsForCode({ discountCodeId, organisatieId });
+    return fetchBookingsForCode({ discountCodeId, organizationId });
   } catch (error: unknown) {
     console.error('[getBookingsByDiscountCode] Unexpected error:', error);
     const message =

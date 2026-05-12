@@ -30,9 +30,9 @@ interface StatsData {
     total_extras_amount: number;
     total_bookings: number;
     active_pilgrims: number;
-    active_organisations: number;
+    active_organizations: number;
   };
-  organisations: {
+  organizations: {
     active_count: number;
     active_list: Array<{
       name: string;
@@ -43,7 +43,7 @@ interface StatsData {
       lastLoginDate: string | null;
     }>;
   };
-  top_organisations: Array<{
+  top_organizations: Array<{
     name: string;
     revenue: number;
     bookings: number;
@@ -204,10 +204,10 @@ function getInactiveLoginText(lastLoginDate: string | null) {
   return `Laatste login: ${formatDateTime(lastLoginDate)}`;
 }
 
-function ActieveOrganisatiesList({ list }: { list: StatsData['organisations']['active_list'] }) {
+function ActieveOrganizationsList({ list }: { list: StatsData['organizations']['active_list'] }) {
   return (
     <div className="rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Actieve Organisaties" className="mb-4" />
+      <SectionTitle title="Actieve organisaties" className="mb-4" />
       {list.length > 0 ? (
         <div className="max-h-96 space-y-3 overflow-y-auto">
           {list.map((org, index) => (
@@ -232,14 +232,14 @@ function ActieveOrganisatiesList({ list }: { list: StatsData['organisations']['a
   );
 }
 
-function InactieveOrganisatiesList({
+function InactieveOrganizationsList({
   list,
 }: {
-  list: StatsData['organisations']['inactive_list'];
+  list: StatsData['organizations']['inactive_list'];
 }) {
   return (
     <div className="rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Inactieve Organisaties" className="mb-4" />
+      <SectionTitle title="Inactieve organisaties" className="mb-4" />
       {list.length > 0 ? (
         <div className="max-h-96 space-y-3 overflow-y-auto">
           {list.map((org, index) => (
@@ -314,13 +314,17 @@ function OmzetVerdelingCard({ kpis }: { kpis: StatsData['kpis'] }) {
   );
 }
 
-function TopOrganisatiesCard({ organisations }: { organisations: StatsData['top_organisations'] }) {
+function TopOrganizationsCard({
+  organizations,
+}: {
+  organizations: StatsData['top_organizations'];
+}) {
   return (
     <div className="rounded-xl bg-white p-6 shadow-sm">
-      <SectionTitle title="Top 5 Organisaties" className="mb-4" />
-      {organisations.length > 0 ? (
+      <SectionTitle title="Top 5 organisaties" className="mb-4" />
+      {organizations.length > 0 ? (
         <div className="space-y-2">
-          {organisations.map((org, index) => (
+          {organizations.map((org, index) => (
             <div
               key={index}
               className="flex items-center justify-between border-b border-gray-100 py-2 last:border-0"
@@ -595,18 +599,18 @@ export default function AdminStatistiekenPage() {
                 <div className="text-base text-gray-500">Nu op reis/gepland</div>
               </div>
               <div className="rounded-xl bg-white p-6 shadow-sm">
-                <div className="mb-2 text-base text-gray-600">Actieve Organisaties</div>
+                <div className="mb-2 text-base text-gray-600">Actieve organisaties</div>
                 <div className="mb-1 text-4xl font-bold text-yellow-400">
-                  {statsData.kpis.active_organisations}
+                  {statsData.kpis.active_organizations}
                 </div>
                 <div className="text-base text-gray-500">Laatste 5 dagen</div>
               </div>
             </div>
 
-            {/* Organisatie Activiteit Monitor */}
+            {/* Organization Activiteit Monitor */}
             <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <ActieveOrganisatiesList list={statsData.organisations.active_list} />
-              <InactieveOrganisatiesList list={statsData.organisations.inactive_list} />
+              <ActieveOrganizationsList list={statsData.organizations.active_list} />
+              <InactieveOrganizationsList list={statsData.organizations.inactive_list} />
             </div>
 
             {/* Omzet & Grafieken */}
@@ -630,7 +634,7 @@ export default function AdminStatistiekenPage() {
 
             {/* Lijsten */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <TopOrganisatiesCard organisations={statsData.top_organisations} />
+              <TopOrganizationsCard organizations={statsData.top_organizations} />
               <BetalingsStatusCard paymentStatus={statsData.payment_status} />
             </div>
           </>

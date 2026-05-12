@@ -63,7 +63,7 @@ function FormattingButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().toggleBold().run()}
         className={getButtonClass(editor.isActive('bold'))}
-        title="Bold"
+        title="Vet"
       >
         <Bold className="h-4 w-4" />
       </button>
@@ -71,7 +71,7 @@ function FormattingButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().toggleItalic().run()}
         className={getButtonClass(editor.isActive('italic'))}
-        title="Italic"
+        title="Cursief"
       >
         <Italic className="h-4 w-4" />
       </button>
@@ -79,7 +79,7 @@ function FormattingButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().toggleUnderline().run()}
         className={getButtonClass(editor.isActive('underline'))}
-        title="Underline"
+        title="Onderstrepen"
       >
         <UnderlineIcon className="h-4 w-4" />
       </button>
@@ -94,7 +94,7 @@ function ListButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().toggleBulletList().run()}
         className={getButtonClass(editor.isActive('bulletList'))}
-        title="Bullet List"
+        title="Opsomming"
       >
         <List className="h-4 w-4" />
       </button>
@@ -102,7 +102,7 @@ function ListButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
         className={getButtonClass(editor.isActive('orderedList'))}
-        title="Ordered List"
+        title="Genummerde lijst"
       >
         <ListOrdered className="h-4 w-4" />
       </button>
@@ -117,7 +117,7 @@ function AlignmentButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().setTextAlign('left').run()}
         className={getButtonClass(editor.isActive({ textAlign: 'left' }))}
-        title="Align Left"
+        title="Links uitlijnen"
       >
         <AlignLeft className="h-4 w-4" />
       </button>
@@ -125,7 +125,7 @@ function AlignmentButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().setTextAlign('center').run()}
         className={getButtonClass(editor.isActive({ textAlign: 'center' }))}
-        title="Align Center"
+        title="Centreren"
       >
         <AlignCenter className="h-4 w-4" />
       </button>
@@ -133,7 +133,7 @@ function AlignmentButtons({ editor }: EditorToolbarProps) {
         type="button"
         onClick={() => editor.chain().focus().setTextAlign('right').run()}
         className={getButtonClass(editor.isActive({ textAlign: 'right' }))}
-        title="Align Right"
+        title="Rechts uitlijnen"
       >
         <AlignRight className="h-4 w-4" />
       </button>

@@ -26,7 +26,7 @@ export interface EnrichedPilgrim extends RawPilgrim {
 
 interface EnrichPilgrimsParams {
   pilgrims: RawPilgrim[];
-  organisationId: string;
+  organizationId: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -48,13 +48,13 @@ function normalizeMedicalConditions(
 async function enrichPilgrimWithEmail(
   pilgrim: RawPilgrim,
   email: string,
-  organisationId: string,
+  organizationId: string,
 ): Promise<EnrichedPilgrim> {
   const authUserId = await findOrCreateAuthUser(email);
 
   await upsertPublicUser({
     authUserId,
-    organisationId,
+    organizationId,
     email,
     firstName: pilgrim.first_name?.trim() ?? null,
     lastName: pilgrim.last_name?.trim() ?? null,
@@ -80,7 +80,7 @@ function enrichPilgrimWithoutEmail(pilgrim: RawPilgrim): EnrichedPilgrim {
 
 async function enrichSinglePilgrim(
   pilgrim: RawPilgrim,
-  organisationId: string,
+  organizationId: string,
 ): Promise<EnrichedPilgrim> {
   const email = pilgrim.email?.trim() || null;
 
@@ -89,7 +89,7 @@ async function enrichSinglePilgrim(
   }
 
   try {
-    return await enrichPilgrimWithEmail(pilgrim, email, organisationId);
+    return await enrichPilgrimWithEmail(pilgrim, email, organizationId);
   } catch (error) {
     if (error instanceof PilgrimCreationError) {
       throw new Error(`Failed to create user account for ${email}: ${error.message}`, {
@@ -110,6 +110,6 @@ async function enrichSinglePilgrim(
  */
 export async function enrichPilgrims(params: EnrichPilgrimsParams): Promise<EnrichedPilgrim[]> {
   return Promise.all(
-    params.pilgrims.map((pilgrim) => enrichSinglePilgrim(pilgrim, params.organisationId)),
+    params.pilgrims.map((pilgrim) => enrichSinglePilgrim(pilgrim, params.organizationId)),
   );
 }

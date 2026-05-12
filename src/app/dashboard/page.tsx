@@ -6,20 +6,20 @@ import { useRouter } from 'next/navigation';
 import { updateLastLogin } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
 import {
-  getCurrentOrganisatieId,
-  setCurrentOrganisatieId,
-} from '@/lib/storage/organisation-storage';
+  getCurrentOrganizationId,
+  setCurrentOrganizationId,
+} from '@/lib/storage/organization-storage';
 import { getCurrentRole } from '@/lib/storage/role-storage';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
-import OrganisationSelectModal from '@/components/modals/OrganisationSelectModal';
+import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 
-import type { UserOrganisation } from '@/lib/types';
+import type { UserOrganization } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
 const ROLE_DASHBOARD_PATHS: Record<string, string> = {
   admin: '/dashboard/admin',
-  organisator: '/dashboard/organisator',
+  organizer: '/dashboard/organisator',
   guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
@@ -43,14 +43,14 @@ async function resolveEffectiveRole(dbUserRole: string | string[]): Promise<stri
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showOrganisationModal, setShowOrganisationModal] = useState(false);
-  const [userOrganisations, setUserOrganisations] = useState<UserOrganisation[]>([]);
+  const [showOrganizationModal, setShowOrganizationModal] = useState(false);
+  const [userOrganizations, setUserOrganizations] = useState<UserOrganization[]>([]);
   const router = useRouter();
 
   useEffect(() => {
-    const promptOrganisationSelection = (organisations: UserOrganisation[]) => {
-      setUserOrganisations(organisations);
-      setShowOrganisationModal(true);
+    const promptOrganizationSelection = (organizations: UserOrganization[]) => {
+      setUserOrganizations(organizations);
+      setShowOrganizationModal(true);
       setLoading(false);
     };
 
@@ -59,30 +59,30 @@ export default function DashboardPage() {
       router.push(getDashboardPathForRole(roleToUse));
     };
 
-    const handleMultipleOrganisations = async (
+    const handleMultipleOrganizations = async (
       authUser: User,
-      organisations: UserOrganisation[],
+      organizations: UserOrganization[],
     ) => {
-      const currentOrganisatieId = getCurrentOrganisatieId();
+      const currentOrganizationId = getCurrentOrganizationId();
 
-      if (!currentOrganisatieId) {
-        promptOrganisationSelection(organisations);
+      if (!currentOrganizationId) {
+        promptOrganizationSelection(organizations);
         return;
       }
 
-      const hasAccess = organisations.some((org) => org.organisatie_id === currentOrganisatieId);
+      const hasAccess = organizations.some((org) => org.organization_id === currentOrganizationId);
       if (!hasAccess) {
-        promptOrganisationSelection(organisations);
+        promptOrganizationSelection(organizations);
         return;
       }
 
-      const dbUser = await userService.getUserByAuthIdAndOrganisatie(
+      const dbUser = await userService.getUserByAuthIdAndOrganization(
         authUser.id,
-        currentOrganisatieId,
+        currentOrganizationId,
       );
 
       if (!dbUser) {
-        promptOrganisationSelection(organisations);
+        promptOrganizationSelection(organizations);
         return;
       }
 
@@ -90,7 +90,7 @@ export default function DashboardPage() {
       await routeByResolvedRole(dbUser.role);
     };
 
-    const handleSingleOrganisation = async (authUser: User) => {
+    const handleSingleOrganization = async (authUser: User) => {
       await updateLastLogin();
 
       const dbUser = await userService.getById(authUser.id);
@@ -100,7 +100,7 @@ export default function DashboardPage() {
         return;
       }
 
-      if (dbUser.status !== 'actief') {
+      if (dbUser.status !== 'active') {
         await supabase.auth.signOut();
         router.push('/login');
         return;
@@ -123,15 +123,15 @@ export default function DashboardPage() {
           return;
         }
 
-        const organisations = await userService.getUserOrganisations(user.id);
+        const organizations = await userService.getUserOrganizations(user.id);
 
-        if (organisations.length > 1) {
-          await handleMultipleOrganisations(user, organisations);
+        if (organizations.length > 1) {
+          await handleMultipleOrganizations(user, organizations);
           return;
         }
 
         try {
-          await handleSingleOrganisation(user);
+          await handleSingleOrganization(user);
         } catch {
           router.push('/login');
         }
@@ -168,27 +168,27 @@ export default function DashboardPage() {
     );
   }
 
-  const handleOrganisationSelect = async (organisatieId: string) => {
+  const handleOrganizationSelect = async (organizationId: string) => {
     if (!user) {
       return;
     }
 
-    setShowOrganisationModal(false);
+    setShowOrganizationModal(false);
     setLoading(true);
 
     try {
-      setCurrentOrganisatieId(organisatieId);
+      setCurrentOrganizationId(organizationId);
 
-      const dbUser = await userService.getUserByAuthIdAndOrganisatie(user.id, organisatieId);
+      const dbUser = await userService.getUserByAuthIdAndOrganization(user.id, organizationId);
 
       if (!dbUser) {
-        setUserOrganisations(userOrganisations);
-        setShowOrganisationModal(true);
+        setUserOrganizations(userOrganizations);
+        setShowOrganizationModal(true);
         setLoading(false);
         return;
       }
 
-      if (dbUser.status !== 'actief') {
+      if (dbUser.status !== 'active') {
         await supabase.auth.signOut();
         router.push('/login');
         return;
@@ -200,8 +200,8 @@ export default function DashboardPage() {
       const primaryRole = getPrimaryRole(dbUser.role) ?? 'pilgrim';
       router.push(getDashboardPathForRole(primaryRole));
     } catch {
-      setUserOrganisations(userOrganisations);
-      setShowOrganisationModal(true);
+      setUserOrganizations(userOrganizations);
+      setShowOrganizationModal(true);
       setLoading(false);
     }
   };
@@ -215,12 +215,12 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <OrganisationSelectModal
-        isOpen={showOrganisationModal}
-        organisations={userOrganisations}
-        onSelect={handleOrganisationSelect}
+      <OrganizationSelectModal
+        isOpen={showOrganizationModal}
+        organizations={userOrganizations}
+        onSelect={handleOrganizationSelect}
         onClose={() => {
-          // Don't allow closing - user must select an organisation
+          // Don't allow closing - user must select an organization
           // Or redirect to login if they really want to cancel
         }}
       />

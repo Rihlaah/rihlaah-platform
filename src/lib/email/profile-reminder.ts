@@ -26,7 +26,7 @@ interface SendBrandedProfileReminderParams {
   completionLink: string;
   expiresInHours: number;
   branding: EmailBranding;
-  organisationId?: string | null;
+  organizationId?: string | null;
 }
 
 export const sendBrandedProfileReminder = async ({
@@ -36,7 +36,7 @@ export const sendBrandedProfileReminder = async ({
   completionLink,
   expiresInHours,
   branding,
-  organisationId,
+  organizationId,
 }: SendBrandedProfileReminderParams) => {
   try {
     const subject = determineProfileReminderSubject(expiresInHours, bookingNumber);
@@ -61,7 +61,7 @@ export const sendBrandedProfileReminder = async ({
         email: to,
         subject,
         category: 'profile_reminder',
-        organisationId: organisationId || null,
+        organizationId: organizationId || null,
       });
     }
 

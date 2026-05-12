@@ -52,7 +52,7 @@ export class CompletionRpcError extends Error {
 
 interface TokenContext {
   bookingId: string;
-  organisationId: string;
+  organizationId: string;
   bookingVersion: number | null;
   tripId: string | null;
 }
@@ -83,14 +83,14 @@ interface BookingPilgrimForActivation {
   last_name: string | null;
   email: string | null;
   pilgrim_id: string | null;
-  pilgrims: { email: string | null; paspoort_vervaldatum: string | null } | null;
+  pilgrims: { email: string | null; passport_expiry_date: string | null } | null;
 }
 
 interface TripInfo {
   id: string;
-  reisnaam: string | null;
-  startdatum: string | null;
-  einddatum: string | null;
+  trip_name: string | null;
+  start_date: string | null;
+  end_date: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -106,7 +106,7 @@ async function validateToken(supabase: SupabaseClient, token: string): Promise<T
       expires_at,
       used_at,
       bookings!inner(
-        organisation_id,
+        organization_id,
         version,
         trip_id
       )
@@ -131,7 +131,7 @@ async function validateToken(supabase: SupabaseClient, token: string): Promise<T
 
   return {
     bookingId: data.booking_id,
-    organisationId: bookings.organisation_id as string,
+    organizationId: bookings.organization_id as string,
     bookingVersion: (bookings.version as number) ?? null,
     tripId: (bookings.trip_id as string) ?? null,
   };
@@ -198,7 +198,7 @@ async function callCompletionRpc(params: CallRpcParams): Promise<RpcResult> {
 interface ActivationFlowParams {
   supabase: SupabaseClient;
   bookingId: string;
-  organisationId: string;
+  organizationId: string;
 }
 
 async function fetchBookingForActivation(
@@ -210,10 +210,10 @@ async function fetchBookingForActivation(
       `
       id,
       trip_id,
-      trip:trips!left(id, reisnaam, startdatum, einddatum),
+      trip:trips!left(id, trip_name, start_date, end_date),
       booking_pilgrims!inner(
         id, type, first_name, last_name, email, pilgrim_id,
-        pilgrims!left(email, paspoort_vervaldatum)
+        pilgrims!left(email, passport_expiry_date)
       )
     `,
     )
@@ -240,7 +240,7 @@ interface SendActivationParams {
   supabase: SupabaseClient;
   pilgrim: BookingPilgrimForActivation;
   email: string;
-  organisationId: string;
+  organizationId: string;
   tripName: string;
 }
 
@@ -269,13 +269,13 @@ interface UserStatusResult {
 async function updateAndGetUserStatus(
   supabase: SupabaseClient,
   authUserId: string,
-  organisationId: string,
+  organizationId: string,
 ): Promise<UserStatusResult | null> {
   const { data: userRecord, error: userError } = await supabase
     .from('users')
     .select('id, status')
     .eq('auth_user_id', authUserId)
-    .eq('organisatie_id', organisationId)
+    .eq('organization_id', organizationId)
     .single();
 
   if (userError || !userRecord) {
@@ -284,7 +284,7 @@ async function updateAndGetUserStatus(
 
   await supabase.rpc('update_pilgrim_status_for_user', {
     p_user_id: userRecord.id,
-    p_organisatie_id: organisationId,
+    p_organization_id: organizationId,
   });
 
   const { data: updated } = await supabase
@@ -319,7 +319,7 @@ async function generateAndSendActivation(params: SendActivationParams): Promise<
     return;
   }
 
-  const { branding } = await getOrganizationBranding(params.organisationId);
+  const { branding } = await getOrganizationBranding(params.organizationId);
 
   await sendBrandedActivationEmail({
     to: params.email,
@@ -327,8 +327,8 @@ async function generateAndSendActivation(params: SendActivationParams): Promise<
     tripName: params.tripName,
     activationLink: linkData.properties.action_link,
     branding,
-    ccOrganisation: true,
-    organisationId: params.organisationId,
+    ccOrganization: true,
+    organizationId: params.organizationId,
   });
 }
 
@@ -342,8 +342,8 @@ async function processActivationForPilgrim(params: SendActivationParams): Promis
     return;
   }
 
-  const result = await updateAndGetUserStatus(params.supabase, authUserId, params.organisationId);
-  if (!result || result.status !== 'actief') {
+  const result = await updateAndGetUserStatus(params.supabase, authUserId, params.organizationId);
+  if (!result || result.status !== 'active') {
     return;
   }
 
@@ -355,7 +355,7 @@ async function processActivationForPilgrim(params: SendActivationParams): Promis
 // ---------------------------------------------------------------------------
 
 interface AlertContext {
-  organisationId: string;
+  organizationId: string;
   tripId: string | null;
   bookingId: string;
 }
@@ -403,7 +403,7 @@ async function runPostCompletionAlerts(params: PostCompletionAlertParams): Promi
 
 interface ActivationEmailFlowParams {
   supabase: SupabaseClient;
-  organisationId: string;
+  organizationId: string;
   bookingPilgrims: BookingPilgrimForActivation[];
   tripName: string;
 }
@@ -420,7 +420,7 @@ async function runActivationEmailFlow(params: ActivationEmailFlowParams): Promis
         supabase: params.supabase,
         pilgrim,
         email,
-        organisationId: params.organisationId,
+        organizationId: params.organizationId,
         tripName: params.tripName,
       });
     } catch (error) {
@@ -447,7 +447,7 @@ export async function processCompletion(params: CompletionParams): Promise<Compl
 
   const enrichedPilgrims = await enrichPilgrims({
     pilgrims: params.pilgrims,
-    organisationId: context.organisationId,
+    organizationId: context.organizationId,
   });
 
   const rpcResult = await callCompletionRpc({
@@ -485,7 +485,7 @@ async function runSideEffects(params: SideEffectParams): Promise<void> {
   const bookingId = rpcResult.booking_id;
 
   const alertContext: AlertContext = {
-    organisationId: tokenContext.organisationId,
+    organizationId: tokenContext.organizationId,
     tripId: tokenContext.tripId,
     bookingId,
   };
@@ -495,12 +495,12 @@ async function runSideEffects(params: SideEffectParams): Promise<void> {
   const bookingData = await fetchBookingForActivation({
     supabase,
     bookingId,
-    organisationId: tokenContext.organisationId,
+    organizationId: tokenContext.organizationId,
   });
 
   if (bookingData) {
     await safeRunAlerts(alertContext, enrichedPilgrims, bookingData);
-    await safeRunActivations(supabase, tokenContext.organisationId, bookingData);
+    await safeRunActivations(supabase, tokenContext.organizationId, bookingData);
   }
 
   await safeMarkDocumentsComplete(bookingId);
@@ -538,14 +538,14 @@ async function safeRunAlerts(
 
 async function safeRunActivations(
   supabase: SupabaseClient,
-  organisationId: string,
+  organizationId: string,
   bookingData: BookingDataResult,
 ): Promise<void> {
   try {
-    const tripName = bookingData.trip?.reisnaam || 'uw reis';
+    const tripName = bookingData.trip?.trip_name || 'uw reis';
     await runActivationEmailFlow({
       supabase,
-      organisationId,
+      organizationId,
       bookingPilgrims: bookingData.pilgrims,
       tripName,
     });

@@ -16,7 +16,7 @@ export async function processPasswordReset(email: string): Promise<PasswordReset
   }
 
   const publicUser = await fetchPublicUser(authUser.id);
-  const branding = await resolveBranding(publicUser?.organisatie_id);
+  const branding = await resolveBranding(publicUser?.organization_id);
   const resetLink = await generateRecoveryLink(email);
 
   if (!resetLink) {
@@ -30,18 +30,18 @@ export async function processPasswordReset(email: string): Promise<PasswordReset
     userName,
     resetLink,
     branding,
-    organisationId: publicUser?.organisatie_id,
+    organizationId: publicUser?.organization_id,
   });
 }
 
 async function fetchPublicUser(
   authUserId: string,
-): Promise<{ organisatie_id: string | null; voornaam: string | null } | null> {
+): Promise<{ organization_id: string | null; first_name: string | null } | null> {
   const supabase = getSupabaseAdmin();
 
   const { data, error } = await supabase
     .from('users')
-    .select('id, organisatie_id, voornaam, achternaam')
+    .select('id, organization_id, first_name, last_name')
     .eq('auth_user_id', authUserId)
     .maybeSingle();
 
@@ -52,8 +52,8 @@ async function fetchPublicUser(
   return data;
 }
 
-async function resolveBranding(organisationId: string | null | undefined) {
-  const orgId = organisationId || '';
+async function resolveBranding(organizationId: string | null | undefined) {
+  const orgId = organizationId || '';
   const { branding } = await getOrganizationBranding(orgId);
   return branding;
 }
@@ -77,11 +77,11 @@ async function generateRecoveryLink(email: string): Promise<string | null> {
 }
 
 function resolveUserName(
-  publicUser: { voornaam: string | null } | null,
+  publicUser: { first_name: string | null } | null,
   userMetadata?: Record<string, string>,
 ): string {
-  if (publicUser?.voornaam) {
-    return publicUser.voornaam;
+  if (publicUser?.first_name) {
+    return publicUser.first_name;
   }
 
   if (userMetadata?.first_name) {
@@ -96,7 +96,7 @@ interface ResetEmailInput {
   userName: string;
   resetLink: string;
   branding: Awaited<ReturnType<typeof getOrganizationBranding>>['branding'];
-  organisationId: string | null | undefined;
+  organizationId: string | null | undefined;
 }
 
 async function sendResetEmail(input: ResetEmailInput): Promise<PasswordResetResult> {
@@ -105,7 +105,7 @@ async function sendResetEmail(input: ResetEmailInput): Promise<PasswordResetResu
     userName: input.userName,
     resetLink: input.resetLink,
     branding: input.branding,
-    organisationId: input.organisationId || null,
+    organizationId: input.organizationId || null,
   });
 
   if (!result.success) {

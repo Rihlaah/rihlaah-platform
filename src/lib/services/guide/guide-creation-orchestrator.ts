@@ -14,13 +14,13 @@ export interface CreateGuideResult {
 
 interface GuideFormData {
   email: string;
-  voornaam: string;
-  achternaam: string;
+  first_name: string;
+  last_name: string;
   [key: string]: unknown;
 }
 
 async function verifyCallerAuthorization(
-  organisatieId: string,
+  organizationId: string,
 ): Promise<{ userId: string } | CreateGuideResult> {
   const supabase = await createSupabaseServerClient();
   const {
@@ -35,7 +35,7 @@ async function verifyCallerAuthorization(
   const admin = getSupabaseAdmin();
   const { data: dbUser, error: dbError } = await admin
     .from('users')
-    .select('id, role, organisatie_id')
+    .select('id, role, organization_id')
     .eq('auth_user_id', user.id)
     .single();
 
@@ -43,11 +43,11 @@ async function verifyCallerAuthorization(
     return { success: false, message: 'Je gebruikersprofiel kon niet worden gevonden.' };
   }
 
-  if (!hasRole(dbUser.role, 'organisator') && !hasRole(dbUser.role, 'admin')) {
+  if (!hasRole(dbUser.role, 'organizer') && !hasRole(dbUser.role, 'admin')) {
     return { success: false, message: 'Alleen organisatoren kunnen begeleiders toevoegen.' };
   }
 
-  if (!hasRole(dbUser.role, 'admin') && dbUser.organisatie_id !== organisatieId) {
+  if (!hasRole(dbUser.role, 'admin') && dbUser.organization_id !== organizationId) {
     return {
       success: false,
       message: 'Je kunt alleen begeleiders toevoegen voor je eigen organisatie.',
@@ -74,11 +74,11 @@ async function resolveAuthUserId(
 }
 
 export async function createGuide(
-  organisatieId: string,
+  organizationId: string,
   formData: GuideFormData,
 ): Promise<CreateGuideResult> {
   try {
-    const authResult = await verifyCallerAuthorization(organisatieId);
+    const authResult = await verifyCallerAuthorization(organizationId);
     if ('success' in authResult) {
       return authResult;
     }
@@ -87,22 +87,22 @@ export async function createGuide(
 
     await upsertUserRecord({
       authUserId,
-      organisatieId,
+      organizationId,
       formData,
       createdByUserId: authResult.userId,
     });
 
     const guideId = await upsertGuideRecord({
       authUserId,
-      organisatieId,
+      organizationId,
       formData,
       createdByUserId: authResult.userId,
     });
 
     const message = await sendGuideEmail({
-      organisatieId,
+      organizationId,
       email: formData.email,
-      firstName: formData.voornaam,
+      firstName: formData.first_name,
       shouldSendActivation,
     });
 

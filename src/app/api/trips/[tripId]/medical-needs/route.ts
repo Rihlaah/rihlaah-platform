@@ -17,7 +17,7 @@ export async function GET(
     if (!result) {
       return NextResponse.json({
         medicalConditions: [],
-        mobilityNeeds: { rolstoel: 0 },
+        mobilityNeeds: { wheelchair: 0 },
         totalPilgrims: 0,
         success: true,
         message: 'No pilgrims found for this trip',

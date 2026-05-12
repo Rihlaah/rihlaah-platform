@@ -13,7 +13,7 @@ interface RoleSelectModalProps {
 
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
   admin: 'Admin',
-  organisator: 'Organisator',
+  organizer: 'Organizer',
   guide: 'Begeleider',
   pilgrim: 'Pelgrim',
 };

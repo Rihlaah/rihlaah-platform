@@ -40,11 +40,11 @@ export async function POST(request: NextRequest) {
     verifyAdminSecret(request.headers.get('x-admin-secret'));
 
     const body = await request.json();
-    const { bookingId, token, organisationId, branding } = body;
+    const { bookingId, token, organizationId, branding } = body;
 
-    if (!bookingId || !token || !organisationId) {
+    if (!bookingId || !token || !organizationId) {
       return NextResponse.json(
-        { error: 'Missing required fields: bookingId, token, and organisationId are required' },
+        { error: 'Missing required fields: bookingId, token, and organizationId are required' },
         { status: 400 },
       );
     }
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     const result = await sendBookingConfirmation({
       bookingId,
       token,
-      organisationId,
+      organizationId,
       branding,
     });
 

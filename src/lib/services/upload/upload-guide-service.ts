@@ -48,17 +48,17 @@ async function fetchGuidePhotoUrl(guideId: string): Promise<string | null> {
   const supabaseAdmin = getSupabaseAdmin();
   const { data: guide } = await supabaseAdmin
     .from('guides')
-    .select('profielfoto_url')
+    .select('profile_photo_url')
     .eq('id', guideId)
     .single();
-  return guide?.profielfoto_url ?? null;
+  return guide?.profile_photo_url ?? null;
 }
 
 async function updateGuidePhotoUrl(guideId: string, publicUrl: string): Promise<void> {
   const supabaseAdmin = getSupabaseAdmin();
   const { error } = await supabaseAdmin
     .from('guides')
-    .update({ profielfoto_url: publicUrl })
+    .update({ profile_photo_url: publicUrl })
     .eq('id', guideId);
   if (error) {
     throw new Error(error.message);

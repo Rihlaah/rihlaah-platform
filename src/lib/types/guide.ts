@@ -1,37 +1,37 @@
 export interface Guide {
   id: string;
-  organisatie_id: string;
-  voornaam: string;
-  achternaam: string;
+  organization_id: string;
+  first_name: string;
+  last_name: string;
   email: string;
-  mobiel: string;
-  groep_id?: string;
+  mobile: string;
+  group_id?: string;
 
-  geboortedatum?: string;
-  nationaliteit?: string;
-  geslacht?: 'man' | 'vrouw' | 'anders';
-  voorkeurstaal?: string;
+  date_of_birth?: string;
+  nationality?: string;
+  gender?: 'male' | 'female' | 'other';
+  preferred_language?: string;
 
-  adres?: string;
-  postcode?: string;
-  woonplaats?: string;
+  address?: string;
+  postal_code?: string;
+  city?: string;
 
-  noodcontact_relatie?: string;
-  noodcontact_naam?: string;
-  noodcontact_mobiel?: string;
+  emergency_contact_relationship?: string;
+  emergency_contact_name?: string;
+  emergency_contact_mobile?: string;
 
-  paspoortnummer?: string;
-  paspoort_vervaldatum?: string;
-  visum_status?: string;
-  visum_vervaldatum?: string;
+  passport_number?: string;
+  passport_expiry_date?: string;
+  visa_status?: string;
+  visa_expiry_date?: string;
 
-  medische_aandoeningen?: string;
-  rolstoel?: boolean;
+  medical_conditions?: string;
+  wheelchair?: boolean;
 
-  profielfoto_url?: string;
+  profile_photo_url?: string;
 
-  app_versie?: string;
-  documenten_verificatiestatus?: 'pending' | 'compleet' | 'afgewezen';
+  app_version?: string;
+  document_verification_status?: 'pending' | 'complete' | 'rejected';
 
   created_at: string;
   updated_at: string;
@@ -39,33 +39,33 @@ export interface Guide {
 }
 
 export interface GuideFormData {
-  voornaam: string;
-  achternaam: string;
+  first_name: string;
+  last_name: string;
   email: string;
-  mobiel: string;
+  mobile: string;
   status: string;
-  profielfoto_url?: string;
+  profile_photo_url?: string;
 
-  geboortedatum?: string;
-  nationaliteit?: string;
-  geslacht?: string;
-  voorkeurstaal?: string;
+  date_of_birth?: string;
+  nationality?: string;
+  gender?: string;
+  preferred_language?: string;
 
-  adres?: string;
-  postcode?: string;
-  woonplaats?: string;
+  address?: string;
+  postal_code?: string;
+  city?: string;
 
-  noodcontact_relatie?: string;
-  noodcontact_naam?: string;
-  noodcontact_mobiel?: string;
+  emergency_contact_relationship?: string;
+  emergency_contact_name?: string;
+  emergency_contact_mobile?: string;
 
-  paspoortnummer?: string;
-  paspoort_vervaldatum?: string;
-  visum_status?: string;
-  visum_vervaldatum?: string;
+  passport_number?: string;
+  passport_expiry_date?: string;
+  visa_status?: string;
+  visa_expiry_date?: string;
 
-  medische_aandoeningen?: string;
-  rolstoel?: boolean;
+  medical_conditions?: string;
+  wheelchair?: boolean;
 }
 
 export interface GuideDocument {
@@ -84,7 +84,7 @@ export interface GuideTravel {
   guide_id: string;
   travel_name: string;
   travel_date: string;
-  travel_status: 'gepland' | 'op_reis' | 'voltooid' | 'geannuleerd' | 'gearchiveerd';
+  travel_status: 'planned' | 'on_trip' | 'completed' | 'cancelled' | 'archived';
   created_at: string;
   updated_at: string;
 }

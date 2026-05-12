@@ -1,10 +1,10 @@
 export interface SubscriptionPlan {
   id: string;
-  naam: string;
-  prijs: number;
+  name: string;
+  price: number;
   price_per_pax: number;
-  organisatoren: number;
-  actieve_reizen: number;
+  organizers: number;
+  active_trips: number;
   email_support: string;
   support_24_7: boolean;
   created_at: string;
@@ -13,52 +13,52 @@ export interface SubscriptionPlan {
 
 export interface OrganizationSubscription {
   id: string;
-  organisatie_id: string;
+  organization_id: string;
   plan_id: string;
-  start_datum: string;
-  eind_datum: string;
-  status: 'actief' | 'inactief' | 'verlopen' | 'geannuleerd';
+  start_date: string;
+  end_date: string;
+  status: 'active' | 'inactive' | 'expired' | 'cancelled';
   custom_price_per_pax: number | null;
   created_at: string;
   updated_at: string;
 }
 
 export interface OrganizationSubscriptionWithDetails extends OrganizationSubscription {
-  organisatie: {
+  organization: {
     id: string;
-    bedrijfsnaam: string;
+    company_name: string;
   };
   plan: {
     id: string;
-    naam: string;
-    prijs: number;
+    name: string;
+    price: number;
     price_per_pax: number;
   };
 }
 
 export interface SubscriptionPlanFormData {
-  naam: string;
-  prijs: number;
+  name: string;
+  price: number;
   price_per_pax: number;
-  organisatoren: number;
-  actieve_reizen: number;
+  organizers: number;
+  active_trips: number;
   email_support: string;
   support_24_7: boolean;
 }
 
 export interface OrganizationSubscriptionFormData {
   plan_id: string;
-  start_datum: string;
-  eind_datum: string;
-  status: 'actief' | 'inactief' | 'verlopen' | 'geannuleerd';
+  start_date: string;
+  end_date: string;
+  status: 'active' | 'inactive' | 'expired' | 'cancelled';
   custom_price_per_pax?: number | null;
 }
 
 export interface OrganizationWithSubscription {
-  organisatie: {
+  organization: {
     id: string;
-    bedrijfsnaam: string;
-    status: 'actief' | 'inactief' | 'pending';
+    company_name: string;
+    status: 'active' | 'inactive' | 'pending';
   };
   subscription: OrganizationSubscriptionWithDetails | null;
 }

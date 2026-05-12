@@ -19,7 +19,7 @@ interface SendConfirmationParams {
     depositAmount?: number;
     outstandingAmount?: number;
   };
-  organisation: {
+  organization: {
     name: string;
     email: string;
     phone?: string;
@@ -30,7 +30,7 @@ interface SendConfirmationParams {
 export const sendBookingConfirmation = async ({
   to,
   bookingDetails,
-  organisation,
+  organization,
   portalLink,
 }: SendConfirmationParams) => {
   const finalPortalLink = portalLink || `https://rihlaah.com/dashboard/reiziger`;
@@ -46,17 +46,17 @@ export const sendBookingConfirmation = async ({
     logoUrl: '',
     headerBackgroundColor: '#1F2937',
     buttonColor: '#2563EB',
-    companyName: organisation.name,
-    companyEmail: organisation.email,
-    companyPhone: organisation.phone || '',
+    companyName: organization.name,
+    companyEmail: organization.email,
+    companyPhone: organization.phone || '',
   };
 
   try {
     const data = await resend.emails.send({
-      from: `${organisation.name} <bookings@mail.rihlaah.com>`,
+      from: `${organization.name} <bookings@mail.rihlaah.com>`,
       to: [to],
-      cc: [organisation.email],
-      replyTo: organisation.email,
+      cc: [organization.email],
+      replyTo: organization.email,
       subject: `Boeking Bevestigd: ${bookingDetails.tripName}`,
       react: BookingConfirmationEmail({
         customerName: bookingDetails.customerName,
@@ -96,22 +96,22 @@ interface SendBrandedBookingConfirmationParams {
   isCashPayment?: boolean;
   portalLink: string;
   branding: EmailBranding;
-  ccOrganisation?: boolean;
-  organisationId?: string | null;
+  ccOrganization?: boolean;
+  organizationId?: string | null;
 }
 
 export const sendBrandedBookingConfirmation = async (
   params: SendBrandedBookingConfirmationParams,
 ) => {
-  const { to, bookingNumber, tripName, branding, organisationId } = params;
-  const ccOrganisation = params.ccOrganisation ?? true;
+  const { to, bookingNumber, tripName, branding, organizationId } = params;
+  const ccOrganization = params.ccOrganization ?? true;
   const subject = `Boeking Bevestigd: ${tripName} (${bookingNumber})`;
 
   try {
     const data = await resend.emails.send({
       from: `${branding.companyName} <bookings@mail.rihlaah.com>`,
       to: [to],
-      cc: ccOrganisation ? [branding.companyEmail] : undefined,
+      cc: ccOrganization ? [branding.companyEmail] : undefined,
       replyTo: branding.companyEmail,
       subject,
       react: BookingConfirmationEmail({
@@ -126,7 +126,7 @@ export const sendBrandedBookingConfirmation = async (
         email: to,
         subject,
         category: 'booking_confirmation',
-        organisationId: organisationId || null,
+        organizationId: organizationId || null,
       });
     }
 

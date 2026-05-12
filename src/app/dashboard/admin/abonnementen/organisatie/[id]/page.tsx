@@ -17,9 +17,9 @@ import type {
 
 function getStatusBadgeClass(status: string): string {
   const statusClasses: Record<string, string> = {
-    actief: 'bg-green-100 text-green-800',
-    verlopen: 'bg-red-100 text-red-800',
-    geannuleerd: 'bg-gray-100 text-gray-800',
+    active: 'bg-green-100 text-green-800',
+    expired: 'bg-red-100 text-red-800',
+    cancelled: 'bg-gray-100 text-gray-800',
   };
   return statusClasses[status] || 'bg-yellow-100 text-yellow-800';
 }
@@ -73,10 +73,13 @@ function SubscriptionViewFields({
 }) {
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <DataField label="Organisatie" value={subscription.organisatie?.bedrijfsnaam || 'Onbekend'} />
-      <DataField label="Huidig plan" value={subscription.plan?.naam || 'Onbekend'} />
-      <DataField label="Startdatum" value={formatDate(subscription.start_datum)} />
-      <DataField label="Einddatum" value={formatDate(subscription.eind_datum)} />
+      <DataField
+        label="Organisatie"
+        value={subscription.organization?.company_name || 'Onbekend'}
+      />
+      <DataField label="Huidig plan" value={subscription.plan?.name || 'Onbekend'} />
+      <DataField label="Startdatum" value={formatDate(subscription.start_date)} />
+      <DataField label="Einddatum" value={formatDate(subscription.end_date)} />
       <DataField
         label="Status"
         value={
@@ -92,7 +95,7 @@ function SubscriptionViewFields({
   );
 }
 
-type SubscriptionStatus = 'actief' | 'inactief' | 'verlopen' | 'geannuleerd';
+type SubscriptionStatus = 'active' | 'inactive' | 'expired' | 'cancelled';
 
 function SubscriptionEditForm({
   formData,
@@ -126,7 +129,7 @@ function SubscriptionEditForm({
             <option value="">Selecteer een plan</option>
             {plans.map((plan) => (
               <option key={plan.id} value={plan.id}>
-                {plan.naam} - €{plan.prijs.toFixed(0)}
+                {plan.name} - €{plan.price.toFixed(0)}
               </option>
             ))}
           </select>
@@ -143,18 +146,18 @@ function SubscriptionEditForm({
             }
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           >
-            <option value="actief">Actief</option>
-            <option value="inactief">Inactief</option>
-            <option value="verlopen">Verlopen</option>
-            <option value="geannuleerd">Geannuleerd</option>
+            <option value="active">Actief</option>
+            <option value="inactive">Inactief</option>
+            <option value="expired">Verlopen</option>
+            <option value="cancelled">Geannuleerd</option>
           </select>
         </div>
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700">Startdatum</label>
           <input
             type="date"
-            value={formatDateForInput(formData.start_datum)}
-            onChange={(e) => setFormData({ ...formData, start_datum: e.target.value })}
+            value={formatDateForInput(formData.start_date)}
+            onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
         </div>
@@ -162,8 +165,8 @@ function SubscriptionEditForm({
           <label className="mb-2 block text-sm font-medium text-gray-700">Einddatum</label>
           <input
             type="date"
-            value={formatDateForInput(formData.eind_datum)}
-            onChange={(e) => setFormData({ ...formData, eind_datum: e.target.value })}
+            value={formatDateForInput(formData.end_date)}
+            onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
         </div>
@@ -215,9 +218,9 @@ export default function AbonnementProfielPage() {
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [formData, setFormData] = useState<OrganizationSubscriptionFormData>({
     plan_id: '',
-    start_datum: '',
-    eind_datum: '',
-    status: 'actief',
+    start_date: '',
+    end_date: '',
+    status: 'active',
     custom_price_per_pax: null,
   });
   // Use string value for custom_price_per_pax input to allow clearing
@@ -247,8 +250,8 @@ export default function AbonnementProfielPage() {
         setPlans(plansData);
         setFormData({
           plan_id: subscriptionData.plan_id,
-          start_datum: subscriptionData.start_datum,
-          eind_datum: subscriptionData.eind_datum,
+          start_date: subscriptionData.start_date,
+          end_date: subscriptionData.end_date,
           status: subscriptionData.status,
           custom_price_per_pax: subscriptionData.custom_price_per_pax,
         });
@@ -308,8 +311,8 @@ export default function AbonnementProfielPage() {
     if (subscription) {
       setFormData({
         plan_id: subscription.plan_id,
-        start_datum: subscription.start_datum,
-        eind_datum: subscription.eind_datum,
+        start_date: subscription.start_date,
+        end_date: subscription.end_date,
         status: subscription.status,
         custom_price_per_pax: subscription.custom_price_per_pax,
       });
@@ -358,7 +361,7 @@ export default function AbonnementProfielPage() {
           >
             ← Terug naar abonnementen
           </button>
-          <PageTitle title={subscription.organisatie?.bedrijfsnaam || 'Onbekende organisatie'} />
+          <PageTitle title={subscription.organization?.company_name || 'Onbekende organisatie'} />
         </div>
 
         {error && (

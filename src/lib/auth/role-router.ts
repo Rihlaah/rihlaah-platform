@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase/client';
 
 import { getUserData } from './user-data';
 
-import type { UserWithOrganisatie } from '@/lib/types';
+import type { UserWithOrganization } from '@/lib/types';
 
 interface AppRouter {
   push: (path: string) => void;
@@ -12,7 +12,7 @@ interface AppRouter {
 
 const DASHBOARD_PATHS: Record<string, string> = {
   admin: '/dashboard/admin',
-  organisator: '/dashboard/organisator',
+  organizer: '/dashboard/organisator',
   guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
@@ -21,7 +21,7 @@ function getDashboardPath(role: string): string {
   return DASHBOARD_PATHS[role] || '/login';
 }
 
-function resolveActiveRole(dbUser: UserWithOrganisatie): string {
+function resolveActiveRole(dbUser: UserWithOrganization): string {
   const selectedRole = getCurrentRole();
   const roles = Array.isArray(dbUser.role) ? dbUser.role : [dbUser.role];
 
@@ -32,7 +32,7 @@ function resolveActiveRole(dbUser: UserWithOrganisatie): string {
   return getPrimaryRole(dbUser.role) ?? 'pilgrim';
 }
 
-export async function checkUserRole(requiredRole: string): Promise<UserWithOrganisatie | null> {
+export async function checkUserRole(requiredRole: string): Promise<UserWithOrganization | null> {
   try {
     const {
       data: { user },

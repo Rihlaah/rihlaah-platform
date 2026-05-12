@@ -19,7 +19,7 @@ interface DiscountCodeModalProps {
   editingCode: DiscountCodeWithTrips | null;
   trips: Trip[];
   saving: boolean;
-  organisatieId?: string;
+  organizationId?: string;
 }
 
 const EMPTY_FORM_DATA: DiscountCodeFormData = {
@@ -74,7 +74,7 @@ function validateDateRange(formData: DiscountCodeFormData): string | null {
     return null;
   }
   if (new Date(formData.expires_at) < new Date(formData.starts_at)) {
-    return 'Einddatum moet na startdatum liggen';
+    return 'EndDate moet na start_date liggen';
   }
   return null;
 }
@@ -282,7 +282,7 @@ function TripMultiSelect({
       >
         {trips.map((trip) => (
           <option key={trip.id} value={trip.id}>
-            {trip.reisnaam} ({new Date(trip.startdatum).toLocaleDateString('nl-NL')})
+            {trip.trip_name} ({new Date(trip.start_date).toLocaleDateString('nl-NL')})
           </option>
         ))}
       </select>
@@ -639,19 +639,19 @@ function ModalActionButtons({
   );
 }
 
-function useBookingsTab(editingCode: DiscountCodeWithTrips | null, organisatieId?: string) {
+function useBookingsTab(editingCode: DiscountCodeWithTrips | null, organizationId?: string) {
   const [bookings, setBookings] = useState<BookingWithMainBooker[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
   const [bookingsError, setBookingsError] = useState<string | null>(null);
 
   const loadBookingsData = useCallback(async () => {
-    if (!editingCode?.id || !organisatieId) {
+    if (!editingCode?.id || !organizationId) {
       return;
     }
     try {
       setLoadingBookings(true);
       setBookingsError(null);
-      const result = await getBookingsByDiscountCode(editingCode.id, organisatieId);
+      const result = await getBookingsByDiscountCode(editingCode.id, organizationId);
       if (!result.success) {
         throw new Error(result.error || 'Fout bij ophalen van boekingen');
       }
@@ -664,7 +664,7 @@ function useBookingsTab(editingCode: DiscountCodeWithTrips | null, organisatieId
     } finally {
       setLoadingBookings(false);
     }
-  }, [editingCode?.id, organisatieId]);
+  }, [editingCode?.id, organizationId]);
 
   const reset = useCallback(() => {
     setBookings([]);
@@ -677,7 +677,7 @@ function useBookingsTab(editingCode: DiscountCodeWithTrips | null, organisatieId
 interface UseDiscountCodeModalParams {
   editingCode: DiscountCodeWithTrips | null;
   isOpen: boolean;
-  organisatieId?: string;
+  organizationId?: string;
   onClose: () => void;
   onSave: (data: DiscountCodeFormData) => Promise<void>;
   onDelete?: (codeId: string) => Promise<void>;
@@ -743,15 +743,15 @@ function useDiscountCodeFormReset(
 function useLoadBookingsOnTabSwitch(params: {
   activeTab: string;
   editingCodeId: string | undefined;
-  organisatieId?: string;
+  organizationId?: string;
   loadBookingsData: () => void;
 }) {
-  const { activeTab, editingCodeId, organisatieId, loadBookingsData } = params;
+  const { activeTab, editingCodeId, organizationId, loadBookingsData } = params;
   useEffect(() => {
-    if (activeTab === 'boekingen' && editingCodeId && organisatieId) {
+    if (activeTab === 'boekingen' && editingCodeId && organizationId) {
       loadBookingsData();
     }
-  }, [activeTab, editingCodeId, organisatieId, loadBookingsData]);
+  }, [activeTab, editingCodeId, organizationId, loadBookingsData]);
 }
 
 function buildDiscountCodeHandlers(params: {
@@ -796,7 +796,7 @@ function useDeleteConfirmationState() {
 function useDiscountCodeModal({
   editingCode,
   isOpen,
-  organisatieId,
+  organizationId,
   onClose,
   onSave,
   onDelete,
@@ -809,14 +809,14 @@ function useDiscountCodeModal({
     bookingsError,
     loadBookingsData,
     reset: resetBookings,
-  } = useBookingsTab(editingCode, organisatieId);
+  } = useBookingsTab(editingCode, organizationId);
   const { formData, setFormData, errors, setErrors, activeTab, setActiveTab } =
     useDiscountCodeFormReset(editingCode, isOpen, resetBookings);
 
   useLoadBookingsOnTabSwitch({
     activeTab,
     editingCodeId: editingCode?.id,
-    organisatieId,
+    organizationId,
     loadBookingsData,
   });
 
@@ -988,12 +988,12 @@ export default function DiscountCodeModal({
   editingCode,
   trips,
   saving,
-  organisatieId,
+  organizationId,
 }: DiscountCodeModalProps) {
   const modal = useDiscountCodeModal({
     editingCode,
     isOpen,
-    organisatieId,
+    organizationId,
     onClose,
     onSave,
     onDelete,

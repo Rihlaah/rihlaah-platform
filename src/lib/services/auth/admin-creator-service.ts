@@ -29,8 +29,8 @@ async function createAdminAuthUser(
     password: input.password,
     email_confirm: true,
     user_metadata: {
-      voornaam: input.voornaam || 'Admin',
-      achternaam: input.achternaam || 'User',
+      first_name: input.first_name || 'Admin',
+      last_name: input.last_name || 'User',
     },
   });
 
@@ -57,10 +57,10 @@ async function createAdminPublicRecord(
     .insert({
       auth_user_id: authUserId,
       email: input.email,
-      voornaam: input.voornaam || 'Admin',
-      achternaam: input.achternaam || 'User',
+      first_name: input.first_name || 'Admin',
+      last_name: input.last_name || 'User',
       role: ['admin'],
-      status: 'actief',
+      status: 'active',
       created_by: null,
       created_at: now,
       updated_at: now,

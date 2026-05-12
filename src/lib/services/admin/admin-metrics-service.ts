@@ -1,43 +1,43 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface AdminMetrics {
-  activeOrganisaties: number;
-  activeOrganisatoren: number;
-  activePelgrims: number;
+  activeOrganizations: number;
+  activeOrganizers: number;
+  activePilgrims: number;
   activeReizen: number;
-  activeBegeleiders: number;
+  activeGuides: number;
 }
 
 export async function fetchAdminMetrics(): Promise<{ data?: AdminMetrics; error?: string }> {
   const supabase = getSupabaseAdmin();
 
-  const [organisaties, organisatoren, pelgrims, trips, guides] = await Promise.all([
+  const [organizations, organizers, pelgrims, trips, guides] = await Promise.all([
     supabase
-      .from('organisaties')
+      .from('organizations')
       .select('*', { count: 'exact', head: true })
-      .eq('status', 'actief'),
+      .eq('status', 'active'),
     supabase
       .from('users')
       .select('*', { count: 'exact', head: true })
-      .contains('role', ['organisator'])
-      .eq('status', 'actief'),
+      .contains('role', ['organizer'])
+      .eq('status', 'active'),
     supabase
       .from('users')
       .select('*', { count: 'exact', head: true })
       .contains('role', ['pilgrim'])
-      .eq('status', 'actief'),
+      .eq('status', 'active'),
     supabase
       .from('trips')
       .select('*', { count: 'exact', head: true })
-      .in('status', ['gepland', 'op_reis']),
+      .in('status', ['planned', 'on_trip']),
     supabase
       .from('users')
       .select('*', { count: 'exact', head: true })
       .contains('role', ['guide'])
-      .eq('status', 'actief'),
+      .eq('status', 'active'),
   ]);
 
-  const firstError = [organisaties, organisatoren, pelgrims, trips, guides]
+  const firstError = [organizations, organizers, pelgrims, trips, guides]
     .map((result) => result.error)
     .find(Boolean);
 
@@ -47,11 +47,11 @@ export async function fetchAdminMetrics(): Promise<{ data?: AdminMetrics; error?
 
   return {
     data: {
-      activeOrganisaties: organisaties.count || 0,
-      activeOrganisatoren: organisatoren.count || 0,
-      activePelgrims: pelgrims.count || 0,
+      activeOrganizations: organizations.count || 0,
+      activeOrganizers: organizers.count || 0,
+      activePilgrims: pelgrims.count || 0,
       activeReizen: trips.count || 0,
-      activeBegeleiders: guides.count || 0,
+      activeGuides: guides.count || 0,
     },
   };
 }

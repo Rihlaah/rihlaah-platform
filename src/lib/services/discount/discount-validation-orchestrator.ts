@@ -16,7 +16,7 @@ export interface ValidateDiscountResult {
 
 interface ValidateDiscountInput {
   code: string;
-  organisatieId: string;
+  organizationId: string;
   tripId: string;
   totalAmount: number;
   paxCount: number;
@@ -45,7 +45,7 @@ export async function validateDiscountCode(
       return INVALID_CODE_RESULT;
     }
 
-    const discount = await fetchDiscountCode(normalizedCode, input.organisatieId);
+    const discount = await fetchDiscountCode(normalizedCode, input.organizationId);
     if (!discount) {
       return INVALID_CODE_RESULT;
     }

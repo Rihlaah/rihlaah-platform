@@ -13,16 +13,16 @@ import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 import ConfirmationModal from '@/components/modals/ConfirmationModal';
 
-import type { UserWithOrganisatie } from '@/lib/types';
+import type { UserWithOrganization } from '@/lib/types';
 
 interface CreatedByUserWithRole {
   id: string;
-  voornaam?: string;
-  achternaam?: string;
+  first_name?: string;
+  last_name?: string;
   role?: string[] | string;
 }
 
-type UserStatus = 'actief' | 'inactief' | 'pending';
+type UserStatus = 'active' | 'inactive' | 'pending';
 
 function formatDate(dateString: string): string {
   return new Date(dateString).toLocaleDateString('nl-NL', {
@@ -36,15 +36,15 @@ function formatDate(dateString: string): string {
 
 function getStatusColor(status: string): string {
   const statusClasses: Record<string, string> = {
-    actief: 'bg-green-100 text-green-800',
-    inactief: 'bg-red-100 text-red-800',
+    active: 'bg-green-100 text-green-800',
+    inactive: 'bg-red-100 text-red-800',
     pending: 'bg-yellow-100 text-yellow-800',
   };
 
   return statusClasses[status] || 'bg-gray-100 text-gray-800';
 }
 
-function getCreatedByDisplayName(user: UserWithOrganisatie): string {
+function getCreatedByDisplayName(user: UserWithOrganization): string {
   if (!user.created_by_user) {
     return 'Systeem';
   }
@@ -60,7 +60,7 @@ function getCreatedByDisplayName(user: UserWithOrganisatie): string {
     return 'Systeem admin';
   }
 
-  const name = `${createdBy.voornaam || ''} ${createdBy.achternaam || ''}`.trim();
+  const name = `${createdBy.first_name || ''} ${createdBy.last_name || ''}`.trim();
   return name || 'Onbekend';
 }
 
@@ -106,8 +106,8 @@ function GebruikerNotFound({ onBack }: { onBack: () => void }) {
 }
 
 interface PersonalInfoFormData {
-  voornaam: string;
-  achternaam: string;
+  first_name: string;
+  last_name: string;
   email: string;
   status: UserStatus;
 }
@@ -132,8 +132,8 @@ function PersonalInfoEditForm({
           <label className="mb-1 block text-sm font-medium text-gray-700">Voornaam</label>
           <input
             type="text"
-            value={formData.voornaam}
-            onChange={(e) => setFormData({ ...formData, voornaam: e.target.value })}
+            value={formData.first_name}
+            onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           />
         </div>
@@ -141,14 +141,14 @@ function PersonalInfoEditForm({
           <label className="mb-1 block text-sm font-medium text-gray-700">Achternaam</label>
           <input
             type="text"
-            value={formData.achternaam}
-            onChange={(e) => setFormData({ ...formData, achternaam: e.target.value })}
+            value={formData.last_name}
+            onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           />
         </div>
       </div>
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">E-mail adres</label>
+        <label className="mb-1 block text-sm font-medium text-gray-700">E-mailadres</label>
         <input
           type="email"
           value={formData.email}
@@ -168,9 +168,9 @@ function PersonalInfoEditForm({
           }
           className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
         >
-          <option value="actief">Actief</option>
-          <option value="inactief">Inactief</option>
-          <option value="pending">Pending</option>
+          <option value="active">Actief</option>
+          <option value="inactive">Inactief</option>
+          <option value="pending">In behandeling</option>
         </select>
       </div>
       <div className="flex space-x-3">
@@ -192,14 +192,14 @@ function PersonalInfoEditForm({
   );
 }
 
-function PersonalInfoViewFields({ user }: { user: UserWithOrganisatie }) {
+function PersonalInfoViewFields({ user }: { user: UserWithOrganization }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <DataField label="Voornaam" value={user.voornaam || '-'} />
-        <DataField label="Achternaam" value={user.achternaam || '-'} />
+        <DataField label="Voornaam" value={user.first_name || '-'} />
+        <DataField label="Achternaam" value={user.last_name || '-'} />
       </div>
-      <DataField label="E-mail adres" value={user.email} />
+      <DataField label="E-mailadres" value={user.email} />
       <div>
         <label className="mb-1 block text-sm font-medium text-gray-500">Status</label>
         <span
@@ -212,7 +212,7 @@ function PersonalInfoViewFields({ user }: { user: UserWithOrganisatie }) {
   );
 }
 
-function SystemInfoSection({ user }: { user: UserWithOrganisatie }) {
+function SystemInfoSection({ user }: { user: UserWithOrganization }) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
       <SectionTitle title="Systeemgegevens" />
@@ -228,14 +228,14 @@ function SystemInfoSection({ user }: { user: UserWithOrganisatie }) {
   );
 }
 
-function OrganisatieSection({
+function OrganizationSection({
   user,
   onNavigate,
 }: {
-  user: UserWithOrganisatie;
+  user: UserWithOrganization;
   onNavigate: (path: string) => void;
 }) {
-  if (!hasRole(user.role, 'organisator')) {
+  if (!hasRole(user.role, 'organizer')) {
     return null;
   }
 
@@ -245,12 +245,12 @@ function OrganisatieSection({
       <div className="space-y-4">
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-500">Organisatie</label>
-          {user.organisatie?.bedrijfsnaam ? (
+          {user.organization?.company_name ? (
             <button
-              onClick={() => onNavigate(`/dashboard/admin/organisaties/${user.organisatie?.id}`)}
+              onClick={() => onNavigate(`/dashboard/admin/organisaties/${user.organization?.id}`)}
               className="font-medium text-yellow-400 transition-colors hover:text-yellow-600"
             >
-              {user.organisatie.bedrijfsnaam}
+              {user.organization.company_name}
             </button>
           ) : (
             <p className="text-gray-900">Nog niet gekoppeld</p>
@@ -307,12 +307,12 @@ function TravelInfoSection({
   groupName,
   guideName,
 }: {
-  user: UserWithOrganisatie;
+  user: UserWithOrganization;
   guideTrips: string[];
   groupName: string | null;
   guideName: string | null;
 }) {
-  if (hasRole(user.role, 'admin') || hasRole(user.role, 'organisator')) {
+  if (hasRole(user.role, 'admin') || hasRole(user.role, 'organizer')) {
     return null;
   }
 
@@ -322,7 +322,7 @@ function TravelInfoSection({
       <div className="space-y-4">
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-500">Reisbureau</label>
-          <p className="text-gray-900">{user.organisatie?.bedrijfsnaam || 'Nog niet gekoppeld'}</p>
+          <p className="text-gray-900">{user.organization?.company_name || 'Nog niet gekoppeld'}</p>
         </div>
         {hasRole(user.role, 'guide') ? (
           <GuideTripsInfo guideTrips={guideTrips} />
@@ -375,7 +375,7 @@ async function fetchGuideTrips(userId: string): Promise<string[]> {
   return result.trips || [];
 }
 
-function getDeleteConfirmMessage(user: UserWithOrganisatie): string {
+function getDeleteConfirmMessage(user: UserWithOrganization): string {
   const prefix = hasRole(user.role, 'admin') ? 'deze admin' : 'deze gebruiker';
   return `Weet je zeker dat je ${prefix} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt. Typ 'verwijder' om te bevestigen.`;
 }
@@ -385,7 +385,7 @@ export default function GebruikerProfielPage() {
   const params = useParams();
   const userId = params.id as string;
 
-  const [user, setUser] = useState<UserWithOrganisatie | null>(null);
+  const [user, setUser] = useState<UserWithOrganization | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -396,10 +396,10 @@ export default function GebruikerProfielPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [formData, setFormData] = useState<PersonalInfoFormData>({
-    voornaam: '',
-    achternaam: '',
+    first_name: '',
+    last_name: '',
     email: '',
-    status: 'actief',
+    status: 'active',
   });
 
   useEffect(() => {
@@ -413,8 +413,8 @@ export default function GebruikerProfielPage() {
         const data = await userService.getByDatabaseId(userId);
         setUser(data);
         setFormData({
-          voornaam: data.voornaam || '',
-          achternaam: data.achternaam || '',
+          first_name: data.first_name || '',
+          last_name: data.last_name || '',
           email: data.email,
           status: data.status,
         });
@@ -498,8 +498,8 @@ export default function GebruikerProfielPage() {
   const handleCancel = () => {
     if (user) {
       setFormData({
-        voornaam: user.voornaam || '',
-        achternaam: user.achternaam || '',
+        first_name: user.first_name || '',
+        last_name: user.last_name || '',
         email: user.email,
         status: user.status,
       });
@@ -596,7 +596,7 @@ export default function GebruikerProfielPage() {
           </div>
 
           <SystemInfoSection user={user} />
-          <OrganisatieSection user={user} onNavigate={(path) => router.push(path)} />
+          <OrganizationSection user={user} onNavigate={(path) => router.push(path)} />
           <TravelInfoSection
             user={user}
             guideTrips={guideTrips}

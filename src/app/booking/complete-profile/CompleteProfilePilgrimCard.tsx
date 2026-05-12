@@ -21,19 +21,19 @@ export interface BookingPilgrim {
   country: string | null;
   person_type_label: string | null;
   preferred_roomtype: string | null;
-  noodcontact_naam: string | null;
-  noodcontact_mobiel: string | null;
-  noodcontact_relatie: string | null;
-  paspoort_document_url: string | null;
-  nationaliteit: string | null;
-  paspoortnummer: string | null;
-  paspoort_vervaldatum: string | null;
-  medische_aandoeningen: string | null;
-  rolstoel: boolean | null;
+  emergency_contact_name: string | null;
+  emergency_contact_mobile: string | null;
+  emergency_contact_relationship: string | null;
+  passport_document_url: string | null;
+  nationality: string | null;
+  passport_number: string | null;
+  passport_expiry_date: string | null;
+  medical_conditions: string | null;
+  wheelchair: boolean | null;
 }
 
 export interface PilgrimFormData {
-  gender: 'man' | 'vrouw' | '';
+  gender: 'male' | 'female' | '';
   firstName: string;
   lastName: string;
   birthdate: string;
@@ -421,14 +421,14 @@ interface FieldProps {
 function GenderField({ pilgrim, pilgrimData, settings, onUpdate }: FieldProps) {
   return (
     <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-start lg:gap-4">
-      <label className="text-base font-medium text-gray-700 lg:pt-3">Geslacht *</label>
+      <label className="text-base font-medium text-gray-700 lg:pt-3">Gender *</label>
       <div className="flex gap-12 lg:pt-3">
         <label className="flex items-center">
           <input
             type="radio"
             name={`gender-${pilgrim.id}`}
-            value="man"
-            checked={pilgrimData.gender === 'man'}
+            value="male"
+            checked={pilgrimData.gender === 'male'}
             onChange={(e) => onUpdate(pilgrim.id, 'gender', e.target.value)}
             className="mr-2 h-4 w-4"
             style={{ accentColor: settings.buttonColor }}
@@ -440,8 +440,8 @@ function GenderField({ pilgrim, pilgrimData, settings, onUpdate }: FieldProps) {
           <input
             type="radio"
             name={`gender-${pilgrim.id}`}
-            value="vrouw"
-            checked={pilgrimData.gender === 'vrouw'}
+            value="female"
+            checked={pilgrimData.gender === 'female'}
             onChange={(e) => onUpdate(pilgrim.id, 'gender', e.target.value)}
             className="mr-2 h-4 w-4"
             style={{ accentColor: settings.buttonColor }}
@@ -531,7 +531,7 @@ function NationalityField({ pilgrim, pilgrimData, settings, onUpdate }: FieldPro
         value={pilgrimData.nationality || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'nationality', val)}
         options={NATIONALITIES}
-        placeholder="Zoek nationaliteit..."
+        placeholder="Zoek nationality..."
         className="w-full rounded-lg border px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-amber-500"
         style={{ borderColor: settings.buttonColor }}
         required
@@ -709,7 +709,7 @@ function AddressFields({ pilgrim, pilgrimData, settings, onUpdate }: AddressSect
         required
       />
       <TextField
-        label="Woonplaats *"
+        label="Stad *"
         value={pilgrimData.city || ''}
         onChange={(val) => onUpdate(pilgrim.id, 'city', val)}
         settings={settings}
@@ -725,7 +725,7 @@ function AddressSection({ pilgrim, index, pilgrimData, settings, onUpdate }: Add
   return (
     <div>
       <div className="mb-4 flex flex-col gap-2 lg:grid lg:grid-cols-[30%_60%] lg:items-center lg:gap-4">
-        <h3 className="text-lg font-semibold text-gray-900">Adresgegevens</h3>
+        <h3 className="text-lg font-semibold text-gray-900">Addressgegevens</h3>
         {index > 0 && (
           <label className="flex cursor-pointer items-center gap-2">
             <input
@@ -744,7 +744,7 @@ function AddressSection({ pilgrim, index, pilgrimData, settings, onUpdate }: Add
       <div className="space-y-4">
         {showAddressFromMainBooker ? (
           <div className="text-base text-gray-500 italic">
-            Adres wordt overgenomen van hoofdboeker
+            Address wordt overgenomen van hoofdboeker
           </div>
         ) : (
           <AddressFields

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -33,7 +33,7 @@ function roomMatchesSearch(room: RoomAvailability, searchTerm: string): boolean 
   }
   return (room.assignments ?? []).some((assignment) => {
     const fullName =
-      `${assignment.pilgrim?.voornaam ?? ''} ${assignment.pilgrim?.achternaam ?? ''}`.toLowerCase();
+      `${assignment.pilgrim?.first_name ?? ''} ${assignment.pilgrim?.last_name ?? ''}`.toLowerCase();
     return fullName.includes(searchTerm);
   });
 }
@@ -139,7 +139,7 @@ function OccupancyDisplay({ room }: OccupancyDisplayProps) {
 function LoadingScreen() {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="reizen" />
+      <OrganizerHeader currentPage="reizen" />
       <PageContainer>
         <div className="animate-pulse">
           <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
@@ -164,7 +164,7 @@ interface ErrorScreenProps {
 function ErrorScreen({ message, onBack }: ErrorScreenProps) {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="reizen" />
+      <OrganizerHeader currentPage="reizen" />
       <PageContainer>
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="text-red-800">{message}</p>
@@ -287,7 +287,7 @@ function RoomAssignmentContent({ state, handlers }: RoomAssignmentContentProps) 
   const filteredRoomAvailability = filterRoomsByQuery(roomAvailability, searchQuery);
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="reizen" />
+      <OrganizerHeader currentPage="reizen" />
       <PageContainer>
         <div className="mb-8">
           <PageTitle
@@ -416,7 +416,7 @@ function RoomListTable({
                 <td className="px-4 py-3 text-center text-gray-700">
                   {room.assignments?.map((assignment, idx) => (
                     <span key={assignment.id}>
-                      {assignment.pilgrim?.voornaam} {assignment.pilgrim?.achternaam}
+                      {assignment.pilgrim?.first_name} {assignment.pilgrim?.last_name}
                       {idx < (room.assignments?.length ?? 0) - 1 ? ', ' : ''}
                     </span>
                   ))}
@@ -427,7 +427,7 @@ function RoomListTable({
                 <td className="w-16 px-4 py-3 text-center">
                   <Image
                     src="/icons/Arrow_icon.png"
-                    alt="Select"
+                    alt="Selecteren"
                     width={28}
                     height={28}
                     className="mx-auto"
@@ -472,7 +472,7 @@ function SelectedRoomContent({
             className="flex items-center justify-between rounded-lg bg-gray-50 p-3 transition-all duration-200 hover:bg-gray-100"
           >
             <span className="text-gray-800">
-              {assignment.pilgrim?.voornaam} {assignment.pilgrim?.achternaam}
+              {assignment.pilgrim?.first_name} {assignment.pilgrim?.last_name}
             </span>
             <button
               onClick={() => onRemovePilgrim(assignment.id, assignment.pilgrim_id)}
@@ -531,7 +531,7 @@ function UnassignedPilgrimsPanel({
               className="flex items-center justify-between rounded-lg bg-gray-50 p-3 transition-all duration-200 hover:bg-gray-100"
             >
               <span className="text-gray-800">
-                {pilgrim.voornaam} {pilgrim.achternaam}
+                {pilgrim.first_name} {pilgrim.last_name}
               </span>
               <button
                 onClick={() => onAddPilgrim(pilgrim.id)}

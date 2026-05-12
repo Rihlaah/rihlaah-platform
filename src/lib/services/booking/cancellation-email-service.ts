@@ -10,7 +10,7 @@ import type { RefundDetails } from '@/emails/BookingCancellationEmail';
 interface BookingForCancellation {
   id: string;
   booking_number: string;
-  organisation_id: string;
+  organization_id: string;
   booking_pilgrims: BookingPilgrim[] | null;
 }
 
@@ -20,7 +20,7 @@ async function fetchBookingForCancellation(
   const { data, error } = await getSupabaseAdmin()
     .from('bookings')
     .select(
-      `id, booking_number, organisation_id,
+      `id, booking_number, organization_id,
        booking_pilgrims(id, first_name, last_name, email, type)`,
     )
     .eq('id', bookingId)
@@ -52,7 +52,7 @@ export async function sendBookingCancellationEmail(
       return { success: false, message: 'Geen e-mailadres gevonden voor de hoofdboeker' };
     }
 
-    const { branding } = await getOrganizationBranding(booking.organisation_id);
+    const { branding } = await getOrganizationBranding(booking.organization_id);
 
     const emailResult = await sendBrandedBookingCancellationEmail({
       to: mainBooker.email,
@@ -60,7 +60,7 @@ export async function sendBookingCancellationEmail(
       bookingNumber: booking.booking_number,
       refundDetails: params.refundDetails,
       branding,
-      organisationId: booking.organisation_id,
+      organizationId: booking.organization_id,
     });
 
     if (!emailResult.success) {

@@ -23,7 +23,7 @@ function extractRolesFromRows(userRows: { role: string | string[] }[] | null): s
 }
 
 function isDashboardUser(roles: string[] | null): boolean {
-  return roles?.some((role) => role === 'admin' || role === 'organisator') ?? false;
+  return roles?.some((role) => role === 'admin' || role === 'organizer') ?? false;
 }
 
 function isAppOnlyUser(roles: string[] | null): boolean {
@@ -81,8 +81,8 @@ function SuccessView({ userRole }: { userRole: string[] | null }) {
           <h2 className="mb-2 font-semibold">Wachtwoord succesvol gewijzigd!</h2>
           {isAppOnlyUser(userRole) ? (
             <p className="text-sm">
-              Je kunt dit venster nu sluiten. Open de Rihlaah app op je telefoon om in te loggen met
-              je nieuwe wachtwoord.
+              Je kunt dit venster nu sluiten. Open de Rihlaah app op je phone om in te loggen met je
+              nieuwe wachtwoord.
             </p>
           ) : (
             <p className="text-sm">Je wordt doorgestuurd naar je dashboard...</p>

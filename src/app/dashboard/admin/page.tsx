@@ -33,9 +33,9 @@ interface StatsData {
     extras_revenue: number;
     total_bookings: number;
     active_pilgrims: number;
-    active_organisations: number;
+    active_organizations: number;
   };
-  organisations: {
+  organizations: {
     active_count: number;
     active_list: Array<{
       name: string;
@@ -46,7 +46,7 @@ interface StatsData {
       lastLogin: string | null;
     }>;
   };
-  top_organisations: Array<{
+  top_organizations: Array<{
     name: string;
     revenue: number;
     bookings: number;
@@ -118,7 +118,7 @@ function getDateRange(
 }
 
 const ROLE_DASHBOARD_ROUTES: Record<string, string> = {
-  organisator: '/dashboard/organisator',
+  organizer: '/dashboard/organisator',
   guide: '/dashboard/guide',
   pilgrim: '/dashboard/pilgrim',
 };
@@ -321,7 +321,7 @@ function DashboardStats({
         <div className="rounded-xl bg-white p-6 text-center shadow-sm">
           <SectionTitle title="Actieve organisaties" className="mb-2" />
           <div className="mb-1 text-4xl font-bold text-yellow-400">
-            {statsData.kpis.active_organisations}
+            {statsData.kpis.active_organizations}
           </div>
           <div className="text-sm text-gray-500">Laatste 5 dagen</div>
         </div>
@@ -331,9 +331,9 @@ function DashboardStats({
       <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl bg-white p-6 shadow-sm">
           <SectionTitle title="Actief" />
-          {statsData.organisations.active_list.length > 0 ? (
+          {statsData.organizations.active_list.length > 0 ? (
             <div className="max-h-96 overflow-y-auto">
-              {statsData.organisations.active_list.map((org, index) => (
+              {statsData.organizations.active_list.map((org, index) => (
                 <DashboardRow
                   key={index}
                   label={org.name}
@@ -344,15 +344,15 @@ function DashboardStats({
             </div>
           ) : (
             <p className="text-base text-gray-500">
-              Geen actieve organisaties in de afgelopen 5 dagen
+              Geen actieve organizations in de afgelopen 5 dagen
             </p>
           )}
         </div>
         <div className="rounded-xl bg-white p-6 shadow-sm">
           <SectionTitle title="Aandacht vereist" />
-          {statsData.organisations.inactive_list.length > 0 ? (
+          {statsData.organizations.inactive_list.length > 0 ? (
             <div className="max-h-96 overflow-y-auto">
-              {statsData.organisations.inactive_list.map((org, index) => (
+              {statsData.organizations.inactive_list.map((org, index) => (
                 <DashboardRow
                   key={index}
                   label={org.name}
@@ -457,9 +457,9 @@ function DashboardStats({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="rounded-xl bg-white p-6 shadow-sm">
           <SectionTitle title="Top 5 organisaties" />
-          {statsData.top_organisations.length > 0 ? (
+          {statsData.top_organizations.length > 0 ? (
             <div>
-              {statsData.top_organisations.map((org, index) => (
+              {statsData.top_organizations.map((org, index) => (
                 <DashboardRow
                   key={index}
                   label={`${index + 1}. ${org.name}`}

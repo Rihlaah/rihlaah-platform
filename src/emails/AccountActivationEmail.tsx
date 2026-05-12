@@ -69,7 +69,7 @@ const FeaturesSection = ({ tripName }: { tripName?: string }) => (
       <>
         <Text style={styles.listItem}>• Rihlaah platform gebruiken</Text>
         <Text style={styles.listItem}>• Reizen en boekingen beheren</Text>
-        <Text style={styles.listItem}>• Pelgrims en organisatoren beheren</Text>
+        <Text style={styles.listItem}>• Pelgrims en organizers beheren</Text>
         <Text style={styles.listItem}>• Rapportages en statistieken bekijken</Text>
       </>
     )}

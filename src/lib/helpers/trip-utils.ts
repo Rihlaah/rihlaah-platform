@@ -2,7 +2,7 @@
  * Utility functions for trip status calculations
  */
 
-export type TripStatus = 'gepland' | 'op_reis' | 'gearchiveerd';
+export type TripStatus = 'planned' | 'on_trip' | 'archived';
 
 /**
  * Calculate trip status based on start and end dates
@@ -21,11 +21,11 @@ export const calculateTripStatus = (startDate: string, endDate: string): TripSta
   end.setHours(0, 0, 0, 0);
 
   if (start > today) {
-    return 'gepland';
+    return 'planned';
   } else if (end >= today) {
-    return 'op_reis';
+    return 'on_trip';
   } else {
-    return 'gearchiveerd';
+    return 'archived';
   }
 };
 
@@ -36,11 +36,11 @@ export const calculateTripStatus = (startDate: string, endDate: string): TripSta
  */
 export const getTripStatusColor = (status: TripStatus): string => {
   switch (status) {
-    case 'gepland':
+    case 'planned':
       return 'bg-blue-100 text-blue-800';
-    case 'op_reis':
+    case 'on_trip':
       return 'bg-green-100 text-green-800';
-    case 'gearchiveerd':
+    case 'archived':
       return 'bg-gray-100 text-gray-800';
     default:
       return 'bg-gray-100 text-gray-800';
@@ -54,11 +54,11 @@ export const getTripStatusColor = (status: TripStatus): string => {
  */
 export const getTripStatusText = (status: TripStatus): string => {
   switch (status) {
-    case 'gepland':
+    case 'planned':
       return 'Gepland';
-    case 'op_reis':
+    case 'on_trip':
       return 'Op reis';
-    case 'gearchiveerd':
+    case 'archived':
       return 'Gearchiveerd';
     default:
       return status;

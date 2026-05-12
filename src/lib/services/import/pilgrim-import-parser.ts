@@ -1,26 +1,26 @@
 import ExcelJS from 'exceljs';
 
 export interface PilgrimRowData {
-  voornaam: string;
-  achternaam: string;
-  geboortedatum: string | number | Date;
-  nationaliteit: string | null;
-  geslacht: string | null;
-  voorkeurstaal: string | null;
+  first_name: string;
+  last_name: string;
+  date_of_birth: string | number | Date;
+  nationality: string | null;
+  gender: string | null;
+  preferred_language: string | null;
   email: string;
-  mobiel: string | null;
-  adres: string | null;
-  postcode: string | null;
-  woonplaats: string | null;
-  noodcontact_relatie: string | null;
-  noodcontact_naam: string | null;
-  noodcontact_mobiel: string | null;
-  paspoortnummer: string | null;
-  paspoort_vervaldatum: string | number | Date;
-  visum_status: string | null;
-  visum_vervaldatum: string | number | Date;
-  medische_aandoeningen: string | null;
-  rolstoel: unknown;
+  mobile: string | null;
+  address: string | null;
+  postal_code: string | null;
+  city: string | null;
+  emergency_contact_relationship: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_mobile: string | null;
+  passport_number: string | null;
+  passport_expiry_date: string | number | Date;
+  visa_status: string | null;
+  visa_expiry_date: string | number | Date;
+  medical_conditions: string | null;
+  wheelchair: unknown;
   booking_number: string | null;
   co_bookers_together: unknown;
   room_type_booked: string | null;
@@ -132,9 +132,9 @@ export async function parseExcelFile(fileBuffer: ArrayBuffer): Promise<Record<st
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validateSingleRow(row: Record<string, unknown>, rowNumber: number): void {
-  if (!row.voornaam || !row.achternaam || !row.email) {
+  if (!row.first_name || !row.last_name || !row.email) {
     throw new PilgrimImportValidationError(
-      `Rij ${rowNumber}: Voornaam, achternaam en email zijn verplicht`,
+      `Rij ${rowNumber}: FirstName, last_name en email zijn verplicht`,
       rowNumber,
     );
   }

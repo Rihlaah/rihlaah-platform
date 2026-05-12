@@ -1,40 +1,40 @@
 export interface Pilgrim {
   id: string;
   auth_user_id?: string;
-  organisatie_id: string;
+  organization_id: string;
 
-  voornaam: string;
-  achternaam: string;
-  geboortedatum: string;
-  nationaliteit: string;
-  geslacht: 'man' | 'vrouw';
-  voorkeurstaal: string;
-  profielfoto_url?: string;
+  first_name: string;
+  last_name: string;
+  date_of_birth: string;
+  nationality: string;
+  gender: 'male' | 'female';
+  preferred_language: string;
+  profile_photo_url?: string;
 
   email: string;
-  mobiel: string;
-  adres: string;
-  postcode: string;
-  woonplaats: string;
+  mobile: string;
+  address: string;
+  postal_code: string;
+  city: string;
 
-  noodcontact_relatie: string;
-  noodcontact_naam: string;
-  noodcontact_mobiel: string;
+  emergency_contact_relationship: string;
+  emergency_contact_name: string;
+  emergency_contact_mobile: string;
 
-  paspoortnummer: string;
-  paspoort_vervaldatum: string;
-  visum_status: 'Geldig' | 'Verlopen' | 'Aangevraagd' | 'Nog aanvragen';
-  visum_vervaldatum?: string;
+  passport_number: string;
+  passport_expiry_date: string;
+  visa_status: 'Valid' | 'Expired' | 'Requested' | 'To request';
+  visa_expiry_date?: string;
 
-  medische_aandoeningen?: string;
-  rolstoel?: boolean;
+  medical_conditions?: string;
+  wheelchair?: boolean;
 
-  registratiedatum: string;
-  laatste_interactie_datum?: string;
-  voorkeursmethode_contact?: string;
+  registration_date: string;
+  last_interaction_date?: string;
+  preferred_contact_method?: string;
 
-  verificatiestatus_documenten: 'Compleet' | 'Incompleet';
-  appversie: string;
+  document_verification_status: 'Complete' | 'Incomplete';
+  app_version: string;
 
   room_type_booked?: '1-persoons' | '2-persoons' | '3-persoons' | '4-persoons' | null;
 

@@ -2,27 +2,27 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface GuideFormData {
   email: string;
-  voornaam: string;
-  achternaam: string;
-  mobiel?: string;
-  profielfoto_url?: string;
+  first_name: string;
+  last_name: string;
+  mobile?: string;
+  profile_photo_url?: string;
   [key: string]: unknown;
 }
 
 interface UpsertUserInput {
   authUserId: string;
-  organisatieId: string;
+  organizationId: string;
   formData: GuideFormData;
   createdByUserId: string;
 }
 
 function sanitizeGuideData(input: UpsertUserInput): Record<string, unknown> {
-  const { formData, organisatieId, authUserId, createdByUserId: createdBy } = input;
+  const { formData, organizationId, authUserId, createdByUserId: createdBy } = input;
   const data: Record<string, unknown> = {
     ...formData,
-    organisatie_id: organisatieId,
+    organization_id: organizationId,
     auth_user_id: authUserId,
-    documenten_verificatiestatus: 'pending',
+    document_verification_status: 'pending',
     created_by: createdBy,
   };
 
@@ -33,8 +33,8 @@ function sanitizeGuideData(input: UpsertUserInput): Record<string, unknown> {
   }
 
   delete data.status;
-  if (!data.profielfoto_url) {
-    delete data.profielfoto_url;
+  if (!data.profile_photo_url) {
+    delete data.profile_photo_url;
   }
 
   return data;
@@ -42,7 +42,7 @@ function sanitizeGuideData(input: UpsertUserInput): Record<string, unknown> {
 
 export async function upsertUserRecord({
   authUserId,
-  organisatieId,
+  organizationId,
   formData,
   createdByUserId,
 }: UpsertUserInput): Promise<string> {
@@ -52,7 +52,7 @@ export async function upsertUserRecord({
     .from('users')
     .select('id, role')
     .eq('auth_user_id', authUserId)
-    .eq('organisatie_id', organisatieId)
+    .eq('organization_id', organizationId)
     .maybeSingle();
 
   if (fetchError) {
@@ -63,7 +63,7 @@ export async function upsertUserRecord({
     return updateUserGuideRole(existing.id, existing.role ?? []);
   }
 
-  return insertNewUser({ authUserId, organisatieId, formData, createdByUserId });
+  return insertNewUser({ authUserId, organizationId, formData, createdByUserId });
 }
 
 async function updateUserGuideRole(userId: string, currentRoles: string[]): Promise<string> {
@@ -85,7 +85,7 @@ async function updateUserGuideRole(userId: string, currentRoles: string[]): Prom
 
 async function insertNewUser({
   authUserId,
-  organisatieId,
+  organizationId,
   formData,
   createdByUserId,
 }: UpsertUserInput): Promise<string> {
@@ -95,13 +95,13 @@ async function insertNewUser({
     .from('users')
     .insert({
       auth_user_id: authUserId,
-      organisatie_id: organisatieId,
+      organization_id: organizationId,
       email: formData.email,
-      voornaam: formData.voornaam,
-      achternaam: formData.achternaam,
-      mobiel: formData.mobiel,
+      first_name: formData.first_name,
+      last_name: formData.last_name,
+      mobile: formData.mobile,
       role: ['guide'],
-      status: 'actief',
+      status: 'active',
       created_by: createdByUserId,
     })
     .select('id')
@@ -121,7 +121,7 @@ export async function upsertGuideRecord(input: UpsertUserInput): Promise<string>
     .from('guides')
     .select('id')
     .eq('auth_user_id', input.authUserId)
-    .eq('organisatie_id', input.organisatieId)
+    .eq('organization_id', input.organizationId)
     .maybeSingle();
 
   if (fetchError) {

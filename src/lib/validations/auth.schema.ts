@@ -14,8 +14,8 @@ export type CreateUserInput = z.infer<typeof createUserSchema>;
 export const createAdminSchema = z.object({
   email: emailSchema,
   password: z.string().min(MIN_PASSWORD_LENGTH, 'Wachtwoord moet minimaal 8 tekens zijn'),
-  voornaam: z.string().optional(),
-  achternaam: z.string().optional(),
+  first_name: z.string().optional(),
+  last_name: z.string().optional(),
 });
 
 export type CreateAdminInput = z.infer<typeof createAdminSchema>;

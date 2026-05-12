@@ -2,12 +2,12 @@ export interface User {
   id: string;
   auth_user_id: string;
   email: string;
-  voornaam?: string;
-  achternaam?: string;
-  mobiel?: string;
-  role: ('admin' | 'organisator' | 'guide' | 'pilgrim')[];
-  organisatie_id?: string;
-  status: 'actief' | 'inactief' | 'pending';
+  first_name?: string;
+  last_name?: string;
+  mobile?: string;
+  role: ('admin' | 'organizer' | 'guide' | 'pilgrim')[];
+  organization_id?: string;
+  status: 'active' | 'inactive' | 'pending';
   created_by?: string;
   last_activity?: string;
   last_login?: string;
@@ -15,24 +15,24 @@ export interface User {
   updated_at: string;
 }
 
-export interface UserWithOrganisatie extends User {
-  organisatie?: {
+export interface UserWithOrganization extends User {
+  organization?: {
     id: string;
-    bedrijfsnaam: string;
+    company_name: string;
   };
   created_by_user?: {
     id: string;
-    voornaam?: string;
-    achternaam?: string;
+    first_name?: string;
+    last_name?: string;
   };
 }
 
-export interface UserOrganisation {
-  organisatie_id: string;
-  role: ('admin' | 'organisator' | 'guide' | 'pilgrim')[];
-  status: 'actief' | 'inactief' | 'pending';
-  organisatie: {
+export interface UserOrganization {
+  organization_id: string;
+  role: ('admin' | 'organizer' | 'guide' | 'pilgrim')[];
+  status: 'active' | 'inactive' | 'pending';
+  organization: {
     id: string;
-    bedrijfsnaam: string;
+    company_name: string;
   } | null;
 }

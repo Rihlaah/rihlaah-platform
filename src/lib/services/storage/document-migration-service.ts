@@ -9,7 +9,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 interface BookingPilgrimWithDraft {
   id: string;
   pilgrim_id: string | null;
-  paspoort_document_url: string | null;
+  passport_document_url: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -116,7 +116,7 @@ async function deleteDraftFile(supabase: SupabaseClient, draftPath: string): Pro
 async function clearDraftUrl(supabase: SupabaseClient, bookingPilgrimId: string): Promise<void> {
   const { error } = await supabase
     .from('booking_pilgrims')
-    .update({ paspoort_document_url: null })
+    .update({ passport_document_url: null })
     .eq('id', bookingPilgrimId);
 
   if (error) {
@@ -136,11 +136,11 @@ async function migrateSinglePilgrimDocument(
   supabase: SupabaseClient,
   pilgrim: BookingPilgrimWithDraft,
 ): Promise<void> {
-  if (!pilgrim.paspoort_document_url || !pilgrim.pilgrim_id) {
+  if (!pilgrim.passport_document_url || !pilgrim.pilgrim_id) {
     return;
   }
 
-  const draftPath = extractDraftPath(pilgrim.paspoort_document_url);
+  const draftPath = extractDraftPath(pilgrim.passport_document_url);
   if (!draftPath) {
     return;
   }
@@ -185,9 +185,9 @@ async function fetchPilgrimsWithDrafts(
 ): Promise<BookingPilgrimWithDraft[]> {
   const { data, error } = await supabase
     .from('booking_pilgrims')
-    .select('id, pilgrim_id, paspoort_document_url')
+    .select('id, pilgrim_id, passport_document_url')
     .eq('booking_id', bookingId)
-    .not('paspoort_document_url', 'is', null);
+    .not('passport_document_url', 'is', null);
 
   if (error) {
     throw new Error(`Failed to fetch booking_pilgrims: ${error.message}`);

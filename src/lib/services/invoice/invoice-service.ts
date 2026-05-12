@@ -24,7 +24,7 @@ interface InvoiceData {
 interface BookingData {
   id: string;
   booking_number: string;
-  organisation_id: string;
+  organization_id: string;
   total_amount: number;
   room_selection: unknown;
   extras_selection: unknown;
@@ -55,7 +55,7 @@ async function fetchBookingData(bookingId: string): Promise<BookingData | null> 
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('bookings')
-    .select('id, booking_number, organisation_id, total_amount, room_selection, extras_selection')
+    .select('id, booking_number, organization_id, total_amount, room_selection, extras_selection')
     .eq('id', bookingId)
     .single();
 
@@ -93,11 +93,11 @@ async function fetchTripName(bookingId: string): Promise<string> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from('bookings')
-    .select('trip:trips(reisnaam)')
+    .select('trip:trips(trip_name)')
     .eq('id', bookingId)
     .single();
-  const trip = data?.trip as unknown as { reisnaam: string } | null;
-  return trip?.reisnaam ?? '';
+  const trip = data?.trip as unknown as { trip_name: string } | null;
+  return trip?.trip_name ?? '';
 }
 
 interface BuildInvoiceLinesInput {
@@ -229,7 +229,7 @@ export async function emailInvoiceToCustomer({
     const [pilgrims, tripName, { branding }] = await Promise.all([
       fetchAllPilgrims(bookingId),
       fetchTripName(bookingId),
-      getOrganizationBranding(booking.organisation_id),
+      getOrganizationBranding(booking.organization_id),
     ]);
 
     const invoiceLines = buildInvoiceLines({ invoice, booking, pilgrims, tripName });
@@ -245,7 +245,7 @@ export async function emailInvoiceToCustomer({
       isCreditNote: invoice.type === 'credit_note',
       pdfBuffer: Buffer.from(pdfBase64, 'base64'),
       branding,
-      organisationId: booking.organisation_id,
+      organizationId: booking.organization_id,
     });
 
     if (!emailResult.success) {
@@ -264,12 +264,12 @@ export async function emailInvoiceToCustomer({
   }
 }
 
-async function fetchLegacyOrganisation(organisationId: string) {
+async function fetchLegacyOrganization(organizationId: string) {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
-    .from('organisaties')
-    .select('id, bedrijfsnaam, email, telefoon')
-    .eq('id', organisationId)
+    .from('organizations')
+    .select('id, company_name, email, phone')
+    .eq('id', organizationId)
     .single();
   return data;
 }
@@ -294,8 +294,8 @@ export async function emailInvoiceToCustomerLegacy({
 
     const { invoice, booking, mainPilgrim } = result;
 
-    const organisation = await fetchLegacyOrganisation(booking.organisation_id);
-    if (!organisation) {
+    const organization = await fetchLegacyOrganization(booking.organization_id);
+    if (!organization) {
       return { success: false, message: 'Organisatie niet gevonden.' };
     }
 
@@ -306,10 +306,10 @@ export async function emailInvoiceToCustomerLegacy({
       bookingNumber: booking.booking_number,
       totalAmount: formatCurrencyEur(Math.abs(invoice.total_amount || 0)),
       pdfBuffer: Buffer.from(pdfBase64, 'base64'),
-      organisation: {
-        name: organisation.bedrijfsnaam,
-        email: organisation.email,
-        phone: organisation.telefoon,
+      organization: {
+        name: organization.company_name,
+        email: organization.email,
+        phone: organization.phone,
       },
     });
 

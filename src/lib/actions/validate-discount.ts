@@ -5,12 +5,12 @@ import { validateDiscountCode as validateDiscount } from '@/lib/services/discoun
 export async function validateDiscountCode(
   ...args: [
     code: string,
-    organisatieId: string,
+    organizationId: string,
     tripId: string,
     totalAmount: number,
     paxCount: number,
   ]
 ) {
-  const [code, organisatieId, tripId, totalAmount, paxCount] = args;
-  return validateDiscount({ code, organisatieId, tripId, totalAmount, paxCount });
+  const [code, organizationId, tripId, totalAmount, paxCount] = args;
+  return validateDiscount({ code, organizationId, tripId, totalAmount, paxCount });
 }

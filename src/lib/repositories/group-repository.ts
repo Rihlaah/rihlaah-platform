@@ -62,7 +62,7 @@ interface GroupPilgrimRow {
 interface TripPilgrimRow {
   pilgrim_id: string;
   booking_number: string | null;
-  pilgrim: { id: string; voornaam: string; achternaam: string } | null;
+  pilgrim: { id: string; first_name: string; last_name: string } | null;
 }
 
 interface RawGroupPilgrimRow {
@@ -183,16 +183,16 @@ function selectClient(useAdmin: boolean) {
 
 const GROUP_PILGRIM_DETAIL_QUERY = `
   *,
-  guide:guides(id, voornaam, achternaam),
+  guide:guides(id, first_name, last_name),
   group_pilgrims(
     id,
     pilgrim:pilgrims(
       id,
-      voornaam,
-      achternaam,
+      first_name,
+      last_name,
       email,
-      mobiel,
-      profielfoto_url
+      mobile,
+      profile_photo_url
     )
   )
 `;
@@ -277,7 +277,7 @@ async function fetchTripPilgrimsWithBookingData(
   const client = selectClient(useAdmin);
   const { data, error } = await client
     .from('trip_pilgrims')
-    .select('pilgrim_id, booking_number, pilgrim:pilgrims(id, voornaam, achternaam)')
+    .select('pilgrim_id, booking_number, pilgrim:pilgrims(id, first_name, last_name)')
     .eq('trip_id', tripId)
     .in('pilgrim_id', pilgrimIds);
 

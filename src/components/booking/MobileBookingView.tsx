@@ -118,15 +118,15 @@ function isValidDate(dateString: string): boolean {
 // ---------------------------------------------------------------------------
 
 interface FormFields {
-  voornaam: string;
-  achternaam: string;
+  first_name: string;
+  last_name: string;
   emailadres: string;
-  telefoon: string;
-  adres: string;
-  postcode: string;
-  plaats: string;
+  phone: string;
+  address: string;
+  postal_code: string;
+  city: string;
   land: string;
-  geboortedatum: string;
+  date_of_birth: string;
   termsAccepted: boolean;
   paymentProvider: string;
 }
@@ -134,13 +134,13 @@ interface FormFields {
 function validateRequiredFields(fields: FormFields): Record<string, string> {
   const errors: Record<string, string> = {};
   const requiredChecks: [string, string, string][] = [
-    ['voornaam', fields.voornaam, 'Voornaam is verplicht'],
-    ['achternaam', fields.achternaam, 'Achternaam is verplicht'],
+    ['first_name', fields.first_name, 'Voornaam is verplicht'],
+    ['last_name', fields.last_name, 'Achternaam is verplicht'],
     ['emailadres', fields.emailadres, 'E-mailadres is verplicht'],
-    ['telefoon', fields.telefoon, 'Telefoonnummer is verplicht'],
-    ['adres', fields.adres, 'Adres is verplicht'],
-    ['postcode', fields.postcode, 'Postcode is verplicht'],
-    ['plaats', fields.plaats, 'Woonplaats is verplicht'],
+    ['phone', fields.phone, 'Mobiel is verplicht'],
+    ['address', fields.address, 'Adres is verplicht'],
+    ['postal_code', fields.postal_code, 'Postcode is verplicht'],
+    ['city', fields.city, 'Stad is verplicht'],
   ];
   for (const [field, value, message] of requiredChecks) {
     if (!value) {
@@ -150,22 +150,22 @@ function validateRequiredFields(fields: FormFields): Record<string, string> {
   return errors;
 }
 
-function validateBirthdate(geboortedatum: string): string | null {
-  if (!geboortedatum) {
+function validateBirthdate(date_of_birth: string): string | null {
+  if (!date_of_birth) {
     return 'Geboortedatum is verplicht';
   }
-  if (!isValidDate(geboortedatum)) {
+  if (!isValidDate(date_of_birth)) {
     return 'Voer een geldige geboortedatum in (dd-mm-jjjj)';
   }
   return null;
 }
 
-function validateDutchPostcode(postcode: string, land: string): string | null {
-  if (!postcode || (land !== 'NL' && land !== 'Nederland')) {
+function validateDutchPostalCode(postal_code: string, land: string): string | null {
+  if (!postal_code || (land !== 'NL' && land !== 'Nederland')) {
     return null;
   }
-  const cleanPostcode = postcode.replace(/\s/g, '');
-  if (!/^[0-9]{4}[A-Z]{2}$/.test(cleanPostcode)) {
+  const cleanPostalCode = postal_code.replace(/\s/g, '');
+  if (!/^[0-9]{4}[A-Z]{2}$/.test(cleanPostalCode)) {
     return 'Voer een geldige Nederlandse postcode in (1234AB)';
   }
   return null;
@@ -174,14 +174,14 @@ function validateDutchPostcode(postcode: string, land: string): string | null {
 function validateBookingForm(fields: FormFields): Record<string, string> {
   const errors = validateRequiredFields(fields);
 
-  const birthdateError = validateBirthdate(fields.geboortedatum);
+  const birthdateError = validateBirthdate(fields.date_of_birth);
   if (birthdateError) {
-    errors.geboortedatum = birthdateError;
+    errors.date_of_birth = birthdateError;
   }
 
-  const postcodeError = validateDutchPostcode(fields.postcode, fields.land);
-  if (postcodeError) {
-    errors.postcode = postcodeError;
+  const postalCodeError = validateDutchPostalCode(fields.postal_code, fields.land);
+  if (postalCodeError) {
+    errors.postal_code = postalCodeError;
   }
 
   if (!fields.termsAccepted) {
@@ -198,15 +198,15 @@ function validateBookingForm(fields: FormFields): Record<string, string> {
 // Booking data builder
 // ---------------------------------------------------------------------------
 
-function formatBirthDate(geboortedatum: string): string {
-  if (!geboortedatum || !geboortedatum.includes('-')) {
-    return geboortedatum;
+function formatBirthDate(date_of_birth: string): string {
+  if (!date_of_birth || !date_of_birth.includes('-')) {
+    return date_of_birth;
   }
-  const parts = geboortedatum.split('-');
+  const parts = date_of_birth.split('-');
   if (parts.length === 3) {
     return `${parts[2]}-${parts[1]}-${parts[0]}`;
   }
-  return geboortedatum;
+  return date_of_birth;
 }
 
 // ---------------------------------------------------------------------------
@@ -428,41 +428,41 @@ function FaqTab({ faq }: { faq: unknown }) {
 
 function areAllFieldsFilled(fields: {
   aanhef: string;
-  voornaam: string;
-  achternaam: string;
-  adres: string;
-  postcode: string;
-  plaats: string;
+  first_name: string;
+  last_name: string;
+  address: string;
+  postal_code: string;
+  city: string;
   land: string;
-  geboortedatum: string;
-  telefoon: string;
+  date_of_birth: string;
+  phone: string;
   emailadres: string;
   paymentProvider: string;
 }): boolean {
   const textFields = [
-    fields.voornaam,
-    fields.achternaam,
-    fields.adres,
-    fields.postcode,
-    fields.plaats,
+    fields.first_name,
+    fields.last_name,
+    fields.address,
+    fields.postal_code,
+    fields.city,
     fields.land,
-    fields.telefoon,
+    fields.phone,
     fields.emailadres,
   ];
-  const nonTrimFields = [fields.aanhef, fields.geboortedatum, fields.paymentProvider];
+  const nonTrimFields = [fields.aanhef, fields.date_of_birth, fields.paymentProvider];
   return textFields.every((val) => val.trim() !== '') && nonTrimFields.every((val) => val !== '');
 }
 
 function checkFormValidity(fields: {
   aanhef: string;
-  voornaam: string;
-  achternaam: string;
-  adres: string;
-  postcode: string;
-  plaats: string;
+  first_name: string;
+  last_name: string;
+  address: string;
+  postal_code: string;
+  city: string;
   land: string;
-  geboortedatum: string;
-  telefoon: string;
+  date_of_birth: string;
+  phone: string;
   emailadres: string;
   paymentProvider: string;
   termsAccepted: boolean;
@@ -480,16 +480,16 @@ function checkFormValidity(fields: {
 
 interface BuildBookingDataParams {
   tripId: string | undefined;
-  organisationId: string | undefined;
+  organizationId: string | undefined;
   aanhef: string;
-  voornaam: string;
-  achternaam: string;
-  adres: string;
-  postcode: string;
-  plaats: string;
+  first_name: string;
+  last_name: string;
+  address: string;
+  postal_code: string;
+  city: string;
   land: string;
-  geboortedatum: string;
-  telefoon: string;
+  date_of_birth: string;
+  phone: string;
   emailadres: string;
   travelers: Record<string, number>;
   selectedRooms: Record<string, number>;
@@ -531,19 +531,19 @@ function buildBookingData(params: BuildBookingDataParams) {
 
   return {
     trip_id: params.tripId,
-    organisation_id: params.organisationId,
+    organization_id: params.organizationId,
     main_booker: {
       aanhef: params.aanhef === 'heer' ? 'heer' : 'mevrouw',
-      voornaam: params.voornaam,
-      achternaam: params.achternaam,
-      adres: params.adres,
-      postcode: params.postcode,
-      plaats: params.plaats,
+      first_name: params.first_name,
+      last_name: params.last_name,
+      address: params.address,
+      postal_code: params.postal_code,
+      city: params.city,
       land: params.land || 'NL',
-      geboortedatum: formatBirthDate(params.geboortedatum),
-      telefoon: params.telefoon,
+      date_of_birth: formatBirthDate(params.date_of_birth),
+      phone: params.phone,
       emailadres: params.emailadres,
-      gender: params.aanhef === 'heer' ? 'man' : 'vrouw',
+      gender: params.aanhef === 'heer' ? 'male' : 'female',
     },
     travelers: params.travelers,
     room_selection: buildRoomSelection(params.selectedRooms, params.roomtypes),
@@ -618,14 +618,14 @@ async function submitBookingAndRedirect(config: {
 
 function useFormFields() {
   const [aanhef, setAanhef] = useState<'heer' | 'mevrouw' | ''>('');
-  const [voornaam, setVoornaam] = useState('');
-  const [achternaam, setAchternaam] = useState('');
-  const [adres, setAdres] = useState('');
-  const [postcode, setPostcode] = useState('');
-  const [plaats, setPlaats] = useState('');
+  const [first_name, setFirstName] = useState('');
+  const [last_name, setLastName] = useState('');
+  const [address, setAddress] = useState('');
+  const [postal_code, setPostalCode] = useState('');
+  const [city, setCity] = useState('');
   const [land, setLand] = useState('');
-  const [geboortedatum, setGeboortedatum] = useState('');
-  const [telefoon, setTelefoon] = useState('');
+  const [date_of_birth, setDateOfBirth] = useState('');
+  const [phone, setPhone] = useState('');
   const [emailadres, setEmailadres] = useState('');
   const [paymentProvider, setPaymentProvider] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -635,22 +635,22 @@ function useFormFields() {
   return {
     aanhef,
     setAanhef,
-    voornaam,
-    setVoornaam,
-    achternaam,
-    setAchternaam,
-    adres,
-    setAdres,
-    postcode,
-    setPostcode,
-    plaats,
-    setPlaats,
+    first_name,
+    setFirstName,
+    last_name,
+    setLastName,
+    address,
+    setAddress,
+    postal_code,
+    setPostalCode,
+    city,
+    setCity,
     land,
     setLand,
-    geboortedatum,
-    setGeboortedatum,
-    telefoon,
-    setTelefoon,
+    date_of_birth,
+    setDateOfBirth,
+    phone,
+    setPhone,
     emailadres,
     setEmailadres,
     paymentProvider,
@@ -793,7 +793,7 @@ function useBookingInitialization(personsConfig: unknown, bookingStep: 1 | 2) {
 }
 
 function useMobileBookingState(props: DesktopBookingViewProps) {
-  const { trip, personsConfig, roomtypes, extras, tripId, organisationId } = props;
+  const { trip, personsConfig, roomtypes, extras, tripId, organizationId } = props;
   const { depositEnabled, depositPercentage } = props;
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>('booking');
@@ -812,7 +812,7 @@ function useMobileBookingState(props: DesktopBookingViewProps) {
     computed,
     handlers: { trackEvent, router },
     tripId,
-    organisationId,
+    organizationId,
     roomtypes,
     extras,
     depositEnabled,
@@ -937,15 +937,15 @@ function useMobileBookingHandlers(config: {
       }));
     },
     handleBirthdateChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-      form.setGeboortedatum(formatBirthdateInput(e.target.value));
-      if (form.validationErrors.geboortedatum) {
-        form.setValidationErrors((prev) => ({ ...prev, geboortedatum: '' }));
+      form.setDateOfBirth(formatBirthdateInput(e.target.value));
+      if (form.validationErrors.date_of_birth) {
+        form.setValidationErrors((prev) => ({ ...prev, date_of_birth: '' }));
       }
     },
-    handlePostcodeChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-      form.setPostcode(e.target.value.toUpperCase());
-      if (form.validationErrors.postcode) {
-        form.setValidationErrors((prev) => ({ ...prev, postcode: '' }));
+    handlePostalCodeChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      form.setPostalCode(e.target.value.toUpperCase());
+      if (form.validationErrors.postal_code) {
+        form.setValidationErrors((prev) => ({ ...prev, postal_code: '' }));
       }
     },
   };
@@ -964,19 +964,18 @@ function useMobileBookingComputed(config: {
     (sum, count) => sum + count,
     0,
   );
-  const days =
-    trip.startdatum && trip.einddatum ? getDaysArray(trip.startdatum, trip.einddatum) : [];
+  const days = trip.start_date && trip.end_date ? getDaysArray(trip.start_date, trip.end_date) : [];
 
   const isFormValid = checkFormValidity({
     aanhef: form.aanhef,
-    voornaam: form.voornaam,
-    achternaam: form.achternaam,
-    adres: form.adres,
-    postcode: form.postcode,
-    plaats: form.plaats,
+    first_name: form.first_name,
+    last_name: form.last_name,
+    address: form.address,
+    postal_code: form.postal_code,
+    city: form.city,
     land: form.land,
-    geboortedatum: form.geboortedatum,
-    telefoon: form.telefoon,
+    date_of_birth: form.date_of_birth,
+    phone: form.phone,
     emailadres: form.emailadres,
     paymentProvider: form.paymentProvider,
     termsAccepted: form.termsAccepted,
@@ -994,7 +993,7 @@ function useBookingSubmitHandler(config: {
     router: ReturnType<typeof useRouter>;
   };
   tripId: string | undefined;
-  organisationId: string | undefined;
+  organizationId: string | undefined;
   roomtypes: DesktopBookingViewProps['roomtypes'];
   extras: DesktopBookingViewProps['extras'];
   depositEnabled: boolean;
@@ -1008,15 +1007,15 @@ function useBookingSubmitHandler(config: {
     form.setValidationErrors({});
 
     const newErrors = validateBookingForm({
-      voornaam: form.voornaam,
-      achternaam: form.achternaam,
+      first_name: form.first_name,
+      last_name: form.last_name,
       emailadres: form.emailadres,
-      telefoon: form.telefoon,
-      adres: form.adres,
-      postcode: form.postcode,
-      plaats: form.plaats,
+      phone: form.phone,
+      address: form.address,
+      postal_code: form.postal_code,
+      city: form.city,
       land: form.land,
-      geboortedatum: form.geboortedatum,
+      date_of_birth: form.date_of_birth,
       termsAccepted: form.termsAccepted,
       paymentProvider: form.paymentProvider,
     });
@@ -1047,16 +1046,16 @@ async function processBookingSubmission(params: {
   try {
     const bookingData = buildBookingData({
       tripId: config.tripId,
-      organisationId: config.organisationId,
+      organizationId: config.organizationId,
       aanhef: form.aanhef,
-      voornaam: form.voornaam,
-      achternaam: form.achternaam,
-      adres: form.adres,
-      postcode: form.postcode,
-      plaats: form.plaats,
+      first_name: form.first_name,
+      last_name: form.last_name,
+      address: form.address,
+      postal_code: form.postal_code,
+      city: form.city,
       land: form.land,
-      geboortedatum: form.geboortedatum,
-      telefoon: form.telefoon,
+      date_of_birth: form.date_of_birth,
+      phone: form.phone,
       emailadres: form.emailadres,
       travelers: selection.travelers,
       selectedRooms: selection.selectedRooms,
@@ -1087,9 +1086,9 @@ async function processBookingSubmission(params: {
 function buildSummaryProps(config: any) {
   const { props, selection, computed, bookingStep, setBookingStep, trackEvent } = config;
   return {
-    tripName: props.trip.reisnaam,
-    startDate: props.trip.startdatum,
-    endDate: props.trip.einddatum,
+    tripName: props.trip.trip_name,
+    startDate: props.trip.start_date,
+    endDate: props.trip.end_date,
     durationDays: props.durationDays,
     personsConfig: props.personsConfig,
     travelers: selection.travelers,
@@ -1110,7 +1109,7 @@ function buildSummaryProps(config: any) {
     paymentRegulation: selection.paymentRegulation,
     setPaymentRegulation: selection.setPaymentRegulation,
     tripId: props.tripId,
-    organisationId: props.organisationId,
+    organizationId: props.organizationId,
     discountCodeId: selection.discountCodeId,
     discountAmount: selection.discountAmount,
     setDiscountCodeId: selection.setDiscountCodeId,
@@ -1156,7 +1155,7 @@ function BookingTabContent(layoutProps: any) {
     <BookingStepTwo
       formState={{
         ...form,
-        handlePostcodeChange: handlers.handlePostcodeChange,
+        handlePostalCodeChange: handlers.handlePostalCodeChange,
         handleBirthdateChange: handlers.handleBirthdateChange,
         isFormValid: computed.isFormValid,
         handleSubmit,

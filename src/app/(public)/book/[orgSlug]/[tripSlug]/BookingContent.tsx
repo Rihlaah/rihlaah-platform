@@ -1,7 +1,7 @@
 'use client';
 
 interface BookingData {
-  organisation: {
+  organization: {
     id: string;
     name: string;
     slug: string;

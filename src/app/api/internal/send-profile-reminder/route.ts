@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       bookingNumber: body.bookingNumber,
       completionLink: body.completionLink,
       expiresInHours: body.expiresInHours,
-      organisationId: body.organisationId,
+      organizationId: body.organizationId,
     });
 
     return NextResponse.json({

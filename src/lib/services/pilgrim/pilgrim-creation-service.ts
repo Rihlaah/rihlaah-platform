@@ -19,7 +19,7 @@ export class PilgrimCreationError extends Error {
 
 interface PublicUserUpsertParams {
   authUserId: string;
-  organisationId: string;
+  organizationId: string;
   email: string;
   firstName: string | null;
   lastName: string | null;
@@ -119,13 +119,13 @@ export async function findOrCreateAuthUser(email: string): Promise<string> {
 
 async function findExistingPublicUser(
   supabase: SupabaseClient,
-  organisationId: string,
+  organizationId: string,
   email: string,
 ): Promise<{ id: string; auth_user_id: string | null } | null> {
   const { data, error } = await supabase
     .from('users')
     .select('id, auth_user_id')
-    .eq('organisatie_id', organisationId)
+    .eq('organization_id', organizationId)
     .eq('email', email)
     .maybeSingle();
 
@@ -180,12 +180,12 @@ async function insertPublicUser(
     .from('users')
     .insert({
       auth_user_id: params.authUserId,
-      organisatie_id: params.organisationId,
+      organization_id: params.organizationId,
       email: params.email,
-      voornaam: params.firstName,
-      achternaam: params.lastName,
+      first_name: params.firstName,
+      last_name: params.lastName,
       role: ['pilgrim'],
-      status: 'actief',
+      status: 'active',
     })
     .select()
     .single();
@@ -214,7 +214,7 @@ async function handleRaceConditionFallback(
   supabase: SupabaseClient,
   params: PublicUserUpsertParams,
 ): Promise<void> {
-  const found = await findExistingPublicUser(supabase, params.organisationId, params.email);
+  const found = await findExistingPublicUser(supabase, params.organizationId, params.email);
 
   if (!found) {
     throw new PilgrimCreationError(
@@ -224,13 +224,13 @@ async function handleRaceConditionFallback(
 }
 
 /**
- * Ensure a public user record exists for the given email + organisation.
+ * Ensure a public user record exists for the given email + organization.
  * Creates or updates as needed.
  */
 export async function upsertPublicUser(params: PublicUserUpsertParams): Promise<void> {
   const supabase = getSupabaseAdmin();
 
-  const existing = await findExistingPublicUser(supabase, params.organisationId, params.email);
+  const existing = await findExistingPublicUser(supabase, params.organizationId, params.email);
 
   if (existing) {
     await updateAuthUserIdIfNeeded({

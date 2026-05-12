@@ -9,9 +9,9 @@ import AdminHeader from '@/components/layout/AdminHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 
-import type { UserWithOrganisatie } from '@/lib/types';
+import type { UserWithOrganization } from '@/lib/types';
 
-type SortableField = 'voornaam' | 'achternaam' | 'role' | 'status';
+type SortableField = 'first_name' | 'last_name' | 'role' | 'status';
 
 function getRoleDisplayName(role: string[] | string): string {
   const roles = Array.isArray(role) ? role : [role];
@@ -22,7 +22,7 @@ function getRoleDisplayName(role: string[] | string): string {
 
   const roleLabels: Record<string, string> = {
     admin: 'Admin',
-    organisator: 'Organisator',
+    organizer: 'Organisator',
     guide: 'Begeleider',
     pilgrim: 'Pelgrim',
   };
@@ -34,7 +34,7 @@ function getRoleBadgeClass(role: string[] | string): string {
   const displayName = getRoleDisplayName(role);
   const roleClasses: Record<string, string> = {
     Admin: 'bg-purple-100 text-purple-800',
-    Organisator: 'bg-blue-100 text-blue-800',
+    Organizer: 'bg-blue-100 text-blue-800',
     Begeleider: 'bg-green-100 text-green-800',
   };
 
@@ -43,20 +43,33 @@ function getRoleBadgeClass(role: string[] | string): string {
 
 function getStatusColor(status: string): string {
   const statusClasses: Record<string, string> = {
-    actief: 'bg-green-100 text-green-800',
-    inactief: 'bg-red-100 text-red-800',
+    active: 'bg-green-100 text-green-800',
+    inactive: 'bg-red-100 text-red-800',
     pending: 'bg-yellow-100 text-yellow-800',
   };
 
   return statusClasses[status] || 'bg-gray-100 text-gray-800';
 }
 
-function getSortValue(user: UserWithOrganisatie, field: SortableField): string {
+function formatUserStatusLabel(status: string): string {
+  if (status === 'active') {
+    return 'Actief';
+  }
+  if (status === 'inactive') {
+    return 'Inactief';
+  }
+  if (status === 'pending') {
+    return 'In behandeling';
+  }
+  return status;
+}
+
+function getSortValue(user: UserWithOrganization, field: SortableField): string {
   switch (field) {
-    case 'voornaam':
-      return (user.voornaam || '').toLowerCase();
-    case 'achternaam':
-      return (user.achternaam || '').toLowerCase();
+    case 'first_name':
+      return (user.first_name || '').toLowerCase();
+    case 'last_name':
+      return (user.last_name || '').toLowerCase();
     case 'role':
       return getRoleDisplayName(user.role).toLowerCase();
     case 'status':
@@ -120,11 +133,11 @@ function SearchInput({ value, onChange }: { value: string; onChange: (value: str
 
 export default function GebruikersPage() {
   const router = useRouter();
-  const [users, setUsers] = useState<UserWithOrganisatie[]>([]);
+  const [users, setUsers] = useState<UserWithOrganization[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortField, setSortField] = useState<SortableField>('voornaam');
+  const [sortField, setSortField] = useState<SortableField>('first_name');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   useEffect(() => {
@@ -202,32 +215,32 @@ export default function GebruikersPage() {
         return true;
       }
       const search = searchTerm.toLowerCase().trim();
-      const voornaam = (user.voornaam || '').toLowerCase().trim();
-      const achternaam = (user.achternaam || '').toLowerCase().trim();
-      return voornaam.startsWith(search) || achternaam.startsWith(search);
+      const first_name = (user.first_name || '').toLowerCase().trim();
+      const last_name = (user.last_name || '').toLowerCase().trim();
+      return first_name.startsWith(search) || last_name.startsWith(search);
     });
   };
 
   const columns = [
     {
       header: 'Gebruiker',
-      render: (item: UserWithOrganisatie) => (
+      render: (item: UserWithOrganization) => (
         <span className="font-medium text-gray-900">
-          {item.voornaam || '-'} {item.achternaam || ''}
+          {item.first_name || '-'} {item.last_name || ''}
         </span>
       ),
       className: 'text-left',
       sortable: true,
-      field: 'voornaam',
+      field: 'first_name',
     },
     {
-      header: 'E-mail adres',
-      render: (item: UserWithOrganisatie) => <span className="text-gray-900">{item.email}</span>,
+      header: 'E-mailadres',
+      render: (item: UserWithOrganization) => <span className="text-gray-900">{item.email}</span>,
       className: 'text-left',
     },
     {
       header: 'Rol',
-      render: (item: UserWithOrganisatie) => (
+      render: (item: UserWithOrganization) => (
         <span
           className={`inline-flex items-center rounded-full px-3 py-1 text-base font-medium ${getRoleBadgeClass(item.role)}`}
         >
@@ -240,12 +253,12 @@ export default function GebruikersPage() {
     },
     {
       header: 'Organisatie',
-      render: (item: UserWithOrganisatie) => (
+      render: (item: UserWithOrganization) => (
         <span className="text-gray-900">
           {hasRole(item.role, 'admin') ? (
             <span className="text-gray-400">-</span>
           ) : (
-            item.organisatie?.bedrijfsnaam || '-'
+            item.organization?.company_name || '-'
           )}
         </span>
       ),
@@ -253,11 +266,11 @@ export default function GebruikersPage() {
     },
     {
       header: 'Status',
-      render: (item: UserWithOrganisatie) => (
+      render: (item: UserWithOrganization) => (
         <span
           className={`inline-flex items-center rounded-full px-3 py-1 text-base font-medium ${getStatusColor(item.status)}`}
         >
-          {item.status}
+          {formatUserStatusLabel(item.status)}
         </span>
       ),
       className: 'text-left',
@@ -266,12 +279,12 @@ export default function GebruikersPage() {
     },
   ];
 
-  const handleRowClick = (item: UserWithOrganisatie) => {
+  const handleRowClick = (item: UserWithOrganization) => {
     router.push(`/dashboard/admin/gebruikers/${item.id}`);
   };
 
   const handleTableSort = (field: string) => {
-    if (field === 'voornaam' || field === 'achternaam' || field === 'role' || field === 'status') {
+    if (field === 'first_name' || field === 'last_name' || field === 'role' || field === 'status') {
       handleSort(field);
     }
   };
@@ -309,7 +322,7 @@ export default function GebruikersPage() {
             sortDirection={sortDirection}
             onRowClick={handleRowClick}
             loading={loading}
-            getRowId={(item: UserWithOrganisatie) => item.id}
+            getRowId={(item: UserWithOrganization) => item.id}
           />
         )}
       </PageContainer>

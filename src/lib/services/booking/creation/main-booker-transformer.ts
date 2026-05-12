@@ -1,20 +1,15 @@
 interface RawMainBooker {
-  voornaam?: string;
   first_name?: string;
-  achternaam?: string;
   last_name?: string;
-  geboortedatum?: string;
+  date_of_birth?: string;
   birthdate?: string;
   gender?: string;
   aanhef?: string;
   emailadres?: string;
   email?: string;
-  telefoon?: string;
   phone?: string;
-  adres?: string;
   address?: string;
-  postcode?: string;
-  plaats?: string;
+  postal_code?: string;
   city?: string;
   land?: string;
   country?: string;
@@ -28,7 +23,7 @@ export interface TransformedMainBooker {
   email: string;
   phone: string | null;
   address: string | null;
-  postcode: string | null;
+  postal_code: string | null;
   city: string | null;
   country: string | null;
 }
@@ -38,37 +33,34 @@ function resolveGender(booker: RawMainBooker): string {
     return booker.gender;
   }
   if (booker.aanhef === 'heer') {
-    return 'man';
+    return 'male';
   }
   if (booker.aanhef === 'mevrouw') {
-    return 'vrouw';
+    return 'female';
   }
   return 'unknown';
 }
 
-function resolveField(dutch: string | undefined, english: string | undefined): string {
-  return dutch || english || '';
+function firstNonEmpty(...values: (string | undefined)[]): string {
+  return values.find((value) => value) ?? '';
 }
 
-function resolveOptionalField(
-  dutch: string | undefined,
-  english: string | undefined,
-): string | null {
-  return dutch || english || null;
+function firstNonEmptyOrNull(...values: (string | undefined)[]): string | null {
+  return values.find((value) => value) ?? null;
 }
 
 export function transformMainBooker(raw: RawMainBooker): TransformedMainBooker {
   return {
-    first_name: resolveField(raw.voornaam, raw.first_name),
-    last_name: resolveField(raw.achternaam, raw.last_name),
-    birthdate: resolveOptionalField(raw.geboortedatum, raw.birthdate),
+    first_name: firstNonEmpty(raw.first_name),
+    last_name: firstNonEmpty(raw.last_name),
+    birthdate: firstNonEmptyOrNull(raw.date_of_birth, raw.birthdate),
     gender: resolveGender(raw),
-    email: resolveField(raw.emailadres, raw.email),
-    phone: resolveOptionalField(raw.telefoon, raw.phone),
-    address: resolveOptionalField(raw.adres, raw.address),
-    postcode: raw.postcode || null,
-    city: resolveOptionalField(raw.plaats, raw.city),
-    country: resolveOptionalField(raw.land, raw.country),
+    email: firstNonEmpty(raw.emailadres, raw.email),
+    phone: firstNonEmptyOrNull(raw.phone),
+    address: firstNonEmptyOrNull(raw.address),
+    postal_code: firstNonEmptyOrNull(raw.postal_code),
+    city: firstNonEmptyOrNull(raw.city),
+    country: firstNonEmptyOrNull(raw.land, raw.country),
   };
 }
 

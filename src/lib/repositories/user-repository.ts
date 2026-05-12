@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { supabase } from '@/lib/supabase/client';
 
-import type { User, UserOrganisation, UserWithOrganisatie } from '@/lib/types';
+import type { User, UserOrganization, UserWithOrganization } from '@/lib/types';
 
 // Time constants for date boundary calculations
 const MILLISECONDS_PER_DAY = 86400000;
@@ -31,20 +31,20 @@ const DUTCH_MONTH_NAMES = [
 
 type CreatorUser = {
   id: string;
-  voornaam: string | null;
-  achternaam: string | null;
+  first_name: string | null;
+  last_name: string | null;
   role: string;
 };
 
 type GroupData = {
   group_name: string | null;
   guide: {
-    voornaam: string | null;
-    achternaam: string | null;
+    first_name: string | null;
+    last_name: string | null;
   } | null;
 };
 
-type OrgRecord = { id: string; bedrijfsnaam: string };
+type OrgRecord = { id: string; company_name: string };
 
 // ─── Date helpers ────────────────────────────────────────────────────────────
 
@@ -156,7 +156,7 @@ function buildPeriodBoundaries(
 
 // ─── Join normalisation helpers ───────────────────────────────────────────────
 
-function normaliseOrganisatieFromJoinResult(raw: unknown): OrgRecord | null {
+function normaliseOrganizationFromJoinResult(raw: unknown): OrgRecord | null {
   if (!raw) {
     return null;
   }
@@ -168,23 +168,27 @@ function normaliseOrganisatieFromJoinResult(raw: unknown): OrgRecord | null {
 
 function normaliseCreatorFromJoinResult(
   raw: unknown,
-): { id: string; voornaam?: string; achternaam?: string } | null {
+): { id: string; first_name?: string; last_name?: string } | null {
   if (!raw) {
     return null;
   }
   if (Array.isArray(raw)) {
     return raw.length > 0
-      ? (raw[0] as { id: string; voornaam?: string; achternaam?: string })
+      ? (raw[0] as { id: string; first_name?: string; last_name?: string })
       : null;
   }
-  return raw as { id: string; voornaam?: string; achternaam?: string };
+  return raw as { id: string; first_name?: string; last_name?: string };
 }
 
-// ─── Organisatie fetch helpers ────────────────────────────────────────────────
+// ─── Organization fetch helpers ────────────────────────────────────────────────
 
-async function fetchOrganisatieDirectly(organisatieId: string): Promise<OrgRecord | null> {
+async function fetchOrganizationDirectly(organizationId: string): Promise<OrgRecord | null> {
   const results = await Promise.allSettled([
-    supabase.from('organisaties').select('id, bedrijfsnaam').eq('id', organisatieId).maybeSingle(),
+    supabase
+      .from('organizations')
+      .select('id, company_name')
+      .eq('id', organizationId)
+      .maybeSingle(),
   ]);
 
   if (results[0].status !== 'fulfilled') {
@@ -193,98 +197,98 @@ async function fetchOrganisatieDirectly(organisatieId: string): Promise<OrgRecor
 
   const { data, error } = results[0].value;
   if (error) {
-    console.error('Error fetching organisatie directly:', error);
+    console.error('Error fetching organization directly:', error);
     return null;
   }
 
   return data;
 }
 
-async function fetchOrganisatieViaAdmin(organisatieId: string): Promise<OrgRecord | null> {
+async function fetchOrganizationViaAdmin(organizationId: string): Promise<OrgRecord | null> {
   try {
     const supabaseAdmin = getSupabaseAdmin();
     const { data, error } = await supabaseAdmin
-      .from('organisaties')
-      .select('id, bedrijfsnaam')
-      .eq('id', organisatieId)
+      .from('organizations')
+      .select('id, company_name')
+      .eq('id', organizationId)
       .maybeSingle();
 
     if (error) {
-      console.error('Error fetching organisatie via admin client:', error);
+      console.error('Error fetching organization via admin client:', error);
       return null;
     }
 
     return data;
   } catch (error) {
-    console.error('Error using admin client for organisatie fetch:', error);
+    console.error('Error using admin client for organization fetch:', error);
     return null;
   }
 }
 
-async function fetchOrganisatieViaApi(organisatieId: string): Promise<OrgRecord | null> {
+async function fetchOrganizationViaApi(organizationId: string): Promise<OrgRecord | null> {
   try {
-    const response = await fetch(`/api/organisaties/${organisatieId}`);
+    const response = await fetch(`/api/organisaties/${organizationId}`);
     if (!response.ok) {
       return null;
     }
     return response.json() as Promise<OrgRecord>;
   } catch (error) {
-    console.error('Error fetching organisatie via API:', error);
+    console.error('Error fetching organization via API:', error);
     return null;
   }
 }
 
-async function fetchOrganisatieWithFallback(organisatieId: string): Promise<OrgRecord | null> {
+async function fetchOrganizationWithFallback(organizationId: string): Promise<OrgRecord | null> {
   if (typeof window === 'undefined') {
-    return fetchOrganisatieViaAdmin(organisatieId);
+    return fetchOrganizationViaAdmin(organizationId);
   }
-  return fetchOrganisatieViaApi(organisatieId);
+  return fetchOrganizationViaApi(organizationId);
 }
 
 // ─── Relational data helpers ──────────────────────────────────────────────────
 
 async function fetchRelatedDataForUser(userData: {
-  organisatie_id?: string;
+  organization_id?: string;
   created_by?: string;
 }): Promise<{
-  organisatie: OrgRecord | null;
-  created_by_user: { id: string; voornaam?: string; achternaam?: string } | null;
+  organization: OrgRecord | null;
+  created_by_user: { id: string; first_name?: string; last_name?: string } | null;
 }> {
   const [orgResult, creatorResult] = await Promise.allSettled([
-    userData.organisatie_id
+    userData.organization_id
       ? supabase
-          .from('organisaties')
-          .select('id, bedrijfsnaam')
-          .eq('id', userData.organisatie_id)
+          .from('organizations')
+          .select('id, company_name')
+          .eq('id', userData.organization_id)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     userData.created_by
       ? supabase
           .from('users')
-          .select('id, voornaam, achternaam')
+          .select('id, first_name, last_name')
           .eq('id', userData.created_by)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ]);
 
-  const organisatie =
+  const organization =
     orgResult.status === 'fulfilled' && orgResult.value.data ? orgResult.value.data : null;
   const created_by_user =
     creatorResult.status === 'fulfilled' && creatorResult.value.data
       ? creatorResult.value.data
       : null;
 
-  return { organisatie, created_by_user };
+  return { organization, created_by_user };
 }
 
-async function buildUserWithJoin(authUserId: string): Promise<UserWithOrganisatie | null> {
+async function buildUserWithJoin(authUserId: string): Promise<UserWithOrganization | null> {
   const { data, error } = await supabase
     .from('users')
     .select(
       `
       *,
-      organisatie:organisaties(id, bedrijfsnaam),
-      created_by_user:users!created_by(id, voornaam, achternaam)
+      organization:organizations(id, company_name),
+      created_by_user:users!created_by(id, first_name, last_name)
     `,
     )
     .eq('auth_user_id', authUserId)
@@ -294,48 +298,48 @@ async function buildUserWithJoin(authUserId: string): Promise<UserWithOrganisati
     return null;
   }
 
-  let organisatie = normaliseOrganisatieFromJoinResult(data.organisatie);
-  if (!organisatie && data.organisatie_id) {
-    organisatie = await fetchOrganisatieDirectly(data.organisatie_id);
+  let organization = normaliseOrganizationFromJoinResult(data.organization);
+  if (!organization && data.organization_id) {
+    organization = await fetchOrganizationDirectly(data.organization_id);
   }
 
   const created_by_user = normaliseCreatorFromJoinResult(data.created_by_user);
 
-  return { ...data, organisatie, created_by_user } as UserWithOrganisatie;
+  return { ...data, organization, created_by_user } as UserWithOrganization;
 }
 
 async function buildUserWithFallbackJoins(simpleData: {
-  organisatie_id?: string;
+  organization_id?: string;
   created_by?: string;
   [key: string]: unknown;
-}): Promise<UserWithOrganisatie> {
+}): Promise<UserWithOrganization> {
   try {
-    const { organisatie, created_by_user } = await fetchRelatedDataForUser(simpleData);
-    return { ...simpleData, organisatie, created_by_user } as UserWithOrganisatie;
+    const { organization, created_by_user } = await fetchRelatedDataForUser(simpleData);
+    return { ...simpleData, organization, created_by_user } as UserWithOrganization;
   } catch {
-    return simpleData as unknown as UserWithOrganisatie;
+    return simpleData as unknown as UserWithOrganization;
   }
 }
 
-async function buildOrganisatieEntry(
-  organisatieId: string,
+async function buildOrganizationEntry(
+  organizationId: string,
   role: unknown,
   status: unknown,
-): Promise<UserOrganisation> {
+): Promise<UserOrganization> {
   const { data: orgData, error: orgError } = await supabase
-    .from('organisaties')
-    .select('id, bedrijfsnaam')
-    .eq('id', organisatieId)
+    .from('organizations')
+    .select('id, company_name')
+    .eq('id', organizationId)
     .maybeSingle();
 
-  const resolvedOrganisatie =
-    !orgError && orgData ? orgData : await fetchOrganisatieWithFallback(organisatieId);
+  const resolvedOrganization =
+    !orgError && orgData ? orgData : await fetchOrganizationWithFallback(organizationId);
 
   return {
-    organisatie_id: organisatieId,
-    role: role as UserOrganisation['role'],
-    status: status as UserOrganisation['status'],
-    organisatie: resolvedOrganisatie,
+    organization_id: organizationId,
+    role: role as UserOrganization['role'],
+    status: status as UserOrganization['status'],
+    organization: resolvedOrganization,
   };
 }
 
@@ -347,7 +351,7 @@ async function fetchCreatorUser(createdBy: string | null | undefined): Promise<C
   try {
     const { data, error } = await supabase
       .from('users')
-      .select('id, voornaam, achternaam, role')
+      .select('id, first_name, last_name, role')
       .eq('id', createdBy)
       .single();
 
@@ -490,10 +494,10 @@ function extractAttachmentPaths(attachmentUrls: unknown): string[] {
 async function collectPilgrimFilePaths(
   supabaseAdmin: ReturnType<typeof getSupabaseAdmin>,
   pilgrimId: string,
-  profielfotoUrl: string | null,
+  profilePhotoUrl: string | null,
 ): Promise<string[]> {
-  const photoPaths = profielfotoUrl
-    ? [extractFilePathFromUrl(profielfotoUrl, 'pilgrim-photos')].filter(
+  const photoPaths = profilePhotoUrl
+    ? [extractFilePathFromUrl(profilePhotoUrl, 'pilgrim-photos')].filter(
         (filePath): filePath is string => filePath !== null,
       )
     : [];
@@ -510,7 +514,7 @@ async function deletePilgrimStorageFiles(authUserId: string): Promise<void> {
   try {
     const { data: pilgrim, error: pilgrimError } = await supabaseAdmin
       .from('pilgrims')
-      .select('id, profielfoto_url')
+      .select('id, profile_photo_url')
       .eq('auth_user_id', authUserId)
       .single();
 
@@ -521,7 +525,7 @@ async function deletePilgrimStorageFiles(authUserId: string): Promise<void> {
     const filePaths = await collectPilgrimFilePaths(
       supabaseAdmin,
       pilgrim.id,
-      pilgrim.profielfoto_url,
+      pilgrim.profile_photo_url,
     );
 
     const pilgrimPhotoPaths = filePaths.filter((filePath) =>
@@ -570,7 +574,7 @@ async function deleteGuideStorageFiles(authUserId: string): Promise<void> {
   try {
     const { data: guide, error: guideError } = await supabaseAdmin
       .from('guides')
-      .select('id, profielfoto_url')
+      .select('id, profile_photo_url')
       .eq('auth_user_id', authUserId)
       .single();
 
@@ -578,8 +582,8 @@ async function deleteGuideStorageFiles(authUserId: string): Promise<void> {
       return;
     }
 
-    const photoPaths = guide.profielfoto_url
-      ? [extractFilePathFromUrl(guide.profielfoto_url, 'guide-photos')].filter(
+    const photoPaths = guide.profile_photo_url
+      ? [extractFilePathFromUrl(guide.profile_photo_url, 'guide-photos')].filter(
           (filePath): filePath is string => filePath !== null,
         )
       : [];
@@ -632,8 +636,8 @@ async function findGroupForPilgrim(
         group_name,
         guide:guides(
           id,
-          voornaam,
-          achternaam
+          first_name,
+          last_name
         )
       )
     `,
@@ -652,14 +656,14 @@ function buildGuideNameFromGroup(group: GroupData): string | null {
   if (!group.guide) {
     return null;
   }
-  const fullName = `${group.guide.voornaam ?? ''} ${group.guide.achternaam ?? ''}`.trim();
+  const fullName = `${group.guide.first_name ?? ''} ${group.guide.last_name ?? ''}`.trim();
   return fullName || null;
 }
 
 // ─── Repository ───────────────────────────────────────────────────────────────
 
 export const userService = {
-  async getAll(): Promise<UserWithOrganisatie[]> {
+  async getAll(): Promise<UserWithOrganization[]> {
     try {
       const { data: simpleData, error: simpleError } = await supabase
         .from('users')
@@ -676,25 +680,25 @@ export const userService = {
         .select(
           `
           *,
-          organisatie:organisaties(id, bedrijfsnaam),
-          created_by_user:users!created_by(id, voornaam, achternaam, role)
+          organization:organizations(id, company_name),
+          created_by_user:users!created_by(id, first_name, last_name, role)
         `,
         )
         .order('created_at', { ascending: false });
 
       if (error) {
         console.error('Full users query with joins error:', error);
-        return simpleData as UserWithOrganisatie[];
+        return simpleData as UserWithOrganization[];
       }
 
-      return data as UserWithOrganisatie[];
+      return data as UserWithOrganization[];
     } catch (error) {
       console.error('UserRepository getAll error:', error);
       throw error;
     }
   },
 
-  async getById(authUserId: string): Promise<UserWithOrganisatie | null> {
+  async getById(authUserId: string): Promise<UserWithOrganization | null> {
     const userWithJoin = await buildUserWithJoin(authUserId);
     if (userWithJoin) {
       return userWithJoin;
@@ -718,19 +722,19 @@ export const userService = {
     return buildUserWithFallbackJoins(simpleData);
   },
 
-  async getUserByAuthIdAndOrganisatie(
+  async getUserByAuthIdAndOrganization(
     authUserId: string,
-    organisatieId: string,
-  ): Promise<UserWithOrganisatie | null> {
+    organizationId: string,
+  ): Promise<UserWithOrganization | null> {
     const { data: simpleData, error: simpleError } = await supabase
       .from('users')
       .select('*')
       .eq('auth_user_id', authUserId)
-      .eq('organisatie_id', organisatieId)
+      .eq('organization_id', organizationId)
       .maybeSingle();
 
     if (simpleError) {
-      console.error('User by auth and organisatie query error:', simpleError);
+      console.error('User by auth and organization query error:', simpleError);
       throw new Error(`Database error: ${simpleError.message}`);
     }
 
@@ -741,16 +745,16 @@ export const userService = {
     return buildUserWithFallbackJoins(simpleData);
   },
 
-  async getUserOrganisations(authUserId: string): Promise<UserOrganisation[]> {
+  async getUserOrganizations(authUserId: string): Promise<UserOrganization[]> {
     const { data, error } = await supabase
       .from('users')
-      .select('organisatie_id, role, status')
+      .select('organization_id, role, status')
       .eq('auth_user_id', authUserId)
-      .eq('status', 'actief')
-      .not('organisatie_id', 'is', null);
+      .eq('status', 'active')
+      .not('organization_id', 'is', null);
 
     if (error) {
-      console.error('Error fetching user organisations:', error);
+      console.error('Error fetching user organizations:', error);
       throw new Error(`Database error: ${error.message}`);
     }
 
@@ -758,21 +762,21 @@ export const userService = {
       return [];
     }
 
-    const organisatiePromises = data.map(async (user) => {
+    const organizationPromises = data.map(async (user) => {
       try {
-        return await buildOrganisatieEntry(user.organisatie_id, user.role, user.status);
+        return await buildOrganizationEntry(user.organization_id, user.role, user.status);
       } catch (err) {
-        console.error(`Error processing organisatie ${user.organisatie_id}:`, err);
+        console.error(`Error processing organization ${user.organization_id}:`, err);
         return {
-          organisatie_id: user.organisatie_id,
-          role: user.role as UserOrganisation['role'],
-          status: user.status as UserOrganisation['status'],
-          organisatie: null,
+          organization_id: user.organization_id,
+          role: user.role as UserOrganization['role'],
+          status: user.status as UserOrganization['status'],
+          organization: null,
         };
       }
     });
 
-    return Promise.all(organisatiePromises);
+    return Promise.all(organizationPromises);
   },
 
   async getPilgrimGroupAndGuide(
@@ -801,13 +805,13 @@ export const userService = {
     }
   },
 
-  async getByDatabaseId(databaseId: string): Promise<UserWithOrganisatie> {
+  async getByDatabaseId(databaseId: string): Promise<UserWithOrganization> {
     const { data: userData, error: userError } = await supabase
       .from('users')
       .select(
         `
         *,
-        organisatie:organisaties(id, bedrijfsnaam)
+        organization:organizations(id, company_name)
       `,
       )
       .eq('id', databaseId)
@@ -820,7 +824,7 @@ export const userService = {
 
     const createdByUser = await fetchCreatorUser(userData?.created_by);
 
-    return { ...userData, created_by_user: createdByUser } as UserWithOrganisatie;
+    return { ...userData, created_by_user: createdByUser } as UserWithOrganization;
   },
 
   async update(id: string, updates: Partial<User>): Promise<User> {
@@ -842,7 +846,7 @@ export const userService = {
     return data as User;
   },
 
-  async updateStatus(id: string, status: 'actief' | 'inactief' | 'pending'): Promise<User> {
+  async updateStatus(id: string, status: 'active' | 'inactive' | 'pending'): Promise<User> {
     const { data, error } = await supabase
       .from('users')
       .update({
@@ -894,12 +898,12 @@ export const userService = {
     }
   },
 
-  async getActiveCountByRole(role: 'organisator' | 'pilgrim'): Promise<number> {
+  async getActiveCountByRole(role: 'organizer' | 'pilgrim'): Promise<number> {
     const { count, error } = await supabase
       .from('users')
       .select('*', { count: 'exact', head: true })
       .contains('role', [role])
-      .eq('status', 'actief');
+      .eq('status', 'active');
 
     if (error) {
       console.error('getActiveCountByRole Supabase error:', error);
@@ -917,7 +921,7 @@ export const userService = {
       .from('users')
       .select('created_at, status')
       .contains('role', ['pilgrim'])
-      .eq('status', 'actief')
+      .eq('status', 'active')
       .order('created_at', { ascending: true });
 
     if (error) {

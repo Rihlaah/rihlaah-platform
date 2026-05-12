@@ -9,9 +9,9 @@ const HIGH_URGENCY_THRESHOLD_DAYS = 7;
 
 interface TripRecord {
   id: string;
-  reisnaam: string;
-  startdatum: string;
-  organisatie_id: string;
+  trip_name: string;
+  start_date: string;
+  organization_id: string;
   status: string;
 }
 
@@ -23,7 +23,7 @@ interface GroupRecord {
 }
 
 interface AlertInsertPayload {
-  organisatie_id: string;
+  organization_id: string;
   trip_id: string;
   category: string;
   urgency: string;
@@ -47,10 +47,10 @@ async function fetchUpcomingTrips(
 ): Promise<TripRecord[] | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('trips')
-    .select('id, reisnaam, startdatum, organisatie_id, status')
-    .gte('startdatum', todayString)
-    .lte('startdatum', futureString)
-    .neq('status', 'geannuleerd');
+    .select('id, trip_name, start_date, organization_id, status')
+    .gte('start_date', todayString)
+    .lte('start_date', futureString)
+    .neq('status', 'cancelled');
 
   if (error) {
     console.error('[MissingGuides] Error fetching trips:', error);
@@ -79,7 +79,7 @@ function buildMissingGuideMessage(
   daysUntilStart: number,
 ): string {
   const daysText = daysUntilStart === 1 ? 'dag' : 'dagen';
-  return `Groep '${group.group_name}' van reis '${trip.reisnaam}' heeft nog geen begeleider. Vertrek over ${daysUntilStart} ${daysText}. Wijs een begeleider toe via de groepspagina.`;
+  return `Groep '${group.group_name}' van reis '${trip.trip_name}' heeft nog geen begeleider. Vertrek over ${daysUntilStart} ${daysText}. Wijs een begeleider toe via de groepspagina.`;
 }
 
 async function hasExistingMissingGuideAlert(tripId: string, groupName: string): Promise<boolean> {
@@ -87,7 +87,7 @@ async function hasExistingMissingGuideAlert(tripId: string, groupName: string): 
     .from('org_alerts')
     .select('id')
     .eq('trip_id', tripId)
-    .eq('category', 'operationeel')
+    .eq('category', 'operational')
     .eq('title', 'Geen begeleider toegewezen')
     .eq('is_resolved', false)
     .like('message', `%Groep '${groupName}'%`)
@@ -108,9 +108,9 @@ function buildBaseAlertPayload({
   message,
 }: AlertBuildParams): AlertInsertPayload {
   return {
-    organisatie_id: trip.organisatie_id,
+    organization_id: trip.organization_id,
     trip_id: trip.id,
-    category: 'operationeel',
+    category: 'operational',
     urgency,
     title: 'Geen begeleider toegewezen',
     message,
@@ -143,7 +143,7 @@ async function processGroupGuideCheck(
     return 'skipped';
   }
 
-  const urgency = daysUntilStart <= HIGH_URGENCY_THRESHOLD_DAYS ? 'hoog' : 'middel';
+  const urgency = daysUntilStart <= HIGH_URGENCY_THRESHOLD_DAYS ? 'high' : 'medium';
   const message = buildMissingGuideMessage(group, trip, daysUntilStart);
 
   const created = await insertMissingGuideAlertWithFallback({ trip, group, urgency, message });
@@ -164,7 +164,7 @@ async function processTripGuideChecks(
     return { created: 0, skipped: 0, checked: 0 };
   }
 
-  const daysUntilStart = calculateDaysFromNow(trip.startdatum);
+  const daysUntilStart = calculateDaysFromNow(trip.start_date);
   let created = 0;
   let skipped = 0;
 

@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
 
     const limits = await getSubscriptionLimits({
       authUserId: user.id,
-      requestedOrganisatieId: searchParams.get('organisatie_id'),
+      requestedOrganizationId: searchParams.get('organization_id'),
     });
 
     return NextResponse.json({ limits });

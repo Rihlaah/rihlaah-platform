@@ -4,25 +4,25 @@ import { useState } from 'react';
 
 import StandardModal from './StandardModal';
 
-import type { UserOrganisation } from '@/lib/types';
+import type { UserOrganization } from '@/lib/types';
 
-interface OrganisationSelectModalProps {
+interface OrganizationSelectModalProps {
   isOpen: boolean;
-  organisations: UserOrganisation[];
-  onSelect: (organisatieId: string) => void;
+  organizations: UserOrganization[];
+  onSelect: (organizationId: string) => void;
   onClose?: () => void;
 }
 
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
   admin: 'Admin',
-  organisator: 'Organisator',
+  organizer: 'Organizer',
   guide: 'Begeleider',
   pilgrim: 'Pelgrim',
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  actief: 'bg-green-100 text-green-800',
-  inactief: 'bg-red-100 text-red-800',
+  active: 'bg-green-100 text-green-800',
+  inactive: 'bg-red-100 text-red-800',
   pending: 'bg-yellow-100 text-yellow-800',
 };
 
@@ -34,12 +34,12 @@ function formatRoleDisplay(role: string[] | string) {
   return roles.map((role) => ROLE_DISPLAY_NAMES[role] || role).join(', ');
 }
 
-function OrganisationOption({
+function OrganizationOption({
   org,
   isSelected,
   onSelect,
 }: {
-  org: UserOrganisation;
+  org: UserOrganization;
   isSelected: boolean;
   onSelect: () => void;
 }) {
@@ -57,7 +57,7 @@ function OrganisationOption({
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <h4 className="mb-1 text-lg font-semibold text-gray-900">
-            {org.organisatie?.bedrijfsnaam || 'Onbekende organisatie'}
+            {org.organization?.company_name || 'Onbekende organization'}
           </h4>
           <div className="mt-2 flex items-center gap-3">
             <span className="text-sm text-gray-600">Rol: {formatRoleDisplay(org.role)}</span>
@@ -118,12 +118,12 @@ function SelectModalFooter({
   );
 }
 
-export default function OrganisationSelectModal({
+export default function OrganizationSelectModal({
   isOpen,
-  organisations,
+  organizations,
   onSelect,
   onClose,
-}: OrganisationSelectModalProps) {
+}: OrganizationSelectModalProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const handleSelect = () => {
@@ -142,15 +142,15 @@ export default function OrganisationSelectModal({
       maxWidth="md"
     >
       <div className="space-y-4">
-        {organisations.length === 0 ? (
+        {organizations.length === 0 ? (
           <p className="py-4 text-center text-gray-600">Geen organisaties gevonden.</p>
         ) : (
-          organisations.map((org) => (
-            <OrganisationOption
-              key={org.organisatie_id}
+          organizations.map((org) => (
+            <OrganizationOption
+              key={org.organization_id}
               org={org}
-              isSelected={selectedId === org.organisatie_id}
-              onSelect={() => setSelectedId(org.organisatie_id)}
+              isSelected={selectedId === org.organization_id}
+              onSelect={() => setSelectedId(org.organization_id)}
             />
           ))
         )}

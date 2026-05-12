@@ -1,13 +1,13 @@
 export interface ValidationFields {
   aanhef: string;
-  voornaam: string;
-  achternaam: string;
-  adres: string;
-  postcode: string;
-  plaats: string;
+  first_name: string;
+  last_name: string;
+  address: string;
+  postal_code: string;
+  city: string;
   land: string;
-  geboortedatum: string;
-  telefoon: string;
+  date_of_birth: string;
+  phone: string;
   emailadres: string;
   termsAccepted: boolean;
 }
@@ -18,14 +18,14 @@ const REQUIRED_FIELD_RULES: Array<{
   useTrim?: boolean;
 }> = [
   { key: 'aanhef', label: 'Aanhef' },
-  { key: 'voornaam', label: 'Voornaam', useTrim: true },
-  { key: 'achternaam', label: 'Achternaam', useTrim: true },
-  { key: 'adres', label: 'Adres', useTrim: true },
-  { key: 'postcode', label: 'Postcode', useTrim: true },
-  { key: 'plaats', label: 'Plaats', useTrim: true },
+  { key: 'first_name', label: 'FirstName', useTrim: true },
+  { key: 'last_name', label: 'LastName', useTrim: true },
+  { key: 'address', label: 'Address', useTrim: true },
+  { key: 'postal_code', label: 'PostalCode', useTrim: true },
+  { key: 'city', label: 'City', useTrim: true },
   { key: 'land', label: 'Land', useTrim: true },
-  { key: 'geboortedatum', label: 'Geboortedatum' },
-  { key: 'telefoon', label: 'Telefoon', useTrim: true },
+  { key: 'date_of_birth', label: 'DateOfBirth' },
+  { key: 'phone', label: 'Phone', useTrim: true },
   { key: 'emailadres', label: 'E-mailadres', useTrim: true },
 ];
 
@@ -48,22 +48,22 @@ function validateRequiredFields(fields: ValidationFields): Record<string, string
   return errors;
 }
 
-export function validatePostcode(postcode: string, land: string): string | null {
+export function validatePostalCode(postal_code: string, land: string): string | null {
   const landUpper = land.trim().toUpperCase();
-  const postcodeTrimmed = postcode.trim().toUpperCase();
+  const postalCodeTrimmed = postal_code.trim().toUpperCase();
 
   if (landUpper === 'NEDERLAND' || landUpper === 'NL') {
-    const dutchPostcodeRegex = /^\d{4}\s?[A-Z]{2}$/;
-    if (!dutchPostcodeRegex.test(postcodeTrimmed)) {
-      return 'Postcode moet het formaat 1234 AB hebben (Nederland)';
+    const dutchPostalCodeRegex = /^\d{4}\s?[A-Z]{2}$/;
+    if (!dutchPostalCodeRegex.test(postalCodeTrimmed)) {
+      return 'PostalCode moet het formaat 1234 AB hebben (Nederland)';
     }
     return null;
   }
 
   if (landUpper === 'BELGIË' || landUpper === 'BELGIE' || landUpper === 'BE') {
-    const belgianPostcodeRegex = /^\d{4}$/;
-    if (!belgianPostcodeRegex.test(postcodeTrimmed)) {
-      return 'Postcode moet het formaat 1234 hebben (België)';
+    const belgianPostalCodeRegex = /^\d{4}$/;
+    if (!belgianPostalCodeRegex.test(postalCodeTrimmed)) {
+      return 'PostalCode moet het formaat 1234 hebben (België)';
     }
     return null;
   }
@@ -71,15 +71,15 @@ export function validatePostcode(postcode: string, land: string): string | null 
   return null;
 }
 
-export function normalizePostcode(postcode: string): string {
-  const postcodeTrimmed = postcode.trim().toUpperCase();
-  const dutchPostcodeRegex = /^\d{4}\s?[A-Z]{2}$/;
+export function normalizePostalCode(postal_code: string): string {
+  const postalCodeTrimmed = postal_code.trim().toUpperCase();
+  const dutchPostalCodeRegex = /^\d{4}\s?[A-Z]{2}$/;
 
-  if (dutchPostcodeRegex.test(postcodeTrimmed)) {
-    return postcodeTrimmed.replace(/(\d{4})([A-Z]{2})/, '$1 $2');
+  if (dutchPostalCodeRegex.test(postalCodeTrimmed)) {
+    return postalCodeTrimmed.replace(/(\d{4})([A-Z]{2})/, '$1 $2');
   }
 
-  return postcode;
+  return postal_code;
 }
 
 function validateEmailFormat(emailadres: string): string | null {
@@ -96,10 +96,10 @@ function validateEmailFormat(emailadres: string): string | null {
 export function validateBookingForm(fields: ValidationFields): Record<string, string> {
   const errors = validateRequiredFields(fields);
 
-  if (fields.postcode.trim() && fields.land.trim()) {
-    const postcodeError = validatePostcode(fields.postcode, fields.land);
-    if (postcodeError) {
-      errors.postcode = postcodeError;
+  if (fields.postal_code.trim() && fields.land.trim()) {
+    const postalCodeError = validatePostalCode(fields.postal_code, fields.land);
+    if (postalCodeError) {
+      errors.postal_code = postalCodeError;
     }
   }
 

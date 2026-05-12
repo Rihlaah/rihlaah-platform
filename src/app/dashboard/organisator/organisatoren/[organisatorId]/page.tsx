@@ -3,21 +3,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
-import { organisatorService, userService } from '@/lib/database';
+import { organizerService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
-import type { Organisator, UserWithOrganisatie } from '@/lib/types';
+import type { Organizer, UserWithOrganization } from '@/lib/types';
 
-interface OrganisatorFormData {
-  voornaam: string;
-  achternaam: string;
+interface OrganizerFormData {
+  first_name: string;
+  last_name: string;
   email: string;
-  mobiel: string;
-  status: 'actief' | 'inactief' | 'pending';
+  mobile: string;
+  status: 'active' | 'inactive' | 'pending';
 }
 
 function extractErrorMessage(err: unknown): string {
@@ -33,24 +33,24 @@ function extractErrorMessage(err: unknown): string {
   return 'Er is een fout opgetreden bij het opslaan van de organisator';
 }
 
-export default function EditOrganisatorPage() {
+export default function EditOrganizerPage() {
   const router = useRouter();
   const params = useParams();
-  const organisatorId = params.organisatorId as string;
+  const organizerId = params.organizerId as string;
 
-  const [_user, setUser] = useState<UserWithOrganisatie | null>(null);
-  const [organisator, setOrganisator] = useState<Organisator | null>(null);
+  const [_user, setUser] = useState<UserWithOrganization | null>(null);
+  const [organizer, setOrganizer] = useState<Organizer | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [pageError, setPageError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const [formData, setFormData] = useState<OrganisatorFormData>({
-    voornaam: '',
-    achternaam: '',
+  const [formData, setFormData] = useState<OrganizerFormData>({
+    first_name: '',
+    last_name: '',
     email: '',
-    mobiel: '',
-    status: 'actief',
+    mobile: '',
+    status: 'active',
   });
 
   const loadData = useCallback(async () => {
@@ -72,26 +72,26 @@ export default function EditOrganisatorPage() {
         return;
       }
 
-      setUser(userData as UserWithOrganisatie);
+      setUser(userData as UserWithOrganization);
 
-      const organisatorData = await organisatorService.getById(organisatorId);
-      if (!organisatorData) {
+      const organizerData = await organizerService.getById(organizerId);
+      if (!organizerData) {
         setPageError('Organisator niet gevonden');
         return;
       }
 
-      if (organisatorData.organisatie_id !== userData.organisatie_id) {
+      if (organizerData.organization_id !== userData.organization_id) {
         setPageError('Je hebt geen toegang tot deze organisator');
         return;
       }
 
-      setOrganisator(organisatorData);
+      setOrganizer(organizerData);
       setFormData({
-        voornaam: organisatorData.voornaam,
-        achternaam: organisatorData.achternaam,
-        email: organisatorData.email,
-        mobiel: organisatorData.mobiel,
-        status: organisatorData.status as 'actief' | 'inactief' | 'pending',
+        first_name: organizerData.first_name,
+        last_name: organizerData.last_name,
+        email: organizerData.email,
+        mobile: organizerData.mobile,
+        status: organizerData.status as 'active' | 'inactive' | 'pending',
       });
     } catch (err: unknown) {
       console.error('Error loading data:', err);
@@ -99,7 +99,7 @@ export default function EditOrganisatorPage() {
     } finally {
       setLoading(false);
     }
-  }, [organisatorId, router]);
+  }, [organizerId, router]);
 
   useEffect(() => {
     loadData();
@@ -115,15 +115,15 @@ export default function EditOrganisatorPage() {
       setPageError('');
       setSuccess('');
 
-      if (!organisator) {
+      if (!organizer) {
         return;
       }
 
-      await organisatorService.update(organisator.id, formData);
+      await organizerService.update(organizer.id, formData);
       setSuccess('Organisator succesvol bijgewerkt');
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
     } catch (err: unknown) {
-      console.error('Error saving organisator:', err);
+      console.error('Error saving organizer:', err);
       setPageError(extractErrorMessage(err));
     } finally {
       setSaving(false);
@@ -131,12 +131,12 @@ export default function EditOrganisatorPage() {
   };
 
   const handleDelete = async () => {
-    if (!organisator) {
+    if (!organizer) {
       return;
     }
 
     const confirmed = window.confirm(
-      `Weet je zeker dat je ${organisator.voornaam} ${organisator.achternaam} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`,
+      `Weet je zeker dat je ${organizer.first_name} ${organizer.last_name} wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`,
     );
 
     if (!confirmed) {
@@ -147,19 +147,19 @@ export default function EditOrganisatorPage() {
       setSaving(true);
       setPageError('');
 
-      const response = await fetch(`/api/organisatoren/${organisator.id}`, {
+      const response = await fetch(`/api/organisatoren/${organizer.id}`, {
         method: 'DELETE',
       });
 
       if (!response.ok) {
         const errorData = (await response.json()) as { error?: string };
-        throw new Error(errorData.error ?? 'Failed to delete organisator');
+        throw new Error(errorData.error ?? 'Failed to delete organizer');
       }
 
       setSuccess('Organisator succesvol verwijderd');
       router.push('/dashboard/organisator/mijn-organisatie?reload=' + Date.now());
     } catch (err: unknown) {
-      console.error('Error deleting organisator:', err);
+      console.error('Error deleting organizer:', err);
       setPageError('Er is een fout opgetreden bij het verwijderen van de organisator');
     } finally {
       setSaving(false);
@@ -173,7 +173,7 @@ export default function EditOrganisatorPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader />
+        <OrganizerHeader />
         <div className="mx-auto max-w-4xl px-4 py-8">
           <div className="rounded-lg bg-white p-8 shadow">
             <div className="animate-pulse">
@@ -191,10 +191,10 @@ export default function EditOrganisatorPage() {
     );
   }
 
-  if (pageError && !organisator) {
+  if (pageError && !organizer) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader />
+        <OrganizerHeader />
         <PageContainer className="max-w-4xl">
           <div className="rounded-lg bg-white p-8 shadow">
             <div className="text-center">
@@ -216,7 +216,7 @@ export default function EditOrganisatorPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader />
+      <OrganizerHeader />
 
       <PageContainer className="max-w-4xl">
         <PageTitle title="Organisator bewerken" className="mb-8" />
@@ -241,8 +241,8 @@ export default function EditOrganisatorPage() {
               <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam</label>
               <input
                 type="text"
-                value={formData.voornaam}
-                onChange={(e) => handleInputChange('voornaam', e.target.value)}
+                value={formData.first_name}
+                onChange={(e) => handleInputChange('first_name', e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 disabled={saving}
               />
@@ -252,15 +252,15 @@ export default function EditOrganisatorPage() {
               <label className="mb-2 block text-sm font-medium text-gray-700">Achternaam</label>
               <input
                 type="text"
-                value={formData.achternaam}
-                onChange={(e) => handleInputChange('achternaam', e.target.value)}
+                value={formData.last_name}
+                onChange={(e) => handleInputChange('last_name', e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 disabled={saving}
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">E-mail adres</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">E-mailadres</label>
               <input
                 type="email"
                 value={formData.email}
@@ -274,8 +274,8 @@ export default function EditOrganisatorPage() {
               <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel</label>
               <input
                 type="tel"
-                value={formData.mobiel}
-                onChange={(e) => handleInputChange('mobiel', e.target.value)}
+                value={formData.mobile}
+                onChange={(e) => handleInputChange('mobile', e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 disabled={saving}
               />
@@ -289,9 +289,9 @@ export default function EditOrganisatorPage() {
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 disabled={saving}
               >
-                <option value="actief">Actief</option>
-                <option value="inactief">Inactief</option>
-                <option value="pending">Pending</option>
+                <option value="active">Actief</option>
+                <option value="inactive">Inactief</option>
+                <option value="pending">In behandeling</option>
               </select>
             </div>
           </div>

@@ -9,7 +9,7 @@ export async function resetPilgrimPassword(pilgrimId: string) {
 
 export async function updatePilgrimDocumentStatus(
   pilgrimId: string,
-  status: 'Compleet' | 'Incompleet',
+  status: 'Complete' | 'Incomplete',
 ) {
   return updateDocStatus(pilgrimId, status);
 }

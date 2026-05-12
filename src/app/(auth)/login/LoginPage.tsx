@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 
 import Logo from '@/components/layout/Logo';
-import OrganisationSelectModal from '@/components/modals/OrganisationSelectModal';
+import OrganizationSelectModal from '@/components/modals/OrganizationSelectModal';
 import RoleSelectModal from '@/components/modals/RoleSelectModal';
 
 import { INITIAL_LOGIN_STATE } from './loginTypes';
@@ -81,11 +81,11 @@ export default function LoginPage() {
         onPasswordChange={(value) => setState((prev) => ({ ...prev, password: value }))}
         onSubmit={handlers.handleLogin}
       />
-      <OrganisationSelectModal
-        isOpen={state.showOrganisationModal}
-        organisations={state.userOrganisations}
-        onSelect={handlers.handleOrganisationSelect}
-        onClose={handlers.handleOrganisationClose}
+      <OrganizationSelectModal
+        isOpen={state.showOrganizationModal}
+        organizations={state.userOrganizations}
+        onSelect={handlers.handleOrganizationSelect}
+        onClose={handlers.handleOrganizationClose}
       />
       <RoleSelectModal
         isOpen={state.showRoleModal}

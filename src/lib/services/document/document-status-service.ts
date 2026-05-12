@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 /**
- * Update verification status to 'Compleet' for all pilgrims in a booking.
+ * Update verification status to 'Complete' for all pilgrims in a booking.
  * Non-critical — errors are logged but don't propagate.
  */
 export async function markDocumentsComplete(bookingId: string): Promise<void> {
@@ -42,7 +42,7 @@ async function updateVerificationStatus(
   const { error } = await supabase
     .from('pilgrims')
     .update({
-      verificatiestatus_documenten: 'Compleet',
+      document_verification_status: 'Complete',
       updated_at: new Date().toISOString(),
     })
     .in('id', pilgrimIds);

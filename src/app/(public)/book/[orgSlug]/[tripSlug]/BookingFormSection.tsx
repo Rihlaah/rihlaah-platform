@@ -11,22 +11,22 @@ import { type EventType } from '@/hooks/useBookingAnalytics';
 interface BookingFormSectionProps {
   aanhef: 'heer' | 'mevrouw' | '';
   setAanhef: (value: 'heer' | 'mevrouw' | '') => void;
-  voornaam: string;
-  setVoornaam: (value: string) => void;
-  achternaam: string;
-  setAchternaam: (value: string) => void;
-  adres: string;
-  setAdres: (value: string) => void;
-  postcode: string;
-  setPostcode: (value: string) => void;
-  plaats: string;
-  setPlaats: (value: string) => void;
+  first_name: string;
+  setFirstName: (value: string) => void;
+  last_name: string;
+  setLastName: (value: string) => void;
+  address: string;
+  setAddress: (value: string) => void;
+  postal_code: string;
+  setPostalCode: (value: string) => void;
+  city: string;
+  setCity: (value: string) => void;
   land: string;
   setLand: (value: string) => void;
-  geboortedatum: string;
-  setGeboortedatum: (value: string) => void;
-  telefoon: string;
-  setTelefoon: (value: string) => void;
+  date_of_birth: string;
+  setDateOfBirth: (value: string) => void;
+  phone: string;
+  setPhone: (value: string) => void;
   emailadres: string;
   setEmailadres: (value: string) => void;
   validationErrors: Record<string, string>;
@@ -196,7 +196,7 @@ function LandField({
           value={land}
           onChange={(value) => {
             setLand(typeof value === 'string' ? value : '');
-            setValidationErrors((prev) => ({ ...prev, land: '', postcode: '' }));
+            setValidationErrors((prev) => ({ ...prev, land: '', postal_code: '' }));
           }}
           options={COUNTRIES}
           placeholder="Selecteer uw land"
@@ -265,20 +265,20 @@ function makeSimpleChangeHandler(
 }
 
 interface PersonalDetailsFieldsProps {
-  voornaam: string;
-  setVoornaam: (value: string) => void;
-  achternaam: string;
-  setAchternaam: (value: string) => void;
+  first_name: string;
+  setFirstName: (value: string) => void;
+  last_name: string;
+  setLastName: (value: string) => void;
   validationErrors: Record<string, string>;
   headerBackgroundColor?: string | null;
   helpers: FormFieldHelpersProps;
 }
 
 function PersonalDetailsFields({
-  voornaam,
-  setVoornaam,
-  achternaam,
-  setAchternaam,
+  first_name,
+  setFirstName,
+  last_name,
+  setLastName,
   validationErrors,
   headerBackgroundColor,
   helpers,
@@ -287,20 +287,20 @@ function PersonalDetailsFields({
     <>
       <FormTextField
         label="Voornaam"
-        value={voornaam}
-        onChange={makeFieldChangeHandler(helpers, setVoornaam, 'voornaam')}
-        onFocus={makeFieldTracker(helpers, 'voornaam')}
+        value={first_name}
+        onChange={makeFieldChangeHandler(helpers, setFirstName, 'first_name')}
+        onFocus={makeFieldTracker(helpers, 'first_name')}
         placeholder="Voer uw voornaam in"
-        error={validationErrors.voornaam}
+        error={validationErrors.first_name}
         headerBackgroundColor={headerBackgroundColor}
       />
       <FormTextField
         label="Achternaam"
-        value={achternaam}
-        onChange={makeFieldChangeHandler(helpers, setAchternaam, 'achternaam')}
-        onFocus={makeFieldTracker(helpers, 'achternaam')}
+        value={last_name}
+        onChange={makeFieldChangeHandler(helpers, setLastName, 'last_name')}
+        onFocus={makeFieldTracker(helpers, 'last_name')}
         placeholder="Voer uw achternaam in"
-        error={validationErrors.achternaam}
+        error={validationErrors.last_name}
         headerBackgroundColor={headerBackgroundColor}
       />
     </>
@@ -308,16 +308,16 @@ function PersonalDetailsFields({
 }
 
 interface StreetAddressFieldProps {
-  adres: string;
-  setAdres: (value: string) => void;
+  address: string;
+  setAddress: (value: string) => void;
   validationErrors: Record<string, string>;
   headerBackgroundColor?: string | null;
   helpers: FormFieldHelpersProps;
 }
 
 function StreetAddressField({
-  adres,
-  setAdres,
+  address,
+  setAddress,
   validationErrors,
   headerBackgroundColor,
   helpers,
@@ -325,21 +325,21 @@ function StreetAddressField({
   return (
     <FormTextField
       label="Adres"
-      value={adres}
-      onChange={makeFieldChangeHandler(helpers, setAdres, 'adres')}
-      onFocus={makeFieldTracker(helpers, 'adres')}
+      value={address}
+      onChange={makeFieldChangeHandler(helpers, setAddress, 'address')}
+      onFocus={makeFieldTracker(helpers, 'address')}
       placeholder="Voer uw adres in"
-      error={validationErrors.adres}
+      error={validationErrors.address}
       headerBackgroundColor={headerBackgroundColor}
     />
   );
 }
 
 interface PostalLocationFieldsProps {
-  postcode: string;
-  setPostcode: (value: string) => void;
-  plaats: string;
-  setPlaats: (value: string) => void;
+  postal_code: string;
+  setPostalCode: (value: string) => void;
+  city: string;
+  setCity: (value: string) => void;
   land: string;
   setLand: (value: string) => void;
   validationErrors: Record<string, string>;
@@ -348,10 +348,10 @@ interface PostalLocationFieldsProps {
 }
 
 function PostalLocationFields({
-  postcode,
-  setPostcode,
-  plaats,
-  setPlaats,
+  postal_code,
+  setPostalCode,
+  city,
+  setCity,
   land,
   setLand,
   validationErrors,
@@ -362,18 +362,18 @@ function PostalLocationFields({
     <>
       <FormTextField
         label="Postcode"
-        value={postcode}
-        onChange={makeSimpleChangeHandler(setValidationErrors, setPostcode, 'postcode')}
+        value={postal_code}
+        onChange={makeSimpleChangeHandler(setValidationErrors, setPostalCode, 'postal_code')}
         placeholder="Voer uw postcode in"
-        error={validationErrors.postcode}
+        error={validationErrors.postal_code}
         headerBackgroundColor={headerBackgroundColor}
       />
       <FormTextField
-        label="Plaats"
-        value={plaats}
-        onChange={makeSimpleChangeHandler(setValidationErrors, setPlaats, 'plaats')}
-        placeholder="Voer uw plaats in"
-        error={validationErrors.plaats}
+        label="Stad"
+        value={city}
+        onChange={makeSimpleChangeHandler(setValidationErrors, setCity, 'city')}
+        placeholder="Voer uw stad in"
+        error={validationErrors.city}
         headerBackgroundColor={headerBackgroundColor}
       />
       <LandField
@@ -388,10 +388,10 @@ function PostalLocationFields({
 }
 
 interface ContactFieldsProps {
-  geboortedatum: string;
-  setGeboortedatum: (value: string) => void;
-  telefoon: string;
-  setTelefoon: (value: string) => void;
+  date_of_birth: string;
+  setDateOfBirth: (value: string) => void;
+  phone: string;
+  setPhone: (value: string) => void;
   emailadres: string;
   setEmailadres: (value: string) => void;
   validationErrors: Record<string, string>;
@@ -400,10 +400,10 @@ interface ContactFieldsProps {
 }
 
 function ContactFields({
-  geboortedatum,
-  setGeboortedatum,
-  telefoon,
-  setTelefoon,
+  date_of_birth,
+  setDateOfBirth,
+  phone,
+  setPhone,
   emailadres,
   setEmailadres,
   validationErrors,
@@ -414,20 +414,20 @@ function ContactFields({
     <>
       <FormTextField
         label="Geboortedatum"
-        value={geboortedatum}
-        onChange={makeSimpleChangeHandler(setValidationErrors, setGeboortedatum, 'geboortedatum')}
+        value={date_of_birth}
+        onChange={makeSimpleChangeHandler(setValidationErrors, setDateOfBirth, 'date_of_birth')}
         placeholder=""
         type="date"
-        error={validationErrors.geboortedatum}
+        error={validationErrors.date_of_birth}
         headerBackgroundColor={headerBackgroundColor}
       />
       <FormTextField
         label="Telefoon"
-        value={telefoon}
-        onChange={makeSimpleChangeHandler(setValidationErrors, setTelefoon, 'telefoon')}
+        value={phone}
+        onChange={makeSimpleChangeHandler(setValidationErrors, setPhone, 'phone')}
         placeholder="Voer uw telefoonnummer in"
         type="tel"
-        error={validationErrors.telefoon}
+        error={validationErrors.phone}
         headerBackgroundColor={headerBackgroundColor}
       />
       <FormTextField
@@ -461,17 +461,17 @@ function IdentityFields(props: BookingFormSectionProps) {
         trackEvent={props.trackEvent}
       />
       <PersonalDetailsFields
-        voornaam={props.voornaam}
-        setVoornaam={props.setVoornaam}
-        achternaam={props.achternaam}
-        setAchternaam={props.setAchternaam}
+        first_name={props.first_name}
+        setFirstName={props.setFirstName}
+        last_name={props.last_name}
+        setLastName={props.setLastName}
         validationErrors={props.validationErrors}
         headerBackgroundColor={props.headerBackgroundColor}
         helpers={helpers}
       />
       <StreetAddressField
-        adres={props.adres}
-        setAdres={props.setAdres}
+        address={props.address}
+        setAddress={props.setAddress}
         validationErrors={props.validationErrors}
         headerBackgroundColor={props.headerBackgroundColor}
         helpers={helpers}
@@ -484,10 +484,10 @@ function LocationAndContactFields(props: BookingFormSectionProps) {
   return (
     <>
       <PostalLocationFields
-        postcode={props.postcode}
-        setPostcode={props.setPostcode}
-        plaats={props.plaats}
-        setPlaats={props.setPlaats}
+        postal_code={props.postal_code}
+        setPostalCode={props.setPostalCode}
+        city={props.city}
+        setCity={props.setCity}
         land={props.land}
         setLand={props.setLand}
         validationErrors={props.validationErrors}
@@ -495,10 +495,10 @@ function LocationAndContactFields(props: BookingFormSectionProps) {
         headerBackgroundColor={props.headerBackgroundColor}
       />
       <ContactFields
-        geboortedatum={props.geboortedatum}
-        setGeboortedatum={props.setGeboortedatum}
-        telefoon={props.telefoon}
-        setTelefoon={props.setTelefoon}
+        date_of_birth={props.date_of_birth}
+        setDateOfBirth={props.setDateOfBirth}
+        phone={props.phone}
+        setPhone={props.setPhone}
         emailadres={props.emailadres}
         setEmailadres={props.setEmailadres}
         validationErrors={props.validationErrors}

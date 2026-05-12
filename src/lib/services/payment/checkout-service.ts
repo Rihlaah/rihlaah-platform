@@ -10,14 +10,14 @@ interface BookingForCheckout {
   booking_status: string;
   payment_status: string;
   payment_provider: string | null;
-  organisation_id: string;
+  organization_id: string;
   total_amount: number;
   deposit_amount: number | null;
 }
 
-interface OrganisationForCheckout {
+interface OrganizationForCheckout {
   stripe_account_id: string | null;
-  bedrijfsnaam: string | null;
+  company_name: string | null;
 }
 
 interface CheckoutParams {
@@ -78,24 +78,24 @@ function validateBookingStatus(booking: BookingForCheckout): void {
   }
 }
 
-async function fetchOrganisation(organisationId: string): Promise<OrganisationForCheckout> {
+async function fetchOrganization(organizationId: string): Promise<OrganizationForCheckout> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
-    .from('organisaties')
-    .select('stripe_account_id, bedrijfsnaam')
-    .eq('id', organisationId)
+    .from('organizations')
+    .select('stripe_account_id, company_name')
+    .eq('id', organizationId)
     .single();
 
   if (error || !data) {
-    throw new CheckoutValidationError('Organisation not found', HTTP_NOT_FOUND);
+    throw new CheckoutValidationError('Organization not found', HTTP_NOT_FOUND);
   }
   if (!data.stripe_account_id) {
     throw new CheckoutValidationError(
-      'Organisation does not have a Stripe account configured',
+      'Organization does not have a Stripe account configured',
       HTTP_BAD_REQUEST,
     );
   }
-  return data as OrganisationForCheckout;
+  return data as OrganizationForCheckout;
 }
 
 function resolvePaymentAmount(
@@ -162,7 +162,7 @@ function resolveStripePaymentMethods(paymentProvider: string | null): StripePaym
 interface CreateSessionParams {
   stripe: Stripe;
   booking: BookingForCheckout;
-  organisation: OrganisationForCheckout;
+  organization: OrganizationForCheckout;
   paymentAmount: number;
   paymentMethodTypes: StripePaymentMethodType[];
   customerEmail: string | null;
@@ -171,21 +171,21 @@ interface CreateSessionParams {
 }
 
 async function createStripeSession(params: CreateSessionParams): Promise<CheckoutResult> {
-  const { stripe, booking, organisation, paymentAmount } = params;
+  const { stripe, booking, organization, paymentAmount } = params;
   const applicationFeeAmount = Math.round(paymentAmount * PLATFORM_FEE_RATE);
 
   const session = await stripe.checkout.sessions.create(
     {
       payment_method_types: params.paymentMethodTypes,
       payment_intent_data: { application_fee_amount: applicationFeeAmount },
-      line_items: [buildLineItem(booking, organisation, paymentAmount)],
+      line_items: [buildLineItem(booking, organization, paymentAmount)],
       mode: 'payment',
       success_url: `${params.baseUrl}/booking/success?booking_id=${booking.id}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${params.baseUrl}/booking/cancel?booking_id=${booking.id}`,
       customer_email: params.customerEmail || undefined,
       metadata: buildSessionMetadata(booking, params.paymentMethod),
     },
-    { stripeAccount: organisation.stripe_account_id! },
+    { stripeAccount: organization.stripe_account_id! },
   );
 
   return { url: session.url, sessionId: session.id };
@@ -193,7 +193,7 @@ async function createStripeSession(params: CreateSessionParams): Promise<Checkou
 
 function buildLineItem(
   booking: BookingForCheckout,
-  organisation: OrganisationForCheckout,
+  organization: OrganizationForCheckout,
   paymentAmount: number,
 ): Stripe.Checkout.SessionCreateParams.LineItem {
   return {
@@ -201,7 +201,7 @@ function buildLineItem(
       currency: 'eur',
       product_data: {
         name: `Boeking ${booking.booking_number}`,
-        description: `Boeking voor ${organisation.bedrijfsnaam || 'organisatie'}`,
+        description: `Boeking voor ${organization.company_name || 'organization'}`,
       },
       unit_amount: Math.round(paymentAmount * 100),
     },
@@ -216,7 +216,7 @@ function buildSessionMetadata(
   return {
     booking_id: booking.id,
     booking_number: booking.booking_number,
-    organisation_id: booking.organisation_id,
+    organization_id: booking.organization_id,
     payment_method: paymentMethod || 'full',
   };
 }
@@ -229,7 +229,7 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
   const booking = await fetchBooking(bookingId);
   validateBookingStatus(booking);
 
-  const organisation = await fetchOrganisation(booking.organisation_id);
+  const organization = await fetchOrganization(booking.organization_id);
   const paymentAmount = resolvePaymentAmount(booking, paymentMethod);
   const customerEmail = await fetchMainBookerEmail(bookingId);
 
@@ -240,7 +240,7 @@ export async function processCheckout(params: CheckoutParams): Promise<CheckoutR
   return createStripeSession({
     stripe,
     booking,
-    organisation,
+    organization,
     paymentAmount,
     paymentMethodTypes,
     customerEmail,

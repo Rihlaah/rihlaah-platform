@@ -1,25 +1,25 @@
-export interface Organisatie {
+export interface Organization {
   id: string;
-  bedrijfsnaam: string;
-  adres: string;
+  company_name: string;
+  address: string;
   email: string;
-  postcode: string;
-  telefoon: string;
-  plaats: string;
-  mobiel: string;
-  status: 'actief' | 'inactief' | 'pending';
+  postal_code: string;
+  phone: string;
+  city: string;
+  mobile: string;
+  status: 'active' | 'inactive' | 'pending';
 
-  contact_voornaam: string;
-  contact_achternaam: string;
-  contact_mobiel: string;
+  contact_first_name: string;
+  contact_last_name: string;
+  contact_mobile: string;
   contact_email: string;
 
   iban: string;
-  btw_nummer: string;
-  facturatie_email: string;
-  kvk_nummer: string;
+  vat_number: string;
+  billing_email: string;
+  coc_number: string;
 
-  abonnementsplan?: string | null;
+  subscription_plan?: string | null;
 
   logo_url?: string | null;
   stripe_account_id?: string | null;
@@ -28,46 +28,46 @@ export interface Organisatie {
   updated_at: string;
 }
 
-export interface Organisator {
+export interface Organizer {
   id: string;
-  organisatie_id: string;
-  voornaam: string;
-  achternaam: string;
+  organization_id: string;
+  first_name: string;
+  last_name: string;
   email: string;
-  mobiel: string;
-  status: 'actief' | 'inactief' | 'pending';
+  mobile: string;
+  status: 'active' | 'inactive' | 'pending';
   user_id?: string;
   created_at: string;
   updated_at: string;
 }
 
-export interface OrganisatieFormData {
-  bedrijfsnaam: string;
-  adres: string;
+export interface OrganizationFormData {
+  company_name: string;
+  address: string;
   email: string;
-  postcode: string;
-  telefoon: string;
-  plaats: string;
-  mobiel: string;
+  postal_code: string;
+  phone: string;
+  city: string;
+  mobile: string;
   status: string;
 
-  contactVoornaam: string;
-  contactAchternaam: string;
-  contactMobiel: string;
+  contactFirstName: string;
+  contactLastName: string;
+  contactMobile: string;
   contactEmail: string;
 
   iban: string;
-  btwNummer: string;
-  facturatieEmail: string;
-  kvkNummer: string;
+  vatNumber: string;
+  billingEmail: string;
+  cocNumber: string;
 
-  abonnementsplan: string;
+  subscription_plan: string;
 }
 
-export interface OrganisatorFormData {
-  voornaam: string;
-  achternaam: string;
+export interface OrganizerFormData {
+  first_name: string;
+  last_name: string;
   email: string;
-  mobiel: string;
+  mobile: string;
   status: string;
 }

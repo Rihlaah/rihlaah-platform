@@ -12,8 +12,8 @@ interface UnpricedRoomCheckerResult {
 
 interface TripInfo {
   id: string;
-  reisnaam: string;
-  organisatie_id: string;
+  trip_name: string;
+  organization_id: string;
   status: string;
 }
 
@@ -37,7 +37,7 @@ async function fetchUnpricedRooms(): Promise<UnpricedRoomRecord[] | null> {
     .from('room_type_counts')
     .select(
       `id, room_type, count, price_per_person, accommodation_id,
-       trip_accommodations!inner(id, trip_id, trips!inner(id, reisnaam, organisatie_id, status))`,
+       trip_accommodations!inner(id, trip_id, trips!inner(id, trip_name, organization_id, status))`,
     )
     .gt('count', 0)
     .or('price_per_person.is.null,price_per_person.lte.0');
@@ -52,7 +52,7 @@ async function fetchUnpricedRooms(): Promise<UnpricedRoomRecord[] | null> {
 function filterActiveRooms(rooms: UnpricedRoomRecord[]): UnpricedRoomRecord[] {
   return rooms.filter((room) => {
     const trip = room.trip_accommodations?.trips;
-    return trip && trip.status !== 'gearchiveerd' && trip.status !== 'geannuleerd';
+    return trip && trip.status !== 'archived' && trip.status !== 'cancelled';
   });
 }
 
@@ -76,12 +76,12 @@ async function createUnpricedRoomAlert(room: UnpricedRoomRecord, trip: TripInfo)
   const { error } = await getSupabaseAdmin()
     .from('org_alerts')
     .insert({
-      organisatie_id: trip.organisatie_id,
+      organization_id: trip.organization_id,
       trip_id: trip.id,
-      category: 'financieel',
-      urgency: 'middel',
+      category: 'financial',
+      urgency: 'medium',
       title: 'Kamertype mist prijs',
-      message: `Let op: Kamertype '${room.room_type}' bij reis '${trip.reisnaam}' heeft voorraad maar geen prijs. Kamertype wordt nu niet getoond op boekingpagina.`,
+      message: `Let op: Kamertype '${room.room_type}' bij reis '${trip.trip_name}' heeft voorraad maar geen prijs. Kamertype wordt nu niet getoond op boekingpagina.`,
       action_link: `/dashboard/organisator/reizen/${trip.id}`,
       is_resolved: false,
     });

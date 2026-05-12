@@ -26,7 +26,7 @@ export async function POST(
 
     const body = await request.json();
 
-    if (body.datum && body.tijd && body.naam) {
+    if (body.datum && body.tijd && body.name) {
       const activity = await createSingleActivity(tripId, body);
       return NextResponse.json({
         success: true,
@@ -40,7 +40,7 @@ export async function POST(
     return NextResponse.json({
       success: true,
       activities,
-      message: 'Systeem-activiteiten succesvol bijgewerkt',
+      message: 'Systeem-activities succesvol bijgewerkt',
     });
   } catch (error) {
     if (error instanceof Error && error.message === 'ACTIVITIES_EXIST') {

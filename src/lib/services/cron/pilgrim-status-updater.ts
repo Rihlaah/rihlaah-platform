@@ -9,7 +9,7 @@ export interface PilgrimStatusUpdateResult {
   success: boolean;
   date: string;
   totalUpdated: number;
-  totalOrganisations: number;
+  totalOrganizations: number;
   updates: StatusUpdateRecord[];
   errors: ErrorRecord[];
   duration: string;
@@ -17,30 +17,30 @@ export interface PilgrimStatusUpdateResult {
 
 interface StatusUpdateRecord {
   user_id: string;
-  organisatie_id: string;
-  oude_status: string;
-  nieuwe_status: string;
+  organization_id: string;
+  old_status: string;
+  new_status: string;
 }
 
 interface ErrorRecord {
-  organisatie_id: string;
+  organization_id: string;
   error: string;
 }
 
-interface OrganisatieRecord {
+interface OrganizationRecord {
   id: string;
-  bedrijfsnaam: string;
+  company_name: string;
 }
 
 interface PilgrimStatusRow {
   user_id: string;
-  huidige_status: string;
-  moet_actief_zijn_status: string;
+  current_status: string;
+  should_be_active_status: string;
 }
 
 interface UserRecord {
   email: string;
-  voornaam: string | null;
+  first_name: string | null;
   auth_user_id: string;
 }
 
@@ -50,8 +50,8 @@ interface PilgrimRecord {
 
 interface TripRecord {
   id: string;
-  reisnaam: string;
-  startdatum: string;
+  trip_name: string;
+  start_date: string;
 }
 
 interface TripPilgrimRow {
@@ -60,7 +60,7 @@ interface TripPilgrimRow {
 
 interface StatusLogParams {
   userId: string;
-  organisatieId: string;
+  organizationId: string;
   oldStatus: string;
   newStatus: string;
   currentDateString: string;
@@ -72,30 +72,30 @@ function buildCurrentDateString(): string {
   return localDate.toISOString().split('T')[0];
 }
 
-async function fetchActiveOrganisaties(): Promise<OrganisatieRecord[] | null> {
+async function fetchActiveOrganizations(): Promise<OrganizationRecord[] | null> {
   const { data, error } = await getSupabaseAdmin()
-    .from('organisaties')
-    .select('id, bedrijfsnaam')
-    .eq('status', 'actief');
+    .from('organizations')
+    .select('id, company_name')
+    .eq('status', 'active');
 
   if (error) {
-    console.error('[PilgrimStatusUpdater] Error fetching organisaties:', error);
+    console.error('[PilgrimStatusUpdater] Error fetching organizations:', error);
     return null;
   }
-  return (data as OrganisatieRecord[]) ?? [];
+  return (data as OrganizationRecord[]) ?? [];
 }
 
 async function fetchPilgrimsNeedingUpdate(
-  organisatieId: string,
+  organizationId: string,
   currentDateString: string,
 ): Promise<PilgrimStatusRow[]> {
   const { data, error } = await getSupabaseAdmin().rpc('get_pilgrims_with_trip_windows', {
-    p_organisatie_id: organisatieId,
+    p_organization_id: organizationId,
     p_current_date: currentDateString,
   });
 
   if (error) {
-    console.error(`[PilgrimStatusUpdater] Error for org ${organisatieId}:`, error);
+    console.error(`[PilgrimStatusUpdater] Error for org ${organizationId}:`, error);
     return [];
   }
   return (data as PilgrimStatusRow[]) ?? [];
@@ -103,14 +103,14 @@ async function fetchPilgrimsNeedingUpdate(
 
 async function updateUserStatus(
   userId: string,
-  organisatieId: string,
+  organizationId: string,
   newStatus: string,
 ): Promise<boolean> {
   const { error } = await getSupabaseAdmin()
     .from('users')
     .update({ status: newStatus, updated_at: new Date().toISOString() })
     .eq('id', userId)
-    .eq('organisatie_id', organisatieId);
+    .eq('organization_id', organizationId);
 
   if (error) {
     console.error(`[PilgrimStatusUpdater] Update error for user ${userId}:`, error);
@@ -120,16 +120,16 @@ async function updateUserStatus(
 }
 
 async function logStatusUpdate(params: StatusLogParams): Promise<void> {
-  const { userId, organisatieId, oldStatus, newStatus, currentDateString } = params;
+  const { userId, organizationId, oldStatus, newStatus, currentDateString } = params;
 
   const { error } = await getSupabaseAdmin()
     .from('pilgrim_status_updates_log')
     .insert({
       user_id: userId,
-      organisatie_id: organisatieId,
-      oude_status: oldStatus,
-      nieuwe_status: newStatus,
-      reden: `Cronjob update voor datum ${currentDateString}`,
+      organization_id: organizationId,
+      old_status: oldStatus,
+      new_status: newStatus,
+      reason: `Cronjob update voor datum ${currentDateString}`,
       update_type: 'cronjob',
     });
 
@@ -141,7 +141,7 @@ async function logStatusUpdate(params: StatusLogParams): Promise<void> {
 async function fetchUserRecord(userId: string): Promise<UserRecord | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('users')
-    .select('email, voornaam, auth_user_id')
+    .select('email, first_name, auth_user_id')
     .eq('id', userId)
     .single();
 
@@ -157,13 +157,13 @@ async function fetchUserRecord(userId: string): Promise<UserRecord | null> {
 
 async function fetchPilgrimRecord(
   authUserId: string,
-  organisatieId: string,
+  organizationId: string,
 ): Promise<PilgrimRecord | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('pilgrims')
     .select('id')
     .eq('auth_user_id', authUserId)
-    .eq('organisatie_id', organisatieId)
+    .eq('organization_id', organizationId)
     .single();
 
   if (error || !data) {
@@ -175,9 +175,9 @@ async function fetchPilgrimRecord(
 async function fetchNextTripName(pilgrimId: string): Promise<string> {
   const { data, error } = await getSupabaseAdmin()
     .from('trip_pilgrims')
-    .select('trip:trips!inner(id, reisnaam, startdatum)')
+    .select('trip:trips!inner(id, trip_name, start_date)')
     .eq('pilgrim_id', pilgrimId)
-    .order('trip.startdatum', { ascending: true })
+    .order('trip.start_date', { ascending: true })
     .limit(1)
     .maybeSingle();
 
@@ -186,7 +186,7 @@ async function fetchNextTripName(pilgrimId: string): Promise<string> {
   }
 
   const row = data as unknown as TripPilgrimRow;
-  return row.trip?.reisnaam ?? 'je reis';
+  return row.trip?.trip_name ?? 'je reis';
 }
 
 async function generateActivationLink(email: string): Promise<string | null> {
@@ -206,13 +206,13 @@ async function generateActivationLink(email: string): Promise<string | null> {
   return data.properties.action_link;
 }
 
-async function sendActivationEmailForUser(userId: string, organisatieId: string): Promise<void> {
+async function sendActivationEmailForUser(userId: string, organizationId: string): Promise<void> {
   const user = await fetchUserRecord(userId);
   if (!user) {
     return;
   }
 
-  const pilgrim = await fetchPilgrimRecord(user.auth_user_id, organisatieId);
+  const pilgrim = await fetchPilgrimRecord(user.auth_user_id, organizationId);
   const tripName = pilgrim ? await fetchNextTripName(pilgrim.id) : 'je reis';
 
   const activationLink = await generateActivationLink(user.email);
@@ -220,21 +220,21 @@ async function sendActivationEmailForUser(userId: string, organisatieId: string)
     return;
   }
 
-  const { branding, error: brandingError } = await getOrganizationBranding(organisatieId);
+  const { branding, error: brandingError } = await getOrganizationBranding(organizationId);
   if (brandingError) {
     console.warn(
-      `[PilgrimStatusUpdater] Could not load branding for org ${organisatieId}: ${brandingError}`,
+      `[PilgrimStatusUpdater] Could not load branding for org ${organizationId}: ${brandingError}`,
     );
   }
 
   const result = await sendBrandedActivationEmail({
     to: user.email,
-    firstName: user.voornaam ?? 'Beste klant',
+    firstName: user.first_name ?? 'Beste klant',
     tripName,
     activationLink,
     branding,
-    ccOrganisation: true,
-    organisationId: organisatieId,
+    ccOrganization: true,
+    organizationId: organizationId,
   });
 
   if (!result.success) {
@@ -247,16 +247,16 @@ async function sendActivationEmailForUser(userId: string, organisatieId: string)
 
 async function processPilgrimStatusUpdate(
   pilgrim: PilgrimStatusRow,
-  organisatieId: string,
+  organizationId: string,
   currentDateString: string,
 ): Promise<StatusUpdateRecord | null> {
   const isActivation =
-    pilgrim.huidige_status !== 'actief' && pilgrim.moet_actief_zijn_status === 'actief';
+    pilgrim.current_status !== 'active' && pilgrim.should_be_active_status === 'active';
 
   const updated = await updateUserStatus(
     pilgrim.user_id,
-    organisatieId,
-    pilgrim.moet_actief_zijn_status,
+    organizationId,
+    pilgrim.should_be_active_status,
   );
   if (!updated) {
     return null;
@@ -264,15 +264,15 @@ async function processPilgrimStatusUpdate(
 
   await logStatusUpdate({
     userId: pilgrim.user_id,
-    organisatieId,
-    oldStatus: pilgrim.huidige_status,
-    newStatus: pilgrim.moet_actief_zijn_status,
+    organizationId,
+    oldStatus: pilgrim.current_status,
+    newStatus: pilgrim.should_be_active_status,
     currentDateString,
   });
 
   if (isActivation) {
     try {
-      await sendActivationEmailForUser(pilgrim.user_id, organisatieId);
+      await sendActivationEmailForUser(pilgrim.user_id, organizationId);
     } catch (emailError: unknown) {
       console.error(
         `[PilgrimStatusUpdater] Error sending activation email for user ${pilgrim.user_id} (non-critical):`,
@@ -283,14 +283,14 @@ async function processPilgrimStatusUpdate(
 
   return {
     user_id: pilgrim.user_id,
-    organisatie_id: organisatieId,
-    oude_status: pilgrim.huidige_status,
-    nieuwe_status: pilgrim.moet_actief_zijn_status,
+    organization_id: organizationId,
+    old_status: pilgrim.current_status,
+    new_status: pilgrim.should_be_active_status,
   };
 }
 
-async function processOrganisatie(
-  org: OrganisatieRecord,
+async function processOrganization(
+  org: OrganizationRecord,
   currentDateString: string,
 ): Promise<{ updates: StatusUpdateRecord[]; errors: ErrorRecord[] }> {
   const updates: StatusUpdateRecord[] = [];
@@ -302,7 +302,7 @@ async function processOrganisatie(
   }
 
   for (const pilgrim of pilgrims) {
-    if (pilgrim.huidige_status === pilgrim.moet_actief_zijn_status) {
+    if (pilgrim.current_status === pilgrim.should_be_active_status) {
       continue;
     }
 
@@ -311,12 +311,15 @@ async function processOrganisatie(
       if (record) {
         updates.push(record);
       } else {
-        errors.push({ organisatie_id: org.id, error: `Update failed for user ${pilgrim.user_id}` });
+        errors.push({
+          organization_id: org.id,
+          error: `Update failed for user ${pilgrim.user_id}`,
+        });
       }
     } catch (userError: unknown) {
       const message = userError instanceof Error ? userError.message : 'Unknown error';
       errors.push({
-        organisatie_id: org.id,
+        organization_id: org.id,
         error: `Exception for user ${pilgrim.user_id}: ${message}`,
       });
     }
@@ -329,17 +332,17 @@ export async function runPilgrimStatusUpdater(): Promise<PilgrimStatusUpdateResu
   const startTime = Date.now();
   const currentDateString = buildCurrentDateString();
 
-  const organisaties = await fetchActiveOrganisaties();
-  if (!organisaties) {
-    throw new Error('Failed to fetch active organisaties');
+  const organizations = await fetchActiveOrganizations();
+  if (!organizations) {
+    throw new Error('Failed to fetch active organizations');
   }
 
-  if (organisaties.length === 0) {
+  if (organizations.length === 0) {
     return {
       success: true,
       date: currentDateString,
       totalUpdated: 0,
-      totalOrganisations: 0,
+      totalOrganizations: 0,
       updates: [],
       errors: [],
       duration: `${Date.now() - startTime}ms`,
@@ -349,14 +352,14 @@ export async function runPilgrimStatusUpdater(): Promise<PilgrimStatusUpdateResu
   const allUpdates: StatusUpdateRecord[] = [];
   const allErrors: ErrorRecord[] = [];
 
-  for (const org of organisaties) {
+  for (const org of organizations) {
     try {
-      const { updates, errors } = await processOrganisatie(org, currentDateString);
+      const { updates, errors } = await processOrganization(org, currentDateString);
       allUpdates.push(...updates);
       allErrors.push(...errors);
     } catch (orgError: unknown) {
       const message = orgError instanceof Error ? orgError.message : 'Unknown error';
-      allErrors.push({ organisatie_id: org.id, error: message });
+      allErrors.push({ organization_id: org.id, error: message });
     }
   }
 
@@ -364,7 +367,7 @@ export async function runPilgrimStatusUpdater(): Promise<PilgrimStatusUpdateResu
     success: true,
     date: currentDateString,
     totalUpdated: allUpdates.length,
-    totalOrganisations: organisaties.length,
+    totalOrganizations: organizations.length,
     updates: allUpdates.slice(0, MAX_UPDATES_IN_RESPONSE),
     errors: allErrors.slice(0, MAX_ERRORS_IN_RESPONSE),
     duration: `${Date.now() - startTime}ms`,

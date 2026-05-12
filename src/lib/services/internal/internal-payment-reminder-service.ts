@@ -15,7 +15,7 @@ interface PaymentReminderInput {
   tripName: string;
   startDate: string;
   outstandingBalance: number;
-  organisationId: string;
+  organizationId: string;
 }
 
 interface PaymentReminderResult {
@@ -35,11 +35,11 @@ function validatePaymentReminderInput(input: PaymentReminderInput): void {
     !input.tripName ||
     !input.startDate ||
     typeof input.outstandingBalance !== 'number' ||
-    !input.organisationId;
+    !input.organizationId;
 
   if (missingFields) {
     throw new InternalValidationError(
-      'customerEmail, customerName, bookingNumber, tripName, startDate, outstandingBalance, organisationId are required',
+      'customerEmail, customerName, bookingNumber, tripName, startDate, outstandingBalance, organizationId are required',
     );
   }
 }
@@ -69,7 +69,7 @@ export async function sendPaymentReminder(
 ): Promise<PaymentReminderResult> {
   validatePaymentReminderInput(input);
 
-  const { branding } = await getOrganizationBranding(input.organisationId);
+  const { branding } = await getOrganizationBranding(input.organizationId);
 
   const emailResult = await sendBrandedPaymentReminder({
     to: input.customerEmail,
@@ -80,7 +80,7 @@ export async function sendPaymentReminder(
     outstandingBalance: formatOutstandingBalance(input.outstandingBalance),
     paymentLink: buildPaymentLink(),
     branding,
-    organisationId: input.organisationId,
+    organizationId: input.organizationId,
   });
 
   if (!emailResult.success) {

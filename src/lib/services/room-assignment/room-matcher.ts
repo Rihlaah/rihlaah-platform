@@ -16,13 +16,13 @@ export function groupPilgrimsByRoomType(
   return map;
 }
 
-function determineGenderComposition(members: PilgrimForAssignment[]): 'man' | 'vrouw' | 'mixed' {
-  const hasMan = members.some((member) => member.gender === 'man');
-  const hasWoman = members.some((member) => member.gender === 'vrouw');
+function determineGenderComposition(members: PilgrimForAssignment[]): 'male' | 'female' | 'mixed' {
+  const hasMan = members.some((member) => member.gender === 'male');
+  const hasWoman = members.some((member) => member.gender === 'female');
   if (hasMan && hasWoman) {
     return 'mixed';
   }
-  return hasWoman ? 'vrouw' : 'man';
+  return hasWoman ? 'female' : 'male';
 }
 
 export function createBookingGroups(pilgrims: PilgrimForAssignment[]): BookingGroup[] {
@@ -98,7 +98,7 @@ export function commitAssignment(
 
 function findAnyAvailableRoom(
   rooms: RoomDefinition[],
-  genderComposition: 'man' | 'vrouw' | 'mixed',
+  genderComposition: 'male' | 'female' | 'mixed',
 ): RoomDefinition | undefined {
   return rooms.find(
     (room) =>

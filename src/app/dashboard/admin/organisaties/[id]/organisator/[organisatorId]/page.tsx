@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
-import { organisatorService } from '@/lib/database';
+import { organizerService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import AdminHeader from '@/components/layout/AdminHeader';
 import Logo from '@/components/layout/Logo';
@@ -11,33 +11,33 @@ import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
-import type { Organisator, OrganisatorFormData } from '@/lib/types';
+import type { Organizer, OrganizerFormData } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 
-export default function EditOrganisatorPage() {
+export default function EditOrganizerPage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [organisator, setOrganisator] = useState<Organisator | null>(null);
+  const [organizer, setOrganizer] = useState<Organizer | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [formData, setFormData] = useState<OrganisatorFormData>({
-    voornaam: '',
-    achternaam: '',
+  const [formData, setFormData] = useState<OrganizerFormData>({
+    first_name: '',
+    last_name: '',
     email: '',
-    mobiel: '',
-    status: 'actief',
+    mobile: '',
+    status: 'active',
   });
 
   const router = useRouter();
   const params = useParams();
-  const [organisatieId, setOrganisatieId] = useState<string>('');
-  const [organisatorId, setOrganisatorId] = useState<string>('');
+  const [organizationId, setOrganizationId] = useState<string>('');
+  const [organizerId, setOrganizerId] = useState<string>('');
 
   useEffect(() => {
     const loadParams = async () => {
       const resolvedParams = await params;
-      setOrganisatieId(resolvedParams.id as string);
-      setOrganisatorId(resolvedParams.organisatorId as string);
+      setOrganizationId(resolvedParams.id as string);
+      setOrganizerId(resolvedParams.organizerId as string);
     };
     loadParams();
   }, [params]);
@@ -71,30 +71,30 @@ export default function EditOrganisatorPage() {
   }, [router]);
 
   useEffect(() => {
-    const loadOrganisator = async () => {
-      if (!organisatorId) {
+    const loadOrganizer = async () => {
+      if (!organizerId) {
         return;
       }
 
       try {
         setLoading(true);
 
-        const organisatorData = await organisatorService.getById(organisatorId);
+        const organizerData = await organizerService.getById(organizerId);
 
-        if (organisatorData) {
-          setOrganisator(organisatorData);
+        if (organizerData) {
+          setOrganizer(organizerData);
           setFormData({
-            voornaam: organisatorData.voornaam,
-            achternaam: organisatorData.achternaam,
-            email: organisatorData.email,
-            mobiel: organisatorData.mobiel || '',
-            status: organisatorData.status,
+            first_name: organizerData.first_name,
+            last_name: organizerData.last_name,
+            email: organizerData.email,
+            mobile: organizerData.mobile || '',
+            status: organizerData.status,
           });
         } else {
           setError('Organisator niet gevonden');
         }
       } catch (err: unknown) {
-        console.error('Error loading organisator:', err);
+        console.error('Error loading organizer:', err);
         setError(
           err instanceof Error
             ? err.message
@@ -106,9 +106,9 @@ export default function EditOrganisatorPage() {
     };
 
     if (user) {
-      loadOrganisator();
+      loadOrganizer();
     }
-  }, [user, organisatorId]);
+  }, [user, organizerId]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -119,7 +119,7 @@ export default function EditOrganisatorPage() {
   };
 
   const handleSave = async () => {
-    if (!organisator) {
+    if (!organizer) {
       return;
     }
 
@@ -127,13 +127,13 @@ export default function EditOrganisatorPage() {
       setSaving(true);
       setError('');
 
-      await organisatorService.update(organisator.id, formData);
+      await organizerService.update(organizer.id, formData);
 
-      router.push(`/dashboard/admin/organisaties/${organisatieId}`);
+      router.push(`/dashboard/admin/organisaties/${organizationId}`);
     } catch (err: unknown) {
-      console.error('Error saving organisator:', err);
+      console.error('Error saving organizer:', err);
 
-      if (err instanceof Error && err.message.includes('abonnementsplan')) {
+      if (err instanceof Error && err.message.includes('subscription_plan')) {
         setError(err.message);
       } else {
         setError(
@@ -146,7 +146,7 @@ export default function EditOrganisatorPage() {
   };
 
   const handleDelete = async () => {
-    if (!organisator) {
+    if (!organizer) {
       return;
     }
 
@@ -158,20 +158,20 @@ export default function EditOrganisatorPage() {
       setSaving(true);
       setError('');
 
-      const response = await fetch(`/api/organisatoren/${organisator.id}`, {
+      const response = await fetch(`/api/organisatoren/${organizer.id}`, {
         method: 'DELETE',
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to delete organisator');
+        throw new Error(errorData.error || 'Failed to delete organizer');
       }
 
       await response.json();
 
-      router.push(`/dashboard/admin/organisaties/${organisatieId}`);
+      router.push(`/dashboard/admin/organisaties/${organizationId}`);
     } catch (err: unknown) {
-      console.error('Error deleting organisator:', err);
+      console.error('Error deleting organizer:', err);
       setError(
         `Er is een fout opgetreden bij het verwijderen: ${err instanceof Error ? err.message : 'Onbekende fout'}`,
       );
@@ -191,13 +191,13 @@ export default function EditOrganisatorPage() {
     );
   }
 
-  if (!organisator) {
+  if (!organizer) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50">
         <div className="text-center">
           <PageTitle title="Organisator niet gevonden" />
           <button
-            onClick={() => router.push(`/dashboard/admin/organisaties/${organisatieId}`)}
+            onClick={() => router.push(`/dashboard/admin/organisaties/${organizationId}`)}
             className="rounded-md bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500"
           >
             Terug naar organisatie
@@ -230,8 +230,8 @@ export default function EditOrganisatorPage() {
               <label className="mb-2 block text-sm font-medium text-gray-700">Voornaam</label>
               <input
                 type="text"
-                name="voornaam"
-                value={formData.voornaam}
+                name="first_name"
+                value={formData.first_name}
                 onChange={handleInputChange}
                 className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
                 placeholder="Voornaam"
@@ -241,30 +241,30 @@ export default function EditOrganisatorPage() {
               <label className="mb-2 block text-sm font-medium text-gray-700">Achternaam</label>
               <input
                 type="text"
-                name="achternaam"
-                value={formData.achternaam}
+                name="last_name"
+                value={formData.last_name}
                 onChange={handleInputChange}
                 className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
                 placeholder="Achternaam"
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">E-mail adres</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">E-mailadres</label>
               <input
                 type="email"
                 name="email"
                 value={formData.email}
                 onChange={handleInputChange}
                 className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
-                placeholder="E-mail adres"
+                placeholder="E-mailadres"
               />
             </div>
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700">Mobiel</label>
               <input
                 type="tel"
-                name="mobiel"
-                value={formData.mobiel}
+                name="mobile"
+                value={formData.mobile}
                 onChange={handleInputChange}
                 className="w-full border-b border-gray-300 px-3 py-2 focus:border-yellow-400 focus:outline-none"
                 placeholder="Mobiel"
@@ -279,9 +279,9 @@ export default function EditOrganisatorPage() {
                 className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
               >
                 <option value="">Selecteer status</option>
-                <option value="actief">Actief</option>
-                <option value="inactief">Inactief</option>
-                <option value="pending">Pending</option>
+                <option value="active">Actief</option>
+                <option value="inactive">Inactief</option>
+                <option value="pending">In behandeling</option>
               </select>
             </div>
           </div>
@@ -296,7 +296,7 @@ export default function EditOrganisatorPage() {
             </button>
             <div className="flex space-x-4">
               <button
-                onClick={() => router.push(`/dashboard/admin/organisaties/${organisatieId}`)}
+                onClick={() => router.push(`/dashboard/admin/organisaties/${organizationId}`)}
                 className="rounded-md border border-yellow-400 px-6 py-2 text-yellow-400 transition-colors hover:bg-yellow-50"
               >
                 Annuleer

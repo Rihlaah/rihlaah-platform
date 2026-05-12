@@ -9,7 +9,7 @@ import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable from '@/components/dashboard/DashboardTable';
 import MultiSelect from '@/components/forms/MultiSelect';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 
@@ -19,7 +19,7 @@ type DateRange = 'today' | '7days' | '30days' | 'year' | 'custom';
 
 // Category keys used in the app (match survey_questions.category)
 const CATEGORY_KEYS = [
-  'organisatie',
+  'organization',
   'communicatie',
   'begeleiding',
   'reisschema',
@@ -30,7 +30,7 @@ const CATEGORY_KEYS = [
 ] as const;
 
 const CATEGORY_LABELS: Record<string, string> = {
-  organisatie: 'Organisatie',
+  organization: 'Organisatie',
   communicatie: 'Communicatie',
   begeleiding: 'Begeleiding',
   reisschema: 'Reisschema',
@@ -50,7 +50,7 @@ interface SurveyAnswerRow {
     user_id: string;
     trip_id: string;
     submitted_at: string;
-    trip?: { reisnaam?: string } | null;
+    trip?: { trip_name?: string } | null;
   } | null;
 }
 
@@ -61,7 +61,7 @@ export interface FeedbackRow {
   trip_name: string;
   trip_id: string;
   submitted_at: string;
-  organisatie: number;
+  organization: number;
   communicatie: number;
   begeleiding: number;
   reisschema: number;
@@ -73,8 +73,8 @@ export interface FeedbackRow {
 
 interface PilgrimRecord {
   auth_user_id: string | null;
-  voornaam: string | null;
-  achternaam: string | null;
+  first_name: string | null;
+  last_name: string | null;
 }
 
 function buildCategoryAverages(answers: SurveyAnswerRow[]): Map<string, number[]> {
@@ -102,7 +102,7 @@ function computeCategoryAverage(categoryMap: Map<string, number[]>, key: string)
 function buildCategoryScores(categoryMap: Map<string, number[]>): Record<string, number> {
   const avg = (key: string) => computeCategoryAverage(categoryMap, key);
   return {
-    organisatie: avg('organisatie'),
+    organization: avg('organization'),
     communicatie: avg('communicatie'),
     begeleiding: avg('begeleiding'),
     reisschema: avg('reisschema'),
@@ -116,7 +116,7 @@ function buildCategoryScores(categoryMap: Map<string, number[]>): Record<string,
 function resolveSubmissionFields(submission: SurveyAnswerRow['submission']) {
   return {
     userId: submission?.user_id ?? '',
-    tripName: submission?.trip?.reisnaam ?? 'Onbekende reis',
+    tripName: submission?.trip?.trip_name ?? 'Onbekende reis',
     tripId: submission?.trip_id ?? '',
     submittedAt: submission?.submitted_at ?? new Date().toISOString(),
   };
@@ -149,7 +149,7 @@ function buildFeedbackRowFromAnswers(
     ...meta,
     ...(scores as Pick<
       FeedbackRow,
-      | 'organisatie'
+      | 'organization'
       | 'communicatie'
       | 'begeleiding'
       | 'reisschema'
@@ -200,7 +200,7 @@ function accumulateCategorySums(
 /** Compute overall category averages (1-5 stars) across all rows. */
 function summaryAverages(rows: FeedbackRow[]): {
   categoryAverages: Record<string, number>;
-  organisatieAverage: number;
+  organizationAverage: number;
 } {
   const sums: Record<string, number> = {};
   const counts: Record<string, number> = {};
@@ -217,10 +217,10 @@ function summaryAverages(rows: FeedbackRow[]): {
   for (const key of CATEGORY_KEYS) {
     categoryAverages[key] = counts[key] ? sums[key] / counts[key] : 0;
   }
-  const organisatieAverage = counts['organisatie']
-    ? sums['organisatie'] / counts['organisatie']
+  const organizationAverage = counts['organization']
+    ? sums['organization'] / counts['organization']
     : 0;
-  return { categoryAverages, organisatieAverage };
+  return { categoryAverages, organizationAverage };
 }
 
 function renderStars(avg: number, maxStars = 5) {
@@ -329,12 +329,12 @@ async function fetchPilgrimsMap(userIds: string[]): Promise<Record<string, strin
   }
   const { data } = await supabase
     .from('pilgrims')
-    .select('auth_user_id, voornaam, achternaam')
+    .select('auth_user_id, first_name, last_name')
     .in('auth_user_id', userIds);
 
   if (data) {
     (data as PilgrimRecord[]).forEach((pilgrim) => {
-      const fullName = [pilgrim.voornaam, pilgrim.achternaam].filter(Boolean).join(' ');
+      const fullName = [pilgrim.first_name, pilgrim.last_name].filter(Boolean).join(' ');
       if (pilgrim.auth_user_id) {
         map[pilgrim.auth_user_id] = fullName;
       }
@@ -345,7 +345,7 @@ async function fetchPilgrimsMap(userIds: string[]): Promise<Record<string, strin
 
 interface AuthUser {
   id: string;
-  organisatie_id?: string;
+  organization_id?: string;
 }
 
 export default function FeedbackPage() {
@@ -354,7 +354,7 @@ export default function FeedbackPage() {
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<FeedbackRow[]>([]);
   const [trips, setTrips] = useState<
-    { id: string; reisnaam: string; startdatum?: string | null }[]
+    { id: string; trip_name: string; start_date?: string | null }[]
   >([]);
   const [selectedTripIds, setSelectedTripIds] = useState<string[]>([]);
   const [dateRange, setDateRange] = useState<DateRange>('year');
@@ -397,7 +397,7 @@ export default function FeedbackPage() {
               user_id,
               trip_id,
               submitted_at,
-              trip:trips(reisnaam)
+              trip:trips(trip_name)
             )
           `);
 
@@ -425,31 +425,31 @@ export default function FeedbackPage() {
   }, []);
 
   useEffect(() => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
     fetchFeedback();
-  }, [user?.organisatie_id, fetchFeedback]);
+  }, [user?.organization_id, fetchFeedback]);
 
   const loadTrips = useCallback(async () => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
     const { data } = await supabase
       .from('trips')
-      .select('id, reisnaam, startdatum')
-      .eq('organisatie_id', user.organisatie_id)
-      .order('startdatum', { ascending: false });
+      .select('id, trip_name, start_date')
+      .eq('organization_id', user.organization_id)
+      .order('start_date', { ascending: false });
 
     if (data) {
       const sortedTrips = [...data].sort((tripA, tripB) => {
-        const dateA = tripA.startdatum ? new Date(tripA.startdatum).getTime() : 0;
-        const dateB = tripB.startdatum ? new Date(tripB.startdatum).getTime() : 0;
+        const dateA = tripA.start_date ? new Date(tripA.start_date).getTime() : 0;
+        const dateB = tripB.start_date ? new Date(tripB.start_date).getTime() : 0;
         return dateB - dateA;
       });
       setTrips(sortedTrips);
     }
-  }, [user?.organisatie_id]);
+  }, [user?.organization_id]);
 
   useEffect(() => {
     loadTrips();
@@ -463,7 +463,7 @@ export default function FeedbackPage() {
     return isWithinDateRange && matchesTrip;
   });
 
-  const { categoryAverages, organisatieAverage } = summaryAverages(visibleRows);
+  const { categoryAverages, organizationAverage } = summaryAverages(visibleRows);
 
   const columns: Column<FeedbackRow>[] = [
     {
@@ -478,7 +478,7 @@ export default function FeedbackPage() {
     },
     ...(
       [
-        'organisatie',
+        'organization',
         'communicatie',
         'begeleiding',
         'reisschema',
@@ -507,7 +507,7 @@ export default function FeedbackPage() {
   if (loading && !rows.length) {
     return (
       <div className="min-h-screen bg-gray-100">
-        <OrganisatorHeader currentPage="feedback" />
+        <OrganizerHeader currentPage="feedback" />
         <PageContainer>
           <div className="animate-pulse">
             <div className="mb-6 h-8 w-1/4 rounded bg-gray-200" />
@@ -521,7 +521,7 @@ export default function FeedbackPage() {
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <OrganisatorHeader currentPage="feedback" />
+      <OrganizerHeader currentPage="feedback" />
       <PageContainer>
         {/* Header: Title + Filters */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -531,7 +531,7 @@ export default function FeedbackPage() {
               <MultiSelect
                 options={trips.map((trip) => ({
                   value: trip.id,
-                  label: trip.reisnaam,
+                  label: trip.trip_name,
                 }))}
                 selectedValues={selectedTripIds}
                 onChange={setSelectedTripIds}
@@ -600,7 +600,7 @@ export default function FeedbackPage() {
             <div className="flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-5 py-4">
               <Star className="h-12 w-12 fill-amber-400 text-amber-400" />
               <span className="text-4xl font-bold text-yellow-600">
-                {organisatieAverage > 0 ? organisatieAverage.toFixed(2).replace('.', ',') : '-'}
+                {organizationAverage > 0 ? organizationAverage.toFixed(2).replace('.', ',') : '-'}
               </span>
             </div>
           </div>

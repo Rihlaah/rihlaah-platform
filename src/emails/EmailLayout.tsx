@@ -23,9 +23,9 @@ interface EmailBranding {
   logoUrl: string; // branding_logo_url
   headerBackgroundColor: string; // branding_header_background_color
   buttonColor: string; // branding_button_color
-  companyName: string; // Naam van organisatie
-  companyEmail: string; // Email organisatie
-  companyPhone: string; // Telefoon organisatie
+  companyName: string; // Naam van organization
+  companyEmail: string; // Email organization
+  companyPhone: string; // Phone organization
 }
 
 interface EmailLayoutProps {

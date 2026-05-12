@@ -5,7 +5,7 @@ export type DiscountScope = 'total' | 'per_pax';
 
 export interface DiscountCode {
   id: string;
-  organisatie_id: string;
+  organization_id: string;
   code: string;
   value: number;
   discount_type: DiscountType;
@@ -49,7 +49,7 @@ export interface DiscountCodeFormData {
 export interface Booking {
   id: string;
   booking_number: string;
-  organisation_id: string;
+  organization_id: string;
   trip_id: string;
   main_pilgrim_id?: string | null;
   pilgrims_count: number;

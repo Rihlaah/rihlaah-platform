@@ -19,7 +19,7 @@ import {
   type RoomTypeItem,
 } from './bookingPriceUtils';
 import BookingSummary from './BookingSummary';
-import { normalizePostcode, validateBookingForm, validatePostcode } from './bookingValidation';
+import { normalizePostalCode, validateBookingForm, validatePostalCode } from './bookingValidation';
 import ExtrasSection from './ExtrasSection';
 import PaymentSection, { type PaymentProviders } from './PaymentSection';
 import PersonsSection from './PersonsSection';
@@ -86,7 +86,7 @@ interface TabNavigationProps {
   extras?: ExtraItem[];
   paymentProviders?: PaymentProviders;
   tripId?: string;
-  organisationId?: string;
+  organizationId?: string;
   isVolgeboekt?: boolean;
 }
 
@@ -145,10 +145,10 @@ function getGridPosition(
 
 function resolveGender(aanhef: string): string | null {
   if (aanhef === 'heer') {
-    return 'man';
+    return 'male';
   }
   if (aanhef === 'mevrouw') {
-    return 'vrouw';
+    return 'female';
   }
   return null;
 }
@@ -382,34 +382,34 @@ function useBookingSelectionState() {
 
 function useBookingPersonalInfoState() {
   const [aanhef, setAanhef] = useState<'heer' | 'mevrouw' | ''>('');
-  const [voornaam, setVoornaam] = useState('');
-  const [achternaam, setAchternaam] = useState('');
-  const [adres, setAdres] = useState('');
-  const [postcode, setPostcode] = useState('');
-  const [plaats, setPlaats] = useState('');
+  const [first_name, setFirstName] = useState('');
+  const [last_name, setLastName] = useState('');
+  const [address, setAddress] = useState('');
+  const [postal_code, setPostalCode] = useState('');
+  const [city, setCity] = useState('');
   const [land, setLand] = useState('');
-  const [geboortedatum, setGeboortedatum] = useState('');
-  const [telefoon, setTelefoon] = useState('');
+  const [date_of_birth, setDateOfBirth] = useState('');
+  const [phone, setPhone] = useState('');
   const [emailadres, setEmailadres] = useState('');
   return {
     aanhef,
     setAanhef,
-    voornaam,
-    setVoornaam,
-    achternaam,
-    setAchternaam,
-    adres,
-    setAdres,
-    postcode,
-    setPostcode,
-    plaats,
-    setPlaats,
+    first_name,
+    setFirstName,
+    last_name,
+    setLastName,
+    address,
+    setAddress,
+    postal_code,
+    setPostalCode,
+    city,
+    setCity,
     land,
     setLand,
-    geboortedatum,
-    setGeboortedatum,
-    telefoon,
-    setTelefoon,
+    date_of_birth,
+    setDateOfBirth,
+    phone,
+    setPhone,
     emailadres,
     setEmailadres,
   };
@@ -454,26 +454,26 @@ function useTravelersInitEffect(
   }, [personsConfig, setTravelers]);
 }
 
-function usePostcodeValidationEffect(
-  postcode: string,
+function usePostalCodeValidationEffect(
+  postal_code: string,
   land: string,
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>,
 ) {
   useEffect(() => {
-    if (!postcode.trim() || !land.trim()) {
+    if (!postal_code.trim() || !land.trim()) {
       return;
     }
-    const postcodeError = validatePostcode(postcode, land);
-    if (postcodeError) {
-      setValidationErrors((prev) => ({ ...prev, postcode: postcodeError }));
+    const postalCodeError = validatePostalCode(postal_code, land);
+    if (postalCodeError) {
+      setValidationErrors((prev) => ({ ...prev, postal_code: postalCodeError }));
     } else {
       setValidationErrors((prev) => {
         const newErrors = { ...prev };
-        delete newErrors.postcode;
+        delete newErrors.postal_code;
         return newErrors;
       });
     }
-  }, [land, postcode, setValidationErrors]);
+  }, [land, postal_code, setValidationErrors]);
 }
 
 function useBookingFormState({
@@ -496,7 +496,7 @@ function useBookingFormState({
   }, [bookingStep]);
 
   useTravelersInitEffect(personsConfig, selection.setTravelers);
-  usePostcodeValidationEffect(personalInfo.postcode, personalInfo.land, setValidationErrors);
+  usePostalCodeValidationEffect(personalInfo.postal_code, personalInfo.land, setValidationErrors);
 
   return {
     ...selection,
@@ -566,14 +566,14 @@ function prepareExtrasSelection(selectedExtras: Record<string, number>, extras: 
 
 function prepareMainBooker(info: {
   aanhef: string;
-  voornaam: string;
-  achternaam: string;
-  adres: string;
-  postcode: string;
-  plaats: string;
+  first_name: string;
+  last_name: string;
+  address: string;
+  postal_code: string;
+  city: string;
   land: string;
-  geboortedatum: string;
-  telefoon: string;
+  date_of_birth: string;
+  phone: string;
   emailadres: string;
 }) {
   return { ...info, gender: resolveGender(info.aanhef) };
@@ -588,23 +588,23 @@ function useBookingHandlers(deps: {
   selectedExtras: Record<string, number>;
   setSelectedExtras: React.Dispatch<React.SetStateAction<Record<string, number>>>;
   setIsBooking: (value: boolean) => void;
-  setPostcode: (value: string) => void;
+  setPostalCode: (value: string) => void;
   setValidationErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   aanhef: string;
-  voornaam: string;
-  achternaam: string;
-  adres: string;
-  postcode: string;
-  plaats: string;
+  first_name: string;
+  last_name: string;
+  address: string;
+  postal_code: string;
+  city: string;
   land: string;
-  geboortedatum: string;
-  telefoon: string;
+  date_of_birth: string;
+  phone: string;
   emailadres: string;
   termsAccepted: boolean;
   paymentProvider: string;
   paymentRegulation: 'full' | 'deposit';
   tripId?: string;
-  organisationId?: string;
+  organizationId?: string;
   depositEnabled: boolean;
   depositPercentage: number | null;
   discountCodeId: string | null;
@@ -662,20 +662,20 @@ function useBookingHandlers(deps: {
   }
 
   function validateForm(): boolean {
-    const normalizedPostcode = normalizePostcode(deps.postcode);
-    if (normalizedPostcode !== deps.postcode) {
-      deps.setPostcode(normalizedPostcode);
+    const normalizedPostalCode = normalizePostalCode(deps.postal_code);
+    if (normalizedPostalCode !== deps.postal_code) {
+      deps.setPostalCode(normalizedPostalCode);
     }
     const errors = validateBookingForm({
       aanhef: deps.aanhef,
-      voornaam: deps.voornaam,
-      achternaam: deps.achternaam,
-      adres: deps.adres,
-      postcode: normalizedPostcode,
-      plaats: deps.plaats,
+      first_name: deps.first_name,
+      last_name: deps.last_name,
+      address: deps.address,
+      postal_code: normalizedPostalCode,
+      city: deps.city,
       land: deps.land,
-      geboortedatum: deps.geboortedatum,
-      telefoon: deps.telefoon,
+      date_of_birth: deps.date_of_birth,
+      phone: deps.phone,
       emailadres: deps.emailadres,
       termsAccepted: deps.termsAccepted,
     });
@@ -695,7 +695,7 @@ function useBookingHandlers(deps: {
       toast.custom(() => <ErrorToast message="Selecteer een betaalwijze" />, { duration: 4000 });
       return false;
     }
-    if (!deps.tripId || !deps.organisationId) {
+    if (!deps.tripId || !deps.organizationId) {
       toast.custom(() => <ErrorToast message="Boeking mislukt: Data ontbreekt" />, {
         duration: 4000,
       });
@@ -707,19 +707,19 @@ function useBookingHandlers(deps: {
   function buildBookingPayload(total: number) {
     const mainBooker = prepareMainBooker({
       aanhef: deps.aanhef,
-      voornaam: deps.voornaam,
-      achternaam: deps.achternaam,
-      adres: deps.adres,
-      postcode: deps.postcode,
-      plaats: deps.plaats,
+      first_name: deps.first_name,
+      last_name: deps.last_name,
+      address: deps.address,
+      postal_code: deps.postal_code,
+      city: deps.city,
       land: deps.land,
-      geboortedatum: deps.geboortedatum,
-      telefoon: deps.telefoon,
+      date_of_birth: deps.date_of_birth,
+      phone: deps.phone,
       emailadres: deps.emailadres,
     });
     return {
       trip_id: deps.tripId,
-      organisation_id: deps.organisationId,
+      organization_id: deps.organizationId,
       main_booker: mainBooker,
       travelers: deps.travelers,
       room_selection: prepareRoomSelection(deps.selectedRooms, deps.roomtypes),
@@ -879,7 +879,7 @@ function buildBookingTabContentProps(params: {
   paymentProviders: PaymentProviders;
   isVolgeboekt: boolean;
   tripId?: string;
-  organisationId?: string;
+  organizationId?: string;
   trackEvent: (event: EventType, data?: Record<string, unknown>) => Promise<void>;
 }): BookingTabContentProps {
   const { bookingState: state, handlers } = params;
@@ -913,22 +913,22 @@ function buildBookingTabContentProps(params: {
     updateExtra: handlers.updateExtra,
     aanhef: state.aanhef,
     setAanhef: state.setAanhef,
-    voornaam: state.voornaam,
-    setVoornaam: state.setVoornaam,
-    achternaam: state.achternaam,
-    setAchternaam: state.setAchternaam,
-    adres: state.adres,
-    setAdres: state.setAdres,
-    postcode: state.postcode,
-    setPostcode: state.setPostcode,
-    plaats: state.plaats,
-    setPlaats: state.setPlaats,
+    first_name: state.first_name,
+    setFirstName: state.setFirstName,
+    last_name: state.last_name,
+    setLastName: state.setLastName,
+    address: state.address,
+    setAddress: state.setAddress,
+    postal_code: state.postal_code,
+    setPostalCode: state.setPostalCode,
+    city: state.city,
+    setCity: state.setCity,
     land: state.land,
     setLand: state.setLand,
-    geboortedatum: state.geboortedatum,
-    setGeboortedatum: state.setGeboortedatum,
-    telefoon: state.telefoon,
-    setTelefoon: state.setTelefoon,
+    date_of_birth: state.date_of_birth,
+    setDateOfBirth: state.setDateOfBirth,
+    phone: state.phone,
+    setPhone: state.setPhone,
     emailadres: state.emailadres,
     setEmailadres: state.setEmailadres,
     validationErrors: state.validationErrors,
@@ -942,7 +942,7 @@ function buildBookingTabContentProps(params: {
     paymentRegulation: state.paymentRegulation,
     setPaymentRegulation: state.setPaymentRegulation,
     tripId: params.tripId,
-    organisationId: params.organisationId,
+    organizationId: params.organizationId,
     discountCodeId: state.discountCodeId,
     discountAmount: state.discountAmount,
     setDiscountCodeId: state.setDiscountCodeId,
@@ -997,23 +997,23 @@ function buildHandlerDeps(params: {
     selectedExtras: bookingState.selectedExtras,
     setSelectedExtras: bookingState.setSelectedExtras,
     setIsBooking: bookingState.setIsBooking,
-    setPostcode: bookingState.setPostcode,
+    setPostalCode: bookingState.setPostalCode,
     setValidationErrors: bookingState.setValidationErrors,
     aanhef: bookingState.aanhef,
-    voornaam: bookingState.voornaam,
-    achternaam: bookingState.achternaam,
-    adres: bookingState.adres,
-    postcode: bookingState.postcode,
-    plaats: bookingState.plaats,
+    first_name: bookingState.first_name,
+    last_name: bookingState.last_name,
+    address: bookingState.address,
+    postal_code: bookingState.postal_code,
+    city: bookingState.city,
     land: bookingState.land,
-    geboortedatum: bookingState.geboortedatum,
-    telefoon: bookingState.telefoon,
+    date_of_birth: bookingState.date_of_birth,
+    phone: bookingState.phone,
     emailadres: bookingState.emailadres,
     termsAccepted: bookingState.termsAccepted,
     paymentProvider: bookingState.paymentProvider,
     paymentRegulation: bookingState.paymentRegulation,
     tripId: props.tripId,
-    organisationId: props.organisationId,
+    organizationId: props.organizationId,
     depositEnabled: props.depositEnabled,
     depositPercentage: props.depositPercentage,
     discountCodeId: bookingState.discountCodeId,
@@ -1068,7 +1068,7 @@ function collectBookingTabInput(
     paymentProviders: props.paymentProviders,
     isVolgeboekt: props.isVolgeboekt,
     tripId: props.tripId,
-    organisationId: props.organisationId,
+    organizationId: props.organizationId,
     trackEvent,
   };
 }
@@ -1136,22 +1136,22 @@ interface BookingTabContentProps {
   updateExtra: (code: string, delta: number) => void;
   aanhef: 'heer' | 'mevrouw' | '';
   setAanhef: (value: 'heer' | 'mevrouw' | '') => void;
-  voornaam: string;
-  setVoornaam: (value: string) => void;
-  achternaam: string;
-  setAchternaam: (value: string) => void;
-  adres: string;
-  setAdres: (value: string) => void;
-  postcode: string;
-  setPostcode: (value: string) => void;
-  plaats: string;
-  setPlaats: (value: string) => void;
+  first_name: string;
+  setFirstName: (value: string) => void;
+  last_name: string;
+  setLastName: (value: string) => void;
+  address: string;
+  setAddress: (value: string) => void;
+  postal_code: string;
+  setPostalCode: (value: string) => void;
+  city: string;
+  setCity: (value: string) => void;
   land: string;
   setLand: (value: string) => void;
-  geboortedatum: string;
-  setGeboortedatum: (value: string) => void;
-  telefoon: string;
-  setTelefoon: (value: string) => void;
+  date_of_birth: string;
+  setDateOfBirth: (value: string) => void;
+  phone: string;
+  setPhone: (value: string) => void;
   emailadres: string;
   setEmailadres: (value: string) => void;
   validationErrors: Record<string, string>;
@@ -1165,7 +1165,7 @@ interface BookingTabContentProps {
   paymentRegulation: 'full' | 'deposit';
   setPaymentRegulation: React.Dispatch<React.SetStateAction<'full' | 'deposit'>>;
   tripId?: string;
-  organisationId?: string;
+  organizationId?: string;
   discountCodeId: string | null;
   discountAmount: number;
   setDiscountCodeId: React.Dispatch<React.SetStateAction<string | null>>;
@@ -1242,22 +1242,22 @@ function BookingMainColumn({
     <BookingFormSection
       aanhef={formProps.aanhef}
       setAanhef={formProps.setAanhef}
-      voornaam={formProps.voornaam}
-      setVoornaam={formProps.setVoornaam}
-      achternaam={formProps.achternaam}
-      setAchternaam={formProps.setAchternaam}
-      adres={formProps.adres}
-      setAdres={formProps.setAdres}
-      postcode={formProps.postcode}
-      setPostcode={formProps.setPostcode}
-      plaats={formProps.plaats}
-      setPlaats={formProps.setPlaats}
+      first_name={formProps.first_name}
+      setFirstName={formProps.setFirstName}
+      last_name={formProps.last_name}
+      setLastName={formProps.setLastName}
+      address={formProps.address}
+      setAddress={formProps.setAddress}
+      postal_code={formProps.postal_code}
+      setPostalCode={formProps.setPostalCode}
+      city={formProps.city}
+      setCity={formProps.setCity}
       land={formProps.land}
       setLand={formProps.setLand}
-      geboortedatum={formProps.geboortedatum}
-      setGeboortedatum={formProps.setGeboortedatum}
-      telefoon={formProps.telefoon}
-      setTelefoon={formProps.setTelefoon}
+      date_of_birth={formProps.date_of_birth}
+      setDateOfBirth={formProps.setDateOfBirth}
+      phone={formProps.phone}
+      setPhone={formProps.setPhone}
       emailadres={formProps.emailadres}
       setEmailadres={formProps.setEmailadres}
       validationErrors={formProps.validationErrors}
@@ -1293,7 +1293,7 @@ interface BookingSideColumnProps {
   paymentRegulation: 'full' | 'deposit';
   setPaymentRegulation: (value: 'full' | 'deposit') => void;
   tripId?: string;
-  organisationId?: string;
+  organizationId?: string;
   discountCodeId: string | null;
   discountAmount: number;
   setDiscountCodeId: (id: string | null) => void;
@@ -1327,7 +1327,7 @@ function buildSummaryProps(props: BookingSideColumnProps) {
     paymentRegulation: props.paymentRegulation,
     setPaymentRegulation: props.setPaymentRegulation,
     tripId: props.tripId || '',
-    organisationId: props.organisationId || '',
+    organizationId: props.organizationId || '',
     discountCodeId: props.discountCodeId,
     discountAmount: props.discountAmount,
     setDiscountCodeId: props.setDiscountCodeId,
@@ -1366,7 +1366,7 @@ function extractSideColumnProps(formProps: BookingTabContentProps): BookingSideC
     paymentRegulation: formProps.paymentRegulation,
     setPaymentRegulation: formProps.setPaymentRegulation,
     tripId: formProps.tripId,
-    organisationId: formProps.organisationId,
+    organizationId: formProps.organizationId,
     discountCodeId: formProps.discountCodeId,
     discountAmount: formProps.discountAmount,
     setDiscountCodeId: formProps.setDiscountCodeId,

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { pilgrimService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -14,61 +14,61 @@ import SectionTitle from '@/components/layout/SectionTitle';
 import type { Pilgrim, User } from '@/lib/types';
 
 interface PilgrimFormData {
-  voornaam: string;
-  achternaam: string;
-  geboortedatum: string;
-  nationaliteit: string;
-  geslacht: string;
-  voorkeurstaal: string;
-  profielfoto_url: string;
+  first_name: string;
+  last_name: string;
+  date_of_birth: string;
+  nationality: string;
+  gender: string;
+  preferred_language: string;
+  profile_photo_url: string;
   email: string;
-  mobiel: string;
-  adres: string;
-  postcode: string;
-  woonplaats: string;
-  noodcontact_relatie: string;
-  noodcontact_naam: string;
-  noodcontact_mobiel: string;
-  paspoortnummer: string;
-  paspoort_vervaldatum: string;
-  visum_status: string;
-  visum_vervaldatum: string;
-  medische_aandoeningen: string;
-  rolstoel: boolean;
-  voorkeursmethode_contact: string;
-  status: 'actief' | 'inactief';
-  verificatiestatus_documenten: 'Compleet' | 'Incompleet';
-  appversie: string;
+  mobile: string;
+  address: string;
+  postal_code: string;
+  city: string;
+  emergency_contact_relationship: string;
+  emergency_contact_name: string;
+  emergency_contact_mobile: string;
+  passport_number: string;
+  passport_expiry_date: string;
+  visa_status: string;
+  visa_expiry_date: string;
+  medical_conditions: string;
+  wheelchair: boolean;
+  preferred_contact_method: string;
+  status: 'active' | 'inactive';
+  document_verification_status: 'Complete' | 'Incomplete';
+  app_version: string;
 }
 
 const TEMPORARY_PASSWORD = 'TempPassword123!';
 
 const INITIAL_FORM_DATA: PilgrimFormData = {
-  voornaam: '',
-  achternaam: '',
-  geboortedatum: '',
-  nationaliteit: '',
-  geslacht: '',
-  voorkeurstaal: '',
-  profielfoto_url: '',
+  first_name: '',
+  last_name: '',
+  date_of_birth: '',
+  nationality: '',
+  gender: '',
+  preferred_language: '',
+  profile_photo_url: '',
   email: '',
-  mobiel: '',
-  adres: '',
-  postcode: '',
-  woonplaats: '',
-  noodcontact_relatie: '',
-  noodcontact_naam: '',
-  noodcontact_mobiel: '',
-  paspoortnummer: '',
-  paspoort_vervaldatum: '',
-  visum_status: '',
-  visum_vervaldatum: '',
-  medische_aandoeningen: '',
-  rolstoel: false,
-  voorkeursmethode_contact: '',
-  status: 'actief',
-  verificatiestatus_documenten: 'Incompleet',
-  appversie: '1.0.1',
+  mobile: '',
+  address: '',
+  postal_code: '',
+  city: '',
+  emergency_contact_relationship: '',
+  emergency_contact_name: '',
+  emergency_contact_mobile: '',
+  passport_number: '',
+  passport_expiry_date: '',
+  visa_status: '',
+  visa_expiry_date: '',
+  medical_conditions: '',
+  wheelchair: false,
+  preferred_contact_method: '',
+  status: 'active',
+  document_verification_status: 'Incomplete',
+  app_version: '1.0.1',
 };
 
 async function createAuthUser(
@@ -122,35 +122,35 @@ async function rollbackAuthUser(userId: string): Promise<void> {
 
 function buildPilgrimData(
   formData: PilgrimFormData,
-  organisatieId: string,
+  organizationId: string,
 ): Omit<Pilgrim, 'id' | 'created_at' | 'updated_at'> {
   return {
-    organisatie_id: organisatieId,
-    voornaam: formData.voornaam,
-    achternaam: formData.achternaam,
-    geboortedatum: formData.geboortedatum,
-    nationaliteit: formData.nationaliteit,
-    geslacht: formData.geslacht as 'man' | 'vrouw',
-    voorkeurstaal: formData.voorkeurstaal,
-    profielfoto_url: formData.profielfoto_url || undefined,
+    organization_id: organizationId,
+    first_name: formData.first_name,
+    last_name: formData.last_name,
+    date_of_birth: formData.date_of_birth,
+    nationality: formData.nationality,
+    gender: formData.gender as 'male' | 'female',
+    preferred_language: formData.preferred_language,
+    profile_photo_url: formData.profile_photo_url || undefined,
     email: formData.email,
-    mobiel: formData.mobiel,
-    adres: formData.adres,
-    postcode: formData.postcode,
-    woonplaats: formData.woonplaats,
-    noodcontact_relatie: formData.noodcontact_relatie,
-    noodcontact_naam: formData.noodcontact_naam,
-    noodcontact_mobiel: formData.noodcontact_mobiel,
-    paspoortnummer: formData.paspoortnummer,
-    paspoort_vervaldatum: formData.paspoort_vervaldatum,
-    visum_status: formData.visum_status as 'Geldig' | 'Verlopen' | 'Aangevraagd' | 'Nog aanvragen',
-    visum_vervaldatum: formData.visum_vervaldatum || undefined,
-    medische_aandoeningen: formData.medische_aandoeningen || undefined,
-    rolstoel: formData.rolstoel,
-    registratiedatum: new Date().toISOString().split('T')[0],
-    voorkeursmethode_contact: formData.voorkeursmethode_contact || undefined,
-    verificatiestatus_documenten: formData.verificatiestatus_documenten,
-    appversie: formData.appversie,
+    mobile: formData.mobile,
+    address: formData.address,
+    postal_code: formData.postal_code,
+    city: formData.city,
+    emergency_contact_relationship: formData.emergency_contact_relationship,
+    emergency_contact_name: formData.emergency_contact_name,
+    emergency_contact_mobile: formData.emergency_contact_mobile,
+    passport_number: formData.passport_number,
+    passport_expiry_date: formData.passport_expiry_date,
+    visa_status: formData.visa_status as 'Valid' | 'Expired' | 'Requested' | 'To request',
+    visa_expiry_date: formData.visa_expiry_date || undefined,
+    medical_conditions: formData.medical_conditions || undefined,
+    wheelchair: formData.wheelchair,
+    registration_date: new Date().toISOString().split('T')[0],
+    preferred_contact_method: formData.preferred_contact_method || undefined,
+    document_verification_status: formData.document_verification_status,
+    app_version: formData.app_version,
   };
 }
 
@@ -233,7 +233,7 @@ export default function NieuwePelgrimPage() {
     e.preventDefault();
     setError(null);
 
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       setError('Geen organisatie gevonden');
       return;
     }
@@ -253,7 +253,7 @@ export default function NieuwePelgrimPage() {
       userId = responseUserId;
       authUserWasNewlyCreated = !wasAlreadyCreated;
 
-      const pilgrimData = buildPilgrimData(formData, user.organisatie_id);
+      const pilgrimData = buildPilgrimData(formData, user.organization_id);
 
       if (!userId) {
         throw new Error('Failed to get user ID from auth creation');
@@ -290,7 +290,7 @@ export default function NieuwePelgrimPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="pelgrims" />
+        <OrganizerHeader currentPage="pelgrims" />
         <PageContainer>
           <div className="flex h-64 items-center justify-center">
             <div className="text-lg text-gray-600">Laden...</div>
@@ -302,7 +302,7 @@ export default function NieuwePelgrimPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="pelgrims" />
+      <OrganizerHeader currentPage="pelgrims" />
 
       <PageContainer>
         {/* Page Header */}
@@ -375,8 +375,8 @@ export default function NieuwePelgrimPage() {
                   <input
                     type="text"
                     required
-                    value={formData.voornaam}
-                    onChange={(e) => handleInputChange('voornaam', e.target.value)}
+                    value={formData.first_name}
+                    onChange={(e) => handleInputChange('first_name', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -387,8 +387,8 @@ export default function NieuwePelgrimPage() {
                   <input
                     type="text"
                     required
-                    value={formData.achternaam}
-                    onChange={(e) => handleInputChange('achternaam', e.target.value)}
+                    value={formData.last_name}
+                    onChange={(e) => handleInputChange('last_name', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -399,8 +399,8 @@ export default function NieuwePelgrimPage() {
                   <input
                     type="date"
                     required
-                    value={formData.geboortedatum}
-                    onChange={(e) => handleInputChange('geboortedatum', e.target.value)}
+                    value={formData.date_of_birth}
+                    onChange={(e) => handleInputChange('date_of_birth', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -411,8 +411,8 @@ export default function NieuwePelgrimPage() {
                   <input
                     type="text"
                     required
-                    value={formData.nationaliteit}
-                    onChange={(e) => handleInputChange('nationaliteit', e.target.value)}
+                    value={formData.nationality}
+                    onChange={(e) => handleInputChange('nationality', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -420,13 +420,13 @@ export default function NieuwePelgrimPage() {
                   <label className="mb-2 block text-sm font-medium text-gray-700">Geslacht *</label>
                   <select
                     required
-                    value={formData.geslacht}
-                    onChange={(e) => handleInputChange('geslacht', e.target.value)}
+                    value={formData.gender}
+                    onChange={(e) => handleInputChange('gender', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
                     <option value="">Selecteer geslacht</option>
-                    <option value="man">Man</option>
-                    <option value="vrouw">Vrouw</option>
+                    <option value="male">Man</option>
+                    <option value="female">Vrouw</option>
                   </select>
                 </div>
                 <div>
@@ -435,8 +435,8 @@ export default function NieuwePelgrimPage() {
                   </label>
                   <select
                     required
-                    value={formData.voorkeurstaal}
-                    onChange={(e) => handleInputChange('voorkeurstaal', e.target.value)}
+                    value={formData.preferred_language}
+                    onChange={(e) => handleInputChange('preferred_language', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
                     <option value="">Selecteer voorkeurstaal</option>
@@ -453,8 +453,8 @@ export default function NieuwePelgrimPage() {
                     onChange={(e) => handleInputChange('status', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
-                    <option value="actief">Actief</option>
-                    <option value="inactief">Inactief</option>
+                    <option value="active">Actief</option>
+                    <option value="inactive">Inactief</option>
                   </select>
                 </div>
               </div>
@@ -466,7 +466,7 @@ export default function NieuwePelgrimPage() {
               <div className="grid grid-cols-2 gap-6">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
-                    E-mail adres *
+                    E-mailadres *
                   </label>
                   <input
                     type="email"
@@ -481,8 +481,8 @@ export default function NieuwePelgrimPage() {
                   <input
                     type="tel"
                     required
-                    value={formData.mobiel}
-                    onChange={(e) => handleInputChange('mobiel', e.target.value)}
+                    value={formData.mobile}
+                    onChange={(e) => handleInputChange('mobile', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -491,8 +491,8 @@ export default function NieuwePelgrimPage() {
                   <input
                     type="text"
                     required
-                    value={formData.adres}
-                    onChange={(e) => handleInputChange('adres', e.target.value)}
+                    value={formData.address}
+                    onChange={(e) => handleInputChange('address', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -501,20 +501,18 @@ export default function NieuwePelgrimPage() {
                   <input
                     type="text"
                     required
-                    value={formData.postcode}
-                    onChange={(e) => handleInputChange('postcode', e.target.value)}
+                    value={formData.postal_code}
+                    onChange={(e) => handleInputChange('postal_code', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Woonplaats *
-                  </label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Stad *</label>
                   <input
                     type="text"
                     required
-                    value={formData.woonplaats}
-                    onChange={(e) => handleInputChange('woonplaats', e.target.value)}
+                    value={formData.city}
+                    onChange={(e) => handleInputChange('city', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -529,8 +527,10 @@ export default function NieuwePelgrimPage() {
                   <label className="mb-2 block text-sm font-medium text-gray-700">Relatie *</label>
                   <select
                     required
-                    value={formData.noodcontact_relatie}
-                    onChange={(e) => handleInputChange('noodcontact_relatie', e.target.value)}
+                    value={formData.emergency_contact_relationship}
+                    onChange={(e) =>
+                      handleInputChange('emergency_contact_relationship', e.target.value)
+                    }
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
                     <option value="">Selecteer relatie</option>
@@ -549,8 +549,8 @@ export default function NieuwePelgrimPage() {
                   <input
                     type="text"
                     required
-                    value={formData.noodcontact_naam}
-                    onChange={(e) => handleInputChange('noodcontact_naam', e.target.value)}
+                    value={formData.emergency_contact_name}
+                    onChange={(e) => handleInputChange('emergency_contact_name', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -559,8 +559,8 @@ export default function NieuwePelgrimPage() {
                   <input
                     type="tel"
                     required
-                    value={formData.noodcontact_mobiel}
-                    onChange={(e) => handleInputChange('noodcontact_mobiel', e.target.value)}
+                    value={formData.emergency_contact_mobile}
+                    onChange={(e) => handleInputChange('emergency_contact_mobile', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -578,8 +578,8 @@ export default function NieuwePelgrimPage() {
                   <input
                     type="text"
                     required
-                    value={formData.paspoortnummer}
-                    onChange={(e) => handleInputChange('paspoortnummer', e.target.value)}
+                    value={formData.passport_number}
+                    onChange={(e) => handleInputChange('passport_number', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -590,8 +590,8 @@ export default function NieuwePelgrimPage() {
                   <input
                     type="date"
                     required
-                    value={formData.paspoort_vervaldatum}
-                    onChange={(e) => handleInputChange('paspoort_vervaldatum', e.target.value)}
+                    value={formData.passport_expiry_date}
+                    onChange={(e) => handleInputChange('passport_expiry_date', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -601,15 +601,15 @@ export default function NieuwePelgrimPage() {
                   </label>
                   <select
                     required
-                    value={formData.visum_status}
-                    onChange={(e) => handleInputChange('visum_status', e.target.value)}
+                    value={formData.visa_status}
+                    onChange={(e) => handleInputChange('visa_status', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   >
                     <option value="">Selecteer status</option>
-                    <option value="Geldig">Geldig</option>
-                    <option value="Verlopen">Verlopen</option>
-                    <option value="Aangevraagd">Aangevraagd</option>
-                    <option value="Nog aanvragen">Nog aanvragen</option>
+                    <option value="Valid">Geldig</option>
+                    <option value="Expired">Verlopen</option>
+                    <option value="Requested">Aangevraagd</option>
+                    <option value="To request">Nog aanvragen</option>
                   </select>
                 </div>
                 <div>
@@ -618,8 +618,8 @@ export default function NieuwePelgrimPage() {
                   </label>
                   <input
                     type="date"
-                    value={formData.visum_vervaldatum}
-                    onChange={(e) => handleInputChange('visum_vervaldatum', e.target.value)}
+                    value={formData.visa_expiry_date}
+                    onChange={(e) => handleInputChange('visa_expiry_date', e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
                 </div>
@@ -635,8 +635,8 @@ export default function NieuwePelgrimPage() {
                     Medische aandoeningen
                   </label>
                   <textarea
-                    value={formData.medische_aandoeningen}
-                    onChange={(e) => handleInputChange('medische_aandoeningen', e.target.value)}
+                    value={formData.medical_conditions}
+                    onChange={(e) => handleInputChange('medical_conditions', e.target.value)}
                     rows={3}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                   />
@@ -645,8 +645,8 @@ export default function NieuwePelgrimPage() {
                   <label className="flex items-center">
                     <input
                       type="checkbox"
-                      checked={formData.rolstoel}
-                      onChange={(e) => handleInputChange('rolstoel', e.target.checked)}
+                      checked={formData.wheelchair}
+                      onChange={(e) => handleInputChange('wheelchair', e.target.checked)}
                       className="h-4 w-4 rounded border-gray-300 text-yellow-400 focus:ring-yellow-400"
                     />
                     <span className="ml-2 text-sm font-medium text-gray-700">Rolstoelgebruik</span>

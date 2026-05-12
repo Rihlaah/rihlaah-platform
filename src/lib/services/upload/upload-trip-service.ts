@@ -38,14 +38,14 @@ interface TripHeaderImageUploadParams {
 }
 
 interface RoomTypeImageUploadParams {
-  organisationId: string;
+  organizationId: string;
   roomTypeName: string;
   tripId: string | null;
   file: File;
 }
 
 interface ExtraImageUploadParams {
-  organisationId: string;
+  organizationId: string;
   extraName: string;
   tripId: string | null;
   file: File;
@@ -102,12 +102,12 @@ async function fetchTripRoomTypeConfig(tripId: string): Promise<RoomTypeConfigEn
   return Array.isArray(config) ? (config as RoomTypeConfigEntry[]) : [];
 }
 
-async function fetchOrgRoomTypeConfig(organisationId: string): Promise<RoomTypeConfigEntry[]> {
+async function fetchOrgRoomTypeConfig(organizationId: string): Promise<RoomTypeConfigEntry[]> {
   const supabaseAdmin = getSupabaseAdmin();
   const { data } = await supabaseAdmin
     .from('organization_booking_settings')
     .select('roomtypes_config')
-    .eq('organisatie_id', organisationId)
+    .eq('organization_id', organizationId)
     .maybeSingle();
   const config = data?.roomtypes_config;
   return Array.isArray(config) ? (config as RoomTypeConfigEntry[]) : [];
@@ -124,9 +124,9 @@ function findRoomTypeImageUrl(
 }
 
 async function cleanupOldRoomTypeImage(
-  params: Pick<RoomTypeImageUploadParams, 'tripId' | 'organisationId' | 'roomTypeName'>,
+  params: Pick<RoomTypeImageUploadParams, 'tripId' | 'organizationId' | 'roomTypeName'>,
 ): Promise<void> {
-  const { tripId, organisationId, roomTypeName } = params;
+  const { tripId, organizationId, roomTypeName } = params;
 
   if (tripId) {
     const config = await fetchTripRoomTypeConfig(tripId);
@@ -141,7 +141,7 @@ async function cleanupOldRoomTypeImage(
     return;
   }
 
-  const config = await fetchOrgRoomTypeConfig(organisationId);
+  const config = await fetchOrgRoomTypeConfig(organizationId);
   const oldUrl = findRoomTypeImageUrl(config, roomTypeName);
   if (oldUrl) {
     const oldPath = extractStoragePath(oldUrl, TRIP_BUCKET);
@@ -155,20 +155,20 @@ async function cleanupOldRoomTypeImage(
 export async function uploadRoomTypeImage(
   params: RoomTypeImageUploadParams,
 ): Promise<UploadResult> {
-  const { organisationId, roomTypeName, tripId, file } = params;
+  const { organizationId, roomTypeName, tripId, file } = params;
 
   const validationError = validateUploadFile(file, TRIP_IMAGE_VALIDATION);
   if (validationError) {
     throw new Error(validationError);
   }
 
-  await cleanupOldRoomTypeImage({ tripId, organisationId, roomTypeName });
+  await cleanupOldRoomTypeImage({ tripId, organizationId, roomTypeName });
 
   const fileExtension = file.name.split('.').pop();
   const sanitizedRoomTypeName = roomTypeName.replace(/[^a-zA-Z0-9]/g, '_');
   const prefix = tripId
     ? `trip_${tripId}_${sanitizedRoomTypeName}`
-    : `org_${organisationId}_${sanitizedRoomTypeName}`;
+    : `org_${organizationId}_${sanitizedRoomTypeName}`;
   const fileName = `${prefix}_${Date.now()}.${fileExtension}`;
 
   return uploadFileToStorage(file, {
@@ -188,12 +188,12 @@ async function fetchTripExtrasConfig(tripId: string): Promise<ExtraConfigEntry[]
   return Array.isArray(config) ? (config as ExtraConfigEntry[]) : [];
 }
 
-async function fetchOrgExtrasConfig(organisationId: string): Promise<ExtraConfigEntry[]> {
+async function fetchOrgExtrasConfig(organizationId: string): Promise<ExtraConfigEntry[]> {
   const supabaseAdmin = getSupabaseAdmin();
   const { data } = await supabaseAdmin
     .from('organization_booking_settings')
     .select('extras_config')
-    .eq('organisatie_id', organisationId)
+    .eq('organization_id', organizationId)
     .maybeSingle();
   const config = data?.extras_config;
   return Array.isArray(config) ? (config as ExtraConfigEntry[]) : [];
@@ -204,9 +204,9 @@ function findExtraImageUrl(config: ExtraConfigEntry[], extraName: string): strin
 }
 
 async function cleanupOldExtraImage(
-  params: Pick<ExtraImageUploadParams, 'tripId' | 'organisationId' | 'extraName'>,
+  params: Pick<ExtraImageUploadParams, 'tripId' | 'organizationId' | 'extraName'>,
 ): Promise<void> {
-  const { tripId, organisationId, extraName } = params;
+  const { tripId, organizationId, extraName } = params;
 
   if (tripId) {
     const config = await fetchTripExtrasConfig(tripId);
@@ -221,7 +221,7 @@ async function cleanupOldExtraImage(
     return;
   }
 
-  const config = await fetchOrgExtrasConfig(organisationId);
+  const config = await fetchOrgExtrasConfig(organizationId);
   const oldUrl = findExtraImageUrl(config, extraName);
   if (oldUrl) {
     const oldPath = extractStoragePath(oldUrl, TRIP_BUCKET);
@@ -250,12 +250,12 @@ async function updateTripExtraImageUrl(
 }
 
 async function updateOrgExtraImageUrl(
-  organisationId: string,
+  organizationId: string,
   extraName: string,
   publicUrl: string,
 ): Promise<void> {
   const supabaseAdmin = getSupabaseAdmin();
-  const config = await fetchOrgExtrasConfig(organisationId);
+  const config = await fetchOrgExtrasConfig(organizationId);
   const updatedConfig = config.map((entry) =>
     entry.name === extraName ? { ...entry, image_url: publicUrl } : entry,
   );
@@ -263,24 +263,24 @@ async function updateOrgExtraImageUrl(
   await supabaseAdmin
     .from('organization_booking_settings')
     .update({ extras_config: updatedConfig, updated_at: new Date().toISOString() })
-    .eq('organisatie_id', organisationId);
+    .eq('organization_id', organizationId);
 }
 
 export async function uploadExtraImage(params: ExtraImageUploadParams): Promise<UploadResult> {
-  const { organisationId, extraName, tripId, file } = params;
+  const { organizationId, extraName, tripId, file } = params;
 
   const validationError = validateUploadFile(file, TRIP_IMAGE_VALIDATION);
   if (validationError) {
     throw new Error(validationError);
   }
 
-  await cleanupOldExtraImage({ tripId, organisationId, extraName });
+  await cleanupOldExtraImage({ tripId, organizationId, extraName });
 
   const fileExtension = file.name.split('.').pop();
   const sanitizedExtraName = extraName.replace(/[^a-zA-Z0-9]/g, '_');
   const prefix = tripId
     ? `trip_${tripId}_extra_${sanitizedExtraName}`
-    : `org_${organisationId}_extra_${sanitizedExtraName}`;
+    : `org_${organizationId}_extra_${sanitizedExtraName}`;
   const fileName = `${prefix}_${Date.now()}.${fileExtension}`;
 
   const result = await uploadFileToStorage(file, {
@@ -291,7 +291,7 @@ export async function uploadExtraImage(params: ExtraImageUploadParams): Promise<
   if (tripId) {
     await updateTripExtraImageUrl(tripId, extraName, result.publicUrl);
   } else {
-    await updateOrgExtraImageUrl(organisationId, extraName, result.publicUrl);
+    await updateOrgExtraImageUrl(organizationId, extraName, result.publicUrl);
   }
 
   return result;

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { validateDiscountCode } from '@/lib/actions/validate-discount';
 
 interface DiscountValidationOptions {
-  organisationId: string;
+  organizationId: string;
   tripId: string;
   subTotal: number;
   paxCount: number;
@@ -31,7 +31,7 @@ export interface DiscountValidationState {
 
 interface RevalidateParams {
   code: string;
-  organisationId: string;
+  organizationId: string;
   tripId: string;
   subTotal: number;
   paxCount: number;
@@ -45,7 +45,7 @@ interface RevalidateParams {
 }
 
 interface InternalDiscountState {
-  organisationId: string;
+  organizationId: string;
   tripId: string;
   subTotal: number;
   paxCount: number;
@@ -74,7 +74,7 @@ function shouldRevalidateDiscount(state: InternalDiscountState): boolean {
 function buildRevalidateParams(state: InternalDiscountState): RevalidateParams {
   return {
     code: state.lastValidatedCode!,
-    organisationId: state.organisationId,
+    organizationId: state.organizationId,
     tripId: state.tripId,
     subTotal: state.subTotal,
     paxCount: state.paxCount,
@@ -102,7 +102,7 @@ function useDiscountRevalidation(state: InternalDiscountState): void {
     state.lastValidatedSubtotal,
     state.lastValidatedPaxCount,
     state.lastValidatedCode,
-    state.organisationId,
+    state.organizationId,
     state.tripId,
   ]);
 }
@@ -141,7 +141,7 @@ function buildInternalState(
   localState: ReturnType<typeof useDiscountValidationState>,
 ): InternalDiscountState {
   return {
-    organisationId: options.organisationId,
+    organizationId: options.organizationId,
     tripId: options.tripId,
     subTotal: options.subTotal,
     paxCount: options.paxCount,
@@ -198,7 +198,7 @@ export function useDiscountValidation(options: DiscountValidationOptions): Disco
 async function revalidateAppliedCode(params: RevalidateParams): Promise<void> {
   const {
     code,
-    organisationId,
+    organizationId,
     tripId,
     subTotal,
     paxCount,
@@ -216,7 +216,7 @@ async function revalidateAppliedCode(params: RevalidateParams): Promise<void> {
   setDiscountMessage(null);
 
   try {
-    const result = await validateDiscountCode(code, organisationId, tripId, subTotal, paxCount);
+    const result = await validateDiscountCode(code, organizationId, tripId, subTotal, paxCount);
 
     if (result.success) {
       setDiscountAmount(result.discountAmount);
@@ -249,7 +249,7 @@ interface ApplyParams extends RevalidateParams {
 async function applyDiscountCode(params: ApplyParams): Promise<void> {
   const {
     code,
-    organisationId,
+    organizationId,
     tripId,
     subTotal,
     paxCount,
@@ -268,7 +268,7 @@ async function applyDiscountCode(params: ApplyParams): Promise<void> {
   setDiscountMessage(null);
 
   try {
-    const result = await validateDiscountCode(code, organisationId, tripId, subTotal, paxCount);
+    const result = await validateDiscountCode(code, organizationId, tripId, subTotal, paxCount);
 
     if (result.success) {
       setDiscountAmount(result.discountAmount);

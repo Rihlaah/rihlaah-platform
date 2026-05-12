@@ -7,7 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // ---------------------------------------------------------------------------
 
 interface AlertContext {
-  organisationId: string;
+  organizationId: string;
   tripId: string | null;
   bookingId: string;
 }
@@ -26,8 +26,8 @@ interface PassportCheckPilgrim {
 
 interface TripDates {
   id: string;
-  reisnaam?: string | null;
-  einddatum?: string | null;
+  trip_name?: string | null;
+  end_date?: string | null;
 }
 
 const MONTHS_AFTER_TRIP_END = 6;
@@ -55,11 +55,11 @@ export async function createWheelchairAlert(
   const supabase = getSupabaseAdmin();
 
   await supabase.from('org_alerts').insert({
-    organisatie_id: context.organisationId,
+    organization_id: context.organizationId,
     trip_id: context.tripId,
     booking_id: context.bookingId,
-    category: 'operationeel',
-    urgency: 'middel',
+    category: 'operational',
+    urgency: 'medium',
     title: 'Speciale zorg: Rolstoel',
     message: `Rolstoel nodig voor: ${names}. Regel assistentie op locatie.`,
     action_link: `/dashboard/organisator/boekingen/${context.bookingId}`,
@@ -85,9 +85,9 @@ function isPassportExpiringTooSoon(passportExpiryDate: string, requiredExpiryDat
 }
 
 interface PilgrimPassportData {
-  paspoort_vervaldatum: string | null;
-  voornaam: string | null;
-  achternaam: string | null;
+  passport_expiry_date: string | null;
+  first_name: string | null;
+  last_name: string | null;
 }
 
 async function fetchPilgrimPassportData(
@@ -96,7 +96,7 @@ async function fetchPilgrimPassportData(
 ): Promise<PilgrimPassportData | null> {
   const { data, error } = await supabase
     .from('pilgrims')
-    .select('paspoort_vervaldatum, voornaam, achternaam')
+    .select('passport_expiry_date, first_name, last_name')
     .eq('id', pilgrimId)
     .single();
 
@@ -112,7 +112,7 @@ function resolvePilgrimName(
   pilgrimData: PilgrimPassportData,
   fallback: PassportCheckPilgrim,
 ): string {
-  return `${pilgrimData.voornaam || fallback.first_name || ''} ${pilgrimData.achternaam || fallback.last_name || ''}`.trim();
+  return `${pilgrimData.first_name || fallback.first_name || ''} ${pilgrimData.last_name || fallback.last_name || ''}`.trim();
 }
 
 interface PassportAlertParams {
@@ -125,12 +125,12 @@ interface PassportAlertParams {
 
 async function insertPassportAlert(params: PassportAlertParams): Promise<void> {
   await params.supabase.from('org_alerts').insert({
-    organisatie_id: params.context.organisationId,
+    organization_id: params.context.organizationId,
     trip_id: params.context.tripId,
     booking_id: params.context.bookingId,
     pilgrim_id: params.pilgrimId,
-    category: 'documentatie',
-    urgency: 'hoog',
+    category: 'documentation',
+    urgency: 'high',
     title: 'Paspoort risico (Early Warning)',
     message: `Pelgrim ${params.pilgrimName} heeft zojuist gegevens ingevuld. Het paspoort verloopt echter binnen 6 maanden na terugkomst van reis: ${params.tripName}.`,
     action_link: `/dashboard/organisator/pelgrims/${params.pilgrimId}`,
@@ -143,23 +143,23 @@ export async function checkPassportEarlyWarning(
   pilgrim: PassportCheckPilgrim,
   trip: TripDates,
 ): Promise<void> {
-  if (!trip.einddatum) {
+  if (!trip.end_date) {
     return;
   }
 
   const supabase = getSupabaseAdmin();
   const pilgrimData = await fetchPilgrimPassportData(supabase, pilgrim.pilgrim_id);
-  if (!pilgrimData?.paspoort_vervaldatum) {
+  if (!pilgrimData?.passport_expiry_date) {
     return;
   }
 
-  const requiredExpiry = calculateRequiredExpiryDate(trip.einddatum);
-  if (!isPassportExpiringTooSoon(pilgrimData.paspoort_vervaldatum, requiredExpiry)) {
+  const requiredExpiry = calculateRequiredExpiryDate(trip.end_date);
+  if (!isPassportExpiringTooSoon(pilgrimData.passport_expiry_date, requiredExpiry)) {
     return;
   }
 
   const pilgrimName = resolvePilgrimName(pilgrimData, pilgrim);
-  const tripName = trip.reisnaam || 'uw reis';
+  const tripName = trip.trip_name || 'uw reis';
   await insertPassportAlert({
     supabase,
     context,
@@ -179,7 +179,7 @@ async function fetchPilgrimFullName(
 ): Promise<string> {
   const { data, error } = await supabase
     .from('pilgrims')
-    .select('voornaam, achternaam')
+    .select('first_name, last_name')
     .eq('id', pilgrim.pilgrim_id)
     .single();
 
@@ -187,7 +187,7 @@ async function fetchPilgrimFullName(
     return `${pilgrim.first_name || ''} ${pilgrim.last_name || ''}`.trim();
   }
 
-  return `${data.voornaam || ''} ${data.achternaam || ''}`.trim();
+  return `${data.first_name || ''} ${data.last_name || ''}`.trim();
 }
 
 export async function createVisaApplicationAlert(
@@ -203,12 +203,12 @@ export async function createVisaApplicationAlert(
   }
 
   await supabase.from('org_alerts').insert({
-    organisatie_id: context.organisationId,
+    organization_id: context.organizationId,
     trip_id: context.tripId,
     booking_id: context.bookingId,
     pilgrim_id: pilgrim.pilgrim_id,
-    category: 'operationeel',
-    urgency: 'middel',
+    category: 'operational',
+    urgency: 'medium',
     title: 'Visum aanvraag starten',
     message: `Gegevens compleet voor pelgrim ${fullName}. Start de visumprocedure.`,
     action_link: `/dashboard/organisator/pelgrims/${pilgrim.pilgrim_id}`,

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { API_ERRORS, apiError } from '@/lib/helpers/api-error';
 import { requireAdminAuth } from '@/lib/services/admin/admin-auth-guard';
-import { fetchAdminStatistics } from '@/lib/services/admin/admin-statistieken-service';
+import { fetchAdminStatistics } from '@/lib/services/admin/admin-statistics-service';
 
 import type { NextRequest } from 'next/server';
 

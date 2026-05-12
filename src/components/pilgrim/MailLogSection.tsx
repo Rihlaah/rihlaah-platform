@@ -13,7 +13,7 @@ interface MailLogEntry {
 
 interface MailLogSectionProps {
   email: string;
-  organisationId: string;
+  organizationId: string;
 }
 
 function formatDate(dateString: string): string {
@@ -82,7 +82,7 @@ function MailLogTable({ mailLogs }: { mailLogs: MailLogEntry[] }) {
   );
 }
 
-export default function MailLogSection({ email, organisationId }: MailLogSectionProps) {
+export default function MailLogSection({ email, organizationId }: MailLogSectionProps) {
   const [mailLogs, setMailLogs] = useState<MailLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +95,7 @@ export default function MailLogSection({ email, organisationId }: MailLogSection
 
         const { data, error: rpcError } = await supabase.rpc('get_pilgrim_mail_logs', {
           target_email: email,
-          target_organisation_id: organisationId,
+          target_organization_id: organizationId,
         });
 
         if (rpcError) {
@@ -113,10 +113,10 @@ export default function MailLogSection({ email, organisationId }: MailLogSection
       }
     };
 
-    if (email && organisationId) {
+    if (email && organizationId) {
       fetchMailLogs();
     }
-  }, [email, organisationId]);
+  }, [email, organizationId]);
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">

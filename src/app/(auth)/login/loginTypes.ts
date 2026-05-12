@@ -1,15 +1,15 @@
-import type { UserOrganisation } from '@/lib/types';
+import type { UserOrganization } from '@/lib/types';
 
 export interface LoginState {
   email: string;
   password: string;
   loading: boolean;
   error: string;
-  showOrganisationModal: boolean;
+  showOrganizationModal: boolean;
   showRoleModal: boolean;
-  userOrganisations: UserOrganisation[];
+  userOrganizations: UserOrganization[];
   userRoles: string[];
-  selectedOrganisatieId: string | null;
+  selectedOrganizationId: string | null;
   authUserId: string | null;
 }
 
@@ -18,10 +18,10 @@ export const INITIAL_LOGIN_STATE: LoginState = {
   password: '',
   loading: false,
   error: '',
-  showOrganisationModal: false,
+  showOrganizationModal: false,
   showRoleModal: false,
-  userOrganisations: [],
+  userOrganizations: [],
   userRoles: [],
-  selectedOrganisatieId: null,
+  selectedOrganizationId: null,
   authUserId: null,
 };

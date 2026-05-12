@@ -91,11 +91,11 @@ function formatUnlimitedCount(count: number) {
 function PlanViewFields({ plan }: { plan: SubscriptionPlan }) {
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <DataField label="Naam" value={plan.naam} />
-      <DataField label="Prijs" value={`€${plan.prijs.toFixed(0)}`} />
+      <DataField label="Naam" value={plan.name} />
+      <DataField label="Prijs" value={`€${plan.price.toFixed(0)}`} />
       <DataField label="Prijs per pelgrim" value={`€${plan.price_per_pax?.toFixed(2) || '0.00'}`} />
-      <DataField label="Organisatoren" value={formatUnlimitedCount(plan.organisatoren)} />
-      <DataField label="Actieve reizen" value={formatUnlimitedCount(plan.actieve_reizen)} />
+      <DataField label="Organisatoren" value={formatUnlimitedCount(plan.organizers)} />
+      <DataField label="Actieve reizen" value={formatUnlimitedCount(plan.active_trips)} />
       <DataField label="E-mail support" value={plan.email_support} />
       <DataField label="24/7 Support" value={plan.support_24_7 ? 'Ja' : 'Nee'} />
     </div>
@@ -122,8 +122,8 @@ function PlanEditForm({
           <label className="mb-2 block text-sm font-medium text-gray-700">Naam</label>
           <input
             type="text"
-            value={formData.naam}
-            onChange={(e) => setFormData({ ...formData, naam: e.target.value })}
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
         </div>
@@ -132,8 +132,8 @@ function PlanEditForm({
           <input
             type="number"
             step="0.01"
-            value={formData.prijs}
-            onChange={(e) => setFormData({ ...formData, prijs: parseFloat(e.target.value) || 0 })}
+            value={formData.price}
+            onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
         </div>
@@ -164,10 +164,10 @@ function PlanEditForm({
           <input
             type="number"
             min="-1"
-            value={formData.organisatoren}
+            value={formData.organizers}
             onChange={(e) => {
               const value = parseInt(e.target.value);
-              setFormData({ ...formData, organisatoren: isNaN(value) ? -1 : value });
+              setFormData({ ...formData, organizers: isNaN(value) ? -1 : value });
             }}
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
@@ -179,10 +179,10 @@ function PlanEditForm({
           <input
             type="number"
             min="-1"
-            value={formData.actieve_reizen}
+            value={formData.active_trips}
             onChange={(e) => {
               const value = parseInt(e.target.value);
-              setFormData({ ...formData, actieve_reizen: isNaN(value) ? -1 : value });
+              setFormData({ ...formData, active_trips: isNaN(value) ? -1 : value });
             }}
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"
           />
@@ -248,11 +248,11 @@ export default function PlanProfielPage() {
 
   const [plan, setPlan] = useState<SubscriptionPlan | null>(null);
   const [formData, setFormData] = useState<SubscriptionPlanFormData>({
-    naam: '',
-    prijs: 0,
+    name: '',
+    price: 0,
     price_per_pax: 0,
-    organisatoren: 1,
-    actieve_reizen: 1,
+    organizers: 1,
+    active_trips: 1,
     email_support: '',
     support_24_7: false,
   });
@@ -262,8 +262,8 @@ export default function PlanProfielPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showLimitModal, setShowLimitModal] = useState(false);
-  const [conflictingOrganisations, setConflictingOrganisations] = useState<
-    Array<{ organisatieId: string; bedrijfsnaam: string; actieveReizen: number }>
+  const [conflictingOrganizations, setConflictingOrganizations] = useState<
+    Array<{ organizationId: string; company_name: string; actieveReizen: number }>
   >([]);
 
   useEffect(() => {
@@ -279,11 +279,11 @@ export default function PlanProfielPage() {
         const data = await subscriptionPlanService.getById(planId);
         setPlan(data);
         setFormData({
-          naam: data.naam,
-          prijs: data.prijs,
+          name: data.name,
+          price: data.price,
           price_per_pax: data.price_per_pax || 0,
-          organisatoren: data.organisatoren,
-          actieve_reizen: data.actieve_reizen,
+          organizers: data.organizers,
+          active_trips: data.active_trips,
           email_support: data.email_support,
           support_24_7: data.support_24_7,
         });
@@ -300,15 +300,15 @@ export default function PlanProfielPage() {
 
   const handleTripLimitError = (errorData: {
     error?: string;
-    conflictingOrganisations?: Array<{
-      organisatieId: string;
-      bedrijfsnaam: string;
+    conflictingOrganizations?: Array<{
+      organizationId: string;
+      company_name: string;
       actieveReizen: number;
     }>;
     message?: string;
   }) => {
-    if (errorData.error === 'TRIP_LIMIT_REDUCTION_BLOCKED' && errorData.conflictingOrganisations) {
-      setConflictingOrganisations(errorData.conflictingOrganisations);
+    if (errorData.error === 'TRIP_LIMIT_REDUCTION_BLOCKED' && errorData.conflictingOrganizations) {
+      setConflictingOrganizations(errorData.conflictingOrganizations);
       setShowLimitModal(true);
       setError('');
       return true;
@@ -356,11 +356,11 @@ export default function PlanProfielPage() {
   const handleCancel = () => {
     if (plan) {
       setFormData({
-        naam: plan.naam,
-        prijs: plan.prijs,
+        name: plan.name,
+        price: plan.price,
         price_per_pax: plan.price_per_pax || 0,
-        organisatoren: plan.organisatoren,
-        actieve_reizen: plan.actieve_reizen,
+        organizers: plan.organizers,
+        active_trips: plan.active_trips,
         email_support: plan.email_support,
         support_24_7: plan.support_24_7,
       });
@@ -414,7 +414,7 @@ export default function PlanProfielPage() {
       <AdminHeader currentPage="plan-profiel" />
 
       <PageContainer>
-        <PageTitle title={plan.naam} />
+        <PageTitle title={plan.name} />
 
         {error && (
           <div className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-600">
@@ -468,14 +468,15 @@ export default function PlanProfielPage() {
       >
         <div className="space-y-4">
           <p className="text-center text-gray-600">
-            Maximum aantal reizen wijzigen voor dit plan is niet mogelijk. Onderstaande organisaties
-            met dit abonnementsplan hebben meer actieve reizen dan het nieuwe aantal.
+            Maximum aantal reizen wijzigen voor dit plan is niet mogelijk. Onderstaande
+            organizations met dit subscription_plan hebben meer actieve reizen dan het nieuwe
+            aantal.
           </p>
           <div className="mt-6">
             <ul className="list-inside list-disc space-y-2 text-gray-700">
-              {conflictingOrganisations.map((org) => (
-                <li key={org.organisatieId}>
-                  {org.bedrijfsnaam} ({org.actieveReizen} actieve reizen)
+              {conflictingOrganizations.map((org) => (
+                <li key={org.organizationId}>
+                  {org.company_name} ({org.actieveReizen} actieve reizen)
                 </li>
               ))}
             </ul>

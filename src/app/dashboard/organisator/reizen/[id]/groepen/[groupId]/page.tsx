@@ -7,7 +7,7 @@ import { groupService, guideService, tripService, userService } from '@/lib/data
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import DataField from '@/components/forms/DataField';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -24,7 +24,7 @@ import type { Group, Guide, Pilgrim, Trip, User } from '@/lib/types';
 function GroupDetailPageLoading() {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader />
+      <OrganizerHeader />
       <PageContainer>
         <div className="animate-pulse">
           <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
@@ -41,7 +41,7 @@ function GroupDetailPageLoading() {
 function GroupDetailPageError({ message }: { message: string }) {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader />
+      <OrganizerHeader />
       <PageContainer>
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="text-red-600">{message}</p>
@@ -54,7 +54,7 @@ function GroupDetailPageError({ message }: { message: string }) {
 function GroupDetailPageNotFound() {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader />
+      <OrganizerHeader />
       <PageContainer>
         <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
           <p className="text-yellow-600">Groep niet gevonden</p>
@@ -124,14 +124,16 @@ function GuideField({
           <option value="">Geen begeleider</option>
           {availableGuides.map((guide) => (
             <option key={guide.id} value={guide.id}>
-              {guide.voornaam} {guide.achternaam}
+              {guide.first_name} {guide.last_name}
             </option>
           ))}
         </select>
       </>
     );
   }
-  const guideLabel = guide ? `${guide.voornaam} ${guide.achternaam}` : 'Geen begeleider toegewezen';
+  const guideLabel = guide
+    ? `${guide.first_name} ${guide.last_name}`
+    : 'Geen begeleider toegewezen';
   return <DataField label="Begeleider" value={guideLabel} />;
 }
 
@@ -272,8 +274,8 @@ function buildPilgrimColumns({
   onRemovePilgrimClick,
 }: PilgrimColumnsConfig): Column<Pilgrim>[] {
   return [
-    { header: 'Voornaam', accessor: 'voornaam', sortable: true, field: 'voornaam' },
-    { header: 'Achternaam', accessor: 'achternaam', sortable: true, field: 'achternaam' },
+    { header: 'Voornaam', accessor: 'first_name', sortable: true, field: 'first_name' },
+    { header: 'Achternaam', accessor: 'last_name', sortable: true, field: 'last_name' },
     {
       header: 'Groep',
       render: (pilgrim) =>
@@ -287,7 +289,7 @@ function buildPilgrimColumns({
           >
             {availableGroups.map((grp) => (
               <option key={grp.id} value={grp.id}>
-                {grp.group_name} ({grp.pilgrims?.length || 0}/{trip?.max_groepsgrootte || 15})
+                {grp.group_name} ({grp.pilgrims?.length || 0}/{trip?.max_group_size || 15})
               </option>
             ))}
           </select>
@@ -303,7 +305,7 @@ function buildPilgrimColumns({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                onRemovePilgrimClick(pilgrim.id, `${pilgrim.voornaam} ${pilgrim.achternaam}`);
+                onRemovePilgrimClick(pilgrim.id, `${pilgrim.first_name} ${pilgrim.last_name}`);
               }}
               disabled={removingPilgrim === pilgrim.id}
               className="rounded border border-red-500 px-3 py-1 text-base text-red-500 transition-colors hover:bg-red-50 disabled:opacity-50"
@@ -325,7 +327,7 @@ interface PilgrimsTableBodyProps {
   sortedPilgrims: Pilgrim[];
   searchTerm: string;
   isEditing: boolean;
-  sortField: 'voornaam' | 'achternaam';
+  sortField: 'first_name' | 'last_name';
   sortDirection: 'asc' | 'desc';
   columns: Column<Pilgrim>[];
   onRowClick: (pilgrim: Pilgrim) => void;
@@ -406,12 +408,12 @@ function AddPilgrimModal({
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400">
                   <span className="text-sm font-semibold text-gray-800">
-                    {pilgrim.voornaam.charAt(0).toUpperCase()}
+                    {pilgrim.first_name.charAt(0).toUpperCase()}
                   </span>
                 </div>
                 <div>
                   <p className="font-medium text-gray-800">
-                    {pilgrim.voornaam} {pilgrim.achternaam}
+                    {pilgrim.first_name} {pilgrim.last_name}
                   </p>
                   <p className="text-sm text-gray-500">{pilgrim.email}</p>
                 </div>
@@ -531,33 +533,33 @@ function filterPilgrimsBySearchTerm(pilgrims: Pilgrim[], searchTerm: string): Pi
   }
   const search = searchTerm.toLowerCase().trim();
   return pilgrims.filter((pilgrim) => {
-    const voornaam = (pilgrim.voornaam || '').toLowerCase().trim();
-    const achternaam = (pilgrim.achternaam || '').toLowerCase().trim();
-    return voornaam.startsWith(search) || achternaam.startsWith(search);
+    const first_name = (pilgrim.first_name || '').toLowerCase().trim();
+    const last_name = (pilgrim.last_name || '').toLowerCase().trim();
+    return first_name.startsWith(search) || last_name.startsWith(search);
   });
 }
 
 function sortPilgrims(
   pilgrims: Pilgrim[],
-  sortField: 'voornaam' | 'achternaam',
+  sortField: 'first_name' | 'last_name',
   sortDirection: 'asc' | 'desc',
 ): Pilgrim[] {
   return [...pilgrims].sort((pilgrimA, pilgrimB) => {
     const valueA = (
-      sortField === 'voornaam' ? pilgrimA.voornaam : pilgrimA.achternaam
+      sortField === 'first_name' ? pilgrimA.first_name : pilgrimA.last_name
     ).toLowerCase();
     const valueB = (
-      sortField === 'voornaam' ? pilgrimB.voornaam : pilgrimB.achternaam
+      sortField === 'first_name' ? pilgrimB.first_name : pilgrimB.last_name
     ).toLowerCase();
     return sortDirection === 'asc' ? valueA.localeCompare(valueB) : valueB.localeCompare(valueA);
   });
 }
 
 function toggleSortDirection(
-  currentField: 'voornaam' | 'achternaam',
-  newField: 'voornaam' | 'achternaam',
+  currentField: 'first_name' | 'last_name',
+  newField: 'first_name' | 'last_name',
   currentDirection: 'asc' | 'desc',
-): { field: 'voornaam' | 'achternaam'; direction: 'asc' | 'desc' } {
+): { field: 'first_name' | 'last_name'; direction: 'asc' | 'desc' } {
   if (currentField === newField) {
     return { field: currentField, direction: currentDirection === 'asc' ? 'desc' : 'asc' };
   }
@@ -565,11 +567,11 @@ function toggleSortDirection(
 }
 
 function isTripArchived(trip: Trip | null): boolean {
-  return trip?.status === 'gearchiveerd';
+  return trip?.status === 'archived';
 }
 
 function resolveGroupCapacityError(pilgrimCount: number, trip: Trip | null): string | null {
-  const maxGroupSize = trip?.max_groepsgrootte || 15;
+  const maxGroupSize = trip?.max_group_size || 15;
   if (pilgrimCount >= maxGroupSize) {
     return `Deze groep is vol (${pilgrimCount}/${maxGroupSize}). Verwijder eerst een pelgrim uit deze groep.`;
   }
@@ -610,7 +612,7 @@ export default function GroupDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortField, setSortField] = useState<'voornaam' | 'achternaam'>('voornaam');
+  const [sortField, setSortField] = useState<'first_name' | 'last_name'>('first_name');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const [isEditing, setIsEditing] = useState(false);
@@ -648,7 +650,7 @@ export default function GroupDetailPage() {
         }
         const userData = await userService.getById(authUser.id);
         const { hasRole } = await import('@/lib/helpers/role-utils');
-        if (!userData || !hasRole(userData.role, 'organisator')) {
+        if (!userData || !hasRole(userData.role, 'organizer')) {
           router.push('/login');
           return;
         }
@@ -701,8 +703,8 @@ export default function GroupDetailPage() {
     try {
       const tripData = await tripService.getById(tripId);
       setTrip(tripData);
-      if (user?.organisatie_id) {
-        const guides = await guideService.getByOrganisatieId(user.organisatie_id);
+      if (user?.organization_id) {
+        const guides = await guideService.getByOrganizationId(user.organization_id);
         setAvailableGuides(guides);
       }
       const groups = await groupService.getByTripId(tripId);
@@ -711,7 +713,7 @@ export default function GroupDetailPage() {
     } catch (err: unknown) {
       console.error('Error loading trip data:', err);
     }
-  }, [tripId, user?.organisatie_id, loadAvailablePilgrims]);
+  }, [tripId, user?.organization_id, loadAvailablePilgrims]);
 
   useEffect(() => {
     if (user && groupId) {
@@ -728,7 +730,7 @@ export default function GroupDetailPage() {
   const sortedPilgrims = sortPilgrims(filteredPilgrims, sortField, sortDirection);
 
   const handleSort = useCallback(
-    (field: 'voornaam' | 'achternaam') => {
+    (field: 'first_name' | 'last_name') => {
       const next = toggleSortDirection(sortField, field, sortDirection);
       setSortField(next.field);
       setSortDirection(next.direction);
@@ -813,7 +815,7 @@ export default function GroupDetailPage() {
           return;
         }
         const currentPilgrimCount = targetGroup.pilgrims?.length || 0;
-        const maxGroupSize = trip?.max_groepsgrootte || 15;
+        const maxGroupSize = trip?.max_group_size || 15;
         if (currentPilgrimCount >= maxGroupSize) {
           setError(
             `Groep ${targetGroup.group_name} is vol (${currentPilgrimCount}/${maxGroupSize}). Verwijder eerst een pelgrim uit deze groep.`,
@@ -899,7 +901,7 @@ export default function GroupDetailPage() {
 
   const handlePilgrimsTableSort = useCallback(
     (field: string) => {
-      if (field === 'voornaam' || field === 'achternaam') {
+      if (field === 'first_name' || field === 'last_name') {
         handleSort(field);
       }
     },
@@ -943,7 +945,7 @@ export default function GroupDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader />
+      <OrganizerHeader />
 
       <PageContainer>
         <GroupPageHeader

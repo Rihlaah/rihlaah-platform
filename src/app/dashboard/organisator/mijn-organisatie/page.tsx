@@ -6,62 +6,62 @@ import { useRouter, useSearchParams } from 'next/navigation';
 
 import { createAuthUser } from '@/lib/auth/auth-admin';
 import {
-  organisatieService,
-  organisatorService,
+  organizationService,
   organizationSubscriptionService,
+  organizerService,
   subscriptionPlanService,
   userService,
 } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
 import type {
-  Organisatie,
-  Organisator,
+  Organization,
   OrganizationSubscriptionWithDetails,
+  Organizer,
   SubscriptionPlan,
-  UserWithOrganisatie,
+  UserWithOrganization,
 } from '@/lib/types';
 
 interface EditFormData {
-  bedrijfsnaam?: string;
-  adres?: string;
+  company_name?: string;
+  address?: string;
   email?: string;
-  postcode?: string;
-  telefoon?: string;
-  plaats?: string;
-  mobiel?: string;
+  postal_code?: string;
+  phone?: string;
+  city?: string;
+  mobile?: string;
   status?: string;
-  contact_voornaam?: string;
-  contact_achternaam?: string;
-  contact_mobiel?: string;
+  contact_first_name?: string;
+  contact_last_name?: string;
+  contact_mobile?: string;
   contact_email?: string;
   iban?: string;
-  btw_nummer?: string;
-  facturatie_email?: string;
-  kvk_nummer?: string;
-  abonnementsplan?: string;
+  vat_number?: string;
+  billing_email?: string;
+  coc_number?: string;
+  subscription_plan?: string;
 }
 
-interface NewOrganisatorFormData {
-  voornaam: string;
-  achternaam: string;
+interface NewOrganizerFormData {
+  first_name: string;
+  last_name: string;
   email: string;
-  mobiel: string;
+  mobile: string;
   status: string;
 }
 
-interface OrganisatorLimit {
+interface OrganizerLimit {
   current: number;
   max: number | null;
 }
 
 interface SubscriptionLimits {
-  maxOrganisatoren?: number;
+  maxOrganizers?: number;
 }
 
 interface LimitsApiResponse {
@@ -75,34 +75,34 @@ interface CanAddApiResponse {
 
 function buildMappedFormData(editFormData: EditFormData) {
   return {
-    bedrijfsnaam: editFormData.bedrijfsnaam,
-    adres: editFormData.adres,
+    company_name: editFormData.company_name,
+    address: editFormData.address,
     email: editFormData.email,
-    postcode: editFormData.postcode,
-    telefoon: editFormData.telefoon,
-    plaats: editFormData.plaats,
-    mobiel: editFormData.mobiel,
+    postal_code: editFormData.postal_code,
+    phone: editFormData.phone,
+    city: editFormData.city,
+    mobile: editFormData.mobile,
     status: editFormData.status,
-    contactVoornaam: editFormData.contact_voornaam,
-    contactAchternaam: editFormData.contact_achternaam,
-    contactMobiel: editFormData.contact_mobiel,
+    contactFirstName: editFormData.contact_first_name,
+    contactLastName: editFormData.contact_last_name,
+    contactMobile: editFormData.contact_mobile,
     contactEmail: editFormData.contact_email,
     iban: editFormData.iban,
-    btwNummer: editFormData.btw_nummer,
-    facturatieEmail: editFormData.facturatie_email,
-    kvkNummer: editFormData.kvk_nummer,
-    abonnementsplan: editFormData.abonnementsplan,
+    vatNumber: editFormData.vat_number,
+    billingEmail: editFormData.billing_email,
+    cocNumber: editFormData.coc_number,
+    subscription_plan: editFormData.subscription_plan,
   };
 }
 
 function resolveSubscriptionPlanName(
   subscriptionPlan: SubscriptionPlan | null,
-  organisatie: Organisatie | null,
+  organization: Organization | null,
 ): string {
   if (subscriptionPlan) {
-    return subscriptionPlan.naam;
+    return subscriptionPlan.name;
   }
-  if (organisatie?.abonnementsplan) {
+  if (organization?.subscription_plan) {
     return 'Plan wordt geladen...';
   }
   return 'Geen plan gevonden';
@@ -125,17 +125,17 @@ function resolveSubscriptionDate(
   return '-';
 }
 
-function resolveOrganisatorStatusClass(status: string): string {
-  if (status === 'actief') {
+function resolveOrganizerStatusClass(status: string): string {
+  if (status === 'active') {
     return 'bg-green-100 text-green-800';
   }
-  if (status === 'inactief') {
+  if (status === 'inactive') {
     return 'bg-red-100 text-red-800';
   }
   return 'bg-yellow-100 text-yellow-800';
 }
 
-function checkIsAtOrganisatorLimit(limit: OrganisatorLimit | null): boolean {
+function checkIsAtOrganizerLimit(limit: OrganizerLimit | null): boolean {
   if (!limit || limit.max === null || limit.max === -1) {
     return false;
   }
@@ -254,7 +254,7 @@ function EditableSectionHeader({
 // --- Section components ---
 
 interface EditableSectionProps {
-  organisatie: Organisatie;
+  organization: Organization;
   editingSection: string | null;
   editFormData: EditFormData;
   saving: boolean;
@@ -264,8 +264,8 @@ interface EditableSectionProps {
   onInputChange: (field: string, value: string) => void;
 }
 
-function OrganisatiegegevensSection({
-  organisatie,
+function OrganizationgegevensSection({
+  organization,
   editingSection,
   editFormData,
   saving,
@@ -274,13 +274,13 @@ function OrganisatiegegevensSection({
   onSave,
   onInputChange,
 }: EditableSectionProps) {
-  const isEditing = editingSection === 'organisatiegegevens';
+  const isEditing = editingSection === 'organizationgegevens';
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
       <EditableSectionHeader
         title="Organisatiegegevens"
-        sectionKey="organisatiegegevens"
+        sectionKey="organizationgegevens"
         editingSection={editingSection}
         saving={saving}
         onEdit={onEdit}
@@ -292,56 +292,56 @@ function OrganisatiegegevensSection({
           <EditableField
             label="Bedrijfsnaam"
             isEditing={isEditing}
-            value={editFormData.bedrijfsnaam || ''}
-            displayValue={organisatie.bedrijfsnaam}
-            onInputChange={(fieldValue) => onInputChange('bedrijfsnaam', fieldValue)}
+            value={editFormData.company_name || ''}
+            displayValue={organization.company_name}
+            onInputChange={(fieldValue) => onInputChange('company_name', fieldValue)}
           />
           <EditableField
-            label="E-mail adres"
+            label="E-mailadres"
             isEditing={isEditing}
             value={editFormData.email || ''}
-            displayValue={organisatie.email}
+            displayValue={organization.email}
             inputType="email"
             onInputChange={(fieldValue) => onInputChange('email', fieldValue)}
           />
           <EditableField
             label="Telefoon"
             isEditing={isEditing}
-            value={editFormData.telefoon || ''}
-            displayValue={organisatie.telefoon || '-'}
+            value={editFormData.phone || ''}
+            displayValue={organization.phone || '-'}
             inputType="tel"
-            onInputChange={(fieldValue) => onInputChange('telefoon', fieldValue)}
+            onInputChange={(fieldValue) => onInputChange('phone', fieldValue)}
           />
           <EditableField
             label="Mobiel"
             isEditing={isEditing}
-            value={editFormData.mobiel || ''}
-            displayValue={organisatie.mobiel || '-'}
+            value={editFormData.mobile || ''}
+            displayValue={organization.mobile || '-'}
             inputType="tel"
-            onInputChange={(fieldValue) => onInputChange('mobiel', fieldValue)}
+            onInputChange={(fieldValue) => onInputChange('mobile', fieldValue)}
           />
         </div>
         <div className="space-y-6">
           <EditableField
             label="Adres"
             isEditing={isEditing}
-            value={editFormData.adres || ''}
-            displayValue={organisatie.adres}
-            onInputChange={(fieldValue) => onInputChange('adres', fieldValue)}
+            value={editFormData.address || ''}
+            displayValue={organization.address}
+            onInputChange={(fieldValue) => onInputChange('address', fieldValue)}
           />
           <EditableField
             label="Postcode"
             isEditing={isEditing}
-            value={editFormData.postcode || ''}
-            displayValue={organisatie.postcode}
-            onInputChange={(fieldValue) => onInputChange('postcode', fieldValue)}
+            value={editFormData.postal_code || ''}
+            displayValue={organization.postal_code}
+            onInputChange={(fieldValue) => onInputChange('postal_code', fieldValue)}
           />
           <EditableField
-            label="Plaats"
+            label="Stad"
             isEditing={isEditing}
-            value={editFormData.plaats || ''}
-            displayValue={organisatie.plaats}
-            onInputChange={(fieldValue) => onInputChange('plaats', fieldValue)}
+            value={editFormData.city || ''}
+            displayValue={organization.city}
+            onInputChange={(fieldValue) => onInputChange('city', fieldValue)}
           />
         </div>
       </div>
@@ -350,7 +350,7 @@ function OrganisatiegegevensSection({
 }
 
 function ContactpersoonSection({
-  organisatie,
+  organization,
   editingSection,
   editFormData,
   saving,
@@ -377,24 +377,24 @@ function ContactpersoonSection({
           <EditableField
             label="Voornaam"
             isEditing={isEditing}
-            value={editFormData.contact_voornaam || ''}
-            displayValue={organisatie.contact_voornaam}
-            onInputChange={(fieldValue) => onInputChange('contact_voornaam', fieldValue)}
+            value={editFormData.contact_first_name || ''}
+            displayValue={organization.contact_first_name}
+            onInputChange={(fieldValue) => onInputChange('contact_first_name', fieldValue)}
           />
           <EditableField
             label="Achternaam"
             isEditing={isEditing}
-            value={editFormData.contact_achternaam || ''}
-            displayValue={organisatie.contact_achternaam}
-            onInputChange={(fieldValue) => onInputChange('contact_achternaam', fieldValue)}
+            value={editFormData.contact_last_name || ''}
+            displayValue={organization.contact_last_name}
+            onInputChange={(fieldValue) => onInputChange('contact_last_name', fieldValue)}
           />
           <EditableField
             label="Mobiel"
             isEditing={isEditing}
-            value={editFormData.contact_mobiel || ''}
-            displayValue={organisatie.contact_mobiel || '-'}
+            value={editFormData.contact_mobile || ''}
+            displayValue={organization.contact_mobile || '-'}
             inputType="tel"
-            onInputChange={(fieldValue) => onInputChange('contact_mobiel', fieldValue)}
+            onInputChange={(fieldValue) => onInputChange('contact_mobile', fieldValue)}
           />
         </div>
         <div className="space-y-6">
@@ -402,7 +402,7 @@ function ContactpersoonSection({
             label="E-mailadres"
             isEditing={isEditing}
             value={editFormData.contact_email || ''}
-            displayValue={organisatie.contact_email || '-'}
+            displayValue={organization.contact_email || '-'}
             inputType="email"
             onInputChange={(fieldValue) => onInputChange('contact_email', fieldValue)}
           />
@@ -413,7 +413,7 @@ function ContactpersoonSection({
 }
 
 function FacturatiegegevensSection({
-  organisatie,
+  organization,
   editingSection,
   editFormData,
   saving,
@@ -441,32 +441,32 @@ function FacturatiegegevensSection({
             label="IBAN"
             isEditing={isEditing}
             value={editFormData.iban || ''}
-            displayValue={organisatie.iban || '-'}
+            displayValue={organization.iban || '-'}
             onInputChange={(fieldValue) => onInputChange('iban', fieldValue)}
           />
           <EditableField
-            label="E-mail adres"
+            label="E-mailadres"
             isEditing={isEditing}
-            value={editFormData.facturatie_email || ''}
-            displayValue={organisatie.facturatie_email || '-'}
+            value={editFormData.billing_email || ''}
+            displayValue={organization.billing_email || '-'}
             inputType="email"
-            onInputChange={(fieldValue) => onInputChange('facturatie_email', fieldValue)}
+            onInputChange={(fieldValue) => onInputChange('billing_email', fieldValue)}
           />
         </div>
         <div className="space-y-6">
           <EditableField
             label="BTW-nummer"
             isEditing={isEditing}
-            value={editFormData.btw_nummer || ''}
-            displayValue={organisatie.btw_nummer || '-'}
-            onInputChange={(fieldValue) => onInputChange('btw_nummer', fieldValue)}
+            value={editFormData.vat_number || ''}
+            displayValue={organization.vat_number || '-'}
+            onInputChange={(fieldValue) => onInputChange('vat_number', fieldValue)}
           />
           <EditableField
             label="KVK-nummer"
             isEditing={isEditing}
-            value={editFormData.kvk_nummer || ''}
-            displayValue={organisatie.kvk_nummer || '-'}
-            onInputChange={(fieldValue) => onInputChange('kvk_nummer', fieldValue)}
+            value={editFormData.coc_number || ''}
+            displayValue={organization.coc_number || '-'}
+            onInputChange={(fieldValue) => onInputChange('coc_number', fieldValue)}
           />
         </div>
       </div>
@@ -543,13 +543,13 @@ function PlanDetails({ subscriptionPlan }: PlanDetailsProps) {
         <div>
           <p className="mb-1 font-bold text-gray-800">Maximum organisatoren</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {subscriptionPlan.organisatoren === -1 ? 'Onbeperkt' : subscriptionPlan.organisatoren}
+            {subscriptionPlan.organizers === -1 ? 'Onbeperkt' : subscriptionPlan.organizers}
           </p>
         </div>
         <div>
           <p className="mb-1 font-bold text-gray-800">Maximum actieve reizen</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {subscriptionPlan.actieve_reizen === -1 ? 'Onbeperkt' : subscriptionPlan.actieve_reizen}
+            {subscriptionPlan.active_trips === -1 ? 'Onbeperkt' : subscriptionPlan.active_trips}
           </p>
         </div>
         <div>
@@ -569,10 +569,10 @@ function PlanDetails({ subscriptionPlan }: PlanDetailsProps) {
   );
 }
 
-// --- Abonnementsplan section ---
+// --- SubscriptionPlan section ---
 
-interface AbonnementsplanSectionProps {
-  organisatie: Organisatie;
+interface SubscriptionPlanSectionProps {
+  organization: Organization;
   subscriptionPlan: SubscriptionPlan | null;
   organizationSubscription: OrganizationSubscriptionWithDetails | null;
   stripeAuthorizing: boolean;
@@ -580,14 +580,14 @@ interface AbonnementsplanSectionProps {
   onConnectStripe: () => void;
 }
 
-function AbonnementsplanSection({
-  organisatie,
+function SubscriptionPlanSection({
+  organization,
   subscriptionPlan,
   organizationSubscription,
   stripeAuthorizing,
   stripeConnecting,
   onConnectStripe,
-}: AbonnementsplanSectionProps) {
+}: SubscriptionPlanSectionProps) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-8 shadow">
       <SectionTitle title="Abonnementsplan" className="mb-6" />
@@ -596,19 +596,19 @@ function AbonnementsplanSection({
         <div>
           <p className="mb-1 font-bold text-gray-800">Huidig plan</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {resolveSubscriptionPlanName(subscriptionPlan, organisatie)}
+            {resolveSubscriptionPlanName(subscriptionPlan, organization)}
           </p>
         </div>
         <div>
           <p className="mb-1 font-bold text-gray-800">Startdatum</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {resolveSubscriptionDate(organizationSubscription?.start_datum, subscriptionPlan)}
+            {resolveSubscriptionDate(organizationSubscription?.start_date, subscriptionPlan)}
           </p>
         </div>
         <div>
           <p className="mb-1 font-bold text-gray-800">Einddatum</p>
           <p className="border-b border-dashed border-yellow-400 pb-1 text-gray-600">
-            {resolveSubscriptionDate(organizationSubscription?.eind_datum, subscriptionPlan)}
+            {resolveSubscriptionDate(organizationSubscription?.end_date, subscriptionPlan)}
           </p>
         </div>
       </div>
@@ -619,7 +619,7 @@ function AbonnementsplanSection({
         <SectionTitle title="Stripe Connect" />
         <StripeConnectSection
           stripeAuthorizing={stripeAuthorizing}
-          stripeAccountId={organisatie.stripe_account_id}
+          stripeAccountId={organization.stripe_account_id}
           stripeConnecting={stripeConnecting}
           onConnectStripe={onConnectStripe}
         />
@@ -634,23 +634,23 @@ function AbonnementsplanSection({
   );
 }
 
-// --- Add organisator form ---
+// --- Add organizer form ---
 
-interface AddOrganisatorFormProps {
-  newOrganisatorData: NewOrganisatorFormData;
-  addingOrganisator: boolean;
+interface AddOrganizerFormProps {
+  newOrganizerData: NewOrganizerFormData;
+  addingOrganizer: boolean;
   onInputChange: (field: string, value: string) => void;
   onCancel: () => void;
   onSubmit: () => void;
 }
 
-function AddOrganisatorForm({
-  newOrganisatorData,
-  addingOrganisator,
+function AddOrganizerForm({
+  newOrganizerData,
+  addingOrganizer,
   onInputChange,
   onCancel,
   onSubmit,
-}: AddOrganisatorFormProps) {
+}: AddOrganizerFormProps) {
   return (
     <div className="mb-6 rounded-lg bg-gray-50 p-4">
       <h3 className="text-md mb-4 font-medium text-gray-800">Nieuwe organisator toevoegen</h3>
@@ -658,40 +658,40 @@ function AddOrganisatorForm({
         <input
           type="text"
           placeholder="Voornaam"
-          value={newOrganisatorData.voornaam}
-          onChange={(e) => onInputChange('voornaam', e.target.value)}
+          value={newOrganizerData.first_name}
+          onChange={(e) => onInputChange('first_name', e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         />
         <input
           type="text"
           placeholder="Achternaam"
-          value={newOrganisatorData.achternaam}
-          onChange={(e) => onInputChange('achternaam', e.target.value)}
+          value={newOrganizerData.last_name}
+          onChange={(e) => onInputChange('last_name', e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         />
         <input
           type="email"
           placeholder="E-mail"
-          value={newOrganisatorData.email}
+          value={newOrganizerData.email}
           onChange={(e) => onInputChange('email', e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         />
         <input
           type="tel"
           placeholder="Mobiel"
-          value={newOrganisatorData.mobiel}
-          onChange={(e) => onInputChange('mobiel', e.target.value)}
+          value={newOrganizerData.mobile}
+          onChange={(e) => onInputChange('mobile', e.target.value)}
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         />
         <select
-          value={newOrganisatorData.status}
+          value={newOrganizerData.status}
           onChange={(e) => onInputChange('status', e.target.value)}
           aria-label="Status organisator"
           className="rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-yellow-400 focus:outline-none"
         >
-          <option value="actief">Actief</option>
-          <option value="inactief">Inactief</option>
-          <option value="pending">Pending</option>
+          <option value="active">Actief</option>
+          <option value="inactive">Inactief</option>
+          <option value="pending">In behandeling</option>
         </select>
       </div>
       <div className="mt-4 flex justify-end space-x-2">
@@ -706,64 +706,64 @@ function AddOrganisatorForm({
           type="button"
           onClick={onSubmit}
           disabled={
-            addingOrganisator ||
-            !newOrganisatorData.voornaam ||
-            !newOrganisatorData.achternaam ||
-            !newOrganisatorData.email
+            addingOrganizer ||
+            !newOrganizerData.first_name ||
+            !newOrganizerData.last_name ||
+            !newOrganizerData.email
           }
           className="rounded-md bg-yellow-400 px-4 py-2 text-white transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {addingOrganisator ? 'Toevoegen...' : 'Toevoegen'}
+          {addingOrganizer ? 'Toevoegen...' : 'Toevoegen'}
         </button>
       </div>
     </div>
   );
 }
 
-// --- Organisatoren section ---
+// --- Organizers section ---
 
-interface OrganisatorenSectionProps {
-  organisatoren: Organisator[];
-  organisatorLimit: OrganisatorLimit | null;
-  isAtOrganisatorLimit: boolean;
-  showAddOrganisator: boolean;
-  newOrganisatorData: NewOrganisatorFormData;
-  addingOrganisator: boolean;
+interface OrganizersSectionProps {
+  organizers: Organizer[];
+  organizerLimit: OrganizerLimit | null;
+  isAtOrganizerLimit: boolean;
+  showAddOrganizer: boolean;
+  newOrganizerData: NewOrganizerFormData;
+  addingOrganizer: boolean;
   pageError: string | null;
   onToggleAdd: () => void;
   onAddInputChange: (field: string, value: string) => void;
   onAddSubmit: () => void;
-  onEditOrganisator: (id: string) => void;
+  onEditOrganizer: (id: string) => void;
 }
 
-function OrganisatorenSection({
-  organisatoren,
-  organisatorLimit,
-  isAtOrganisatorLimit,
-  showAddOrganisator,
-  newOrganisatorData,
-  addingOrganisator,
+function OrganizersSection({
+  organizers,
+  organizerLimit,
+  isAtOrganizerLimit,
+  showAddOrganizer,
+  newOrganizerData,
+  addingOrganizer,
   pageError,
   onToggleAdd,
   onAddInputChange,
   onAddSubmit,
-  onEditOrganisator,
-}: OrganisatorenSectionProps) {
-  const columns: Column<Organisator>[] = [
-    { header: 'Voornaam', accessor: 'voornaam' },
-    { header: 'Achternaam', accessor: 'achternaam' },
-    { header: 'E-mail adres', accessor: 'email' },
+  onEditOrganizer,
+}: OrganizersSectionProps) {
+  const columns: Column<Organizer>[] = [
+    { header: 'Voornaam', accessor: 'first_name' },
+    { header: 'Achternaam', accessor: 'last_name' },
+    { header: 'E-mailadres', accessor: 'email' },
     {
       header: 'Mobiel',
-      render: (organisator) => organisator.mobiel || '-',
+      render: (organizer) => organizer.mobile || '-',
     },
     {
       header: 'Status',
-      render: (organisator) => (
+      render: (organizer) => (
         <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-base font-medium ${resolveOrganisatorStatusClass(organisator.status)}`}
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-base font-medium ${resolveOrganizerStatusClass(organizer.status)}`}
         >
-          {organisator.status}
+          {organizer.status}
         </span>
       ),
     },
@@ -774,28 +774,28 @@ function OrganisatorenSection({
       <div className="mb-4 flex items-center justify-between">
         <div>
           <SectionTitle title="Organisatoren" />
-          {organisatorLimit && (
+          {organizerLimit && (
             <p className="mt-1 text-sm text-gray-600">
-              {organisatorLimit.max === -1
-                ? `Actieve organisatoren: ${organisatorLimit.current} (onbeperkt)`
-                : `Actieve organisatoren: ${organisatorLimit.current}/${organisatorLimit.max}`}
+              {organizerLimit.max === -1
+                ? `Actieve organisatoren: ${organizerLimit.current} (onbeperkt)`
+                : `Actieve organisatoren: ${organizerLimit.current}/${organizerLimit.max}`}
             </p>
           )}
         </div>
         <button
           type="button"
           onClick={onToggleAdd}
-          disabled={isAtOrganisatorLimit}
+          disabled={isAtOrganizerLimit}
           className="rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Toevoegen
         </button>
       </div>
 
-      {showAddOrganisator && (
-        <AddOrganisatorForm
-          newOrganisatorData={newOrganisatorData}
-          addingOrganisator={addingOrganisator}
+      {showAddOrganizer && (
+        <AddOrganizerForm
+          newOrganizerData={newOrganizerData}
+          addingOrganizer={addingOrganizer}
           onInputChange={onAddInputChange}
           onCancel={onToggleAdd}
           onSubmit={onAddSubmit}
@@ -808,11 +808,11 @@ function OrganisatorenSection({
         </div>
       )}
 
-      {organisatoren.length > 0 ? (
+      {organizers.length > 0 ? (
         <DashboardTable
           columns={columns}
-          data={organisatoren}
-          onRowClick={(organisator) => onEditOrganisator(organisator.id)}
+          data={organizers}
+          onRowClick={(organizer) => onEditOrganizer(organizer.id)}
         />
       ) : (
         <div className="py-8 text-center text-gray-500">Geen organisatoren gevonden</div>
@@ -826,7 +826,7 @@ function OrganisatorenSection({
 function LoadingSkeleton() {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="mijn-organisatie" />
+      <OrganizerHeader currentPage="mijn-organization" />
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
           <div className="animate-pulse">
@@ -858,7 +858,7 @@ function LoadingSkeleton() {
 function PageErrorState({ message }: { message: string }) {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="mijn-organisatie" />
+      <OrganizerHeader currentPage="mijn-organization" />
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
           <div className="rounded-md border border-red-200 bg-red-50 p-4">
@@ -870,10 +870,10 @@ function PageErrorState({ message }: { message: string }) {
   );
 }
 
-function NoOrganisatieState() {
+function NoOrganizationState() {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="mijn-organisatie" />
+      <OrganizerHeader currentPage="mijn-organization" />
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
           <div className="rounded-md border border-yellow-200 bg-yellow-50 p-4">
@@ -923,16 +923,16 @@ async function fetchStripeOnboardUrl(accessToken: string): Promise<string | null
 
 // --- Main content component ---
 
-function MijnOrganisatiePageContent() {
+function MijnOrganizationPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [user, setUser] = useState<UserWithOrganisatie | null>(null);
-  const [organisatie, setOrganisatie] = useState<Organisatie | null>(null);
+  const [user, setUser] = useState<UserWithOrganization | null>(null);
+  const [organization, setOrganization] = useState<Organization | null>(null);
   const [subscriptionPlan, setSubscriptionPlan] = useState<SubscriptionPlan | null>(null);
   const [organizationSubscription, setOrganizationSubscription] =
     useState<OrganizationSubscriptionWithDetails | null>(null);
-  const [organisatoren, setOrganisatoren] = useState<Organisator[]>([]);
-  const [organisatorLimit, setOrganisatorLimit] = useState<OrganisatorLimit | null>(null);
+  const [organizers, setOrganizers] = useState<Organizer[]>([]);
+  const [organizerLimit, setOrganizerLimit] = useState<OrganizerLimit | null>(null);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
 
@@ -943,27 +943,27 @@ function MijnOrganisatiePageContent() {
   const [editFormData, setEditFormData] = useState<EditFormData>({});
   const [saving, setSaving] = useState(false);
 
-  const [showAddOrganisator, setShowAddOrganisator] = useState(false);
-  const [newOrganisatorData, setNewOrganisatorData] = useState<NewOrganisatorFormData>({
-    voornaam: '',
-    achternaam: '',
+  const [showAddOrganizer, setShowAddOrganizer] = useState(false);
+  const [newOrganizerData, setNewOrganizerData] = useState<NewOrganizerFormData>({
+    first_name: '',
+    last_name: '',
     email: '',
-    mobiel: '',
-    status: 'actief',
+    mobile: '',
+    status: 'active',
   });
-  const [addingOrganisator, setAddingOrganisator] = useState(false);
+  const [addingOrganizer, setAddingOrganizer] = useState(false);
 
-  const reloadOrganisatoren = useCallback(async (organisatieId: string) => {
+  const reloadOrganizers = useCallback(async (organizationId: string) => {
     try {
       const accessToken = await getSessionToken();
       if (!accessToken) {
         throw new Error('No session found');
       }
 
-      const [organisatorenData, currentCount, limitsResponse] = await Promise.all([
-        organisatorService.getByOrganisatieId(organisatieId),
-        organisatorService.getActiveCountByOrganisatieId(organisatieId),
-        fetch(`/api/subscription-plans/limits?organisatie_id=${organisatieId}`, {
+      const [organizersData, currentCount, limitsResponse] = await Promise.all([
+        organizerService.getByOrganizationId(organizationId),
+        organizerService.getActiveCountByOrganizationId(organizationId),
+        fetch(`/api/subscription-plans/limits?organization_id=${organizationId}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
         }),
       ]);
@@ -974,13 +974,13 @@ function MijnOrganisatiePageContent() {
         limits = data.limits;
       }
 
-      setOrganisatoren(organisatorenData);
-      setOrganisatorLimit({
+      setOrganizers(organizersData);
+      setOrganizerLimit({
         current: currentCount,
-        max: limits?.maxOrganisatoren ?? -1,
+        max: limits?.maxOrganizers ?? -1,
       });
     } catch (err: unknown) {
-      console.error('Error reloading organisatoren:', err);
+      console.error('Error reloading organizers:', err);
     }
   }, []);
 
@@ -993,16 +993,16 @@ function MijnOrganisatiePageContent() {
     }
   }, []);
 
-  const loadOrganisatieData = useCallback(
-    async (organisatieId: string) => {
+  const loadOrganizationData = useCallback(
+    async (organizationId: string) => {
       try {
-        const organisatieData = await organisatieService.getById(organisatieId);
-        setOrganisatie(organisatieData);
+        const organizationData = await organizationService.getById(organizationId);
+        setOrganization(organizationData);
 
         let subscriptionData = null;
         try {
           subscriptionData =
-            await organizationSubscriptionService.getByOrganisatieId(organisatieId);
+            await organizationSubscriptionService.getByOrganizationId(organizationId);
         } catch (err: unknown) {
           console.error('Error loading organization subscription:', err);
         }
@@ -1015,16 +1015,16 @@ function MijnOrganisatiePageContent() {
 
         if (actualSubscriptionData?.plan_id) {
           await loadSubscriptionPlan(actualSubscriptionData.plan_id);
-        } else if (organisatieData?.abonnementsplan) {
-          await loadSubscriptionPlan(organisatieData.abonnementsplan);
+        } else if (organizationData?.subscription_plan) {
+          await loadSubscriptionPlan(organizationData.subscription_plan);
         }
 
-        await reloadOrganisatoren(organisatieId);
+        await reloadOrganizers(organizationId);
       } catch (err: unknown) {
-        console.error('Error getting organisation data:', err);
+        console.error('Error getting organization data:', err);
       }
     },
-    [loadSubscriptionPlan, reloadOrganisatoren],
+    [loadSubscriptionPlan, reloadOrganizers],
   );
 
   const loadUserData = useCallback(async () => {
@@ -1060,12 +1060,12 @@ function MijnOrganisatiePageContent() {
       return;
     }
 
-    setUser(userData as UserWithOrganisatie);
+    setUser(userData as UserWithOrganization);
 
-    if (userData.organisatie_id) {
-      await loadOrganisatieData(userData.organisatie_id as string);
+    if (userData.organization_id) {
+      await loadOrganizationData(userData.organization_id as string);
     }
-  }, [router, loadOrganisatieData]);
+  }, [router, loadOrganizationData]);
 
   useEffect(() => {
     const init = async () => {
@@ -1086,17 +1086,17 @@ function MijnOrganisatiePageContent() {
   }, [loadUserData]);
 
   useEffect(() => {
-    if (user?.organisatie_id) {
-      reloadOrganisatoren(user.organisatie_id);
+    if (user?.organization_id) {
+      reloadOrganizers(user.organization_id);
     }
-  }, [user?.organisatie_id, reloadOrganisatoren]);
+  }, [user?.organization_id, reloadOrganizers]);
 
   useEffect(() => {
     const reloadParam = searchParams.get('reload');
-    if (reloadParam && user?.organisatie_id) {
-      reloadOrganisatoren(user.organisatie_id);
+    if (reloadParam && user?.organization_id) {
+      reloadOrganizers(user.organization_id);
     }
-  }, [searchParams, user?.organisatie_id, reloadOrganisatoren]);
+  }, [searchParams, user?.organization_id, reloadOrganizers]);
 
   const handleStripeOAuthCode = useCallback(
     async (code: string) => {
@@ -1116,7 +1116,7 @@ function MijnOrganisatiePageContent() {
             Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ code, state: state ?? organisatie?.id }),
+          body: JSON.stringify({ code, state: state ?? organization?.id }),
         });
 
         if (!response.ok) {
@@ -1126,9 +1126,9 @@ function MijnOrganisatiePageContent() {
           return;
         }
 
-        if (organisatie?.id) {
-          const updatedOrganisatie = await organisatieService.getById(organisatie.id);
-          setOrganisatie(updatedOrganisatie);
+        if (organization?.id) {
+          const updatedOrganization = await organizationService.getById(organization.id);
+          setOrganization(updatedOrganization);
         }
         router.replace('/dashboard/organisator/mijn-organisatie');
       } catch (err: unknown) {
@@ -1138,7 +1138,7 @@ function MijnOrganisatiePageContent() {
         setStripeAuthorizing(false);
       }
     },
-    [searchParams, organisatie?.id, router],
+    [searchParams, organization?.id, router],
   );
 
   useEffect(() => {
@@ -1149,13 +1149,13 @@ function MijnOrganisatiePageContent() {
       if (stripeConnect === 'success') {
         setStripeAuthorizing(true);
         try {
-          if (organisatie?.id) {
-            const updatedOrganisatie = await organisatieService.getById(organisatie.id);
-            setOrganisatie(updatedOrganisatie);
+          if (organization?.id) {
+            const updatedOrganization = await organizationService.getById(organization.id);
+            setOrganization(updatedOrganization);
           }
           router.replace('/dashboard/organisator/mijn-organisatie');
         } catch (err: unknown) {
-          console.error('Error reloading organisation after Stripe callback:', err);
+          console.error('Error reloading organization after Stripe callback:', err);
           setPageError('Er is een fout opgetreden bij het ophalen van de Stripe status');
         } finally {
           setStripeAuthorizing(false);
@@ -1168,10 +1168,10 @@ function MijnOrganisatiePageContent() {
     };
 
     handleStripeCallback();
-  }, [searchParams, organisatie?.id, router, handleStripeOAuthCode]);
+  }, [searchParams, organization?.id, router, handleStripeOAuthCode]);
 
   const handleConnectStripe = async () => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       setPageError('Geen organisatie gevonden');
       return;
     }
@@ -1205,8 +1205,8 @@ function MijnOrganisatiePageContent() {
 
   const handleEditSection = (section: string) => {
     setEditingSection(section);
-    if (organisatie) {
-      setEditFormData({ ...organisatie } as EditFormData);
+    if (organization) {
+      setEditFormData({ ...organization } as EditFormData);
     }
   };
 
@@ -1220,26 +1220,26 @@ function MijnOrganisatiePageContent() {
   };
 
   const handleSaveSection = async () => {
-    if (!organisatie) {
+    if (!organization) {
       return;
     }
     setSaving(true);
     try {
       const mappedFormData = buildMappedFormData(editFormData);
-      const updatedOrganisatie = await organisatieService.update(organisatie.id, mappedFormData);
-      setOrganisatie(updatedOrganisatie);
+      const updatedOrganization = await organizationService.update(organization.id, mappedFormData);
+      setOrganization(updatedOrganization);
       setEditingSection(null);
       setEditFormData({});
     } catch (err: unknown) {
-      console.error('Error updating organisatie:', err);
+      console.error('Error updating organization:', err);
       setPageError('Er is een fout opgetreden bij het opslaan van de wijzigingen');
     } finally {
       setSaving(false);
     }
   };
 
-  const checkCanAddOrganisator = async (organisatieId: string, accessToken: string) => {
-    const response = await fetch(`/api/organisatoren/can-add?organisatie_id=${organisatieId}`, {
+  const checkCanAddOrganizer = async (organizationId: string, accessToken: string) => {
+    const response = await fetch(`/api/organisatoren/can-add?organization_id=${organizationId}`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -1255,12 +1255,12 @@ function MijnOrganisatiePageContent() {
     return (await response.json()) as CanAddApiResponse;
   };
 
-  const sendActivationEmail = async (email: string, voornaam: string) => {
+  const sendActivationEmail = async (email: string, first_name: string) => {
     try {
       const emailResponse = await fetch('/api/auth/send-organizer-activation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, firstName: voornaam || 'Beste gebruiker' }),
+        body: JSON.stringify({ email, firstName: first_name || 'Beste gebruiker' }),
       });
 
       if (!emailResponse.ok) {
@@ -1272,12 +1272,12 @@ function MijnOrganisatiePageContent() {
     }
   };
 
-  const handleAddOrganisator = async () => {
-    if (!organisatie || !user?.organisatie_id) {
+  const handleAddOrganizer = async () => {
+    if (!organization || !user?.organization_id) {
       return;
     }
 
-    setAddingOrganisator(true);
+    setAddingOrganizer(true);
     try {
       const accessToken = await getSessionToken();
       if (!accessToken) {
@@ -1285,7 +1285,7 @@ function MijnOrganisatiePageContent() {
         return;
       }
 
-      const canAdd = await checkCanAddOrganisator(user.organisatie_id, accessToken);
+      const canAdd = await checkCanAddOrganizer(user.organization_id, accessToken);
       if (!canAdd.canAdd) {
         setPageError(
           canAdd.reason ?? 'Het maximum aantal organisatoren voor dit abonnement is bereikt.',
@@ -1294,70 +1294,70 @@ function MijnOrganisatiePageContent() {
       }
 
       const randomPassword = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '');
-      const authUserId = await createAuthUser(newOrganisatorData.email, randomPassword);
+      const authUserId = await createAuthUser(newOrganizerData.email, randomPassword);
 
-      await organisatorService.createWithUser(
-        user.organisatie_id,
+      await organizerService.createWithUser(
+        user.organization_id,
         {
-          voornaam: newOrganisatorData.voornaam,
-          achternaam: newOrganisatorData.achternaam,
-          email: newOrganisatorData.email,
-          mobiel: newOrganisatorData.mobiel,
-          status: newOrganisatorData.status,
+          first_name: newOrganizerData.first_name,
+          last_name: newOrganizerData.last_name,
+          email: newOrganizerData.email,
+          mobile: newOrganizerData.mobile,
+          status: newOrganizerData.status,
         },
         authUserId,
         user.id,
         true,
       );
 
-      await sendActivationEmail(newOrganisatorData.email, newOrganisatorData.voornaam);
-      await reloadOrganisatoren(user.organisatie_id);
+      await sendActivationEmail(newOrganizerData.email, newOrganizerData.first_name);
+      await reloadOrganizers(user.organization_id);
 
-      setNewOrganisatorData({
-        voornaam: '',
-        achternaam: '',
+      setNewOrganizerData({
+        first_name: '',
+        last_name: '',
         email: '',
-        mobiel: '',
-        status: 'actief',
+        mobile: '',
+        status: 'active',
       });
-      setShowAddOrganisator(false);
+      setShowAddOrganizer(false);
     } catch (err: unknown) {
-      console.error('Error adding organisator:', err);
+      console.error('Error adding organizer:', err);
       setPageError(resolveErrorMessage(err));
     } finally {
-      setAddingOrganisator(false);
+      setAddingOrganizer(false);
     }
   };
 
-  const handleNewOrganisatorInputChange = (field: string, value: string) => {
-    setNewOrganisatorData((prev) => ({ ...prev, [field]: value }));
+  const handleNewOrganizerInputChange = (field: string, value: string) => {
+    setNewOrganizerData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const isAtOrganisatorLimit = checkIsAtOrganisatorLimit(organisatorLimit);
+  const isAtOrganizerLimit = checkIsAtOrganizerLimit(organizerLimit);
 
   if (loading) {
     return <LoadingSkeleton />;
   }
 
-  if (pageError && !organisatie) {
+  if (pageError && !organization) {
     return <PageErrorState message={pageError} />;
   }
 
-  if (!organisatie) {
-    return <NoOrganisatieState />;
+  if (!organization) {
+    return <NoOrganizationState />;
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="mijn-organisatie" />
+      <OrganizerHeader currentPage="mijn-organization" />
 
       <PageContainer className="py-6">
         <div className="px-4 py-6 sm:px-0">
-          <PageTitle title={organisatie.bedrijfsnaam} />
+          <PageTitle title={organization.company_name} />
 
           <div className="space-y-8">
-            <OrganisatiegegevensSection
-              organisatie={organisatie}
+            <OrganizationgegevensSection
+              organization={organization}
               editingSection={editingSection}
               editFormData={editFormData}
               saving={saving}
@@ -1368,7 +1368,7 @@ function MijnOrganisatiePageContent() {
             />
 
             <ContactpersoonSection
-              organisatie={organisatie}
+              organization={organization}
               editingSection={editingSection}
               editFormData={editFormData}
               saving={saving}
@@ -1379,7 +1379,7 @@ function MijnOrganisatiePageContent() {
             />
 
             <FacturatiegegevensSection
-              organisatie={organisatie}
+              organization={organization}
               editingSection={editingSection}
               editFormData={editFormData}
               saving={saving}
@@ -1389,8 +1389,8 @@ function MijnOrganisatiePageContent() {
               onInputChange={handleInputChange}
             />
 
-            <AbonnementsplanSection
-              organisatie={organisatie}
+            <SubscriptionPlanSection
+              organization={organization}
               subscriptionPlan={subscriptionPlan}
               organizationSubscription={organizationSubscription}
               stripeAuthorizing={stripeAuthorizing}
@@ -1398,18 +1398,18 @@ function MijnOrganisatiePageContent() {
               onConnectStripe={handleConnectStripe}
             />
 
-            <OrganisatorenSection
-              organisatoren={organisatoren}
-              organisatorLimit={organisatorLimit}
-              isAtOrganisatorLimit={isAtOrganisatorLimit}
-              showAddOrganisator={showAddOrganisator}
-              newOrganisatorData={newOrganisatorData}
-              addingOrganisator={addingOrganisator}
+            <OrganizersSection
+              organizers={organizers}
+              organizerLimit={organizerLimit}
+              isAtOrganizerLimit={isAtOrganizerLimit}
+              showAddOrganizer={showAddOrganizer}
+              newOrganizerData={newOrganizerData}
+              addingOrganizer={addingOrganizer}
               pageError={pageError}
-              onToggleAdd={() => setShowAddOrganisator(!showAddOrganisator)}
-              onAddInputChange={handleNewOrganisatorInputChange}
-              onAddSubmit={handleAddOrganisator}
-              onEditOrganisator={(id) => router.push(`/dashboard/organisator/organisatoren/${id}`)}
+              onToggleAdd={() => setShowAddOrganizer(!showAddOrganizer)}
+              onAddInputChange={handleNewOrganizerInputChange}
+              onAddSubmit={handleAddOrganizer}
+              onEditOrganizer={(id) => router.push(`/dashboard/organisator/organizers/${id}`)}
             />
           </div>
         </div>
@@ -1418,12 +1418,12 @@ function MijnOrganisatiePageContent() {
   );
 }
 
-export default function MijnOrganisatiePage() {
+export default function MijnOrganizationPage() {
   return (
     <Suspense
       fallback={
         <div className="min-h-screen bg-gray-50">
-          <OrganisatorHeader currentPage="mijn-organisatie" />
+          <OrganizerHeader currentPage="mijn-organization" />
           <PageContainer>
             <div className="animate-pulse">
               <div className="mb-6 h-8 w-48 rounded bg-gray-200"></div>
@@ -1435,7 +1435,7 @@ export default function MijnOrganisatiePage() {
         </div>
       }
     >
-      <MijnOrganisatiePageContent />
+      <MijnOrganizationPageContent />
     </Suspense>
   );
 }

@@ -2,14 +2,14 @@ import { revalidatePath } from 'next/cache';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
-type DocumentStatus = 'Compleet' | 'Incompleet';
+type DocumentStatus = 'Complete' | 'Incomplete';
 
 interface UpdateStatusResult {
   success: boolean;
   message: string;
 }
 
-const VALID_STATUSES: ReadonlySet<string> = new Set(['Compleet', 'Incompleet']);
+const VALID_STATUSES: ReadonlySet<string> = new Set(['Complete', 'Incomplete']);
 
 function isValidStatus(status: string): status is DocumentStatus {
   return VALID_STATUSES.has(status);
@@ -22,7 +22,7 @@ async function updateDocumentVerificationStatus(
   const { error } = await getSupabaseAdmin()
     .from('pilgrims')
     .update({
-      verificatiestatus_documenten: status,
+      document_verification_status: status,
       updated_at: new Date().toISOString(),
     })
     .eq('id', pilgrimId);

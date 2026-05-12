@@ -8,7 +8,7 @@ import { Bus, Clock, Edit2, Hotel, MapPin, Plane, Train } from 'lucide-react';
 import { airlines, airports, cities, getHotelsForCity } from '@/lib/constants/airports';
 import { guideService, tripService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
@@ -23,16 +23,16 @@ export interface FlightSegmentData {
   departure_time: string;
   arrival_airport: string;
   arrival_time: string;
-  flight_date?: string; // Optioneel, vaak gekoppeld aan startdatum
+  flight_date?: string; // Optioneel, vaak gekoppeld aan start_date
 }
 
 interface TripCreationData {
   // Step 1: Basic trip info
-  reisnaam: string;
-  startdatum: string;
-  einddatum: string;
-  begeleider_id: string;
-  aantal_steden: number;
+  trip_name: string;
+  start_date: string;
+  end_date: string;
+  lead_guide_id: string;
+  city_count: number;
 
   // Step 2: Cities and hotels (now part of timeline)
   cities: Array<{
@@ -326,9 +326,9 @@ function generateTripCode(): string {
   return `UMR${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${timestamp}`;
 }
 
-function calculateTripDays(startdatum: string, einddatum: string): number {
-  const startDate = new Date(startdatum);
-  const endDate = new Date(einddatum);
+function calculateTripDays(start_date: string, end_date: string): number {
+  const startDate = new Date(start_date);
+  const endDate = new Date(end_date);
   return Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 }
 
@@ -406,7 +406,7 @@ function applyArrivalTransferStep(
 ): void {
   const lastSegment = prev.heenvlucht[prev.heenvlucht.length - 1];
   const arrivalTime = lastSegment.arrival_time;
-  const arrivalDate = lastSegment.flight_date || prev.startdatum;
+  const arrivalDate = lastSegment.flight_date || prev.start_date;
   const autoTransfer = calculateDateTime(arrivalDate, arrivalTime, 1);
 
   const hasOverride = prev.arrivalTransferOverride && prev.arrivalTransferTime;
@@ -479,7 +479,7 @@ function applyInterCityTransportStep(
   newData: TripCreationData,
   transportRecords: TransportRecord[],
 ): void {
-  for (let cityIndex = 0; cityIndex < prev.aantal_steden - 1; cityIndex++) {
+  for (let cityIndex = 0; cityIndex < prev.city_count - 1; cityIndex++) {
     const transportMode = prev.transportModes[cityIndex] || { mode: '' };
     const fromCity = newData.cities[cityIndex];
     const toCity = newData.cities[cityIndex + 1];
@@ -487,7 +487,7 @@ function applyInterCityTransportStep(
       continue;
     }
 
-    const busDate = fromCity.check_out_date || addDaysToDate(prev.startdatum, (cityIndex + 1) * 3);
+    const busDate = fromCity.check_out_date || addDaysToDate(prev.start_date, (cityIndex + 1) * 3);
 
     applyTransportModeForCityPair({
       transportMode,
@@ -525,14 +525,14 @@ function applyDepartureTransferStep(
   newData: TripCreationData,
   transportRecords: TransportRecord[],
 ): void {
-  const lastCityIndex = prev.aantal_steden - 1;
+  const lastCityIndex = prev.city_count - 1;
   const lastCity = prev.cities[lastCityIndex];
   if (!lastCity) {
     return;
   }
 
   const firstTerugvlucht = prev.terugvlucht[0];
-  const departureDate = firstTerugvlucht.flight_date || prev.einddatum;
+  const departureDate = firstTerugvlucht.flight_date || prev.end_date;
   const pickupResult = calculateDateTime(departureDate, firstTerugvlucht.departure_time, -7);
   const finalDepartureTime = prev.departureTransferOverride
     ? prev.departureTransferTime
@@ -858,11 +858,11 @@ export default function NieuweReisPage() {
   const router = useRouter();
 
   const [formData, setFormData] = useState<TripCreationData>({
-    reisnaam: '',
-    startdatum: '',
-    einddatum: '',
-    begeleider_id: '',
-    aantal_steden: 2,
+    trip_name: '',
+    start_date: '',
+    end_date: '',
+    lead_guide_id: '',
+    city_count: 2,
     cities: [
       {
         city: '',
@@ -936,8 +936,8 @@ export default function NieuweReisPage() {
         setUser(userData);
 
         // Load guides for this organization
-        if (userData.organisatie_id) {
-          const guidesData = await guideService.getByOrganisatieId(userData.organisatie_id);
+        if (userData.organization_id) {
+          const guidesData = await guideService.getByOrganizationId(userData.organization_id);
           setGuides(guidesData);
         }
       } catch (err: unknown) {
@@ -958,8 +958,8 @@ export default function NieuweReisPage() {
         [field]: value,
       };
 
-      // If aantal_steden changes, adjust the cities array
-      if (field === 'aantal_steden') {
+      // If city_count changes, adjust the cities array
+      if (field === 'city_count') {
         const newAantalSteden = value as number;
         const currentCities = prev.cities;
 
@@ -1074,7 +1074,7 @@ export default function NieuweReisPage() {
 
       // NIEUWE LOGICA: Voor vertrek (Laatste Hotel Check-out reset)
       else if (type === 'departure' && prev.cities.length > 0) {
-        const lastCityIndex = prev.aantal_steden - 1;
+        const lastCityIndex = prev.city_count - 1;
         updates.cities = prev.cities.map((city, index) =>
           index === lastCityIndex
             ? { ...city, check_out_time_override: false } // Reset de blokkade
@@ -1120,8 +1120,7 @@ export default function NieuweReisPage() {
         departure_time: '',
         arrival_airport: '',
         arrival_time: '',
-        flight_date:
-          lastFlight?.flight_date || (type === 'heen' ? prev.startdatum : prev.einddatum),
+        flight_date: lastFlight?.flight_date || (type === 'heen' ? prev.start_date : prev.end_date),
       };
 
       return {
@@ -1210,7 +1209,7 @@ export default function NieuweReisPage() {
       return;
     }
 
-    const fallbackDate = type === 'heen' ? formData.startdatum : formData.einddatum;
+    const fallbackDate = type === 'heen' ? formData.start_date : formData.end_date;
     const actualDate = convertDateToYYYYMMDD(flightData.flight_date || fallbackDate);
 
     if (!flightData.flight_number || !actualDate) {
@@ -1226,33 +1225,35 @@ export default function NieuweReisPage() {
     });
   };
 
-  // Main logistics calculator
+  // Main logistics calculator. Reads everything from the prev state inside
+  // setFormData so the callback has no closure over formData; this keeps its
+  // reference stable and prevents an infinite render loop with the effect
+  // below that depends on calculateLogistics.
   const calculateLogistics = useCallback(() => {
-    // Veiligheid: Check of er vluchten zijn
-    if (!formData.heenvlucht || formData.heenvlucht.length === 0) {
-      return; // Not enough data yet
-    }
-    if (!formData.terugvlucht || formData.terugvlucht.length === 0) {
-      return; // Not enough data yet
-    }
-    if (!formData.startdatum) {
-      return; // Not enough data yet
-    }
+    setFormData((prev) => {
+      if (!prev.heenvlucht || prev.heenvlucht.length === 0) {
+        return prev;
+      }
+      if (!prev.terugvlucht || prev.terugvlucht.length === 0) {
+        return prev;
+      }
+      if (!prev.start_date) {
+        return prev;
+      }
 
-    // Selecteer laatste segment voor aankomst (heenvlucht)
-    const lastHeenvlucht = formData.heenvlucht[formData.heenvlucht.length - 1];
-    if (!lastHeenvlucht?.arrival_time) {
-      return; // Not enough data yet
-    }
+      const lastHeenvlucht = prev.heenvlucht[prev.heenvlucht.length - 1];
+      if (!lastHeenvlucht?.arrival_time) {
+        return prev;
+      }
 
-    // Selecteer eerste segment voor vertrek (terugvlucht)
-    const firstTerugvlucht = formData.terugvlucht[0];
-    if (!firstTerugvlucht?.departure_time) {
-      return; // Not enough data yet
-    }
+      const firstTerugvlucht = prev.terugvlucht[0];
+      if (!firstTerugvlucht?.departure_time) {
+        return prev;
+      }
 
-    setFormData((prev) => applyLogisticsToFormData(prev));
-  }, [formData]);
+      return applyLogisticsToFormData(prev);
+    });
+  }, []);
 
   // Auto-calculate logistics when relevant data changes (only in Step 5)
   const lastHeenvluchtSegment = formData.heenvlucht[formData.heenvlucht.length - 1];
@@ -1268,7 +1269,7 @@ export default function NieuweReisPage() {
       lastHeenvluchtSegment?.arrival_time &&
       terugvluchtLength > 0 &&
       firstTerugvluchtSegment?.departure_time &&
-      formData.startdatum;
+      formData.start_date;
 
     if (hasValidFlightData) {
       calculateLogistics();
@@ -1280,9 +1281,9 @@ export default function NieuweReisPage() {
     firstTerugvluchtSegment?.departure_time,
     firstTerugvluchtSegment?.departure_airport,
     terugvluchtLength,
-    formData.startdatum,
-    formData.einddatum,
-    formData.aantal_steden,
+    formData.start_date,
+    formData.end_date,
+    formData.city_count,
     formData.transportModes,
     cityNightsKey,
     formData.arrivalTransferTime,
@@ -1359,23 +1360,23 @@ export default function NieuweReisPage() {
     }
   };
 
-  const buildTripPayload = (begeleiderNaam: string | null): TripFormData => ({
-    reisnaam: formData.reisnaam,
-    reiscode: generateTripCode(),
-    aantal_dagen: calculateTripDays(formData.startdatum, formData.einddatum),
-    status: 'gepland',
-    startdatum: formData.startdatum,
-    einddatum: formData.einddatum ?? undefined,
-    begeleider_id: formData.begeleider_id ?? undefined,
-    begeleiders_info: begeleiderNaam ?? undefined,
-    aantal_steden: formData.aantal_steden,
+  const buildTripPayload = (leadGuideName: string | null): TripFormData => ({
+    trip_name: formData.trip_name,
+    trip_code: generateTripCode(),
+    day_count: calculateTripDays(formData.start_date, formData.end_date),
+    status: 'planned',
+    start_date: formData.start_date,
+    end_date: formData.end_date ?? undefined,
+    lead_guide_id: formData.lead_guide_id ?? undefined,
+    guides_info: leadGuideName ?? undefined,
+    city_count: formData.city_count,
     groups_count: 0,
-    pelgrims_count: 0,
+    pilgrim_count: 0,
   });
 
   const resolveSubmitError = (message: string): string => {
     if (message.includes('duplicate key value violates unique constraint')) {
-      return 'Er bestaat al een reis met deze reiscode. Probeer het opnieuw.';
+      return 'Er bestaat al een reis met deze trip_code. Probeer het opnieuw.';
     }
     if (message.includes('Database error')) {
       return `Database fout: ${message}`;
@@ -1384,7 +1385,7 @@ export default function NieuweReisPage() {
   };
 
   const handleSubmit = async () => {
-    if (!user?.organisatie_id) {
+    if (!user?.organization_id) {
       return;
     }
 
@@ -1392,9 +1393,9 @@ export default function NieuweReisPage() {
       setSaving(true);
       setError(null);
 
-      const selectedGuide = guides.find((guide) => guide.id === formData.begeleider_id);
-      const begeleiderNaam = selectedGuide
-        ? `${selectedGuide.voornaam} ${selectedGuide.achternaam}`
+      const selectedGuide = guides.find((guide) => guide.id === formData.lead_guide_id);
+      const leadGuideName = selectedGuide
+        ? `${selectedGuide.first_name} ${selectedGuide.last_name}`
         : null;
 
       const {
@@ -1411,8 +1412,8 @@ export default function NieuweReisPage() {
           Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
-          organisatieId: user.organisatie_id,
-          formData: buildTripPayload(begeleiderNaam),
+          organizationId: user.organization_id,
+          formData: buildTripPayload(leadGuideName),
         }),
       });
 
@@ -1507,8 +1508,8 @@ export default function NieuweReisPage() {
           <label className="mb-2 block text-lg text-gray-700">Reisnaam</label>
           <input
             type="text"
-            value={formData.reisnaam}
-            onChange={(e) => handleInputChange('reisnaam', e.target.value)}
+            value={formData.trip_name}
+            onChange={(e) => handleInputChange('trip_name', e.target.value)}
             className="w-full border-b-2 border-yellow-400 px-3 py-3 text-lg focus:border-yellow-500 focus:outline-none"
             placeholder="Bijv. Umrah december 2025"
           />
@@ -1518,8 +1519,8 @@ export default function NieuweReisPage() {
             <label className="mb-2 block text-lg text-gray-700">Startdatum</label>
             <input
               type="date"
-              value={formData.startdatum}
-              onChange={(e) => handleInputChange('startdatum', e.target.value)}
+              value={formData.start_date}
+              onChange={(e) => handleInputChange('start_date', e.target.value)}
               className="w-full border-b-2 border-yellow-400 px-3 py-3 text-lg focus:border-yellow-500 focus:outline-none"
             />
           </div>
@@ -1527,8 +1528,8 @@ export default function NieuweReisPage() {
             <label className="mb-2 block text-lg text-gray-700">Einddatum</label>
             <input
               type="date"
-              value={formData.einddatum}
-              onChange={(e) => handleInputChange('einddatum', e.target.value)}
+              value={formData.end_date}
+              onChange={(e) => handleInputChange('end_date', e.target.value)}
               className="w-full border-b-2 border-yellow-400 px-3 py-3 text-lg focus:border-yellow-500 focus:outline-none"
             />
           </div>
@@ -1537,14 +1538,14 @@ export default function NieuweReisPage() {
           <div>
             <label className="mb-2 block text-lg text-gray-700">Begeleider</label>
             <select
-              value={formData.begeleider_id}
-              onChange={(e) => handleInputChange('begeleider_id', e.target.value)}
+              value={formData.lead_guide_id}
+              onChange={(e) => handleInputChange('lead_guide_id', e.target.value)}
               className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             >
               <option value="">Selecteer begeleider</option>
               {guides.map((guide) => (
                 <option key={guide.id} value={guide.id}>
-                  {guide.voornaam} {guide.achternaam}
+                  {guide.first_name} {guide.last_name}
                 </option>
               ))}
             </select>
@@ -1552,8 +1553,8 @@ export default function NieuweReisPage() {
           <div>
             <label className="mb-2 block text-lg text-gray-700">Aantal steden</label>
             <select
-              value={formData.aantal_steden || 2}
-              onChange={(e) => handleInputChange('aantal_steden', parseInt(e.target.value))}
+              value={formData.city_count || 2}
+              onChange={(e) => handleInputChange('city_count', parseInt(e.target.value))}
               className="w-full rounded-lg border border-yellow-400 px-3 py-3 text-lg focus:border-transparent focus:ring-2 focus:ring-yellow-400"
             >
               <option value={1}>1</option>
@@ -1618,7 +1619,7 @@ export default function NieuweReisPage() {
     type: 'heen' | 'terug',
   ) {
     const flightList = type === 'heen' ? formData.heenvlucht : formData.terugvlucht;
-    const defaultDate = type === 'heen' ? formData.startdatum : formData.einddatum;
+    const defaultDate = type === 'heen' ? formData.start_date : formData.end_date;
     const singleFlightLabel = type === 'heen' ? 'Heenvlucht' : 'Terugvlucht';
     const labelTitle = flightList.length > 1 ? `Vlucht ${index + 1}` : singleFlightLabel;
     return (
@@ -1871,7 +1872,7 @@ export default function NieuweReisPage() {
   }
 
   function renderDepartureTransferCard() {
-    const lastCityHotelName = formData.cities[formData.aantal_steden - 1]?.hotel_name;
+    const lastCityHotelName = formData.cities[formData.city_count - 1]?.hotel_name;
     return (
       <div className="relative flex items-start gap-6">
         <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-gray-200">
@@ -1982,12 +1983,12 @@ export default function NieuweReisPage() {
           <div className="space-y-8">
             {hasHeenvluchtArrival && renderHeenvluchtTimelineCard()}
             {hasHeenvluchtArrival && renderArrivalTransferCard()}
-            {formData.cities.slice(0, formData.aantal_steden).map((city, index) => (
+            {formData.cities.slice(0, formData.city_count).map((city, index) => (
               <CityTimelineEntry
                 key={index}
                 city={city}
                 cityIndex={index}
-                aantalSteden={formData.aantal_steden}
+                aantalSteden={formData.city_count}
                 nextCity={formData.cities[index + 1]}
                 transportMode={formData.transportModes[index]}
                 onTimeOverride={handleTimeOverride}
@@ -2009,7 +2010,7 @@ export default function NieuweReisPage() {
         <p className="mb-6 text-base text-gray-600">
           Bepaal de structuur van uw reis. Selecteer voor elke stad het hotel en het aantal nachten.
         </p>
-        {formData.cities.slice(0, formData.aantal_steden).map((city, index) => (
+        {formData.cities.slice(0, formData.city_count).map((city, index) => (
           <div key={index} className="rounded-lg border border-gray-200 bg-white p-6">
             <SectionTitle title={`Verblijf Stad ${index + 1}`} />
             <div className="mt-4 grid grid-cols-3 gap-6">
@@ -2071,7 +2072,7 @@ export default function NieuweReisPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="reizen" />
+        <OrganizerHeader currentPage="reizen" />
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="animate-pulse">
             <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
@@ -2086,7 +2087,7 @@ export default function NieuweReisPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="reizen" />
+      <OrganizerHeader currentPage="reizen" />
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Page Header */}

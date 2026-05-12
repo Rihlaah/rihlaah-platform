@@ -3,20 +3,20 @@ import { getOrganizationBranding } from '@/lib/services/branding/branding-servic
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 interface GuideEmailInput {
-  organisatieId: string;
+  organizationId: string;
   email: string;
   firstName: string;
   shouldSendActivation: boolean;
 }
 
-async function fetchOrganizationName(organisatieId: string): Promise<string> {
+async function fetchOrganizationName(organizationId: string): Promise<string> {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
-    .from('organisaties')
-    .select('bedrijfsnaam')
-    .eq('id', organisatieId)
+    .from('organizations')
+    .select('company_name')
+    .eq('id', organizationId)
     .single();
-  return data?.bedrijfsnaam ?? 'de organisatie';
+  return data?.company_name ?? 'de organization';
 }
 
 async function generateActivationLink(email: string): Promise<string | null> {
@@ -39,13 +39,13 @@ async function generateActivationLink(email: string): Promise<string | null> {
 }
 
 export async function sendGuideEmail(input: GuideEmailInput): Promise<string> {
-  const { branding } = await getOrganizationBranding(input.organisatieId);
+  const { branding } = await getOrganizationBranding(input.organizationId);
 
   if (input.shouldSendActivation) {
     return sendActivationEmail(input.email, input.firstName, branding);
   }
 
-  const orgName = await fetchOrganizationName(input.organisatieId);
+  const orgName = await fetchOrganizationName(input.organizationId);
   await sendBrandedGuideAddedEmail({
     to: input.email,
     firstName: input.firstName,

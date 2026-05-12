@@ -3,7 +3,7 @@
 import DataField from '@/components/forms/DataField';
 import InputField from '@/components/forms/InputField';
 import SelectField from '@/components/forms/SelectField';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -61,11 +61,11 @@ function matchesRoomSearch(room: RoomAvailability, searchTerm: string): boolean 
     if (!pilgrim) {
       return false;
     }
-    const fullName = `${pilgrim.voornaam || ''} ${pilgrim.achternaam || ''}`.toLowerCase();
+    const fullName = `${pilgrim.first_name || ''} ${pilgrim.last_name || ''}`.toLowerCase();
     return (
       fullName.includes(searchTerm) ||
-      (pilgrim.voornaam || '').toLowerCase().includes(searchTerm) ||
-      (pilgrim.achternaam || '').toLowerCase().includes(searchTerm)
+      (pilgrim.first_name || '').toLowerCase().includes(searchTerm) ||
+      (pilgrim.last_name || '').toLowerCase().includes(searchTerm)
     );
   });
 }
@@ -82,7 +82,7 @@ function filterRoomsBySearch(rooms: RoomAvailability[], searchQuery: string): Ro
 function LoadingScreen() {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="reizen" />
+      <OrganizerHeader currentPage="reizen" />
       <PageContainer>
         <div className="animate-pulse">
           <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
@@ -102,7 +102,7 @@ function LoadingScreen() {
 function ErrorScreen({ message, onBack }: { message: string; onBack: () => void }) {
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="reizen" />
+      <OrganizerHeader currentPage="reizen" />
       <PageContainer>
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="text-red-800">{message}</p>
@@ -352,7 +352,7 @@ function RoomList({ filteredRoomAvailability, searchQuery }: RoomListProps) {
             <div className="col-span-5 text-center text-gray-800">
               {room.assignments?.map((assignment, idx) => (
                 <span key={assignment.id}>
-                  {assignment.pilgrim?.voornaam} {assignment.pilgrim?.achternaam}
+                  {assignment.pilgrim?.first_name} {assignment.pilgrim?.last_name}
                   {idx < (room.assignments?.length || 0) - 1 ? ', ' : ''}
                 </span>
               ))}
@@ -401,7 +401,7 @@ function UnassignedPilgrimsSection({
               >
                 <div className="flex-1">
                   <span className="text-gray-800">
-                    {pilgrim.voornaam} {pilgrim.achternaam}
+                    {pilgrim.first_name} {pilgrim.last_name}
                   </span>
                   <div className="mt-1 text-sm text-red-600">{reason}</div>
                 </div>
@@ -520,7 +520,7 @@ function RoomAvailabilitySection({
     <div className="mb-6 rounded-lg bg-white p-6 shadow">
       <div className="mb-6 flex items-center gap-3">
         <SectionTitle title="Kamerbeschikbaarheid" className="mb-0" />
-        {tripStatus !== 'gearchiveerd' && <EditButton onClick={handlers.handleEditAvailability} />}
+        {tripStatus !== 'archived' && <EditButton onClick={handlers.handleEditAvailability} />}
       </div>
       {editingAvailability ? (
         <RoomAvailabilityEditForm
@@ -568,12 +568,12 @@ function RoomIndelingSection({
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <SectionTitle title="Kamerindeling" className="mb-0" />
-          {roomAvailability.length > 0 && tripStatus !== 'gearchiveerd' && (
+          {roomAvailability.length > 0 && tripStatus !== 'archived' && (
             <EditButton onClick={handlers.handleNavigateToEdit} />
           )}
         </div>
         <div className="flex items-center space-x-4">
-          {showRoomAssignmentButton && tripStatus !== 'gearchiveerd' && (
+          {showRoomAssignmentButton && tripStatus !== 'archived' && (
             <AssignRoomsButton
               isAssigning={isAssigningRooms}
               onStart={handlers.handleStartRoomAssignment}
@@ -738,7 +738,7 @@ function PageBody({ state, handlers, filteredRoomAvailability }: PageBodyProps) 
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="reizen" />
+      <OrganizerHeader currentPage="reizen" />
       <PageContainer>
         <AccommodationHeader accommodation={accommodation} />
 

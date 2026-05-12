@@ -4,8 +4,8 @@ import Link from 'next/link';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 
 interface BookingNotFoundProps {
-  organisation: {
-    bedrijfsnaam: string;
+  organization: {
+    company_name: string;
     website?: string | null;
   };
   branding: {
@@ -25,17 +25,17 @@ function mapBrandingToSettings(branding: BookingNotFoundProps['branding']) {
   };
 }
 
-export default function BookingNotFound({ organisation, branding }: BookingNotFoundProps) {
+export default function BookingNotFound({ organization, branding }: BookingNotFoundProps) {
   const settings = mapBrandingToSettings(branding);
   const buttonColor = branding.branding_button_color || '#000000';
 
   return (
     <PublicPageLayout
       settings={settings}
-      organisation={{
-        bedrijfsnaam: organisation.bedrijfsnaam,
+      organization={{
+        company_name: organization.company_name,
         email: null,
-        telefoon: null,
+        phone: null,
       }}
       maxWidth="max-w-3xl"
       useWhiteCard={true}
@@ -50,10 +50,10 @@ export default function BookingNotFound({ organisation, branding }: BookingNotFo
           naar de pagina waar je vandaan kwam, of neem contact op met je reisorganisatie.
         </p>
 
-        {organisation.website && (
+        {organization.website && (
           <div className="mb-12">
             <Link
-              href={organisation.website}
+              href={organization.website}
               className="inline-block rounded-xl px-8 py-3 font-bold text-white shadow-md transition-opacity hover:opacity-90"
               style={{ backgroundColor: buttonColor }}
             >

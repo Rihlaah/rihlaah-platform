@@ -11,8 +11,8 @@ export const DEFAULT_BRANDING = {
 };
 
 export const DEFAULT_ORG_INFO = {
-  bedrijfsnaam: 'Rihlaah',
+  company_name: 'Rihlaah',
   website: null,
   email: null,
-  telefoon: null,
+  phone: null,
 };

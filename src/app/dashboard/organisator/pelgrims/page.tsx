@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 
 import type { Pilgrim, User } from '@/lib/types';
@@ -15,7 +15,7 @@ import type { Pilgrim, User } from '@/lib/types';
 const PAGE_SIZE = 50;
 
 interface TripInfo {
-  reisnaam: string;
+  trip_name: string;
   status: string;
 }
 
@@ -39,7 +39,7 @@ async function enrichPilgrimsWithTrips(
 
   const { data: tripData } = await supabase
     .from('trip_pilgrims')
-    .select('pilgrim_id, trips ( reisnaam, status )')
+    .select('pilgrim_id, trips ( trip_name, status )')
     .in('pilgrim_id', pilgrimIds);
 
   const tripsMap: Record<string, TripPilgrimEntry[]> = {};
@@ -66,14 +66,14 @@ function AvatarFallback({ initial }: { initial: string }) {
 
 function PilgrimAvatar({ pilgrim }: { pilgrim: Pilgrim }) {
   const [hasError, setHasError] = useState(false);
-  const initial = pilgrim.voornaam.charAt(0).toUpperCase();
+  const initial = pilgrim.first_name.charAt(0).toUpperCase();
 
   return (
     <div className="mx-auto flex h-8 w-8 items-center justify-center overflow-hidden rounded-full">
-      {pilgrim.profielfoto_url && !hasError ? (
+      {pilgrim.profile_photo_url && !hasError ? (
         <Image
-          src={pilgrim.profielfoto_url}
-          alt={`${pilgrim.voornaam} ${pilgrim.achternaam}`}
+          src={pilgrim.profile_photo_url}
+          alt={`${pilgrim.first_name} ${pilgrim.last_name}`}
           width={32}
           height={32}
           className="h-full w-full object-cover"
@@ -90,12 +90,12 @@ function PilgrimAvatar({ pilgrim }: { pilgrim: Pilgrim }) {
 function renderTripPilgrimCell(pilgrim: PilgrimWithTrips) {
   const tripPilgrims = pilgrim.trip_pilgrims || [];
   const activeTrips = tripPilgrims.filter(
-    (tripEntry) => tripEntry.trips && tripEntry.trips.status !== 'gearchiveerd',
+    (tripEntry) => tripEntry.trips && tripEntry.trips.status !== 'archived',
   );
 
   if (activeTrips.length > 0) {
     return activeTrips.map((tripEntry, idx) => (
-      <div key={idx}>{tripEntry.trips?.reisnaam || '-'}</div>
+      <div key={idx}>{tripEntry.trips?.trip_name || '-'}</div>
     ));
   }
   return '-';
@@ -162,15 +162,15 @@ export default function PelgrimsPage() {
     (term: string | null) => {
       let dataQuery = supabase
         .from('pilgrims')
-        .select('id, voornaam, achternaam, email, mobiel, profielfoto_url, created_at')
-        .eq('organisatie_id', user!.organisatie_id)
+        .select('id, first_name, last_name, email, mobile, profile_photo_url, created_at')
+        .eq('organization_id', user!.organization_id)
         .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
 
       if (term) {
         dataQuery = dataQuery.ilike('search_text', term);
       }
 
-      if (sortField && ['voornaam', 'achternaam', 'email'].includes(sortField)) {
+      if (sortField && ['first_name', 'last_name', 'email'].includes(sortField)) {
         dataQuery = dataQuery.order(sortField, { ascending: sortDirection === 'asc' });
       } else {
         dataQuery = dataQuery.order('created_at', { ascending: false });
@@ -182,11 +182,11 @@ export default function PelgrimsPage() {
   );
 
   const runBackgroundCount = useCallback(
-    (organisatieId: string, term: string | null, signal: AbortSignal) => {
+    (organizationId: string, term: string | null, signal: AbortSignal) => {
       let countQuery = supabase
         .from('pilgrims')
         .select('id', { count: 'exact', head: true })
-        .eq('organisatie_id', organisatieId);
+        .eq('organization_id', organizationId);
 
       if (term) {
         countQuery = countQuery.ilike('search_text', term);
@@ -248,10 +248,10 @@ export default function PelgrimsPage() {
       setPilgrims(enrichedPilgrims as Pilgrim[]);
       setLoading(false);
 
-      const organisatieId = user!.organisatie_id;
+      const organizationId = user!.organization_id;
       const isFirstPageOrEmpty = page === 0 || totalCountRef.current === 0;
-      if (isFirstPageOrEmpty && organisatieId) {
-        runBackgroundCount(organisatieId, term, signal);
+      if (isFirstPageOrEmpty && organizationId) {
+        runBackgroundCount(organizationId, term, signal);
       }
     } catch (err: unknown) {
       if (err instanceof Error && err.name === 'AbortError') {
@@ -289,25 +289,25 @@ export default function PelgrimsPage() {
     },
     {
       header: 'Voornaam',
-      render: (pilgrim) => <span className="font-medium">{pilgrim.voornaam}</span>,
+      render: (pilgrim) => <span className="font-medium">{pilgrim.first_name}</span>,
       sortable: true,
-      field: 'voornaam',
+      field: 'first_name',
     },
     {
       header: 'Achternaam',
-      render: (pilgrim) => pilgrim.achternaam,
+      render: (pilgrim) => pilgrim.last_name,
       sortable: true,
-      field: 'achternaam',
+      field: 'last_name',
     },
     {
-      header: 'E-mail adres',
+      header: 'E-mailadres',
       render: (pilgrim) => pilgrim.email,
       sortable: true,
       field: 'email',
     },
     {
       header: 'Mobiel',
-      render: (pilgrim) => pilgrim.mobiel || '-',
+      render: (pilgrim) => pilgrim.mobile || '-',
     },
     {
       header: 'Reizen',
@@ -324,7 +324,7 @@ export default function PelgrimsPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="pelgrims" />
+        <OrganizerHeader currentPage="pelgrims" />
         <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="animate-pulse">
             <div className="mb-6 h-8 w-1/4 rounded bg-gray-200"></div>
@@ -344,7 +344,7 @@ export default function PelgrimsPage() {
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="pelgrims" />
+        <OrganizerHeader currentPage="pelgrims" />
         <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="text-red-800">{error}</p>
@@ -356,7 +356,7 @@ export default function PelgrimsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="pelgrims" />
+      <OrganizerHeader currentPage="pelgrims" />
 
       <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-8 flex items-center justify-between">

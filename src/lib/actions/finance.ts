@@ -77,13 +77,13 @@ async function executeInvoiceUpdate(input: UpdateInvoiceInput): Promise<UpdateIn
     .from('organization_invoice_payments')
     .upsert(
       {
-        organisation_id: input.organizationId,
+        organization_id: input.organizationId,
         month: input.month,
         year: input.year,
         status: input.newStatus,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: 'organisation_id,month,year' },
+      { onConflict: 'organization_id,month,year' },
     )
     .select()
     .single();

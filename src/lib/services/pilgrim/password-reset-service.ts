@@ -9,17 +9,17 @@ interface PasswordResetResult {
 
 interface PilgrimRecord {
   id: string;
-  voornaam: string | null;
-  achternaam: string | null;
+  first_name: string | null;
+  last_name: string | null;
   email: string | null;
-  organisatie_id: string;
+  organization_id: string;
   auth_user_id: string | null;
 }
 
 async function fetchPilgrim(pilgrimId: string): Promise<PilgrimRecord | null> {
   const { data, error } = await getSupabaseAdmin()
     .from('pilgrims')
-    .select('id, voornaam, achternaam, email, organisatie_id, auth_user_id')
+    .select('id, first_name, last_name, email, organization_id, auth_user_id')
     .eq('id', pilgrimId)
     .single();
 
@@ -45,7 +45,7 @@ async function verifyUserRecord(pilgrim: PilgrimRecord): Promise<boolean> {
     .from('users')
     .select('id')
     .eq('auth_user_id', pilgrim.auth_user_id!)
-    .eq('organisatie_id', pilgrim.organisatie_id)
+    .eq('organization_id', pilgrim.organization_id)
     .maybeSingle();
 
   if (error) {
@@ -78,16 +78,16 @@ async function sendResetEmail(params: {
   email: string;
   userName: string;
   resetLink: string;
-  organisationId: string;
+  organizationId: string;
 }): Promise<boolean> {
-  const { branding } = await getOrganizationBranding(params.organisationId);
+  const { branding } = await getOrganizationBranding(params.organizationId);
 
   const result = await sendBrandedPasswordResetEmail({
     to: params.email,
     userName: params.userName,
     resetLink: params.resetLink,
     branding,
-    organisationId: params.organisationId,
+    organizationId: params.organizationId,
   });
 
   if (!result.success) {
@@ -120,9 +120,9 @@ export async function resetPilgrimPassword(pilgrimId: string): Promise<PasswordR
 
     const sent = await sendResetEmail({
       email: pilgrim.email!,
-      userName: pilgrim.voornaam || 'Pelgrim',
+      userName: pilgrim.first_name || 'Pelgrim',
       resetLink,
-      organisationId: pilgrim.organisatie_id,
+      organizationId: pilgrim.organization_id,
     });
 
     if (!sent) {

@@ -6,10 +6,10 @@ import { updatePilgrimDocumentStatus } from '@/lib/actions/pilgrims';
 
 interface DocumentStatusSelectProps {
   pilgrimId: string;
-  currentStatus: 'Compleet' | 'Incompleet' | null | undefined;
+  currentStatus: 'Complete' | 'Incomplete' | null | undefined;
 }
 
-type DocumentStatus = 'Compleet' | 'Incompleet';
+type DocumentStatus = 'Complete' | 'Incomplete';
 
 type FeedbackMessage = { type: 'success' | 'error'; text: string };
 
@@ -43,7 +43,7 @@ function resolveStatusSelectClassName(status: DocumentStatus, isPending: boolean
     'rounded-md border px-3 py-1.5 text-sm transition-colors focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none';
   const cursorClass = isPending ? 'cursor-not-allowed opacity-50' : 'cursor-pointer';
   const colorClass =
-    status === 'Compleet'
+    status === 'Complete'
       ? 'border-green-200 bg-green-50 text-green-800'
       : 'border-red-200 bg-red-50 text-red-800';
   return `${baseClasses} ${cursorClass} ${colorClass}`;
@@ -81,7 +81,7 @@ export default function DocumentStatusSelect({
 }: DocumentStatusSelectProps) {
   const { isPending, status, message, handleChange } = useDocumentStatusUpdater(
     pilgrimId,
-    currentStatus || 'Incompleet',
+    currentStatus || 'Incomplete',
   );
 
   return (
@@ -94,8 +94,8 @@ export default function DocumentStatusSelect({
           aria-label="Documentstatus"
           className={resolveStatusSelectClassName(status, isPending)}
         >
-          <option value="Incompleet">Incompleet</option>
-          <option value="Compleet">Compleet</option>
+          <option value="Incomplete">Incompleet</option>
+          <option value="Complete">Compleet</option>
         </select>
 
         {isPending && <LoadingSpinner />}

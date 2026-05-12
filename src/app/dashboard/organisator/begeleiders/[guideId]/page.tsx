@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { guideService, userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import DataField from '@/components/forms/DataField';
-import OrganisatorHeader from '@/components/layout/OrganisatorHeader';
+import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
@@ -24,19 +24,19 @@ interface GuideWithAuthUserId extends Guide {
 type TravelStatus = GuideTravel['travel_status'];
 
 const TRAVEL_STATUS_LABELS: Record<TravelStatus, string> = {
-  gepland: 'Gepland',
-  op_reis: 'Op reis',
-  voltooid: 'Voltooid',
-  geannuleerd: 'Geannuleerd',
-  gearchiveerd: 'Gearchiveerd',
+  planned: 'Gepland',
+  on_trip: 'Op reis',
+  completed: 'Voltooid',
+  cancelled: 'Geannuleerd',
+  archived: 'Gearchiveerd',
 };
 
 const TRAVEL_STATUS_COLORS: Record<TravelStatus, string> = {
-  op_reis: 'bg-blue-100 text-blue-800',
-  voltooid: 'bg-green-100 text-green-800',
-  gearchiveerd: 'bg-gray-100 text-gray-800',
-  geannuleerd: 'bg-red-100 text-red-800',
-  gepland: 'bg-yellow-100 text-yellow-800',
+  on_trip: 'bg-blue-100 text-blue-800',
+  completed: 'bg-green-100 text-green-800',
+  archived: 'bg-gray-100 text-gray-800',
+  cancelled: 'bg-red-100 text-red-800',
+  planned: 'bg-yellow-100 text-yellow-800',
 };
 
 function getTravelStatusColor(status: TravelStatus): string {
@@ -49,8 +49,8 @@ function getTravelStatusLabel(status: TravelStatus): string {
 
 function getStatusBadgeColor(status: string): string {
   const statusColors: Record<string, string> = {
-    actief: 'bg-green-100 text-green-800',
-    inactief: 'bg-red-100 text-red-800',
+    active: 'bg-green-100 text-green-800',
+    inactive: 'bg-red-100 text-red-800',
     pending: 'bg-yellow-100 text-yellow-800',
   };
   return statusColors[status] ?? 'bg-gray-100 text-gray-800';
@@ -61,6 +61,16 @@ function capitalizeFirst(value: string): string {
     return '';
   }
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function formatGuideGender(gender: string | undefined | null): string {
+  if (gender === 'male') {
+    return 'Man';
+  }
+  if (gender === 'female') {
+    return 'Vrouw';
+  }
+  return '-';
 }
 
 function formatDate(dateString: string): string {
@@ -85,43 +95,43 @@ function formatDateTime(dateString: string): string {
 
 function buildPersonalFields(guideData: Guide, userStatus?: string) {
   return {
-    voornaam: guideData.voornaam,
-    achternaam: guideData.achternaam,
+    first_name: guideData.first_name,
+    last_name: guideData.last_name,
     email: guideData.email,
-    mobiel: guideData.mobiel ?? '',
-    status: userStatus ?? 'actief',
-    profielfoto_url: guideData.profielfoto_url ?? '',
-    geboortedatum: guideData.geboortedatum ?? '',
-    nationaliteit: guideData.nationaliteit ?? '',
-    geslacht: guideData.geslacht ?? '',
-    voorkeurstaal: guideData.voorkeurstaal ?? 'Nederlands',
+    mobile: guideData.mobile ?? '',
+    status: userStatus ?? 'active',
+    profile_photo_url: guideData.profile_photo_url ?? '',
+    date_of_birth: guideData.date_of_birth ?? '',
+    nationality: guideData.nationality ?? '',
+    gender: guideData.gender ?? '',
+    preferred_language: guideData.preferred_language ?? 'Nederlands',
   };
 }
 
 function buildAddressFields(guideData: Guide) {
   return {
-    adres: guideData.adres ?? '',
-    postcode: guideData.postcode ?? '',
-    woonplaats: guideData.woonplaats ?? '',
+    address: guideData.address ?? '',
+    postal_code: guideData.postal_code ?? '',
+    city: guideData.city ?? '',
   };
 }
 
 function buildEmergencyFields(guideData: Guide) {
   return {
-    noodcontact_relatie: guideData.noodcontact_relatie ?? '',
-    noodcontact_naam: guideData.noodcontact_naam ?? '',
-    noodcontact_mobiel: guideData.noodcontact_mobiel ?? '',
+    emergency_contact_relationship: guideData.emergency_contact_relationship ?? '',
+    emergency_contact_name: guideData.emergency_contact_name ?? '',
+    emergency_contact_mobile: guideData.emergency_contact_mobile ?? '',
   };
 }
 
 function buildDocumentFields(guideData: Guide) {
   return {
-    paspoortnummer: guideData.paspoortnummer ?? '',
-    paspoort_vervaldatum: guideData.paspoort_vervaldatum ?? '',
-    visum_status: guideData.visum_status ?? '',
-    visum_vervaldatum: guideData.visum_vervaldatum ?? '',
-    medische_aandoeningen: guideData.medische_aandoeningen ?? '',
-    rolstoel: guideData.rolstoel ?? false,
+    passport_number: guideData.passport_number ?? '',
+    passport_expiry_date: guideData.passport_expiry_date ?? '',
+    visa_status: guideData.visa_status ?? '',
+    visa_expiry_date: guideData.visa_expiry_date ?? '',
+    medical_conditions: guideData.medical_conditions ?? '',
+    wheelchair: guideData.wheelchair ?? false,
   };
 }
 
@@ -236,10 +246,10 @@ function ProfilePhoto({ guide, isEditing, uploadingPhoto, onUpload }: ProfilePho
   return (
     <div className="flex-shrink-0">
       <div className="mb-3 flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-gray-200">
-        {guide.profielfoto_url ? (
+        {guide.profile_photo_url ? (
           <Image
-            src={guide.profielfoto_url}
-            alt={`${guide.voornaam} ${guide.achternaam}`}
+            src={guide.profile_photo_url}
+            alt={`${guide.first_name} ${guide.last_name}`}
             width={128}
             height={128}
             className="h-full w-full object-cover"
@@ -355,36 +365,36 @@ function PersoonsgegevensFields({
         <EditableTextField
           label="Voornaam"
           isEditing={isEditing}
-          value={formData.voornaam}
-          displayValue={guide.voornaam}
-          onChange={(value) => onInputChange('voornaam', value)}
+          value={formData.first_name}
+          displayValue={guide.first_name}
+          onChange={(value) => onInputChange('first_name', value)}
         />
       </div>
       <div>
         <EditableTextField
           label="Achternaam"
           isEditing={isEditing}
-          value={formData.achternaam}
-          displayValue={guide.achternaam}
-          onChange={(value) => onInputChange('achternaam', value)}
+          value={formData.last_name}
+          displayValue={guide.last_name}
+          onChange={(value) => onInputChange('last_name', value)}
         />
       </div>
       <div>
-        <GeslachtField
+        <GenderField
           label="Geslacht"
           isEditing={isEditing}
-          value={formData.geslacht ?? ''}
-          displayValue={guide.geslacht ? capitalizeFirst(guide.geslacht) : '-'}
-          onChange={(value) => onInputChange('geslacht', value)}
+          value={formData.gender ?? ''}
+          displayValue={formatGuideGender(guide.gender)}
+          onChange={(value) => onInputChange('gender', value)}
         />
       </div>
       <div>
         <EditableTextField
           label="Geboortedatum"
           isEditing={isEditing}
-          value={formData.geboortedatum ?? ''}
-          displayValue={formatDate(guide.geboortedatum || '')}
-          onChange={(value) => onInputChange('geboortedatum', value)}
+          value={formData.date_of_birth ?? ''}
+          displayValue={formatDate(guide.date_of_birth || '')}
+          onChange={(value) => onInputChange('date_of_birth', value)}
           type="date"
         />
       </div>
@@ -392,18 +402,18 @@ function PersoonsgegevensFields({
         <EditableTextField
           label="Nationaliteit"
           isEditing={isEditing}
-          value={formData.nationaliteit ?? ''}
-          displayValue={guide.nationaliteit || '-'}
-          onChange={(value) => onInputChange('nationaliteit', value)}
+          value={formData.nationality ?? ''}
+          displayValue={guide.nationality || '-'}
+          onChange={(value) => onInputChange('nationality', value)}
         />
       </div>
       <div>
-        <VoorkeurstaalField
+        <PreferredLanguageField
           label="Voorkeurstaal"
           isEditing={isEditing}
-          value={formData.voorkeurstaal ?? ''}
-          displayValue={guide.voorkeurstaal || 'Nederlands'}
-          onChange={(value) => onInputChange('voorkeurstaal', value)}
+          value={formData.preferred_language ?? ''}
+          displayValue={guide.preferred_language || 'Nederlands'}
+          onChange={(value) => onInputChange('preferred_language', value)}
         />
       </div>
     </div>
@@ -452,7 +462,7 @@ interface SimpleFieldProps {
   onChange: (value: string) => void;
 }
 
-function GeslachtField({ isEditing, value, displayValue, onChange }: SimpleFieldProps) {
+function GenderField({ isEditing, value, displayValue, onChange }: SimpleFieldProps) {
   return (
     <SelectField
       label="Geslacht"
@@ -462,13 +472,13 @@ function GeslachtField({ isEditing, value, displayValue, onChange }: SimpleField
       onChange={onChange}
     >
       <option value="">Selecteer geslacht</option>
-      <option value="man">Man</option>
-      <option value="vrouw">Vrouw</option>
+      <option value="male">Man</option>
+      <option value="female">Vrouw</option>
     </SelectField>
   );
 }
 
-function VoorkeurstaalField({ isEditing, value, displayValue, onChange }: SimpleFieldProps) {
+function PreferredLanguageField({ isEditing, value, displayValue, onChange }: SimpleFieldProps) {
   return (
     <SelectField
       label="Voorkeurstaal"
@@ -523,7 +533,7 @@ function ContactgegevensSection({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <EditableTextField
-                label="E-mail adres"
+                label="E-mailadres"
                 isEditing={isEditing}
                 value={formData.email}
                 displayValue={guide.email}
@@ -535,9 +545,9 @@ function ContactgegevensSection({
               <EditableTextField
                 label="Mobiel"
                 isEditing={isEditing}
-                value={formData.mobiel}
-                displayValue={guide.mobiel || '-'}
-                onChange={(value) => onInputChange('mobiel', value)}
+                value={formData.mobile}
+                displayValue={guide.mobile || '-'}
+                onChange={(value) => onInputChange('mobile', value)}
                 type="tel"
               />
             </div>
@@ -545,27 +555,27 @@ function ContactgegevensSection({
               <EditableTextField
                 label="Adres"
                 isEditing={isEditing}
-                value={formData.adres ?? ''}
-                displayValue={guide.adres || '-'}
-                onChange={(value) => onInputChange('adres', value)}
+                value={formData.address ?? ''}
+                displayValue={guide.address || '-'}
+                onChange={(value) => onInputChange('address', value)}
               />
             </div>
             <div>
               <EditableTextField
                 label="Postcode"
                 isEditing={isEditing}
-                value={formData.postcode ?? ''}
-                displayValue={guide.postcode || '-'}
-                onChange={(value) => onInputChange('postcode', value)}
+                value={formData.postal_code ?? ''}
+                displayValue={guide.postal_code || '-'}
+                onChange={(value) => onInputChange('postal_code', value)}
               />
             </div>
             <div>
               <EditableTextField
-                label="Woonplaats"
+                label="Stad"
                 isEditing={isEditing}
-                value={formData.woonplaats ?? ''}
-                displayValue={guide.woonplaats || '-'}
-                onChange={(value) => onInputChange('woonplaats', value)}
+                value={formData.city ?? ''}
+                displayValue={guide.city || '-'}
+                onChange={(value) => onInputChange('city', value)}
               />
             </div>
           </div>
@@ -614,8 +624,10 @@ function NoodcontactSection({
               <label className="mb-1 block text-sm font-medium text-gray-700">Relatie</label>
               {isEditing ? (
                 <select
-                  value={formData.noodcontact_relatie ?? ''}
-                  onChange={(event) => onInputChange('noodcontact_relatie', event.target.value)}
+                  value={formData.emergency_contact_relationship ?? ''}
+                  onChange={(event) =>
+                    onInputChange('emergency_contact_relationship', event.target.value)
+                  }
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 >
                   <option value="">Selecteer relatie</option>
@@ -627,7 +639,7 @@ function NoodcontactSection({
                   <option value="Anders">Anders</option>
                 </select>
               ) : (
-                <p className="text-gray-900">{guide.noodcontact_relatie || '-'}</p>
+                <p className="text-gray-900">{guide.emergency_contact_relationship || '-'}</p>
               )}
             </div>
             <div>
@@ -635,12 +647,14 @@ function NoodcontactSection({
               {isEditing ? (
                 <input
                   type="tel"
-                  value={formData.noodcontact_mobiel ?? ''}
-                  onChange={(event) => onInputChange('noodcontact_mobiel', event.target.value)}
+                  value={formData.emergency_contact_mobile ?? ''}
+                  onChange={(event) =>
+                    onInputChange('emergency_contact_mobile', event.target.value)
+                  }
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
               ) : (
-                <p className="text-gray-900">{guide.noodcontact_mobiel || '-'}</p>
+                <p className="text-gray-900">{guide.emergency_contact_mobile || '-'}</p>
               )}
             </div>
             <div>
@@ -648,12 +662,12 @@ function NoodcontactSection({
               {isEditing ? (
                 <input
                   type="text"
-                  value={formData.noodcontact_naam ?? ''}
-                  onChange={(event) => onInputChange('noodcontact_naam', event.target.value)}
+                  value={formData.emergency_contact_name ?? ''}
+                  onChange={(event) => onInputChange('emergency_contact_name', event.target.value)}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 />
               ) : (
-                <p className="text-gray-900">{guide.noodcontact_naam || '-'}</p>
+                <p className="text-gray-900">{guide.emergency_contact_name || '-'}</p>
               )}
             </div>
           </div>
@@ -694,12 +708,12 @@ function PaspoortFields({
         {isEditing ? (
           <input
             type="text"
-            value={formData.paspoortnummer ?? ''}
-            onChange={(event) => onInputChange('paspoortnummer', event.target.value)}
+            value={formData.passport_number ?? ''}
+            onChange={(event) => onInputChange('passport_number', event.target.value)}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           />
         ) : (
-          <p className="text-gray-900">{guide.paspoortnummer || '-'}</p>
+          <p className="text-gray-900">{guide.passport_number || '-'}</p>
         )}
       </div>
       <div>
@@ -707,12 +721,12 @@ function PaspoortFields({
         {isEditing ? (
           <input
             type="date"
-            value={formData.paspoort_vervaldatum ?? ''}
-            onChange={(event) => onInputChange('paspoort_vervaldatum', event.target.value)}
+            value={formData.passport_expiry_date ?? ''}
+            onChange={(event) => onInputChange('passport_expiry_date', event.target.value)}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           />
         ) : (
-          <p className="text-gray-900">{formatDate(guide.paspoort_vervaldatum || '')}</p>
+          <p className="text-gray-900">{formatDate(guide.passport_expiry_date || '')}</p>
         )}
       </div>
     </>
@@ -726,18 +740,18 @@ function VisumFields({ guide, formData, isEditing, onInputChange }: Documentinfo
         <label className="mb-1 block text-sm font-medium text-gray-700">Visum status</label>
         {isEditing ? (
           <select
-            value={formData.visum_status ?? ''}
-            onChange={(event) => onInputChange('visum_status', event.target.value)}
+            value={formData.visa_status ?? ''}
+            onChange={(event) => onInputChange('visa_status', event.target.value)}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           >
             <option value="">Selecteer status</option>
-            <option value="Geldig">Geldig</option>
-            <option value="Verlopen">Verlopen</option>
-            <option value="Aangevraagd">Aangevraagd</option>
-            <option value="Nog aanvragen">Nog aanvragen</option>
+            <option value="Valid">Geldig</option>
+            <option value="Expired">Verlopen</option>
+            <option value="Requested">Aangevraagd</option>
+            <option value="To request">Nog aanvragen</option>
           </select>
         ) : (
-          <p className="text-gray-900">{guide.visum_status || '-'}</p>
+          <p className="text-gray-900">{guide.visa_status || '-'}</p>
         )}
       </div>
       <div>
@@ -745,12 +759,12 @@ function VisumFields({ guide, formData, isEditing, onInputChange }: Documentinfo
         {isEditing ? (
           <input
             type="date"
-            value={formData.visum_vervaldatum ?? ''}
-            onChange={(event) => onInputChange('visum_vervaldatum', event.target.value)}
+            value={formData.visa_expiry_date ?? ''}
+            onChange={(event) => onInputChange('visa_expiry_date', event.target.value)}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
           />
         ) : (
-          <p className="text-gray-900">{formatDate(guide.visum_vervaldatum || '')}</p>
+          <p className="text-gray-900">{formatDate(guide.visa_expiry_date || '')}</p>
         )}
       </div>
     </>
@@ -840,14 +854,14 @@ function MedischeSection({
             </label>
             {isEditing ? (
               <textarea
-                value={formData.medische_aandoeningen ?? ''}
-                onChange={(event) => onInputChange('medische_aandoeningen', event.target.value)}
+                value={formData.medical_conditions ?? ''}
+                onChange={(event) => onInputChange('medical_conditions', event.target.value)}
                 rows={2}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400"
                 placeholder="Vermeld relevante medische informatie..."
               />
             ) : (
-              <p className="text-gray-900">{guide.medische_aandoeningen || 'Geen'}</p>
+              <p className="text-gray-900">{guide.medical_conditions || 'Geen'}</p>
             )}
           </div>
         </div>
@@ -1236,7 +1250,7 @@ function DeleteDocumentIcon() {
 }
 
 function getVerificatieStatusColor(status: string | undefined): string {
-  if (status === 'compleet') {
+  if (status === 'complete') {
     return 'bg-green-100 text-green-800';
   }
   if (status === 'pending') {
@@ -1256,7 +1270,7 @@ interface ToegangSectionProps {
 
 function ToegangSection({ guide, guideUser }: ToegangSectionProps) {
   const accountStatus = guideUser?.status || 'pending';
-  const verificatieStatus = guide.documenten_verificatiestatus;
+  const verificatieStatus = guide.document_verification_status;
   return (
     <div className="mb-6 rounded-lg bg-white shadow">
       <div className="p-6">
@@ -1281,7 +1295,7 @@ function ToegangSection({ guide, guideUser }: ToegangSectionProps) {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">Appversie</label>
-              <p className="text-gray-900">{guide.app_versie || '1.0.1'}</p>
+              <p className="text-gray-900">{guide.app_version || '1.0.1'}</p>
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
@@ -1358,7 +1372,7 @@ function buildToggleLabel(saving: boolean, status: string | undefined): string {
   if (saving) {
     return 'Bezig...';
   }
-  return status === 'actief' ? 'Account deactiveren' : 'Account activeren';
+  return status === 'active' ? 'Account deactiveren' : 'Account activeren';
 }
 
 // ─── Page Component ───────────────────────────────────────────────────────────
@@ -1384,32 +1398,32 @@ export default function GuideProfilePage() {
   const [overwritingDocument, setOverwritingDocument] = useState<string | null>(null);
   const [deletingDocument, setDeletingDocument] = useState<string | null>(null);
   const [formData, setFormData] = useState<GuideFormData>({
-    voornaam: '',
-    achternaam: '',
+    first_name: '',
+    last_name: '',
     email: '',
-    mobiel: '',
-    status: 'actief',
-    profielfoto_url: '',
-    geboortedatum: '',
-    nationaliteit: '',
-    geslacht: '',
-    voorkeurstaal: 'Nederlands',
-    adres: '',
-    postcode: '',
-    woonplaats: '',
-    noodcontact_relatie: '',
-    noodcontact_naam: '',
-    noodcontact_mobiel: '',
-    paspoortnummer: '',
-    paspoort_vervaldatum: '',
-    visum_status: '',
-    visum_vervaldatum: '',
-    medische_aandoeningen: '',
-    rolstoel: false,
+    mobile: '',
+    status: 'active',
+    profile_photo_url: '',
+    date_of_birth: '',
+    nationality: '',
+    gender: '',
+    preferred_language: 'Nederlands',
+    address: '',
+    postal_code: '',
+    city: '',
+    emergency_contact_relationship: '',
+    emergency_contact_name: '',
+    emergency_contact_mobile: '',
+    passport_number: '',
+    passport_expiry_date: '',
+    visa_status: '',
+    visa_expiry_date: '',
+    medical_conditions: '',
+    wheelchair: false,
   });
 
   const loadGuideUserData = useCallback(async (guideData: GuideWithAuthUserId) => {
-    if (!guideData.auth_user_id || !guideData.organisatie_id) {
+    if (!guideData.auth_user_id || !guideData.organization_id) {
       return;
     }
     try {
@@ -1417,7 +1431,7 @@ export default function GuideProfilePage() {
         .from('users')
         .select('*')
         .eq('auth_user_id', guideData.auth_user_id)
-        .eq('organisatie_id', guideData.organisatie_id)
+        .eq('organization_id', guideData.organization_id)
         .maybeSingle();
 
       if (supabaseError) {
@@ -1431,10 +1445,10 @@ export default function GuideProfilePage() {
   }, []);
 
   const loadExistingGuide = useCallback(
-    async (organisatieId: string) => {
+    async (organizationId: string) => {
       const guideData = await guideService.getById(guideId);
 
-      if (guideData.organisatie_id !== organisatieId) {
+      if (guideData.organization_id !== organizationId) {
         setPageError('Je hebt geen toegang tot deze begeleider');
         return;
       }
@@ -1454,34 +1468,34 @@ export default function GuideProfilePage() {
     [guideId, guideUser?.status, loadGuideUserData],
   );
 
-  const loadNewGuide = useCallback(async (organisatieId: string) => {
+  const loadNewGuide = useCallback(async (organizationId: string) => {
     setGuide({
       id: '',
-      voornaam: '',
-      achternaam: '',
+      first_name: '',
+      last_name: '',
       email: '',
-      mobiel: '',
-      profielfoto_url: undefined,
-      organisatie_id: organisatieId,
+      mobile: '',
+      profile_photo_url: undefined,
+      organization_id: organizationId,
       auth_user_id: undefined,
-      groep_id: undefined,
-      status: 'actief',
-      geboortedatum: '',
-      nationaliteit: '',
-      geslacht: undefined,
-      voorkeurstaal: 'Nederlands',
-      adres: '',
-      postcode: '',
-      woonplaats: '',
-      noodcontact_relatie: '',
-      noodcontact_naam: '',
-      noodcontact_mobiel: '',
-      paspoortnummer: '',
-      paspoort_vervaldatum: '',
-      visum_status: '',
-      visum_vervaldatum: '',
-      medische_aandoeningen: '',
-      rolstoel: false,
+      group_id: undefined,
+      status: 'active',
+      date_of_birth: '',
+      nationality: '',
+      gender: undefined,
+      preferred_language: 'Nederlands',
+      address: '',
+      postal_code: '',
+      city: '',
+      emergency_contact_relationship: '',
+      emergency_contact_name: '',
+      emergency_contact_mobile: '',
+      passport_number: '',
+      passport_expiry_date: '',
+      visa_status: '',
+      visa_expiry_date: '',
+      medical_conditions: '',
+      wheelchair: false,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     } as Guide);
@@ -1502,15 +1516,15 @@ export default function GuideProfilePage() {
       }
 
       const userData = await userService.getById(authUser.id);
-      if (!userData || !userData.organisatie_id) {
+      if (!userData || !userData.organization_id) {
         setPageError('Geen organisatie gevonden voor deze gebruiker');
         return;
       }
 
       if (guideId === 'nieuw') {
-        await loadNewGuide(userData.organisatie_id);
+        await loadNewGuide(userData.organization_id);
       } else {
-        await loadExistingGuide(userData.organisatie_id);
+        await loadExistingGuide(userData.organization_id);
       }
     } catch (err: unknown) {
       console.error('Error loading guide data:', err);
@@ -1555,8 +1569,8 @@ export default function GuideProfilePage() {
 
       const dataToSave: Partial<GuideFormData> = {
         ...formData,
-        profielfoto_url: guide.profielfoto_url || formData.profielfoto_url || undefined,
-        geslacht: (formData.geslacht as 'man' | 'vrouw' | 'anders' | undefined) || undefined,
+        profile_photo_url: guide.profile_photo_url || formData.profile_photo_url || undefined,
+        gender: (formData.gender as 'male' | 'female' | 'other' | undefined) || undefined,
       };
 
       const updatedGuide = await guideService.update(guide.id, dataToSave);
@@ -1610,7 +1624,7 @@ export default function GuideProfilePage() {
 
     if (
       !confirm(
-        `Weet je zeker dat je een wachtwoord-herstelmail wilt sturen naar ${guide.voornaam} ${guide.achternaam}?`,
+        `Weet je zeker dat je een wachtwoord-herstelmail wilt sturen naar ${guide.first_name} ${guide.last_name}?`,
       )
     ) {
       return;
@@ -1641,7 +1655,7 @@ export default function GuideProfilePage() {
       setSaving(true);
       setPageError(null);
 
-      const newStatus = guideUser.status === 'actief' ? 'inactief' : 'actief';
+      const newStatus = guideUser.status === 'active' ? 'inactive' : 'active';
       const updatedUser = await userService.updateStatus(guideUser.id, newStatus);
       setGuideUser(updatedUser as User);
     } catch (err: unknown) {
@@ -1689,7 +1703,7 @@ export default function GuideProfilePage() {
       const { url: photoUrl } = await response.json();
       const updatedGuide = await guideService.updateProfilePhoto(guide.id, photoUrl);
       setGuide(updatedGuide);
-      setFormData((prev) => ({ ...prev, profielfoto_url: photoUrl }));
+      setFormData((prev) => ({ ...prev, profile_photo_url: photoUrl }));
     } catch (err: unknown) {
       console.error('Error uploading photo:', err);
       setPageError(
@@ -1901,7 +1915,7 @@ export default function GuideProfilePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="begeleiders" />
+        <OrganizerHeader currentPage="begeleiders" />
         <PageContainer>
           <div className="animate-pulse">
             <div className="mb-6 h-8 w-48 rounded bg-gray-200"></div>
@@ -1917,7 +1931,7 @@ export default function GuideProfilePage() {
   if (pageError || !guide) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <OrganisatorHeader currentPage="begeleiders" />
+        <OrganizerHeader currentPage="begeleiders" />
         <PageContainer>
           <div className="rounded-lg bg-white p-6 shadow">
             <div className="text-center">
@@ -1938,10 +1952,10 @@ export default function GuideProfilePage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <OrganisatorHeader currentPage="begeleiders" />
+      <OrganizerHeader currentPage="begeleiders" />
 
       <PageContainer>
-        <PageTitle title={`${guide.voornaam} ${guide.achternaam}`} />
+        <PageTitle title={`${guide.first_name} ${guide.last_name}`} />
 
         {pageError && (
           <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">

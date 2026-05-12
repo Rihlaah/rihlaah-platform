@@ -17,8 +17,8 @@ import type {
 // Extracted from lib/database.ts — tripService
 // ============================================================
 
-const TRIP_ACTIVE_STATUSES = ['op_reis', 'gepland'] as const;
-const TRIP_ARCHIVED_STATUS = 'gearchiveerd';
+const TRIP_ACTIVE_STATUSES = ['on_trip', 'planned'] as const;
+const TRIP_ARCHIVED_STATUS = 'archived';
 const REISCODE_PREFIX = 'UMR';
 const MAX_REISCODE_ATTEMPTS = 3;
 const REISCODE_RANDOM_BASE = 36;
@@ -35,7 +35,7 @@ async function fetchTripStatus(tripId: string): Promise<string | null> {
   return data.status;
 }
 
-function generateUniqueReiscode(): string {
+function generateUniqueTripCode(): string {
   const now = new Date();
   const randomSuffix = Math.random()
     .toString(REISCODE_RANDOM_BASE)
@@ -46,42 +46,42 @@ function generateUniqueReiscode(): string {
   return `${REISCODE_PREFIX}${now.getFullYear()}${month}${day}${randomSuffix}`;
 }
 
-async function fetchTripDefaultSettings(organisatieId: string): Promise<{
-  max_groepsgrootte: number;
-  reis_publiceren_op_site: boolean;
-  pushbericht_reisschema_wijziging: boolean;
-  toon_reisschema_dagen_voor_vertrek: number;
-  stuur_survey_dagen_na_reis: number;
-  auto_deactiveer_pelgrims_dagen_na_reis: number;
+async function fetchTripDefaultSettings(organizationId: string): Promise<{
+  max_group_size: number;
+  publish_trip_on_site: boolean;
+  notify_on_schedule_change: boolean;
+  show_schedule_days_before_departure: number;
+  send_survey_days_after_trip: number;
+  auto_deactivate_pilgrims_days_after_trip: number;
 }> {
   const fallback = {
-    max_groepsgrootte: 15,
-    reis_publiceren_op_site: true,
-    pushbericht_reisschema_wijziging: true,
-    toon_reisschema_dagen_voor_vertrek: 7,
-    stuur_survey_dagen_na_reis: 1,
-    auto_deactiveer_pelgrims_dagen_na_reis: 14,
+    max_group_size: 15,
+    publish_trip_on_site: true,
+    notify_on_schedule_change: true,
+    show_schedule_days_before_departure: 7,
+    send_survey_days_after_trip: 1,
+    auto_deactivate_pilgrims_days_after_trip: 14,
   };
 
   try {
-    const settings = await tripSettingsService.getOrCreate(organisatieId);
+    const settings = await tripSettingsService.getOrCreate(organizationId);
     return {
-      max_groepsgrootte: settings.max_groepsgrootte,
-      reis_publiceren_op_site: true,
-      pushbericht_reisschema_wijziging: settings.pushbericht_reisschema_wijziging,
-      toon_reisschema_dagen_voor_vertrek: settings.toon_reisschema_dagen_voor_vertrek,
-      stuur_survey_dagen_na_reis: settings.stuur_survey_dagen_na_reis,
-      auto_deactiveer_pelgrims_dagen_na_reis:
-        settings.auto_deactiveer_pelgrims_dagen_na_reis ??
-        fallback.auto_deactiveer_pelgrims_dagen_na_reis,
+      max_group_size: settings.max_group_size,
+      publish_trip_on_site: true,
+      notify_on_schedule_change: settings.notify_on_schedule_change,
+      show_schedule_days_before_departure: settings.show_schedule_days_before_departure,
+      send_survey_days_after_trip: settings.send_survey_days_after_trip,
+      auto_deactivate_pilgrims_days_after_trip:
+        settings.auto_deactivate_pilgrims_days_after_trip ??
+        fallback.auto_deactivate_pilgrims_days_after_trip,
     };
   } catch {
     return fallback;
   }
 }
 
-async function checkTripLimit(organisatieId: string, activeCount: number): Promise<void> {
-  const limits = await subscriptionPlanService.getLimitsForOrganisatie(organisatieId);
+async function checkTripLimit(organizationId: string, activeCount: number): Promise<void> {
+  const limits = await subscriptionPlanService.getLimitsForOrganization(organizationId);
 
   if (!limits) {
     throw new Error('TRIP_LIMIT_REACHED:0');
@@ -93,13 +93,13 @@ async function checkTripLimit(organisatieId: string, activeCount: number): Promi
 }
 
 async function insertTripWithRetry(tripData: Record<string, unknown>): Promise<Trip> {
-  let reiscode = tripData.reiscode as string;
+  let trip_code = tripData.trip_code as string;
   let attempts = 0;
 
   while (attempts < MAX_REISCODE_ATTEMPTS) {
     const { data, error } = await supabase
       .from('trips')
-      .insert({ ...tripData, reiscode })
+      .insert({ ...tripData, trip_code })
       .select()
       .single();
 
@@ -107,13 +107,13 @@ async function insertTripWithRetry(tripData: Record<string, unknown>): Promise<T
       return data as Trip;
     }
 
-    const isDuplicateReiscode = error.message?.includes(
-      'duplicate key value violates unique constraint "trips_reiscode_key"',
+    const isDuplicateTripCode = error.message?.includes(
+      'duplicate key value violates unique constraint "trips_trip_code_key"',
     );
 
-    if (isDuplicateReiscode && attempts + 1 < MAX_REISCODE_ATTEMPTS) {
+    if (isDuplicateTripCode && attempts + 1 < MAX_REISCODE_ATTEMPTS) {
       attempts++;
-      reiscode = generateUniqueReiscode();
+      trip_code = generateUniqueTripCode();
       continue;
     }
 
@@ -161,7 +161,7 @@ async function removePilgrimFromGroups(tripId: string, pilgrimId: string): Promi
 async function fetchTripDetails(tripId: string) {
   const { data: trip, error: tripError } = await supabase
     .from('trips')
-    .select('*, begeleider:guides(id, voornaam, achternaam)')
+    .select('*, begeleider:guides(id, first_name, last_name)')
     .eq('id', tripId)
     .single();
 
@@ -255,7 +255,7 @@ async function buildPilgrimsWithGroups(
 
 async function updatePilgrimStatusAfterTripAdd(
   pilgrimId: string,
-  organisatieId: string,
+  organizationId: string,
 ): Promise<void> {
   try {
     const { data: pilgrimData } = await supabase
@@ -272,7 +272,7 @@ async function updatePilgrimStatusAfterTripAdd(
       .from('users')
       .select('id')
       .eq('auth_user_id', pilgrimData.auth_user_id)
-      .eq('organisatie_id', organisatieId)
+      .eq('organization_id', organizationId)
       .single();
 
     if (!userRecord?.id) {
@@ -281,7 +281,7 @@ async function updatePilgrimStatusAfterTripAdd(
 
     const { error: statusError } = await supabase.rpc('update_pilgrim_status_for_user', {
       p_user_id: userRecord.id,
-      p_organisatie_id: organisatieId,
+      p_organization_id: organizationId,
     });
 
     if (statusError) {
@@ -293,12 +293,12 @@ async function updatePilgrimStatusAfterTripAdd(
 }
 
 type TripSettingsData = {
-  max_groepsgrootte?: number;
-  reis_publiceren_op_site?: boolean;
-  pushbericht_reisschema_wijziging?: boolean;
-  toon_reisschema_dagen_voor_vertrek?: number;
-  stuur_survey_dagen_na_reis?: number;
-  auto_deactiveer_pelgrims_dagen_na_reis?: number;
+  max_group_size?: number;
+  publish_trip_on_site?: boolean;
+  notify_on_schedule_change?: boolean;
+  show_schedule_days_before_departure?: number;
+  send_survey_days_after_trip?: number;
+  auto_deactivate_pilgrims_days_after_trip?: number;
 };
 
 export const tripService = {
@@ -307,11 +307,11 @@ export const tripService = {
     return status === TRIP_ARCHIVED_STATUS;
   },
 
-  async getActiveTripsCount(organisatieId: string): Promise<number> {
+  async getActiveTripsCount(organizationId: string): Promise<number> {
     const { count, error } = await supabase
       .from('trips')
       .select('id', { count: 'exact', head: true })
-      .eq('organisatie_id', organisatieId)
+      .eq('organization_id', organizationId)
       .in('status', TRIP_ACTIVE_STATUSES);
 
     if (error) {
@@ -322,20 +322,20 @@ export const tripService = {
     return count || 0;
   },
 
-  async getByOrganisatieId(organisatieId: string): Promise<Trip[]> {
+  async getByOrganizationId(organizationId: string): Promise<Trip[]> {
     const { data, error } = await supabase
       .from('trips')
       .select(
         `
         *,
-        begeleider:guides!trips_begeleider_id_fkey(id, voornaam, achternaam),
+        begeleider:guides!trips_lead_guide_id_fkey(id, first_name, last_name),
         trip_pilgrims(id),
         groups(id),
         trip_accommodations(id, city, check_in_date, check_out_date)
       `,
       )
-      .eq('organisatie_id', organisatieId)
-      .order('startdatum', { ascending: false });
+      .eq('organization_id', organizationId)
+      .order('start_date', { ascending: false });
 
     if (error) {
       console.error('Error fetching trips:', error);
@@ -344,10 +344,10 @@ export const tripService = {
 
     return (data || []).map((trip) => ({
       ...trip,
-      begeleiders_info: trip.begeleider
-        ? `${trip.begeleider.voornaam} ${trip.begeleider.achternaam}`
+      guides_info: trip.begeleider
+        ? `${trip.begeleider.first_name} ${trip.begeleider.last_name}`
         : null,
-      pelgrims_count: trip.trip_pilgrims ? trip.trip_pilgrims.length : 0,
+      pilgrim_count: trip.trip_pilgrims ? trip.trip_pilgrims.length : 0,
       groups_count: trip.groups ? trip.groups.length : 0,
     })) as Trip[];
   },
@@ -363,10 +363,10 @@ export const tripService = {
     return data as Trip;
   },
 
-  async create(organisatieId: string, formData: TripFormData): Promise<Trip> {
+  async create(organizationId: string, formData: TripFormData): Promise<Trip> {
     try {
-      const activeTripsCount = await this.getActiveTripsCount(organisatieId);
-      await checkTripLimit(organisatieId, activeTripsCount);
+      const activeTripsCount = await this.getActiveTripsCount(organizationId);
+      await checkTripLimit(organizationId, activeTripsCount);
     } catch (error) {
       if (error instanceof Error && error.message.startsWith('TRIP_LIMIT_REACHED')) {
         throw error;
@@ -374,18 +374,18 @@ export const tripService = {
       console.error('Error checking trip limit:', error);
     }
 
-    const defaultSettings = await fetchTripDefaultSettings(organisatieId);
+    const defaultSettings = await fetchTripDefaultSettings(organizationId);
 
     const tripData = {
-      organisatie_id: organisatieId,
-      reisnaam: formData.reisnaam,
-      reiscode: formData.reiscode,
-      aantal_dagen: formData.aantal_dagen,
+      organization_id: organizationId,
+      trip_name: formData.trip_name,
+      trip_code: formData.trip_code,
+      day_count: formData.day_count,
       status: formData.status,
-      startdatum: formData.startdatum,
-      einddatum: formData.einddatum,
-      beschrijving: formData.beschrijving || null,
-      begeleider_id: formData.begeleider_id || null,
+      start_date: formData.start_date,
+      end_date: formData.end_date,
+      description: formData.description || null,
+      lead_guide_id: formData.lead_guide_id || null,
       ...defaultSettings,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -398,13 +398,13 @@ export const tripService = {
     const isArchived = await this.isArchived(tripId);
 
     if (isArchived) {
-      const allowedFields = ['startdatum', 'einddatum'];
+      const allowedFields = ['start_date', 'end_date'];
       const formDataKeys = Object.keys(formData);
       const hasOnlyAllowedFields = formDataKeys.every((key) => allowedFields.includes(key));
 
       if (!hasOnlyAllowedFields) {
         throw new Error(
-          'Cannot update trip: trip is archived. Only startdatum and einddatum can be updated.',
+          'Cannot update trip: trip is archived. Only start_date and end_date can be updated.',
         );
       }
     }
@@ -459,12 +459,12 @@ export const tripService = {
   },
 
   async getStats(
-    organisatieId: string,
-  ): Promise<{ total: number; gepland: number; op_reis: number; gearchiveerd: number }> {
+    organizationId: string,
+  ): Promise<{ total: number; planned: number; on_trip: number; archived: number }> {
     const { data, error } = await supabase
       .from('trips')
       .select('status')
-      .eq('organisatie_id', organisatieId);
+      .eq('organization_id', organizationId);
 
     if (error) {
       console.error('Error fetching trip stats:', error);
@@ -473,9 +473,9 @@ export const tripService = {
 
     return {
       total: data.length,
-      gepland: data.filter((trip) => trip.status === 'gepland').length,
-      op_reis: data.filter((trip) => trip.status === 'op_reis').length,
-      gearchiveerd: data.filter((trip) => trip.status === TRIP_ARCHIVED_STATUS).length,
+      planned: data.filter((trip) => trip.status === 'planned').length,
+      on_trip: data.filter((trip) => trip.status === 'on_trip').length,
+      archived: data.filter((trip) => trip.status === TRIP_ARCHIVED_STATUS).length,
     };
   },
 
@@ -483,7 +483,7 @@ export const tripService = {
     const { count, error } = await supabase
       .from('trips')
       .select('*', { count: 'exact', head: true })
-      .in('status', ['gepland', 'op_reis']);
+      .in('status', ['planned', 'on_trip']);
 
     if (error) {
       console.error('Supabase error:', error);
@@ -733,7 +733,7 @@ export const tripService = {
   async addPilgrimToTrip(tripId: string, pilgrimId: string) {
     const { data: tripData, error: tripError } = await supabase
       .from('trips')
-      .select('organisatie_id')
+      .select('organization_id')
       .eq('id', tripId)
       .single();
 
@@ -753,7 +753,7 @@ export const tripService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    await updatePilgrimStatusAfterTripAdd(pilgrimId, tripData.organisatie_id);
+    await updatePilgrimStatusAfterTripAdd(pilgrimId, tripData.organization_id);
 
     return data;
   },

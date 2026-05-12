@@ -1,34 +1,34 @@
-import { getCurrentOrganisatieId } from '@/lib/storage/organisation-storage';
+import { getCurrentOrganizationId } from '@/lib/storage/organization-storage';
 
-import type { UserWithOrganisatie } from '@/lib/types';
+import type { UserWithOrganization } from '@/lib/types';
 
 async function importUserService() {
   const { userService } = await import('@/lib/database');
   return userService;
 }
 
-async function fetchUserForOrganisation(
+async function fetchUserForOrganization(
   authUserId: string,
-  organisatieId: string,
-): Promise<UserWithOrganisatie | null> {
+  organizationId: string,
+): Promise<UserWithOrganization | null> {
   const userService = await importUserService();
-  return userService.getUserByAuthIdAndOrganisatie(authUserId, organisatieId);
+  return userService.getUserByAuthIdAndOrganization(authUserId, organizationId);
 }
 
-async function fetchUserDefault(authUserId: string): Promise<UserWithOrganisatie | null> {
+async function fetchUserDefault(authUserId: string): Promise<UserWithOrganization | null> {
   const userService = await importUserService();
   return userService.getById(authUserId);
 }
 
-export async function getUserData(authUserId: string): Promise<UserWithOrganisatie | null> {
+export async function getUserData(authUserId: string): Promise<UserWithOrganization | null> {
   try {
     const userService = await importUserService();
-    const organisations = await userService.getUserOrganisations(authUserId);
+    const organizations = await userService.getUserOrganizations(authUserId);
 
-    if (organisations.length > 1) {
-      const currentOrganisatieId = getCurrentOrganisatieId();
-      if (currentOrganisatieId) {
-        return fetchUserForOrganisation(authUserId, currentOrganisatieId);
+    if (organizations.length > 1) {
+      const currentOrganizationId = getCurrentOrganizationId();
+      if (currentOrganizationId) {
+        return fetchUserForOrganization(authUserId, currentOrganizationId);
       }
     }
 

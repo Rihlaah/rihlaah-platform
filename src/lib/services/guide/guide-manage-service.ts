@@ -21,8 +21,8 @@ export class GuideDeleteError extends Error {
 interface GuideRecord {
   id: string;
   auth_user_id: string | null;
-  organisatie_id: string | null;
-  profielfoto_url: string | null;
+  organization_id: string | null;
+  profile_photo_url: string | null;
 }
 
 interface UserRecord {
@@ -30,7 +30,7 @@ interface UserRecord {
   email: string;
   auth_user_id: string;
   role: string[];
-  organisatie_id: string | null;
+  organization_id: string | null;
 }
 
 // --- Storage helpers ---
@@ -62,7 +62,7 @@ async function fetchGuideById(guideId: string): Promise<GuideRecord> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('guides')
-    .select('id, auth_user_id, organisatie_id, profielfoto_url')
+    .select('id, auth_user_id, organization_id, profile_photo_url')
     .eq('id', guideId)
     .single();
 
@@ -135,7 +135,7 @@ async function cleanupGuideStorage(guide: GuideRecord): Promise<void> {
 
   const documentUrls = await fetchGuideDocumentUrls(guide.id);
   const paths = collectStoragePathsForGuide({
-    profilePhotoUrl: guide.profielfoto_url,
+    profilePhotoUrl: guide.profile_photo_url,
     documentUrls,
   });
 
@@ -151,9 +151,9 @@ async function fetchUserByGuide(guide: GuideRecord): Promise<UserRecord | null> 
   }
   const { data } = await getSupabaseAdmin()
     .from('users')
-    .select('id, email, auth_user_id, role, organisatie_id')
+    .select('id, email, auth_user_id, role, organization_id')
     .eq('auth_user_id', guide.auth_user_id)
-    .eq('organisatie_id', guide.organisatie_id)
+    .eq('organization_id', guide.organization_id)
     .maybeSingle();
 
   return data as UserRecord | null;

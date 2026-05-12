@@ -15,10 +15,10 @@ export async function POST(req: NextRequest) {
       return validation.response;
     }
 
-    const { organisatieId, formData } = validation.data;
+    const { organizationId, formData } = validation.data;
     const authHeader = req.headers.get('authorization');
 
-    const result = await createTrip({ authHeader, organisatieId, formData });
+    const result = await createTrip({ authHeader, organizationId, formData });
 
     if (result.authError) {
       return NextResponse.json({ error: result.authError }, { status: result.authStatus ?? 401 });

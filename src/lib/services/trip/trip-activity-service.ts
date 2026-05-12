@@ -4,33 +4,33 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 export interface UpdateActivityInput {
   datum: string;
   tijd: string;
-  naam: string;
-  omschrijving?: string;
-  opmerkingen?: string | null;
+  name: string;
+  description?: string;
+  remarks?: string | null;
   activity_type?: string | null;
-  deadline_tijd?: string | null;
-  verzend_notificatie?: boolean;
-  toon_in_schema?: boolean;
-  type_reactie?: string | null;
-  doelgroep?: string | null;
+  deadline_time?: string | null;
+  send_notification?: boolean;
+  show_in_schedule?: boolean;
+  response_type?: string | null;
+  target_group?: string | null;
   is_manual?: boolean;
 }
 
 export interface ActivityRecord {
   id: string;
-  reis_id: string;
+  trip_id: string;
   datum: string;
   tijd: string;
-  naam: string;
+  name: string;
   [key: string]: unknown;
 }
 
 async function fetchExistingIsManual(activityId: string, tripId: string): Promise<boolean | null> {
   const { data } = await getSupabaseAdmin()
-    .from('activiteiten')
+    .from('activities')
     .select('is_manual')
     .eq('id', activityId)
-    .eq('reis_id', tripId)
+    .eq('trip_id', tripId)
     .single();
 
   return data?.is_manual ?? null;
@@ -42,10 +42,10 @@ async function persistActivityUpdate(
   updateData: Record<string, unknown>,
 ): Promise<ActivityRecord | null> {
   const { data, error } = await getSupabaseAdmin()
-    .from('activiteiten')
+    .from('activities')
     .update(updateData)
     .eq('id', activityId)
-    .eq('reis_id', tripId)
+    .eq('trip_id', tripId)
     .select()
     .single();
 
@@ -73,15 +73,15 @@ function buildActivityUpdateData(
   return {
     datum: input.datum,
     tijd: input.tijd,
-    naam: input.naam,
-    omschrijving: input.omschrijving,
-    opmerkingen: input.opmerkingen,
+    name: input.name,
+    description: input.description,
+    remarks: input.remarks,
     activity_type: input.activity_type ?? null,
-    deadline_tijd: input.deadline_tijd ?? null,
-    verzend_notificatie: input.verzend_notificatie ?? false,
-    toon_in_schema: input.toon_in_schema ?? true,
-    type_reactie: input.type_reactie ?? null,
-    doelgroep: input.doelgroep ?? null,
+    deadline_time: input.deadline_time ?? null,
+    send_notification: input.send_notification ?? false,
+    show_in_schedule: input.show_in_schedule ?? true,
+    response_type: input.response_type ?? null,
+    target_group: input.target_group ?? null,
     is_manual: resolveIsManual(input.is_manual, existingIsManual),
   };
 }
@@ -121,10 +121,10 @@ export async function deleteActivity(params: {
   }
 
   const { error } = await getSupabaseAdmin()
-    .from('activiteiten')
+    .from('activities')
     .delete()
     .eq('id', activityId)
-    .eq('reis_id', tripId);
+    .eq('trip_id', tripId);
 
   if (error) {
     throw new Error(`Failed to delete activity: ${error.message}`);

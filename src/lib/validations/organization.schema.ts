@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { dutchNameSchema, dutchStatusSchema, emailSchema } from './common.schema';
 
 export const updateUserSchema = z.object({
-  voornaam: dutchNameSchema.optional(),
-  achternaam: dutchNameSchema.optional(),
+  first_name: dutchNameSchema.optional(),
+  last_name: dutchNameSchema.optional(),
   status: dutchStatusSchema.optional(),
   email: emailSchema.optional(),
 });
