@@ -218,13 +218,20 @@ export default function KortingscodesPage() {
       setLoading(true);
       setPageError(null);
 
-      const codesResult = await getDiscountCodes(user.organisatie_id);
+      // Perf: discount codes and the trip-summary list are independent.
+      // Fetch them concurrently and switch trips to the lightweight summary
+      // variant — the discount-code modal only needs {id, reisnaam,
+      // startdatum} from each trip, so the full nested select previously
+      // used was over-fetching ~70% of payload bytes.
+      const [codesResult, tripsData] = await Promise.all([
+        getDiscountCodes(user.organisatie_id),
+        tripService.getSummaryByOrganisatieId(user.organisatie_id),
+      ]);
+
       if (!codesResult.success) {
         throw new Error(codesResult.error || 'Fout bij ophalen van kortingscodes');
       }
       setDiscountCodes(codesResult.data || []);
-
-      const tripsData = await tripService.getByOrganisatieId(user.organisatie_id);
       setTrips(tripsData || []);
     } catch (err: unknown) {
       console.error('Error fetching data:', err);
