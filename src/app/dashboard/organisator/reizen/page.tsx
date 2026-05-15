@@ -217,7 +217,9 @@ export default function ReizenPage() {
       setLoading(true);
       setError(null);
 
-      const tripsData = await tripService.getByOrganizationId(user.organization_id);
+      // Perf: list view only needs summary fields. getSummaryByOrganizationId
+      // skips trip_pilgrims/groups/trip_accommodations nested selects.
+      const tripsData = await tripService.getSummaryByOrganizationId(user.organization_id);
       setTrips(tripsData);
     } catch (err: unknown) {
       console.error('Error loading trips:', err);
