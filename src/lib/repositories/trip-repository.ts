@@ -322,6 +322,70 @@ export const tripService = {
     return count || 0;
   },
 
+  // Perf: lightweight variant for list views that render only the trip's
+  // summary fields (name, dates, status, counts, lead-guide name). Avoids
+  // the expensive nested selects on trip_pilgrims/groups/trip_accommodations
+  // pulled by getByOrganisatieId. Uses the denormalised pelgrims_count /
+  // groepen_count columns rather than client-side `.length` on nested arrays.
+  // Used by: reizen list page, kortingscodes page.
+  async getSummaryByOrganisatieId(organisatieId: string): Promise<Trip[]> {
+    const { data, error } = await supabase
+      .from('trips')
+      .select(
+        `
+        id,
+        organisatie_id,
+        reisnaam,
+        reiscode,
+        startdatum,
+        einddatum,
+        status,
+        begeleider_id,
+        begeleiders_info,
+        pelgrims_count,
+        groepen_count,
+        begeleider:guides!trips_begeleider_id_fkey(id, voornaam, achternaam)
+      `,
+      )
+      .eq('organisatie_id', organisatieId)
+      .order('startdatum', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching trip summaries:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    type SummaryRow = {
+      begeleiders_info: string | null;
+      begeleider:
+        | { voornaam: string; achternaam: string }
+        | { voornaam: string; achternaam: string }[]
+        | null;
+      pelgrims_count: number | null;
+      groepen_count: number | null;
+      [key: string]: unknown;
+    };
+
+    return (data || []).map((row) => {
+      // The Supabase-generated type expresses the FK join as an array (it is
+      // typed for one-to-many in general). For this FK the join is always
+      // single-row, so we read the first element.
+      const trip = row as unknown as SummaryRow;
+      const guide = Array.isArray(trip.begeleider) ? trip.begeleider[0] : trip.begeleider;
+      return {
+        ...trip,
+        begeleiders_info:
+          trip.begeleiders_info ?? (guide ? `${guide.voornaam} ${guide.achternaam}` : null),
+        // pelgrims_count / groepen_count come straight from the denormalised
+        // columns on `trips`. If a counts trigger ever drifts these can be
+        // recomputed by re-running the maintenance function; this is
+        // acceptable for the list-view badge.
+        pelgrims_count: trip.pelgrims_count ?? 0,
+        groups_count: trip.groepen_count ?? 0,
+      };
+    }) as unknown as Trip[];
+  },
+
   async getByOrganisatieId(organisatieId: string): Promise<Trip[]> {
     const { data, error } = await supabase
       .from('trips')
