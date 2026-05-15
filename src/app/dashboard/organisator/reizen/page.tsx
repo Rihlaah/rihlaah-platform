@@ -170,10 +170,15 @@ async function checkTripLimit(
   organizationId: string,
   accessToken: string,
 ): Promise<TripLimitCheckResult> {
-  const activeTripsCount = await tripService.getActiveTripsCount(organizationId);
-  const response = await fetch(`/api/subscription-plans/limits?organization_id=${organizationId}`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
+  // Perf: the active-trips count and the subscription-limits HTTP call are
+  // independent. Issuing both concurrently halves the perceived wait on the
+  // "Nieuwe reis aanmaken" button click.
+  const [activeTripsCount, response] = await Promise.all([
+    tripService.getActiveTripsCount(organizationId),
+    fetch(`/api/subscription-plans/limits?organization_id=${organizationId}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    }),
+  ]);
   if (!response.ok) {
     return { error: true };
   }
