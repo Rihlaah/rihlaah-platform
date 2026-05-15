@@ -51,20 +51,31 @@ async function fetchAccommodationsForTrip(
   return data ?? null;
 }
 
-async function fetchRoomAvailabilityForAccommodation(
-  accommodationId: string,
-): Promise<RoomAvailabilityRow[]> {
+// Perf: batch fetch room_availability for ALL accommodations in one query
+// instead of issuing one query per accommodation. Returns rows tagged with
+// their accommodation_id so the caller can group them.
+type RoomAvailabilityRowWithAccommodation = RoomAvailabilityRow & {
+  accommodation_id: string;
+};
+
+async function fetchAllRoomAvailabilityForAccommodations(
+  accommodationIds: string[],
+): Promise<RoomAvailabilityRowWithAccommodation[]> {
+  if (accommodationIds.length === 0) {
+    return [];
+  }
+
   const { data, error } = await getSupabaseAdmin()
     .from('room_availability')
-    .select('id, room_number, room_type, max_occupancy')
-    .eq('accommodation_id', accommodationId)
+    .select('id, room_number, room_type, max_occupancy, accommodation_id')
+    .in('accommodation_id', accommodationIds)
     .order('room_number', { ascending: true });
 
   if (error || !data) {
     return [];
   }
 
-  return data as RoomAvailabilityRow[];
+  return data as RoomAvailabilityRowWithAccommodation[];
 }
 
 async function fetchRoomAssignmentsForRooms(roomIds: string[]): Promise<RoomAssignmentRow[]> {
@@ -134,27 +145,27 @@ function buildEmptyOccupancy(accommodation: Record<string, unknown>): Accommodat
   } as unknown as AccommodationOccupancy;
 }
 
-async function calculateOccupancyForAccommodation(
+function buildOccupancyFromCollectedData(
   accommodation: Record<string, unknown>,
-): Promise<AccommodationOccupancy> {
-  const accommodationId = accommodation.id as string;
-  const roomAvailability = await fetchRoomAvailabilityForAccommodation(accommodationId);
-
-  if (roomAvailability.length === 0) {
+  roomsForAccommodation: RoomAvailabilityRow[],
+  assignmentsForRooms: RoomAssignmentRow[],
+): AccommodationOccupancy {
+  if (roomsForAccommodation.length === 0) {
     return buildEmptyOccupancy(accommodation);
   }
 
-  const roomIds = roomAvailability.map((room) => room.id);
-  const assignments = await fetchRoomAssignmentsForRooms(roomIds);
+  const { roomTypesMap, totalOccupied } = buildRoomTypeMap(
+    roomsForAccommodation,
+    assignmentsForRooms,
+  );
 
-  const { roomTypesMap, totalOccupied } = buildRoomTypeMap(roomAvailability, assignments);
   const roomTypes = Array.from(roomTypesMap.values()).sort((first, second) =>
     first.room_type.localeCompare(second.room_type),
   );
 
   return {
     ...accommodation,
-    total_rooms: roomAvailability.length,
+    total_rooms: roomsForAccommodation.length,
     total_occupied: totalOccupied,
     room_types: roomTypes,
   } as AccommodationOccupancy;
@@ -169,13 +180,44 @@ export async function getRoomOccupancyForTrip(
     return null;
   }
 
-  const results = await Promise.all(
-    accommodations.map((accommodation) =>
-      calculateOccupancyForAccommodation(accommodation).catch(() =>
-        buildEmptyOccupancy(accommodation),
-      ),
-    ),
-  );
+  // Perf: previously this fired one room_availability query and one
+  // room_assignments query per accommodation (1 + 2N round-trips). Replaced
+  // with a single bulk fetch for room_availability across all accommodations
+  // and a single bulk fetch for room_assignments across all rooms. Total
+  // round-trips: exactly 3, regardless of trip size.
+  const accommodationIds = accommodations.map((accommodation) => accommodation.id as string);
+  const allRooms = await fetchAllRoomAvailabilityForAccommodations(accommodationIds);
 
-  return results;
+  const roomsByAccommodation = new Map<string, RoomAvailabilityRow[]>();
+  for (const room of allRooms) {
+    const bucket = roomsByAccommodation.get(room.accommodation_id) ?? [];
+    bucket.push(room);
+    roomsByAccommodation.set(room.accommodation_id, bucket);
+  }
+
+  const allRoomIds = allRooms.map((room) => room.id);
+  const allAssignments =
+    allRoomIds.length > 0 ? await fetchRoomAssignmentsForRooms(allRoomIds) : [];
+
+  const assignmentsByRoom = new Map<string, RoomAssignmentRow[]>();
+  for (const assignment of allAssignments) {
+    const bucket = assignmentsByRoom.get(assignment.room_availability_id) ?? [];
+    bucket.push(assignment);
+    assignmentsByRoom.set(assignment.room_availability_id, bucket);
+  }
+
+  return accommodations.map((accommodation) => {
+    const accommodationId = accommodation.id as string;
+    const roomsForAccommodation = roomsByAccommodation.get(accommodationId) ?? [];
+    // Flatten assignments for just this accommodation's rooms so buildRoomTypeMap
+    // operates on the same shape as the per-accommodation path it replaces.
+    const assignmentsForRooms = roomsForAccommodation.flatMap(
+      (room) => assignmentsByRoom.get(room.id) ?? [],
+    );
+    return buildOccupancyFromCollectedData(
+      accommodation,
+      roomsForAccommodation,
+      assignmentsForRooms,
+    );
+  });
 }
