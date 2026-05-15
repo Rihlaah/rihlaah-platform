@@ -494,12 +494,19 @@ export const tripService = {
   },
 
   async getWithDetails(tripId: string): Promise<TripWithDetails> {
-    const trip = await fetchTripDetails(tripId);
-    const { flights, accommodations, transport, tripPilgrims } = await fetchTripRelatedData(tripId);
-
+    // Perf: fetchTripDetails, fetchTripRelatedData and groupService.getByTripId
+    // all key only off tripId, so they can run concurrently instead of as a
+    // 3-step waterfall. buildPilgrimsWithGroups must still wait for tripPilgrims.
+    // Saves ~2 server round-trips on the slowest page (`reizen/[id]`).
     const { groupService } = await import('./group-repository');
-    const groups = await groupService.getByTripId(tripId);
 
+    const [trip, relatedData, groups] = await Promise.all([
+      fetchTripDetails(tripId),
+      fetchTripRelatedData(tripId),
+      groupService.getByTripId(tripId),
+    ]);
+
+    const { flights, accommodations, transport, tripPilgrims } = relatedData;
     const pilgrimsWithGroups = await buildPilgrimsWithGroups(tripId, tripPilgrims);
 
     return {
