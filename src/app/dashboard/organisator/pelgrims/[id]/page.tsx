@@ -2138,22 +2138,18 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   }, []);
 
   const loadPilgrimRelatedData = useCallback(async (resolvedPilgrimId: string) => {
-    // Perf: the five related-data fetches are independent (they only share
-    // the pilgrim id). Previously they ran as a 5-step waterfall, costing
-    // ~200–400 ms even on warm cache. Run them concurrently with
-    // Promise.allSettled so a single failed fetch doesn't abort the others
-    // (preserves the original try/catch behaviour where each load logs and
-    // continues).
+    // Perf: the four related-data fetches are independent (they only share
+    // the pilgrim id). Documents are deferred to a separate lazy load
+    // (see the IntersectionObserver effect lower in this component) so a
+    // pilgrim with many documents does not block first paint.
     const results = await Promise.allSettled([
       pilgrimService.getBookingsByPilgrimId(resolvedPilgrimId),
       pilgrimService.getTripsByPilgrimId(resolvedPilgrimId),
-      pilgrimService.getDocumentsByPilgrimId(resolvedPilgrimId),
       pilgrimService.getRelatedPilgrims(resolvedPilgrimId),
       pilgrimService.getNotesByPilgrimId(resolvedPilgrimId),
     ]);
 
-    const [bookingsResult, tripsResult, documentsResult, relatedPilgrimsResult, notesResult] =
-      results;
+    const [bookingsResult, tripsResult, relatedPilgrimsResult, notesResult] = results;
 
     if (bookingsResult.status === 'fulfilled') {
       setBookings(bookingsResult.value as BookingRecord[]);
@@ -2165,12 +2161,6 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       setTravels(tripsResult.value as unknown as TravelRecord[]);
     } else {
       console.error('Error loading trips:', tripsResult.reason);
-    }
-
-    if (documentsResult.status === 'fulfilled') {
-      setDocuments(documentsResult.value as DocumentRecord[]);
-    } else {
-      console.error('Error loading documents:', documentsResult.reason);
     }
 
     if (relatedPilgrimsResult.status === 'fulfilled') {
