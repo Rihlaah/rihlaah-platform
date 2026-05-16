@@ -6,6 +6,10 @@ import { useRouter } from 'next/navigation';
 
 import { resetPilgrimPassword } from '@/lib/actions/pilgrims';
 import { pilgrimService, userService } from '@/lib/database';
+import {
+  clearPilgrimPhotoUpload,
+  getPilgrimPhotoUploadStatus,
+} from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
@@ -282,15 +286,53 @@ function formatGender(gender: string | undefined): string {
   return '-';
 }
 
+function ProfilePhotoPlaceholder({ status }: { status: 'idle' | 'uploading' | 'error' }) {
+  if (status === 'uploading') {
+    return (
+      <div className="flex flex-col items-center text-gray-500">
+        <svg
+          className="h-8 w-8 animate-spin text-yellow-500"
+          fill="none"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" opacity="0.25" />
+          <path
+            d="M4 12a8 8 0 018-8"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            fill="none"
+          />
+        </svg>
+        <span className="mt-1 px-2 text-center text-[10px] leading-tight">
+          Foto wordt geüpload…
+        </span>
+      </div>
+    );
+  }
+  return (
+    <svg className="h-16 w-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+      <path
+        fillRule="evenodd"
+        d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
+
 function ProfilePhoto({
   pilgrim,
   isEditing,
   uploadingPhoto,
+  backgroundUploadStatus,
   onPhotoUpload,
 }: {
   pilgrim: Pilgrim;
   isEditing: boolean;
   uploadingPhoto: boolean;
+  backgroundUploadStatus: 'idle' | 'uploading' | 'error';
   onPhotoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
@@ -306,13 +348,7 @@ function ProfilePhoto({
             unoptimized
           />
         ) : (
-          <svg className="h-16 w-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-            <path
-              fillRule="evenodd"
-              d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-              clipRule="evenodd"
-            />
-          </svg>
+          <ProfilePhotoPlaceholder status={backgroundUploadStatus} />
         )}
       </div>
       {isEditing && (
@@ -411,10 +447,12 @@ function PersoonsgegevensSection({
   onSave,
   onCancel,
   uploadingPhoto,
+  backgroundUploadStatus,
   onPhotoUpload,
 }: SectionEditProps & {
   pilgrim: Pilgrim;
   uploadingPhoto: boolean;
+  backgroundUploadStatus: 'idle' | 'uploading' | 'error';
   onPhotoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
   const isEditing = editingSection === 'persoonsgegevens';
@@ -441,6 +479,7 @@ function PersoonsgegevensSection({
           pilgrim={pilgrim}
           isEditing={isEditing}
           uploadingPhoto={uploadingPhoto}
+          backgroundUploadStatus={backgroundUploadStatus}
           onPhotoUpload={onPhotoUpload}
         />
       </div>
@@ -1987,6 +2026,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [editData, setEditData] = useState<Partial<Pilgrim>>({});
   const [pilgrimId, setPilgrimId] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [backgroundUploadStatus, setBackgroundUploadStatus] = useState<
+    'idle' | 'uploading' | 'error'
+  >('idle');
   const [travels, setTravels] = useState<TravelRecord[]>([]);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
@@ -2155,6 +2197,36 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       void loadPilgrim();
     }
   }, [user, pilgrimId, loadPilgrim]);
+
+  useEffect(() => {
+    if (!pilgrimId) {
+      return;
+    }
+    const trackerStatus = getPilgrimPhotoUploadStatus(pilgrimId);
+    if (trackerStatus === 'idle') {
+      setBackgroundUploadStatus('idle');
+      return;
+    }
+    if (pilgrim?.profile_photo_url) {
+      clearPilgrimPhotoUpload(pilgrimId);
+      setBackgroundUploadStatus('idle');
+      return;
+    }
+    setBackgroundUploadStatus(trackerStatus);
+    if (trackerStatus !== 'uploading') {
+      return;
+    }
+    const intervalId = window.setInterval(() => {
+      void loadPilgrim();
+    }, 2000);
+    const timeoutId = window.setTimeout(() => {
+      window.clearInterval(intervalId);
+    }, 60_000);
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(timeoutId);
+    };
+  }, [pilgrimId, pilgrim?.profile_photo_url, loadPilgrim]);
 
   const handleEditSection = (section: string) => {
     setEditingSection(section);
@@ -2661,6 +2733,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             onSave={handleSaveSection}
             onCancel={handleCancelEdit}
             uploadingPhoto={uploadingPhoto}
+            backgroundUploadStatus={backgroundUploadStatus}
             onPhotoUpload={handlePhotoUpload}
           />
 
