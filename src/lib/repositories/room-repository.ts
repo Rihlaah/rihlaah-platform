@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase/client';
 
-import type { RoomAvailability, RoomTypeCount } from '@/lib/types';
+import type { RoomAssignment, RoomAvailability, RoomTypeCount } from '@/lib/types';
 
 // ============================================
 // Constants
@@ -766,47 +766,20 @@ export const unassignedPilgrimReasonsService = {
 // ============================================
 
 export const roomAssignmentService = {
-  async getByAccommodationId(accommodationId: string) {
-    const { data: rooms, error: roomsError } = await supabase
-      .from('room_availability')
-      .select('id')
-      .eq('accommodation_id', accommodationId);
+  // Perf: the rooms-then-assignments chain with a nested pilgrim join was
+  // tripping the PostgREST statement timeout on big trips. Route through
+  // an admin endpoint that runs both queries server-side (no RLS).
+  async getByAccommodationId(accommodationId: string): Promise<RoomAssignment[]> {
+    const response = await fetch(
+      `/api/accommodations/${encodeURIComponent(accommodationId)}/room-assignments`,
+      { credentials: 'include' },
+    );
 
-    if (roomsError) {
-      console.error('Supabase error getting rooms for accommodation:', roomsError);
-      throw new Error(`Database error: ${roomsError.message}`);
+    if (!response.ok) {
+      throw new Error(`Failed to load room assignments (HTTP ${response.status})`);
     }
 
-    if (!rooms || rooms.length === 0) {
-      return [];
-    }
-
-    const roomIds = rooms.map((room) => room.id);
-
-    const { data, error } = await supabase
-      .from('room_assignments')
-      .select(
-        `
-        *,
-        pilgrim:pilgrims(
-          id,
-          first_name,
-          last_name,
-          email,
-          mobile,
-          profile_photo_url
-        )
-      `,
-      )
-      .in('room_availability_id', roomIds)
-      .order('assigned_at', { ascending: true });
-
-    if (error) {
-      console.error('Supabase error getting room assignments for accommodation:', error);
-      throw new Error(`Database error: ${error.message}`);
-    }
-
-    return data ?? [];
+    return (await response.json()) as RoomAssignment[];
   },
 
   async getByRoomId(roomId: string) {
