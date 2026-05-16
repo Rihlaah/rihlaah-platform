@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -1235,6 +1235,7 @@ function RelatedPilgrimsSection({
 
 interface DocumentenSectionProps {
   documents: DocumentRecord[];
+  documentsLoading: boolean;
   showDocumentUpload: boolean;
   uploadingDocument: boolean;
   overwritingDocument: string | null;
@@ -1312,8 +1313,19 @@ function DocumentUploadForm({
   );
 }
 
+function DocumentsLoadingSkeleton() {
+  return (
+    <div className="mt-4 space-y-2" aria-label="Documenten worden geladen">
+      <div className="h-10 animate-pulse rounded bg-gray-100" />
+      <div className="h-10 animate-pulse rounded bg-gray-100" />
+      <div className="h-10 animate-pulse rounded bg-gray-100" />
+    </div>
+  );
+}
+
 function DocumentenSection({
   documents,
+  documentsLoading,
   showDocumentUpload,
   uploadingDocument,
   overwritingDocument,
@@ -1345,13 +1357,17 @@ function DocumentenSection({
       {uploadingDocument && (
         <div className="mt-3 text-sm text-gray-600">Document wordt geüpload...</div>
       )}
-      <DocumentenTable
-        documents={documents}
-        overwritingDocument={overwritingDocument}
-        deletingDocument={deletingDocument}
-        onDocumentOverwrite={onDocumentOverwrite}
-        onDeleteDocument={onDeleteDocument}
-      />
+      {documentsLoading ? (
+        <DocumentsLoadingSkeleton />
+      ) : (
+        <DocumentenTable
+          documents={documents}
+          overwritingDocument={overwritingDocument}
+          deletingDocument={deletingDocument}
+          onDocumentOverwrite={onDocumentOverwrite}
+          onDeleteDocument={onDeleteDocument}
+        />
+      )}
     </div>
   );
 }
@@ -2046,6 +2062,9 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [travels, setTravels] = useState<TravelRecord[]>([]);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
+  const [documentsLoaded, setDocumentsLoaded] = useState(false);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const documentsSectionRef = useRef<HTMLDivElement | null>(null);
   const [relatedPilgrims, setRelatedPilgrims] = useState<RelatedPilgrimRecord[]>([]);
   const [editingRelationship, setEditingRelationship] = useState<string | null>(null);
   const [relationshipValue, setRelationshipValue] = useState<string>('');
@@ -2176,6 +2195,19 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
   }, []);
 
+  const loadDocuments = useCallback(async (resolvedPilgrimId: string) => {
+    setDocumentsLoading(true);
+    try {
+      const data = await pilgrimService.getDocumentsByPilgrimId(resolvedPilgrimId);
+      setDocuments(data as unknown as DocumentRecord[]);
+      setDocumentsLoaded(true);
+    } catch (err: unknown) {
+      console.error('Error loading documents:', err);
+    } finally {
+      setDocumentsLoading(false);
+    }
+  }, []);
+
   const loadPilgrim = useCallback(async () => {
     if (!pilgrimId) {
       return;
@@ -2201,6 +2233,27 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       void loadPilgrim();
     }
   }, [user, pilgrimId, loadPilgrim]);
+
+  useEffect(() => {
+    if (!pilgrimId || documentsLoaded) {
+      return;
+    }
+    const node = documentsSectionRef.current;
+    if (!node) {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void loadDocuments(pilgrimId);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [pilgrimId, documentsLoaded, loadDocuments]);
 
   useEffect(() => {
     if (!pilgrimId) {
@@ -2797,17 +2850,20 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           />
 
           {/* Documenten Section */}
-          <DocumentenSection
-            documents={documents}
-            showDocumentUpload={showDocumentUpload}
-            uploadingDocument={uploadingDocument}
-            overwritingDocument={overwritingDocument}
-            deletingDocument={deletingDocument}
-            onToggleUploadForm={() => setShowDocumentUpload(!showDocumentUpload)}
-            onDocumentOverwrite={(id, e) => void handleDocumentOverwrite(id, e)}
-            onDeleteDocument={(id) => void handleDeleteDocument(id)}
-            onTriggerUpload={handleTriggerDocumentUpload}
-          />
+          <div ref={documentsSectionRef}>
+            <DocumentenSection
+              documents={documents}
+              documentsLoading={documentsLoading && !documentsLoaded}
+              showDocumentUpload={showDocumentUpload}
+              uploadingDocument={uploadingDocument}
+              overwritingDocument={overwritingDocument}
+              deletingDocument={deletingDocument}
+              onToggleUploadForm={() => setShowDocumentUpload(!showDocumentUpload)}
+              onDocumentOverwrite={(id, e) => void handleDocumentOverwrite(id, e)}
+              onDeleteDocument={(id) => void handleDeleteDocument(id)}
+              onTriggerUpload={handleTriggerDocumentUpload}
+            />
+          </div>
 
           {/* Medical and Special Needs */}
           <MedischSection
