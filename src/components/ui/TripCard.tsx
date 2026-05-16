@@ -19,6 +19,7 @@ interface TripCardProps {
       last_name: string;
     };
     trip_pilgrims?: Array<{ id: string }>;
+    pilgrim_count?: number;
     trip_accommodations?: Array<{
       id: string;
       city: string;
@@ -133,7 +134,7 @@ export default function TripCard({
             iconSrc="/icons/Pilgrims_icon.png"
             iconAlt="Pelgrims"
             iconClass="h-[63px] w-[67px]"
-            label={String(trip.trip_pilgrims ? trip.trip_pilgrims.length : 0)}
+            label={String(trip.pilgrim_count ?? 0)}
           />
           <TripMetric
             iconSrc="/icons/Location_icon.png"

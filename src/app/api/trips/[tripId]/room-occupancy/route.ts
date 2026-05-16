@@ -22,7 +22,19 @@ export async function GET(
       });
     }
 
-    return NextResponse.json({ accommodations, success: true });
+    // Perf: occupancy is fetched on tab activation inside the trip-detail page
+    // and is frequently re-requested as users switch tabs. A short browser-only
+    // cache window absorbs those repeat requests without re-querying Postgres.
+    // 'private' keeps it out of shared/CDN caches so per-trip responses cannot
+    // be served across users.
+    return NextResponse.json(
+      { accommodations, success: true },
+      {
+        headers: {
+          'Cache-Control': 'private, max-age=30, stale-while-revalidate=60',
+        },
+      },
+    );
   } catch (error) {
     return apiError(API_ERRORS.INTERNAL, 500, { error: error, context: 'room-occupancy' });
   }

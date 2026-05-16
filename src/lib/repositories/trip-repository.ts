@@ -158,101 +158,6 @@ async function removePilgrimFromGroups(tripId: string, pilgrimId: string): Promi
   }
 }
 
-async function fetchTripDetails(tripId: string) {
-  const { data: trip, error: tripError } = await supabase
-    .from('trips')
-    .select('*, begeleider:guides(id, first_name, last_name)')
-    .eq('id', tripId)
-    .single();
-
-  if (tripError) {
-    console.error('Error fetching trip:', tripError);
-    throw new Error(`Database error: ${tripError.message}`);
-  }
-
-  return trip;
-}
-
-async function fetchTripRelatedData(tripId: string) {
-  const [flights, accommodations, transport, tripPilgrims] = await Promise.all([
-    supabase
-      .from('trip_flights')
-      .select('*')
-      .eq('trip_id', tripId)
-      .order('flight_type', { ascending: true })
-      .then(({ data, error }) => {
-        if (error) {
-          throw new Error(`Database error: ${error.message}`);
-        }
-        return data || [];
-      }),
-    supabase
-      .from('trip_accommodations')
-      .select('*')
-      .eq('trip_id', tripId)
-      .order('check_in_date', { ascending: true })
-      .then(({ data, error }) => {
-        if (error) {
-          throw new Error(`Database error: ${error.message}`);
-        }
-        return data || [];
-      }),
-    supabase
-      .from('trip_transport')
-      .select('*')
-      .eq('trip_id', tripId)
-      .order('transport_date', { ascending: true })
-      .then(({ data, error }) => {
-        if (error) {
-          throw new Error(`Database error: ${error.message}`);
-        }
-        return data || [];
-      }),
-    supabase
-      .from('trip_pilgrims')
-      .select('*, pilgrim:pilgrims(*)')
-      .eq('trip_id', tripId)
-      .then(({ data, error }) => {
-        if (error) {
-          throw new Error(`Database error: ${error.message}`);
-        }
-        return data || [];
-      }),
-  ]);
-
-  return { flights, accommodations, transport, tripPilgrims };
-}
-
-async function buildPilgrimsWithGroups(
-  tripId: string,
-  tripPilgrims: Array<{ pilgrim: { id: string }; room_type_booked?: string | null }>,
-) {
-  const pilgrimIds = tripPilgrims.map((tp) => tp.pilgrim.id);
-
-  const { data: groupPilgrims, error: groupPilgrimsError } = await supabase
-    .from('group_pilgrims')
-    .select('pilgrim_id, group:groups(id, group_name)')
-    .in('pilgrim_id', pilgrimIds);
-
-  if (groupPilgrimsError) {
-    console.error('Error fetching group pilgrims:', groupPilgrimsError);
-    throw new Error(`Database error: ${groupPilgrimsError.message}`);
-  }
-
-  const pilgrimGroupMap = new Map<string, string | null>();
-  (
-    groupPilgrims as unknown as { pilgrim_id: string; group: { group_name: string } | null }[]
-  )?.forEach((gp) => {
-    pilgrimGroupMap.set(gp.pilgrim_id, gp.group?.group_name ?? null);
-  });
-
-  return tripPilgrims.map((tp) => ({
-    ...tp.pilgrim,
-    group_name: pilgrimGroupMap.get(tp.pilgrim.id) ?? null,
-    room_type_booked: tp.room_type_booked ?? null,
-  }));
-}
-
 async function updatePilgrimStatusAfterTripAdd(
   pilgrimId: string,
   organizationId: string,
@@ -320,6 +225,67 @@ export const tripService = {
     }
 
     return count || 0;
+  },
+
+  // Perf: lightweight variant for list views that render only the trip's
+  // summary fields (name, dates, status, counts, lead-guide name, and the
+  // accommodations needed to display the current-trip location). Counts
+  // come from PostgREST relationship aggregates on groups / trip_pilgrims
+  // — live and accurate, computed via index seeks on trip_id — rather than
+  // the denormalised columns on `trips`, which are not kept in sync by any
+  // trigger and were rendering as 0 / stale.
+  // Used by: reizen list page, kortingscodes page, organisator dashboard.
+  async getSummaryByOrganizationId(organizationId: string): Promise<Trip[]> {
+    const { data, error } = await supabase
+      .from('trips')
+      .select(
+        `
+        id,
+        organization_id,
+        trip_name,
+        trip_code,
+        start_date,
+        end_date,
+        status,
+        lead_guide_id,
+        guides_info,
+        groups(count),
+        trip_pilgrims(count),
+        trip_accommodations(id, city, check_in_date, check_out_date),
+        begeleider:guides!trips_lead_guide_id_fkey(id, first_name, last_name)
+      `,
+      )
+      .eq('organization_id', organizationId)
+      .order('start_date', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching trip summaries:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    type SummaryRow = {
+      guides_info: string | null;
+      begeleider:
+        | { first_name: string; last_name: string }
+        | { first_name: string; last_name: string }[]
+        | null;
+      groups: { count: number }[] | null;
+      trip_pilgrims: { count: number }[] | null;
+      [key: string]: unknown;
+    };
+
+    return (data || []).map((row) => {
+      // The Supabase-generated type expresses the FK join as an array. For
+      // this FK the join is always single-row, so we read the first element.
+      const trip = row as unknown as SummaryRow;
+      const guide = Array.isArray(trip.begeleider) ? trip.begeleider[0] : trip.begeleider;
+      return {
+        ...trip,
+        guides_info: trip.guides_info ?? (guide ? `${guide.first_name} ${guide.last_name}` : null),
+        pilgrim_count: trip.trip_pilgrims?.[0]?.count ?? 0,
+        groups_count: trip.groups?.[0]?.count ?? 0,
+      };
+    }) as unknown as Trip[];
   },
 
   async getByOrganizationId(organizationId: string): Promise<Trip[]> {
@@ -494,22 +460,20 @@ export const tripService = {
   },
 
   async getWithDetails(tripId: string): Promise<TripWithDetails> {
-    const trip = await fetchTripDetails(tripId);
-    const { flights, accommodations, transport, tripPilgrims } = await fetchTripRelatedData(tripId);
+    // Perf: the trip dashboard used to issue five concurrent PostgREST queries
+    // from the browser. On cold connections those evaluations of the guide
+    // RLS policies were saturating Postgres and tripping the 8 s statement
+    // timeout. Delegate to a server route that runs the same fetches with
+    // the service-role client (no RLS) and returns one payload.
+    const response = await fetch(`/api/trips/${encodeURIComponent(tripId)}/dashboard`, {
+      credentials: 'include',
+    });
 
-    const { groupService } = await import('./group-repository');
-    const groups = await groupService.getByTripId(tripId);
+    if (!response.ok) {
+      throw new Error(`Failed to load trip dashboard (HTTP ${response.status})`);
+    }
 
-    const pilgrimsWithGroups = await buildPilgrimsWithGroups(tripId, tripPilgrims);
-
-    return {
-      ...trip,
-      flights,
-      accommodations,
-      transport,
-      pilgrims: pilgrimsWithGroups,
-      groups: groups || [],
-    } as TripWithDetails;
+    return (await response.json()) as TripWithDetails;
   },
 
   async createFlight(

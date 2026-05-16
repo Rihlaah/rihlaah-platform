@@ -5,6 +5,11 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { pilgrimService, userService } from '@/lib/database';
+import {
+  clearPilgrimPhotoUpload,
+  markPilgrimPhotoFailed,
+  markPilgrimPhotoUploading,
+} from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -92,6 +97,7 @@ async function uploadProfilePhoto(pilgrimId: string, photo: File): Promise<void>
   const photoFormData = new FormData();
   photoFormData.append('file', photo);
   photoFormData.append('pilgrimId', pilgrimId);
+  photoFormData.append('skipCleanup', 'true');
 
   const uploadResponse = await fetch('/api/upload/pilgrim-photo', {
     method: 'POST',
@@ -118,6 +124,30 @@ async function rollbackAuthUser(userId: string): Promise<void> {
   } catch (rollbackErr: unknown) {
     console.error('Error during auth user rollback cleanup:', rollbackErr);
   }
+}
+
+async function createPilgrimWithAuth(
+  formData: PilgrimFormData,
+  creatorUserId: string,
+  organizationId: string,
+): Promise<{ pilgrimId: string; authUserId: string; authUserWasNewlyCreated: boolean }> {
+  const { userId, wasAlreadyCreated } = await createAuthUser(formData.email);
+  if (!userId) {
+    throw new Error('Failed to get user ID from auth creation');
+  }
+  const pilgrimData = buildPilgrimData(formData, organizationId);
+  const result = await pilgrimService.createWithUser(
+    pilgrimData,
+    TEMPORARY_PASSWORD,
+    userId,
+    creatorUserId,
+    formData.status,
+  );
+  return {
+    pilgrimId: result.pilgrim.id,
+    authUserId: userId,
+    authUserWasNewlyCreated: !wasAlreadyCreated,
+  };
 }
 
 function buildPilgrimData(
@@ -245,36 +275,28 @@ export default function NieuwePelgrimPage() {
 
     setSaving(true);
 
-    let userId: string | undefined = undefined;
+    let authUserId: string | undefined = undefined;
     let authUserWasNewlyCreated = false;
 
     try {
-      const { userId: responseUserId, wasAlreadyCreated } = await createAuthUser(formData.email);
-      userId = responseUserId;
-      authUserWasNewlyCreated = !wasAlreadyCreated;
+      const created = await createPilgrimWithAuth(formData, user.id, user.organization_id);
+      authUserId = created.authUserId;
+      authUserWasNewlyCreated = created.authUserWasNewlyCreated;
 
-      const pilgrimData = buildPilgrimData(formData, user.organization_id);
+      markPilgrimPhotoUploading(created.pilgrimId);
+      uploadProfilePhoto(created.pilgrimId, profilePhoto)
+        .then(() => clearPilgrimPhotoUpload(created.pilgrimId))
+        .catch((uploadErr: unknown) => {
+          console.error('Background photo upload failed:', uploadErr);
+          markPilgrimPhotoFailed(created.pilgrimId);
+        });
 
-      if (!userId) {
-        throw new Error('Failed to get user ID from auth creation');
-      }
-
-      const pilgrimResult = await pilgrimService.createWithUser(
-        pilgrimData,
-        TEMPORARY_PASSWORD,
-        userId,
-        user.id,
-        formData.status,
-      );
-
-      await uploadProfilePhoto(pilgrimResult.pilgrim.id, profilePhoto);
-
-      router.push('/dashboard/organisator/pelgrims');
+      router.push(`/dashboard/organisator/pelgrims/${created.pilgrimId}`);
     } catch (err: unknown) {
       console.error('Error creating pilgrim:', err);
 
-      if (authUserWasNewlyCreated && userId) {
-        await rollbackAuthUser(userId);
+      if (authUserWasNewlyCreated && authUserId) {
+        await rollbackAuthUser(authUserId);
       }
 
       setError(

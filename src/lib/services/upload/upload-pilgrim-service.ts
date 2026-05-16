@@ -30,6 +30,7 @@ const PILGRIM_DOCUMENT_VALIDATION = {
 interface PilgrimPhotoUploadParams {
   pilgrimId: string;
   file: File;
+  skipCleanup?: boolean;
 }
 
 interface PilgrimDocumentInsertParams {
@@ -71,16 +72,18 @@ async function cleanupStorageOnError(bucketName: string, filePath: string): Prom
 }
 
 export async function uploadPilgrimPhoto(params: PilgrimPhotoUploadParams): Promise<UploadResult> {
-  const { pilgrimId, file } = params;
+  const { pilgrimId, file, skipCleanup } = params;
 
   const validationError = validateUploadFile(file, PILGRIM_PHOTO_VALIDATION);
   if (validationError) {
     throw new Error(validationError);
   }
 
-  const existingPhotoUrl = await fetchPilgrimPhotoUrl(pilgrimId);
-  if (existingPhotoUrl) {
-    await cleanupOldFile(existingPhotoUrl, 'pilgrim-photos');
+  if (!skipCleanup) {
+    const existingPhotoUrl = await fetchPilgrimPhotoUrl(pilgrimId);
+    if (existingPhotoUrl) {
+      await cleanupOldFile(existingPhotoUrl, 'pilgrim-photos');
+    }
   }
 
   const fileName = buildFileName(pilgrimId, file.name);

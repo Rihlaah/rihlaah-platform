@@ -153,12 +153,16 @@ async function fetchEnrichedRoomData(
   accommodationId: string,
   tripId: string,
 ): Promise<RoomAvailability[]> {
-  const rooms = await roomAvailabilityService.getByAccommodationId(accommodationId);
-  const { data: bookings, error: bookingsError } = await supabase
-    .from('trip_pilgrims')
-    .select('pilgrim_id, room_type_booked')
-    .eq('trip_id', tripId);
+  // Perf: the room availability fetch (keyed by accommodationId) and the
+  // trip_pilgrims booking fetch (keyed by tripId) are independent. Run them
+  // concurrently so the kamerindeling tab paints after the slower of the two
+  // instead of their sum.
+  const [rooms, bookingsResult] = await Promise.all([
+    roomAvailabilityService.getByAccommodationId(accommodationId),
+    supabase.from('trip_pilgrims').select('pilgrim_id, room_type_booked').eq('trip_id', tripId),
+  ]);
 
+  const { data: bookings, error: bookingsError } = bookingsResult;
   if (bookingsError) {
     console.error('Error loading bookings:', bookingsError);
   }

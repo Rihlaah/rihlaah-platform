@@ -1,11 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { resetPilgrimPassword } from '@/lib/actions/pilgrims';
 import { pilgrimService, userService } from '@/lib/database';
+import {
+  clearPilgrimPhotoUpload,
+  getPilgrimPhotoUploadStatus,
+} from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
 import DataField from '@/components/forms/DataField';
 import DocumentStatusSelect from '@/components/forms/DocumentStatusSelect';
@@ -83,6 +87,97 @@ interface CreateNoteData {
 }
 
 type TravelStatus = 'on_trip' | 'planned' | 'archived';
+
+function BackgroundUploadErrorBanner({ show, onRetry }: { show: boolean; onRetry: () => void }) {
+  if (!show) {
+    return null;
+  }
+  return (
+    <div className="mb-6 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-4">
+      <p className="text-red-800">
+        De profielfoto kon niet worden geüpload. Bewerk de persoonsgegevens om opnieuw te proberen.
+      </p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="ml-4 rounded-md bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700"
+      >
+        Opnieuw proberen
+      </button>
+    </div>
+  );
+}
+
+interface LazyDocumentsLoadParams {
+  pilgrimId: string | null;
+  documentsLoaded: boolean;
+  documentsSectionRef: React.RefObject<HTMLDivElement | null>;
+  loadDocuments: (id: string) => Promise<void>;
+}
+
+function useLazyDocumentsLoad(params: LazyDocumentsLoadParams) {
+  const { pilgrimId, documentsLoaded, documentsSectionRef, loadDocuments } = params;
+  useEffect(() => {
+    if (!pilgrimId || documentsLoaded) {
+      return;
+    }
+    const node = documentsSectionRef.current;
+    if (!node) {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void loadDocuments(pilgrimId);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [pilgrimId, documentsLoaded, documentsSectionRef, loadDocuments]);
+}
+
+interface BackgroundUploadPollingParams {
+  pilgrimId: string | null;
+  pilgrimPhotoUrl: string | null | undefined;
+  loadPilgrim: () => Promise<void>;
+  setBackgroundUploadStatus: (status: 'idle' | 'uploading' | 'error') => void;
+}
+
+function useBackgroundUploadPolling(params: BackgroundUploadPollingParams) {
+  const { pilgrimId, pilgrimPhotoUrl, loadPilgrim, setBackgroundUploadStatus } = params;
+  useEffect(() => {
+    if (!pilgrimId) {
+      return;
+    }
+    const trackerStatus = getPilgrimPhotoUploadStatus(pilgrimId);
+    if (trackerStatus === 'idle') {
+      setBackgroundUploadStatus('idle');
+      return;
+    }
+    if (pilgrimPhotoUrl) {
+      clearPilgrimPhotoUpload(pilgrimId);
+      setBackgroundUploadStatus('idle');
+      return;
+    }
+    setBackgroundUploadStatus(trackerStatus);
+    if (trackerStatus !== 'uploading') {
+      return;
+    }
+    const intervalId = window.setInterval(() => {
+      void loadPilgrim();
+    }, 2000);
+    const timeoutId = window.setTimeout(() => {
+      window.clearInterval(intervalId);
+    }, 60_000);
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(timeoutId);
+    };
+  }, [pilgrimId, pilgrimPhotoUrl, loadPilgrim, setBackgroundUploadStatus]);
+}
 
 function getTravelStatusClass(status: string): string {
   if (status === 'on_trip') {
@@ -282,15 +377,67 @@ function formatGender(gender: string | undefined): string {
   return '-';
 }
 
+function ProfilePhotoPlaceholder({ status }: { status: 'idle' | 'uploading' | 'error' }) {
+  if (status === 'error') {
+    return (
+      <div className="flex flex-col items-center text-red-500">
+        <svg className="h-8 w-8" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            fillRule="evenodd"
+            d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l6.518 11.59c.75 1.336-.213 3.001-1.742 3.001H3.481c-1.53 0-2.493-1.665-1.743-3.001L8.257 3.1zM11 13a1 1 0 10-2 0 1 1 0 002 0zm-1-8a1 1 0 00-1 1v3a1 1 0 102 0V6a1 1 0 00-1-1z"
+            clipRule="evenodd"
+          />
+        </svg>
+        <span className="mt-1 px-2 text-center text-[10px] leading-tight">Upload mislukt</span>
+      </div>
+    );
+  }
+  if (status === 'uploading') {
+    return (
+      <div className="flex flex-col items-center text-gray-500">
+        <svg
+          className="h-8 w-8 animate-spin text-yellow-500"
+          fill="none"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" opacity="0.25" />
+          <path
+            d="M4 12a8 8 0 018-8"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            fill="none"
+          />
+        </svg>
+        <span className="mt-1 px-2 text-center text-[10px] leading-tight">
+          Foto wordt geüpload…
+        </span>
+      </div>
+    );
+  }
+  return (
+    <svg className="h-16 w-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+      <path
+        fillRule="evenodd"
+        d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
+
 function ProfilePhoto({
   pilgrim,
   isEditing,
   uploadingPhoto,
+  backgroundUploadStatus,
   onPhotoUpload,
 }: {
   pilgrim: Pilgrim;
   isEditing: boolean;
   uploadingPhoto: boolean;
+  backgroundUploadStatus: 'idle' | 'uploading' | 'error';
   onPhotoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
@@ -306,13 +453,7 @@ function ProfilePhoto({
             unoptimized
           />
         ) : (
-          <svg className="h-16 w-16 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-            <path
-              fillRule="evenodd"
-              d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-              clipRule="evenodd"
-            />
-          </svg>
+          <ProfilePhotoPlaceholder status={backgroundUploadStatus} />
         )}
       </div>
       {isEditing && (
@@ -411,10 +552,12 @@ function PersoonsgegevensSection({
   onSave,
   onCancel,
   uploadingPhoto,
+  backgroundUploadStatus,
   onPhotoUpload,
 }: SectionEditProps & {
   pilgrim: Pilgrim;
   uploadingPhoto: boolean;
+  backgroundUploadStatus: 'idle' | 'uploading' | 'error';
   onPhotoUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
   const isEditing = editingSection === 'persoonsgegevens';
@@ -441,6 +584,7 @@ function PersoonsgegevensSection({
           pilgrim={pilgrim}
           isEditing={isEditing}
           uploadingPhoto={uploadingPhoto}
+          backgroundUploadStatus={backgroundUploadStatus}
           onPhotoUpload={onPhotoUpload}
         />
       </div>
@@ -1182,6 +1326,7 @@ function RelatedPilgrimsSection({
 
 interface DocumentenSectionProps {
   documents: DocumentRecord[];
+  documentsLoading: boolean;
   showDocumentUpload: boolean;
   uploadingDocument: boolean;
   overwritingDocument: string | null;
@@ -1259,8 +1404,19 @@ function DocumentUploadForm({
   );
 }
 
+function DocumentsLoadingSkeleton() {
+  return (
+    <div className="mt-4 space-y-2" aria-label="Documenten worden geladen">
+      <div className="h-10 animate-pulse rounded bg-gray-100" />
+      <div className="h-10 animate-pulse rounded bg-gray-100" />
+      <div className="h-10 animate-pulse rounded bg-gray-100" />
+    </div>
+  );
+}
+
 function DocumentenSection({
   documents,
+  documentsLoading,
   showDocumentUpload,
   uploadingDocument,
   overwritingDocument,
@@ -1292,13 +1448,17 @@ function DocumentenSection({
       {uploadingDocument && (
         <div className="mt-3 text-sm text-gray-600">Document wordt geüpload...</div>
       )}
-      <DocumentenTable
-        documents={documents}
-        overwritingDocument={overwritingDocument}
-        deletingDocument={deletingDocument}
-        onDocumentOverwrite={onDocumentOverwrite}
-        onDeleteDocument={onDeleteDocument}
-      />
+      {documentsLoading ? (
+        <DocumentsLoadingSkeleton />
+      ) : (
+        <DocumentenTable
+          documents={documents}
+          overwritingDocument={overwritingDocument}
+          deletingDocument={deletingDocument}
+          onDocumentOverwrite={onDocumentOverwrite}
+          onDeleteDocument={onDeleteDocument}
+        />
+      )}
     </div>
   );
 }
@@ -1987,9 +2147,15 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   const [editData, setEditData] = useState<Partial<Pilgrim>>({});
   const [pilgrimId, setPilgrimId] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [backgroundUploadStatus, setBackgroundUploadStatus] = useState<
+    'idle' | 'uploading' | 'error'
+  >('idle');
   const [travels, setTravels] = useState<TravelRecord[]>([]);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
+  const [documentsLoaded, setDocumentsLoaded] = useState(false);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const documentsSectionRef = useRef<HTMLDivElement | null>(null);
   const [relatedPilgrims, setRelatedPilgrims] = useState<RelatedPilgrimRecord[]>([]);
   const [editingRelationship, setEditingRelationship] = useState<string | null>(null);
   const [relationshipValue, setRelationshipValue] = useState<string>('');
@@ -2082,39 +2248,54 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
   }, []);
 
   const loadPilgrimRelatedData = useCallback(async (resolvedPilgrimId: string) => {
-    try {
-      const bookingsData = await pilgrimService.getBookingsByPilgrimId(resolvedPilgrimId);
-      setBookings(bookingsData as BookingRecord[]);
-    } catch (err: unknown) {
-      console.error('Error loading bookings:', err);
+    // Perf: the four related-data fetches are independent (they only share
+    // the pilgrim id). Documents are deferred to a separate lazy load
+    // (see the IntersectionObserver effect lower in this component) so a
+    // pilgrim with many documents does not block first paint.
+    const results = await Promise.allSettled([
+      pilgrimService.getBookingsByPilgrimId(resolvedPilgrimId),
+      pilgrimService.getTripsByPilgrimId(resolvedPilgrimId),
+      pilgrimService.getRelatedPilgrims(resolvedPilgrimId),
+      pilgrimService.getNotesByPilgrimId(resolvedPilgrimId),
+    ]);
+
+    const [bookingsResult, tripsResult, relatedPilgrimsResult, notesResult] = results;
+
+    if (bookingsResult.status === 'fulfilled') {
+      setBookings(bookingsResult.value as BookingRecord[]);
+    } else {
+      console.error('Error loading bookings:', bookingsResult.reason);
     }
 
-    try {
-      const tripsData = await pilgrimService.getTripsByPilgrimId(resolvedPilgrimId);
-      setTravels(tripsData as unknown as TravelRecord[]);
-    } catch (err: unknown) {
-      console.error('Error loading trips:', err);
+    if (tripsResult.status === 'fulfilled') {
+      setTravels(tripsResult.value as unknown as TravelRecord[]);
+    } else {
+      console.error('Error loading trips:', tripsResult.reason);
     }
 
+    if (relatedPilgrimsResult.status === 'fulfilled') {
+      setRelatedPilgrims(relatedPilgrimsResult.value as RelatedPilgrimRecord[]);
+    } else {
+      console.error('Error loading related pilgrims:', relatedPilgrimsResult.reason);
+    }
+
+    if (notesResult.status === 'fulfilled') {
+      setNotes(notesResult.value as NoteRecord[]);
+    } else {
+      console.error('Error loading notes:', notesResult.reason);
+    }
+  }, []);
+
+  const loadDocuments = useCallback(async (resolvedPilgrimId: string) => {
+    setDocumentsLoading(true);
     try {
-      const documentsData = await pilgrimService.getDocumentsByPilgrimId(resolvedPilgrimId);
-      setDocuments(documentsData as DocumentRecord[]);
+      const data = await pilgrimService.getDocumentsByPilgrimId(resolvedPilgrimId);
+      setDocuments(data as unknown as DocumentRecord[]);
+      setDocumentsLoaded(true);
     } catch (err: unknown) {
       console.error('Error loading documents:', err);
-    }
-
-    try {
-      const relatedPilgrimsData = await pilgrimService.getRelatedPilgrims(resolvedPilgrimId);
-      setRelatedPilgrims(relatedPilgrimsData as RelatedPilgrimRecord[]);
-    } catch (err: unknown) {
-      console.error('Error loading related pilgrims:', err);
-    }
-
-    try {
-      const notesData = await pilgrimService.getNotesByPilgrimId(resolvedPilgrimId);
-      setNotes(notesData as NoteRecord[]);
-    } catch (err: unknown) {
-      console.error('Error loading notes:', err);
+    } finally {
+      setDocumentsLoading(false);
     }
   }, []);
 
@@ -2143,6 +2324,20 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
       void loadPilgrim();
     }
   }, [user, pilgrimId, loadPilgrim]);
+
+  useLazyDocumentsLoad({
+    pilgrimId,
+    documentsLoaded,
+    documentsSectionRef,
+    loadDocuments,
+  });
+
+  useBackgroundUploadPolling({
+    pilgrimId,
+    pilgrimPhotoUrl: pilgrim?.profile_photo_url,
+    loadPilgrim,
+    setBackgroundUploadStatus,
+  });
 
   const handleEditSection = (section: string) => {
     setEditingSection(section);
@@ -2638,6 +2833,17 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           </div>
         )}
 
+        <BackgroundUploadErrorBanner
+          show={backgroundUploadStatus === 'error'}
+          onRetry={() => {
+            handleEditSection('persoonsgegevens');
+            if (pilgrimId) {
+              clearPilgrimPhotoUpload(pilgrimId);
+              setBackgroundUploadStatus('idle');
+            }
+          }}
+        />
+
         <div className="space-y-6">
           {/* Personal Information */}
           <PersoonsgegevensSection
@@ -2649,6 +2855,7 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
             onSave={handleSaveSection}
             onCancel={handleCancelEdit}
             uploadingPhoto={uploadingPhoto}
+            backgroundUploadStatus={backgroundUploadStatus}
             onPhotoUpload={handlePhotoUpload}
           />
 
@@ -2686,17 +2893,20 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           />
 
           {/* Documenten Section */}
-          <DocumentenSection
-            documents={documents}
-            showDocumentUpload={showDocumentUpload}
-            uploadingDocument={uploadingDocument}
-            overwritingDocument={overwritingDocument}
-            deletingDocument={deletingDocument}
-            onToggleUploadForm={() => setShowDocumentUpload(!showDocumentUpload)}
-            onDocumentOverwrite={(id, e) => void handleDocumentOverwrite(id, e)}
-            onDeleteDocument={(id) => void handleDeleteDocument(id)}
-            onTriggerUpload={handleTriggerDocumentUpload}
-          />
+          <div ref={documentsSectionRef}>
+            <DocumentenSection
+              documents={documents}
+              documentsLoading={documentsLoading && !documentsLoaded}
+              showDocumentUpload={showDocumentUpload}
+              uploadingDocument={uploadingDocument}
+              overwritingDocument={overwritingDocument}
+              deletingDocument={deletingDocument}
+              onToggleUploadForm={() => setShowDocumentUpload(!showDocumentUpload)}
+              onDocumentOverwrite={(id, e) => void handleDocumentOverwrite(id, e)}
+              onDeleteDocument={(id) => void handleDeleteDocument(id)}
+              onTriggerUpload={handleTriggerDocumentUpload}
+            />
+          </div>
 
           {/* Medical and Special Needs */}
           <MedischSection

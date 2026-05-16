@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase/client';
 
-import type { RoomAvailability, RoomTypeCount } from '@/lib/types';
+import type { RoomAssignment, RoomAvailability, RoomTypeCount } from '@/lib/types';
 
 // ============================================
 // Constants
@@ -467,19 +467,21 @@ async function rebuildRoomTypeCounts(
 // ============================================
 
 export const roomTypeCountsService = {
+  // Perf: routes through an admin-backed server endpoint. Same reason as
+  // roomAvailabilityService.getByAccommodationId — the kamerindeling page
+  // fires this concurrently with other accommodation-scoped queries and
+  // was tripping the PostgREST statement timeout on cold connections.
   async getByAccommodationId(accommodationId: string): Promise<RoomTypeCount[]> {
-    const { data, error } = await supabase
-      .from('room_type_counts')
-      .select('*')
-      .eq('accommodation_id', accommodationId)
-      .order('room_type', { ascending: true });
+    const response = await fetch(
+      `/api/accommodations/${encodeURIComponent(accommodationId)}/room-type-counts`,
+      { credentials: 'include' },
+    );
 
-    if (error) {
-      console.error('Supabase error getting room type counts:', error);
-      throw new Error(`Database error: ${error.message}`);
+    if (!response.ok) {
+      throw new Error(`Failed to load room type counts (HTTP ${response.status})`);
     }
 
-    return (data ?? []) as RoomTypeCount[];
+    return (await response.json()) as RoomTypeCount[];
   },
 
   async upsert(
@@ -583,37 +585,21 @@ async function applyRoomChanges(
 // ============================================
 
 export const roomAvailabilityService = {
+  // Perf: the room+assignments+pilgrim join was tripping the PostgREST
+  // statement timeout when fired concurrently from the browser with other
+  // kamerindeling queries. Delegate to a server route that runs the same
+  // fetch with the service-role client (no RLS).
   async getByAccommodationId(accommodationId: string): Promise<RoomAvailability[]> {
-    const { data, error } = await supabase
-      .from('room_availability')
-      .select(
-        `
-        *,
-        assignments:room_assignments(
-          id,
-          pilgrim_id,
-          assigned_at,
-          assigned_by,
-          pilgrim:pilgrims(
-            id,
-            first_name,
-            last_name,
-            email,
-            mobile,
-            profile_photo_url
-          )
-        )
-      `,
-      )
-      .eq('accommodation_id', accommodationId)
-      .order('room_number', { ascending: true });
+    const response = await fetch(
+      `/api/accommodations/${encodeURIComponent(accommodationId)}/room-availability`,
+      { credentials: 'include' },
+    );
 
-    if (error) {
-      console.error('Supabase error getting room availability:', error);
-      throw new Error(`Database error: ${error.message}`);
+    if (!response.ok) {
+      throw new Error(`Failed to load room availability (HTTP ${response.status})`);
     }
 
-    return data as RoomAvailability[];
+    return (await response.json()) as RoomAvailability[];
   },
 
   async create(roomData: {
@@ -699,23 +685,20 @@ export const unassignedPilgrimReasonsService = {
     return result;
   },
 
+  // Perf: routes through an admin-backed server endpoint to avoid
+  // pilgrims-table RLS evaluation per row. Same pattern as
+  // roomAvailabilityService.getByAccommodationId.
   async getByAccommodationId(accommodationId: string) {
-    const { data, error } = await supabase
-      .from('unassigned_pilgrim_reasons')
-      .select(
-        `
-        *,
-        pilgrim:pilgrims(*)
-      `,
-      )
-      .eq('accommodation_id', accommodationId)
-      .order('created_at', { ascending: false });
+    const response = await fetch(
+      `/api/accommodations/${encodeURIComponent(accommodationId)}/unassigned-reasons`,
+      { credentials: 'include' },
+    );
 
-    if (error) {
-      throw error;
+    if (!response.ok) {
+      throw new Error(`Failed to load unassigned reasons (HTTP ${response.status})`);
     }
 
-    return data ?? [];
+    return (await response.json()) as unknown[];
   },
 
   async getByPilgrimId(pilgrimId: string) {
@@ -783,47 +766,20 @@ export const unassignedPilgrimReasonsService = {
 // ============================================
 
 export const roomAssignmentService = {
-  async getByAccommodationId(accommodationId: string) {
-    const { data: rooms, error: roomsError } = await supabase
-      .from('room_availability')
-      .select('id')
-      .eq('accommodation_id', accommodationId);
+  // Perf: the rooms-then-assignments chain with a nested pilgrim join was
+  // tripping the PostgREST statement timeout on big trips. Route through
+  // an admin endpoint that runs both queries server-side (no RLS).
+  async getByAccommodationId(accommodationId: string): Promise<RoomAssignment[]> {
+    const response = await fetch(
+      `/api/accommodations/${encodeURIComponent(accommodationId)}/room-assignments`,
+      { credentials: 'include' },
+    );
 
-    if (roomsError) {
-      console.error('Supabase error getting rooms for accommodation:', roomsError);
-      throw new Error(`Database error: ${roomsError.message}`);
+    if (!response.ok) {
+      throw new Error(`Failed to load room assignments (HTTP ${response.status})`);
     }
 
-    if (!rooms || rooms.length === 0) {
-      return [];
-    }
-
-    const roomIds = rooms.map((room) => room.id);
-
-    const { data, error } = await supabase
-      .from('room_assignments')
-      .select(
-        `
-        *,
-        pilgrim:pilgrims(
-          id,
-          first_name,
-          last_name,
-          email,
-          mobile,
-          profile_photo_url
-        )
-      `,
-      )
-      .in('room_availability_id', roomIds)
-      .order('assigned_at', { ascending: true });
-
-    if (error) {
-      console.error('Supabase error getting room assignments for accommodation:', error);
-      throw new Error(`Database error: ${error.message}`);
-    }
-
-    return data ?? [];
+    return (await response.json()) as RoomAssignment[];
   },
 
   async getByRoomId(roomId: string) {

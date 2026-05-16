@@ -197,6 +197,25 @@ const GROUP_PILGRIM_DETAIL_QUERY = `
   )
 `;
 
+// Lightweight projection used by the trip dashboard. Replaces the cartesian
+// pilgrim fan-out with a server-side aggregate count, since the trip page
+// only renders `group_name`, `guide`, and `pilgrim_count` per group.
+const GROUP_SUMMARY_QUERY = `
+  id,
+  group_name,
+  guide_id,
+  trip_id,
+  max_pilgrims,
+  created_at,
+  updated_at,
+  guide:guides(id, first_name, last_name),
+  group_pilgrims(count)
+`;
+
+interface RawGroupSummaryRow extends Omit<Group, 'pilgrims' | 'pilgrim_count'> {
+  group_pilgrims?: { count: number }[];
+}
+
 function isPilgrimPresent(pilgrim: Pilgrim | null): pilgrim is Pilgrim {
   return pilgrim !== null;
 }
@@ -206,6 +225,13 @@ function mapRawGroupToGroup(raw: RawGroupRow): Group {
     ...raw,
     pilgrims: raw.group_pilgrims?.map((gp) => gp.pilgrim).filter(isPilgrimPresent) ?? [],
     pilgrim_count: raw.group_pilgrims?.length ?? 0,
+  };
+}
+
+function mapRawGroupSummaryToGroup(raw: RawGroupSummaryRow): Group {
+  return {
+    ...raw,
+    pilgrim_count: raw.group_pilgrims?.[0]?.count ?? 0,
   };
 }
 
@@ -713,6 +739,28 @@ export const groupService = {
     }
 
     return (data ?? []).map((group) => mapRawGroupToGroup(group as RawGroupRow));
+  },
+
+  // Trip-dashboard variant: skips the pilgrim fan-out. The detail page only
+  // renders group_name, guide, and pilgrim_count per group, so a server-side
+  // COUNT aggregate is enough and avoids a cartesian join through pilgrims.
+  async getSummariesByTripId(tripId: string, useAdmin: boolean = false): Promise<Group[]> {
+    const client = selectClient(useAdmin);
+
+    const { data, error } = await client
+      .from('groups')
+      .select(GROUP_SUMMARY_QUERY)
+      .eq('trip_id', tripId)
+      .order('group_name', { ascending: true });
+
+    if (error) {
+      console.error('Supabase error getting group summaries:', error);
+      throw new Error(`Database error: ${error.message}`);
+    }
+
+    return (data ?? []).map((group) =>
+      mapRawGroupSummaryToGroup(group as unknown as RawGroupSummaryRow),
+    );
   },
 
   async getById(groupId: string): Promise<Group> {

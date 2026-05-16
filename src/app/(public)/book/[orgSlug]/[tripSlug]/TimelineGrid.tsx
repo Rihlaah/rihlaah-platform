@@ -22,7 +22,7 @@ interface TransportItem {
 
 interface ActivityItem {
   name?: string;
-  datum?: string;
+  date?: string;
 }
 
 interface GridPosition {
@@ -464,10 +464,10 @@ function UmrahActivityCell({
   buttonColor,
   getGridPosition,
 }: ActivityCellProps) {
-  if (!act.datum) {
+  if (!act.date) {
     return null;
   }
-  const pos = startDate ? getGridPosition(startDate, act.datum) : { colStart: 1, colSpan: 1 };
+  const pos = startDate ? getGridPosition(startDate, act.date) : { colStart: 1, colSpan: 1 };
 
   return (
     <div

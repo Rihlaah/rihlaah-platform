@@ -433,7 +433,7 @@ async function fetchTripItinerary(tripId: string) {
       .from('activities')
       .select('*')
       .eq('trip_id', tripId)
-      .order('datum', { ascending: true }),
+      .order('date', { ascending: true }),
   ]);
   return {
     flights: flightsResult.data || [],

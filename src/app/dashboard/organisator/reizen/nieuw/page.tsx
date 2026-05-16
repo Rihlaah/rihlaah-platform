@@ -362,6 +362,17 @@ function buildFlightPayload(
   };
 }
 
+function isFlightSegmentEmpty(segment: FlightSegmentData): boolean {
+  return (
+    !segment.flight_number &&
+    !segment.airline &&
+    !segment.departure_time &&
+    !segment.arrival_time &&
+    !segment.departure_airport &&
+    !segment.arrival_airport
+  );
+}
+
 function resolveArrivalTransferDateTime(
   arrivalTime: string,
   arrivalDate: string,
@@ -1317,16 +1328,18 @@ export default function NieuweReisPage() {
 
   const createAllFlights = async (tripId: string) => {
     for (let legIndex = 0; legIndex < formData.heenvlucht.length; legIndex++) {
-      await tripService.createFlight(
-        tripId,
-        buildFlightPayload(formData.heenvlucht[legIndex], 'heen', legIndex),
-      );
+      const segment = formData.heenvlucht[legIndex];
+      if (isFlightSegmentEmpty(segment)) {
+        continue;
+      }
+      await tripService.createFlight(tripId, buildFlightPayload(segment, 'heen', legIndex));
     }
     for (let legIndex = 0; legIndex < formData.terugvlucht.length; legIndex++) {
-      await tripService.createFlight(
-        tripId,
-        buildFlightPayload(formData.terugvlucht[legIndex], 'terug', legIndex),
-      );
+      const segment = formData.terugvlucht[legIndex];
+      if (isFlightSegmentEmpty(segment)) {
+        continue;
+      }
+      await tripService.createFlight(tripId, buildFlightPayload(segment, 'terug', legIndex));
     }
   };
 
