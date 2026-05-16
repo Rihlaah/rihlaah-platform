@@ -52,8 +52,8 @@ interface TransportItem {
 }
 
 interface ActivityItem {
-  naam?: string;
-  datum?: string;
+  name?: string;
+  date?: string;
 }
 
 interface PersonConfig {
@@ -220,8 +220,8 @@ function buildImportantDates(params: {
   });
 
   activities.forEach((act) => {
-    if (act.datum) {
-      importantDates.add(toYMD(act.datum));
+    if (act.date) {
+      importantDates.add(toYMD(act.date));
     }
   });
 

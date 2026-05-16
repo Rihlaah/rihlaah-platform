@@ -2,8 +2,8 @@ import { tripService } from '@/lib/database';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export interface UpdateActivityInput {
-  datum: string;
-  tijd: string;
+  date: string;
+  time: string;
   name: string;
   description?: string;
   remarks?: string | null;
@@ -19,8 +19,8 @@ export interface UpdateActivityInput {
 export interface ActivityRecord {
   id: string;
   trip_id: string;
-  datum: string;
-  tijd: string;
+  date: string;
+  time: string;
   name: string;
   [key: string]: unknown;
 }
@@ -71,8 +71,8 @@ function buildActivityUpdateData(
   existingIsManual: boolean | null,
 ): Record<string, unknown> {
   return {
-    datum: input.datum,
-    tijd: input.tijd,
+    date: input.date,
+    time: input.time,
     name: input.name,
     description: input.description,
     remarks: input.remarks,
