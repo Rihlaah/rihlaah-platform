@@ -173,11 +173,26 @@ async function fetchTripDetails(tripId: string) {
   return trip;
 }
 
+// Narrow projections to the columns the trip dashboard actually renders.
+// Avoids shipping audit timestamps and unused fields through RLS, which
+// helped trigger statement timeouts on overloaded queries.
+const TRIP_FLIGHT_DASHBOARD_COLUMNS =
+  'id, trip_id, flight_type, leg_order, connection_type, airline, flight_number, departure_time, departure_airport, arrival_time, arrival_airport';
+
+const TRIP_ACCOMMODATION_DASHBOARD_COLUMNS =
+  'id, trip_id, city, hotel_name, check_in_date, check_out_date, check_in_time, check_out_time';
+
+const TRIP_TRANSPORT_DASHBOARD_COLUMNS =
+  'id, trip_id, route_name, transport_type, transport_date, transport_time';
+
+const TRIP_PILGRIM_DASHBOARD_COLUMNS =
+  '*, pilgrim:pilgrims(id, first_name, last_name, email, mobile, profile_photo_url)';
+
 async function fetchTripRelatedData(tripId: string) {
   const [flights, accommodations, transport, tripPilgrims] = await Promise.all([
     supabase
       .from('trip_flights')
-      .select('*')
+      .select(TRIP_FLIGHT_DASHBOARD_COLUMNS)
       .eq('trip_id', tripId)
       .order('flight_type', { ascending: true })
       .then(({ data, error }) => {
@@ -188,7 +203,7 @@ async function fetchTripRelatedData(tripId: string) {
       }),
     supabase
       .from('trip_accommodations')
-      .select('*')
+      .select(TRIP_ACCOMMODATION_DASHBOARD_COLUMNS)
       .eq('trip_id', tripId)
       .order('check_in_date', { ascending: true })
       .then(({ data, error }) => {
@@ -199,7 +214,7 @@ async function fetchTripRelatedData(tripId: string) {
       }),
     supabase
       .from('trip_transport')
-      .select('*')
+      .select(TRIP_TRANSPORT_DASHBOARD_COLUMNS)
       .eq('trip_id', tripId)
       .order('transport_date', { ascending: true })
       .then(({ data, error }) => {
@@ -210,7 +225,7 @@ async function fetchTripRelatedData(tripId: string) {
       }),
     supabase
       .from('trip_pilgrims')
-      .select('*, pilgrim:pilgrims(*)')
+      .select(TRIP_PILGRIM_DASHBOARD_COLUMNS)
       .eq('trip_id', tripId)
       .then(({ data, error }) => {
         if (error) {
