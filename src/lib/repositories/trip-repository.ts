@@ -338,10 +338,11 @@ export const tripService = {
   },
 
   // Perf: lightweight variant for list views that render only the trip's
-  // summary fields (name, dates, status, counts, lead-guide name). Avoids
-  // the expensive nested selects on trip_pilgrims/groups/trip_accommodations
-  // pulled by getByOrganizationId. Uses the denormalised pilgrim_count /
-  // group_count columns rather than client-side `.length` on nested arrays.
+  // summary fields (name, dates, status, counts, lead-guide name). Counts
+  // come from PostgREST relationship aggregates on groups / trip_pilgrims
+  // — live and accurate, computed via index seeks on trip_id — rather than
+  // the denormalised columns on `trips`, which are not kept in sync by any
+  // trigger and were rendering as 0 / stale.
   // Used by: reizen list page, kortingscodes page.
   async getSummaryByOrganizationId(organizationId: string): Promise<Trip[]> {
     const { data, error } = await supabase
@@ -357,8 +358,8 @@ export const tripService = {
         status,
         lead_guide_id,
         guides_info,
-        pilgrim_count,
-        group_count,
+        groups(count),
+        trip_pilgrims(count),
         begeleider:guides!trips_lead_guide_id_fkey(id, first_name, last_name)
       `,
       )
@@ -376,8 +377,8 @@ export const tripService = {
         | { first_name: string; last_name: string }
         | { first_name: string; last_name: string }[]
         | null;
-      pilgrim_count: number | null;
-      group_count: number | null;
+      groups: { count: number }[] | null;
+      trip_pilgrims: { count: number }[] | null;
       [key: string]: unknown;
     };
 
@@ -389,14 +390,8 @@ export const tripService = {
       return {
         ...trip,
         guides_info: trip.guides_info ?? (guide ? `${guide.first_name} ${guide.last_name}` : null),
-        // pilgrim_count comes straight from the denormalised column on
-        // trips. groups_count on the Trip type maps to the group_count
-        // database column (singular in the DB, plural in the TS type).
-        // If a counts trigger ever drifts these can be recomputed by re-
-        // running the maintenance function; acceptable for the list-view
-        // badge.
-        pilgrim_count: trip.pilgrim_count ?? 0,
-        groups_count: trip.group_count ?? 0,
+        pilgrim_count: trip.trip_pilgrims?.[0]?.count ?? 0,
+        groups_count: trip.groups?.[0]?.count ?? 0,
       };
     }) as unknown as Trip[];
   },
