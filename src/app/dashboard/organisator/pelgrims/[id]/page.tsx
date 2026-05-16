@@ -88,6 +88,97 @@ interface CreateNoteData {
 
 type TravelStatus = 'on_trip' | 'planned' | 'archived';
 
+function BackgroundUploadErrorBanner({ show, onRetry }: { show: boolean; onRetry: () => void }) {
+  if (!show) {
+    return null;
+  }
+  return (
+    <div className="mb-6 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-4">
+      <p className="text-red-800">
+        De profielfoto kon niet worden geüpload. Bewerk de persoonsgegevens om opnieuw te proberen.
+      </p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="ml-4 rounded-md bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700"
+      >
+        Opnieuw proberen
+      </button>
+    </div>
+  );
+}
+
+interface LazyDocumentsLoadParams {
+  pilgrimId: string | null;
+  documentsLoaded: boolean;
+  documentsSectionRef: React.RefObject<HTMLDivElement | null>;
+  loadDocuments: (id: string) => Promise<void>;
+}
+
+function useLazyDocumentsLoad(params: LazyDocumentsLoadParams) {
+  const { pilgrimId, documentsLoaded, documentsSectionRef, loadDocuments } = params;
+  useEffect(() => {
+    if (!pilgrimId || documentsLoaded) {
+      return;
+    }
+    const node = documentsSectionRef.current;
+    if (!node) {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void loadDocuments(pilgrimId);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [pilgrimId, documentsLoaded, documentsSectionRef, loadDocuments]);
+}
+
+interface BackgroundUploadPollingParams {
+  pilgrimId: string | null;
+  pilgrimPhotoUrl: string | null | undefined;
+  loadPilgrim: () => Promise<void>;
+  setBackgroundUploadStatus: (status: 'idle' | 'uploading' | 'error') => void;
+}
+
+function useBackgroundUploadPolling(params: BackgroundUploadPollingParams) {
+  const { pilgrimId, pilgrimPhotoUrl, loadPilgrim, setBackgroundUploadStatus } = params;
+  useEffect(() => {
+    if (!pilgrimId) {
+      return;
+    }
+    const trackerStatus = getPilgrimPhotoUploadStatus(pilgrimId);
+    if (trackerStatus === 'idle') {
+      setBackgroundUploadStatus('idle');
+      return;
+    }
+    if (pilgrimPhotoUrl) {
+      clearPilgrimPhotoUpload(pilgrimId);
+      setBackgroundUploadStatus('idle');
+      return;
+    }
+    setBackgroundUploadStatus(trackerStatus);
+    if (trackerStatus !== 'uploading') {
+      return;
+    }
+    const intervalId = window.setInterval(() => {
+      void loadPilgrim();
+    }, 2000);
+    const timeoutId = window.setTimeout(() => {
+      window.clearInterval(intervalId);
+    }, 60_000);
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(timeoutId);
+    };
+  }, [pilgrimId, pilgrimPhotoUrl, loadPilgrim, setBackgroundUploadStatus]);
+}
+
 function getTravelStatusClass(status: string): string {
   if (status === 'on_trip') {
     return 'bg-green-100 text-green-800';
@@ -2234,56 +2325,19 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
     }
   }, [user, pilgrimId, loadPilgrim]);
 
-  useEffect(() => {
-    if (!pilgrimId || documentsLoaded) {
-      return;
-    }
-    const node = documentsSectionRef.current;
-    if (!node) {
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          void loadDocuments(pilgrimId);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '200px' },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [pilgrimId, documentsLoaded, loadDocuments]);
+  useLazyDocumentsLoad({
+    pilgrimId,
+    documentsLoaded,
+    documentsSectionRef,
+    loadDocuments,
+  });
 
-  useEffect(() => {
-    if (!pilgrimId) {
-      return;
-    }
-    const trackerStatus = getPilgrimPhotoUploadStatus(pilgrimId);
-    if (trackerStatus === 'idle') {
-      setBackgroundUploadStatus('idle');
-      return;
-    }
-    if (pilgrim?.profile_photo_url) {
-      clearPilgrimPhotoUpload(pilgrimId);
-      setBackgroundUploadStatus('idle');
-      return;
-    }
-    setBackgroundUploadStatus(trackerStatus);
-    if (trackerStatus !== 'uploading') {
-      return;
-    }
-    const intervalId = window.setInterval(() => {
-      void loadPilgrim();
-    }, 2000);
-    const timeoutId = window.setTimeout(() => {
-      window.clearInterval(intervalId);
-    }, 60_000);
-    return () => {
-      window.clearInterval(intervalId);
-      window.clearTimeout(timeoutId);
-    };
-  }, [pilgrimId, pilgrim?.profile_photo_url, loadPilgrim]);
+  useBackgroundUploadPolling({
+    pilgrimId,
+    pilgrimPhotoUrl: pilgrim?.profile_photo_url,
+    loadPilgrim,
+    setBackgroundUploadStatus,
+  });
 
   const handleEditSection = (section: string) => {
     setEditingSection(section);
@@ -2779,27 +2833,16 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
           </div>
         )}
 
-        {backgroundUploadStatus === 'error' && (
-          <div className="mb-6 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-4">
-            <p className="text-red-800">
-              De profielfoto kon niet worden geüpload. Bewerk de persoonsgegevens om opnieuw te
-              proberen.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                handleEditSection('persoonsgegevens');
-                if (pilgrimId) {
-                  clearPilgrimPhotoUpload(pilgrimId);
-                  setBackgroundUploadStatus('idle');
-                }
-              }}
-              className="ml-4 rounded-md bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700"
-            >
-              Opnieuw proberen
-            </button>
-          </div>
-        )}
+        <BackgroundUploadErrorBanner
+          show={backgroundUploadStatus === 'error'}
+          onRetry={() => {
+            handleEditSection('persoonsgegevens');
+            if (pilgrimId) {
+              clearPilgrimPhotoUpload(pilgrimId);
+              setBackgroundUploadStatus('idle');
+            }
+          }}
+        />
 
         <div className="space-y-6">
           {/* Personal Information */}
