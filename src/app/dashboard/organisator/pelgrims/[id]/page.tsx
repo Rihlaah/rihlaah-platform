@@ -287,6 +287,20 @@ function formatGender(gender: string | undefined): string {
 }
 
 function ProfilePhotoPlaceholder({ status }: { status: 'idle' | 'uploading' | 'error' }) {
+  if (status === 'error') {
+    return (
+      <div className="flex flex-col items-center text-red-500">
+        <svg className="h-8 w-8" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            fillRule="evenodd"
+            d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l6.518 11.59c.75 1.336-.213 3.001-1.742 3.001H3.481c-1.53 0-2.493-1.665-1.743-3.001L8.257 3.1zM11 13a1 1 0 10-2 0 1 1 0 002 0zm-1-8a1 1 0 00-1 1v3a1 1 0 102 0V6a1 1 0 00-1-1z"
+            clipRule="evenodd"
+          />
+        </svg>
+        <span className="mt-1 px-2 text-center text-[10px] leading-tight">Upload mislukt</span>
+      </div>
+    );
+  }
   if (status === 'uploading') {
     return (
       <div className="flex flex-col items-center text-gray-500">
@@ -2719,6 +2733,28 @@ export default function PelgrimProfielPage({ params }: { params: Promise<{ id: s
         {error && (
           <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="text-red-800">{error}</p>
+          </div>
+        )}
+
+        {backgroundUploadStatus === 'error' && (
+          <div className="mb-6 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-4">
+            <p className="text-red-800">
+              De profielfoto kon niet worden geüpload. Bewerk de persoonsgegevens om opnieuw te
+              proberen.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                handleEditSection('persoonsgegevens');
+                if (pilgrimId) {
+                  clearPilgrimPhotoUpload(pilgrimId);
+                  setBackgroundUploadStatus('idle');
+                }
+              }}
+              className="ml-4 rounded-md bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700"
+            >
+              Opnieuw proberen
+            </button>
           </div>
         )}
 
