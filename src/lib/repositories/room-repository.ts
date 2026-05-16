@@ -583,37 +583,21 @@ async function applyRoomChanges(
 // ============================================
 
 export const roomAvailabilityService = {
+  // Perf: the room+assignments+pilgrim join was tripping the PostgREST
+  // statement timeout when fired concurrently from the browser with other
+  // kamerindeling queries. Delegate to a server route that runs the same
+  // fetch with the service-role client (no RLS).
   async getByAccommodationId(accommodationId: string): Promise<RoomAvailability[]> {
-    const { data, error } = await supabase
-      .from('room_availability')
-      .select(
-        `
-        *,
-        assignments:room_assignments(
-          id,
-          pilgrim_id,
-          assigned_at,
-          assigned_by,
-          pilgrim:pilgrims(
-            id,
-            first_name,
-            last_name,
-            email,
-            mobile,
-            profile_photo_url
-          )
-        )
-      `,
-      )
-      .eq('accommodation_id', accommodationId)
-      .order('room_number', { ascending: true });
+    const response = await fetch(
+      `/api/accommodations/${encodeURIComponent(accommodationId)}/room-availability`,
+      { credentials: 'include' },
+    );
 
-    if (error) {
-      console.error('Supabase error getting room availability:', error);
-      throw new Error(`Database error: ${error.message}`);
+    if (!response.ok) {
+      throw new Error(`Failed to load room availability (HTTP ${response.status})`);
     }
 
-    return data as RoomAvailability[];
+    return (await response.json()) as RoomAvailability[];
   },
 
   async create(roomData: {
