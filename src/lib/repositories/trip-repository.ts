@@ -567,7 +567,7 @@ export const tripService = {
     const [trip, relatedData, groups] = await Promise.all([
       fetchTripDetails(tripId),
       fetchTripRelatedData(tripId),
-      groupService.getByTripId(tripId),
+      groupService.getSummariesByTripId(tripId),
     ]);
 
     const { flights, accommodations, transport, tripPilgrims } = relatedData;
