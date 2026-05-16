@@ -683,23 +683,20 @@ export const unassignedPilgrimReasonsService = {
     return result;
   },
 
+  // Perf: routes through an admin-backed server endpoint to avoid
+  // pilgrims-table RLS evaluation per row. Same pattern as
+  // roomAvailabilityService.getByAccommodationId.
   async getByAccommodationId(accommodationId: string) {
-    const { data, error } = await supabase
-      .from('unassigned_pilgrim_reasons')
-      .select(
-        `
-        *,
-        pilgrim:pilgrims(*)
-      `,
-      )
-      .eq('accommodation_id', accommodationId)
-      .order('created_at', { ascending: false });
+    const response = await fetch(
+      `/api/accommodations/${encodeURIComponent(accommodationId)}/unassigned-reasons`,
+      { credentials: 'include' },
+    );
 
-    if (error) {
-      throw error;
+    if (!response.ok) {
+      throw new Error(`Failed to load unassigned reasons (HTTP ${response.status})`);
     }
 
-    return data ?? [];
+    return (await response.json()) as unknown[];
   },
 
   async getByPilgrimId(pilgrimId: string) {
