@@ -467,19 +467,21 @@ async function rebuildRoomTypeCounts(
 // ============================================
 
 export const roomTypeCountsService = {
+  // Perf: routes through an admin-backed server endpoint. Same reason as
+  // roomAvailabilityService.getByAccommodationId — the kamerindeling page
+  // fires this concurrently with other accommodation-scoped queries and
+  // was tripping the PostgREST statement timeout on cold connections.
   async getByAccommodationId(accommodationId: string): Promise<RoomTypeCount[]> {
-    const { data, error } = await supabase
-      .from('room_type_counts')
-      .select('*')
-      .eq('accommodation_id', accommodationId)
-      .order('room_type', { ascending: true });
+    const response = await fetch(
+      `/api/accommodations/${encodeURIComponent(accommodationId)}/room-type-counts`,
+      { credentials: 'include' },
+    );
 
-    if (error) {
-      console.error('Supabase error getting room type counts:', error);
-      throw new Error(`Database error: ${error.message}`);
+    if (!response.ok) {
+      throw new Error(`Failed to load room type counts (HTTP ${response.status})`);
     }
 
-    return (data ?? []) as RoomTypeCount[];
+    return (await response.json()) as RoomTypeCount[];
   },
 
   async upsert(
