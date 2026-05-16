@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { checkUserRole } from '@/lib/auth-utils';
-import { tripService, userService } from '@/lib/database';
+import { userService } from '@/lib/database';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -473,11 +473,26 @@ export default function DashboardPage() {
     }
   }, []);
 
-  const loadTrips = useCallback(async (organizationId: string) => {
+  const loadTrips = useCallback(async (_organizationId: string) => {
     try {
-      // Perf: use the lighter summary fetcher (dropped SELECT * + array IDs
-      // for counts) — payload shrinks ~70% vs getByOrganizationId.
-      const allTrips = await tripService.getSummaryByOrganizationId(organizationId);
+      // Perf: fetch via /api/organizer/dashboard-trips. The route runs the
+      // summary query with the service-role client, skipping per-row RLS
+      // evaluation that was dominating cold-cache latency.
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      if (!token) {
+        return;
+      }
+      const response = await fetch('/api/organizer/dashboard-trips', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        console.error('Error loading trips: HTTP', response.status);
+        return;
+      }
+      const allTrips = (await response.json()) as Trip[];
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       setActiveTrips(filterActiveTrips(allTrips, today));
