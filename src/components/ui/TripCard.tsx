@@ -19,6 +19,7 @@ interface TripCardProps {
       last_name: string;
     };
     trip_pilgrims?: Array<{ id: string }>;
+    pilgrim_count?: number;
     trip_accommodations?: Array<{
       id: string;
       city: string;
