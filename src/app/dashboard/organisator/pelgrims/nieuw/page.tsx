@@ -5,6 +5,11 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { pilgrimService, userService } from '@/lib/database';
+import {
+  clearPilgrimPhotoUpload,
+  markPilgrimPhotoFailed,
+  markPilgrimPhotoUploading,
+} from '@/lib/services/upload/pilgrim-upload-tracker';
 import { supabase } from '@/lib/supabase/client';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageContainer from '@/components/layout/PageContainer';
@@ -278,9 +283,15 @@ export default function NieuwePelgrimPage() {
       authUserId = created.authUserId;
       authUserWasNewlyCreated = created.authUserWasNewlyCreated;
 
-      await uploadProfilePhoto(created.pilgrimId, profilePhoto);
+      markPilgrimPhotoUploading(created.pilgrimId);
+      uploadProfilePhoto(created.pilgrimId, profilePhoto)
+        .then(() => clearPilgrimPhotoUpload(created.pilgrimId))
+        .catch((uploadErr: unknown) => {
+          console.error('Background photo upload failed:', uploadErr);
+          markPilgrimPhotoFailed(created.pilgrimId);
+        });
 
-      router.push('/dashboard/organisator/pelgrims');
+      router.push(`/dashboard/organisator/pelgrims/${created.pilgrimId}`);
     } catch (err: unknown) {
       console.error('Error creating pilgrim:', err);
 
