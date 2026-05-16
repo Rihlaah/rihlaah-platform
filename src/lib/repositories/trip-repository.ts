@@ -228,12 +228,13 @@ export const tripService = {
   },
 
   // Perf: lightweight variant for list views that render only the trip's
-  // summary fields (name, dates, status, counts, lead-guide name). Counts
+  // summary fields (name, dates, status, counts, lead-guide name, and the
+  // accommodations needed to display the current-trip location). Counts
   // come from PostgREST relationship aggregates on groups / trip_pilgrims
   // — live and accurate, computed via index seeks on trip_id — rather than
   // the denormalised columns on `trips`, which are not kept in sync by any
   // trigger and were rendering as 0 / stale.
-  // Used by: reizen list page, kortingscodes page.
+  // Used by: reizen list page, kortingscodes page, organisator dashboard.
   async getSummaryByOrganizationId(organizationId: string): Promise<Trip[]> {
     const { data, error } = await supabase
       .from('trips')
@@ -250,6 +251,7 @@ export const tripService = {
         guides_info,
         groups(count),
         trip_pilgrims(count),
+        trip_accommodations(id, city, check_in_date, check_out_date),
         begeleider:guides!trips_lead_guide_id_fkey(id, first_name, last_name)
       `,
       )
