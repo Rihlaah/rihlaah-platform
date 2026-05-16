@@ -627,9 +627,12 @@ export const pilgrimService = {
   },
 
   async getDocumentsByPilgrimId(pilgrimId: string): Promise<PilgrimDocument[]> {
+    // Perf: list view renders name, type, upload date, and the url that
+    // opens the document. SELECT * was pulling every column (including
+    // any future-added wide fields) — trim to what the UI actually uses.
     const { data, error } = await supabase
       .from('pilgrim_documents')
-      .select('*')
+      .select('id, pilgrim_id, document_name, document_type, document_url, upload_date')
       .eq('pilgrim_id', pilgrimId)
       .order('upload_date', { ascending: false });
 
