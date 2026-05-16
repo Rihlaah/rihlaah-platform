@@ -92,6 +92,7 @@ async function uploadProfilePhoto(pilgrimId: string, photo: File): Promise<void>
   const photoFormData = new FormData();
   photoFormData.append('file', photo);
   photoFormData.append('pilgrimId', pilgrimId);
+  photoFormData.append('skipCleanup', 'true');
 
   const uploadResponse = await fetch('/api/upload/pilgrim-photo', {
     method: 'POST',

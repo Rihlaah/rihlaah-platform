@@ -10,6 +10,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get('file') as File;
     const pilgrimId = formData.get('pilgrimId') as string;
+    const skipCleanup = formData.get('skipCleanup') === 'true';
 
     if (!file) {
       return NextResponse.json({ error: 'Geen bestand geüpload' }, { status: 400 });
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Pilgrim ID is vereist' }, { status: 400 });
     }
 
-    const result = await uploadPilgrimPhoto({ pilgrimId, file });
+    const result = await uploadPilgrimPhoto({ pilgrimId, file, skipCleanup });
 
     return NextResponse.json({ success: true, url: result.publicUrl, fileName: result.fileName });
   } catch (error) {
