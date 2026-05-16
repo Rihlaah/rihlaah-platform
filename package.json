@@ -32,6 +32,7 @@
     "type-check": "tsc --noEmit",
     "validate": "pnpm lint && pnpm type-check && pnpm build"
   },
+  "packageManager": "pnpm@10.33.0",
   "dependencies": {
     "@react-email/components": "^1.0.1",
     "@react-email/render": "^2.0.1",
