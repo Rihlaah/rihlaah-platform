@@ -121,6 +121,30 @@ async function rollbackAuthUser(userId: string): Promise<void> {
   }
 }
 
+async function createPilgrimWithAuth(
+  formData: PilgrimFormData,
+  creatorUserId: string,
+  organizationId: string,
+): Promise<{ pilgrimId: string; authUserId: string; authUserWasNewlyCreated: boolean }> {
+  const { userId, wasAlreadyCreated } = await createAuthUser(formData.email);
+  if (!userId) {
+    throw new Error('Failed to get user ID from auth creation');
+  }
+  const pilgrimData = buildPilgrimData(formData, organizationId);
+  const result = await pilgrimService.createWithUser(
+    pilgrimData,
+    TEMPORARY_PASSWORD,
+    userId,
+    creatorUserId,
+    formData.status,
+  );
+  return {
+    pilgrimId: result.pilgrim.id,
+    authUserId: userId,
+    authUserWasNewlyCreated: !wasAlreadyCreated,
+  };
+}
+
 function buildPilgrimData(
   formData: PilgrimFormData,
   organizationId: string,
@@ -246,36 +270,22 @@ export default function NieuwePelgrimPage() {
 
     setSaving(true);
 
-    let userId: string | undefined = undefined;
+    let authUserId: string | undefined = undefined;
     let authUserWasNewlyCreated = false;
 
     try {
-      const { userId: responseUserId, wasAlreadyCreated } = await createAuthUser(formData.email);
-      userId = responseUserId;
-      authUserWasNewlyCreated = !wasAlreadyCreated;
+      const created = await createPilgrimWithAuth(formData, user.id, user.organization_id);
+      authUserId = created.authUserId;
+      authUserWasNewlyCreated = created.authUserWasNewlyCreated;
 
-      const pilgrimData = buildPilgrimData(formData, user.organization_id);
-
-      if (!userId) {
-        throw new Error('Failed to get user ID from auth creation');
-      }
-
-      const pilgrimResult = await pilgrimService.createWithUser(
-        pilgrimData,
-        TEMPORARY_PASSWORD,
-        userId,
-        user.id,
-        formData.status,
-      );
-
-      await uploadProfilePhoto(pilgrimResult.pilgrim.id, profilePhoto);
+      await uploadProfilePhoto(created.pilgrimId, profilePhoto);
 
       router.push('/dashboard/organisator/pelgrims');
     } catch (err: unknown) {
       console.error('Error creating pilgrim:', err);
 
-      if (authUserWasNewlyCreated && userId) {
-        await rollbackAuthUser(userId);
+      if (authUserWasNewlyCreated && authUserId) {
+        await rollbackAuthUser(authUserId);
       }
 
       setError(
