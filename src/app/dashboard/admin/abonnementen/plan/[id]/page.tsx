@@ -263,7 +263,7 @@ export default function PlanProfielPage() {
   const [success, setSuccess] = useState('');
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [conflictingOrganizations, setConflictingOrganizations] = useState<
-    Array<{ organizationId: string; company_name: string; actieveReizen: number }>
+    Array<{ organizationId: string; company_name: string; activeTrips: number }>
   >([]);
 
   useEffect(() => {
@@ -303,7 +303,7 @@ export default function PlanProfielPage() {
     conflictingOrganizations?: Array<{
       organizationId: string;
       company_name: string;
-      actieveReizen: number;
+      activeTrips: number;
     }>;
     message?: string;
   }) => {
@@ -476,7 +476,7 @@ export default function PlanProfielPage() {
             <ul className="list-inside list-disc space-y-2 text-gray-700">
               {conflictingOrganizations.map((org) => (
                 <li key={org.organizationId}>
-                  {org.company_name} ({org.actieveReizen} actieve reizen)
+                  {org.company_name} ({org.activeTrips} actieve reizen)
                 </li>
               ))}
             </ul>

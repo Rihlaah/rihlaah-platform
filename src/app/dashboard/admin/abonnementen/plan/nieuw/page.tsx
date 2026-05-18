@@ -14,14 +14,14 @@ function buildSubmitData(params: {
   prijsInput: string;
   pricePerPaxInput: string;
   organizersInput: string;
-  actieveReizenInput: string;
+  activeTripsInput: string;
 }): SubscriptionPlanFormData {
   return {
     ...params.formData,
     price: params.prijsInput === '' ? 0 : parseFloat(params.prijsInput) || 0,
     price_per_pax: params.pricePerPaxInput === '' ? 0 : parseFloat(params.pricePerPaxInput) || 0,
     organizers: params.organizersInput === '' ? 1 : parseInt(params.organizersInput) || 1,
-    active_trips: params.actieveReizenInput === '' ? 1 : parseInt(params.actieveReizenInput) || 1,
+    active_trips: params.activeTripsInput === '' ? 1 : parseInt(params.activeTripsInput) || 1,
   };
 }
 
@@ -40,7 +40,7 @@ export default function NieuwPlanPage() {
   const [prijsInput, setPrijsInput] = useState<string>('0');
   const [pricePerPaxInput, setPricePerPaxInput] = useState<string>('0');
   const [organizersInput, setOrganizersInput] = useState<string>('1');
-  const [actieveReizenInput, setActieveReizenInput] = useState<string>('1');
+  const [activeTripsInput, setActieveReizenInput] = useState<string>('1');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -62,7 +62,7 @@ export default function NieuwPlanPage() {
         prijsInput,
         pricePerPaxInput,
         organizersInput,
-        actieveReizenInput,
+        activeTripsInput,
       });
       await subscriptionPlanService.create(submitData);
       router.push('/dashboard/admin/abonnementen');
@@ -157,7 +157,7 @@ export default function NieuwPlanPage() {
                 <input
                   type="number"
                   min="-1"
-                  value={actieveReizenInput}
+                  value={activeTripsInput}
                   onChange={(e) => setActieveReizenInput(e.target.value)}
                   required
                   className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-400 focus:outline-none"

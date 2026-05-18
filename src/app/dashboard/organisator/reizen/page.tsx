@@ -42,9 +42,9 @@ async function navigateToNewTrip(context: NewTripNavigationContext): Promise<voi
   }
 }
 
-function getLimitModalMessage(maxActieveReizen: number | null): string {
-  if (maxActieveReizen !== null && maxActieveReizen > 0) {
-    return `Het maximum van ${maxActieveReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`;
+function getLimitModalMessage(maxActiveTrips: number | null): string {
+  if (maxActiveTrips !== null && maxActiveTrips > 0) {
+    return `Het maximum van ${maxActiveTrips} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`;
   }
   return 'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.';
 }
@@ -186,10 +186,9 @@ async function checkTripLimit(
   if (!limits) {
     return { allowed: false, maxTrips: 0 };
   }
-  const limitExceeded =
-    limits.maxActieveReizen !== -1 && activeTripsCount >= limits.maxActieveReizen;
+  const limitExceeded = limits.maxActiveTrips !== -1 && activeTripsCount >= limits.maxActiveTrips;
   if (limitExceeded) {
-    return { allowed: false, maxTrips: limits.maxActieveReizen };
+    return { allowed: false, maxTrips: limits.maxActiveTrips };
   }
   return { allowed: true };
 }
@@ -202,7 +201,7 @@ export default function ReizenPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showLimitModal, setShowLimitModal] = useState(false);
-  const [maxActieveReizen, setMaxActieveReizen] = useState<number | null>(null);
+  const [maxActiveTrips, setMaxActieveReizen] = useState<number | null>(null);
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const router = useRouter();
@@ -243,7 +242,7 @@ export default function ReizenPage() {
   const filteredTrips = filterTripsBySearch(trips, searchTerm);
   const sortedTrips = [...filteredTrips].sort(buildTripComparator(sortField, sortDirection));
   const emptyState = resolveEmptyStateFlags(sortedTrips, trips, searchTerm);
-  const limitModalMessage = getLimitModalMessage(maxActieveReizen);
+  const limitModalMessage = getLimitModalMessage(maxActiveTrips);
   const organizationId = user?.organization_id ?? '';
 
   const handleSort = (field: string) => {
