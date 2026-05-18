@@ -1383,7 +1383,7 @@ export default function NieuweReisPage() {
     lead_guide_id: formData.lead_guide_id ?? undefined,
     guides_info: leadGuideName ?? undefined,
     city_count: formData.city_count,
-    groups_count: 0,
+    group_count: 0,
     pilgrim_count: 0,
   });
 

@@ -275,7 +275,7 @@ export default function ReizenPage() {
     },
     {
       header: 'Groepen',
-      render: (trip) => trip.groups_count || 0,
+      render: (trip) => trip.group_count || 0,
     },
     {
       header: 'Pelgrims',
