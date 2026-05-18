@@ -16,8 +16,8 @@ dayjs.locale('nl');
 interface Activity {
   id: string;
   trip_id: string;
-  datum: string;
-  tijd: string;
+  date: string;
+  time: string;
   name: string;
   description: string;
   remarks?: string;
@@ -93,8 +93,8 @@ function generateDays(startDate: string, endDate: string, activities: Activity[]
   while (current.isSame(end, 'day') || current.isBefore(end, 'day')) {
     const dateStr = current.format('YYYY-MM-DD');
     const dayActivities = activities
-      .filter((activity) => activity.datum === dateStr)
-      .sort((activityA, activityB) => activityA.tijd.localeCompare(activityB.tijd));
+      .filter((activity) => activity.date === dateStr)
+      .sort((activityA, activityB) => activityA.time.localeCompare(activityB.time));
 
     days.push({
       date: dateStr,
@@ -171,7 +171,7 @@ function ActivityRow({
       className={`flex items-center gap-2 border-b border-gray-100 py-4 ${isEven ? 'bg-yellow-50' : 'bg-white'} transition-colors hover:bg-gray-50`}
     >
       <div className="flex w-[100px] items-center justify-center text-center text-lg text-gray-900">
-        {activity.tijd.substring(0, 5)}
+        {activity.time.substring(0, 5)}
       </div>
       <div className="flex w-[200px] items-center justify-center text-center text-lg text-gray-900">
         {activity.name}

@@ -35,6 +35,7 @@ import EditButton from '@/components/ui/EditButton';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 
 import type { RichTextEditorRef } from '@/components/ui/RichTextEditor';
+import type { ActivityData } from '@/lib/services/trip/trip-schedule-service';
 import type {
   Booking,
   Pilgrim,
@@ -85,18 +86,6 @@ interface MedicalNeedsData {
   totalPilgrims: number;
   medicalConditions: MedicalConditionCount[];
   mobilityNeeds: MobilityNeeds;
-}
-
-interface ScheduleEntry {
-  id?: string;
-  day: number;
-  title: string;
-  description?: string;
-}
-
-interface ScheduleData {
-  entries: ScheduleEntry[];
-  trip_id?: string;
 }
 
 interface RoomTypeEntry extends RoomTypeCount {
@@ -274,7 +263,7 @@ export default function TripDetailPage() {
   const [isSavingFlight, setIsSavingFlight] = useState(false);
 
   // Schedule state
-  const [scheduleData, setScheduleData] = useState<ScheduleData | null>(null);
+  const [scheduleData, setScheduleData] = useState<ActivityData[] | null>(null);
   const [loadingSchedule, setLoadingSchedule] = useState(false);
   const [showScheduleOverwriteModal, setShowScheduleOverwriteModal] = useState(false);
   const [scheduleRefreshKey, setScheduleRefreshKey] = useState(0);
@@ -4080,54 +4069,51 @@ export default function TripDetailPage() {
                   <SectionTitle title="Reisschema" className="mb-0" />
                 </div>
                 <div className="flex items-center space-x-3">
-                  {scheduleData &&
-                    scheduleData.entries?.length > 0 &&
-                    trip?.status !== 'archived' && (
-                      <button
-                        onClick={handleRefreshSchedule}
-                        disabled={loadingSchedule}
-                        className="p-2 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
-                        title="Reisschema bijwerken met laatste reisgegevens"
-                      >
-                        {loadingSchedule ? (
-                          <div className="h-[25px] w-[25px] animate-spin rounded-full border-b-2 border-gray-400"></div>
-                        ) : (
-                          <svg
-                            className="h-[25px] w-[25px]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                            />
-                          </svg>
-                        )}
-                      </button>
-                    )}
-                  {(!scheduleData || scheduleData.entries?.length === 0) &&
-                    trip?.status !== 'archived' && (
-                      <button
-                        onClick={handleCreateSchedule}
-                        disabled={loadingSchedule}
-                        className="flex items-center rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {loadingSchedule ? (
-                          <>
-                            <div className="mr-2 h-4 w-4 animate-spin rounded-full border-b-2 border-gray-800"></div>
-                            Schema aanmaken...
-                          </>
-                        ) : (
-                          'Schema aanmaken'
-                        )}
-                      </button>
-                    )}
+                  {scheduleData && scheduleData.length > 0 && trip?.status !== 'archived' && (
+                    <button
+                      onClick={handleRefreshSchedule}
+                      disabled={loadingSchedule}
+                      className="p-2 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
+                      title="Reisschema bijwerken met laatste reisgegevens"
+                    >
+                      {loadingSchedule ? (
+                        <div className="h-[25px] w-[25px] animate-spin rounded-full border-b-2 border-gray-400"></div>
+                      ) : (
+                        <svg
+                          className="h-[25px] w-[25px]"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                          />
+                        </svg>
+                      )}
+                    </button>
+                  )}
+                  {(!scheduleData || scheduleData.length === 0) && trip?.status !== 'archived' && (
+                    <button
+                      onClick={handleCreateSchedule}
+                      disabled={loadingSchedule}
+                      className="flex items-center rounded-lg bg-yellow-400 px-4 py-2 text-gray-800 transition-colors hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {loadingSchedule ? (
+                        <>
+                          <div className="mr-2 h-4 w-4 animate-spin rounded-full border-b-2 border-gray-800"></div>
+                          Schema aanmaken...
+                        </>
+                      ) : (
+                        'Schema aanmaken'
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
-              {scheduleData && scheduleData.entries?.length > 0 ? (
+              {scheduleData && scheduleData.length > 0 ? (
                 <TripSchedule
                   key={scheduleRefreshKey}
                   tripId={tripId}
