@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useTransition } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 
-import { toPng } from 'html-to-image';
+import { toJpeg } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import { ArrowLeft, Download, Loader2, Mail, Printer } from 'lucide-react';
 
@@ -269,9 +269,9 @@ async function generateInvoicePDF(elementId: string): Promise<jsPDF> {
     throw new Error('Factuur element niet gevonden');
   }
 
-  const dataUrl = await toPng(element, {
-    quality: 0.95,
-    pixelRatio: 2,
+  const dataUrl = await toJpeg(element, {
+    quality: 0.85,
+    pixelRatio: 1.5,
     backgroundColor: '#ffffff',
   });
 
@@ -295,7 +295,7 @@ async function generateInvoicePDF(elementId: string): Promise<jsPDF> {
   const finalHeight = imgProps.height * ratio;
   const imgX = (pdfWidth - finalWidth) / 2;
 
-  pdf.addImage(dataUrl, 'PNG', imgX, 0, finalWidth, finalHeight);
+  pdf.addImage(dataUrl, 'JPEG', imgX, 0, finalWidth, finalHeight);
 
   return pdf;
 }

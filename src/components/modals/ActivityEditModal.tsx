@@ -14,8 +14,8 @@ dayjs.locale('nl');
 interface Activity {
   id: string;
   trip_id: string;
-  datum: string;
-  tijd: string;
+  date: string;
+  time: string;
   name: string;
   description: string;
   remarks?: string;
@@ -89,8 +89,8 @@ const CHECKBOX_CLASS =
 function buildFormDataFromActivity(activity: Activity): FormData {
   return {
     activiteitstype: activity.activity_type || 'Actie',
-    datum: activity.datum,
-    starttijd: activity.tijd.substring(0, 5),
+    datum: activity.date,
+    starttijd: activity.time.substring(0, 5),
     titel: activity.name,
     description: activity.description,
     remarks: activity.remarks || '',
@@ -108,8 +108,8 @@ function buildCreateActivityPayload(
 ): Omit<Activity, 'id'> {
   return {
     trip_id: existingActivity?.trip_id || '',
-    datum: formData.datum,
-    tijd: formData.starttijd,
+    date: formData.datum,
+    time: formData.starttijd,
     name: formData.titel,
     description: formData.description,
     remarks: formData.remarks || undefined,
@@ -126,8 +126,8 @@ function buildCreateActivityPayload(
 function buildUpdatedActivityPayload(formData: FormData, activity: Activity): Activity {
   return {
     ...activity,
-    datum: formData.datum,
-    tijd: formData.starttijd,
+    date: formData.datum,
+    time: formData.starttijd,
     name: formData.titel,
     description: formData.description,
     remarks: formData.remarks || undefined,
@@ -635,7 +635,7 @@ export default function ActivityEditModal({
     return null;
   }
 
-  const displayDate = resolveDisplayDate(isCreateMode, selectedDate, activity?.datum);
+  const displayDate = resolveDisplayDate(isCreateMode, selectedDate, activity?.date);
 
   return (
     <ActivityModalLayout
