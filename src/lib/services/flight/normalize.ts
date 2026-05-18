@@ -3,6 +3,7 @@ import { FlightLookupError, type ParsedFlightNumber } from './types';
 const HTTP_BAD_REQUEST = 400;
 const TIME_START_INDEX = 11;
 const TIME_END_INDEX = 16;
+const HHMM_LENGTH = 5;
 const REGEX_CARRIER_GROUP = 1;
 const REGEX_FLIGHT_GROUP = 2;
 const DATE_PARTS_COUNT = 3;
@@ -113,7 +114,7 @@ export function extractTimeHHMM(timeString: string | null | undefined): string {
     return timeMatch[1];
   }
   if (/^\d{2}:\d{2}/.test(timeString)) {
-    return timeString.substring(0, 5);
+    return timeString.substring(0, HHMM_LENGTH);
   }
   return timeString.substring(TIME_START_INDEX, TIME_END_INDEX) || 'Onbekend';
 }
