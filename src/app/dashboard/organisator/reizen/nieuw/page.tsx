@@ -13,6 +13,7 @@ import OrganizerHeader from '@/components/layout/OrganizerHeader';
 import PageTitle from '@/components/layout/PageTitle';
 import SectionTitle from '@/components/layout/SectionTitle';
 
+import type { FlightData } from '@/lib/services/flight/flight-lookup-service';
 import type { Guide, TripFormData, User } from '@/lib/types';
 
 // Definieer eerst een losse type voor de form data van een vlucht segment
@@ -1158,11 +1159,7 @@ export default function NieuweReisPage() {
     });
   };
 
-  const applyFetchedFlightData = (
-    type: 'heen' | 'terug',
-    index: number,
-    data: Record<string, string>,
-  ) => {
+  const applyFetchedFlightData = (type: 'heen' | 'terug', index: number, data: FlightData) => {
     const flightKey = type === 'heen' ? 'heenvlucht' : 'terugvlucht';
     setFormData((prev) => {
       const newFlights = prev[flightKey].map((flight, legIndex) =>
