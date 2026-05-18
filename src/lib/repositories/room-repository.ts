@@ -1016,8 +1016,12 @@ export const roomAssignmentService = {
 
   async performAutomaticAssignment(accommodationId: string, tripId: string, assignedBy: string) {
     try {
-      const { performAutomaticRoomAssignment } = await import('@/lib/automatic-room-assignment');
-      return await performAutomaticRoomAssignment(accommodationId, tripId, assignedBy);
+      // Call the server action so the underlying admin-client logic
+      // executes on the server. A dynamic import from this client-bound
+      // repository previously bundled the service into the browser,
+      // where SUPABASE_SERVICE_ROLE_KEY is undefined.
+      const { runAutomaticRoomAssignment } = await import('@/lib/actions/room-assignment');
+      return await runAutomaticRoomAssignment(accommodationId, tripId, assignedBy);
     } catch (error) {
       console.error('Error in automatic room assignment:', error);
       const message = error instanceof Error ? error.message : 'Unknown error';
