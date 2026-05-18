@@ -134,7 +134,6 @@ async function insertPilgrimDocumentRecord(params: InsertPilgrimDocumentParams) 
     throw new Error('Failed to persist pilgrim document record');
   }
 
-  console.info('[pilgrim-document] inserted:', { pilgrimId, documentId: data.id });
   return data;
 }
 
