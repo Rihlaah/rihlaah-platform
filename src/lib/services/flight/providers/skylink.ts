@@ -1,18 +1,23 @@
 import 'server-only';
 
-import { extractTimeHHMM, resolveAirlineName, resolveAirportName } from '../normalize';
+import { resolveAirlineName, resolveAirportName } from '../normalize';
 
 import type { FlightData, ProviderLookup } from '../types';
 
-const SKYLINK_BASE_URL = 'https://api.skylinkapi.com/v1/flights/schedule';
+const SKYLINK_HOST = 'skylink-api.p.rapidapi.com';
+const SKYLINK_BASE_URL = `https://${SKYLINK_HOST}/v3/flight_status`;
 
-interface RawFlight {
-  departure?: { airport_iata?: string; scheduled_time?: string };
-  arrival?: { airport_iata?: string; scheduled_time?: string };
+interface RawEndpoint {
+  airport?: string;
+  scheduled_time?: string;
+  scheduled_date?: string;
 }
 
 interface RawResponse {
-  flights?: RawFlight[];
+  flight_number?: string;
+  airline?: string;
+  departure?: RawEndpoint;
+  arrival?: RawEndpoint;
 }
 
 function getApiKey(): string {
@@ -23,44 +28,55 @@ function getApiKey(): string {
   return key;
 }
 
-function buildUrl(carrierCode: string, flightNum: string, date: string): string {
-  const params = new URLSearchParams({
-    carrier: carrierCode,
-    flight_number: flightNum,
-    date,
-  });
-  return `${SKYLINK_BASE_URL}?${params.toString()}`;
+function buildUrl(carrierCode: string, flightNum: string): string {
+  return `${SKYLINK_BASE_URL}/${carrierCode}${flightNum}`;
+}
+
+function buildHeaders(): HeadersInit {
+  return {
+    'X-RapidAPI-Key': getApiKey(),
+    'X-RapidAPI-Host': SKYLINK_HOST,
+  };
+}
+
+function normalizeTime(value: string | undefined): string {
+  if (!value) {
+    return 'Onbekend';
+  }
+  const trimmed = value.trim();
+  return /^\d{2}:\d{2}/.test(trimmed) ? trimmed.substring(0, 5) : 'Onbekend';
 }
 
 function mapFlight(
-  raw: RawFlight,
+  raw: RawResponse,
   carrierCode: string,
   flightNum: string,
   direction: string,
 ): FlightData {
   return {
     flight_number: `${carrierCode}${flightNum}`,
-    airline: resolveAirlineName(carrierCode),
-    departure_airport: resolveAirportName(raw.departure?.airport_iata),
-    departure_time: extractTimeHHMM(raw.departure?.scheduled_time),
-    arrival_airport: resolveAirportName(raw.arrival?.airport_iata),
-    arrival_time: extractTimeHHMM(raw.arrival?.scheduled_time),
+    airline: raw.airline ?? resolveAirlineName(carrierCode),
+    departure_airport: resolveAirportName(raw.departure?.airport),
+    departure_time: normalizeTime(raw.departure?.scheduled_time),
+    arrival_airport: resolveAirportName(raw.arrival?.airport),
+    arrival_time: normalizeTime(raw.arrival?.scheduled_time),
     flight_type: 'direct',
     direction,
   };
 }
 
-export const skylink: ProviderLookup = async ({ carrierCode, flightNum, date, direction }) => {
-  const response = await fetch(buildUrl(carrierCode, flightNum, date), {
-    headers: { Authorization: `Bearer ${getApiKey()}` },
-  });
+function hasUsableData(raw: RawResponse): boolean {
+  return Boolean(raw.departure?.airport || raw.arrival?.airport);
+}
+
+export const skylink: ProviderLookup = async ({ carrierCode, flightNum, direction }) => {
+  const response = await fetch(buildUrl(carrierCode, flightNum), { headers: buildHeaders() });
   if (!response.ok) {
     return null;
   }
   const payload = (await response.json()) as RawResponse;
-  const flight = payload.flights?.[0];
-  if (!flight) {
+  if (!hasUsableData(payload)) {
     return null;
   }
-  return mapFlight(flight, carrierCode, flightNum, direction);
+  return mapFlight(payload, carrierCode, flightNum, direction);
 };
