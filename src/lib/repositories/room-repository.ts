@@ -876,10 +876,19 @@ export const roomAssignmentService = {
       `,
       )
       .eq('id', assignmentId)
-      .single();
+      .maybeSingle();
 
-    if (fetchError || !assignment) {
-      throw new Error('Assignment not found');
+    if (fetchError) {
+      console.error('Supabase error fetching room assignment:', fetchError);
+      throw new Error(`Database error: ${fetchError.message}`);
+    }
+
+    // Idempotent: a concurrent or retried delete may have already removed
+    // the row. Treat as success rather than surfacing "Assignment not found"
+    // to the UI when the user did nothing wrong.
+    if (!assignment) {
+      console.warn('[room-assignments] already removed:', { assignmentId });
+      return;
     }
 
     const roomAvailabilityData = assignment.room_availability as unknown as {
