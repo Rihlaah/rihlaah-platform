@@ -8,7 +8,7 @@ import type { TripFormDataInput } from '@/lib/validations/trip.schema';
 
 export interface TripLimitError {
   code: 'TRIP_LIMIT_REACHED';
-  maxActieveReizen: number;
+  maxActiveTrips: number;
   message: string;
 }
 
@@ -38,14 +38,14 @@ const DEFAULT_TRIP_SETTINGS: TripDefaultSettings = {
   auto_deactivate_pilgrims_days_after_trip: 14,
 };
 
-const REISCODE_PREFIX = 'UMR';
-const MAX_REISCODE_ATTEMPTS = 3;
-const DUPLICATE_REISCODE_ERROR =
+const TRIP_CODE_PREFIX = 'UMR';
+const MAX_TRIP_CODE_ATTEMPTS = 3;
+const DUPLICATE_TRIP_CODE_ERROR =
   'duplicate key value violates unique constraint "trips_trip_code_key"';
 const DEFAULT_AUTO_DEACTIVATE_DAYS = 14;
-const REISCODE_RANDOM_BASE = 36;
-const REISCODE_RANDOM_START = 2;
-const REISCODE_RANDOM_END = 8;
+const TRIP_CODE_RANDOM_BASE = 36;
+const TRIP_CODE_RANDOM_START = 2;
+const TRIP_CODE_RANDOM_END = 8;
 
 async function fetchOrCreateTripSettings(organizationId: string): Promise<TripDefaultSettings> {
   const { data: settings, error } = await getSupabaseAdmin()
@@ -125,16 +125,16 @@ async function checkTripLimitForOrganization(
     if (!limits) {
       return {
         code: 'TRIP_LIMIT_REACHED',
-        maxActieveReizen: 0,
+        maxActiveTrips: 0,
         message: 'Geen actief abonnement gevonden. Neem contact op met uw accountmanager.',
       };
     }
 
-    if (limits.maxActieveReizen !== -1 && activeTripsCount >= limits.maxActieveReizen) {
+    if (limits.maxActiveTrips !== -1 && activeTripsCount >= limits.maxActiveTrips) {
       return {
         code: 'TRIP_LIMIT_REACHED',
-        maxActieveReizen: limits.maxActieveReizen,
-        message: `Het maximum van ${limits.maxActieveReizen} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`,
+        maxActiveTrips: limits.maxActiveTrips,
+        message: `Het maximum van ${limits.maxActiveTrips} actieve reizen is bereikt. Nieuwe reizen kunnen niet worden aangemaakt. Neem contact op met uw accountmanager om uw licentie aan te passen.`,
       };
     }
   } catch {
@@ -147,12 +147,12 @@ async function checkTripLimitForOrganization(
 function generateUniqueTripCode(): string {
   const now = new Date();
   const randomSuffix = Math.random()
-    .toString(REISCODE_RANDOM_BASE)
-    .substring(REISCODE_RANDOM_START, REISCODE_RANDOM_END)
+    .toString(TRIP_CODE_RANDOM_BASE)
+    .substring(TRIP_CODE_RANDOM_START, TRIP_CODE_RANDOM_END)
     .toUpperCase();
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
-  return `${REISCODE_PREFIX}${now.getFullYear()}${month}${day}${randomSuffix}`;
+  return `${TRIP_CODE_PREFIX}${now.getFullYear()}${month}${day}${randomSuffix}`;
 }
 
 async function insertTripWithRetry(
@@ -162,7 +162,7 @@ async function insertTripWithRetry(
   let trip_code = initialTripCode;
   let attempts = 0;
 
-  while (attempts < MAX_REISCODE_ATTEMPTS) {
+  while (attempts < MAX_TRIP_CODE_ATTEMPTS) {
     const { data, error } = await getSupabaseAdmin()
       .from('trips')
       .insert({ ...tripData, trip_code })
@@ -173,9 +173,9 @@ async function insertTripWithRetry(
       return data as Trip;
     }
 
-    const isDuplicateTripCode = error.message?.includes(DUPLICATE_REISCODE_ERROR);
+    const isDuplicateTripCode = error.message?.includes(DUPLICATE_TRIP_CODE_ERROR);
 
-    if (isDuplicateTripCode && attempts + 1 < MAX_REISCODE_ATTEMPTS) {
+    if (isDuplicateTripCode && attempts + 1 < MAX_TRIP_CODE_ATTEMPTS) {
       attempts++;
       trip_code = generateUniqueTripCode();
       continue;

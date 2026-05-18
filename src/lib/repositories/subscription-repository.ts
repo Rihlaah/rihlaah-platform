@@ -12,14 +12,14 @@ import type {
 
 // ─── Subscription plan helpers ────────────────────────────────────────────────
 
-type PlanLimits = { maxOrganizers: number; maxActieveReizen: number };
+type PlanLimits = { maxOrganizers: number; maxActiveTrips: number };
 
 type PlanLimitsRow = { organizers: number; active_trips: number };
 
 type ConflictingOrganization = {
   organizationId: string;
   company_name: string;
-  actieveReizen: number;
+  activeTrips: number;
 };
 
 type SubscriptionForConflict = {
@@ -42,7 +42,7 @@ function extractPlanFromJoinResult(
 function buildPlanLimits(plan: PlanLimitsRow | null): PlanLimits {
   return {
     maxOrganizers: plan?.organizers ?? 0,
-    maxActieveReizen: plan?.active_trips ?? 0,
+    maxActiveTrips: plan?.active_trips ?? 0,
   };
 }
 
@@ -93,7 +93,7 @@ async function buildConflictingOrganizationEntry(
   return {
     organizationId: subscription.organization_id,
     company_name: extractCompanyName(subscription.organization, 'Onbekend'),
-    actieveReizen: activeTripsCount,
+    activeTrips: activeTripsCount,
   };
 }
 
@@ -136,7 +136,7 @@ function throwTripLimitReductionBlocked(
   throw error;
 }
 
-async function enforceActieveReizenReduction(
+async function enforceActiveTripLimitReduction(
   planId: string,
   currentValue: number,
   newValue: number,
@@ -155,15 +155,15 @@ async function enforceActieveReizenReduction(
   }
 }
 
-async function validateActieveReizenUpdate(
+async function validateActiveTripLimitUpdate(
   planId: string,
-  newActieveReizen: number,
+  newActiveTripLimit: number,
 ): Promise<void> {
   const currentPlan = await subscriptionPlanService.getById(planId);
   const currentValue = Number(currentPlan.active_trips);
-  const newValue = Number(newActieveReizen);
+  const newValue = Number(newActiveTripLimit);
 
-  await enforceActieveReizenReduction(planId, currentValue, newValue);
+  await enforceActiveTripLimitReduction(planId, currentValue, newValue);
 }
 
 async function persistSubscriptionPlanUpdate(
@@ -450,7 +450,7 @@ export const subscriptionPlanService = {
 
   async update(id: string, formData: Partial<SubscriptionPlanFormData>): Promise<SubscriptionPlan> {
     if (formData.active_trips !== undefined && formData.active_trips !== null) {
-      await validateActieveReizenUpdate(id, formData.active_trips);
+      await validateActiveTripLimitUpdate(id, formData.active_trips);
     }
 
     return persistSubscriptionPlanUpdate(id, formData);

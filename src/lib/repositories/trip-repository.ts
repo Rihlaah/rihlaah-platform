@@ -19,10 +19,10 @@ import type {
 
 const TRIP_ACTIVE_STATUSES = ['on_trip', 'planned'] as const;
 const TRIP_ARCHIVED_STATUS = 'archived';
-const REISCODE_PREFIX = 'UMR';
-const MAX_REISCODE_ATTEMPTS = 3;
-const REISCODE_RANDOM_BASE = 36;
-const REISCODE_RANDOM_END = 8;
+const TRIP_CODE_PREFIX = 'UMR';
+const MAX_TRIP_CODE_ATTEMPTS = 3;
+const TRIP_CODE_RANDOM_BASE = 36;
+const TRIP_CODE_RANDOM_END = 8;
 
 async function fetchTripStatus(tripId: string): Promise<string | null> {
   const { data, error } = await supabase.from('trips').select('status').eq('id', tripId).single();
@@ -38,12 +38,12 @@ async function fetchTripStatus(tripId: string): Promise<string | null> {
 function generateUniqueTripCode(): string {
   const now = new Date();
   const randomSuffix = Math.random()
-    .toString(REISCODE_RANDOM_BASE)
-    .substring(2, REISCODE_RANDOM_END)
+    .toString(TRIP_CODE_RANDOM_BASE)
+    .substring(2, TRIP_CODE_RANDOM_END)
     .toUpperCase();
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
-  return `${REISCODE_PREFIX}${now.getFullYear()}${month}${day}${randomSuffix}`;
+  return `${TRIP_CODE_PREFIX}${now.getFullYear()}${month}${day}${randomSuffix}`;
 }
 
 async function fetchTripDefaultSettings(organizationId: string): Promise<{
@@ -87,8 +87,8 @@ async function checkTripLimit(organizationId: string, activeCount: number): Prom
     throw new Error('TRIP_LIMIT_REACHED:0');
   }
 
-  if (limits.maxActieveReizen !== -1 && activeCount >= limits.maxActieveReizen) {
-    throw new Error(`TRIP_LIMIT_REACHED:${limits.maxActieveReizen}`);
+  if (limits.maxActiveTrips !== -1 && activeCount >= limits.maxActiveTrips) {
+    throw new Error(`TRIP_LIMIT_REACHED:${limits.maxActiveTrips}`);
   }
 }
 
@@ -96,7 +96,7 @@ async function insertTripWithRetry(tripData: Record<string, unknown>): Promise<T
   let trip_code = tripData.trip_code as string;
   let attempts = 0;
 
-  while (attempts < MAX_REISCODE_ATTEMPTS) {
+  while (attempts < MAX_TRIP_CODE_ATTEMPTS) {
     const { data, error } = await supabase
       .from('trips')
       .insert({ ...tripData, trip_code })
@@ -111,7 +111,7 @@ async function insertTripWithRetry(tripData: Record<string, unknown>): Promise<T
       'duplicate key value violates unique constraint "trips_trip_code_key"',
     );
 
-    if (isDuplicateTripCode && attempts + 1 < MAX_REISCODE_ATTEMPTS) {
+    if (isDuplicateTripCode && attempts + 1 < MAX_TRIP_CODE_ATTEMPTS) {
       attempts++;
       trip_code = generateUniqueTripCode();
       continue;

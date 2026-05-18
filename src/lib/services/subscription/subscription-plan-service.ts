@@ -21,12 +21,12 @@ export class SubscriptionPlanError extends Error {
 interface ConflictingOrganization {
   organizationId: string;
   company_name: string;
-  actieveReizen: number;
+  activeTrips: number;
 }
 
 interface SubscriptionPlanLimits {
   maxOrganizers: number;
-  maxActieveReizen: number;
+  maxActiveTrips: number;
 }
 
 async function verifyAdminAccess(authUserId: string): Promise<void> {
@@ -114,7 +114,7 @@ async function findConflictingOrganizations(params: {
       conflicts.push({
         organizationId: subscription.organization_id,
         company_name,
-        actieveReizen: activeCount,
+        activeTrips: activeCount,
       });
     }
   }
@@ -274,6 +274,6 @@ export async function getSubscriptionLimits(
 
   return {
     maxOrganizers: plan.organizers ?? 0,
-    maxActieveReizen: plan.active_trips ?? 0,
+    maxActiveTrips: plan.active_trips ?? 0,
   };
 }
