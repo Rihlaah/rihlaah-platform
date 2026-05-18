@@ -12,7 +12,7 @@ export interface Trip {
   start_date: string;
   end_date: string;
   description?: string;
-  groups_count: number;
+  group_count: number;
   pilgrim_count: number;
   guides_info?: string;
   lead_guide_id?: string;
@@ -38,7 +38,7 @@ export interface TripFormData {
   start_date: string;
   end_date: string;
   description?: string;
-  groups_count?: number;
+  group_count?: number;
   pilgrim_count?: number;
   guides_info?: string;
   lead_guide_id?: string;
@@ -164,7 +164,7 @@ export interface TripWithDetails extends Trip {
   transport: TripTransport[];
   pilgrims?: PilgrimWithGroup[];
   groups?: Group[];
-  begeleider?: {
+  lead_guide?: {
     id: string;
     first_name: string;
     last_name: string;

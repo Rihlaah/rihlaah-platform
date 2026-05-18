@@ -9,11 +9,8 @@ interface TripCardProps {
     trip_name: string;
     start_date: string;
     end_date: string;
-    guide_naam?: string;
-    aantal_pelgrims?: number;
-    hoofdstad?: string;
     status?: string;
-    begeleider?: {
+    lead_guide?: {
       id: string;
       first_name: string;
       last_name: string;
@@ -98,8 +95,8 @@ function TripMetric({
 }
 
 function getGuideLabel(trip: TripCardProps['trip']) {
-  return trip.begeleider
-    ? `${trip.begeleider.first_name} ${trip.begeleider.last_name}`
+  return trip.lead_guide
+    ? `${trip.lead_guide.first_name} ${trip.lead_guide.last_name}`
     : 'Geen begeleider';
 }
 
