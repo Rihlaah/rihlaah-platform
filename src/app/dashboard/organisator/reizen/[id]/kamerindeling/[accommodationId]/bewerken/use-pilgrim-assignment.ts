@@ -33,6 +33,13 @@ type RoomAvailabilitySnapshot = {
 
 const ARCHIVED_ERROR = 'Kamerindeling van gearchiveerde reizen kan niet worden bewerkt';
 
+// Module-level dedup + serialization for pilgrim removals. Without this,
+// rapid clicks let optimistic UI updates race the backend: a background
+// reload can land between two deletes and re-introduce a pilgrim the user
+// has already removed.
+const inflightRemovals = new Set<string>();
+let removalChain: Promise<void> = Promise.resolve();
+
 function isArchived(trip: TripWithDetails | null): boolean {
   return trip?.status === 'archived';
 }
@@ -216,9 +223,14 @@ async function executePilgrimRemoval({
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('roomDataChanged'));
   }
-  actions.loadRoomData(false).catch((err: unknown) => {
-    console.error('Background reload failed:', err);
-  });
+  // Only refresh once the queue drains. Otherwise a reload that completes
+  // between two queued deletes overwrites our optimistic state with a
+  // half-deleted DB snapshot and the second pilgrim "reappears".
+  if (inflightRemovals.size <= 1) {
+    actions.loadRoomData(false).catch((err: unknown) => {
+      console.error('Background reload failed:', err);
+    });
+  }
 }
 
 interface PilgrimAdditionParams {
@@ -252,16 +264,12 @@ async function executePilgrimAddition({
   });
 }
 
-async function safeRemovePilgrim(
+async function runPilgrimRemoval(
   ids: { assignmentId: string; pilgrimId: string },
   read: AssignmentReadState,
   actions: AssignmentStateActions,
 ): Promise<void> {
   const { assignmentId, pilgrimId } = ids;
-  if (isArchived(read.trip)) {
-    actions.setError(ARCHIVED_ERROR);
-    return;
-  }
   const snapshot = takeSnapshot(read);
   try {
     actions.setSaving(true);
@@ -271,8 +279,31 @@ async function safeRemovePilgrim(
     restoreSnapshot(snapshot, actions);
     actions.setError('Fout bij het verwijderen van pelgrim');
   } finally {
+    inflightRemovals.delete(assignmentId);
     actions.setSaving(false);
   }
+}
+
+async function safeRemovePilgrim(
+  ids: { assignmentId: string; pilgrimId: string },
+  read: AssignmentReadState,
+  actions: AssignmentStateActions,
+): Promise<void> {
+  if (isArchived(read.trip)) {
+    actions.setError(ARCHIVED_ERROR);
+    return;
+  }
+  // Ignore duplicate clicks on the same assignment while a previous
+  // removal is in flight — they always end up hitting the "already
+  // removed" path on the backend.
+  if (inflightRemovals.has(ids.assignmentId)) {
+    return;
+  }
+  inflightRemovals.add(ids.assignmentId);
+  // Serialize removals so the optimistic UI updates and the backend
+  // confirmations stay in lockstep.
+  removalChain = removalChain.then(() => runPilgrimRemoval(ids, read, actions));
+  return removalChain;
 }
 
 async function safeAddPilgrim(
