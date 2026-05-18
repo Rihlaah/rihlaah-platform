@@ -39,20 +39,24 @@ function buildHeaders(): HeadersInit {
   };
 }
 
+const HHMM_LENGTH = 5;
+
 function normalizeTime(value: string | undefined): string {
   if (!value) {
     return 'Onbekend';
   }
   const trimmed = value.trim();
-  return /^\d{2}:\d{2}/.test(trimmed) ? trimmed.substring(0, 5) : 'Onbekend';
+  return /^\d{2}:\d{2}/.test(trimmed) ? trimmed.substring(0, HHMM_LENGTH) : 'Onbekend';
 }
 
-function mapFlight(
-  raw: RawResponse,
-  carrierCode: string,
-  flightNum: string,
-  direction: string,
-): FlightData {
+interface MapInput {
+  raw: RawResponse;
+  carrierCode: string;
+  flightNum: string;
+  direction: string;
+}
+
+function mapFlight({ raw, carrierCode, flightNum, direction }: MapInput): FlightData {
   return {
     flight_number: `${carrierCode}${flightNum}`,
     airline: raw.airline ?? resolveAirlineName(carrierCode),
@@ -78,5 +82,5 @@ export const skylink: ProviderLookup = async ({ carrierCode, flightNum, directio
   if (!hasUsableData(payload)) {
     return null;
   }
-  return mapFlight(payload, carrierCode, flightNum, direction);
+  return mapFlight({ raw: payload, carrierCode, flightNum, direction });
 };

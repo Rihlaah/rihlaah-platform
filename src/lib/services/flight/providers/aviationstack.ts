@@ -40,12 +40,14 @@ function pickMatchingFlight(flights: RawFlight[], carrierCode: string): RawFligh
   return flights.find((flight) => (flight.airline?.iata ?? '').toUpperCase() === expectedAirline);
 }
 
-function mapFlight(
-  raw: RawFlight,
-  carrierCode: string,
-  flightNum: string,
-  direction: string,
-): FlightData {
+interface MapInput {
+  raw: RawFlight;
+  carrierCode: string;
+  flightNum: string;
+  direction: string;
+}
+
+function mapFlight({ raw, carrierCode, flightNum, direction }: MapInput): FlightData {
   return {
     flight_number: `${carrierCode}${flightNum}`,
     airline: resolveAirlineName(carrierCode),
@@ -74,5 +76,5 @@ export const aviationstack: ProviderLookup = async ({
     return null;
   }
   const match = pickMatchingFlight(flights, carrierCode) ?? flights[0];
-  return mapFlight(match, carrierCode, flightNum, direction);
+  return mapFlight({ raw: match, carrierCode, flightNum, direction });
 };

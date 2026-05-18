@@ -49,12 +49,14 @@ function pickArrivalIata(raw: RawLiveFlight): string | undefined {
   return raw.destination_iata ?? raw.arrival_iata;
 }
 
-function mapFlight(
-  raw: RawLiveFlight,
-  carrierCode: string,
-  flightNum: string,
-  direction: string,
-): FlightData {
+interface MapInput {
+  raw: RawLiveFlight;
+  carrierCode: string;
+  flightNum: string;
+  direction: string;
+}
+
+function mapFlight({ raw, carrierCode, flightNum, direction }: MapInput): FlightData {
   return {
     flight_number: `${carrierCode}${flightNum}`,
     airline: resolveAirlineName(carrierCode),
@@ -78,5 +80,5 @@ export const pocketworld: ProviderLookup = async ({ carrierCode, flightNum, dire
   if (!match) {
     return null;
   }
-  return mapFlight(match, carrierCode, flightNum, direction);
+  return mapFlight({ raw: match, carrierCode, flightNum, direction });
 };
