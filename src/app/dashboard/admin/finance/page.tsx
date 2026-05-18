@@ -18,11 +18,11 @@ interface FinanceData {
   organization_id: string;
   company_name: string;
   logo_url: string | null;
-  aantal_boekingen: number;
-  aantal_pelgrims: number;
-  vaste_kosten: number;
-  variabele_kosten: number;
-  totaal_bedrag: number;
+  booking_count: number;
+  pilgrim_count: number;
+  fixed_costs: number;
+  variable_costs: number;
+  total_amount: number;
   invoice_status: 'open' | 'paid';
 }
 
@@ -230,25 +230,25 @@ function FinanceContent() {
     },
     {
       header: 'Boekingen',
-      render: (item: FinanceData) => <span className="text-gray-900">{item.aantal_boekingen}</span>,
+      render: (item: FinanceData) => <span className="text-gray-900">{item.booking_count}</span>,
       className: 'text-left',
     },
     {
       header: 'Pelgrims',
-      render: (item: FinanceData) => <span className="text-gray-900">{item.aantal_pelgrims}</span>,
+      render: (item: FinanceData) => <span className="text-gray-900">{item.pilgrim_count}</span>,
       className: 'text-left',
     },
     {
       header: 'Vaste Kosten',
       render: (item: FinanceData) => (
-        <span className="text-gray-900 tabular-nums">{formatCurrency(item.vaste_kosten)}</span>
+        <span className="text-gray-900 tabular-nums">{formatCurrency(item.fixed_costs)}</span>
       ),
       className: 'text-left',
     },
     {
       header: 'Variabele Kosten',
       render: (item: FinanceData) => (
-        <span className="text-gray-900 tabular-nums">{formatCurrency(item.variabele_kosten)}</span>
+        <span className="text-gray-900 tabular-nums">{formatCurrency(item.variable_costs)}</span>
       ),
       className: 'text-left',
     },
@@ -256,7 +256,7 @@ function FinanceContent() {
       header: 'Totaal',
       render: (item: FinanceData) => (
         <span className="font-medium text-gray-900 tabular-nums">
-          {formatCurrency(item.totaal_bedrag)}
+          {formatCurrency(item.total_amount)}
         </span>
       ),
       className: 'text-left',

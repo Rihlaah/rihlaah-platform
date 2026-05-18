@@ -11,11 +11,11 @@ interface OrganizationFinance {
   organization_id: string;
   company_name: string;
   logo_url: string | null;
-  aantal_boekingen: number;
-  aantal_pelgrims: number;
-  vaste_kosten: number;
-  variabele_kosten: number;
-  totaal_bedrag: number;
+  booking_count: number;
+  pilgrim_count: number;
+  fixed_costs: number;
+  variable_costs: number;
+  total_amount: number;
   invoice_status: string;
 }
 
@@ -91,11 +91,11 @@ async function calculateOrganizationFinance(
     organization_id: orgId,
     company_name: context.org.company_name as string,
     logo_url: extractLogoUrl(context.org.organization_booking_settings),
-    aantal_boekingen: bookingStats.count,
-    aantal_pelgrims: bookingStats.pilgrims,
-    vaste_kosten: fixedCosts,
-    variabele_kosten: bookingStats.variableRevenue,
-    totaal_bedrag: fixedCosts + bookingStats.variableRevenue,
+    booking_count: bookingStats.count,
+    pilgrim_count: bookingStats.pilgrims,
+    fixed_costs: fixedCosts,
+    variable_costs: bookingStats.variableRevenue,
+    total_amount: fixedCosts + bookingStats.variableRevenue,
     invoice_status: invoiceStatus,
   };
 }
