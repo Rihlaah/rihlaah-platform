@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { checkUserRole } from '@/lib/auth-utils';
 import { userService } from '@/lib/database';
+import { calculateTripStatus } from '@/lib/helpers/trip-utils';
 import { supabase } from '@/lib/supabase/client';
 import Logo from '@/components/layout/Logo';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -91,29 +92,15 @@ function buildWeatherFromItems(items: WeatherItem[]): WeatherState {
   return weather;
 }
 
-function filterActiveTrips(allTrips: Trip[], today: Date): Trip[] {
-  return allTrips.filter((trip) => {
-    if (trip.status === 'on_trip') {
-      return true;
-    }
-    const startDate = new Date(trip.start_date);
-    const endDate = new Date(trip.end_date);
-    startDate.setHours(0, 0, 0, 0);
-    endDate.setHours(0, 0, 0, 0);
-    return today >= startDate && today <= endDate && trip.status !== 'archived';
-  });
+function filterActiveTrips(allTrips: Trip[]): Trip[] {
+  return allTrips.filter(
+    (trip) => calculateTripStatus(trip.start_date, trip.end_date) === 'on_trip',
+  );
 }
 
-function filterUpcomingTrips(allTrips: Trip[], today: Date): Trip[] {
+function filterUpcomingTrips(allTrips: Trip[]): Trip[] {
   return allTrips
-    .filter((trip) => {
-      if (trip.status === 'archived') {
-        return false;
-      }
-      const startDate = new Date(trip.start_date);
-      startDate.setHours(0, 0, 0, 0);
-      return trip.status === 'planned' && startDate > today;
-    })
+    .filter((trip) => calculateTripStatus(trip.start_date, trip.end_date) === 'planned')
     .sort(
       (tripA, tripB) => new Date(tripA.start_date).getTime() - new Date(tripB.start_date).getTime(),
     )
@@ -493,10 +480,8 @@ export default function DashboardPage() {
         return;
       }
       const allTrips = (await response.json()) as Trip[];
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      setActiveTrips(filterActiveTrips(allTrips, today));
-      setUpcomingTrips(filterUpcomingTrips(allTrips, today));
+      setActiveTrips(filterActiveTrips(allTrips));
+      setUpcomingTrips(filterUpcomingTrips(allTrips));
     } catch (err: unknown) {
       console.error('Error loading trips:', err);
     }

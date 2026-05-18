@@ -3,6 +3,8 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
+import { calculateTripStatus } from '@/lib/helpers/trip-utils';
+
 interface TripCardProps {
   trip: {
     id: string;
@@ -33,17 +35,7 @@ function formatDate(dateString: string) {
 }
 
 function isTripCurrentlyActive(trip: TripCardProps['trip']) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const startDate = new Date(trip.start_date);
-  const endDate = new Date(trip.end_date);
-  startDate.setHours(0, 0, 0, 0);
-  endDate.setHours(0, 0, 0, 0);
-
-  return (
-    trip.status === 'on_trip' ||
-    (today >= startDate && today <= endDate && trip.status !== 'archived')
-  );
+  return calculateTripStatus(trip.start_date, trip.end_date) === 'on_trip';
 }
 
 function findCurrentCity(
