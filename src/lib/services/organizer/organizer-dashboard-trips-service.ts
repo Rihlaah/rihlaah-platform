@@ -22,12 +22,12 @@ const DASHBOARD_TRIPS_SELECT = `
   groups(count),
   trip_pilgrims(count),
   trip_accommodations(id, city, check_in_date, check_out_date),
-  begeleider:guides!trips_lead_guide_id_fkey(id, first_name, last_name)
+  lead_guide:guides!trips_lead_guide_id_fkey(id, first_name, last_name)
 `;
 
 type SummaryRow = {
   guides_info: string | null;
-  begeleider:
+  lead_guide:
     | { first_name: string; last_name: string }
     | { first_name: string; last_name: string }[]
     | null;
@@ -38,12 +38,12 @@ type SummaryRow = {
 
 function mapDashboardRow(row: unknown): Trip {
   const trip = row as SummaryRow;
-  const guide = Array.isArray(trip.begeleider) ? trip.begeleider[0] : trip.begeleider;
+  const guide = Array.isArray(trip.lead_guide) ? trip.lead_guide[0] : trip.lead_guide;
   return {
     ...trip,
     guides_info: trip.guides_info ?? (guide ? `${guide.first_name} ${guide.last_name}` : null),
     pilgrim_count: trip.trip_pilgrims?.[0]?.count ?? 0,
-    groups_count: trip.groups?.[0]?.count ?? 0,
+    group_count: trip.groups?.[0]?.count ?? 0,
   } as unknown as Trip;
 }
 

@@ -252,7 +252,7 @@ export const tripService = {
         groups(count),
         trip_pilgrims(count),
         trip_accommodations(id, city, check_in_date, check_out_date),
-        begeleider:guides!trips_lead_guide_id_fkey(id, first_name, last_name)
+        lead_guide:guides!trips_lead_guide_id_fkey(id, first_name, last_name)
       `,
       )
       .eq('organization_id', organizationId)
@@ -265,7 +265,7 @@ export const tripService = {
 
     type SummaryRow = {
       guides_info: string | null;
-      begeleider:
+      lead_guide:
         | { first_name: string; last_name: string }
         | { first_name: string; last_name: string }[]
         | null;
@@ -278,12 +278,12 @@ export const tripService = {
       // The Supabase-generated type expresses the FK join as an array. For
       // this FK the join is always single-row, so we read the first element.
       const trip = row as unknown as SummaryRow;
-      const guide = Array.isArray(trip.begeleider) ? trip.begeleider[0] : trip.begeleider;
+      const guide = Array.isArray(trip.lead_guide) ? trip.lead_guide[0] : trip.lead_guide;
       return {
         ...trip,
         guides_info: trip.guides_info ?? (guide ? `${guide.first_name} ${guide.last_name}` : null),
         pilgrim_count: trip.trip_pilgrims?.[0]?.count ?? 0,
-        groups_count: trip.groups?.[0]?.count ?? 0,
+        group_count: trip.groups?.[0]?.count ?? 0,
       };
     }) as unknown as Trip[];
   },
@@ -294,7 +294,7 @@ export const tripService = {
       .select(
         `
         *,
-        begeleider:guides!trips_lead_guide_id_fkey(id, first_name, last_name),
+        lead_guide:guides!trips_lead_guide_id_fkey(id, first_name, last_name),
         trip_pilgrims(id),
         groups(id),
         trip_accommodations(id, city, check_in_date, check_out_date)
@@ -310,11 +310,11 @@ export const tripService = {
 
     return (data || []).map((trip) => ({
       ...trip,
-      guides_info: trip.begeleider
-        ? `${trip.begeleider.first_name} ${trip.begeleider.last_name}`
+      guides_info: trip.lead_guide
+        ? `${trip.lead_guide.first_name} ${trip.lead_guide.last_name}`
         : null,
       pilgrim_count: trip.trip_pilgrims ? trip.trip_pilgrims.length : 0,
-      groups_count: trip.groups ? trip.groups.length : 0,
+      group_count: trip.groups ? trip.groups.length : 0,
     })) as Trip[];
   },
 

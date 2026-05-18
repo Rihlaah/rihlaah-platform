@@ -35,7 +35,7 @@ interface TripPilgrimRow {
 async function fetchTripDetails(client: DashboardClient, tripId: string) {
   const { data, error } = await client
     .from('trips')
-    .select('*, begeleider:guides(id, first_name, last_name)')
+    .select('*, lead_guide:guides(id, first_name, last_name)')
     .eq('id', tripId)
     .single();
 
