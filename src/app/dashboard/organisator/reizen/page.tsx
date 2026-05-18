@@ -4,7 +4,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { tripService, userService } from '@/lib/database';
-import { getTripStatusColor, getTripStatusText } from '@/lib/helpers/trip-utils';
+import {
+  calculateTripStatus,
+  getTripStatusColor,
+  getTripStatusText,
+} from '@/lib/helpers/trip-utils';
 import { supabase } from '@/lib/supabase/client';
 import DashboardTable, { type Column } from '@/components/dashboard/DashboardTable';
 import OrganizerHeader from '@/components/layout/OrganizerHeader';
@@ -288,7 +292,7 @@ export default function ReizenPage() {
     {
       header: 'Status',
       render: (trip) => {
-        const status = trip.status as 'planned' | 'on_trip' | 'archived';
+        const status = calculateTripStatus(trip.start_date, trip.end_date);
         return (
           <span
             className={`inline-flex rounded-full px-3 py-1 text-base font-semibold ${getTripStatusColor(status)}`}
